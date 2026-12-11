@@ -247,6 +247,11 @@ $P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任�
 在单条书写旋律上，重复音、完整邻音和填充三度的经过音可在较大乐段的任一子树中归约。每一步都减少事件数，多步归约保持指定的结构音和余下音的表层次序。以到达音为中心时，E--D--C 经一步归约为 E--C，中心仍为 C。
 \end{theorem}
 
+\begin{theorem}[书写调性与双声部基本结构]\label{thm:ursatz}
+\uses{thm:schenker}\lean{Musiclib.Syntax.Functional.FunctionTree.head_valid, Musiclib.Syntax.Schenker.Arpeggiation, Musiclib.Syntax.Schenker.Ursatz, Musiclib.Syntax.Schenker.ScoreReduction.retains, Musiclib.Syntax.Schenker.ScoreExample.analysis}\leanok
+功能树保留主音拼写、音区和大小调；和声小调的属和弦取大三度。双声部归约先将前景树的叶序与原始谱面的发声音符逐一对应，再在两声部实施延展归约，并从原谱的同步切片核验结构和声。五拍例子中，低声部的 E–F–G 经过音与 C–E–G 琶音化逐层简化，上声部的 E–F–E 邻音还原为 E，最后得到 $\hat3$–$\hat2$–$\hat1$ 与 I–V–I，两者在第零、三、四拍同时出现。
+\end{theorem}
+
 \chapter{Stage 5 · 固定语料审计与论文形式化}
 \section{巴赫众赞歌的硬软规则审计}
 语料取自固定的 music21 10.5.2 发行包。R001 至 R371 共用 350 份不同源谱。按每个编号保留所有人声配对，得到 2,230 对。Lean 对每份谱执行解码往返，并将两套剖面的逐条命中写出。众赞歌剖面有 0 个硬命中、1,621 个软命中和 1,739 分软罚分。帕莱斯特里纳剖面有 59 个硬命中、35,440 个软命中和 69,994 分软罚分。两组统计均以既定谓词、谱本和配对为条件，风格总体的规则完备性仍待研究。

@@ -4,10 +4,9 @@ import Syntax.Functional
 # Melodic prolongation and reduction
 
 This elementary Schenkerian fragment models a single written line. Its elaborations
-are pitch repetition, a complete upper or lower neighbor, and a passing tone filling
-a third. A step here is a spelled diatonic second of one or two semitones. Background
-harmony, metrical placement, the Urlinie and multivoice counterpoint are outside this
-fragment. The input includes the proposed grouping and the retained structural head.
+are repetition, a complete upper or lower neighbor, passing tones and triadic arpeggiation.
+A step here is a spelled diatonic second of one or two semitones. `Syntax.TonalReduction`
+uses these reductions for both the Urlinie and the bass arpeggiation of a two-voice score. The input includes the proposed grouping and the retained structural head.
 
 `Step a b` certifies one reduction from foreground `a` to the less elaborated `b`.
 The same proof read in reverse certifies the corresponding elaboration. Context rules
@@ -46,6 +45,12 @@ of structural head between the departure and the arrival. -/
 def figure (side : HeadSide) (p q r : SpelledPitch) : Melody :=
   .join side (.event p) (.join .right (.event q) (.event r))
 
+/-- A spelled major or minor triad in root position, spread as a melodic figure. -/
+def Arpeggiation (p q r : SpelledPitch) : Prop :=
+  (Interval.between p q = ⟨2, 3⟩ ∨ Interval.between p q = ⟨2, 4⟩) ∧ Interval.between p r = ⟨4, 7⟩
+
+instance (p q r : SpelledPitch) : Decidable (Arpeggiation p q r) := inferInstanceAs (Decidable (_ ∧ _))
+
 /-- Local contractions and their closure under an ordered tree context. -/
 inductive Step : Melody → Melody → Prop where
   | repetition (side : HeadSide) (p : SpelledPitch) :
@@ -53,6 +58,8 @@ inductive Step : Melody → Melody → Prop where
   | neighbor (side : HeadSide) {p q : SpelledPitch} : Neighbor p q →
       Step (figure side p q p) (.event p)
   | passing (side : HeadSide) {p q r : SpelledPitch} : Passing p q r →
+      Step (figure side p q r) (.join side (.event p) (.event r))
+  | arpeggiation (side : HeadSide) {p q r : SpelledPitch} : Arpeggiation p q r →
       Step (figure side p q r) (.join side (.event p) (.event r))
   | left (side : HeadSide) {a a' : Melody} (b : Melody) : Step a a' →
       Step (.join side a b) (.join side a' b)
@@ -64,14 +71,14 @@ theorem Step.head_eq {a b : Melody} (h : Step a b) : a.head = b.head := by
   induction h with
   | repetition side _ => cases side <;> rfl
   | neighbor side _ => cases side <;> rfl
-  | passing side _ => cases side <;> rfl
+  | passing side _ | arpeggiation side _ => cases side <;> rfl
   | left side _ _ ih => cases side <;> simp [MusicTree.head, ih]
   | right side _ _ ih => cases side <;> simp [MusicTree.head, ih]
 
 /-- Foreground reduction strictly decreases the number of sounding events. -/
 theorem Step.shortens {a b : Melody} (h : Step a b) : b.surface.length < a.surface.length := by
   induction h with
-  | repetition | neighbor | passing => simp [figure, MusicTree.surface]
+  | repetition | neighbor | passing | arpeggiation => simp [figure, MusicTree.surface]
   | left _ _ _ ih => simpa [MusicTree.surface] using ih
   | right _ _ _ ih => simpa [MusicTree.surface] using ih
 
@@ -80,7 +87,7 @@ theorem Step.surface_sublist {a b : Melody} (h : Step a b) : b.surface.Sublist a
   induction h with
   | repetition => exact .cons _ (.refl _)
   | neighbor => exact .cons_cons _ (List.nil_sublist _)
-  | passing => exact .cons_cons _ (.cons _ (.refl _))
+  | passing | arpeggiation => exact .cons_cons _ (.cons _ (.refl _))
   | left _ _ _ ih => exact ih.append_right _
   | right _ _ _ ih => exact ih.append_left _
 
