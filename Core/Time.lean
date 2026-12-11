@@ -60,4 +60,19 @@ structure Score where
   voices : List Voice
   deriving DecidableEq
 
+/-- All voices run in parallel from zero. The last voice to finish determines the end. -/
+def Score.duration (s : Score) : Duration :=
+  s.voices.foldr (fun v rest => max (Voice.elapsed v.events) rest) 0
+
+@[simp] theorem Score.duration_empty : duration ⟨[]⟩ = 0 := rfl
+
+/-- Three equal subdivisions fill one quarter note. -/
+theorem BeatTree.triplet_duration :
+    duration (.group [.beat (NNRat.divNat 1 3), .beat (NNRat.divNat 1 3),
+      .beat (NNRat.divNat 1 3)]) = 1 := by decide +kernel
+
+/-- A one-beat voice and a two-beat voice starting together finish after two beats. -/
+theorem Score.unequal_voices_duration :
+    duration ⟨[⟨[.note ⟨.C, 0, 4⟩ 1]⟩, ⟨[.rest 1, .note ⟨.G, 0, 3⟩ 1]⟩]⟩ = 2 := by decide +kernel
+
 end Musiclib.Core

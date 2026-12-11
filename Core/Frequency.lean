@@ -37,6 +37,13 @@ def octaveRatio : Frequency := ⟨2, by norm_num⟩
 @[simp] theorem cents_octave : cents octaveRatio = 1200 := by
   simp [cents, octaveRatio]
 
+@[simp] theorem centsBetween_self (f : Frequency) : centsBetween f f = 0 := by
+  simp [centsBetween, cents]
+
+/-- Doubling any source frequency gives an ascending interval of 1200 cents. -/
+@[simp] theorem centsBetween_double (f : Frequency) :
+    centsBetween f (octaveRatio * f) = 1200 := by simp [centsBetween]
+
 theorem centsBetween_trans (a b c : Frequency) :
     centsBetween a c = centsBetween a b + centsBetween b c := by
   unfold centsBetween

@@ -2,7 +2,7 @@
 
 [在线阅读](https://uynajgi.github.io/Musiclib/)
 
-`src/content.tex` 收录五章中文蓝图，当前各章待补充定义与定理。`src/web.tex` 是网页入口，plasTeX 使用 leanblueprint 插件生成 HTML 和依赖图。
+`src/content.tex` 收录五章中文蓝图。核心语义章给出频率、音分、拼写、节拍树和多声部乐谱的声明与已证性质，后续四章待填充。`src/web.tex` 是网页入口，plasTeX 使用 leanblueprint 插件生成 HTML 和依赖图。
 
 ## 本地构建
 
@@ -22,4 +22,4 @@ lake env lean --run scripts/check_blueprint.lean
 
 每个已有形式化对应物的数学陈述用 `\lean{...}` 列出完整 Lean 声明名，多个名称用逗号分隔。用 `\uses{...}` 引用蓝图标签，声明编译通过且无 `sorry` 后可添加 `\leanok`。尚待形式化的陈述可用 `\notready` 标记。
 
-每次渲染都会从正文生成 `Blueprint/lean_decls`。检查脚本在 `import Musiclib` 可见的环境中逐项查名，未知名称会使构建失败。目前清单为空，计划中的章节仍可发布。
+每次渲染都会从正文生成 `Blueprint/lean_decls`。检查脚本在 `import Musiclib` 可见的环境中逐项查名，检查脚本还会用 `Lean.collectAxioms` 遍历每项声明的公理依赖。未知名称、空清单以及直接或间接依赖 `sorryAx` 的声明都会使构建失败。

@@ -7,6 +7,9 @@ namespace Musiclib.Core
 /-- A pitch class in an equal division with positive period `n`. -/
 abbrev PitchClass (n : ℕ) [NeZero n] := ZMod n
 
+/-- Default twelve-tone equal-temperament pitch class. -/
+abbrev PitchClass12 := PitchClass 12
+
 inductive Letter where
   | C | D | E | F | G | A | B
   deriving DecidableEq, Repr
@@ -51,5 +54,9 @@ theorem Interval.between_trans (p q r : SpelledPitch) :
 theorem enharmonic_cs4_db4 :
     (⟨.C, 1, 4⟩ : SpelledPitch) ≠ ⟨.D, -1, 4⟩ ∧
     SpelledPitch.pitchClass ⟨.C, 1, 4⟩ = SpelledPitch.pitchClass ⟨.D, -1, 4⟩ := by decide
+
+@[simp] theorem cs4_pitchClass : SpelledPitch.pitchClass ⟨.C, 1, 4⟩ = 1 := by decide
+
+@[simp] theorem db4_pitchClass : SpelledPitch.pitchClass ⟨.D, -1, 4⟩ = 1 := by decide
 
 end Musiclib.Core

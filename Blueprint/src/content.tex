@@ -1,36 +1,59 @@
-% Musiclib 蓝图正文。
-%
-% 约定：
-%   * 每个数学陈述用 \lean{Name} 指向 Lean 声明；
-%   * 声明编译通过且无 sorry 后加 \leanok；
-%   * 依赖关系用 \uses{label} 标注，供 leanblueprint 生成依赖图。
-%
-% 当前为空骨架，随 Stage 0 的 Core 定义落地逐节填充。
-
-本蓝图列出计划形式化的音乐理论主题。目前各章均待补充 Lean 定义与定理。
+本蓝图的核心语义章列出已编译的 Lean 定义与定理。其余四章记录后续计划。
 
 \chapter{核心语义}
 
 \section{频率与音高}
 
-% TODO(Stage 0): 频率乘法群、对数音高加法群、音分换算。
+\begin{definition}[频率与对数坐标]\label{def:frequency}
+\lean{Musiclib.Core.Frequency, Musiclib.Core.LogPitch, Musiclib.Core.Frequency.logEquiv}\leanok
+频率是以赫兹为单位的正实数。以 $1$ Hz 为参考，映射 $f\mapsto\log f$ 将正实数的乘法群同构到实数的加法群，逆映射是指数函数。
+\end{definition}
+
+\begin{definition}[有向音分]\label{def:cents}
+\uses{def:frequency}\lean{Musiclib.Core.Frequency.cents, Musiclib.Core.Frequency.centsBetween}\leanok
+正频率比 $r$ 的音分数为 $1200\log_2 r$。从频率 $a$ 到 $b$ 的有向音分取比值 $b/a$，下降音程可以为负。
+\end{definition}
+
+\begin{theorem}[八度与音分相加]\label{thm:cents}
+\uses{def:cents}\lean{Musiclib.Core.Frequency.cents_octave, Musiclib.Core.Frequency.centsBetween_self, Musiclib.Core.Frequency.centsBetween_double, Musiclib.Core.Frequency.cents_mul, Musiclib.Core.Frequency.centsBetween_trans}\leanok
+从任意频率 $f$ 到自身是 $0$ 音分，到 $2f$ 是 $1200$ 音分。两个正频率比相乘时音分相加，故从 $a$ 经 $b$ 再到 $c$ 的总音分等于从 $a$ 到 $c$ 的音分。
+\end{theorem}
+
+\begin{definition}[拼写与音高类]\label{def:pitch}
+\lean{Musiclib.Core.PitchClass, Musiclib.Core.PitchClass12, Musiclib.Core.SpelledPitch, Musiclib.Core.SpelledPitch.pitchClass, Musiclib.Core.Interval.between}\leanok
+给定正整数 $n$，模 $n$ 音高类取值于 $\mathbb{Z}/n\mathbb{Z}$，默认采用 $n=12$。一个书写音高由字母、整数变化量与八度数组成。十二平均律下，以负一八度的 C 为半音坐标零点；模 $12$ 得到它的音高类。两个书写音高之间的有向音程同时记录字母级数差和半音差。
+\end{definition}
+
+\begin{theorem}[等音与音程复合]\label{thm:pitch}
+\uses{def:pitch}\lean{Musiclib.Core.enharmonic_cs4_db4, Musiclib.Core.cs4_pitchClass, Musiclib.Core.db4_pitchClass, Musiclib.Core.Interval.between_trans}\leanok
+$\mathrm{C}^{\sharp}4$ 与 $\mathrm{D}^{\flat}4$ 是两个不同的书写音高，两者的音高类均为 $1$。对任意三个书写音高，前后两段音程逐分量相加得到总音程。
+\end{theorem}
 
 \section{时间与谱面}
 
-% TODO(Stage 0): 有理时值、节拍树、Score IR。
+\begin{definition}[有理时值与节拍树]\label{def:time}
+\lean{Musiclib.Core.Duration, Musiclib.Core.TimePoint, Musiclib.Core.BeatTree, Musiclib.Core.BeatTree.duration}\leanok
+以四分音符为单位，时值与相对时间点取非负有理数。节拍树的叶子记录时值，内部结点容纳有序子树。整组时长为各子树时长之和，空组时长为零。
+\end{definition}
+
+\begin{definition}[多声部乐谱]\label{def:score}
+\uses{def:time,def:pitch}\lean{Musiclib.Core.Score, Musiclib.Core.Voice, Musiclib.Core.Event, Musiclib.Core.Voice.elapsed, Musiclib.Core.Score.duration}\leanok
+每个声部依次演奏有时值的书写音高或休止符。各声部从零时刻同时开始，前缀的时值和给出下一个事件的起点。乐谱保留声部的次序，总时长取所有声部结束时刻的最大值，空谱时长为零。
+\end{definition}
+
+\begin{theorem}[顺序与并行的时长]\label{thm:elapsed}
+\uses{def:time,def:score}\lean{Musiclib.Core.BeatTree.duration_group_append, Musiclib.Core.Voice.elapsed_append, Musiclib.Core.BeatTree.triplet_duration, Musiclib.Core.Score.duration_empty, Musiclib.Core.Score.unequal_voices_duration}\leanok
+顺序连接两个节拍子树列表时，总时长为两个列表各自时长之和。对同一声部的两个事件序列也有相同的相加性质。三个各占 $1/3$ 拍的叶子正好填满一拍。若第一声部奏一拍 C，第二声部休止一拍后奏一拍 G，乐谱在第二拍末结束。
+\end{theorem}
 
 \chapter{十二音集合论}
-
 % TODO(Stage 1): Forte 224、音程向量不变性、Z-relation、六音互补。
 
 \chapter{新黎曼理论}
-
 % TODO(Stage 1): PLR 群、T/I 对偶、Tonnetz。
 
 \chapter{律制与节奏}
-
 % TODO(Stage 2): p-limit 群、音差、最优平均律、ME 音阶、Vuza 卡农。
 
 \chapter{几何与语法}
-
 % TODO(Stage 3–4): Tymoczko 轨形、声部进行度量、参数化对位、申克分析。
