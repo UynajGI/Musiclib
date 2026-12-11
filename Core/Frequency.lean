@@ -49,5 +49,28 @@ theorem centsBetween_trans (a b c : Frequency) :
   unfold centsBetween
   rw [← cents_mul, div_mul_div_cancel']
 
+/-- Pitch coordinate in octaves above concert A (440 Hz). -/
+noncomputable def octavesAboveA (f : Frequency) : ℝ := Real.logb 2 (f.val / 440)
+
+/-- Frequency ratios act by translations in octave coordinates. -/
+noncomputable def ratioOctaves : Frequency →* Multiplicative ℝ where
+  toFun r := Multiplicative.ofAdd (Real.logb 2 r.val)
+  map_one' := congrArg Multiplicative.ofAdd (Real.logb_one (b := 2))
+  map_mul' r s := congrArg Multiplicative.ofAdd (Real.logb_mul r.property.ne' s.property.ne')
+
+@[simp] theorem octavesAboveA_concert : octavesAboveA ⟨440, by norm_num⟩ = 0 := by
+  norm_num [octavesAboveA]
+
+theorem octavesAboveA_mul (r f : Frequency) :
+    octavesAboveA (r * f) = (ratioOctaves r).toAdd + octavesAboveA f := by
+  change Real.logb 2 ((r.val * f.val) / 440) = Real.logb 2 r.val + Real.logb 2 (f.val / 440)
+  rw [mul_div_assoc, Real.logb_mul r.property.ne' (div_pos f.property (by norm_num)).ne']
+
+theorem octavesAboveA_sub (f g : Frequency) :
+    octavesAboveA g - octavesAboveA f = (ratioOctaves (g / f)).toAdd := by
+  have h := octavesAboveA_mul (g / f) f
+  rw [div_mul_cancel] at h
+  linarith
+
 end Frequency
 end Musiclib.Core

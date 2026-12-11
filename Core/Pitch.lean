@@ -59,4 +59,48 @@ theorem enharmonic_cs4_db4 :
 
 @[simp] theorem db4_pitchClass : SpelledPitch.pitchClass ⟨.D, -1, 4⟩ = 1 := by decide
 
+/-- The letter at a diatonic index, with C as index zero. -/
+def Letter.ofIndex (i : Fin 7) : Letter :=
+  [Letter.C, .D, .E, .F, .G, .A, .B][i.val]'(by simpa using i.isLt)
+
+theorem Letter.degree_ofIndex : ∀ i : Fin 7, (ofIndex i).degree = i.val := by decide
+
+/-- Signed diatonic coordinate with C0 at the origin. -/
+def SpelledPitch.diatonic (p : SpelledPitch) : ℤ := 7 * p.octave + p.letter.degree
+
+/-- Realize both coordinates, retaining the prescribed letter even for large accidentals. -/
+def SpelledPitch.ofCoordinates (d c : ℤ) : SpelledPitch :=
+  let letter := Letter.ofIndex ⟨(d % 7).toNat, by omega⟩
+  ⟨letter, c - (12 * (d / 7 + 1) + letter.semitones), d / 7⟩
+
+@[simp] theorem SpelledPitch.diatonic_ofCoordinates (d c : ℤ) :
+    (ofCoordinates d c).diatonic = d := by
+  simp only [diatonic, ofCoordinates, Letter.degree_ofIndex]
+  omega
+
+@[simp] theorem SpelledPitch.chromatic_ofCoordinates (d c : ℤ) :
+    (ofCoordinates d c).chromatic = c := by simp [chromatic, ofCoordinates]
+
+/-- Transpose by a written interval (signed letter steps and semitones). -/
+def Interval.applyTo (i : Interval) (p : SpelledPitch) : SpelledPitch :=
+  .ofCoordinates (p.diatonic + i.diatonic) (p.chromatic + i.chromatic)
+
+@[simp] theorem Interval.between_applyTo (i : Interval) (p : SpelledPitch) :
+    between p (i.applyTo p) = i := by
+  have hd := SpelledPitch.diatonic_ofCoordinates (p.diatonic + i.diatonic)
+    (p.chromatic + i.chromatic)
+  change (i.applyTo p).diatonic = p.diatonic + i.diatonic at hd
+  unfold SpelledPitch.diatonic at hd
+  cases i with
+  | mk d c =>
+    unfold between
+    congr 1
+    · dsimp only at hd ⊢
+      omega
+    · simp [applyTo]
+
+@[simp] theorem Interval.pitchClass_applyTo (i : Interval) (p : SpelledPitch) :
+    (i.applyTo p).pitchClass = p.pitchClass + (i.chromatic : PitchClass12) := by
+  simp [applyTo, SpelledPitch.pitchClass]
+
 end Musiclib.Core
