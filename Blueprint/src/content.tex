@@ -247,6 +247,11 @@ $P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任�
 在单条书写旋律上，重复音、完整邻音和填充三度的经过音可在较大乐段的任一子树中归约。每一步都减少事件数，多步归约保持指定的结构音和余下音的表层次序。以到达音为中心时，E--D--C 经一步归约为 E--C，中心仍为 C。
 \end{theorem}
 
+\begin{theorem}[有限域最优作曲]\label{thm:finite-synthesis}
+\uses{def:score}\lean{Musiclib.Syntax.FiniteSynthesis.Family.candidates, Musiclib.Syntax.FiniteSynthesis.Rule.ofLegacy, Musiclib.Syntax.FiniteSynthesis.Problem.realCost_eq, Musiclib.Syntax.FiniteSynthesis.Problem.verify_sound}\leanok
+一个搜索域可以包含多个具名节奏和乐段模板，每个槽位给出有限个事件。硬规则是可判定命题，软规则按非负有理权重乘以违规次数。实数罚分等于精确有理总和的嵌入。Lean 给出每条规则对所有候选的判定与权重，Z3 Optimize 最小化 SMT-LIB2 中的罚分，Lean 内核再证明所报候选可行且为全域最优。三个乐段模板的回归计算得到两个乐段、最低罚分 $1/2$；矛盾的分段规则给出全域无解证书。
+\end{theorem}
+
 \begin{theorem}[书写调性与双声部基本结构]\label{thm:ursatz}
 \uses{thm:schenker}\lean{Musiclib.Syntax.Functional.FunctionTree.head_valid, Musiclib.Syntax.Schenker.Arpeggiation, Musiclib.Syntax.Schenker.Ursatz, Musiclib.Syntax.Schenker.ScoreReduction.retains, Musiclib.Syntax.Schenker.ScoreExample.analysis}\leanok
 功能树保留主音拼写、音区和大小调；和声小调的属和弦取大三度。双声部归约先将前景树的叶序与原始谱面的发声音符逐一对应，再在两声部实施延展归约，并从原谱的同步切片核验结构和声。五拍例子中，低声部的 E–F–G 经过音与 C–E–G 琶音化逐层简化，上声部的 E–F–E 邻音还原为 E，最后得到 $\hat3$–$\hat2$–$\hat1$ 与 I–V–I，两者在第零、三、四拍同时出现。

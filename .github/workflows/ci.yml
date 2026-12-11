@@ -37,7 +37,7 @@ jobs:
 
       - name: Fetch the required Mathlib modules and build the default library
         run: |
-          lake exe cache get Mathlib.Algebra.Order.Positive.Field Mathlib.Analysis.SpecialFunctions.Log.Base Mathlib.Data.ZMod.Basic Mathlib.Algebra.Order.Ring.NNRat Mathlib.GroupTheory.SpecificGroups.Dihedral Mathlib.Algebra.Group.Action.Pointwise.Finset Mathlib.Data.Fintype.Powerset Mathlib.GroupTheory.GroupAction.Quotient Mathlib.GroupTheory.Subgroup.Centralizer Mathlib.AlgebraicTopology.SimplicialComplex.Basic Mathlib.Topology.Homeomorph.Quotient Mathlib.Analysis.SpecialFunctions.Complex.Circle Mathlib.NumberTheory.Padics.PadicVal.Basic Mathlib.NumberTheory.DiophantineApproximation.Basic Mathlib.Data.Nat.Periodic Mathlib.GroupTheory.Complement Mathlib.Algebra.MonoidAlgebra.Basic Mathlib.Algebra.CharP.Algebra Mathlib.Algebra.CharP.Lemmas Mathlib.Algebra.Field.ZMod Mathlib.Data.Nat.Factorization.Induction Mathlib.Data.ZMod.Units Mathlib.Analysis.Normed.Lp.PiLp Mathlib.Analysis.Normed.Group.AddCircle Mathlib.Data.Fintype.Perm Mathlib.CategoryTheory.Yoneda Mathlib.Topology.Sheaves.SheafOfFunctions Mathlib.Topology.Order Mathlib.CategoryTheory.Sites.LeftExact Mathlib.CategoryTheory.Sites.Limits Mathlib.CategoryTheory.Limits.Types.Products
+          lake exe cache get Mathlib.Algebra.Order.Positive.Field Mathlib.Analysis.SpecialFunctions.Log.Base Mathlib.Data.ZMod.Basic Mathlib.Algebra.Order.Ring.NNRat Mathlib.Data.NNRat.BigOperators Mathlib.Basic.Real.Basic Mathlib.GroupTheory.SpecificGroups.Dihedral Mathlib.Algebra.Group.Action.Pointwise.Finset Mathlib.Data.Fintype.Powerset Mathlib.GroupTheory.GroupAction.Quotient Mathlib.GroupTheory.Subgroup.Centralizer Mathlib.AlgebraicTopology.SimplicialComplex.Basic Mathlib.Topology.Homeomorph.Quotient Mathlib.Analysis.SpecialFunctions.Complex.Circle Mathlib.NumberTheory.Padics.PadicVal.Basic Mathlib.NumberTheory.DiophantineApproximation.Basic Mathlib.Data.Nat.Periodic Mathlib.GroupTheory.Complement Mathlib.Algebra.MonoidAlgebra.Basic Mathlib.Algebra.CharP.Algebra Mathlib.Algebra.CharP.Lemmas Mathlib.Algebra.Field.ZMod Mathlib.Data.Nat.Factorization.Induction Mathlib.Data.ZMod.Units Mathlib.Analysis.Normed.Lp.PiLp Mathlib.Analysis.Normed.Group.AddCircle Mathlib.Data.Fintype.Perm Mathlib.CategoryTheory.Yoneda Mathlib.Topology.Sheaves.SheafOfFunctions Mathlib.Topology.Order Mathlib.CategoryTheory.Sites.LeftExact Mathlib.CategoryTheory.Sites.Limits Mathlib.CategoryTheory.Limits.Types.Products
           lake build
 
       - name: Audit all stable declarations and exercise the negative control
@@ -86,7 +86,7 @@ jobs:
 
       - name: Check counterpoint validation and the independent composition certificate
         run: |
-          lake build ScoreIO ScoreValidation
+          lake build ScoreIO ScoreValidation FiniteSynthesis
           lake env lean --error=hasSorry Services/Validation/Examples.lean
           lake env lean --error=hasSorry Services/Validation/Main.lean
           lake env lean --error=hasSorry Services/Synthesis/FirstSpecies.lean
@@ -94,7 +94,7 @@ jobs:
       - name: Test first-species synthesis and the paper formalization workflow
         run: |
           python -m pip install -r Services/Synthesis/requirements.txt
-          lake env python -m unittest discover -s Services/Synthesis -p test_synthesize.py -v
+          lake env python -m unittest discover -s Services/Synthesis -p 'test_*.py' -v
           python -m unittest discover -s Services/Formalization -p test_workflow.py -v
 
       - name: Reimport the pinned chorales and reproduce the published audit

@@ -27,6 +27,20 @@ lake env lean --error=hasSorry Result.lean
 
 Z3 根据各小节可用的拼写音高、和声音程类别和相邻小节的运动方向选解。成功证书的证明项由 Lean 内核从具体声部重新计算。音名经解析后只以固定字母构造子和整数写入 Lean。退出码 `0` 表示核验通过，`1` 表示 Z3 报告搜索域内无解，`2` 表示输入格式或参数越界，`3` 表示求解未定、核验或运行失败。无解是求解器报告，没有 Lean 不存在性证明。
 
+## 多模板加权最优作曲
+
+`FiniteSynthesis.Problem` 同时接受多个具名模板族。每族保留乐段、各段的槽位，以及每槽可选的书写音高、休止与精确时值。`Rule.hard` 接收任意带判定过程的 Lean 命题，`Rule.soft` 接收非负有理权重及计算违规次数的函数。两类规则均可访问定旋律、聚合声部和乐段边界。`legacyRules` 将既有规则集逐条转换。
+
+```sh
+lake build FiniteSynthesis
+lake env python Services/Synthesis/finite_search.py --smt search.smt2
+lake env python Services/Synthesis/finite_search.py --problem Musiclib.Synthesis.FiniteExample.impossible
+```
+
+Lean 枚举完整有限域，导出每候选的音域、逐条硬判定和每条软规则的精确权重与次数。SMT-LIB2 以该表约束候选下标和罚分，Z3 Optimize 最小化罚分。独立 Lean 证明从原问题重算音域、硬约束、分数与全域最优；无解时内核也验证全域不可行。输出 JSON 含规则记录、分段长度、精确分数和 ScoreData v1 谱面。示例在三个模板族的五个候选中得到两个乐段，最优罚分为 $1/2$。域的规模等于各族槽位选择数的乘积之和，适用于可完整枚举的域。
+
+自定义问题时，在 Lean 模块中定义一个 `Musiclib.Syntax.FiniteSynthesis.Problem` 常量，构建该模块后将 `--module MyProject.Problem --problem MyProject.myProblem` 传给同一程序。可以复用任一现有 profile 并追加自定义规则。每次检查都调用完整规则列表。[示例问题](FiniteExample.lean) · [有限域与最优性](../../Syntax/FiniteSynthesis.lean)
+
 ## 独立检查与测试
 
 `--candidate` 直接把给定声部送交同一证书生成器。下列第一条命令通过。第二条的前两小节为同向平行五度，Lean 拒绝该候选，进程返回 `3`。第三条的音域只容许八度平行进行，Z3 返回无解。

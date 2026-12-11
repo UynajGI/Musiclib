@@ -28,3 +28,7 @@ roots = ["Services.IO.ScoreData"]
 [[lean_lib]]
 name = "ScoreValidation"
 roots = ["Services.Validation.Check"]
+
+[[lean_lib]]
+name = "FiniteSynthesis"
+roots = ["Services.Synthesis.FiniteTable", "Services.Synthesis.FiniteExample"]
