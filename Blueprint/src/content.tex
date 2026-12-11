@@ -213,6 +213,11 @@ $P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任�
 在 $n=mk$ 阶的精确铺砌中，若 $A$ 模 $k$ 恒定，从每个陪集减去其代表元并除以 $k$，便在 $m$ 阶子群中得到同一块砖与 $B$ 的各切片的一组精确铺砌。每个切片恰有 $|B|/k$ 个元素。小砖的周期可提升为 $A$ 的周期，所有补集切片的共同周期可提升为 $B$ 的周期。
 \end{theorem}
 
+\begin{theorem}[至多四个素因子的所有阶]\label{thm:vuza-four-factors}
+\uses{thm:vuza-rank,thm:vuza-prime-factor,thm:vuza-fibres}\lean{Musiclib.Math.Rhythm.Vuza.no_prime_fibres, Musiclib.Math.Rhythm.Vuza.not_vuza_four_factors}\leanok
+任意正整数 $n$ 的素因子按重数计至多四个时，$n$ 阶没有 Vuza 铺砌。若两因子基数都大于一且都非素数，它们各是两个素数的积。一旦其中一方处于素指数陪集，另一方的所有切片便有同一素数基数。若前者无周期，各切片均有同一标准周期，故后者必有周期。此定理同时涵盖 $pqr,p^2q^2,p^2qr,pqrs$ 的全部素数取值。
+\end{theorem}
+
 \begin{theorem}[素数幂阶的周期因子]\label{thm:good-prime-powers}
 \lean{Musiclib.Math.Rhythm.Vuza.not_vuza_one, Musiclib.Math.Rhythm.Vuza.periodic_of_gcd_step, Musiclib.Math.Rhythm.Vuza.periodic_primePower, Musiclib.Math.Rhythm.Vuza.not_vuza_primePower}\leanok
 在 $n=p^{k+1}$ 阶的任意循环精确铺砌中，$p^k$ 是其中一个因子的非零周期。每个非零差值与 $n$ 的最大公约数都整除 $p^k$；同一平移若同时改变两个坐标，便会违反铺砌因子的差值最大公约数排斥定理。阶一由两个因子均须多于一个元素的条件单独排除。

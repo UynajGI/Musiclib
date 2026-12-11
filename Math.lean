@@ -6,7 +6,7 @@ import Math.Tuning.WeightedRanges
 import Math.Tuning.JustScale
 import Math.Tuning.TwelveTone
 import Math.Rhythm.Bjorklund
-import Math.Rhythm.Slices
+import Math.Rhythm.FourFactors
 import Math.Rhythm.Minimum
 import Math.Geometry.Basic
 import Math.Topos.Basic
