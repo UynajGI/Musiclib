@@ -26,7 +26,7 @@ theorem not_vuza_one (A B : Finset (ZMod 1)) : ¬ IsVuza A B := by
   have hc : A.card ≤ 1 := by simpa using A.card_le_univ
   exact (not_lt_of_ge hc) h.1
 
-private theorem period_of_closed {n : ℕ} (S : Finset (ZMod n)) (t : ZMod n)
+theorem period_of_closed {n : ℕ} (S : Finset (ZMod n)) (t : ZMod n)
     (h : ∀ x ∈ S, x+t ∈ S) : t ∈ periods S := by
   have hs : S.image (·+t) ⊆ S := by
     intro y hy; obtain ⟨x,hx,rfl⟩ := mem_image.mp hy; exact h x hx
