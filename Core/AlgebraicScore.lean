@@ -1,0 +1,113 @@
+import Core.ScoreTree
+
+/-! # Algebraic scores with nonnegative lengths and track-preserving sequential composition -/
+
+namespace Musiclib.Core.Algebraic
+
+/-- A generic score has silent and pitched leaves and sequential and parallel composition. -/
+abbrev Score := ScoreTree
+
+namespace Score
+variable {P D : Type*}
+
+abbrev rest (d : D) : Score P D := ScoreTree.rest d
+abbrev note (p : P) (d : D) : Score P D := ScoreTree.note p d
+abbrev seq (a b : Score P D) := ScoreTree.seq a b
+abbrev par (a b : Score P D) := ScoreTree.par a b
+
+def duration (length : D → Duration) : Score P D → Duration
+  | .rest d | .note _ d => length d
+  | .seq a b => duration length a + duration length b
+  | .par a b => max (duration length a) (duration length b)
+
+/-- Insert silence only if the previous events end before the requested entry time. -/
+def padTo (t : Duration) (v : Voice) : Voice :=
+  let gap := t - Voice.elapsed v.events
+  if gap = 0 then v else ⟨v.events ++ [.rest gap]⟩
+
+theorem elapsed_padTo {t : Duration} {v : Voice} (h : Voice.elapsed v.events ≤ t) :
+    Voice.elapsed (padTo t v).events = t := by
+  unfold padTo
+  dsimp only
+  split
+  next z => exact le_antisymm h (tsub_eq_zero_iff_le.mp z)
+  next =>
+    rw [Voice.elapsed_append]
+    simpa [Voice.elapsed,Event.duration] using add_tsub_cancel_of_le h
+
+/-- Match lanes by position. A new right-hand lane starts after a rest of `t` beats.
+An unmatched left-hand lane has no following events. -/
+def splice (t : Duration) : List Voice → List Voice → List Voice
+  | vs, [] => vs
+  | [], w :: ws => ⟨(padTo t ⟨[]⟩).events ++ w.events⟩ :: splice t [] ws
+  | v :: vs, w :: ws => ⟨(padTo t v).events ++ w.events⟩ :: splice t vs ws
+
+/-- Parallel subtrees share an onset. Sequential subtrees share track numbers and join
+at the end of the longest left track. Zero-duration notes and rests are retained. -/
+def interpret (pitch : P → SpelledPitch) (length : D → Duration) : Score P D → Musiclib.Core.Score
+  | .rest d => ⟨[⟨[.rest (length d)]⟩]⟩
+  | .note p d => ⟨[⟨[.note (pitch p) (length d)]⟩]⟩
+  | .seq a b => ⟨splice (duration length a) (interpret pitch length a).voices (interpret pitch length b).voices⟩
+  | .par a b => ⟨(interpret pitch length a).voices ++ (interpret pitch length b).voices⟩
+
+theorem length_splice (t : Duration) (a b : List Voice) : (splice t a b).length = max a.length b.length := by
+  induction b generalizing a with
+  | nil => simp [splice]
+  | cons w ws ih => cases a <;> simp [splice,ih,Nat.succ_max_succ]
+
+private abbrev extent (vs : List Voice) := Musiclib.Core.Score.duration ⟨vs⟩
+private theorem extent_cons (v : Voice) (vs : List Voice) : extent (v::vs) = max (Voice.elapsed v.events) (extent vs) := rfl
+private theorem extent_append (vs ws : List Voice) : extent (vs++ws) = max (extent vs) (extent ws) := by
+  induction vs with
+  | nil => simp [extent]
+  | cons v vs ih => rw [List.cons_append,extent_cons,extent_cons,ih,max_assoc]
+
+private theorem extent_splice (t : Duration) (a b : List Voice) (ha : extent a ≤ t) (hb : b ≠ []) :
+    extent (splice t a b) = t + extent b := by
+  induction b generalizing a with
+  | nil => contradiction
+  | cons w ws ih =>
+    have aux (v : Voice) (vs : List Voice) (hv : Voice.elapsed v.events ≤ t) (hvs : extent vs ≤ t) :
+        extent (⟨(padTo t v).events ++ w.events⟩ :: splice t vs ws) = t + extent (w::ws) := by
+      simp only [extent_cons, Voice.elapsed_append,elapsed_padTo hv]
+      cases ws with
+      | nil =>
+        simp only [splice,extent,Musiclib.Core.Score.duration_empty,max_eq_left zero_le]
+        exact max_eq_left (le_trans hvs (le_add_of_nonneg_right zero_le))
+      | cons z zs => rw [ih vs hvs (by simp),max_add_add_left]
+    cases a with
+    | nil => exact aux ⟨[]⟩ [] zero_le ha
+    | cons v vs => exact aux v vs ((le_max_left ..).trans ha) ((le_max_right ..).trans ha)
+
+private theorem voices_nonempty (pitch : P → SpelledPitch) (length : D → Duration) (s : Score P D) :
+    (interpret pitch length s).voices ≠ [] := by
+  induction s with
+  | rest | note => simp [interpret]
+  | par a b ha hb => simp [interpret,ha]
+  | seq a b ha hb =>
+    intro e
+    have eq := congrArg List.length e
+    simp only [interpret,length_splice,List.length_nil] at eq
+    exact ha (List.length_eq_zero_iff.mp (Nat.eq_zero_of_le_zero ((le_max_left ..).trans eq.le)))
+
+theorem duration_interpret (pitch : P → SpelledPitch) (length : D → Duration) (s : Score P D) :
+    (interpret pitch length s).duration = duration length s := by
+  induction s with
+  | rest | note => simp [interpret,duration,Musiclib.Core.Score.duration,Voice.elapsed,Event.duration]
+  | par a b ha hb => exact (extent_append ..).trans (congrArg₂ max ha hb)
+  | seq a b ha hb => exact (extent_splice _ _ _ ha.le (voices_nonempty _ _ b)).trans (congrArg (_+·) hb)
+
+private def c : SpelledPitch := ⟨.C,0,4⟩
+private def e : SpelledPitch := ⟨.E,0,4⟩
+private def g : SpelledPitch := ⟨.G,0,4⟩
+
+/-- The shorter left track needs one beat of silence; both right notes enter at beat two. -/
+theorem unequal_tracks : (interpret id id (seq (par (note c 1) (note e 2)) (par (note e 1) (note g 1)))).voices =
+    [⟨[.note c 1,.rest 1,.note e 1]⟩,⟨[.note e 2,.note g 1]⟩] := by decide +kernel
+
+/-- Zero-length leaves survive, and the right-only second track starts after the full left span. -/
+theorem zero_and_new_track : (interpret id id (seq (seq (rest 0) (note c 2)) (par (note e 0) (note g 1)))).voices =
+    [⟨[.rest 0,.note c 2,.note e 0]⟩,⟨[.rest 2,.note g 1]⟩] := by decide +kernel
+
+end Score
+end Musiclib.Core.Algebraic

@@ -50,8 +50,8 @@ $\mathrm{C}^{\sharp}4$ 与 $\mathrm{D}^{\flat}4$ 是两个不同的书写音高�
 \end{theorem}
 
 \begin{theorem}[书写移调与组合谱树]\label{thm:score-tree}
-\uses{def:pitch,def:score}\lean{Musiclib.Core.Interval.between_applyTo, Musiclib.Core.Interval.pitchClass_applyTo, Musiclib.Core.ScoreTree.interpret, Musiclib.Core.ScoreTree.duration_pos, Musiclib.Core.ScoreTree.duration_interpret}\leanok
-给定字母级数与半音数，可从任意起点构造保持两项坐标的书写移调。组合谱树的音高与时值标签可分别实例化。映射到书写音高与正有理时值后，并行子树同时开始，顺序组合将右子树各声部错开左子树的完整时长。任意嵌套生成的多声部谱与源树具有相同的正时长。
+\uses{def:pitch,def:score}\lean{Musiclib.Core.Interval.between_applyTo, Musiclib.Core.Interval.pitchClass_applyTo, Musiclib.Core.ScoreTree.interpret, Musiclib.Core.ScoreTree.duration_pos, Musiclib.Core.ScoreTree.duration_interpret, Musiclib.Core.Algebraic.Score.duration_interpret, Musiclib.Core.Algebraic.Score.length_splice, Musiclib.Core.Algebraic.Score.unequal_tracks, Musiclib.Core.Algebraic.Score.zero_and_new_track}\leanok
+给定字母级数与半音数，可从任意起点构造保持两项坐标的书写移调。组合谱树的音高与时值标签可分别实例化。映射到书写音高与正有理时值后，并行子树同时开始，顺序组合将右子树各声部错开左子树的完整时长。任意嵌套生成的多声部谱与源树具有相同的正时长。非负时值接口保留零时值音符与休止；顺序组合按轨号接续左右声部。当左侧两轨分别长一拍、两拍时，仅第一轨补一拍休止，右侧两轨均从第二拍末进入。轨数取左右最大值。
 \end{theorem}
 
 \section{谱面交换与渲染}
