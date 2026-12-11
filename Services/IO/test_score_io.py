@@ -115,6 +115,42 @@ class Interchange(unittest.TestCase):
                 self.cli('import', 'musicxml', str(fixtures / f'{name}.musicxml'), 'score.json')
                 self.assertEqual(self.load('score.json'), dict(version=1, voices=voices))
 
+    def assert_import_matches_lean_duet(self, fixture):
+        self.cli('example', 'lean.json')
+        self.cli('import', 'musicxml', str(fixture), 'imported.json')
+        self.assertEqual(self.load('lean.json'), EXAMPLE)
+        self.assertEqual(self.load('imported.json'), self.load('lean.json'))
+
+    def test_duet_in_one_part_with_two_beat_backup(self):
+        fixture = CLI.parent / 'fixtures' / 'duet-shared-part.musicxml'
+        root = ET.parse(fixture).getroot()
+        self.assertEqual(len(root.findall('part')), 1)
+        self.assertEqual(root.findtext('part/measure/attributes/divisions'), '1')
+        self.assertEqual(root.findtext('part/measure/backup/duration'), '2')
+        self.assertEqual([v.text for v in root.findall('.//note/voice')], ['1', '1', '2', '2'])
+        self.assert_import_matches_lean_duet(fixture)
+
+    def test_duet_voice_one_in_two_distinct_parts(self):
+        fixture = CLI.parent / 'fixtures' / 'duet-two-parts.musicxml'
+        parts = ET.parse(fixture).getroot().findall('part')
+        self.assertEqual([p.get('id') for p in parts], ['Upper', 'Lower'])
+        self.assertEqual([[v.text for v in p.findall('.//note/voice')] for p in parts],
+                         [['1', '1'], ['1', '1']])
+        self.assert_import_matches_lean_duet(fixture)
+
+    def test_reject_musicxml_performance_instructions(self):
+        fixture = CLI.parent / 'fixtures' / 'duet-shared-part.musicxml'
+        for name, parent, fragment, reason in [
+            ('trill', 'part/measure/note', '<notations><ornaments><trill-mark/></ornaments></notations>', '<note>'),
+            ('pedal', 'part/measure', '<direction><direction-type><pedal type="start"/></direction-type></direction>', '<measure>'),
+            ('transpose', 'part/measure/attributes', '<transpose><chromatic>-2</chromatic></transpose>', '<attributes>'),
+        ]:
+            with self.subTest(instruction=name):
+                tree = ET.parse(fixture)
+                tree.find(parent).append(ET.fromstring(fragment))
+                tree.write(self.dir / 'performance.xml', encoding='utf-8')
+                self.cli('import', 'musicxml', 'performance.xml', 'invalid.json', reject=reason)
+
     def test_shared_part_voices_and_backup(self):
         # One cursor visits the upper voice, rewinds two beats, then visits the lower voice.
         source = '''<score-partwise version="4.0"><part-list><score-part id="P">

@@ -1,4 +1,8 @@
-# 外部 MusicXML 验收样例
+# MusicXML 导入验收样例
+
+两份手写双声部谱采用 `divisions=1`，都对应 Lean 的 `exampleScore`。上声部是 C♯4、D♭4，下声部休止一拍后奏 G3，四个事件各占一拍。[单 part 谱](duet-shared-part.musicxml) 将第一声部写完后用 `backup=2` 回到小节起点，再写第二声部。[双 part 谱](duet-two-parts.musicxml) 将上下声部分别放在 `Upper`、`Lower`，并在两个 part 中都显式使用 `voice=1`。
+
+## 已发表的样例
 
 `hello-world.musicxml` 保留 MusicXML 4.0 教程首个代码块的完整 XML。原例在 4/4 拍中谱写中央 C 全音符。Copyright © 2004–2021 the Contributors to the MusicXML Specification. [W3C Music Notation Community Group 教程](https://www.w3.org/2021/06/musicxml40/tutorial/hello-world/) · [原文版权与许可](https://www.w3.org/2021/06/musicxml40/)
 
