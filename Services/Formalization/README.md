@@ -25,7 +25,7 @@ python -m unittest discover -s . -p 'test_workflow.py' -v
 1. 维护者先复制示例目录，在 `source.json` 记下正式引文、链接、版本、页码或定理号，摘录至多 320 个字符，再用自己的话说明待证结论。把结论写进自己维护的 `Target.lean`：导入 `Lean`，在根命名空间给出 `PaperClaim : Prop`，留下 `MusiclibPaperCertificate` 这个名字供检查器使用。
 2. 用 `prepare` 生成 `request.json`，交给所选模型。请求中已列出出处、固定目标、可用证明步骤与 JSON 格式。让模型在 `model` 说明数学对象和范围，在 `quantifiers` 说清哪些量固定、哪些量任取及其次序，在 `translation_notes` 记下原文与目标的差别；`proof_sketch` 写思路，`proof` 写可执行的步骤。将回包原样保存为 `response.json`。文件可以手工传递，无需 API 密钥。
 3. 运行 `python workflow.py check examples/tetrachords response.json -o result.json`。退出码 `0` 表示 Lean 证明和公理检查通过，`1` 表示其中一项拒绝，`2` 表示输入、审阅记录或运行环境有误。证明被拒时，可把 `kernel.diagnostics`、`kernel.forbidden` 交给模型返修。若要改论文释义或 `Target.lean`，修改后重新 `prepare`；老回包的 `case_sha256` 就对不上新题目了。
-4. 审阅人回到论文，核对对象、量词次序、差的方向、边界和结论，记下额外假设及只覆盖部分命题的地方。下方第一条命令生成空白审阅表。保留其中的 `subject_sha256`，填写 `accepted` 或 `rejected`、署名 `reviewer`、ISO 日期 `date` 和具体理由 `rationale`。第二条命令把内核与人工两份结果放在一起。
+4. 请熟悉这篇论文的专家把原文段落、候选对模型的解释和 `Target.lean` 放在一起，逐项核对对象、量词次序、差的方向、边界和结论。下方第一条命令生成空白审阅表。只有专家确认目标忠实表达了所注明的命题范围，并写下具体理由、姓名和日期后，才把状态签为 `accepted`。若对象或结论有出入，可签为 `rejected` 并指出差异。保留 `subject_sha256`，分别在 `reviewer`、`date`（ISO 日期）、`rationale` 中记录署名、日期和理由，包括额外假设与仅覆盖子命题的地方。第二条命令会同时显示内核结果和这份审阅意见。
 
 ```sh
 python workflow.py review-template examples/tetrachords response.json -o review.json
