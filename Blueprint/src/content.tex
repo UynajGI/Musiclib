@@ -183,6 +183,11 @@ $P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任�
 
 证书可由 \texttt{python scripts/vuza\_certificates.py} 重建。CI 检查生成的 \texttt{Math/Rhythm/Minimum.lean} 与提交版本一致，并从公开导入检查最小性定理及其公理依赖。
 
+\begin{theorem}[循环阶的算术分解]\label{thm:composite-blocks}
+\lean{Musiclib.Math.Rhythm.Vuza.GoodShape, Musiclib.Math.Rhythm.Vuza.CompositeBlocks, Musiclib.Math.Rhythm.Vuza.goodShape_or_blocks}\leanok
+任意 $n>1$ 均满足至少一种描述：它是不同素数构成的 $p^a,p^a q,p^2q^2,pqr,p^2qr,pqrs$（$a\ge1$）；或者可写为 $n=(ab)(cd)k$，其中 $a,b,c,d$ 为素数，两块 $ab,cd$ 互素，且 $k>1$。证明对素因子逐次归纳，每步显式选择保留的形状或两块因子。
+\end{theorem}
+
 \begin{theorem}[素数幂阶的周期因子]\label{thm:good-prime-powers}
 \lean{Musiclib.Math.Rhythm.Vuza.not_vuza_one, Musiclib.Math.Rhythm.Vuza.periodic_of_gcd_step, Musiclib.Math.Rhythm.Vuza.periodic_primePower, Musiclib.Math.Rhythm.Vuza.not_vuza_primePower}\leanok
 在 $n=p^{k+1}$ 阶的任意循环精确铺砌中，$p^k$ 是其中一个因子的非零周期。每个非零差值与 $n$ 的最大公约数都整除 $p^k$；同一平移若同时改变两个坐标，便会违反铺砌因子的差值最大公约数排斥定理。阶一由两个因子均须多于一个元素的条件单独排除。
