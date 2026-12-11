@@ -54,10 +54,18 @@ jobs:
           if LEAN_PATH="$fixture" "$lean_bin" --run scripts/audit_axioms.lean Fixture > "$fixture/out" 2>&1; then exit 1; fi
           grep -F 'hiddenDependency depends on forbidden axiom foreignAssumption' "$fixture/out"
 
-      - name: Check the public import and audit the Vuza minimum theorem
+      - name: Check the public Vuza classification and minimum theorems
         run: |
           lake env lean --error=hasSorry --stdin <<'LEAN'
           import Musiclib
+          open Musiclib.Math.Rhythm.Vuza
+          #check exists_vuza_iff_not_goodShape
+          #print axioms exists_vuza_iff_not_goodShape
+          example : ¬ ∃ A B : Finset (ZMod 393216), IsVuza A B := by
+            rintro ⟨A,B,h⟩
+            exact not_vuza_mixed 2 3 16 (by decide) (by decide) (by decide) A B h
+          example : ¬ GoodShape 180 := (exists_vuza_iff_not_goodShape (by decide)).mp
+            (deBruijn_blocks 2 2 3 3 5 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
           #check Musiclib.Math.Rhythm.Vuza.no_vuza_below_72
           #check Musiclib.Math.Rhythm.Vuza.least_vuza_order
           #print axioms Musiclib.Math.Rhythm.Vuza.least_vuza_order

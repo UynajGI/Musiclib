@@ -8,14 +8,16 @@ Musiclib 用 Lean 4 定义音高、时值、乐谱和乐理命题。`import Musi
 
 | 阶段 | 仓库中的结果 | 查看或核验 |
 | --- | --- | --- |
-| 0 · 核心语义与谱面交换 | 正频率与对数音高的群同构、音分相加、音高拼写、有理时值及多声部 `Score`。MusicXML 子集可从 ScoreData 导出并回读。MIDI 回读给出键号与起止 tick，LilyPond 输出用于刻谱，其绝对音名和显式时值子集也可回读。CI 将 Lean 示例与 BWV 269 弱起片段刻成 PDF，并把 MIDI 合成为音频。 | [Core](Core) · [格式、样例与渲染命令](Services/IO/README.md) |
-| 1 · 十二音集合与新黎曼理论 | Burnside 计数给出 224 个 T/I 集合类，另有音程向量不变性、Z 关系和六音互补。PLR 与 T/I 在 24 个三和弦上互为中央化子，Tonnetz 的三角形粘合空间同胚于环面。 | [Forte](Math/SetTheory/Forte.lean) · [群对偶](Math/NeoRiemannian/Duality.lean) · [环面实现](Math/NeoRiemannian/Realization.lean) |
-| 2 · 律制、音阶与节奏 | `justGroup p` 给出音程群，`JustScale p k` 选出八度内从 1 起严格递增的 `k + 1` 个音级。5-limit 五声音阶为 1、9/8、5/4、3/2、5/3，`meantone19` 将它们映到 0、3、6、11、14 步。经典 Bjorklund 分组的原始脉冲字在循环移位后与取整模型一致，因而最大均匀。互素伸缩分离差值的 gcd 类，有限证书排除 1–71 阶，72 阶实例给出最小正阶。 | [纯律音阶](Math/Tuning/JustScale.lean) · [平均律](Math/Tuning/EqualTemperament.lean) · [十二音音阶分类](Math/Tuning/TwelveTone.lean) · [Bjorklund](Math/Rhythm/Bjorklund.lean) · [Vuza 最小性](Math/Rhythm/Minimum.lean) |
-| 3 · 和弦几何与音乐拓扑斯 | 声部匹配给出可达到的最短距离和常速测地线，`Atlas.chord_atlas` 构造有限稳定子作用下相容的开图册，双音空间同胚于莫比乌斯带。Topos 给出有址坐标的 Yoneda 对应及开时间窗口上音级赋值的唯一粘合。 | [图册](Math/Geometry/Atlas.lean) · [双音几何](Math/Geometry/Dyad.lean) · [Topos 模型和文献](Math/Topos/Basic.lean) |
-| 4 · 对位、语法与作曲 | 双声部按有理时刻对齐，五类对位练习与 `chorale`、`palestrina` 剖面逐条报告硬违规及软罚分。固定大调的功能语法核验 IV–V–I，单旋律申克归约保持结构音与音序。Z3 搜索第一类候选，Lean 复核 `CertifiedScore` 和音域。 | [规则与独立校验器](Services/Validation/README.md) · [功能语法](Syntax/Functional.lean) · [申克归约](Syntax/Schenker.lean) · [合成与证书](Services/Synthesis/README.md) |
+| 0 · 核心语义与谱面交换 | 440 Hz 为零点的对数音高、音差与音分、拼写音程、带符号有理时间点及多声部 `Score`。泛型谱树按时长接续或重叠声部。MusicXML 子集可从 ScoreData 导出并回读。MIDI 回读给出键号与起止 tick，LilyPond 输出用于刻谱，其绝对音名和显式时值子集也可回读。CI 将 Lean 示例与 BWV 269 弱起片段刻成 PDF，并把 MIDI 合成为音频。 | [Core](Core) · [格式、样例与渲染命令](Services/IO/README.md) |
+| 1 · 十二音集合与新黎曼理论 | Burnside 计数给出 224 个 T/I 集合类，另有音程向量不变性、Z 关系和六音互补。PLR 与 T/I 在 24 个三和弦上互为中央化子，Tonnetz 无限三角格上的翻转投影为 PLR，其有限商实现同胚于环面。 | [Forte](Math/SetTheory/Forte.lean) · [群对偶](Math/NeoRiemannian/Duality.lean) · [环面实现](Math/NeoRiemannian/Realization.lean) |
+| 2 · 律制、音阶与节奏 | `justGroup p` 给出音程群，`JustScale p k` 选出八度内从 1 起严格递增的 `k + 1` 个音级。5-limit 五声音阶为 1、9/8、5/4、3/2、5/3，`meantone19` 将它们映到 0、3、6、11、14 步。三种音差有严格音分界，12、31、53 EDO 的五度与大三度加权误差在给定权重区间内和所有较低阶逐一比较。经典 Bjorklund 分组的原始脉冲字在循环移位后与取整模型一致，因而最大均匀。互素伸缩分离差值的 gcd 类，有限证书排除 1–71 阶，72 阶实例给出最小正阶。 | [纯律音阶](Math/Tuning/JustScale.lean) · [平均律](Math/Tuning/EqualTemperament.lean) · [十二音音阶分类](Math/Tuning/TwelveTone.lean) · [Bjorklund](Math/Rhythm/Bjorklund.lean) · [Vuza 最小性](Math/Rhythm/Minimum.lean) |
+| 3 · 和弦几何与音乐拓扑斯 | 声部匹配给出可达到的最短距离和常速测地线，`Atlas.chord_atlas` 构造有限稳定子作用下相容的开图册，双音空间同胚于莫比乌斯带。有址坐标满足 Yoneda 对应。时间窗上的 Simple、极限、余极限与层化幂构造作品，局部作品可沿开覆盖唯一粘合。 | [图册](Math/Geometry/Atlas.lean) · [双音几何](Math/Geometry/Dyad.lean) · [Topos 模型和文献](Math/Topos/Basic.lean) |
+| 4 · 对位、语法与作曲 | 双声部按有理时刻对齐，五类对位练习与 `chorale`、`palestrina` 剖面逐条报告硬违规及软罚分。书写大小调驱动功能树，双声部 `Score` 可经申克归约导出 3–2–1 上声部与 I–V–I 低音。Z3 支持第一类候选及多族有限模板；Lean 独立复核硬规则、音域、精确软罚分及域内最优性。 | [规则与独立校验器](Services/Validation/README.md) · [功能语法](Syntax/Functional.lean) · [申克归约](Syntax/Schenker.lean) · [合成与证书](Services/Synthesis/README.md) |
 | 5 · 语料审计与论文形式化 | 固定 music21 10.5.2 的 371 个众赞歌编号、350 份源谱，检查 2,230 对人声。`chorale` 与 `palestrina` 各有 0、59 个硬命中，三张 CSV 与六处原谱定位可重算。四音集合论文示例的候选证明经内核核验，人工语义审阅仍为 `pending`。 | [导入与往返](Services/Corpus/README.md) · [分母、硬软计数和反例](Services/Corpus/audit/README.md) · [论文示例与审阅](Services/Formalization/README.md) |
 
-Vuza 定理确定有非平凡无周期铺砌的最小正阶，大于 72 的各阶分类另属一个问题。语料审计的硬软分类由所选规则集规定，出现率的分母取自固定谱本与配对方式。
+对每个 `n > 1`，`exists_vuza_iff_not_goodShape` 证明，存在双方均非平凡且无周期的循环铺砌，当且仅当 `n` 不属于 `p^a`、`p^a q`、`p²q²`、`pqr`、`p²qr`、`pqrs`。不同字母表示不同素数，`a ≥ 1`。阶一单独排除。[全阶分类](Math/Rhythm/Classification.lean)
+
+语料审计的硬软分类由所选规则集规定，出现率的分母取自固定谱本与配对方式。
 
 ## 构建与复验
 
@@ -26,6 +28,8 @@ Vuza 定理确定有非平凡无周期铺砌的最小正阶，大于 72 的各�
 ```sh
 lake env lean --stdin <<'LEAN'
 import Musiclib
+#check Musiclib.Math.Rhythm.Vuza.exists_vuza_iff_not_goodShape
+#print axioms Musiclib.Math.Rhythm.Vuza.exists_vuza_iff_not_goodShape
 #check Musiclib.Math.Rhythm.Vuza.least_vuza_order
 #print axioms Musiclib.Math.Rhythm.Vuza.least_vuza_order
 LEAN

@@ -178,7 +178,7 @@ $P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任�
 
 \begin{theorem}[非平凡 Vuza 卡农的最小正阶]\label{thm:vuza-minimum}
 \uses{thm:vuza72,thm:vuza-dilation}\lean{Musiclib.Math.Rhythm.Vuza.Search.exclusion_of_batches, Musiclib.Math.Rhythm.Vuza.no_vuza_below_72, Musiclib.Math.Rhythm.Vuza.least_vuza_order}\leanok
-要求两个因子各至少有两个元素且均无非零平移周期。互素伸缩引出的差值最大公约数限制，将每个可能的铺砌纳入按差值类和因子大小枚举的有限情形。对 $1\le n<72$，每批证书在 Lean 内核中核验，排除两个因子同时无周期的可能。结合 $72$ 阶的显式铺砌，所有可行正阶的最小元为 $72$。更高阶的完整分类另属一个命题。
+要求两个因子各至少有两个元素且均无非零平移周期。互素伸缩引出的差值最大公约数限制，将每个可能的铺砌纳入按差值类和因子大小枚举的有限情形。对 $1\le n<72$，每批证书在 Lean 内核中核验，排除两个因子同时无周期的可能。结合 $72$ 阶的显式铺砌，所有可行正阶的最小元为 $72$。全部正阶的算术分类见定理~\ref{thm:vuza-classification}。
 \end{theorem}
 
 证书可由 \texttt{python scripts/vuza\_certificates.py} 重建。CI 检查生成的 \texttt{Math/Rhythm/Minimum.lean} 与提交版本一致，并从公开导入检查最小性定理及其公理依赖。
@@ -226,6 +226,11 @@ $P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任�
 \begin{theorem}[标准素阶周期与混合阶差值]\label{thm:vuza-uniform}
 \uses{thm:vuza-fibres,thm:good-prime-powers}\lean{Musiclib.Math.Rhythm.Vuza.card_smul_period, Musiclib.Math.Rhythm.Vuza.exists_standard_period, Musiclib.Math.Rhythm.Vuza.primePower_slices, Musiclib.Math.Rhythm.Vuza.no_step_of_coprime_size}\leanok
 平移周期 $t$ 置换有限集合 $S$。对所有元素求和得到 $|S|t=0$，从周期子群中可取标准平移 $n/r$，其中素数 $r$ 同时整除 $n$ 和 $|S|$。在 $n=p^a q$ 阶，若 $q$ 与 $|A|$ 互素，则可将 $A$ 伸缩为 $qA$，使其处于纯 $p$ 子群中。若 $B$ 无周期，纯素幂阶的结论迫使 $n/p$ 成为 $qA$ 的周期，因此 $B$ 中连差值为 $n/p$ 的一对元素也不存在。
+\end{theorem}
+
+\begin{theorem}[Vuza 阶的完整分类]\label{thm:vuza-classification}
+\uses{thm:debruijn,thm:vuza-four-factors,thm:good-prime-powers,thm:vuza-uniform}\lean{Musiclib.Math.Rhythm.Vuza.not_vuza_mixed, Musiclib.Math.Rhythm.Vuza.not_vuza_of_goodShape, Musiclib.Math.Rhythm.Vuza.exists_vuza_iff_not_goodShape}\leanok
+对每个 $n>1$，存在两个基数均大于一且均无周期的循环铺砌因子，当且仅当 $n$ 不属于 $p^a,p^a q,p^2q^2,pqr,p^2qr,pqrs$ 六族，其中不同字母表示不同素数，$a\ge1$。在 $p^a q$ 族中对指数归纳。若砖模 $q$ 恒定，补集的各切片位于纯 $p$ 群。若砖模 $p$ 恒定，归纳给出补集各切片的非零周期。若 $q$ 不整除补集基数，各切片只可能具有标准 $p$ 阶周期；若 $q$ 整除补集基数，$q$ 与砖的基数互素，统一差值定理排除 $p$ 阶周期，各切片于是共有标准 $q$ 阶周期。两种情况都得到整体周期。其余五族由素幂及至多四个素因子的定理排除，六族以外的存在性由陪集切换构造给出。阶一单独排除。
 \end{theorem}
 
 \chapter{Stage 3 · 和弦几何与音乐拓扑斯}
