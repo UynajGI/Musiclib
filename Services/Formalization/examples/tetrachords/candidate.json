@@ -1,0 +1,8 @@
+{
+  "case_sha256": "342fced36b3f4b6743ed6d548a4a35813aa863bf85af77c49cb2e95583ee4b77",
+  "model": "Twelve pitch classes form the additive cyclic group, represented by Fin 12 with modular addition. The two lists encode sets by membership. For each source pitch s there is one possible target s + k; the count enumerates all twelve sources and accepts the ones for which both endpoints belong to the set.",
+  "quantifiers": "Fix A = {0,1,4,6} and B = {0,1,3,7}. For every k in Fin 12, both counts equal the reported entry at k. At k = 0 the four diagonal pairs contribute; at k = 6 both orientations of the tritone contribute.",
+  "translation_notes": "This target covers the full twelve-entry directed vector for these two sets. Figure 1 also motivates a question about transposition/inversion equivalence. That orbit comparison and the paper's later distribution theory lie outside this target.",
+  "proof_sketch": "Enumerate the twelve increments k. For each set count s with s and s+k in the set. Compare the resulting natural number against 4 at 0, 2 at 6, and 1 at the remaining ten increments. Both conjunction components are decidable finite computations.",
+  "proof": ["decide +kernel"]
+}

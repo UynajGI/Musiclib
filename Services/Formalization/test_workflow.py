@@ -1,0 +1,125 @@
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import workflow
+
+
+HERE = Path(__file__).resolve().parent
+EXAMPLE = HERE / "examples" / "tetrachords"
+
+
+def save(path, obj):
+    path.write_text(json.dumps(obj, ensure_ascii=False), encoding="utf-8")
+
+
+class ExchangeTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(dir=HERE)
+        self.addCleanup(temp.cleanup)
+        self.tmp = Path(temp.name)
+        self.case = self.tmp / "case"
+        shutil.copytree(EXAMPLE, self.case)
+        self.response = self.case / "candidate.json"
+
+    def cli(self, action, *args, code=0):
+        run = subprocess.run([sys.executable, str(HERE / "workflow.py"), action, str(self.case),
+                              *map(str, args)], cwd=self.tmp, encoding="utf-8", capture_output=True)
+        self.assertEqual(run.returncode, code, run.stderr + run.stdout)
+        return json.loads(run.stdout) if run.stdout else run.stderr
+
+    def test_example_file_exchange_and_pending_review(self):
+        prompt = self.tmp / "request.json"
+        self.cli("prepare", "-o", prompt)
+        packet = workflow.load_json(prompt)
+        response = workflow.load_json(self.response)
+        self.assertEqual(packet["response_shape"]["case_sha256"], response["case_sha256"])
+        self.assertIn("Figure 1", packet["source"]["locator"])
+        review = self.tmp / "review.json"
+        self.cli("review-template", self.response, "-o", review)
+        report = self.cli("check", self.response, "--review", review)
+        self.assertEqual(report["kernel"]["status"], "verified")
+        self.assertEqual(report["kernel"]["forbidden"], [])
+        self.assertEqual(report["semantic_review"]["status"], "pending")
+
+    def test_wrong_interval_vector_fails_in_lean(self):
+        target = self.case / "Target.lean"
+        target.write_text(target.read_text(encoding="utf-8").replace("k = 6 then 2", "k = 6 then 1"),
+                          encoding="utf-8")
+        response = workflow.load_json(self.response)
+        response["case_sha256"] = self.cli("prepare")["response_shape"]["case_sha256"]
+        save(self.response, response)
+        report = self.cli("check", self.response, code=1)
+        self.assertEqual(report["kernel"]["status"], "rejected")
+        self.assertEqual(report["semantic_review"]["status"], "pending")
+
+    def test_candidate_cannot_submit_commands_or_review(self):
+        response = workflow.load_json(self.response)
+        for override in ({"proof": ["rfl\n#eval 0"]}, {"proof": ["native_decide"]},
+                         {"semantic_review": {"status": "accepted"}}, {"case_sha256": "old"}):
+            with self.subTest(override=override):
+                save(self.response, {**response, **override})
+                self.cli("check", self.response, code=2)
+
+    def test_excerpt_limit(self):
+        path = self.case / "source.json"
+        source = workflow.load_json(path)
+        save(path, {**source, "excerpt": "x" * 321})
+        self.assertIn("excerpt", self.cli("prepare", code=2))
+
+    def test_semantic_rejection_and_stale_record(self):
+        record = self.cli("review-template", self.response)
+        review = self.tmp / "review.json"
+        save(review, {**record, "status": "rejected", "reviewer": "test fixture",
+                      "date": "2000-01-01", "rationale": "Synthetic review to test independence."})
+        report = self.cli("check", self.response, "--review", review)
+        self.assertEqual(report["kernel"]["status"], "verified")
+        self.assertEqual(report["semantic_review"]["status"], "rejected")
+        response = workflow.load_json(self.response)
+        save(self.response, {**response, "translation_notes": "A revised interpretation."})
+        report = self.cli("check", self.response, "--review", review, code=2)
+        self.assertEqual(report["kernel"]["status"], "verified")
+        self.assertEqual(report["semantic_review"]["status"], "invalid")
+
+    def test_imported_theorems_are_audited_transitively(self):
+        # The test dependency is built before checking. Its old sorry produces no warning in
+        # the importing module. The axiom audit must still reject both tainted candidates.
+        root = self.tmp / "fixture"
+        root.mkdir()
+        shutil.copy(workflow.ROOT / "lean-toolchain", root)
+        (root / "lakefile.toml").write_text('name = "fixture"\n[[lean_lib]]\nname = "Helper"\n',
+                                            encoding="utf-8")
+        (root / "Helper.lean").write_text("""namespace Helper
+axiom extra : True
+theorem admitted : True := by sorry
+theorem usesAdmitted : True := admitted
+theorem usesExtra : True := extra
+theorem clean : True := True.intro
+end Helper
+""", encoding="utf-8")
+        pin = (root / "lean-toolchain").read_text().strip()
+        build = subprocess.run(["elan", "run", pin, "lake", "build", "Helper"], cwd=root,
+                               encoding="utf-8", capture_output=True, timeout=120)
+        self.assertEqual(build.returncode, 0, build.stdout + build.stderr)
+        source_path = self.case / "source.json"
+        save(source_path, {**workflow.load_json(source_path), "environment": "lake"})
+        (self.case / "Target.lean").write_text("import Lean\nimport Helper\nabbrev PaperClaim := True\n",
+                                              encoding="utf-8")
+        with patch.object(workflow, "ROOT", root):
+            case = workflow.read_case(self.case)
+            for name, forbidden in (("clean", []), ("usesExtra", ["Helper.extra"]),
+                                    ("usesAdmitted", ["sorryAx"])):
+                with self.subTest(name=name):
+                    step = workflow.render_step("exact Helper." + name)
+                    result = workflow.check_lean(case, [step])
+                    self.assertEqual(result["forbidden"], forbidden, result)
+                    self.assertEqual(result["status"], "rejected" if forbidden else "verified", result)
+
+
+if __name__ == "__main__":
+    unittest.main()
