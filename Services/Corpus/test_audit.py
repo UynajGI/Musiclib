@@ -1,0 +1,75 @@
+"""Regression checks for the published corpus tables and source references."""
+import argparse
+import io
+import os
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+import audit_report as audit
+
+
+CORPUS = os.environ.get('MUSICLIB_CHORALES')
+RAW = os.environ.get('MUSICLIB_AUDIT')
+HERE = Path(__file__).resolve().parent
+
+
+class AuditTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if not (CORPUS and RAW):
+            raise unittest.SkipTest('provide --corpus and --raw for the full audit')
+        cls.corpus = Path(CORPUS)
+        cls.raw = Path(RAW)
+        cls.entries = audit.load(cls.corpus / 'manifest.json')['entries']
+
+    def test_every_published_row(self):
+        with tempfile.TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()):
+            out = Path(tmp)
+            audit.summarize(self.corpus, self.entries, self.raw, out)
+            for name in ('by-number.csv', 'by-voice-pair.csv', 'rules.csv'):
+                with self.subTest(name=name):
+                    self.assertEqual((out / name).read_text(encoding='utf-8'),
+                                     (HERE / 'audit' / name).read_text(encoding='utf-8'))
+
+    def test_documented_findings(self):
+        examples = [  # source time, part event and local XML <note> indices (cf, cp)
+            ('R001', 1, 0, '0', '0', '0', (0, 0), (0, 0), None, audit.DISSONANCE),
+            ('R003', 3, 2, '24', '6', '3', (30, 30), (4, 3), audit.PARALLEL, audit.PARALLEL),
+            ('R017', 3, 2, '3', '2', '0', (3, 4), (0, 0), audit.CROSSING, None),
+            ('R002', 1, 0, '16', '4a', '0', (15, 17), (0, 0), audit.LEAP, audit.LEAP),
+            ('R150', 1, 0, '18', '5', '2', (17, 19), (2, 2), None, audit.DISSONANCE),
+            ('R001', 3, 1, '55', '19', '0', (53, 54), (0, 0), None, audit.DISSONANCE),
+        ]
+        for n, cf, cp, t, measure, offset, events, notes, chorale, palestrina in examples:
+            with self.subTest(number=n, pair=(cf, cp), time=t):
+                result = audit.locate(self.corpus, self.entries, self.raw, (n, cf, cp, t))
+                voices = next(s['voices'] for s in result['slices'] if s['time'] == t)
+                pair = (voices[cf], voices[cp])
+                for v in pair:
+                    self.assertEqual((v['measure'], v['offsetAtTime']), (measure, offset))
+                self.assertEqual(tuple(v['event'] for v in pair), events)
+                self.assertEqual(tuple(v['noteIndex'] for v in pair), notes)
+                for name, expected in zip(audit.PROFILES, (chorale, palestrina)):
+                    self.assertEqual(result['matches'][name], [] if expected is None else [expected])
+
+    def test_tie_boundary_and_subbeat_offsets(self):
+        result = audit.locate(self.corpus, self.entries, self.raw, ('R017', 3, 2, '3'))
+        before, at, _ = [s['voices'][3] for s in result['slices']]
+        self.assertEqual((before['event'], at['event']), (3, 3))
+        self.assertEqual((before['measure'], before['noteIndex'], before['ties']), ('1', 3, ['start']))
+        self.assertEqual((at['measure'], at['noteIndex'], at['ties']), ('2', 0, ['stop']))
+        result = audit.locate(self.corpus, self.entries, self.raw, ('R001', 1, 0, '15/2'))
+        soprano = next(s['voices'][0] for s in result['slices'] if s['time'] == '15/2')
+        self.assertEqual((soprano['segmentOffset'], soprano['offsetAtTime']), ('0', '1/2'))
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument('--corpus', default=CORPUS)
+    parser.add_argument('--raw', default=RAW)
+    opts, rest = parser.parse_known_args()
+    CORPUS, RAW = opts.corpus, opts.raw
+    unittest.main(argv=[sys.argv[0], *rest])

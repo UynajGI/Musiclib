@@ -2,6 +2,8 @@
 
 `import_chorales.py` 从 music21 10.5.2 的发行 wheel 读取 Riemenschneider 编号 R001–R371，按原谱书写顺序导出人声 `ScoreData` v1 和逐音定位表。每个编号各有一份输出；这些编号对应 350 个不同的源文件。转换仅依赖 Python 3.11 或更新版的标准库。原始 wheel 和生成的全曲数据可放在本目录忽略的 `data/` 中。[music21 发行文件](https://pypi.org/project/music21/10.5.2/#files) · [music21 语料和版权说明](https://music21.org/music21docs/about/referenceCorpus.html) · [ScoreData v1](../IO/ScoreData.lean)
 
+全量对位审计覆盖 371 个编号的 2,230 个声部配对，分别统计 `chorale` 与 `palestrina`。报告列出每条规则的分母、350 个源文件的去重结果，以及能定位到原谱小节和音符的例证。[审计结果与复现命令](audit/README.md) · [逐编号统计](audit/by-number.csv)
+
 ## 获取和导入
 
 在仓库根运行。已有同版 wheel 时直接使用它的路径。`--out` 指向新目录，导入成功后一次性发布。输出包含 `manifest.json`、`scores/R001.json` 至 `scores/R371.json` 及对应的 `locations/RNNN.json`。

@@ -1,0 +1,17 @@
+population,profile,rule,severity,weight,unit,denominator,hard,soft,weighted,affectedPairs,affectedEntries
+catalog,chorale,positive-equal-duration,hard,,durationChecks,263769,0,0,0,0,0
+catalog,chorale,parallel-perfect,soft,3,soundingTransitions,151352,0,59,177,50,45
+catalog,chorale,voice-crossing,soft,1,soundingSlices,154800,0,676,676,293,207
+catalog,chorale,upper-leap-over-fifth,soft,1,upperTransitions,118805,0,886,886,676,248
+catalog,palestrina,positive-equal-duration,hard,,durationChecks,263769,0,0,0,0,0
+catalog,palestrina,parallel-perfect,hard,,soundingTransitions,151352,59,0,0,50,45
+catalog,palestrina,dissonance-treatment,soft,2,soundingSlices,154800,0,34554,69108,2228,371
+catalog,palestrina,upper-leap-over-fifth,soft,1,upperTransitions,118805,0,886,886,676,248
+source,chorale,positive-equal-duration,hard,,durationChecks,248385,0,0,0,0,0
+source,chorale,parallel-perfect,soft,3,soundingTransitions,142407,0,58,174,49,44
+source,chorale,voice-crossing,soft,1,soundingSlices,145681,0,630,630,272,194
+source,chorale,upper-leap-over-fifth,soft,1,upperTransitions,111782,0,841,841,639,235
+source,palestrina,positive-equal-duration,hard,,durationChecks,248385,0,0,0,0,0
+source,palestrina,parallel-perfect,hard,,soundingTransitions,142407,58,0,0,49,44
+source,palestrina,dissonance-treatment,soft,2,soundingSlices,145681,0,32500,65000,2102,350
+source,palestrina,upper-leap-over-fifth,soft,1,upperTransitions,111782,0,841,841,639,235

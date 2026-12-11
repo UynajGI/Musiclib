@@ -1,0 +1,14 @@
+cf,cp,pairs,slices,soundingSlices,soundingTransitions,upperTransitions,positive-equal-duration,parallel-perfect,voice-crossing,upper-leap-over-fifth,dissonance-treatment
+Alto,Soprano,370,24540,24255,23684,18122,0,6,59,103,8004
+Alto,Soprano 1,1,72,68,66,58,0,0,0,0,3
+Alto,Soprano 2,1,73,69,67,57,0,0,0,0,31
+Bass,Alto,371,27319,27022,26446,21084,0,7,0,149,4268
+Bass,Soprano,370,25090,24803,24231,18122,0,8,0,103,4499
+Bass,Soprano 1,1,70,66,64,58,0,0,0,0,1
+Bass,Soprano 2,1,73,69,67,57,0,0,0,0,5
+Bass,Tenor,371,27497,27198,26622,21868,0,10,222,279,3920
+Soprano 2,Soprano 1,1,71,68,66,58,0,0,0,0,12
+Tenor,Alto,371,26865,26578,26008,21084,0,9,395,149,8148
+Tenor,Soprano,370,24757,24469,23900,18122,0,19,0,103,5646
+Tenor,Soprano 1,1,73,69,67,58,0,0,0,0,6
+Tenor,Soprano 2,1,70,66,64,57,0,0,0,0,11
