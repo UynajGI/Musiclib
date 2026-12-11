@@ -223,6 +223,11 @@ $P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任�
 在 $n=p^{k+1}$ 阶的任意循环精确铺砌中，$p^k$ 是其中一个因子的非零周期。每个非零差值与 $n$ 的最大公约数都整除 $p^k$；同一平移若同时改变两个坐标，便会违反铺砌因子的差值最大公约数排斥定理。阶一由两个因子均须多于一个元素的条件单独排除。
 \end{theorem}
 
+\begin{theorem}[标准素阶周期与混合阶差值]\label{thm:vuza-uniform}
+\uses{thm:vuza-fibres,thm:good-prime-powers}\lean{Musiclib.Math.Rhythm.Vuza.card_smul_period, Musiclib.Math.Rhythm.Vuza.exists_standard_period, Musiclib.Math.Rhythm.Vuza.primePower_slices, Musiclib.Math.Rhythm.Vuza.no_step_of_coprime_size}\leanok
+平移周期 $t$ 置换有限集合 $S$。对所有元素求和得到 $|S|t=0$，从周期子群中可取标准平移 $n/r$，其中素数 $r$ 同时整除 $n$ 和 $|S|$。在 $n=p^a q$ 阶，若 $q$ 与 $|A|$ 互素，则可将 $A$ 伸缩为 $qA$，使其处于纯 $p$ 子群中。若 $B$ 无周期，纯素幂阶的结论迫使 $n/p$ 成为 $qA$ 的周期，因此 $B$ 中连差值为 $n/p$ 的一对元素也不存在。
+\end{theorem}
+
 \chapter{Stage 3 · 和弦几何与音乐拓扑斯}
 \section{无序和弦空间}
 

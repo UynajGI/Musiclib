@@ -20,7 +20,7 @@ private theorem tiling_of_covers {n : ℕ} [NeZero n] (S R : Set (ZMod n)) (h : 
   · exact ex
   · exact ey.trans (congrArg (g-·) ex)
 
-private theorem large_factors {n : ℕ} [NeZero n] (hn : 1 < n) {A B : Finset (ZMod n)}
+theorem large_factors {n : ℕ} [NeZero n] (hn : 1 < n) {A B : Finset (ZMod n)}
     (card : A.card*B.card = n) (hb : Aperiodic B) : 1 < A.card := by
   by_contra! h
   have ha : A.card = 1 := by
