@@ -5,6 +5,6 @@ import Math.NeoRiemannian.Realization
 import Math.Tuning.EqualTemperament
 import Math.Tuning.TwelveTone
 import Math.Rhythm.Basic
-import Math.Rhythm.Vuza
+import Math.Rhythm.Dilation
 import Math.Geometry.Basic
 import Math.Topos.Basic

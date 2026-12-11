@@ -129,6 +129,11 @@ $P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任�
 在 $\mathbb{Z}/72\mathbb{Z}$ 中取节奏 $A=\{0,8,16,18,26,34\}$ 和声部进入时间 $B=\{0,1,21,24,25,30,36,45,49,60,66,69\}$。每个时隙恰有一种表示 $a+b$，其中 $a\in A$、$b\in B$。分别平移 $A$ 或 $B$，仅零平移保持原集合。
 \end{theorem}
 
+\begin{theorem}[铺砌因子的伸缩与差集]\label{thm:vuza-dilation}
+\uses{thm:vuza72}\lean{Musiclib.Math.Rhythm.Vuza.prime_dilation_count, Musiclib.Math.Rhythm.Vuza.prime_dilation, Musiclib.Math.Rhythm.Vuza.coprime_dilation, Musiclib.Math.Rhythm.Vuza.difference_gcd_ne}\leanok
+设 $A+B$ 唯一铺满 $n$ 个时隙，其中 $n>0$。若 $m>0$ 与 $|A|$ 互素，则每个时隙也有唯一的表示 $ma+b$。当 $m=p$ 是素数时，任一时隙的有序表示数模 $p$ 等于 $|A|^{p-1}$。由互素伸缩可知，任取 $A$ 中两个不同的元素，它们的差与 $n$ 的最大公约数，必异于 $B$ 中任意两元素之差与 $n$ 的最大公约数。
+\end{theorem}
+
 \chapter{和弦空间的几何}
 
 \begin{theorem}[声部进行距离与最优匹配]\label{thm:voiceleading}
