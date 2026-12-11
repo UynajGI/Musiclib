@@ -222,6 +222,11 @@ $P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任�
 在本库的时间模型中，地址为开窗口，态射为包含。开覆盖上的局部十二音音级赋值只要在每个重叠时刻相等，就唯一延拓到整个窗口。例如前两拍赋值 C--E、后两拍赋值 E--G，第二拍一致，因而确定唯一的三拍旋律。
 \end{theorem}
 
+\begin{theorem}[组合形式与具名局部作品]\label{thm:forms}
+\uses{thm:time-gluing}\lean{Musiclib.Math.Topos.Form.interpret, Musiclib.Math.Topos.limitForm, Musiclib.Math.Topos.colimitForm, Musiclib.Math.Topos.unique_work, Musiclib.Math.Topos.rawSum_not_sheaf, Musiclib.Math.Topos.rawPower_not_sheaf, Musiclib.Math.Topos.ThreeBeats.gluedPhrase, Musiclib.Math.Topos.ThreeBeats.doubledWork, Musiclib.Math.Topos.ThreeBeats.choiceWork, Musiclib.Math.Topos.ThreeBeats.powerWork}\leanok
+简单形式取时间窗上的函数层；组合形式取层范畴中的积、余积，或将截面集合的直接像幂预层层化。也可指定小图的任意极限、余极限。原始逐窗余积在空窗仍有两个标签，直接像幂集在空窗区分空集合与单元素集合，两者都违反空覆盖的唯一粘合。给定作品名称，相容的局部坐标在任意开覆盖上唯一粘合。三拍例子给出同度二重奏、带标签的变奏和备选旋律，以及由开头和结尾共同确定的具名作品。
+\end{theorem}
+
 \chapter{Stage 4 · 对位、结构语法与可证作曲}
 \section{规则、验证与合成}
 \begin{definition}[双声部的硬约束与软罚分]\label{def:rules}
