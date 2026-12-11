@@ -100,11 +100,26 @@ $P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任�
 \end{theorem}
 
 \begin{theorem}[近邻平均律与中全音]\label{thm:edo}
-\uses{def:cents,thm:just}\lean{Musiclib.Math.Tuning.nearest, Musiclib.Math.Tuning.energy, Musiclib.Math.Tuning.pure_bounds, Musiclib.Math.Tuning.adjacentMinima, Musiclib.Math.Tuning.intervalConvergents, Musiclib.Math.Tuning.meantone19_mul, Musiclib.Math.Tuning.meantone19_syntonic}\leanok
-将纯五度和纯大三度分别映到最近的平均律音级，以八度为单位计算两项音程误差的加权平方和。当权重非负且至少一项为正时，$12$、$31$、$53$ 等分律各自的误差严格小于相邻的两种等分律。纯五度的连分数收敛分数包括 $7/12$ 和 $31/53$，纯大三度的包括 $1/3$ 和 $9/28$。在 $19$ 等分律中，四个 $11$ 步五度减去两个八度等于一个 $6$ 步大三度；普通音差的像为零。
+\uses{def:cents,thm:just}\lean{Musiclib.Math.Tuning.nearest, Musiclib.Math.Tuning.energy, Musiclib.Math.Tuning.pure_bounds, Musiclib.Math.Tuning.adjacentMinima, Musiclib.Math.Tuning.intervalConvergents, Musiclib.Math.Tuning.third31_mediant, Musiclib.Math.Tuning.meantone19_mul, Musiclib.Math.Tuning.meantone19_syntonic}\leanok
+将纯五度和纯大三度分别映到最近的平均律音级，以八度为单位计算两项音程误差的加权平方和。当权重非负且至少一项为正时，$12$、$31$、$53$ 等分律各自的误差严格小于相邻的两种等分律。纯五度的连分数收敛分数包括 $7/12$ 和 $31/53$，纯大三度的相邻收敛分数 $1/3$、$9/28$ 相加分子与分母，给出 $31$ 等分律的大三度 $10/31$。在 $19$ 等分律中，四个 $11$ 步五度减去两个八度等于一个 $6$ 步大三度；普通音差的像为零。
 \end{theorem}
 
-% TODO(Stage 2): 音阶组合、节奏与 Vuza 卡农。
+\begin{theorem}[最大均匀音阶的标准形与 Myhill 性质]\label{thm:me}
+\uses{def:pitch}\lean{Musiclib.Math.Tuning.Scale.Cyclic, Musiclib.Math.Tuning.Scale.MaximallyEven, Musiclib.Math.Tuning.Scale.Myhill, Musiclib.Math.Tuning.Scale.sum_span, Musiclib.Math.Tuning.Scale.maximallyEven_iff_normalForm, Musiclib.Math.Tuning.Scale.myhill_iff_coprime}\leanok
+设 $k$ 个音级的严格递增整数提升满足 $x_{i+k}=x_i+N$。对每个 $0<r<k$，比较所有跨 $r$ 级的音程 $x_{i+r}-x_i$。音阶最大均匀，当且仅当能选取一个起始音级 $j$，使 $x_{j+r}-x_j=\lfloor rN/k\rfloor$ 对 $0\le r<k$ 成立。当 $k\ge2$ 时，最大均匀音阶具有 Myhill 性质当且仅当 $k$ 与 $N$ 互素，即每个 $0<r<k$ 都恰有两种跨 $r$ 级的音程大小。
+\end{theorem}
+
+\begin{theorem}[良构音阶的生成元]\label{thm:wf}
+\uses{thm:me}\lean{Musiclib.Math.Tuning.Scale.WellFormed, Musiclib.Math.Tuning.Scale.wellFormed_iff_links, Musiclib.Math.Tuning.Scale.wellFormed_of_coprime}\leanok
+若一条遍历 $k$ 个音级的生成链在模 $k$ 的级序中每次前进固定的互素步数 $d$，在模 $N$ 的音高中也每次移动相同音程，则称音阶为良构。核对链上相邻的 $k-1$ 对音即可刻画此性质。当 $k\ge2$ 且 $k,N$ 互素时，最大均匀音阶总是良构。取 $Nd\equiv1\pmod{k}$，可选 $\lfloor Nd/k\rfloor$ 为生成音程。
+\end{theorem}
+
+\begin{theorem}[十二音中的七声与五声音阶]\label{thm:scales12}
+\uses{thm:me,def:ti}\lean{Musiclib.Math.Tuning.Scale.IsMECollection, Musiclib.Math.Tuning.Scale.collectionClassification, Musiclib.Math.Tuning.Scale.sevenNoteClassification, Musiclib.Math.Tuning.Scale.fiveNoteClassification, Musiclib.Math.Tuning.Scale.inversionOrbits}\leanok
+在十二平均律中，七音集合能排成最大均匀音阶，当且仅当它是自然大调 $\{0,2,4,5,7,9,11\}$ 的移调。五音的对应代表是大调五声音阶 $\{0,2,4,7,9\}$。这两个移调轨道各自对倒影封闭，因此允许倒影时仍各有一个集合类。
+\end{theorem}
+
+% TODO(Stage 2): 节奏与 Vuza 卡农。
 
 \chapter{几何与语法}
 % TODO(Stage 3–4): Tymoczko 轨形、声部进行度量、参数化对位、申克分析。

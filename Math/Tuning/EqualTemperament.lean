@@ -78,6 +78,29 @@ theorem intervalConvergents :
   refine ⟨?_, ?_, ?_, ?_⟩ <;> apply Real.exists_rat_eq_convergent <;> rw [abs_lt] <;>
     norm_num [d12, d53, d3, d28] <;> constructor <;> linarith
 
+/-- The mediant uses the reduced numerators and denominators of both rationals. -/
+def mediant (a b : ℚ) : ℚ := (a.num + b.num : ℚ) / (a.den + b.den : ℚ)
+
+/-- The 31-EDO major third is the mediant of two consecutive convergents of the pure third. -/
+theorem third31_mediant : majorThird.convergent 1 = 1/3 ∧ majorThird.convergent 2 = 9/28 ∧
+    nearest 31 majorThird = 10 ∧ (nearest 31 majorThird : ℚ)/31 =
+      mediant (majorThird.convergent 1) (majorThird.convergent 2) := by
+  obtain ⟨_, _, lo, hi⟩ := pure_bounds
+  have pos : 0 < majorThird := by linarith
+  have ylo : 59/19 < majorThird⁻¹ := by rw [inv_eq_one_div, lt_div_iff₀ pos]; linarith
+  have yhi : majorThird⁻¹ < 28/9 := by rw [inv_eq_one_div, div_lt_iff₀ pos]; linarith
+  have pos' : 0 < majorThird⁻¹ - 3 := by linarith
+  have zlo : 9 < (majorThird⁻¹ - 3)⁻¹ := by rw [inv_eq_one_div, lt_div_iff₀ pos']; linarith
+  have zhi : (majorThird⁻¹ - 3)⁻¹ < 10 := by rw [inv_eq_one_div, div_lt_iff₀ pos']; linarith
+  have f₀ : ⌊majorThird⌋ = 0 := Int.floor_eq_iff.mpr ⟨by norm_num; linarith, by norm_num; linarith⟩
+  have f₁ : ⌊majorThird⁻¹⌋ = 3 := Int.floor_eq_iff.mpr ⟨by norm_num; linarith, by norm_num; linarith⟩
+  have f₂ : ⌊(majorThird⁻¹-3)⁻¹⌋ = 9 := Int.floor_eq_iff.mpr ⟨by norm_num; linarith, by norm_num; linarith⟩
+  have c₁ : majorThird.convergent 1 = 1/3 := by norm_num [Real.convergent, Int.fract, f₀, f₁]
+  have c₂ : majorThird.convergent 2 = 9/28 := by norm_num [Real.convergent, Int.fract, f₀, f₁, f₂]
+  have step : nearest 31 majorThird = 10 := Int.floor_eq_iff.mpr ⟨by norm_num; linarith, by norm_num; linarith⟩
+  refine ⟨c₁, c₂, step, ?_⟩
+  rw [step, c₁, c₂]; decide +kernel
+
 /-- The 5-limit patent val of 19 EDO assigns steps 19, 30 and 44 to primes 2, 3 and 5. -/
 def meantone19 (x : Ratio) : ℤ := 19 * padicValRat 2 x.val + 30 * padicValRat 3 x.val + 44 * padicValRat 5 x.val
 
