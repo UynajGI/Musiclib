@@ -107,6 +107,11 @@ $P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任�
 将 $24$ 个闭三角形放入 $3\times4$ 的矩形。两个面上的点若相差 $(3m,4n)$（$m,n\in\mathbb{Z}$），就在商空间中粘合。商空间中保有十二个互异的方格顶点。每一面的三个角点粘到相应顶点，标号恰是该面的三和弦音级，其非空子集给出抽象 Tonnetz 的全部面。两个实坐标分别按周期 $3$ 和 $4$ 取商，给出从此空间到 $S^1\times S^1$ 的同胚。
 \end{theorem}
 
+\begin{theorem}[五度与大三度的无限格]\label{thm:lattice}
+\uses{thm:tonnetz-torus}\lean{Musiclib.Math.NeoRiemannian.Tonnetz.lattice_kernel, Musiclib.Math.NeoRiemannian.Tonnetz.latticeQuotient, Musiclib.Math.NeoRiemannian.Tonnetz.label_toGrid, Musiclib.Math.NeoRiemannian.Tonnetz.lattice_cell, Musiclib.Math.NeoRiemannian.Tonnetz.flipFace_projects, Musiclib.Math.NeoRiemannian.Tonnetz.flipFace_edge, Musiclib.Math.NeoRiemannian.Tonnetz.eulerCharacteristic}\leanok
+五度与大三度格点 $(x,y)$ 的音级为 $7x+4y\pmod{12}$。在 $(u,v)=(x+y,x)$ 的坐标下，核是 $3\mathbb Z\times4\mathbb Z$，格商同构于十二音级。无限格的每个 PLR 翻转都与原面共一边，投影后给出上述环面的对应三和弦。其欧拉示性数为 $12-36+24=0$。
+\end{theorem}
+
 \chapter{Stage 2 · 律制、音阶与节奏}
 \section{纯律与平均律}
 \begin{theorem}[纯律音程的素指数坐标]\label{thm:just}

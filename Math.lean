@@ -1,7 +1,7 @@
 import Math.SetTheory.Forte
 import Math.SetTheory.HexachordalCombinatoriality
 import Math.NeoRiemannian.Duality
-import Math.NeoRiemannian.Realization
+import Math.NeoRiemannian.Lattice
 import Math.Tuning.EqualTemperament
 import Math.Tuning.JustScale
 import Math.Tuning.TwelveTone
