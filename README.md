@@ -26,7 +26,7 @@ Musiclib/
 │   ├── Synthesis/        CertifiedScore 与 SMT/Z3 求解
 │   ├── Corpus/           巴赫 371 首众赞歌审计
 │   └── IO/               MusicXML / MIDI / LilyPond
-├── Blueprint/            leanblueprint 蓝图（待接入）
+├── Blueprint/            leanblueprint 蓝图源文件与网页入口
 ├── scripts/              本机环境脚本（共享 Mathlib 缓存）
 └── Musiclib.lean         聚合导入入口
 ```
@@ -36,20 +36,11 @@ Musiclib/
 
 ## 构建
 
-需要 Lean `v4.34.0`（由 `lean-toolchain` 固定，elan 会自动匹配）。
+安装 elan 后，在仓库根目录运行 `lake build`。Lake 按 `lean-toolchain` 使用 Lean `v4.34.0`，并按 `lake-manifest.json` 获取固定版本的依赖。下游 Lean 文件可用 `import Musiclib` 导入整库。项目模块中的 `sorry` 和 `admit` 会导致构建失败。
 
-```powershell
-# 一次性：复用本机已有的 Mathlib 构建缓存
-pwsh -File scripts/link_cache.ps1
+`Core/*` 仅使用 Lean 自带库。项目已固定 Mathlib `v4.34.0`，供 `Math/*` 和 `Syntax/*` 使用。本机如有同版本的 Windows 共享包缓存，可在首次构建前运行链接脚本。[本机缓存说明](scripts/README.md)
 
-lake build
-```
-
-`Math/*` 与 `Syntax/*` 依赖 Mathlib；`Core/*` 刻意不依赖任何外部库，
-保证核心语义在 Mathlib 升级时不受影响。
-
-若不做链接，`lake` 会按 `lake-manifest.json` 从 GitHub 拉取依赖并本地编译，
-首次耗时很长。共享缓存的细节见 [scripts/README.md](scripts/README.md)。
+每个 PR、`main` 推送和手动运行都会构建默认库，在独立 Lean 进程中检查 `import Musiclib`，生成蓝图网页并核对其中引用的 Lean 声明。`main` 上的检查全部通过后，GitHub Actions 将网页部署到 GitHub Pages。[在线蓝图](https://uynajgi.github.io/Musiclib/) · [蓝图构建说明](Blueprint/README.md)
 
 ## 约定
 

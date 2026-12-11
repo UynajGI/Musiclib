@@ -6,7 +6,9 @@ lake-packages/
 *.c
 
 # 蓝图构建产物
-Blueprint/blueprint/
+Blueprint/web/
+Blueprint/lean_decls
+Blueprint/src/*.paux
 Blueprint/*.pdf
 *.aux
 *.log

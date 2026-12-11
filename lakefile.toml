@@ -1,8 +1,9 @@
 name = "musiclib"
 version = "0.1.0"
 defaultTargets = ["Musiclib"]
+moreLeanArgs = ["--error=hasSorry"]
 
-# Core 层不依赖任何外部库；Math / Syntax 依赖 Mathlib。
+# Core 层仅使用 Lean 自带库。Math / Syntax 可使用 Mathlib。
 [leanOptions]
 autoImplicit = false
 
@@ -18,4 +19,4 @@ rev = "v4.34.0"
 [[lean_lib]]
 name = "Musiclib"
 # 目录即命名空间；`X.*` 表示 X 及其全部子模块。
-globs = ["Core.*", "Math.*", "Syntax.*"]
+globs = ["Musiclib", "Core.*", "Math.*", "Syntax.*"]

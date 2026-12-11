@@ -1,28 +1,25 @@
-# Blueprint — leanblueprint 蓝图
+# Musiclib 蓝图
 
-`PLAN.md` Stage 0 要求使用标准 leanblueprint 工作流：在 Lean 里先落定义与定理声明，
-用 `\lean{...}`、`\uses{...}`、`\leanok` 维护依赖图，并由 CI 检查声明一致性与 `sorry`。
+[在线阅读](https://uynajgi.github.io/Musiclib/)
 
-## 当前状态
+`src/content.tex` 收录五章中文蓝图，当前各章待补充定义与定理。`src/web.tex` 是网页入口，plasTeX 使用 leanblueprint 插件生成 HTML 和依赖图。
 
-只有正文骨架，尚未接入 leanblueprint 工具链。接入时需要补齐：
+## 本地构建
 
-```
-Blueprint/
-├── src/
-│   ├── web.tex        # 网页版入口
-│   ├── print.tex      # PDF 版入口
-│   ├── content.tex    # 正文（当前已有骨架）
-│   ├── macros/
-│   │   ├── common.tex
-│   │   ├── web.tex
-│   │   └── print.tex
-│   └── plastex.cfg
-└── blueprint/         # 生成物（已在 .gitignore 中）
+从仓库根目录运行 `lake build`。准备 Python 3.12 和 Graphviz。Ubuntu 可用 `sudo apt-get install graphviz libgraphviz-dev` 安装 Graphviz 及其开发文件。激活 Python 虚拟环境后，在仓库根目录执行以下命令。
+
+```sh
+python -m pip install -r Blueprint/requirements.txt
+cd Blueprint/src
+plastex -c plastex.cfg web.tex
+cd ../..
+lake env lean --run scripts/check_blueprint.lean
 ```
 
-## 规则
+网页入口在 `Blueprint/web/index.html`。在仓库根目录运行 `python -m http.server --directory Blueprint/web` 后，可在浏览器打开 `http://localhost:8000/`。
 
-* 正文中的每个数学陈述都应指向具体的 Lean 声明；没有对应声明的段落标 `\notready`。
-* `\leanok` 只在声明编译通过且无 `sorry` 时添加。
-* 蓝图与 `Core/`、`Math/`、`Syntax/` 的模块一一对应，模块改名时同步修改 `\lean{}`。
+## 声明与引用
+
+每个已有形式化对应物的数学陈述用 `\lean{...}` 列出完整 Lean 声明名，多个名称用逗号分隔。用 `\uses{...}` 引用蓝图标签，声明编译通过且无 `sorry` 后可添加 `\leanok`。尚待形式化的陈述可用 `\notready` 标记。
+
+每次渲染都会从正文生成 `Blueprint/lean_decls`。检查脚本在 `import Musiclib` 可见的环境中逐项查名，未知名称会使构建失败。目前清单为空，计划中的章节仍可发布。
