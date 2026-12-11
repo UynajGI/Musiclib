@@ -8,7 +8,7 @@ Musiclib 用 Lean 4 定义音高、时值、乐谱和乐理命题。`import Musi
 
 | 阶段 | 仓库中的结果 | 查看或核验 |
 | --- | --- | --- |
-| 0 · 核心语义与谱面交换 | 正频率与对数音高的群同构、音分相加、音高拼写、有理时值及多声部 `Score`。ScoreData 可交换受支持的 MusicXML、MIDI 和 LilyPond 子集。CI 为 Lean 示例与 BWV 269 弱起片段制谱并合成音频。 | [Core](Core) · [格式、样例与渲染命令](Services/IO/README.md) |
+| 0 · 核心语义与谱面交换 | 正频率与对数音高的群同构、音分相加、音高拼写、有理时值及多声部 `Score`。MusicXML 子集可从 ScoreData 导出并回读。MIDI 回读给出键号与起止 tick，LilyPond 输出用于刻谱，其绝对音名和显式时值子集也可回读。CI 将 Lean 示例与 BWV 269 弱起片段刻成 PDF，并把 MIDI 合成为音频。 | [Core](Core) · [格式、样例与渲染命令](Services/IO/README.md) |
 | 1 · 十二音集合与新黎曼理论 | Burnside 计数给出 224 个 T/I 集合类，另有音程向量不变性、Z 关系和六音互补。PLR 与 T/I 在 24 个三和弦上互为中央化子，Tonnetz 的三角形粘合空间同胚于环面。 | [Forte](Math/SetTheory/Forte.lean) · [群对偶](Math/NeoRiemannian/Duality.lean) · [环面实现](Math/NeoRiemannian/Realization.lean) |
 | 2 · 律制、音阶与节奏 | `justGroup p` 给出音程群，`JustScale p k` 选出八度内从 1 起严格递增的 `k + 1` 个音级。5-limit 五声音阶为 1、9/8、5/4、3/2、5/3，`meantone19` 将它们映到 0、3、6、11、14 步。经典 Bjorklund 分组的原始脉冲字在循环移位后与取整模型一致，因而最大均匀。互素伸缩分离差值的 gcd 类，有限证书排除 1–71 阶，72 阶实例给出最小正阶。 | [纯律音阶](Math/Tuning/JustScale.lean) · [平均律](Math/Tuning/EqualTemperament.lean) · [十二音音阶分类](Math/Tuning/TwelveTone.lean) · [Bjorklund](Math/Rhythm/Bjorklund.lean) · [Vuza 最小性](Math/Rhythm/Minimum.lean) |
 | 3 · 和弦几何与音乐拓扑斯 | 声部匹配给出可达到的最短距离和常速测地线，`Atlas.chord_atlas` 构造有限稳定子作用下相容的开图册，双音空间同胚于莫比乌斯带。Topos 给出有址坐标的 Yoneda 对应及开时间窗口上音级赋值的唯一粘合。 | [图册](Math/Geometry/Atlas.lean) · [双音几何](Math/Geometry/Dyad.lean) · [Topos 模型和文献](Math/Topos/Basic.lean) |

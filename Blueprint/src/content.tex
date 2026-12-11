@@ -47,7 +47,7 @@ $\mathrm{C}^{\sharp}4$ 与 $\mathrm{D}^{\flat}4$ 是两个不同的书写音高�
 \end{theorem}
 
 \section{谱面交换与渲染}
-交换层将多声部谱面编码为带有理时值的 ScoreData。格式回归从公共命令行检验 MusicXML、MIDI 和 LilyPond 的受支持子集。渲染回归将 Lean 示例与 BWV 269 的弱起片段实际制谱，并用音色库将 MIDI 合成为音频。命令和示例见\href{https://github.com/UynajGI/Musiclib/tree/main/Services/IO}{谱面交换服务}。
+交换层将多声部谱面编码为带有理时值的 ScoreData。命令行可导出并回读受支持的 MusicXML 子集，保留声部、音高拼写和时值。MIDI 导出发声事件，回读得到每个音的键号、起止 tick 和文件的每四分音符 tick 数，原谱的拼写、休止分段与声部标识在此投影中丢失。LilyPond 输出可刻谱的文件，其绝对音名、显式时值子集也可回读。渲染回归将 Lean 示例与 BWV 269 的弱起片段刻成 PDF，并用音色库将 MIDI 合成为音频。命令和示例见\href{https://github.com/UynajGI/Musiclib/tree/main/Services/IO}{谱面交换服务}。
 
 \chapter{Stage 1 · 十二音集合与新黎曼理论}
 \section{十二音集合论}
@@ -183,7 +183,7 @@ $P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任�
 
 \begin{theorem}[无序和弦的相容开图册]\label{thm:chord-atlas}
 \uses{thm:chordlocal}\lean{Musiclib.Math.Geometry.VoiceLeading.Atlas.Chart.uniformize, Musiclib.Math.Geometry.VoiceLeading.Atlas.IsAtlas, Musiclib.Math.Geometry.VoiceLeading.Atlas.chord_atlas}\leanok
-在任意有限声部数 $n$ 下，实数坐标空间中的开球按中心的有限稳定子取商，同胚于无序和弦空间中的开集。这些开集覆盖和弦空间。同一和弦在两张图中各取一个提升时，存在共同细化图，沿声部置换和整数八度位移所给的坐标变换嵌入两图，并将中心分别送到这两个提升。
+在任意有限声部数 $n$ 下，以 $c$ 为中心、$r>0$ 为半径的坐标开方盒由各声部同时满足 $|x_i-c_i|<r$ 给出，即 $\mathbb{R}^n$ 中的上确界范数开球。该方盒按中心的有限稳定子取商，同胚于无序和弦空间中的开集。这些开集覆盖和弦空间。同一和弦在两张图中各取一个提升时，存在共同细化图，沿声部置换和整数八度位移所给的坐标变换嵌入两图，并将中心分别送到这两个提升。
 \end{theorem}
 
 \section{有址坐标与时间窗口上的层}
