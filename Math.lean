@@ -3,6 +3,7 @@ import Math.SetTheory.HexachordalCombinatoriality
 import Math.NeoRiemannian.Duality
 import Math.NeoRiemannian.Realization
 import Math.Tuning.EqualTemperament
+import Math.Tuning.JustScale
 import Math.Tuning.TwelveTone
 import Math.Rhythm.Bjorklund
 import Math.Rhythm.Dilation
