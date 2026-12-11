@@ -68,6 +68,17 @@ private noncomputable def fixedEquiv (g : TI) : MulAction.fixedBy PcSet g ≃ Se
     have he : (⟨representative g r, rep_mem g r⟩ : reps g) = r := Subtype.ext (rep_id g r)
     rw [he]
 
+private theorem card_fixedBy (g : TI) : Nat.card (MulAction.fixedBy PcSet g) = 2 ^ (reps g).card := by
+  classical
+  rw [Nat.card_congr (fixedEquiv g), Nat.card_eq_fintype_card, Fintype.card_set, Fintype.card_coe]
+
+/-- Contributions of the twelve rotations and the twelve reflections to the Burnside sum. -/
+theorem fixedSetSubtotals :
+    (∑ k : ZMod 12, Nat.card (MulAction.fixedBy PcSet (DihedralGroup.r k))) = 4224 ∧
+    (∑ k : ZMod 12, Nat.card (MulAction.fixedBy PcSet (DihedralGroup.sr k))) = 1152 := by
+  simp_rw [card_fixedBy]
+  decide +kernel
+
 private theorem burnsideNumerator : (∑ g : TI, 2 ^ (reps g).card : ℕ) = 5376 := by decide +kernel
 
 /-- Burnside's lemma applied to all 4096 subsets of the twelve pitch classes. -/
@@ -76,7 +87,7 @@ theorem ForteClassCount : Nat.card ForteClass = 224 := by
   let _ := Fintype.ofFinite ForteClass
   have h := MulAction.sum_card_fixedBy_eq_card_orbits_mul_card_group TI PcSet
   have fixed (g : TI) : Fintype.card (MulAction.fixedBy PcSet g) = 2 ^ (reps g).card := by
-    rw [Fintype.card_congr (fixedEquiv g), Fintype.card_set, Fintype.card_coe]
+    simpa only [Nat.card_eq_fintype_card] using card_fixedBy g
   simp_rw [fixed] at h
   rw [burnsideNumerator, card_TI] at h
   rw [Nat.card_eq_fintype_card]

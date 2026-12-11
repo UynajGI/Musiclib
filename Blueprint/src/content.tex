@@ -53,8 +53,8 @@ $\mathrm{C}^{\sharp}4$ 与 $\mathrm{D}^{\flat}4$ 是两个不同的书写音高�
 \end{definition}
 
 \begin{theorem}[Forte 集合类计数]\label{thm:forte}
-\uses{def:ti}\lean{Musiclib.Math.SetTheory.card_TI, Musiclib.Math.SetTheory.card_pitchClassSets, Musiclib.Math.SetTheory.ForteClassCount}\leanok
-计入空集和全集，$4096$ 个十二音子集恰有 $224$ 个轨道。每个变换的不动集合由其音级置换的一组完整循环确定。依 Burnside 引理，将 $24$ 个变换的不动集合数相加得 $5376$，再除以群阶即得所求。
+\uses{def:ti}\lean{Musiclib.Math.SetTheory.card_TI, Musiclib.Math.SetTheory.card_pitchClassSets, Musiclib.Math.SetTheory.fixedSetSubtotals, Musiclib.Math.SetTheory.ForteClassCount}\leanok
+计入空集和全集，$4096$ 个十二音子集恰有 $224$ 个轨道。每个变换的不动集合由其音级置换的一组完整循环确定。十二个移调的不动集合数之和为 $4224$，十二个倒影的为 $1152$。依 Burnside 引理，轨道数等于 $(4224+1152)/24=224$。
 \end{theorem}
 
 \begin{definition}[音程向量]\label{def:iv}
@@ -86,6 +86,11 @@ $P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任�
 \begin{theorem}[Tonnetz 的三角面与对边翻转]\label{thm:tonnetz}
 \uses{def:plr}\lean{Musiclib.Math.NeoRiemannian.Tonnetz.complex, Musiclib.Math.NeoRiemannian.Tonnetz.faceCounts, Musiclib.Math.NeoRiemannian.Tonnetz.plr_edges, Musiclib.Math.NeoRiemannian.Tonnetz.edge_neighbors, Musiclib.Math.NeoRiemannian.Tonnetz.cell_pitches, Musiclib.Math.NeoRiemannian.Tonnetz.all_triangles_are_cells}\leanok
 以音级为顶点、以大小三和弦为三角面并取所有非空子面，得到有 $12$ 个顶点、$36$ 条边和 $24$ 个三角面的复形。每个三角面沿三条边相邻的面正是 $P,L,R$ 的结果。将 $3$ 列 $4$ 行的周期方格沿上升对角线二分，向右加四个半音、向上加三个半音的顶点标号给出所有这些三角面。
+\end{theorem}
+
+\begin{theorem}[Tonnetz 的环面实现]\label{thm:tonnetz-torus}
+\uses{thm:tonnetz}\lean{Musiclib.Math.NeoRiemannian.Tonnetz.Triangle, Musiclib.Math.NeoRiemannian.Tonnetz.Glued, Musiclib.Math.NeoRiemannian.Tonnetz.Realization, Musiclib.Math.NeoRiemannian.Tonnetz.corner_gluing, Musiclib.Math.NeoRiemannian.Tonnetz.corner_labels, Musiclib.Math.NeoRiemannian.Tonnetz.mem_complex_iff, Musiclib.Math.NeoRiemannian.Tonnetz.gridVertex_injective, Musiclib.Math.NeoRiemannian.Tonnetz.realizationHomeomorphTorus}\leanok
+将 $24$ 个闭三角形放入 $3\times4$ 的矩形。两个面上的点若相差 $(3m,4n)$（$m,n\in\mathbb{Z}$），就在商空间中粘合。商空间中保有十二个互异的方格顶点。每一面的三个角点粘到相应顶点，标号恰是该面的三和弦音级，其非空子集给出抽象 Tonnetz 的全部面。两个实坐标分别按周期 $3$ 和 $4$ 取商，给出从此空间到 $S^1\times S^1$ 的同胚。
 \end{theorem}
 
 \chapter{律制与节奏}
