@@ -94,7 +94,17 @@ $P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任�
 \end{theorem}
 
 \chapter{律制与节奏}
-% TODO(Stage 2): p-limit 群、音差、最优平均律、ME 音阶、Vuza 卡农。
+\begin{theorem}[纯律音程的素指数坐标]\label{thm:just}
+\uses{def:frequency}\lean{Musiclib.Math.Tuning.justGroup, Musiclib.Math.Tuning.valuation_primeProduct, Musiclib.Math.Tuning.justCoordinates, Musiclib.Math.Tuning.three_two_independent, Musiclib.Math.Tuning.comma_ratios}\leanok
+对每个自然数上界 $p$，由所有不超过 $p$ 的素数生成的正有理频率比群同构于 $\mathbb{Z}^{\pi(p)}$。素数估值逐项恢复每个指数。若整数 $m,n$ 满足 $3^m=2^n$，则 $m=n=0$。毕达哥拉斯音差为 $3^{12}/2^{19}$，普通音差为 $81/80$，两者之比为 $32805/32768$。
+\end{theorem}
+
+\begin{theorem}[近邻平均律与中全音]\label{thm:edo}
+\uses{def:cents,thm:just}\lean{Musiclib.Math.Tuning.nearest, Musiclib.Math.Tuning.energy, Musiclib.Math.Tuning.pure_bounds, Musiclib.Math.Tuning.adjacentMinima, Musiclib.Math.Tuning.intervalConvergents, Musiclib.Math.Tuning.meantone19_mul, Musiclib.Math.Tuning.meantone19_syntonic}\leanok
+将纯五度和纯大三度分别映到最近的平均律音级，以八度为单位计算两项音程误差的加权平方和。当权重非负且至少一项为正时，$12$、$31$、$53$ 等分律各自的误差严格小于相邻的两种等分律。纯五度的连分数收敛分数包括 $7/12$ 和 $31/53$，纯大三度的包括 $1/3$ 和 $9/28$。在 $19$ 等分律中，四个 $11$ 步五度减去两个八度等于一个 $6$ 步大三度；普通音差的像为零。
+\end{theorem}
+
+% TODO(Stage 2): 音阶组合、节奏与 Vuza 卡农。
 
 \chapter{几何与语法}
 % TODO(Stage 3–4): Tymoczko 轨形、声部进行度量、参数化对位、申克分析。
