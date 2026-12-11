@@ -54,7 +54,7 @@ MusicXML 输入为解压后的 XML，根元素须为 `score-partwise`，`version
 
 ## 刻谱与发声验收
 
-CI 通过同一 CLI 导入 W3C 的中央 C 全音符与巴赫 BWV 269 四声部弱起，并验证单 part 的双声部回退。Ubuntu 作业将巴赫弱起再导出为 `.ly` 与 `.mid`，用 LilyPond 生成 PDF，用 FluidSynth 与 TimGM6mb 声库合成 WAV，检查 PDF 文件以及首拍 44.1 kHz 采样的非静音幅度。以下命令在 Ubuntu 24.04 复现刻谱与发声。样例保留出处与截取方法。[外部样例](fixtures/README.md)
+Ubuntu CI 对两份乐谱执行同一条刻谱和发声管线。第一份由 `example` 命令直接编码 Lean 的双声部 `exampleScore`，第二份由 `import musicxml` 导入 BWV 269 四声部弱起。每份 `ScoreData` 分别导出 `.ly` 和 `.mid`，LilyPond 将前者刻成 PDF，FluidSynth 使用 TimGM6mb 声库将后者合成为 44.1 kHz、16 位 PCM WAV。验收检查 PDF 文件头尾和 WAV 实际采样，并逐拍检查黄金谱例的两拍与巴赫弱起的一拍，要求每拍峰值至少为 32/32768。CI 在 runner 的临时目录运行，步骤结束时清理产物。以下命令可在 Ubuntu 24.04 复现。[外部样例](fixtures/README.md)
 
 ```sh
 sudo apt-get install --no-install-recommends lilypond fluidsynth timgm6mb-soundfont

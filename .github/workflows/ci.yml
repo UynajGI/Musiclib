@@ -63,8 +63,11 @@ jobs:
           sudo apt-get install -y --no-install-recommends graphviz libgraphviz-dev lilypond fluidsynth timgm6mb-soundfont
           python -m pip install -r Blueprint/requirements.txt
 
-      - name: Engrave the BWV 269 pickup and synthesize its MIDI
-        run: python Services/IO/check_render.py _scratch/render --soundfont /usr/share/sounds/sf2/TimGM6mb.sf2
+      - name: Engrave the Lean example and BWV 269 pickup and synthesize their MIDI
+        run: |
+          render_dir=$(mktemp -d "$RUNNER_TEMP/musiclib-render.XXXXXX")
+          trap 'rm -rf -- "$render_dir"' EXIT
+          python Services/IO/check_render.py "$render_dir" --soundfont /usr/share/sounds/sf2/TimGM6mb.sf2
 
       - name: Render the Blueprint
         working-directory: Blueprint/src
