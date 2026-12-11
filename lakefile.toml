@@ -24,3 +24,7 @@ globs = ["Musiclib", "Core.*", "Math.*", "Syntax.*"]
 [[lean_lib]]
 name = "ScoreIO"
 roots = ["Services.IO.ScoreData"]
+
+[[lean_lib]]
+name = "ScoreValidation"
+roots = ["Services.Validation.Check"]

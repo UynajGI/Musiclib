@@ -4,7 +4,7 @@ import Math.NeoRiemannian.Duality
 import Math.NeoRiemannian.Realization
 import Math.Tuning.EqualTemperament
 import Math.Tuning.TwelveTone
-import Math.Rhythm.Basic
+import Math.Rhythm.Bjorklund
 import Math.Rhythm.Dilation
 import Math.Geometry.Basic
 import Math.Topos.Basic

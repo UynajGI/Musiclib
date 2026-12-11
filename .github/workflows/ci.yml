@@ -37,7 +37,7 @@ jobs:
 
       - name: Fetch the required Mathlib modules and build the default library
         run: |
-          lake exe cache get Mathlib.Algebra.Order.Positive.Field Mathlib.Analysis.SpecialFunctions.Log.Base Mathlib.Data.ZMod.Basic Mathlib.Data.NNRat.Defs Mathlib.GroupTheory.SpecificGroups.Dihedral Mathlib.Algebra.Group.Action.Pointwise.Finset Mathlib.Data.Fintype.Powerset Mathlib.GroupTheory.GroupAction.Quotient Mathlib.GroupTheory.Subgroup.Centralizer Mathlib.AlgebraicTopology.SimplicialComplex.Basic Mathlib.Topology.Homeomorph.Quotient Mathlib.Analysis.SpecialFunctions.Complex.Circle Mathlib.NumberTheory.Padics.PadicVal.Basic Mathlib.NumberTheory.DiophantineApproximation.Basic Mathlib.Data.Nat.Periodic Mathlib.GroupTheory.Complement Mathlib.Algebra.MonoidAlgebra.Basic Mathlib.Algebra.CharP.Algebra Mathlib.Algebra.CharP.Lemmas Mathlib.Algebra.Field.ZMod Mathlib.Data.Nat.Factorization.Induction Mathlib.Data.ZMod.Units
+          lake exe cache get Mathlib.Algebra.Order.Positive.Field Mathlib.Analysis.SpecialFunctions.Log.Base Mathlib.Data.ZMod.Basic Mathlib.Data.NNRat.Defs Mathlib.GroupTheory.SpecificGroups.Dihedral Mathlib.Algebra.Group.Action.Pointwise.Finset Mathlib.Data.Fintype.Powerset Mathlib.GroupTheory.GroupAction.Quotient Mathlib.GroupTheory.Subgroup.Centralizer Mathlib.AlgebraicTopology.SimplicialComplex.Basic Mathlib.Topology.Homeomorph.Quotient Mathlib.Analysis.SpecialFunctions.Complex.Circle Mathlib.NumberTheory.Padics.PadicVal.Basic Mathlib.NumberTheory.DiophantineApproximation.Basic Mathlib.Data.Nat.Periodic Mathlib.GroupTheory.Complement Mathlib.Algebra.MonoidAlgebra.Basic Mathlib.Algebra.CharP.Algebra Mathlib.Algebra.CharP.Lemmas Mathlib.Algebra.Field.ZMod Mathlib.Data.Nat.Factorization.Induction Mathlib.Data.ZMod.Units Mathlib.Analysis.Normed.Lp.PiLp Mathlib.Analysis.Normed.Group.AddCircle Mathlib.Data.Fintype.Perm Mathlib.CategoryTheory.Yoneda Mathlib.Topology.Sheaves.SheafOfFunctions Mathlib.Topology.Order
           lake build
 
       - name: Import the built library as a consumer
@@ -51,9 +51,15 @@ jobs:
             Blueprint/requirements.txt
             Services/IO/requirements.txt
 
+      - name: Check counterpoint validation and the independent composition certificate
+        run: |
+          lake build ScoreIO ScoreValidation
+          lake env lean --error=hasSorry Services/Validation/Examples.lean
+          lake env lean --error=hasSorry Services/Validation/Main.lean
+          lake env lean --error=hasSorry Services/Synthesis/FirstSpecies.lean
+
       - name: Test score interchange through its public CLI
         run: |
-          lake build ScoreIO
           python -m pip install -r Services/IO/requirements.txt
           python Services/IO/test_score_io.py
 
