@@ -75,6 +75,34 @@ def intervalVector (s : PcSet) (i : Fin 6) : ℕ :=
   let count := directedCount s ((i.val + 1 : ℕ) : PitchClass12)
   if i = 5 then count / 2 else count
 
+/-- The undirected interval class, including zero for unison. -/
+def ic (x y : PitchClass12) : Fin 7 :=
+  ⟨min (y - x).val (x - y).val, by revert x y; decide +kernel⟩
+
+theorem ic_comm (x y : PitchClass12) : ic x y = ic y x := Fin.ext (min_comm ..)
+
+@[simp] theorem ic_eq_zero : ∀ x y : PitchClass12, ic x y = 0 ↔ x = y := by decide +kernel
+
+private theorem oriented_ic : ∀ (i : Fin 6) (x y : PitchClass12),
+    (ic x y = i.succ ∧ (y - x).val ≤ 6) ↔ x + ((i.val + 1 : ℕ) : PitchClass12) = y := by
+  decide +kernel
+
+/-- Endpoints whose partner in the same set lies at most a tritone below them. -/
+def intervalEndpoints (s : PcSet) (k : Fin 7) : PcSet :=
+  s.filter fun y => ∃ x ∈ s, ic x y = k ∧ (y - x).val ≤ 6
+
+theorem intervalEndpoints_eq (s : PcSet) (i : Fin 6) :
+    intervalEndpoints s i.succ = s ∩ T ((i.val + 1 : ℕ) : PitchClass12) • s := by
+  ext y
+  simp only [intervalEndpoints, Finset.mem_filter, Finset.mem_inter, Finset.mem_smul_finset,
+    oriented_ic, T_smul]
+
+/-- A tritone contributes both endpoints. Each shorter class selects a unique orientation. -/
+theorem intervalVector_ic (s : PcSet) (i : Fin 6) :
+    intervalVector s i = (intervalEndpoints s i.succ).card / (if i = 5 then 2 else 1) := by
+  rw [intervalEndpoints_eq]
+  by_cases h : i = 5 <;> simp [intervalVector, directedCount, h]
+
 /-- Each T/I transform preserves all six unordered interval counts. -/
 theorem IntervalVectorInvariant (g : TI) (s : PcSet) : intervalVector (g • s) = intervalVector s := by
   funext i

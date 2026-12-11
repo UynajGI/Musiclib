@@ -71,7 +71,8 @@ $\mathrm{C}^{\sharp}4$ 与 $\mathrm{D}^{\flat}4$ 是两个不同的书写音高�
 
 \begin{definition}[音程向量]\label{def:iv}
 \uses{def:ti}\lean{Musiclib.Math.SetTheory.directedCount, Musiclib.Math.SetTheory.intervalVector}\leanok
-六个分量分别计数音程类 $1$ 至 $6$ 的无序音对。三全音的正反两个方向相同，因此其有向计数须除以二。
+\lean{Musiclib.Math.SetTheory.ic, Musiclib.Math.SetTheory.ic_comm, Musiclib.Math.SetTheory.ic_eq_zero, Musiclib.Math.SetTheory.intervalVector_ic}
+两个音级的无向音程类是两个方向步数的较小值，范围为 $0$ 至 $6$。六个分量分别计数音程类 $1$ 至 $6$ 的无序音对。三全音的正反两个方向相同，因此其有向计数须除以二。
 \end{definition}
 
 \begin{theorem}[音程向量与互补]\label{thm:iv}
@@ -81,7 +82,8 @@ $\mathrm{C}^{\sharp}4$ 与 $\mathrm{D}^{\flat}4$ 是两个不同的书写音高�
 
 \begin{definition}[音列的六音组合性]\label{def:row}
 \uses{def:ti}\lean{Musiclib.Math.SetTheory.ToneRow, Musiclib.Math.SetTheory.ToneRow.HexachordalCombinatoriality, Musiclib.Math.SetTheory.ToneRow.second_eq_compl, Musiclib.Math.SetTheory.ToneRow.chromatic_T6_combinatorial}\leanok
-十二音列是从十二个有序位置到音级的双射。若第二个音列的前六音恰好补全第一个音列的前六音，两列就具有六音组合性。按半音上行的音列与它的三全音移调满足此性质。
+十二音列是从十二个有序位置到音级的双射。若第二个音列的前六音恰好补全第一个音列的前六音，两列就具有六音组合性。\lean{Musiclib.Math.SetTheory.ToneRow.transform_combinatorial_iff}
+对任意变换，此条件等价于两组前六音不交且并集覆盖全部十二个音级。按半音上行的音列与它的三全音移调满足此性质。
 \end{definition}
 
 \section{新黎曼理论}

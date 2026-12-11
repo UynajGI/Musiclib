@@ -37,6 +37,26 @@ theorem combinatorial_iff_compl (row other : ToneRow) :
     HexachordalCombinatoriality row other ↔ firstHexachord other = (firstHexachord row)ᶜ := by
   rw [HexachordalCombinatoriality, second_eq_compl]
 
+/-- A row transform complements the first hexachord precisely when the two halves partition all PCs. -/
+theorem transform_combinatorial_iff (row : ToneRow) (g : TI) :
+    HexachordalCombinatoriality row (transform g row) ↔
+      Disjoint (firstHexachord row) (firstHexachord (transform g row)) ∧
+      firstHexachord row ∪ firstHexachord (transform g row) = Finset.univ := by
+  rw [combinatorial_iff_compl]
+  generalize firstHexachord row = a
+  generalize firstHexachord (transform g row) = b
+  constructor
+  · rintro rfl
+    exact ⟨disjoint_compl_right, by simp⟩
+  · rintro ⟨hd, hu⟩
+    ext x
+    rw [Finset.mem_compl]
+    constructor
+    · exact fun hb ha => Finset.disjoint_left.mp hd ha hb
+    · intro ha
+      have hx : x ∈ a ∪ b := hu ▸ Finset.mem_univ _
+      exact (Finset.mem_union.mp hx).resolve_left ha
+
 /-- The chromatic row and its transposition by a tritone are combinatorial. -/
 theorem chromatic_T6_combinatorial :
     HexachordalCombinatoriality (Equiv.refl _) (transform (T 6) (Equiv.refl _)) := by
