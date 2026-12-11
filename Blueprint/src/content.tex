@@ -119,7 +119,15 @@ $P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任�
 在十二平均律中，七音集合能排成最大均匀音阶，当且仅当它是自然大调 $\{0,2,4,5,7,9,11\}$ 的移调。五音的对应代表是大调五声音阶 $\{0,2,4,7,9\}$。这两个移调轨道各自对倒影封闭，因此允许倒影时仍各有一个集合类。
 \end{theorem}
 
-% TODO(Stage 2): 节奏与 Vuza 卡农。
+\begin{theorem}[欧几里得节奏的均匀性]\label{thm:bjorklund}
+\uses{thm:me}\lean{Musiclib.Math.Rhythm.Euclidean.onset, Musiclib.Math.Rhythm.Euclidean.onset_eq, Musiclib.Math.Rhythm.Euclidean.rhythm, Musiclib.Math.Rhythm.Euclidean.empty_rhythm, Musiclib.Math.Rhythm.Euclidean.onset_floorPitch, Musiclib.Math.Rhythm.Euclidean.rhythm_maximallyEven, Musiclib.Math.Rhythm.Euclidean.full_rhythm}\leanok
+在 $n$ 个时隙中放置 $0<k\le n$ 个脉冲。Bjorklund 分组先给每个间隔 $\lfloor n/k\rfloor$ 个时隙，再递归地把 $n\bmod k$ 个额外时隙分给这些间隔。选定起点和方向后，第 $i$ 个脉冲落在 $\lfloor in/k\rfloor$，其中 $0\le i<k$。因此每两个跨相同脉冲数的时距至多相差一个时隙。零个脉冲给出空集，$k=n>0$ 时每个时隙都有脉冲。
+\end{theorem}
+
+\begin{theorem}[$72$ 阶 Vuza 卡农的构造]\label{thm:vuza72}
+\lean{Musiclib.Math.Rhythm.Vuza.Tiling, Musiclib.Math.Rhythm.Vuza.tiling_iff_unique, Musiclib.Math.Rhythm.Vuza.card_mul, Musiclib.Math.Rhythm.Vuza.periods, Musiclib.Math.Rhythm.Vuza.Aperiodic, Musiclib.Math.Rhythm.Vuza.aperiodic_iff, Musiclib.Math.Rhythm.Vuza.IsVuza, Musiclib.Math.Rhythm.Vuza.entry72, Musiclib.Math.Rhythm.Vuza.voice72, Musiclib.Math.Rhythm.Vuza.canon72}\leanok
+在 $\mathbb{Z}/72\mathbb{Z}$ 中取节奏 $A=\{0,8,16,18,26,34\}$ 和声部进入时间 $B=\{0,1,21,24,25,30,36,45,49,60,66,69\}$。每个时隙恰有一种表示 $a+b$，其中 $a\in A$、$b\in B$。分别平移 $A$ 或 $B$，仅零平移保持原集合。
+\end{theorem}
 
 \chapter{几何与语法}
 % TODO(Stage 3–4): Tymoczko 轨形、声部进行度量、参数化对位、申克分析。
