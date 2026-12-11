@@ -98,6 +98,16 @@ jobs:
           lake env lean --error=hasSorry Services/Validation/Examples.lean
           lake env lean --error=hasSorry Services/Validation/Main.lean
           lake env lean --error=hasSorry Services/Synthesis/FirstSpecies.lean
+          lake env lean --error=hasSorry --stdin <<'LEAN'
+          import Musiclib
+          #check Musiclib.Core.Algebraic.Score.duration_interpret
+          #check Musiclib.Core.Algebraic.Score.zero_and_new_track
+          #check Musiclib.Syntax.Schenker.ScoreExample.heldAnalysis
+          #check Musiclib.Syntax.Schenker.ScoreExample.rejects_disjoint_dominant
+          #check Musiclib.Syntax.Schenker.ScoreExample.rejects_repeated_pitch_substitution
+          #check Musiclib.Syntax.FiniteSynthesis.Problem.optimal_embedding
+          #check Musiclib.Syntax.FiniteSynthesis.Problem.certifyLegacy_score
+          LEAN
 
       - name: Test first-species synthesis and the paper formalization workflow
         run: |

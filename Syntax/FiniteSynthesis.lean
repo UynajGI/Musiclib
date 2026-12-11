@@ -1,6 +1,7 @@
 import Syntax.Species
 import Mathlib.Data.NNRat.BigOperators
 import Mathlib.Basic.Real.Basic
+import Mathlib.Data.Rat.Cast.Order
 
 /-! # Finite composition domains, named judgments and exact weighted optimization -/
 
@@ -113,5 +114,87 @@ theorem Problem.verify_sound {p : Problem} {index : Nat} {cost : Duration}
   · contradiction
   · rename_i c hc
     exact ⟨c, hc, of_decide_eq_true h⟩
+
+/-- Mathematical rules can use arbitrary propositions and arbitrary real weights. -/
+inductive RealRule where
+  | hard (name : String) (holds : Voice → Candidate → Prop)
+  | soft (name : String) (weight : ℝ) (violations : Voice → Candidate → Nat)
+
+def RealRule.accepts (v : Voice) (c : Candidate) : RealRule → Prop
+  | .hard _ holds => holds v c | .soft .. => True
+
+noncomputable def RealRule.cost (v : Voice) (c : Candidate) : RealRule → ℝ
+  | .hard .. => 0 | .soft _ w count => w * count v c
+
+noncomputable def Rule.toReal : Rule → RealRule
+  | .hard n holds _ => .hard n holds
+  | .soft n w count => .soft n ((w : ℚ) : ℝ) count
+
+@[simp] theorem Rule.accepts_toReal (v : Voice) (c : Candidate) (r : Rule) :
+    r.toReal.accepts v c ↔ r.accepts v c := by cases r <;> rfl
+
+@[simp] theorem Rule.cost_toReal (v : Voice) (c : Candidate) (r : Rule) :
+    r.toReal.cost v c = ((r.cost v c : ℚ) : ℝ) := by cases r <;> simp [Rule.toReal,Rule.cost,RealRule.cost]
+
+def Problem.FeasibleFor (p : Problem) (rs : List RealRule) (c : Candidate) : Prop :=
+  p.inRange c = true ∧ ∀ r ∈ rs, r.accepts p.cantus c
+
+noncomputable def Problem.costFor (p : Problem) (rs : List RealRule) (c : Candidate) : ℝ :=
+  (rs.map (RealRule.cost p.cantus c)).sum
+
+def Problem.OptimalFor (p : Problem) (rs : List RealRule) (c : Candidate) : Prop :=
+  c ∈ p.domain ∧ p.FeasibleFor rs c ∧ ∀ d ∈ p.domain, p.FeasibleFor rs d → p.costFor rs c ≤ p.costFor rs d
+
+@[simp] theorem Problem.feasible_embedding (p : Problem) (c : Candidate) :
+    p.FeasibleFor (p.rules.map Rule.toReal) c ↔ p.Feasible c := by simp [Problem.FeasibleFor,Problem.Feasible]
+
+@[simp] theorem Problem.cost_embedding (p : Problem) (c : Candidate) :
+    p.costFor (p.rules.map Rule.toReal) c = ((p.cost c : ℚ) : ℝ) := by
+  rw [← p.realCost_eq]
+  simp [Problem.costFor,Problem.realCost,List.map_map,Function.comp_def]
+
+theorem Problem.optimal_embedding (p : Problem) (c : Candidate) :
+    p.OptimalFor (p.rules.map Rule.toReal) c ↔ p.Optimal c := by
+  simp [Problem.OptimalFor,Problem.Optimal]
+
+private theorem valid_cons (v : Voice) (c : Candidate) (r : CounterpointRule) (rs : List CounterpointRule) :
+    ValidCounterpoint ⟨r::rs⟩ v c.voice ↔ (Rule.ofLegacy r).accepts v c ∧ ValidCounterpoint ⟨rs⟩ v c.voice := by
+  rcases r with ⟨n,s,f⟩
+  cases s with
+  | hard => cases e : f (CounterpointInput.ofVoices v c.voice) <;>
+      simp [ValidCounterpoint,CounterpointRuleSet.inspect,Rule.ofLegacy,Rule.accepts,e]
+  | soft w => simp [ValidCounterpoint,CounterpointRuleSet.inspect,Rule.ofLegacy,Rule.accepts,List.all_map,Function.comp_def]
+
+theorem valid_legacy_iff (rs : CounterpointRuleSet) (v : Voice) (c : Candidate) :
+    ValidCounterpoint rs v c.voice ↔ ∀ r ∈ legacyRules rs, r.accepts v c := by
+  rcases rs with ⟨rs⟩
+  induction rs with
+  | nil => simp [ValidCounterpoint,CounterpointRuleSet.inspect,legacyRules]
+  | cons r rs ih => rw [valid_cons,ih]; simp [legacyRules]
+
+/-- An optimum with all the legacy rules included supplies the original `CertifiedScore`
+for the exact same voices, even when the search adds its own rules and phrase constraints. -/
+def Problem.certifyLegacy {p : Problem} {c : Candidate} (rs : CounterpointRuleSet)
+    (included : ∀ r ∈ legacyRules rs, r ∈ p.rules) (h : p.Feasible c) : CertifiedScore rs :=
+  ⟨p.cantus,c.voice,(valid_legacy_iff rs p.cantus c).mpr (fun r hr => h.2 r (included r hr))⟩
+
+@[simp] theorem Problem.certifyLegacy_score {p : Problem} {c : Candidate} (rs : CounterpointRuleSet)
+    (included : ∀ r ∈ legacyRules rs, r ∈ p.rules) (h : p.Feasible c) :
+    (Problem.certifyLegacy rs included h).toScore = c.score p.cantus := rfl
+
+/-- The row certificate exposes a computable candidate and score, with domain membership,
+hard feasibility, exact cost and global optimality certified in the kernel. -/
+structure Solution (p : Problem) where
+  candidate : Candidate
+  optimal : p.Optimal candidate
+
+def Solution.score {p : Problem} (s : Solution p) := s.candidate.score p.cantus
+
+def Problem.solutionAt (p : Problem) (i : Nat) (w : Duration) (h : p.verify i w = true) : Solution p :=
+  match eq : p.domain[i]? with
+  | some c => ⟨c,by
+      have valid : p.Optimal c ∧ p.cost c = w := of_decide_eq_true (by simpa [Problem.verify,eq] using h)
+      exact valid.1⟩
+  | none => False.elim (by simp [Problem.verify,eq] at h)
 
 end Musiclib.Syntax.FiniteSynthesis

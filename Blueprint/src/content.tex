@@ -50,7 +50,7 @@ $\mathrm{C}^{\sharp}4$ 与 $\mathrm{D}^{\flat}4$ 是两个不同的书写音高�
 \end{theorem}
 
 \begin{theorem}[书写移调与组合谱树]\label{thm:score-tree}
-\uses{def:pitch,def:score}\lean{Musiclib.Core.Interval.between_applyTo, Musiclib.Core.Interval.pitchClass_applyTo, Musiclib.Core.ScoreTree.interpret, Musiclib.Core.ScoreTree.duration_pos, Musiclib.Core.ScoreTree.duration_interpret, Musiclib.Core.Algebraic.Score.duration_interpret, Musiclib.Core.Algebraic.Score.length_splice, Musiclib.Core.Algebraic.Score.unequal_tracks, Musiclib.Core.Algebraic.Score.zero_and_new_track}\leanok
+\uses{def:pitch,def:score}\lean{Musiclib.Core.Interval.between_applyTo, Musiclib.Core.Interval.pitchClass_applyTo, Musiclib.Core.ScoreTree.interpret, Musiclib.Core.ScoreTree.duration_pos, Musiclib.Core.ScoreTree.duration_interpret, Musiclib.Core.Algebraic.Score.duration_interpret, Musiclib.Core.Algebraic.Score.length_splice, Musiclib.Core.Algebraic.Score.event_duration_pos, Musiclib.Core.Algebraic.Score.unequal_tracks, Musiclib.Core.Algebraic.Score.zero_and_new_track}\leanok
 给定字母级数与半音数，可从任意起点构造保持两项坐标的书写移调。组合谱树的音高与时值标签可分别实例化。映射到书写音高与正有理时值后，并行子树同时开始，顺序组合将右子树各声部错开左子树的完整时长。任意嵌套生成的多声部谱与源树具有相同的正时长。非负时值接口保留零时值音符与休止；顺序组合按轨号接续左右声部。当左侧两轨分别长一拍、两拍时，仅第一轨补一拍休止，右侧两轨均从第二拍末进入。轨数取左右最大值。
 \end{theorem}
 
@@ -298,8 +298,8 @@ $P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任�
 \end{theorem}
 
 \begin{theorem}[有限域最优作曲]\label{thm:finite-synthesis}
-\uses{def:score}\lean{Musiclib.Syntax.FiniteSynthesis.Family.candidates, Musiclib.Syntax.FiniteSynthesis.Rule.ofLegacy, Musiclib.Syntax.FiniteSynthesis.Problem.realCost_eq, Musiclib.Syntax.FiniteSynthesis.Problem.verify_sound}\leanok
-一个搜索域可以包含多个具名节奏和乐段模板，每个槽位给出有限个事件。硬规则是可判定命题，软规则按非负有理权重乘以违规次数。实数罚分等于精确有理总和的嵌入。Lean 给出每条规则对所有候选的判定与权重，Z3 Optimize 最小化 SMT-LIB2 中的罚分，Lean 内核再证明所报候选可行且为全域最优。三个乐段模板的回归计算得到两个乐段、最低罚分 $1/2$；矛盾的分段规则给出全域无解证书。
+\uses{def:score}\lean{Musiclib.Syntax.FiniteSynthesis.Family.candidates, Musiclib.Syntax.FiniteSynthesis.Rule.ofLegacy, Musiclib.Syntax.FiniteSynthesis.Problem.realCost_eq, Musiclib.Syntax.FiniteSynthesis.Problem.verify_sound, Musiclib.Syntax.FiniteSynthesis.RealRule, Musiclib.Syntax.FiniteSynthesis.Problem.optimal_embedding, Musiclib.Syntax.FiniteSynthesis.Problem.certifyLegacy_score, Musiclib.Syntax.FiniteSynthesis.Problem.solutionAt}\leanok
+一个搜索域可以包含多个具名节奏和乐段模板，每个槽位给出有限个事件。硬规则是可判定命题，软规则按非负有理权重乘以违规次数。数学规则也可取任意实权与任意硬命题。在可导出的有理子类中，嵌入保持可行性、总分和全域最优性。导出的独立 Lean 文件公开所选乐谱和具名最优性证明，或给出不可行定理；若包含某个旧规则集，同一乐谱还可取得该规则集的证书。Lean 给出每条规则对所有候选的判定与权重，Z3 Optimize 最小化 SMT-LIB2 中的罚分，Lean 内核再证明所报候选可行且为全域最优。三个乐段模板的回归计算得到两个乐段、最低罚分 $1/2$；矛盾的分段规则给出全域无解证书。
 \end{theorem}
 
 \begin{theorem}[书写调性与双声部基本结构]\label{thm:ursatz}

@@ -18,15 +18,21 @@ def identifier(value):
     return value
 
 
-def query(module, problem, code):
-    source = f"""import Services.Synthesis.FiniteTable
+def lean_source(module, problem, code):
+    return f"""import Services.Synthesis.FiniteTable
 import {identifier(module)}
 open Musiclib.Syntax.FiniteSynthesis Musiclib.Synthesis.FiniteTable
 set_option maxRecDepth 32768
 set_option maxHeartbeats 4000000
-private def taskProblem : Problem := {identifier(problem)}
+namespace Musiclib.Generated.FiniteCertificate
+def taskProblem : Problem := {identifier(problem)}
 {code}
+end Musiclib.Generated.FiniteCertificate
 """
+
+
+def query(module, problem, code):
+    source = lean_source(module, problem, code)
     result = subprocess.run(["lean", "-j1", "--stdin", "--error=hasSorry"], input=source,
                             cwd=ROOT, encoding="utf-8", capture_output=True)
     if result.returncode:
@@ -78,24 +84,40 @@ def certificate(index, objective):
     if type(index) is not int or index < 0 or not isinstance(objective, Fraction) or objective < 0:
         raise ValueError("a row and an exact nonnegative penalty are required")
     weight = f"(NNRat.divNat {objective.numerator} {objective.denominator})"
-    return f"""example : ∃ c, taskProblem.domain[{index}]? = some c ∧ taskProblem.Optimal c ∧
-    taskProblem.cost c = {weight} := Problem.verify_sound (by decide +kernel)
-#eval IO.println ("{MARKER}" ++ (Lean.toJson (scoreAt taskProblem {index})).compress)"""
+    return f"""def rowIndex : Nat := {index}
+def objective : Musiclib.Core.Duration := {weight}
+theorem checked : taskProblem.verify rowIndex objective = true := by decide +kernel
+def solution : Solution taskProblem := taskProblem.solutionAt rowIndex objective checked
+def candidate : Candidate := solution.candidate
+def score : Musiclib.Core.Score := solution.score
+theorem optimal : taskProblem.Optimal candidate := solution.optimal
+theorem exactCost : taskProblem.cost candidate = objective := by decide +kernel
+def certifiedScore (rs : Musiclib.Syntax.CounterpointRuleSet)
+    (included : ∀ r ∈ legacyRules rs, r ∈ taskProblem.rules) : Musiclib.Syntax.CertifiedScore rs :=
+  Problem.certifyLegacy rs included optimal.2.1
+theorem certifiedScore_eq (rs : Musiclib.Syntax.CounterpointRuleSet)
+    (included : ∀ r ∈ legacyRules rs, r ∈ taskProblem.rules) : (certifiedScore rs included).toScore = score := rfl"""
 
 
-def search(module=EXAMPLE_MODULE, problem=EXAMPLE_PROBLEM, smt_path=None):
+def search(module=EXAMPLE_MODULE, problem=EXAMPLE_PROBLEM, smt_path=None, certificate_path=None):
     rows = evaluated_rows(module, problem)
     program = smtlib(rows)
     if smt_path is not None:
         smt_path.write_text(program + "(check-sat)\n", encoding="utf-8")
     model = optimize(program)
     if model is None:
-        query(module, problem, "example : ∀ c ∈ taskProblem.domain, ¬ taskProblem.Feasible c := by decide +kernel")
-        return {"status": "unsat"}
-    index, objective = model
-    [score] = query(module, problem, certificate(index, objective))
-    row = rows[index]
-    return {"status": "optimal", "index": index, **row, "score": json.loads(score)}
+        proof = "theorem infeasible : ∀ c ∈ taskProblem.domain, ¬ taskProblem.Feasible c := by decide +kernel"
+        query(module, problem, proof)
+        result = {"status": "unsat"}
+    else:
+        index, objective = model
+        proof = certificate(index, objective)
+        emit = f'#eval IO.println ("{MARKER}" ++ (Lean.toJson (Musiclib.ScoreIO.ScoreData.encode score)).compress)'
+        [score] = query(module, problem, proof + "\n" + emit)
+        result = {"status": "optimal", "index": index, **rows[index], "score": json.loads(score)}
+    if certificate_path is not None:
+        certificate_path.write_text(lean_source(module, problem, proof), encoding="utf-8")
+    return result
 
 
 def main():
@@ -103,8 +125,9 @@ def main():
     parser.add_argument("--module", type=identifier, default=EXAMPLE_MODULE)
     parser.add_argument("--problem", type=identifier, default=EXAMPLE_PROBLEM)
     parser.add_argument("--smt", type=Path, help="also write the SMT-LIB2 program")
+    parser.add_argument("--certificate", type=Path, help="write a standalone Lean optimality or infeasibility certificate")
     args = parser.parse_args()
-    print(json.dumps(search(args.module, args.problem, args.smt), ensure_ascii=False))
+    print(json.dumps(search(args.module, args.problem, args.smt, args.certificate), ensure_ascii=False))
 
 
 if __name__ == "__main__":
