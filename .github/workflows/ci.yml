@@ -40,8 +40,21 @@ jobs:
           lake exe cache get Mathlib.Algebra.Order.Positive.Field Mathlib.Analysis.SpecialFunctions.Log.Base Mathlib.Data.ZMod.Basic Mathlib.Data.NNRat.Defs Mathlib.GroupTheory.SpecificGroups.Dihedral Mathlib.Algebra.Group.Action.Pointwise.Finset Mathlib.Data.Fintype.Powerset Mathlib.GroupTheory.GroupAction.Quotient Mathlib.GroupTheory.Subgroup.Centralizer Mathlib.AlgebraicTopology.SimplicialComplex.Basic Mathlib.Topology.Homeomorph.Quotient Mathlib.Analysis.SpecialFunctions.Complex.Circle Mathlib.NumberTheory.Padics.PadicVal.Basic Mathlib.NumberTheory.DiophantineApproximation.Basic Mathlib.Data.Nat.Periodic Mathlib.GroupTheory.Complement Mathlib.Algebra.MonoidAlgebra.Basic Mathlib.Algebra.CharP.Algebra Mathlib.Algebra.CharP.Lemmas Mathlib.Algebra.Field.ZMod Mathlib.Data.Nat.Factorization.Induction Mathlib.Data.ZMod.Units Mathlib.Analysis.Normed.Lp.PiLp Mathlib.Analysis.Normed.Group.AddCircle Mathlib.Data.Fintype.Perm Mathlib.CategoryTheory.Yoneda Mathlib.Topology.Sheaves.SheafOfFunctions Mathlib.Topology.Order
           lake build
 
-      - name: Import the built library as a consumer
-        run: lake env lean --stdin <<< 'import Musiclib'
+      - name: Check the public import and audit the Vuza minimum theorem
+        run: |
+          lake env lean --error=hasSorry --stdin <<'LEAN'
+          import Musiclib
+          #check Musiclib.Math.Rhythm.Vuza.no_vuza_below_72
+          #check Musiclib.Math.Rhythm.Vuza.least_vuza_order
+          #print axioms Musiclib.Math.Rhythm.Vuza.least_vuza_order
+          open Lean
+          run_cmd do
+            let deps ← Lean.collectAxioms ``Musiclib.Math.Rhythm.Vuza.least_vuza_order
+            let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+            for dep in deps do
+              unless allowed.contains dep do
+                throwError "unexpected axiom in least_vuza_order: {dep}"
+          LEAN
 
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
@@ -50,6 +63,12 @@ jobs:
           cache-dependency-path: |
             Blueprint/requirements.txt
             Services/IO/requirements.txt
+            Services/Synthesis/requirements.txt
+
+      - name: Replay the small-order Vuza certificate generator
+        run: |
+          python scripts/vuza_certificates.py
+          git diff --exit-code -- Math/Rhythm/Minimum.lean
 
       - name: Check counterpoint validation and the independent composition certificate
         run: |
@@ -57,6 +76,43 @@ jobs:
           lake env lean --error=hasSorry Services/Validation/Examples.lean
           lake env lean --error=hasSorry Services/Validation/Main.lean
           lake env lean --error=hasSorry Services/Synthesis/FirstSpecies.lean
+
+      - name: Test first-species synthesis and the paper formalization workflow
+        run: |
+          python -m pip install -r Services/Synthesis/requirements.txt
+          lake env python -m unittest discover -s Services/Synthesis -p test_synthesize.py -v
+          python -m unittest discover -s Services/Formalization -p test_workflow.py -v
+
+      - name: Reimport the pinned chorales and reproduce the published audit
+        run: |
+          python -m pip download --no-deps --only-binary=:all: music21==10.5.2 --dest "$RUNNER_TEMP"
+          wheel="$RUNNER_TEMP/music21-10.5.2-py3-none-any.whl"
+          corpus="$RUNNER_TEMP/chorales"
+          raw="$RUNNER_TEMP/audit.jsonl"
+          python Services/Corpus/test_import_chorales.py --wheel "$wheel" -v
+          python Services/Corpus/import_chorales.py --wheel "$wheel" --out "$corpus"
+          lake env lean --run Services/Corpus/VerifyScores.lean "$corpus/scores"
+          lake env lean --run Services/Corpus/Audit.lean "$corpus/scores" "$raw"
+          python Services/Corpus/test_audit.py --corpus "$corpus" --raw "$raw" -v
+
+      - name: Check both validator exit codes and reports on the R003 parallel fifth
+        run: |
+          score="$RUNNER_TEMP/chorales/scores/R003.json"
+          for profile in chorale palestrina; do
+            report="$RUNNER_TEMP/R003-$profile.json"
+            expected=0
+            if [[ $profile == palestrina ]]; then expected=2; fi
+            status=0
+            lake env lean --run Services/Validation/Main.lean "$profile" 3 2 "$score" > "$report" || status=$?
+            test "$status" -eq "$expected"
+            jq -e --arg profile "$profile" '
+              ($profile == "chorale") as $accepted |
+              .accepted == $accepted and
+              .penalty == ([.findings[].weight // 0] | add) and
+              any(.findings[]; . == {rule: "parallel-perfect", time: [24, 1], cfIndex: 30,
+                cpIndex: 30, hard: ($accepted | not), weight: (if $accepted then 3 else null end)})
+            ' "$report"
+          done
 
       - name: Test score interchange through its public CLI
         run: |
