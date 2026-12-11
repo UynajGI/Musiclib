@@ -46,7 +46,11 @@ def main : IO Unit := IO.println (Lean.toJson (ScoreData.encode myScore)).compre
 | MIDI | 导出同步 SMF 1，每声部一轨，各占独立非打击乐通道，支持 1–15 声部。固定 PPQN 480。回读支持 SMF 0/1 的单声部轨、`note_on`、`note_off`、零力度 `note_on` 以及每轨末尾的 `end_of_track`。 | 非整数 tick、零时长、键超出 0–127、超出 SMF delta-time 上限、SMPTE 时间码、非 480 PPQN、声部内重叠或未配对的音符、控制器（含延音踏板 CC64）与变速等其他消息。 |
 | LilyPond | 读取 `2.24.0`、`nederlands` 及 `\score { << … >> }` 中的并行 `\new Staff { … }`。绝对音名支持重降至重升、八度 0–9。未加八度标记的 `c` 是 C3。每个音符或休止都显式写 `4` 或 `4*n/d`，其中 `n,d` 为正整数。 | 相对音高、隐式时值、其他时值写法、和弦、连音线、变量、Scheme 与额外命令；空谱或零时长事件。 |
 
-MusicXML 读取器按 `(part id, voice)` 区分声部。它先按 `part-list` 的次序处理各 part，再按 voice 在该 part 中首次出现的次序写入 Lean `Score`。不同 part 各自的 `voice=1` 形成两个独立声部；未标 voice 的事件归入其所属 part 的 `1`。同一小节从各 part 的共同起点开始，下一小节从它们最晚的结束时刻开始。声部等待下一事件的空隙以精确休止补足。谱号、调号、拍号、符干、歌词、版面和原有 part 分组在这一声部投影中舍去。读取器按 `pitch` 的字母、变化量、八度和 `duration` 读取音符；遇到会改变本子集发声语义的未支持结构会报错。
+MusicXML 输入为解压后的 XML，根元素须为 `score-partwise`，`version` 须为 `3.0` 或 `4.0`。对 `.mxl`，先按 `META-INF/container.xml` 的 `rootfile` 路径取出主谱 XML。读取器按 `(part id, voice)` 区分声部，先按 `part-list` 的次序处理各 part，再按 voice 在该 part 中首次出现的次序写入 Lean `Score`。两个 part 各自的 `voice=1` 形成两个独立声部；未标 voice 的事件归入其所属 part 的 `1`。
+
+**弱起。** 每一小节中的所有 part 从同一时刻开始；下一小节从本小节最晚的事件结束时刻开始。长度由 `duration/divisions` 决定，`implicit="yes"` 可省略。BWV 269 的第 0 小节标为 3/4，四个声部各奏一拍，因此下一小节从第 1 拍结束处开始。声部在下一事件之前的空隙以精确休止补足。
+
+**调号、移调与延音线。** 音高取自各音符 `pitch` 的 `step`、`alter` 和 `octave`，省略 `alter` 时变化量为零。小节开头的 `<key>` 及后续小节开头的换调号可读入，调号本身在投影中舍去。小节中首个有时值的事件之后再出现 `<attributes>` 会报错。乐器移调 `<transpose>`、发声延音线 `<tie>` 和记谱延音线 `<notations><tied>` 都会导致导入报错，包括跨小节的延音线。谱号、拍号、符干、歌词、版面和原有 part 分组同样在声部投影中舍去。
 
 ## 刻谱与发声验收
 
