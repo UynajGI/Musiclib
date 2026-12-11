@@ -1,0 +1,30 @@
+# Lean / Lake 构建产物
+.lake/
+lake-packages/
+*.olean
+*.ilean
+*.c
+
+# 蓝图构建产物
+Blueprint/blueprint/
+Blueprint/*.pdf
+*.aux
+*.log
+*.out
+*.toc
+
+# 临时
+_scratch/
+_work/
+logs/
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

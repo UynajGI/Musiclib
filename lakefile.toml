@@ -1,0 +1,21 @@
+name = "musiclib"
+version = "0.1.0"
+defaultTargets = ["Musiclib"]
+
+# Core 层不依赖任何外部库；Math / Syntax 依赖 Mathlib。
+[leanOptions]
+autoImplicit = false
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.34.0"
+
+# 单一 Lean 库，srcDir 默认为包根，因此模块名等于相对路径：
+#   Core/Frequency.lean  ->  import Core.Frequency
+#   Math/SetTheory/Basic.lean -> import Math.SetTheory.Basic
+# Core / Math / Syntax 都编进这一个目标；Services 属于外围工程，暂不登记。
+[[lean_lib]]
+name = "Musiclib"
+# 目录即命名空间；`X.*` 表示 X 及其全部子模块。
+globs = ["Core.*", "Math.*", "Syntax.*"]
