@@ -1,4 +1,4 @@
-"""MusicXML 4.0 score-partwise subset, one sequential voice in each part."""
+"""Project a MusicXML 3.0/4.0 partwise score onto ordered, timed voices."""
 
 import re
 from fractions import Fraction
@@ -61,23 +61,24 @@ def integer(node):
 
 
 def read_event(note, divisions):
-    shape(note, 'pitch', 'rest', 'duration', 'voice')
-    tags = [n.tag for n in note]
+    shape(note, 'pitch', 'rest', 'duration', 'voice', 'type', 'dot', 'stem', 'lyric',
+          'beam', 'accidental', 'staff', attrs=('default-x', 'default-y', 'relative-x', 'relative-y'))
+    tags = [n.tag for n in note if n.tag in ('pitch', 'rest', 'duration', 'voice')]
+    voice_node = note.find('voice')
+    voice = text(voice_node) if voice_node is not None else '1'
     if tags[-1:] == ['voice']:
-        if text(note[-1]) != '1':
-            raise ValueError('expected a single voice numbered 1 in this part')
         tags.pop()
     if tags not in (['rest', 'duration'], ['pitch', 'duration']):
         raise ValueError('expected one pitch or rest followed by duration')
-    ticks = integer(note[1])
+    ticks = integer(note.find('duration'))
     if ticks <= 0:
         raise ValueError('MusicXML duration must be positive')
     duration = Fraction(ticks, divisions)
     p = None
-    if note[0].tag == 'rest':
-        shape(note[0])
+    if tags[0] == 'rest':
+        shape(note.find('rest'))
     else:
-        pitch = note[0]
+        pitch = note.find('pitch')
         shape(pitch, 'step', 'alter', 'octave')
         if [c.tag for c in pitch] not in (['step', 'octave'], ['step', 'alter', 'octave']):
             raise ValueError('invalid pitch structure')
@@ -85,42 +86,101 @@ def read_event(note, divisions):
         if step not in tuple('CDEFGAB') or not 0 <= octave <= 9:
             raise ValueError('invalid MusicXML step or octave')
         p = dict(letter=step, alter=integer(pitch[1]) if len(pitch) == 3 else 0, octave=octave)
-    return dict(pitch=p, duration=[duration.numerator, duration.denominator])
+    return voice, p, duration
+
+
+def read_measure(measure, divisions, start, voices):
+    shape(measure, 'print', 'attributes', 'note', 'backup', attrs=('number', 'width', 'implicit'))
+    cursor = start
+    end = start
+    for item in measure:
+        if item.tag == 'print':
+            continue
+        if item.tag == 'attributes':
+            if end != start:
+                raise ValueError('mid-measure attributes are unsupported')
+            shape(item, 'divisions', 'key', 'time', 'clef', 'staff-details', 'staves')
+            for details in item.findall('staff-details'):
+                shape(details, attrs=('number', 'print-object'))  # reject retunings
+            ds = item.findall('divisions')
+            if ds:
+                if len(ds) != 1 or (divisions := integer(ds[0])) <= 0:
+                    raise ValueError('expected positive divisions')
+            continue
+        if divisions is None:
+            raise ValueError('divisions must be specified before timed events')
+        if item.tag == 'backup':
+            shape(item, 'duration')
+            if len(item) != 1 or (ticks := integer(item[0])) <= 0:
+                raise ValueError('expected positive backup duration')
+            cursor -= Fraction(ticks, divisions)
+            if cursor < start:
+                raise ValueError('backup before measure start')
+        else:
+            voice, pitch, duration = read_event(item, divisions)
+            voices.setdefault(voice, []).append((cursor, pitch, duration))
+            cursor += duration
+            end = max(end, cursor)
+    return divisions, end
+
+
+def sequential_events(timeline):
+    events = []
+    end = Fraction(0)
+    for start, pitch, duration in sorted(timeline, key=lambda e: e[0]):
+        if start < end:
+            raise ValueError('overlapping notes or rests within one MusicXML voice')
+        if start > end:
+            gap = start - end
+            events.append(dict(pitch=None, duration=[gap.numerator, gap.denominator]))
+        events.append(dict(pitch=pitch, duration=[duration.numerator, duration.denominator]))
+        end = start + duration
+    return events
 
 
 def read(data):
     root = ET.fromstring(data)
-    if root.tag != 'score-partwise' or root.get('version') != '4.0':
-        raise ValueError('expected MusicXML 4.0 score-partwise')
-    shape(root, 'part-list', 'part', attrs=('version',))
-    if len(root) < 2 or root[0].tag != 'part-list' or any(p.tag != 'part' for p in root[1:]):
-        raise ValueError('expected part-list followed by parts')
-    shape(root[0], 'score-part')
+    if root.tag != 'score-partwise' or root.get('version') not in ('3.0', '4.0'):
+        raise ValueError('expected MusicXML 3.0 or 4.0 score-partwise')
+    shape(root, 'work', 'movement-number', 'movement-title', 'identification', 'defaults', 'credit',
+          'part-list', 'part', attrs=('version',))
+    parts = root.findall('part')
+    lists = root.findall('part-list')
+    if len(lists) != 1 or not parts or list(root).index(lists[0]) > list(root).index(parts[0]):
+        raise ValueError('expected one part-list followed by parts')
+    shape(lists[0], 'part-group', 'score-part')
     ids = []
-    for entry in root[0]:
-        shape(entry, 'part-name', attrs=('id',))
+    for entry in lists[0].findall('score-part'):
+        shape(entry, 'part-name', 'part-abbreviation', attrs=('id',))
         part_id = entry.get('id')
-        if not part_id or part_id in ids or [x.tag for x in entry] != ['part-name']:
+        if not part_id or part_id in ids or len(entry.findall('part-name')) != 1:
             raise ValueError('invalid score-part declaration')
-        text(entry[0])
         ids.append(part_id)
-    if ids != [p.get('id') for p in root[1:]]:
+    if ids != [p.get('id') for p in parts]:
         raise ValueError('part IDs or order differ from the part-list')
-    voices = []
-    for part in root[1:]:
+    numbers = [m.get('number') for m in parts[0]]
+    if not numbers or not all(numbers):
+        raise ValueError('expected numbered measures')
+    for part in parts:
         shape(part, 'measure', attrs=('id',))
-        if len(part) != 1:
-            raise ValueError('expected one measure per part')
-        measure = part[0]
-        shape(measure, 'attributes', 'note', attrs=('number',))
-        if not measure.get('number') or not len(measure) or measure[0].tag != 'attributes':
-            raise ValueError('expected numbered measure starting with divisions')
-        attributes = measure[0]
-        shape(attributes, 'divisions')
-        if [a.tag for a in attributes] != ['divisions']:
-            raise ValueError('expected exactly one divisions value')
-        divisions = integer(attributes[0])
-        if divisions <= 0 or any(n.tag != 'note' for n in measure[1:]):
-            raise ValueError('expected positive divisions followed by notes')
-        voices.append([read_event(note, divisions) for note in measure[1:]])
-    return dict(version=1, voices=voices)
+        if [m.get('number') for m in part] != numbers:
+            raise ValueError('measure numbering must match across parts')
+    divisions = [None] * len(parts)
+    voices = [{} for _ in parts]
+    start = Fraction(0)
+    for measures in zip(*parts):
+        ends = []
+        for i, measure in enumerate(measures):
+            divisions[i], end = read_measure(measure, divisions[i], start, voices[i])
+            ends.append(end)
+        next_start = max(ends)
+        if next_start == start and len(numbers) > 1:
+            raise ValueError('duration of an empty measure in a multi-measure score is unspecified')
+        start = next_start
+    ordered = []
+    for tracks in voices:
+        if tracks:
+            ordered.extend(sequential_events(timeline) for timeline in tracks.values())
+        else:
+            ordered.append([])
+    return dict(version=1, voices=ordered)

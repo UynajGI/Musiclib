@@ -42,8 +42,19 @@ def main : IO Unit := IO.println (Lean.toJson (ScoreData.encode myScore)).compre
 
 | 格式 | 支持范围 | 拒绝情形举例 |
 |---|---|---|
-| MusicXML | UTF-8 等标准 XML 编码的 `score-partwise` 4.0。每个有序 `part` 对应一个声部，每个 part 使用一个小节。小节开头声明正整数 `divisions`，其后顺序列出带正整数 `duration` 的音高或休止，可显式写 `<voice>1</voice>`。导出按各声部时值分母的最小公倍数确定精度。 | 多小节、`backup`/`forward`、和弦、延音线、装饰音、微分音、八度超出 0–9、未知记谱字段、空谱或零时长事件。 |
+| MusicXML | 读取 `score-partwise` 3.0/4.0 的有序 part、对应小节和命名 voice。`backup` 回退当前小节游标；同一 voice 的音符与休止按真实起点排序。`divisions` 从小节开头继承，弱起长度按实际事件计算。导出 4.0，每声部一个 part，以其时值分母的最小公倍数确定精度。 | 越过小节开头的 `backup`、同一 voice 的事件重叠、`forward`、小节编号不一致、小节中途改变 `divisions`、和弦、延音线、反复、装饰音、移调乐器、微分音、超出 0–9 的八度与零时长事件。 |
 | MIDI | 导出同步 SMF 1，每声部一轨，各占独立非打击乐通道，支持 1–15 声部。固定 PPQN 480。回读支持 SMF 0/1 的单声部轨、`note_on`、`note_off`、零力度 `note_on` 以及每轨末尾的 `end_of_track`。 | 非整数 tick、零时长、键超出 0–127、超出 SMF delta-time 上限、SMPTE 时间码、非 480 PPQN、声部内重叠或未配对的音符、控制器与变速等其他消息。 |
 | LilyPond | 读取 `2.24.0`、`nederlands` 及 `\score { << … >> }` 中的并行 `\new Staff { … }`。绝对音名支持重降至重升、八度 0–9。未加八度标记的 `c` 是 C3。每个音符或休止都显式写 `4` 或 `4*n/d`，其中 `n,d` 为正整数。 | 相对音高、隐式时值、其他时值写法、和弦、连音线、变量、Scheme 与额外命令；空谱或零时长事件。 |
 
-公开入口对超出子集的输入返回非零退出码。CI 通过同一入口生成样例、检查三种输出和回读、导入独立的三连音 MusicXML 片段，并检验典型拒绝情形。完整的语料导入与规则证明见后续阶段。[实施计划](../../PLAN.md)
+MusicXML 读取器把同一 part 中首次出现的各个 voice 依次写入 Lean `Score`，未标 voice 的事件归入 `1`。同一小节从各 part 的共同起点开始，下一小节从它们最晚的结束时刻开始。声部等待下一事件的空隙以精确休止补足。谱号、调号、拍号、符干、歌词、版面和原有 part 分组在这一声部投影中舍去。读取器按 `pitch` 的字母、变化量、八度和 `duration` 读取音符；遇到会改变本子集发声语义的未支持结构会报错。
+
+## 刻谱与发声验收
+
+CI 通过同一 CLI 导入 W3C 的中央 C 全音符与巴赫 BWV 269 四声部弱起，并验证单 part 的双声部回退。Ubuntu 作业将巴赫弱起再导出为 `.ly` 与 `.mid`，用 LilyPond 生成 PDF，用 FluidSynth 与 TimGM6mb 声库合成 WAV，检查 PDF 文件以及首拍 44.1 kHz 采样的非静音幅度。以下命令在 Ubuntu 24.04 复现刻谱与发声。样例保留出处与截取方法。[外部样例](fixtures/README.md)
+
+```sh
+sudo apt-get install --no-install-recommends lilypond fluidsynth timgm6mb-soundfont
+python Services/IO/check_render.py _scratch/render --soundfont /usr/share/sounds/sf2/TimGM6mb.sf2
+```
+
+输出目录包含 `.json`、`.ly`、`.mid`、`.pdf` 和 `.wav`。完整语料与规则证明见后续阶段。[实施计划](../../PLAN.md)

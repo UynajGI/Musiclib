@@ -57,11 +57,14 @@ jobs:
           python -m pip install -r Services/IO/requirements.txt
           python Services/IO/test_score_io.py
 
-      - name: Install Blueprint tools
+      - name: Install Blueprint and score rendering tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends graphviz libgraphviz-dev
+          sudo apt-get install -y --no-install-recommends graphviz libgraphviz-dev lilypond fluidsynth timgm6mb-soundfont
           python -m pip install -r Blueprint/requirements.txt
+
+      - name: Engrave the BWV 269 pickup and synthesize its MIDI
+        run: python Services/IO/check_render.py _scratch/render --soundfont /usr/share/sounds/sf2/TimGM6mb.sf2
 
       - name: Render the Blueprint
         working-directory: Blueprint/src

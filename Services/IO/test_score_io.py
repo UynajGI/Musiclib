@@ -105,6 +105,37 @@ class Interchange(unittest.TestCase):
         self.cli('import', 'lilypond', 'score.ly', 'readback.json')
         self.assertEqual(self.load('readback.json'), expected)
 
+    def test_published_musicxml_sources(self):
+        fixtures = CLI.parent / 'fixtures'
+        for name, voices in [
+            ('hello-world', [[event('C', duration=(4, 1))]]),
+            ('bwv269-pickup', [[event('G')], [event('D')], [event('B', octave=3)], [event('G', octave=2)]]),
+        ]:
+            with self.subTest(source=name):
+                self.cli('import', 'musicxml', str(fixtures / f'{name}.musicxml'), 'score.json')
+                self.assertEqual(self.load('score.json'), dict(version=1, voices=voices))
+
+    def test_shared_part_voices_and_backup(self):
+        # One cursor visits the upper voice, rewinds two beats, then visits the lower voice.
+        source = '''<score-partwise version="4.0"><part-list><score-part id="P">
+          <part-name>Duet</part-name></score-part></part-list><part id="P"><measure number="0">
+          <attributes><divisions>2</divisions></attributes>
+          <note><pitch><step>C</step><alter>1</alter><octave>4</octave></pitch><duration>2</duration><voice>1</voice></note>
+          <note><pitch><step>D</step><alter>-1</alter><octave>4</octave></pitch><duration>2</duration><voice>1</voice></note>
+          <backup><duration>4</duration></backup><note><rest/><duration>2</duration><voice>2</voice></note>
+          <note><pitch><step>G</step><octave>3</octave></pitch><duration>2</duration><voice>2</voice></note>
+          </measure><measure number="1"><note><rest/><duration>2</duration><voice>2</voice></note></measure>
+          </part></score-partwise>'''
+        path = self.dir / 'poly.xml'
+        path.write_text(source, encoding='utf-8')
+        self.cli('import', 'musicxml', 'poly.xml', 'poly.json')
+        expected = [EXAMPLE['voices'][0], [*EXAMPLE['voices'][1], event()]]
+        self.assertEqual(self.load('poly.json'), dict(version=1, voices=expected))
+        path.write_text(source.replace('<voice>2</voice>', '<voice>1</voice>'), encoding='utf-8')
+        self.cli('import', 'musicxml', 'poly.xml', 'invalid.json', reject='overlapping')
+        path.write_text(source.replace('<rest/>', '<rest/><tie type="start"/>', 1), encoding='utf-8')
+        self.cli('import', 'musicxml', 'poly.xml', 'invalid.json', reject='unsupported children')
+
     def test_reject_invalid_score_and_inexact_midi(self):
         for score, reason in [
             (dict(version=2, voices=[]), 'unsupported score data version'),
@@ -122,7 +153,7 @@ class Interchange(unittest.TestCase):
            <score-part id="P"><part-name>P</part-name></score-part></part-list><part id="P">
            <measure number="1"><attributes><divisions>1</divisions></attributes><backup>
            <duration>1</duration></backup></measure></part></score-partwise>''', encoding='utf-8')
-        self.cli('import', 'musicxml', 'bad.xml', 'score.json', reject='unsupported children')
+        self.cli('import', 'musicxml', 'bad.xml', 'score.json', reject='backup before measure start')
         for token in [r'\relative c', 'c', 'c4~', '<c e>4', '#(display 1)']:
             with self.subTest(token=token):
                 (self.dir / 'bad.ly').write_text(
