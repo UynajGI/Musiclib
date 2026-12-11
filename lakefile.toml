@@ -3,7 +3,7 @@ version = "0.1.0"
 defaultTargets = ["Musiclib"]
 moreLeanArgs = ["--error=hasSorry"]
 
-# Core 层仅使用 Lean 自带库。Math / Syntax 可使用 Mathlib。
+# Core、Math、Syntax 的精确数学对象使用同一版 Mathlib。
 [leanOptions]
 autoImplicit = false
 

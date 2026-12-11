@@ -28,14 +28,17 @@ jobs:
           path: .lake/packages
           key: lake-packages-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
 
-      - name: Build the default Lean library
+      - name: Install the pinned Lean toolchain
         uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
         with:
           auto-config: 'false'
-          build: 'true'
           use-github-cache: 'false'
-          # The current sources have no Mathlib imports.
           use-mathlib-cache: 'false'
+
+      - name: Fetch the required Mathlib modules and build the default library
+        run: |
+          lake exe cache get Mathlib.Algebra.Order.Positive.Field Mathlib.Analysis.SpecialFunctions.Log.Base Mathlib.Data.ZMod.Basic Mathlib.Data.NNRat.Defs
+          lake build
 
       - name: Import the built library as a consumer
         run: lake env lean --stdin <<< 'import Musiclib'

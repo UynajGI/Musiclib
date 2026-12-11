@@ -3,13 +3,13 @@
 音乐理论的**形式化**工程：把乐理中的结构写成 Lean 4 定义，把可证的命题写成定理。
 目标不是乐理百科，而是有严格数学语义、可组合、可验证的形式系统。
 
-完整路线图见 [PLAN.md](PLAN.md)。本仓库目前只有 Stage 0 的骨架，尚无实质定义与定理。
+Stage 0 已定义正频率与对数音高的群同构、音分、音高拼写、有理时值、节拍树和多声部乐谱，并证明音分与音程的相加性质。后续阶段见 [PLAN.md](PLAN.md)。
 
 ## 目录
 
 ```
 Musiclib/
-├── Core/                 音乐数学核心语义（零 Mathlib 依赖）
+├── Core/                 音乐数学核心语义（Lean 与 Mathlib）
 │   ├── Frequency.lean    物理频率、对数音高、音分
 │   ├── Pitch.lean        PitchClass (ZMod n)、SpelledPitch、Interval
 │   └── Time.lean         有理时值、节拍树、Score IR
@@ -38,7 +38,7 @@ Musiclib/
 
 安装 elan 后，在仓库根目录运行 `lake build`。Lake 按 `lean-toolchain` 使用 Lean `v4.34.0`，并按 `lake-manifest.json` 获取固定版本的依赖。下游 Lean 文件可用 `import Musiclib` 导入整库。项目模块中的 `sorry` 和 `admit` 会导致构建失败。
 
-`Core/*` 仅使用 Lean 自带库。项目已固定 Mathlib `v4.34.0`，供 `Math/*` 和 `Syntax/*` 使用。本机如有同版本的 Windows 共享包缓存，可在首次构建前运行链接脚本。[本机缓存说明](scripts/README.md)
+`Core/*` 使用 Mathlib `v4.34.0` 的实对数、有限循环群和非负有理数。首次构建前可运行 `lake exe cache get Mathlib.Algebra.Order.Positive.Field Mathlib.Analysis.SpecialFunctions.Log.Base Mathlib.Data.ZMod.Basic Mathlib.Data.NNRat.Defs` 下载所需编译缓存。Windows 上已有同版本共享包缓存时可运行链接脚本。[本机缓存说明](scripts/README.md)
 
 每个 PR、`main` 推送和手动运行都会构建默认库，在独立 Lean 进程中检查 `import Musiclib`，生成蓝图网页并核对其中引用的 Lean 声明。`main` 上的检查全部通过后，GitHub Actions 将网页部署到 GitHub Pages。[在线蓝图](https://uynajgi.github.io/Musiclib/) · [蓝图构建说明](Blueprint/README.md)
 
