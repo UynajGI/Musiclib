@@ -97,6 +97,51 @@ theorem duration_interpret (pitch : P → SpelledPitch) (length : D → Duration
   | par a b ha hb => exact (extent_append ..).trans (congrArg₂ max ha hb)
   | seq a b ha hb => exact (extent_splice _ _ _ ha.le (voices_nonempty _ _ b)).trans (congrArg (_+·) hb)
 
+private def PositiveEvents (v : Voice) : Prop := ∀ e ∈ v.events, 0 < e.duration
+
+private theorem positive_pad (t : Duration) (v : Voice) (hv : PositiveEvents v) : PositiveEvents (padTo t v) := by
+  unfold padTo
+  dsimp only
+  split
+  · exact hv
+  next h =>
+    intro e he
+    obtain he | he := List.mem_append.mp he
+    · exact hv e he
+    · have eq := List.mem_singleton.mp he
+      subst e
+      exact lt_of_le_of_ne zero_le (Ne.symm h)
+
+private theorem positive_splice (t : Duration) (vs ws : List Voice)
+    (hl : ∀ v ∈ vs, PositiveEvents v) (hr : ∀ w ∈ ws, PositiveEvents w) :
+    ∀ v ∈ splice t vs ws, PositiveEvents v := by
+  induction ws generalizing vs with
+  | nil => exact hl
+  | cons w ws ih =>
+    have joined (v : Voice) (hv : PositiveEvents v) : PositiveEvents ⟨(padTo t v).events ++ w.events⟩ := by
+      intro e he
+      exact (List.mem_append.mp he).elim (positive_pad t v hv e) (hr w (by simp) e)
+    cases vs with
+    | nil =>
+      intro v hv
+      obtain rfl | hv := List.mem_cons.mp hv
+      · exact joined ⟨[]⟩ (by intro e; simp)
+      · exact ih [] hl (fun z hz => hr z (by simp [hz])) v hv
+    | cons u vs =>
+      intro v hv
+      obtain rfl | hv := List.mem_cons.mp hv
+      · exact joined u (hl u (by simp))
+      · exact ih vs (fun z hz => hl z (by simp [hz])) (fun z hz => hr z (by simp [hz])) v hv
+
+/-- Positive leaf lengths yield positive output events even on ragged nested tracks. -/
+theorem event_duration_pos (pitch : P → SpelledPitch) (length : D → Duration) (positive : ∀ d, 0 < length d)
+    (t : Score P D) : ∀ v ∈ (interpret pitch length t).voices, ∀ e ∈ v.events, 0 < e.duration := by
+  induction t with
+  | rest d => simpa [interpret,Event.duration] using positive d
+  | note p d => simpa [interpret,Event.duration] using positive d
+  | seq a b ha hb => exact positive_splice _ _ _ ha hb
+  | par a b ha hb => intro v hv; exact (List.mem_append.mp hv).elim (ha v) (hb v)
+
 private def c : SpelledPitch := ⟨.C,0,4⟩
 private def e : SpelledPitch := ⟨.E,0,4⟩
 private def g : SpelledPitch := ⟨.G,0,4⟩
