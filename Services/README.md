@@ -9,6 +9,6 @@
 | `Validation/` | 规则校验器：对 `CertifiedScore` 做纯内核可验证的检查 | 待定 |
 | `Synthesis/` | 对接 SMT/Z3，把解回填为携带证明的 `CertifiedScore` | 待定 |
 | `Corpus/` | 巴赫 371 首众赞歌的 MusicXML 导入与违规统计 | 待定 |
-| `IO/`         | MusicXML / MIDI / LilyPond 编解码与 DSL | 待定 |
+| [IO](IO/README.md) | Lean 乐谱与 MusicXML、MIDI、LilyPond 的受限格式交换 | Stage 0 已实现 |
 
-当前四个目录只有说明文件，没有代码。
+谱面交换入口为 `IO/score_io.py`，其余三个目录记录后续工作。

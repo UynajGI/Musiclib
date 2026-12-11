@@ -12,11 +12,15 @@ name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4.git"
 rev = "v4.34.0"
 
-# 单一 Lean 库，srcDir 默认为包根，因此模块名等于相对路径：
+# srcDir 默认为包根，因此模块名等于相对路径：
 #   Core/Frequency.lean  ->  import Core.Frequency
 #   Math/SetTheory/Basic.lean -> import Math.SetTheory.Basic
-# Core / Math / Syntax 都编进这一个目标；Services 属于外围工程，暂不登记。
+# Core / Math / Syntax 编进默认的数学库；谱面交换层单独构建。
 [[lean_lib]]
 name = "Musiclib"
 # 目录即命名空间；`X.*` 表示 X 及其全部子模块。
 globs = ["Musiclib", "Core.*", "Math.*", "Syntax.*"]
+
+[[lean_lib]]
+name = "ScoreIO"
+roots = ["Services.IO.ScoreData"]

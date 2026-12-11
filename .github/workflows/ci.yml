@@ -47,7 +47,15 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-          cache-dependency-path: Blueprint/requirements.txt
+          cache-dependency-path: |
+            Blueprint/requirements.txt
+            Services/IO/requirements.txt
+
+      - name: Test score interchange through its public CLI
+        run: |
+          lake build ScoreIO
+          python -m pip install -r Services/IO/requirements.txt
+          python Services/IO/test_score_io.py
 
       - name: Install Blueprint tools
         run: |
