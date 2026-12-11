@@ -198,6 +198,11 @@ $P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任�
 给定互素的合数 $ab$、$cd$ 及 $k>1$，把 $\mathbb Z/(abcdk)$ 中 $k$ 的倍数通过中国剩余定理识别为 $\mathbb Z/(ab)\times\mathbb Z/(cd)$。两个坐标的初始短区间形成无周期矩形砖，在各陪集切换行列补集得到无周期铺砌搭档。若某因子只有一个元素，另一个必须为全群，违反无周期性，故两者均含至少两个元素。结合阶数分解，任意 $n>1$ 只要不属于所列六种形状，就确实存在 Vuza 卡农。
 \end{theorem}
 
+\begin{theorem}[精确铺砌因子的素指数陪集]\label{thm:vuza-rank}
+\uses{thm:vuza-dilation}\lean{Musiclib.Math.Rhythm.Vuza.crossed_differences, Musiclib.Math.Rhythm.Vuza.factor_in_prime_coset}\leanok
+若 $|A|,|B|$ 各自的素因子至多有两种，而且两者均大于一，则某个因子全部位于一个素指数陪集内，该素数整除另一因子的大小。若一个因子模另一个因子的每种素因子均非常值，就有一对元素在这些投影下同时不同。若两边都如此，分别用对方的差值伸缩，可得到两组不同的表示有相同的和，与唯一性矛盾。
+\end{theorem}
+
 \begin{theorem}[素数幂阶的周期因子]\label{thm:good-prime-powers}
 \lean{Musiclib.Math.Rhythm.Vuza.not_vuza_one, Musiclib.Math.Rhythm.Vuza.periodic_of_gcd_step, Musiclib.Math.Rhythm.Vuza.periodic_primePower, Musiclib.Math.Rhythm.Vuza.not_vuza_primePower}\leanok
 在 $n=p^{k+1}$ 阶的任意循环精确铺砌中，$p^k$ 是其中一个因子的非零周期。每个非零差值与 $n$ 的最大公约数都整除 $p^k$；同一平移若同时改变两个坐标，便会违反铺砌因子的差值最大公约数排斥定理。阶一由两个因子均须多于一个元素的条件单独排除。
