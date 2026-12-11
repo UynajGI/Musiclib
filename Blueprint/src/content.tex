@@ -208,6 +208,11 @@ $P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任�
 若 $A+B$ 唯一铺满 $n$ 个时隙且 $|A|=p$ 为素数，伸缩后每个有表示的时隙恰有 $p$ 个表示。因此 $p(a-a')$ 总是 $B$ 的周期。若 $B$ 无周期，$A$ 的全部元素模 $n/p$ 同余。该陪集恰有 $p$ 个元素，故 $A$ 填满它，$n/p$ 是 $A$ 的非零周期。
 \end{theorem}
 
+\begin{theorem}[陪集上的铺砌与周期]\label{thm:vuza-fibres}
+\uses{thm:debruijn}\lean{Musiclib.Math.Rhythm.Vuza.Fibre.tiling, Musiclib.Math.Rhythm.Vuza.Fibre.card_slice, Musiclib.Math.Rhythm.Vuza.Fibre.period_of_slices, Musiclib.Math.Rhythm.Vuza.Fibre.aperiodic_single}\leanok
+在 $n=mk$ 阶的精确铺砌中，若 $A$ 模 $k$ 恒定，从每个陪集减去其代表元并除以 $k$，便在 $m$ 阶子群中得到同一块砖与 $B$ 的各切片的一组精确铺砌。每个切片恰有 $|B|/k$ 个元素。小砖的周期可提升为 $A$ 的周期，所有补集切片的共同周期可提升为 $B$ 的周期。
+\end{theorem}
+
 \begin{theorem}[素数幂阶的周期因子]\label{thm:good-prime-powers}
 \lean{Musiclib.Math.Rhythm.Vuza.not_vuza_one, Musiclib.Math.Rhythm.Vuza.periodic_of_gcd_step, Musiclib.Math.Rhythm.Vuza.periodic_primePower, Musiclib.Math.Rhythm.Vuza.not_vuza_primePower}\leanok
 在 $n=p^{k+1}$ 阶的任意循环精确铺砌中，$p^k$ 是其中一个因子的非零周期。每个非零差值与 $n$ 的最大公约数都整除 $p^k$；同一平移若同时改变两个坐标，便会违反铺砌因子的差值最大公约数排斥定理。阶一由两个因子均须多于一个元素的条件单独排除。
