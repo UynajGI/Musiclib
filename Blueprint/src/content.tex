@@ -1,4 +1,4 @@
-核心语义与十二音集合论两章列出已编译的 Lean 定义与定理。其余三章记录后续计划。
+前三章列出核心语义、十二音集合论与新黎曼理论中已编译的 Lean 定义与定理。后两章记录后续计划。
 
 \chapter{核心语义}
 
@@ -73,7 +73,20 @@ $\mathrm{C}^{\sharp}4$ 与 $\mathrm{D}^{\flat}4$ 是两个不同的书写音高�
 \end{definition}
 
 \chapter{新黎曼理论}
-% TODO(Stage 1): PLR 群、T/I 对偶、Tonnetz。
+\begin{definition}[三和弦与语境变换]\label{def:plr}
+\uses{def:ti}\lean{Musiclib.Math.NeoRiemannian.Triad, Musiclib.Math.NeoRiemannian.Triad.pitches, Musiclib.Math.NeoRiemannian.Triad.card_triads, Musiclib.Math.NeoRiemannian.Triad.pitches_tiPerm, Musiclib.Math.NeoRiemannian.Triad.plr_major, Musiclib.Math.NeoRiemannian.Triad.plr_minor, Musiclib.Math.NeoRiemannian.Triad.plr_involutions}\leanok
+十二个根音各有大小两种三和弦。对大三和弦，$P$ 保持根音，$L$ 将根音升高四个半音，$R$ 将根音降低三个半音，三者均转为小三和弦。对小三和弦，根音沿相反方向移动，调式转为大调。每个操作连做两次都回到原和弦。
+\end{definition}
+
+\begin{theorem}[两群的对偶]\label{thm:plr}
+\uses{def:plr,def:ti}\lean{Musiclib.Math.NeoRiemannian.Triad.PLR, Musiclib.Math.NeoRiemannian.Triad.plrEquivDihedral, Musiclib.Math.NeoRiemannian.Triad.ti_simplyTransitive, Musiclib.Math.NeoRiemannian.Triad.plr_simplyTransitive, Musiclib.Math.NeoRiemannian.Triad.dualCentralizers}\leanok
+$P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任给两个三和弦，恰有一个该群元素将前者变为后者，$T/I$ 群也具有此性质。两群在全部 $24$ 个三和弦的对称群中互为中央化子。
+\end{theorem}
+
+\begin{theorem}[Tonnetz 的三角面与对边翻转]\label{thm:tonnetz}
+\uses{def:plr}\lean{Musiclib.Math.NeoRiemannian.Tonnetz.complex, Musiclib.Math.NeoRiemannian.Tonnetz.faceCounts, Musiclib.Math.NeoRiemannian.Tonnetz.plr_edges, Musiclib.Math.NeoRiemannian.Tonnetz.edge_neighbors, Musiclib.Math.NeoRiemannian.Tonnetz.cell_pitches, Musiclib.Math.NeoRiemannian.Tonnetz.all_triangles_are_cells}\leanok
+以音级为顶点、以大小三和弦为三角面并取所有非空子面，得到有 $12$ 个顶点、$36$ 条边和 $24$ 个三角面的复形。每个三角面沿三条边相邻的面正是 $P,L,R$ 的结果。将 $3$ 列 $4$ 行的周期方格沿上升对角线二分，向右加四个半音、向上加三个半音的顶点标号给出所有这些三角面。
+\end{theorem}
 
 \chapter{律制与节奏}
 % TODO(Stage 2): p-limit 群、音差、最优平均律、ME 音阶、Vuza 卡农。

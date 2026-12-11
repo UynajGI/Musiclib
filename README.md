@@ -38,7 +38,7 @@ Musiclib/
 
 安装 elan 后，在仓库根目录运行 `lake build`。Lake 按 `lean-toolchain` 使用 Lean `v4.34.0`，并按 `lake-manifest.json` 获取固定版本的依赖。下游 Lean 文件可用 `import Musiclib` 导入整库。项目模块中的 `sorry` 和 `admit` 会导致构建失败。
 
-`Core/*` 使用 Mathlib `v4.34.0` 的实对数、有限循环群和非负有理数。首次构建前可运行 `lake exe cache get Mathlib.Algebra.Order.Positive.Field Mathlib.Analysis.SpecialFunctions.Log.Base Mathlib.Data.ZMod.Basic Mathlib.Data.NNRat.Defs Mathlib.GroupTheory.SpecificGroups.Dihedral Mathlib.Algebra.Group.Action.Pointwise.Finset Mathlib.Data.Fintype.Powerset Mathlib.GroupTheory.GroupAction.Quotient` 下载所需编译缓存。Windows 上已有同版本共享包缓存时可运行链接脚本。[本机缓存说明](scripts/README.md)
+`Core/*` 使用 Mathlib `v4.34.0` 的实对数、有限循环群和非负有理数。首次构建前可运行 `lake exe cache get Mathlib.Algebra.Order.Positive.Field Mathlib.Analysis.SpecialFunctions.Log.Base Mathlib.Data.ZMod.Basic Mathlib.Data.NNRat.Defs Mathlib.GroupTheory.SpecificGroups.Dihedral Mathlib.Algebra.Group.Action.Pointwise.Finset Mathlib.Data.Fintype.Powerset Mathlib.GroupTheory.GroupAction.Quotient Mathlib.GroupTheory.Subgroup.Centralizer Mathlib.AlgebraicTopology.SimplicialComplex.Basic` 下载所需编译缓存。Windows 上已有同版本共享包缓存时可运行链接脚本。[本机缓存说明](scripts/README.md)
 
 每个 PR、`main` 推送和手动运行都会构建默认库，在独立 Lean 进程中检查 `import Musiclib`，生成蓝图网页并核对其中引用的 Lean 声明。`main` 上的检查全部通过后，GitHub Actions 将网页部署到 GitHub Pages。[在线蓝图](https://uynajgi.github.io/Musiclib/) · [蓝图构建说明](Blueprint/README.md)
 

@@ -2,7 +2,7 @@
 
 [在线阅读](https://uynajgi.github.io/Musiclib/)
 
-`src/content.tex` 收录五章中文蓝图。核心语义章给出频率、音分、拼写、节拍树和多声部乐谱的声明与已证性质。十二音集合论章给出 224 个集合类的 Burnside 计数、音程向量、Z 关系、六音互补与音列的六音组合性。`src/web.tex` 是网页入口，plasTeX 使用 leanblueprint 插件生成 HTML 和依赖图。
+`src/content.tex` 收录五章中文蓝图。核心语义章给出频率、音分、拼写、节拍树和多声部乐谱的声明与已证性质。十二音集合论章给出 224 个集合类的 Burnside 计数、音程向量、Z 关系、六音互补与音列的六音组合性。新黎曼理论章给出 P/L/R 对合、与 T/I 的单纯传递对偶及 Tonnetz 的三角面和邻接关系。`src/web.tex` 是网页入口，plasTeX 使用 leanblueprint 插件生成 HTML 和依赖图。
 
 ## 本地构建
 
