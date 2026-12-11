@@ -7,6 +7,8 @@
 \begin{definition}[频率与对数坐标]\label{def:frequency}
 \lean{Musiclib.Core.Frequency, Musiclib.Core.LogPitch, Musiclib.Core.Frequency.logEquiv}\leanok
 频率是以赫兹为单位的正实数。以 $1$ Hz 为参考，映射 $f\mapsto\log f$ 将正实数的乘法群同构到实数的加法群，逆映射是指数函数。
+\lean{Musiclib.Core.Frequency.octavesAboveA_concert, Musiclib.Core.Frequency.octavesAboveA_mul, Musiclib.Core.Frequency.octavesAboveA_sub}
+以 A4 为基准的八度坐标为 $\log_2(f/440)$。两个坐标之差等于频率比的二进对数。
 \end{definition}
 
 \begin{definition}[有向音分]\label{def:cents}
@@ -33,7 +35,8 @@ $\mathrm{C}^{\sharp}4$ 与 $\mathrm{D}^{\flat}4$ 是两个不同的书写音高�
 
 \begin{definition}[有理时值与节拍树]\label{def:time}
 \lean{Musiclib.Core.Duration, Musiclib.Core.TimePoint, Musiclib.Core.BeatTree, Musiclib.Core.BeatTree.duration}\leanok
-以四分音符为单位，时值与相对时间点取非负有理数。节拍树的叶子记录时值，内部结点容纳有序子树。整组时长为各子树时长之和，空组时长为零。
+\lean{Musiclib.Core.TimePoint.add_durationTo}
+以四分音符为单位，时值取非负有理数，时间点可取任意有理数。若 $a\le b$，从 $a$ 经过时值 $b-a$ 后到达 $b$。节拍树的叶子记录时值，内部结点容纳有序子树。整组时长为各子树时长之和，空组时长为零。
 \end{definition}
 
 \begin{definition}[多声部乐谱]\label{def:score}
@@ -44,6 +47,11 @@ $\mathrm{C}^{\sharp}4$ 与 $\mathrm{D}^{\flat}4$ 是两个不同的书写音高�
 \begin{theorem}[顺序与并行的时长]\label{thm:elapsed}
 \uses{def:time,def:score}\lean{Musiclib.Core.BeatTree.duration_group_append, Musiclib.Core.Voice.elapsed_append, Musiclib.Core.BeatTree.triplet_duration, Musiclib.Core.Score.duration_empty, Musiclib.Core.Score.unequal_voices_duration}\leanok
 顺序连接两个节拍子树列表时，总时长为两个列表各自时长之和。对同一声部的两个事件序列也有相同的相加性质。三个各占 $1/3$ 拍的叶子正好填满一拍。若第一声部奏一拍 C，第二声部休止一拍后奏一拍 G，乐谱在第二拍末结束。
+\end{theorem}
+
+\begin{theorem}[书写移调与组合谱树]\label{thm:score-tree}
+\uses{def:pitch,def:score}\lean{Musiclib.Core.Interval.between_applyTo, Musiclib.Core.Interval.pitchClass_applyTo, Musiclib.Core.ScoreTree.interpret, Musiclib.Core.ScoreTree.duration_pos, Musiclib.Core.ScoreTree.duration_interpret}\leanok
+给定字母级数与半音数，可从任意起点构造保持两项坐标的书写移调。组合谱树的音高与时值标签可分别实例化。映射到书写音高与正有理时值后，并行子树同时开始，顺序组合将右子树各声部错开左子树的完整时长。任意嵌套生成的多声部谱与源树具有相同的正时长。
 \end{theorem}
 
 \section{谱面交换与渲染}

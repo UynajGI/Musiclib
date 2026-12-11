@@ -7,7 +7,7 @@ open Musiclib.Core
 
 structure TimedEvent where
   index : Nat
-  start : TimePoint
+  start : Duration
   event : Event
   deriving DecidableEq
 
@@ -19,7 +19,7 @@ def TimedEvent.pitch (e : TimedEvent) : Option SpelledPitch :=
   | .rest _ => none
 
 def timeline (v : Voice) : List TimedEvent :=
-  let rec scan (i : Nat) (t : TimePoint) : List Event → List TimedEvent
+  let rec scan (i : Nat) (t : Duration) : List Event → List TimedEvent
     | [] => []
     | e :: es => ⟨i,t,e⟩ :: scan (i+1) (t+e.duration) es
   scan 0 0 v.events
@@ -27,8 +27,8 @@ def timeline (v : Voice) : List TimedEvent :=
 structure Slice where
   cf : TimedEvent
   cp : TimedEvent
-  start : TimePoint
-  stop : TimePoint
+  start : Duration
+  stop : Duration
   deriving DecidableEq
 
 /-- Sweep the sorted half-open intervals. Simultaneous endings advance both voices. -/
@@ -43,7 +43,7 @@ def align : List TimedEvent → List TimedEvent → List Slice
 termination_by xs ys => xs.length + ys.length
 
 structure Finding where
-  time : TimePoint
+  time : Duration
   cfIndex : Option Nat
   cpIndex : Option Nat
   deriving DecidableEq

@@ -7,7 +7,14 @@ namespace Musiclib.Core
 
 /-- Nonnegative rational time measured in quarter notes. -/
 abbrev Duration := NNRat
-abbrev TimePoint := NNRat
+/-- A position on the signed time axis, allowing pickups before the origin. -/
+abbrev TimePoint := ℚ
+
+/-- The duration of an ordered interval. -/
+def TimePoint.durationTo (a b : TimePoint) (h : a ≤ b) : Duration := ⟨b - a, sub_nonneg.mpr h⟩
+
+theorem TimePoint.add_durationTo (a b : TimePoint) (h : a ≤ b) :
+    a + (durationTo a b h : ℚ) = b := by change a + (b - a) = b; simp
 
 /-- An ordered group can contain any number of beats, including nested groups. -/
 inductive BeatTree where
@@ -50,7 +57,7 @@ structure Voice where
   deriving DecidableEq
 
 /-- The onset after consuming the prefix `events` from time zero. -/
-def Voice.elapsed (events : List Event) : TimePoint := (events.map Event.duration).sum
+def Voice.elapsed (events : List Event) : Duration := (events.map Event.duration).sum
 
 theorem Voice.elapsed_append (xs ys : List Event) :
     elapsed (xs ++ ys) = elapsed xs + elapsed ys := by simp [elapsed]
