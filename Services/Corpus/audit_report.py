@@ -1,4 +1,4 @@
-"""Summarize Lean findings and resolve their event indices against the import maps."""
+"""从 Lean 的逐条对位记录重算三张统计表，或用事件下标找回某一拍的原谱位置。"""
 import argparse
 import csv
 import hashlib
@@ -82,7 +82,7 @@ class Piece:
         raise ValueError(f"R{self.entry['number']:03} voice {voice} event {event} at {time}")
 
     def grid(self, cf, cp):
-        # Reconstruct the observation grid from the importer's absolute source positions.
+        # 按原谱事件的全曲起点重新切分区间，以便独立核对分母。
         times = sorted(set(self.starts[cf]) | set(self.starts[cp]))
         return {t: (self.event_at(cf, t), self.event_at(cp, t)) for t in times}
 
@@ -244,11 +244,12 @@ def locate(corpus, manifest, raw, args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('corpus', type=Path, help='import directory containing manifest.json')
-    parser.add_argument('raw', type=Path, help='JSONL written by Audit.lean')
+    parser.add_argument('corpus', type=Path, help='含 manifest.json、scores 和 locations 的导入目录')
+    parser.add_argument('raw', type=Path, help='由 Audit.lean 写出的逐条审计 JSONL')
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument('--out', type=Path, help='directory for the three summary tables')
-    mode.add_argument('--locate', nargs=4, metavar=('RNNN', 'CF_INDEX', 'CP_INDEX', 'TIME'))
+    mode.add_argument('--out', type=Path, help='写入三张统计表的目录')
+    mode.add_argument('--locate', nargs=4, metavar=('RNNN', 'CF_INDEX', 'CP_INDEX', 'TIME'),
+                      help='按 R 编号、两个声部的下标及全曲时刻（以四分音符为单位）查原谱')
     args = parser.parse_args()
     manifest = load(args.corpus / 'manifest.json')['entries']
     if args.locate:

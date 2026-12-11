@@ -1,4 +1,4 @@
-"""Search for and kernel-check bounded first-species counterpoint."""
+"""为给定旋律配写第一类对位，或把指定的候选交给 Lean 检查。"""
 
 import argparse
 from dataclasses import dataclass
@@ -55,7 +55,7 @@ def spellings(low, high):
 
 
 def choices(cantus_note, palette, first, last):
-    # Only chromatic motion and the perfect interval class affect adjacent bars.
+    # 比较相邻两小节时，只需看半音移动方向和纯音程类别。
     options = {}
     if cantus_note is None:
         return options
@@ -156,11 +156,11 @@ def check_lean(source):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("cantus", nargs="+", type=read_pitch, help="1–8 equal quarter notes, e.g. C4 D4 C4")
-    parser.add_argument("--low", type=int, default=60, help="lowest permitted counterpoint MIDI key (inclusive)")
-    parser.add_argument("--high", type=int, default=84, help="highest permitted counterpoint MIDI key (inclusive)")
-    parser.add_argument("--candidate", nargs="+", type=read_pitch, help="verify this voice independently of Z3")
-    parser.add_argument("--certificate", type=Path, help="write a standalone Lean certificate after verification")
+    parser.add_argument("cantus", nargs="+", type=read_pitch, help="定旋律，1–8 个等长的四分音符，例如 C4 D4 C4")
+    parser.add_argument("--low", type=int, default=60, help="对位声部允许的最低 MIDI 键号，含端点，默认为 60")
+    parser.add_argument("--high", type=int, default=84, help="对位声部允许的最高 MIDI 键号，含端点，默认为 84")
+    parser.add_argument("--candidate", nargs="+", type=read_pitch, help="直接检查给出的对位声部，跳过 Z3 搜索")
+    parser.add_argument("--certificate", type=Path, help="核验通过后，将可独立复查的 Lean 证书写入此文件")
     args = parser.parse_args(argv)
     if not 0 <= args.low <= args.high <= 127:
         parser.error("range must satisfy 0 <= low <= high <= 127")

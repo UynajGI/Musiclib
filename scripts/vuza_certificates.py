@@ -1,7 +1,6 @@
-"""Choose a factor and a missing translation for each small-order Lean certificate.
+"""为 1 至 71 阶的 Vuza 卡农选择要搜索的因子和缺失的平移，重建 Minimum.lean。
 
-The choices affect search speed. Lean independently proves that every enumerated
-case passes its checker and that every cyclic tiling appears among those cases.
+这些选择影响排查速度。每个枚举情形都由 Lean 另行检查，枚举覆盖全部循环铺砌也有 Lean 证明。
 """
 from pathlib import Path
 from math import gcd, isqrt

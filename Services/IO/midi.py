@@ -1,4 +1,4 @@
-"""Write the sounding projection and read exact key/onset/end triples in SMF ticks."""
+"""将各声部写成 MIDI。读回时给出每次发声的键号、起止 tick 和文件的计时精度。"""
 
 from io import BytesIO
 

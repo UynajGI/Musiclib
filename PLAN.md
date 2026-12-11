@@ -1,119 +1,51 @@
-# 《Musiclib 3.0：严谨且雄心勃勃的终极实施计划》
+# Musiclib 的研究计划
 
-**核心定位**：构建一套**具有严格数学语义、可组合、可验证的音乐理论形式系统**（而非松散的乐理百科）。
+Musiclib 最初想解决一个读谱时常遇到的问题。同一个 C♯，讨论律制时要知道它的频率，分析旋律时要知道它为什么写作 C♯，配第二声部时还要知道它与哪个音同时响。计划从这些共同对象出发，逐步做到乐理定理、规则校验、作曲和语料分析。以下保留原来的六个阶段，并交代每个目标已经做到哪一步。按主题查现有代码与使用命令可读[库的总览](README.md)。
 
-## 一、 总体架构：星型解耦（取代线性依赖塔）
+## 0　先把音和时间写清楚
 
-将整个工程拆分为**数学内核**、**五大独立理论模块**与**外围工程服务**，确保纯数学证明完全不依赖外部 IO 或 AI 框架：
+原计划把物理频率、对数音高、模八度的音高类和谱上的字母拼写分别定义。C♯ 和 D♭ 可以落在同一个键上，同时保有不同的书写音程。时值用非负有理数，节拍可以继续细分；多声部乐谱要能表达同时开始、先后接续和休止。现在 `Core` 还区分可以为负的时间点，提供有序节拍树、声部事件表和顺序／并行组合的谱树。[核心定义](Core.lean)
 
-Plaintext
+另一项目标是让读者从网页上的定理找回代码。蓝图用 `\lean{...}` 指出声明，`\uses{...}` 连到用过的定义和结果，`\leanok` 标明已形式化。CI 渲染网页，从公共导入核对名字，检查证明依赖的公理；项目把 `sorry` 警告当作构建错误。[蓝图的构建和检查](Blueprint/README.md)
 
-```
-                        [ 外围服务层（不阻塞数学证明） ]
-       Validation (验证器) | Synthesis (SMT作曲机) | Corpus (语料审计) | IO (MusicXML/MIDI/Widget)
-                                       ▲
-                                       │ 调用
-       ┌───────────────┬───────────────┼───────────────┬───────────────┐
-       ▼               ▼               ▼               ▼               ▼
-  [Tuning & Scale] [Rhythm & Tiling] [Harmony & Set] [Music Geometry] [Counterpoint & Syntax]
-   律制数论与音阶      节奏与群铺砌      集合论与新黎曼     轨形与拓扑斯       参数化对位与语法
-       └───────────────┴───────────────┼───────────────┴───────────────┘
-                                       ▼
-                        [ Core：音乐数学核心语义层 ]
-             Frequency · Pitch · SpelledPitch · Interval · Time · Score IR
-```
+谱面交换原先设想从带证明的 `CertifiedScore` 取出乐谱，再经 ScoreData 交给 MusicXML、MIDI、LilyPond 和外部合成器，也希望读入已有乐谱。现在能刻印和播放 BWV 269 的弱起。MusicXML 和 LilyPond 都有明确的回读子集，MIDI 回读键号和起止 tick。全曲众赞歌另用语料导入器处理延音等记号。原设想中的 Lean Infoview 乐谱组件尚待实现。[谱面读写](Services/IO/README.md) · [语料导入](Services/Corpus/README.md)
 
-## 二、 六大阶段实施路线图
+## 1　十二音集合、三和弦与音网
 
-### Stage 0：核心语义层与并行基建（Core & Blueprint）
+这一阶段选用 Mathlib 的群作用来问，移调或倒影后，哪些性质还能保留？在十二个音级上有 12 种移调和 12 种倒影，合成阶为 24 的二面体群。原定的四个结果现已证明：`ForteClassCount` 用 Burnside 引理把 4096 个集合（含空集与全集）分成 224 类；`IntervalVectorInvariant` 说明六栏音程计数在变换下不变；`ZRelationExists` 给出计数相同、集合类不同的两个例子；`HexachordComplementTheorem` 证明任意六音集合与其余六音的音程计数相同。音列有先后之分，两列的前六音能否互补由 `HexachordalCombinatoriality` 单独讨论。[Forte 计数](Math/SetTheory/Forte.lean) · [音程与六音互补](Math/SetTheory/Basic.lean) · [十二音列](Math/SetTheory/HexachordalCombinatoriality.lean)
 
-- **数学核心对象**：
-  - 严格分离物理频率 $(\mathbb{R}_{>0}, \times)$、对数音高 $(\mathbb{R}, +)$、音高类 $\mathbb{Z}_n$ 与独立记谱拼写 `SpelledPitch`（精确区分 $C\sharp$ 与 $D\flat$）。
-  - 基于 $\mathbb{Q}_{\ge 0}$ 构建时间轴与嵌套节拍树，采用代数数据类型定义多声部 `Score`。
-- **工程与蓝图规范**：
-  - 采用正确的 `leanblueprint` 工作流：在 Lean 中先落核心定义与定理声明，通过 `\lean{...}`、`\uses{...}`、`\leanok` 维护依赖图，并用 CI 自动检查声明一致性与 `sorry` 状态。
-- **独立 IO 管线（并行推进）**：
-  - 遵循 `CertifiedScore → Score Data → {MusicXML, MIDI, LilyPond} → 外部合成器` 的清晰分层，双向支持导出发声与外部大师乐谱导入。
+对 24 个大小三和弦，原计划从三种保留两个共同音的操作 P、L、R 出发。现有定理给出它们的对合性、所生成的二面体群，以及它和移调／倒影群的对偶：两者各自都能以唯一的群元素把一个三和弦变到另一个，并在这些和弦的置换群中互为中央化子。把三和弦画成三角形，沿三条边翻面就分别得到 P、L、R。无限音网按十二音的周期粘合后有 24 个三角面，其几何实现同胚于环面。[三和弦变换](Math/NeoRiemannian/Duality.lean) · [音网](Math/NeoRiemannian/Realization.lean)
 
-### Stage 1：破冰旗舰——十二音集合论与新黎曼代数（首战立旗）
+## 2　纯律、音阶与节奏卡农
 
-**战略意图**：以 Mathlib4 群论基础设施最成熟的领域切入，快速交付一批无可挑剔的硬核定理，验证整套架构。
+**律制。** 原目标是分清频率比组成的群、从中选出的音阶，以及把这些音程映到另一套律制的调律方法。在 `p` 限纯律中，可用素数不超过 `p`，音程群同构于整数格 $\mathbb Z^{\pi(p)}$。$3^m=2^n$ 对整数指数只可能在 $m=n=0$ 时成立。毕达哥拉斯音差 $3^{12}/2^{19}$、普通音差 $81/80$ 和两者之比 $32805/32768$ 都有严格音分界。19 等分的中全音映射消去普通音差，五限五声音阶给出具体的调律前后音级。[纯律音阶](Math/Tuning/JustScale.lean) · [音差](Math/Tuning/Commas.lean)
 
-1. **十二音集合论（Pitch-Class Set Theory）**：
-   - 定义二面体群 $D_{12}$（明确 $\vert{}D_{12}\vert{} = 24$）在 $\mathcal{P}(\mathbb{Z}_{12})$ 上的群作用。
-   - **验收定理**：
-     - `ForteClassCount`：用 Burnside 引理证明 4096 个子集（含空集与全集）在 $T/I$ 作用下恰好有 224 个轨道。
-     - `IntervalVectorInvariant`：证明音程向量在 $T/I$ 作用下不变。
-     - `ZRelationExists`：证明存在非 $T/I$ 等价但音程向量相同的集合类。
-     - `HexachordComplementTheorem`：严格证明对任意 $\vert{}A\vert{}=6$，有 $IV(A) = IV(A^c)$；并独立建立十二音序列的 `HexachordalCombinatoriality` 模块。
-2. **新黎曼理论与 Tonnetz**：
-   - 在 24 个大小三和弦上定义 $P, L, R$ 对合操作，证明 $\langle P, L, R \rangle \cong D_{12}$，且与 $T/I$ 群互为**单纯传递对偶群（中心化子）**。
-   - **Tonnetz 构造**：分步推进——先定义顶点、边与三角形的组合单纯复形结构，明确三条边对应的 $P/L/R$ 翻转，再在十二平均律商化下构造其几何实现并证明其同胚于环面 $T^2$。
+比较八度等分律时，原目标选用纯五度与纯大三度的误差平方和 $E_n=w_5|\epsilon_5(n)|^2+w_3|\epsilon_3(n)|^2$。库给出最近步、连分数逼近和相邻等分的比较。若和全部较低阶比较，把 $w_5$ 归一为 1，12 和 53 等分在 $0\le w_3\le10$ 胜出，31 等分在 $1/4\le w_3\le100$ 胜出。[平均律逼近](Math/Tuning/EqualTemperament.lean) · [权重范围](Math/Tuning/WeightedRanges.lean)
 
-### Stage 2：数论与组合深水区——律制、音阶与 Vuza 卡农
+**音阶。** Clough–Myerson 的问题是，同样跨几个音级，从不同地方开始量，距离会差多少？库给出最大均匀（ME）音阶的取整标准形。当音级数至少为 2 且与八度的分割数互素时，每种跨级数恰有两种距离（Myhill 性质），并可用同一音程依次生成全部音级。十二音里，七音与五音的 ME 集合在移调下分别只有自然大调和大调五声音阶这一类，加入倒影后结论相同。[一般定理](Math/Tuning/Scale.lean) · [十二音分类](Math/Tuning/TwelveTone.lean)
 
-1. **律制数论与音差群**：
-   - 严格定义 $p$-limit 纯律乘法群 $J_p \cong \mathbb{Z}^{\pi(p)}$，区分“音程群”、“纯律音阶”与“调律方案”。
-   - 以 $3^m \neq 2^n$ 为底层引理，将毕达哥拉斯音差 $\kappa_P = 3^{12}/2^{19}$、普通音差 $\kappa_S = 81/80$ 及 Schisma $\kappa_P / \kappa_S = 32805/32768$ 定义为频率比群元素。
-   - **最优平均律逼近**：显式定义加权误差目标 $E_n = w_5 \vert{}\epsilon_5(n)\vert{}^2 + w_3 \vert{}\epsilon_3(n)\vert{}^2$，结合 Mathlib 连分数理论，在给定权重区间下严格证明 12、31、53 等平均律的局部最优性（并刻画 19-TET 在中全音律体系中的代数地位）。
-2. **音阶组合学（Clough-Myerson 理论）**：
-   - 拆分并依次证明：最大均匀性（ME）定义 → Myhill 性质定义 → 非退化 ME 音阶蕴含 Myhill 性质 → Well-formed scales 刻画 → 在明确等价关系（移调/倒影）下的自然大调与五声音阶分类定理。
-3. **节奏组合数学与 Vuza 卡农**：
-   - 定义欧几里得节奏集合 $E(k, n) \subseteq \mathbb{Z}_n$，独立证明 Bjorklund 算法输出满足最大均匀性，从而建立节奏与音阶的精确数学对应。
-   - **Vuza 节奏卡农**：形式化有限循环群的**集合铺砌** $A \oplus B = \mathbb{Z}_n$（唯一表示且 $A, B$ 均无非平凡平移周期子群），结合 Hajós/Sands 群分解理论，证明最小 Vuza 卡农存在于 $n = 72$。
+**节奏。** 把音阶的位置换成循环中的拍位，就能用同一均匀条件研究欧几里得节奏。原计划要求从 Bjorklund 分组算法本身证明均匀性。现有证明从实际输出的脉冲串出发，算出使它与取整公式相合的循环切点。[Bjorklund 分组](Math/Rhythm/Bjorklund.lean)
 
-### Stage 3：几何与拓扑高峰——Tymoczko 轨形与远期探索
+Vuza 卡农要求节奏 $A$ 与声部进入时刻 $B$ 使每个拍位唯一写成 $a+b$，即 $A\oplus B=\mathbb Z_n$。两个集合各至少有两个元素，且均无非零平移周期。计划以 Hajós、Sands 的群分解问题为背景，目标是找出最小的 $n$。库已给出 72 阶谱例、排除 1–71 的有限证书，并进一步证明所有 $n>1$ 的完整分类，逐族给出不能铺砌的理由，在其余各阶构造实例。[最小阶](Math/Rhythm/Minimum.lean) · [全阶分类](Math/Rhythm/Classification.lean)
 
-- **Tymoczko 音乐几何（高阶原创核心）**：
-  - 由于 Mathlib4 尚无成熟 Orbifold 库，本模块将**自主构建** $\mathbb{T}^n / S_n$ 的轨形结构：显式刻画固定点、稳定子群、奇异边界与局部模型（如双音和弦空间的莫比乌斯带结构）。
-  - 严格定义基于 $L^1 / L^2$ 范数的声部进行度量 $d(X, Y) = \min_{\sigma \in S_n, k \in \mathbb{Z}^n} \Vert{}x - \sigma(y + 12k)\Vert{}$，分离“最优声部匹配”、“商空间测地线”与“音乐审美评价”。
-- **远期研究轨道（Mazzola 音乐拓扑斯）**：
-  - 作为独立的前沿研究分支保留，专门攻克 Denotators 的范畴论定义、Grothendieck 拓扑构造与层粘合条件，不阻塞主线进度。
+## 3　和弦几何与作品的局部坐标
 
-### Stage 4：参数化对位、结构语法与可证作曲
+Tymoczko 的和弦空间把每个声部的音高绕成圆，再把只差声部次序的点看作同一个和弦，记作 $\mathbb T^n/S_n$。原计划要用 $L^1$、$L^2$ 距离衡量声部移动，并说明多个声部落在同一音级时的几何。现在对每个有限 $1\le p<\infty$ 都有最短匹配和常速测地线。两音空间是莫比乌斯带，同音构成边界。对任意有限声部数，库用保持配置的有限置换群构造局部商，证明这些坐标图在重叠处相容。这些距离量的是声部实际移动量，音乐上的偏好仍需另设准则。[距离与测地线](Math/Geometry/Geodesics.lean) · [图册](Math/Geometry/Atlas.lean)
 
-1. **参数化对位规则引擎**：
-   - 定义 `structure CounterpointRuleSet` 与 `ValidCounterpoint (rules : CounterpointRuleSet) (cf cp : Voice) : Prop`，支持 Fux 五类对位法、帕莱斯特里纳风格及自定义规则集，并引入软约束惩罚函数 $\operatorname{Score}(cp) = \sum w_i \operatorname{Violation}_i(cp)$。
-2. **多层次音乐语法与申克分析**：
-   - 不局限于纯 CFG，采用 **音乐 AST + 递归功能语法（Rohrmeier/GTTM）+ 属性约束 + 申克树重写系统**，将乐段的和声与延展分析表示为可类型检查的归约证明项。
-3. **验证与合成彻底分离**：
-   - `Validation`：纯内核可验证的规则检查器。
-   - `Synthesis`：对接外部 SMT/Z3 求解器搜索解空间，回传 Lean 内核构造 `structure CertifiedScore (rules : RuleSet)`，实现真正携带数学证明的作曲机。
+Mazzola 的音乐拓扑斯原列为独立研究方向，希望定义有地址的音乐对象（denotator），说明什么算覆盖，以及局部作品何时能粘合。库已形式化有址坐标的 Yoneda 对应，并自选时间开窗口作为地址，证明音级赋值在相交处一致时可唯一粘合，进而构造组合形式和具名作品。完整重建原著的模地址系统仍属远期目标。[模型、定理与文献](Math/Topos/Basic.lean)
 
-### Stage 5：实证音乐学审计与 AI 协同生态
+## 4　对位练习、结构分析与作曲
 
-1. **巴赫 371 首众赞歌经验性审计**：
-   - 定位为**形式化规则体系的实证压力测试**。批量导入 MusicXML，精确统计巴赫在不同 `CounterpointRuleSet` 下的违规分布与反例，反向迭代出区分“绝对硬约束”与“巴赫风格软偏好”的完备公理集。
-2. **AI 辅助形式化（AI-Assisted Formalization）**：
-   - 搭建 LLM + Lean 4 协同工作流，辅助提取 *Journal of Mathematics and Music* 经典论文的定义与证明草图，由人类与 Lean 内核共同把关语义等价性与证明完备性。
+原计划让同一份谱可以换规则检查。`CounterpointRuleSet` 定义什么情况算硬违规、什么情况只加软罚分；`ValidCounterpoint` 表示两声部通过全部硬规则。已有 Fux 五类练习、自由节奏的众赞歌和帕莱斯特里纳规则，也允许读者写自己的规则。独立校验器能指出哪一拍、哪两个原事件触发了哪条规则。[规则与校验](Services/Validation/README.md)
 
-## 三、 更新后的仓库目录结构
+原来的语法研究从 Rohrmeier 的功能语法、调性音乐生成理论（GTTM）和申克分析取材，希望给乐段一个可核查的派生或归约。现有功能树记录中心和弦、主音拼写与大小调；单旋律归约保留结构音，双声部归约还核对原始事件是否同拍。库有从完整谱面得到上声部 3–2–1、低音 I–V–I 的证明。更广的风格语法及原理论的整体形式化仍有待研究。[功能派生](Syntax/Functional.lean) · [双声部归约](Syntax/TonalReduction.lean)
 
-Plaintext
+作曲部分让外部求解器找谱，由 Lean 检查。第一类对位已有可独立复查的 `CertifiedScore` 及音域证明。多模板搜索允许给每段每个位置指定有限个事件，按硬规则筛选，再按各软规则的权重和次数比较。在给定的完整有限域内，Lean 可以证明选中谱面的确切分数与最优性，也可证明无解。[作曲服务](Services/Synthesis/README.md)
 
-```
-Musiclib/
-├── Blueprint/                  -- leanblueprint 依赖图与 LaTeX 蓝图
-├── Core/                       -- Core 仅依赖 Mathlib4，不依赖其他学科 Library、IO、AI 或外围工程服务。
-│   ├── Frequency.lean          -- 物理频率与对数音高
-│   ├── Pitch.lean              -- PitchClass (ZMod n) 与 SpelledPitch
-│   ├── Time.lean               -- 有理时值、节拍树与代数 Score IR
-├── Math/                       -- 五大独立数学理论模块
-│   ├── SetTheory/              -- [Stage 1] Forte 224、Z-relation、六音互补
-│   ├── NeoRiemannian/          -- [Stage 1] PLR 群、T/I 对偶、Tonnetz
-│   ├── Tuning/                 -- [Stage 2] p-limit 群、音差、最优平均律、ME 音阶
-│   ├── Rhythm/                 -- [Stage 2] 欧几里得节奏、集合铺砌与 Vuza 卡农
-│   ├── Geometry/               -- [Stage 3] Tymoczko 轨形、奇异边界与声部进行度量
-│   └── Topos/                  -- [探索轨道] Mazzola Denotators 与层理论
-├── Syntax/                     -- [Stage 4] 参数化对位与结构分析
-│   ├── RuleSet.lean            -- CounterpointRuleSet 与硬/软约束抽象
-│   ├── Species.lean            -- Fux 五类对位法实例化
-│   ├── Functional.lean         -- 音乐 AST + 调性功能递归语法
-│   └── Schenker.lean           -- 申克延展与树重写归约
-├── Services/                   -- 外围工程服务（可随时替换，不影响 Math）
-│   ├── Validation/             -- 规则校验器
-│   ├── Synthesis/              -- CertifiedScore 与 SMT/Z3 作曲求解器
-│   ├── Corpus/                 -- 巴赫 371 首众赞歌经验性审计
-│   └── IO/                     -- MusicXML / MIDI / LilyPond 编解码与 DSL
-```
+## 5　用真实谱本和论文检验解释
 
+原计划希望以巴赫众赞歌检验对位规则，进而研究哪些该作为硬约束，哪些更像风格偏好。现有程序从固定的 music21 发行包读入 371 个编号，涵盖 350 份源谱，对 2,230 对人声逐项计数。每项保留分母和原谱位置。R003 的平行五度在两套规则下就有不同后果。由这些结果推导完备的巴赫风格规则，以及用相应作曲家的语料检验其他风格，仍是研究问题。[全曲导入](Services/Corpus/README.md) · [逐条统计与谱例](Services/Corpus/audit/README.md)
+
+论文方向原想从《Journal of Mathematics and Music》等文献提取定义与证明草图，请语言模型提出候选，由 Lean 查证明，由人判断写下的命题是否忠于原文。现有文件工作流固定出处和目标，可重放候选并检查公理。Mandereau 等人的四音集合例已通过内核，人工语义审阅仍为 `pending`。[论文示例](Services/Formalization/README.md)
+
+数学库的目录沿着这些问题划分为 `Core`、`Math`（集合论、新黎曼理论、律制、节奏、几何、拓扑斯）和 `Syntax`。五个服务分别处理谱面交换、校验、作曲、语料和论文；构建数学库无需启动求解器、刻谱程序或语言模型。[模块与服务导航](README.md)

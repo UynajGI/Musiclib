@@ -1,14 +1,27 @@
-# 稳定模块的公理审计
+# 构建时用到的脚本
 
-CI 从版本库读取 `Core`、`Math`、`Syntax` 和 `Musiclib` 的全部 Lean 模块，逐一检查它们拥有的声明，包括私有声明与传递依赖。`audit_axioms.lean` 接受以空格分隔的模块名，白名单为 `propext`、`Classical.choice` 与 `Quot.sound`。CI 还编译一个使用外部公理的私有定理，并核对审计报告中的定理名和公理名。
+## 检查定理用了哪些公理
 
-# 共享 Mathlib 构建缓存
+在仓库根运行 `lake build` 后，可以用下面的命令检查一个或多个模块。参数是用空格隔开的 Lean 模块名。
 
-本脚本把 `Musiclib/.lake/packages` 链接到同级 `非数学物理/.lake/packages`
-（后者再指向 `数学物理/.lake/packages`）。这样 `Mathlib` 及其依赖只在本机保存和编译一次，
-`lake build` 直接复用已有 `.olean`，不需要联网拉取。
+```sh
+lake env lean --run scripts/audit_axioms.lean Core.Pitch Core.Time
+```
 
-## 用法
+检查器从每条声明追到它间接使用的公理，私有声明也算。允许的只有 `propext`、`Classical.choice`、`Quot.sound`。CI 对版本库里的 `Core`、`Math`、`Syntax` 和 `Musiclib` 全部模块做这项检查。它还编译一个间接使用额外公理的私有定理，核对报告能否同时指出定理名和公理名。[检查器](audit_axioms.lean) · [CI 中的完整命令](../.github/workflows/ci.yml)
+
+蓝图和节奏卡农另有两个脚本。渲染蓝图后，`check_blueprint.lean` 从公共导入查找正文点名的声明及其公理依赖。`vuza_certificates.py` 生成排除 1–71 阶 Vuza 卡农的分批证书，运行时会重新写入 `Math/Rhythm/Minimum.lean`。要核对生成结果，可执行：
+
+```sh
+python scripts/vuza_certificates.py
+git diff --exit-code -- Math/Rhythm/Minimum.lean
+```
+
+Python 为枚举选择因子和待检查的平移，Lean 负责验证各批结果，并证明枚举覆盖了所有可能的铺砌。[蓝图检查方法](../Blueprint/README.md) · [证书生成器](vuza_certificates.py)
+
+## Windows 上复用已经构建的 Mathlib
+
+若本机已有与 `lean-toolchain` 和依赖清单匹配的包目录，可让新检出目录的 `.lake/packages` 指向它，省去再次下载和编译。这是一条 Windows 目录联接（junction）。默认共享路径是仓库父目录下的 `.lake/packages`；在另一个工作树或其他目录布局中，可用 `-Shared` 指定现有包目录。
 
 ```powershell
 pwsh -File scripts/link_cache.ps1
@@ -16,11 +29,4 @@ pwsh -File scripts/link_cache.ps1
 pwsh -File scripts/link_cache.ps1 -Shared 'C:\Users\UynajGI\数学物理\.lake\packages'
 ```
 
-脚本只会创建目录 junction，不会删除或改写共享目录里的任何文件。
-若 `.lake/packages` 已存在但不是 junction，脚本会停下来并提示，需先自行移走。
-
-## 边界
-
-* `.lake/` 已被 `.gitignore` 忽略，junction 不会进入版本库；
-* 新克隆仓库后需要重新运行一次本脚本（或让 `lake` 自己联网拉取，见 README）；
-* 本机 Lean 工具链由 elan 管理，版本由 `lean-toolchain` 固定为 `v4.34.0`。
+脚本保留已有链接，遇到空的普通包目录会用联接替换，遇到非空普通目录会停下并提示先移走。共享目标中的文件保持原样。`.lake/` 已被 Git 忽略，联接只在这次检出中有效。也可以直接运行 `lake build`，由 Lake 获取依赖。elan 按 `lean-toolchain` 选择 `v4.34.0`。[联接脚本](link_cache.ps1) · [构建说明](../README.md)

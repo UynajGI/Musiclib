@@ -1,4 +1,4 @@
-"""Engrave the Lean example and BWV 269 pickup, then synthesize their MIDI."""
+"""把 Lean 双声部示例和 BWV 269 的一拍弱起刻成 PDF，再将 MIDI 合成为 WAV。"""
 
 import argparse
 import struct
@@ -25,7 +25,7 @@ def render(base, soundfont, beats):
     wav = base.with_suffix('.wav')
     subprocess.run(['fluidsynth', '-ni', '-F', wav, '-T', 'wav', '-O', 's16', '-r', '44100',
                     soundfont, base.with_suffix('.mid')], check=True)
-    # These SMFs have no tempo events, so each quarter note is 0.5 seconds.
+    # 这两份 MIDI 都沿用默认速度，每个四分音符持续半秒。
     frames_per_beat = 22050
     with wave.open(str(wav), 'rb') as audio:
         if (audio.getsampwidth() != 2 or audio.getframerate() != 44100
@@ -44,8 +44,8 @@ def render(base, soundfont, beats):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('output', type=Path, help='directory for JSON, LY, MIDI, PDF and WAV')
-    parser.add_argument('--soundfont', type=Path, required=True)
+    parser.add_argument('output', type=Path, help='存放 JSON、LY、MIDI、PDF 和 WAV 的目录')
+    parser.add_argument('--soundfont', type=Path, required=True, help='FluidSynth 用来合成音频的音色库路径')
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)

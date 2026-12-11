@@ -1,4 +1,4 @@
-"""Unit tests and optional exhaustive source-to-output checks for the pinned wheel."""
+"""测试众赞歌导入。指定 --wheel 时，按固定版本的原谱核对整批乐谱和定位表。"""
 
 import argparse
 import json
@@ -50,7 +50,7 @@ WHEEL_PATH = os.environ.get('MUSIC21_WHEEL')
 
 class CorpusTests(unittest.TestCase):
     def check_voice(self, part, voice, mapping, bars):
-        """Walk the XML and the flattened source segments together, independent of the importer."""
+        """顺着 XML 的音符逐段核对展开后的原谱定位，独立于导入器计算。"""
         flattened = []
         cursor = Fraction(0)
         for event, location in zip(voice, mapping['events'], strict=True):

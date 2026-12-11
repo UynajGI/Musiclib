@@ -1,4 +1,4 @@
-"""Integration tests for the public Score I/O command. Run after lake build."""
+"""先构建 ScoreIO，再从命令行转换谱例，核对音名、时值以及 MIDI 的键号和起止时间。"""
 
 import json
 import subprocess
@@ -152,7 +152,7 @@ class Interchange(unittest.TestCase):
                 self.cli('import', 'musicxml', 'performance.xml', 'invalid.json', reject=reason)
 
     def test_shared_part_voices_and_backup(self):
-        # One cursor visits the upper voice, rewinds two beats, then visits the lower voice.
+        # 先写上声部，再将同一游标倒回两拍，从小节开头写下声部。
         source = '''<score-partwise version="4.0"><part-list><score-part id="P">
           <part-name>Duet</part-name></score-part></part-list><part id="P"><measure number="0">
           <attributes><divisions>2</divisions></attributes>

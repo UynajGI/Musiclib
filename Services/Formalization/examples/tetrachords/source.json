@@ -4,6 +4,6 @@
   "source_copy": "http://recherche.ircam.fr/equipes/repmus/moreno/AndreattaJMM2011.pdf",
   "locator": "Published version, §1, pp. 83–84: definition of iv(A) on p. 83 and paragraph referring to Figure 1 on p. 84.",
   "excerpt": "A well-known example of Z-related sets, in Z₁₂.",
-  "claim": "For A = {0,1,4,6} and B = {0,1,3,7} in Z/12Z, the ordered difference counts for k = 0,...,11 are [4,1,1,1,1,1,2,1,1,1,1,1] for each set. The excerpt is the Figure 1 caption with normalized subscripts. The data and this paraphrase come from its accompanying paragraph.",
+  "claim": "在十二个音级中取 A = {0,1,4,6} 和 B = {0,1,3,7}。对每个 k = 0,...,11，逐个数有多少起点 s 与向上走 k 个半音后的终点 s+k 都在同一集合里，音级按 12 取余。两组的十二项计数都是 [4,1,1,1,1,1,2,1,1,1,1,1]。上面的英文摘录取自图 1 图注，下标写法已统一。数据和这段释义依据图旁的正文。",
   "environment": "toolchain"
 }

@@ -1,4 +1,4 @@
-"""File conversion at the Core.Score boundary. Run with --help for usage."""
+"""将 Lean 乐谱导出为 MusicXML、MIDI 或 LilyPond，也可读回各格式支持的子集。"""
 
 import argparse
 import json
@@ -32,14 +32,14 @@ def as_json(data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
-    example = commands.add_parser('example', help='encode the two-voice Lean Score fixture')
-    example.add_argument('output', type=Path)
-    for name, help_text in [('export', 'write a format from validated ScoreData'),
-                            ('import', 'read a supported format into ScoreData, or MIDI sounding notes')]:
+    example = commands.add_parser('example', help='从 Lean 写出两拍的双声部示例（C♯4、D♭4）')
+    example.add_argument('output', type=Path, help='要写入的 ScoreData JSON 文件')
+    for name, help_text in [('export', '让 Lean 检查 ScoreData，再写出指定谱面文件'),
+                            ('import', '读回 MusicXML 或 LilyPond 为 ScoreData，或从 MIDI 读出键号与起止 tick')]:
         cmd = commands.add_parser(name, help=help_text)
-        cmd.add_argument('format', choices=FORMATS)
-        cmd.add_argument('input', type=Path)
-        cmd.add_argument('output', type=Path)
+        cmd.add_argument('format', choices=FORMATS, help='读取或写出的谱面格式')
+        cmd.add_argument('input', type=Path, help='已有的输入文件')
+        cmd.add_argument('output', type=Path, help='本次转换写入的文件')
     args = parser.parse_args()
     try:
         if args.command == 'example':

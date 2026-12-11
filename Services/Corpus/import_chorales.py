@@ -1,4 +1,4 @@
-"""Import Riemenschneider 1–371 from the pinned music21 wheel, in written order."""
+"""按原谱书写顺序读入 music21 10.5.2 中的 R001–R371，为每首保存人声乐谱和逐音原谱位置。"""
 
 import argparse
 import ast
@@ -18,7 +18,7 @@ CATALOG = 'music21/corpus/chorales.py'
 
 
 def catalog(wheel):
-    """Read the literal table inside the named class, without executing wheel code."""
+    """从指定类的源码中读取曲目表的字面值，无需执行发行包中的代码。"""
     module = ast.parse(wheel.read(CATALOG), filename=CATALOG)
     cls, = (c for c in module.body if isinstance(c, ast.ClassDef) and c.name == 'ChoraleListRKBWV')
     table, = (n for n in ast.walk(cls) if isinstance(n, ast.Assign)
@@ -68,7 +68,7 @@ def project_part(part):
     events, event_map, graces, tie_issues, measures = [], [], [], [], []
     start = Fraction(0)
     divisions = meter = None
-    # The most recent source segment bearing a start, if still adjacent in musical time.
+    # 记下最近一个带延音起始标记且在时间上仍相邻的原谱段。
     pending = None
     for measure_index, measure in enumerate(part.findall('measure')):
         offset = Fraction(0)
@@ -96,7 +96,7 @@ def project_part(part):
                     raise ValueError('multiple XML voices in vocal part')
                 pitch = read_pitch(item)
                 if item.find('grace') is not None:
-                    # These ornaments have no MusicXML duration. Never borrow time from a neighbor.
+                    # 这些装饰音没有标注时值，单独记位置，前后音符保留原时值。
                     graces.append(dict(**segment, pitch=pitch, grace=item.find('grace').attrib))
                     continue
                 ties = [tie.attrib['type'] for tie in item.findall('tie')]
@@ -194,8 +194,8 @@ def import_all(wheel_path, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--wheel', type=Path, required=True, help='path to the pinned wheel')
-    parser.add_argument('--out', type=Path, required=True, help='new directory for scores, locations and manifest')
+    parser.add_argument('--wheel', type=Path, required=True, help='music21 10.5.2 发行 wheel 的文件路径')
+    parser.add_argument('--out', type=Path, required=True, help='要新建的输出目录，存放乐谱、逐音位置和全曲索引')
     args = parser.parse_args()
     try:
         manifest = import_all(args.wheel, args.out)

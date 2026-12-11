@@ -1,4 +1,4 @@
-"""Optimize a Lean-defined finite composition domain and kernel-check its result."""
+"""在 Lean 定义的有限模板中寻找罚分最低的谱，由内核复核最优性或全域无解。"""
 
 import argparse
 from fractions import Fraction
@@ -46,7 +46,7 @@ def evaluated_rows(module, problem):
 
 
 def smtlib(rows):
-    """Each branch is a complete trace of one candidate's range, hard checks, and weighted counts."""
+    """每个分支对应一份候选谱，保留音域、逐条硬规则与软命中的加权计数。"""
     lines = ["(set-logic QF_LIRA)", "(declare-const candidate Int)", "(declare-const penalty Real)"]
     branches = []
     for index, row in enumerate(rows):
@@ -122,10 +122,10 @@ def search(module=EXAMPLE_MODULE, problem=EXAMPLE_PROBLEM, smt_path=None, certif
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--module", type=identifier, default=EXAMPLE_MODULE)
-    parser.add_argument("--problem", type=identifier, default=EXAMPLE_PROBLEM)
-    parser.add_argument("--smt", type=Path, help="also write the SMT-LIB2 program")
-    parser.add_argument("--certificate", type=Path, help="write a standalone Lean optimality or infeasibility certificate")
+    parser.add_argument("--module", type=identifier, default=EXAMPLE_MODULE, help="定义作曲题目的已构建 Lean 模块")
+    parser.add_argument("--problem", type=identifier, default=EXAMPLE_PROBLEM, help="模块中 Problem 常量的完整名字")
+    parser.add_argument("--smt", type=Path, help="将交给 Z3 的 SMT-LIB2 问题另存到此文件")
+    parser.add_argument("--certificate", type=Path, help="写出可独立复查的 Lean 证书，证明给定域内最优或无解")
     args = parser.parse_args()
     print(json.dumps(search(args.module, args.problem, args.smt, args.certificate), ensure_ascii=False))
 

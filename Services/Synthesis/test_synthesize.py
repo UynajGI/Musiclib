@@ -1,4 +1,4 @@
-"""Run inside the project's Lake environment with Z3 installed."""
+"""安装 Z3 后用 lake env python 运行，检查第一类对位搜索及其证书。"""
 
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
@@ -23,7 +23,7 @@ def cli(args):
 
 class FirstSpeciesTests(unittest.TestCase):
     def test_search_variable_cantus_and_replay_standalone(self):
-        # The first case exercises the upper length bound; the second has a lower counterpoint.
+        # 第一例把定旋律写到允许的最长，第二例把对位声部放在定旋律下方。
         for notes, low, high in [(["C4", "D4", "E4", "F4", "G4", "F4", "D4", "C4"], 60, 72),
                                  (["Db4", "Eb4", "Db4"], 46, 56)]:
             with self.subTest(cantus=notes), TemporaryDirectory() as tmp:

@@ -1,23 +1,25 @@
-# 巴赫 371 首众赞歌的全曲导入
+# 把巴赫众赞歌读成可追溯的全曲乐谱
 
-`import_chorales.py` 从 music21 10.5.2 的发行 wheel 读取 Riemenschneider 编号 R001–R371，按原谱书写顺序导出人声 `ScoreData` v1 和逐音定位表。每个编号各有一份输出；这些编号对应 350 个不同的源文件。转换仅依赖 Python 3.11 或更新版的标准库。原始 wheel 和生成的全曲数据可放在本目录忽略的 `data/` 中。[music21 发行文件](https://pypi.org/project/music21/10.5.2/#files) · [music21 语料和版权说明](https://music21.org/music21docs/about/referenceCorpus.html) · [ScoreData v1](../IO/ScoreData.lean)
+BWV 269（R001）的第 0 小节是弱起。女高音的第一个 G4 属于这个不满拍的小节，下一小节从全曲第一个四分音符结束处开始。要从分析结果找回这样的细节，`import_chorales.py` 为每个编号同时写两份文件：一份记各声部依次唱什么、一共唱多久，另一份记每个事件在原谱哪一小节、第几个音。
 
-全量对位审计覆盖 371 个编号的 2,230 个声部配对，分别统计 `chorale` 与 `palestrina`。报告列出每条规则的分母、350 个源文件的去重结果，以及能定位到原谱小节和音符的例证。[审计结果与复现命令](audit/README.md) · [逐编号统计](audit/by-number.csv)
+谱本取自 music21 10.5.2 的发行包（wheel），按 Riemenschneider 的 R001–R371 编号和原谱书写顺序读人声。371 个编号对应 350 份不同源文件。输出谱面用 `ScoreData` v1。导入只需 Python 3.11 或更新版本的标准库。wheel 和生成数据可放在本目录 Git 忽略的 `data/` 中。[发行文件](https://pypi.org/project/music21/10.5.2/#files) · [music21 语料和版权](https://music21.org/music21docs/about/referenceCorpus.html) · [ScoreData v1](../IO/ScoreData.lean)
+
+检查 `chorale` 和 `palestrina` 两套对位规则时，每个编号都取出所有人声配对，共 2,230 对。报告另列每个源文件只计一次的结果、各条规则的分母及原谱例子。[审计结果与复现命令](audit/README.md) · [逐编号统计](audit/by-number.csv)
 
 ## 获取和导入
 
-在仓库根运行。已有同版 wheel 时直接使用它的路径。`--out` 指向新目录，导入成功后一次性发布。输出包含 `manifest.json`、`scores/R001.json` 至 `scores/R371.json` 及对应的 `locations/RNNN.json`。
+在仓库根运行以下命令。已有同版 wheel 时可直接填写它的路径。为 `--out` 选一个尚不存在的目录；成功后整批文件才会出现在那里。除了 `manifest.json`（全曲索引），每个编号都有 `scores/RNNN.json` 和 `locations/RNNN.json`，从 R001 到 R371。
 
 ```sh
 python -m pip download --no-deps --only-binary=:all: music21==10.5.2 --dest Services/Corpus/data
 python Services/Corpus/import_chorales.py --wheel Services/Corpus/data/music21-10.5.2-py3-none-any.whl --out Services/Corpus/data/chorales
 ```
 
-导入器先校验 wheel 的 SHA-256 `dba8696eafab709a244b6f18c64399edcccf4e96ddd1e0e4de7eff0a291c2dec`，然后读取 `music21/corpus/chorales.py` 的 `ChoraleListRKBWV` 表，采用与 `byRiemenschneider` 相同的末行覆盖规则。重号为 R026、R091、R259、R261、R263。R126 的目录值是 `18.5-l`，对应文件为 `bwv18.5-lz.mxl`。R333 直接读取 `bwv69.6.xml`，MXL 则根据自身 `META-INF/container.xml` 中的 `full-path` 读取根文档。
+同一套曲名目录里可能有重号。程序先核对 wheel 的 SHA-256 `dba8696eafab709a244b6f18c64399edcccf4e96ddd1e0e4de7eff0a291c2dec`，再读取 `music21/corpus/chorales.py` 的 `ChoraleListRKBWV`。R026、R091、R259、R261、R263 都取最后出现的一行，与 `byRiemenschneider` 一致。R126 的目录值为 `18.5-l`，文件名却是 `bwv18.5-lz.mxl`。R333 直接读 `bwv69.6.xml`，其余 MXL 归档按各自 `META-INF/container.xml` 的 `full-path` 找根文档。
 
 ## 从 Core 事件回到原谱
 
-`manifest.json` 的 `entries` 按 R 编号升序排列。每行给出 `number`、原表的 `bwv`、`title`、`kalmus`、源代码行号 `catalogLine`、wheel 内的 `source.member`、MXL 内的 `source.rootfile`（普通 XML 为 `null`）、根文档字节的 `source.sha256` 以及相对输出目录的 `score` 和 `locations` 路径。
+要找某个音，先在 `manifest.json` 的 `entries` 按 R 编号查曲子。`number`、`bwv`、`title`、`kalmus` 是编号和目录信息，`catalogLine` 指向原表的行。`source.member` 给出 wheel 内的文件，`source.rootfile` 给出 MXL 内的主谱（普通 XML 为 `null`），`source.sha256` 核对主谱字节。沿 `score` 或 `locations` 的相对路径，就能打开那首曲子的乐谱或定位表。
 
 | 定位字段 | 含义 |
 | --- | --- |
@@ -28,7 +30,7 @@ python Services/Corpus/import_chorales.py --wheel Services/Corpus/data/music21-1
 | `voices[v].graces` | 无标定时值的装饰音，含原谱小节索引、小节内偏移、音符序号、拼写音高和 `<grace>` 属性。 |
 | `voices[v].tieIssues` | 无法与相邻同音连接的原始延音标记，按小节、偏移、音符序号保留。 |
 
-所有数组下标与 `noteIndex` 均从 0 起算，`noteIndex` 计入该声部该小节的所有 `<note>` 元素（含装饰音与休止）。所有 `start`、`offset`、`duration` 都采用最简 `[分子, 分母]`，单位是一枚四分音符。任意全曲时刻 `t` 落在满足 `start ≤ t < start + duration` 的小节内，小节偏移等于 `t - start`。例如 R001 的第一个音写在 `0` 号弱起小节，偏移为 `[0,1]`；`1` 号小节从全曲 `[1,1]` 起。报告定位时应同时给出原小节号与这个四分音符偏移。
+例如 R001 的第一个音位于原谱 `0` 号小节，偏移 `[0,1]`，下一小节 `1` 从全曲 `[1,1]` 起。查任意时刻 `t` 时，选 `start ≤ t < start + duration` 的小节，再用 `t - start` 得到小节内偏移。报出原谱小节号和这个偏移，遇到弱起也能定位。`start`、`offset`、`duration` 都以四分音符为单位，写成最简 `[分子, 分母]`。数组下标与 `noteIndex` 从 0 起，后者连本声部本小节里的装饰音和休止也一起数。
 
 ## 影响统计的谱面处理
 
@@ -45,4 +47,4 @@ lake build ScoreIO
 lake env lean --run Services/Corpus/VerifyScores.lean Services/Corpus/data/chorales/scores
 ```
 
-带 `--wheel` 的 Python 测试重新生成整批输出，对照 XML 逐个核对声部名称和索引、拼写音高、休止、延音标记、装饰音、小节号、拍号、绝对起点与局部偏移，以及每个 Core 事件的时值总和。也可在测试发现环境配置 `MUSIC21_WHEEL`。固定输入得到 1,485 个人声、5,910 个小节片段（按曲计）和 87,080 个 Core 事件。Lean 验证器逐一解码 R001–R371 并重新编码，要求每份 JSON 都与 Core 对象的规范编码相等。
+固定输入共有 1,485 个人声、5,910 个小节片段（按曲计）和 87,080 个 Core 事件。Python 测试用 `--wheel` 指定源包（测试发现模式也可设 `MUSIC21_WHEEL`），重新生成整批数据，再对照 XML 逐项查声部名和下标、记谱拼写、休止、延音、装饰音、小节号和拍号，还查每个事件的时值之和、绝对起点与局部偏移。最后 Lean 逐一解码 R001–R371 并重新编码，要求每份 JSON 都等于相应 Core 乐谱的规范编码。

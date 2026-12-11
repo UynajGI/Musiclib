@@ -1,4 +1,4 @@
-"""Project a MusicXML 3.0/4.0 partwise score onto ordered, timed voices."""
+"""按谱表和声部顺序读写 MusicXML 子集，读入 3.0/4.0 的 score-partwise 谱。"""
 
 import re
 from fractions import Fraction
@@ -40,7 +40,7 @@ def write(score):
 
 
 def shape(node, *children, attrs=()):
-    """Structural elements must not hide unsupported attributes, elements or text."""
+    """逐项检查结构节点，遇到不支持的属性、子元素或文本就报错。"""
     if set(node.attrib) - set(attrs) or any(c.tag not in children for c in node):
         raise ValueError(f'unsupported children or attributes in <{node.tag}>')
     if (node.text or '').strip() or any((c.tail or '').strip() for c in node):

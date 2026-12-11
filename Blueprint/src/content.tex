@@ -1,34 +1,34 @@
-全书按实施计划的六个阶段组织。数学条目列出由 \texttt{import Musiclib} 导入的 Lean 声明。谱面交换、作曲、语料审计和论文工作流给出各自的复验入口。
+在谱上看到 $\mathrm{C}^{\sharp}4$ 和 $\mathrm{D}^{\flat}4$，弹钢琴的人会按同一个键，读音程的人却要看清两个不同的字母。本书从这个区别出发，依次讨论音程与乐谱、和弦与节奏，最后回到巴赫的原谱和一篇论文里的四音集合。数学条目附有 \texttt{import Musiclib} 可见的 Lean 声明。要自己刻谱、搜索声部、重算统计或检查论文例子，可循各章的服务链接运行。
 
-\chapter{Stage 0 · 核心语义与谱面交换}
+\chapter{从音高和节拍写成一张谱}
 
 \section{频率与音高}
 
 \begin{definition}[频率与对数坐标]\label{def:frequency}
 \lean{Musiclib.Core.Frequency, Musiclib.Core.LogPitch, Musiclib.Core.Frequency.logEquiv}\leanok
-频率是以赫兹为单位的正实数。以 $1$ Hz 为参考，映射 $f\mapsto\log f$ 将正实数的乘法群同构到实数的加法群，逆映射是指数函数。
+用 Hz（赫兹）量出的频率 $f$ 是正实数。叠放音程时，频率比相乘。以 $1$ Hz 为参考取 $\log f$ 后，乘法变成实数加法；取指数便能回到频率。两种坐标之间由此得到群同构。
 \lean{Musiclib.Core.Frequency.octavesAboveA_concert, Musiclib.Core.Frequency.octavesAboveA_mul, Musiclib.Core.Frequency.octavesAboveA_sub}
-以 A4 为基准的八度坐标为 $\log_2(f/440)$。两个坐标之差等于频率比的二进对数。
+若想直接读出比标准 A4 高几个八度，就用 $\log_2(f/440)$。在这个坐标里，440 Hz 是零，两个音的坐标之差是它们频率比的二进对数。
 \end{definition}
 
 \begin{definition}[有向音分]\label{def:cents}
 \uses{def:frequency}\lean{Musiclib.Core.Frequency.cents, Musiclib.Core.Frequency.centsBetween}\leanok
-正频率比 $r$ 的音分数为 $1200\log_2 r$。从频率 $a$ 到 $b$ 的有向音分取比值 $b/a$，下降音程可以为负。
+将一个八度分成 $1200$ 音分。频率比为正数 $r$ 时，音程是 $1200\log_2 r$ 音分。从 $a$ 听到 $b$ 就代入 $r=b/a$，下行得到负数。
 \end{definition}
 
 \begin{theorem}[八度与音分相加]\label{thm:cents}
 \uses{def:cents}\lean{Musiclib.Core.Frequency.cents_octave, Musiclib.Core.Frequency.centsBetween_self, Musiclib.Core.Frequency.centsBetween_double, Musiclib.Core.Frequency.cents_mul, Musiclib.Core.Frequency.centsBetween_trans}\leanok
-从任意频率 $f$ 到自身是 $0$ 音分，到 $2f$ 是 $1200$ 音分。两个正频率比相乘时音分相加，故从 $a$ 经 $b$ 再到 $c$ 的总音分等于从 $a$ 到 $c$ 的音分。
+从 $f$ 唱到 $2f$ 正好升高 $1200$ 音分，停在 $f$ 则是 $0$ 音分。从 $a$ 经 $b$ 唱到 $c$，总音分可把前后两段直接相加，因为对应的两个频率比相乘。
 \end{theorem}
 
 \begin{definition}[拼写与音高类]\label{def:pitch}
 \lean{Musiclib.Core.PitchClass, Musiclib.Core.PitchClass12, Musiclib.Core.SpelledPitch, Musiclib.Core.SpelledPitch.pitchClass, Musiclib.Core.Interval.between}\leanok
-给定正整数 $n$，模 $n$ 音高类取值于 $\mathbb{Z}/n\mathbb{Z}$，默认采用 $n=12$。一个书写音高由字母、整数变化量与八度数组成。十二平均律下，以负一八度的 C 为半音坐标零点；模 $12$ 得到它的音高类。两个书写音高之间的有向音程同时记录字母级数差和半音差。
+一个书写音高要交代字母、升降几个半音（可取任意整数）和八度数。若只问在十二音中占哪个位置，可把负一八度的 C 定为零，数到目标的半音数，再对 $12$ 取余，这就是音高类。一般地，分割数为正整数 $n$ 时，音高类取值于 $\mathbb Z/n\mathbb Z$。书写音程还保留两个字母的有向级数差，因此同时有字母和半音两项坐标。
 \end{definition}
 
 \begin{theorem}[等音与音程复合]\label{thm:pitch}
 \uses{def:pitch}\lean{Musiclib.Core.enharmonic_cs4_db4, Musiclib.Core.cs4_pitchClass, Musiclib.Core.db4_pitchClass, Musiclib.Core.Interval.between_trans}\leanok
-$\mathrm{C}^{\sharp}4$ 与 $\mathrm{D}^{\flat}4$ 是两个不同的书写音高，两者的音高类均为 $1$。对任意三个书写音高，前后两段音程逐分量相加得到总音程。
+写作 $\mathrm{C}^{\sharp}4$ 或 $\mathrm{D}^{\flat}4$，音高类都等于 $1$，两种拼写却能分别参与音程运算。经过中间音时，把两段的字母级数差相加、半音差也相加，就得到从起音到终音的完整书写音程。
 \end{theorem}
 
 \section{时间与谱面}
@@ -36,284 +36,290 @@ $\mathrm{C}^{\sharp}4$ 与 $\mathrm{D}^{\flat}4$ 是两个不同的书写音高�
 \begin{definition}[有理时值与节拍树]\label{def:time}
 \lean{Musiclib.Core.Duration, Musiclib.Core.TimePoint, Musiclib.Core.BeatTree, Musiclib.Core.BeatTree.duration}\leanok
 \lean{Musiclib.Core.TimePoint.add_durationTo}
-以四分音符为单位，时值取非负有理数，时间点可取任意有理数。若 $a\le b$，从 $a$ 经过时值 $b-a$ 后到达 $b$。节拍树的叶子记录时值，内部结点容纳有序子树。整组时长为各子树时长之和，空组时长为零。
+把四分音符记为一拍。时值是非负有理数，时间点是带符号的有理数，因此起点也可以在零以前。从 $a$ 到 $b$（$a\le b$）经过 $b-a$ 拍。要描述拍内的细分，就把各个时值写在节拍树的叶子上，再将有次序的小组向上合并。组长是子树时长之和，空组长零拍。
 \end{definition}
 
 \begin{definition}[多声部乐谱]\label{def:score}
 \uses{def:time,def:pitch}\lean{Musiclib.Core.Score, Musiclib.Core.Voice, Musiclib.Core.Event, Musiclib.Core.Voice.elapsed, Musiclib.Core.Score.duration}\leanok
-每个声部依次演奏有时值的书写音高或休止符。各声部从零时刻同时开始，前缀的时值和给出下一个事件的起点。乐谱保留声部的次序，总时长取所有声部结束时刻的最大值，空谱时长为零。
+沿一行谱依次读音符和休止，把前面各事件的时值相加，得到下一事件的起点。整张谱保留各行的次序，让它们从零同时开始，以结束最晚的一行为全谱的终点。空谱的时长为零。
 \end{definition}
 
 \begin{theorem}[顺序与并行的时长]\label{thm:elapsed}
 \uses{def:time,def:score}\lean{Musiclib.Core.BeatTree.duration_group_append, Musiclib.Core.Voice.elapsed_append, Musiclib.Core.BeatTree.triplet_duration, Musiclib.Core.Score.duration_empty, Musiclib.Core.Score.unequal_voices_duration}\leanok
-顺序连接两个节拍子树列表时，总时长为两个列表各自时长之和。对同一声部的两个事件序列也有相同的相加性质。三个各占 $1/3$ 拍的叶子正好填满一拍。若第一声部奏一拍 C，第二声部休止一拍后奏一拍 G，乐谱在第二拍末结束。
+三个各占 $1/3$ 拍的叶子合在一起占一拍。更一般地，先后接上两个节拍子树列表时，时长相加；在同一声部里接两个事件序列也一样。若把两个声部同时放进谱里，一个只奏一拍 C，另一个休止一拍再奏一拍 G，全谱要到第二拍末才结束。
 \end{theorem}
 
 \begin{theorem}[书写移调与组合谱树]\label{thm:score-tree}
 \uses{def:pitch,def:score}\lean{Musiclib.Core.Interval.between_applyTo, Musiclib.Core.Interval.pitchClass_applyTo, Musiclib.Core.ScoreTree.interpret, Musiclib.Core.ScoreTree.duration_pos, Musiclib.Core.ScoreTree.duration_interpret, Musiclib.Core.Algebraic.Score.note, Musiclib.Core.Algebraic.Score.interpret, Musiclib.Core.Algebraic.Score.duration_interpret, Musiclib.Core.Algebraic.Score.length_splice, Musiclib.Core.Algebraic.Score.event_duration_pos, Musiclib.Core.Algebraic.Score.single_track, Musiclib.Core.Algebraic.Score.unequal_tracks, Musiclib.Core.Algebraic.Score.zero_and_new_track}\leanok
-给定字母级数与半音数，可从任意起点构造保持两项坐标的书写移调。组合谱树的音高与时值标签可分别实例化。映射到书写音高与正有理时值后，并行子树同时开始，顺序组合将右子树各声部错开左子树的完整时长。任意嵌套生成的多声部谱与源树具有相同的正时长。单参谱树 \texttt{Algebraic.Score} 以音高为参数，\texttt{.note} 依次取非负有理时值和音高。解释器保留零时值音符与休止，并按轨号接续左右声部。两个单音顺次写入同一轨。当左侧两轨分别长一拍、两拍时，仅第一轨补一拍休止，右侧两轨均在距起点两拍处进入。轨数取左右最大值，解释前后总时长相等。若树上每个叶子的时值都严格为正，输出的所有事件（含补入的休止）时值也严格为正。
+移调时，只要指定要走的字母级数与半音数，就能从任意书写起音造出同时满足这两个条件的终音。写整段乐谱也可以先搭树，再为叶子指定书写音高和时值。通用谱树的一种解释把时值读成正有理数，并行时各声部一起开始，接续时让右侧各部都等到左段结束才进入。无论怎样嵌套，结果的时长都为正且等于源树时长。
+
+另一种逐轨的写法 \texttt{Algebraic.Score} 只需指定音高类型。\texttt{.note} 先写非负有理时值，再写音高；零时值的音符和休止都会保留。顺次写两个音，它们落在同一轨。若左段两轨分别长一拍、两拍，接右段时只给第一轨补一拍休止，右段两轨都在第二拍末进入。轨数取两侧较大值，总时长保持不变。如果每个叶子的时值都严格为正，输出的每个事件和补入的休止也都严格为正。
 \end{theorem}
 
 \section{谱面交换与渲染}
-交换层将多声部谱面编码为带有理时值的 ScoreData。命令行可导出并回读受支持的 MusicXML 子集，保留声部、音高拼写和时值。MIDI 导出发声事件，回读得到每个音的键号、起止 tick 和文件的每四分音符 tick 数，原谱的拼写、休止分段与声部标识在此投影中丢失。LilyPond 输出可刻谱的文件，其绝对音名、显式时值子集也可回读。渲染回归将 Lean 示例与 BWV 269 的弱起片段刻成 PDF，并用音色库将 MIDI 合成为音频。命令和示例见\href{https://github.com/UynajGI/Musiclib/tree/main/Services/IO}{谱面交换服务}。
+用 ScoreData 记录一份多声部谱，能保留音名拼写和有理时值。MusicXML 支持的子集可以往返，LilyPond 的绝对音名和显式时值子集也能读回。MIDI 回读的是键号、起止 tick 和每四分音符的 tick 数；仅凭这些数据无法还原拼写、休止分段与声部标识。可用同一组命令把 Lean 双声部和 BWV 269 的一拍弱起刻成 PDF，再将 MIDI 交给音色库合成音频。\href{https://github.com/UynajGI/Musiclib/tree/main/Services/IO}{谱例、格式和刻谱命令}
 
-\chapter{Stage 1 · 十二音集合与新黎曼理论}
+\chapter{十二音集合与三和弦之间的变换}
 \section{十二音集合论}
 \begin{definition}[移调、倒影与集合类]\label{def:ti}
 \uses{def:pitch}\lean{Musiclib.Math.SetTheory.TI, Musiclib.Math.SetTheory.PcSet, Musiclib.Math.SetTheory.T_smul, Musiclib.Math.SetTheory.I_smul, Musiclib.Math.SetTheory.ForteClass}\leanok
-十二音上的移调 $T_k(x)=x+k$ 和倒影 $I_k(x)=k-x$ 构成阶为 $24$ 的二面体群。它将集合中的每个音级同时变换，所得轨道定义 Forte 集合类。
+把十二个音级围成一圈。一组音整体平移 $k$ 个半音，就是移调 $T_k(x)=x+k$；取 $I_k(x)=k-x$ 则是倒影，所有位置都按 $12$ 取余。这 $24$ 种操作组成二面体群。对一份集合施行所有操作，把得到的集合放在一起，称为一个轨道，也就是一个 Forte 集合类。
 \end{definition}
 
 \begin{theorem}[Forte 集合类计数]\label{thm:forte}
 \uses{def:ti}\lean{Musiclib.Math.SetTheory.card_TI, Musiclib.Math.SetTheory.card_pitchClassSets, Musiclib.Math.SetTheory.fixedSetSubtotals, Musiclib.Math.SetTheory.ForteClassCount}\leanok
-计入空集和全集，$4096$ 个十二音子集恰有 $224$ 个轨道。每个变换的不动集合由其音级置换的一组完整循环确定。十二个移调的不动集合数之和为 $4224$，十二个倒影的为 $1152$。依 Burnside 引理，轨道数等于 $(4224+1152)/24=224$。
+一个变换能让哪些集合保持原样？沿它置换音级的循环走，入选一个音就必须收下那一整个循环。这样逐一计数，十二种移调的不动集合数之和是 $4224$，十二种倒影的是 $1152$。按 Burnside 引理取平均，$(4224+1152)/24=224$。因此含空集、全集在内的 $4096$ 个十二音子集共有 $224$ 类。
 \end{theorem}
 
 \begin{definition}[音程向量]\label{def:iv}
 \uses{def:ti}\lean{Musiclib.Math.SetTheory.directedCount, Musiclib.Math.SetTheory.intervalVector}\leanok
 \lean{Musiclib.Math.SetTheory.ic, Musiclib.Math.SetTheory.ic_comm, Musiclib.Math.SetTheory.ic_eq_zero, Musiclib.Math.SetTheory.intervalVector_ic}
-两个音级的无向音程类是两个方向步数的较小值，范围为 $0$ 至 $6$。六个分量分别计数音程类 $1$ 至 $6$ 的无序音对。三全音的正反两个方向相同，因此其有向计数须除以二。
+在十二音圆上，从一个音走到另一个音可顺走或逆走。取较短的一程，所得无向音程类介于 $0$ 和 $6$。对一组音，把不同的音两两配对，按距离 $1$ 到 $6$ 分成六栏，这就是音程向量。距离为六个半音的三全音沿两个方向走都一样长，因此从有向计数换到无序音对时，这一栏须除以二。
 \end{definition}
 
 \begin{theorem}[音程向量与互补]\label{thm:iv}
 \uses{def:iv}\lean{Musiclib.Math.SetTheory.IntervalVectorInvariant, Musiclib.Math.SetTheory.ZRelationExists, Musiclib.Math.SetTheory.HexachordComplementTheorem}\leanok
-移调和倒影保持音程向量。集合 $\{0,1,4,6\}$ 和 $\{0,1,3,7\}$ 的音程向量相同，却分属不同轨道。任取六个音级，其补集与原集合有相同的音程向量。
+移调或倒影都不会改变这六栏计数。反过来，六栏全同仍可能是不同的集合类，例如 $\{0,1,4,6\}$ 与 $\{0,1,3,7\}$ 就是这样的一对，称为 Z 关系。若一组选了六个音，剩下六个音也必有和它相同的音程向量。
 \end{theorem}
 
 \begin{definition}[音列的六音组合性]\label{def:row}
 \uses{def:ti}\lean{Musiclib.Math.SetTheory.ToneRow, Musiclib.Math.SetTheory.ToneRow.HexachordalCombinatoriality, Musiclib.Math.SetTheory.ToneRow.second_eq_compl, Musiclib.Math.SetTheory.ToneRow.chromatic_T6_combinatorial}\leanok
-十二音列是从十二个有序位置到音级的双射。若第二个音列的前六音恰好补全第一个音列的前六音，两列就具有六音组合性。\lean{Musiclib.Math.SetTheory.ToneRow.transform_combinatorial_iff}
-对任意变换，此条件等价于两组前六音不交且并集覆盖全部十二个音级。按半音上行的音列与它的三全音移调满足此性质。
+十二音列要把十二个音各写一次，记录它们出现的先后；数学上它是从十二个位置到十二个音级的双射。取两列的前六音，如果一组正好是另一组的补集，就说这两列具有六音组合性。\lean{Musiclib.Math.SetTheory.ToneRow.transform_combinatorial_iff}
+例如将半音上行音列整体升高六个半音，新列的前半正好补足旧列的前半。对任意变换后的音列，检查方法都一样：两组前六音须互不相交，并在一起须覆盖全部十二音。
 \end{definition}
 
 \section{新黎曼理论}
 \begin{definition}[三和弦与语境变换]\label{def:plr}
 \uses{def:ti}\lean{Musiclib.Math.NeoRiemannian.Triad, Musiclib.Math.NeoRiemannian.Triad.pitches, Musiclib.Math.NeoRiemannian.Triad.card_triads, Musiclib.Math.NeoRiemannian.Triad.pitches_tiPerm, Musiclib.Math.NeoRiemannian.Triad.plr_major, Musiclib.Math.NeoRiemannian.Triad.plr_minor, Musiclib.Math.NeoRiemannian.Triad.plr_involutions}\leanok
-十二个根音各有大小两种三和弦。对大三和弦，$P$ 保持根音，$L$ 将根音升高四个半音，$R$ 将根音降低三个半音，三者均转为小三和弦。对小三和弦，根音沿相反方向移动，调式转为大调。每个操作连做两次都回到原和弦。
+从 C 大三和弦出发，$P$ 到 C 小三和弦，$L$ 到 E 小三和弦，$R$ 到 A 小三和弦。对任一大三和弦，相应的根音分别不动、上行四个半音、下行三个半音，三种操作都转成小三和弦。若起点是小三和弦，根音的移动方向反过来，终点是大三和弦。故每个操作做两次就复原。十二种根音、每种各有大小两式，共 $24$ 个和弦。
 \end{definition}
 
 \begin{theorem}[两群的对偶]\label{thm:plr}
 \uses{def:plr,def:ti}\lean{Musiclib.Math.NeoRiemannian.Triad.PLR, Musiclib.Math.NeoRiemannian.Triad.plrEquivDihedral, Musiclib.Math.NeoRiemannian.Triad.ti_simplyTransitive, Musiclib.Math.NeoRiemannian.Triad.plr_simplyTransitive, Musiclib.Math.NeoRiemannian.Triad.dualCentralizers}\leanok
-$P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任给两个三和弦，恰有一个该群元素将前者变为后者，$T/I$ 群也具有此性质。两群在全部 $24$ 个三和弦的对称群中互为中央化子。
+在这 $24$ 个和弦上，反复做 $P,L,R$ 得到的置换群同构于二面体群 $D_{12}$。给定起点和终点，群中恰有一个元素能完成这次变换；移调／倒影群 $T/I$ 也一样。若一个和弦置换能与一群里每个元素交换操作次序，它恰属于另一群。这就是在全体三和弦的对称群里互为中央化子的含义。
 \end{theorem}
 
 \begin{theorem}[Tonnetz 的三角面与对边翻转]\label{thm:tonnetz}
 \uses{def:plr}\lean{Musiclib.Math.NeoRiemannian.Tonnetz.complex, Musiclib.Math.NeoRiemannian.Tonnetz.faceCounts, Musiclib.Math.NeoRiemannian.Tonnetz.plr_edges, Musiclib.Math.NeoRiemannian.Tonnetz.edge_neighbors, Musiclib.Math.NeoRiemannian.Tonnetz.cell_pitches, Musiclib.Math.NeoRiemannian.Tonnetz.all_triangles_are_cells}\leanok
-以音级为顶点、以大小三和弦为三角面并取所有非空子面，得到有 $12$ 个顶点、$36$ 条边和 $24$ 个三角面的复形。每个三角面沿三条边相邻的面正是 $P,L,R$ 的结果。将 $3$ 列 $4$ 行的周期方格沿上升对角线二分，向右加四个半音、向上加三个半音的顶点标号给出所有这些三角面。
+把每个大小三和弦的三个音级连成一个三角形，连同它所有非空子面一起看，就得到 Tonnetz（音网）。它有 $12$ 个顶点、$36$ 条边、$24$ 个三角面。沿一条边翻面，两个端点保留，第三个音被换掉，三条边分别给出 $P,L,R$。也可以把 $3$ 列 $4$ 行的周期方格沿上升对角线切开，向右加四个半音，向上加三个半音，这样能标出全部和弦面。
 \end{theorem}
 
 \begin{theorem}[Tonnetz 的环面实现]\label{thm:tonnetz-torus}
 \uses{thm:tonnetz}\lean{Musiclib.Math.NeoRiemannian.Tonnetz.Triangle, Musiclib.Math.NeoRiemannian.Tonnetz.Glued, Musiclib.Math.NeoRiemannian.Tonnetz.Realization, Musiclib.Math.NeoRiemannian.Tonnetz.corner_gluing, Musiclib.Math.NeoRiemannian.Tonnetz.corner_labels, Musiclib.Math.NeoRiemannian.Tonnetz.mem_complex_iff, Musiclib.Math.NeoRiemannian.Tonnetz.gridVertex_injective, Musiclib.Math.NeoRiemannian.Tonnetz.realizationHomeomorphTorus}\leanok
-将 $24$ 个闭三角形放入 $3\times4$ 的矩形。两个面上的点若相差 $(3m,4n)$（$m,n\in\mathbb{Z}$），就在商空间中粘合。商空间中保有十二个互异的方格顶点。每一面的三个角点粘到相应顶点，标号恰是该面的三和弦音级，其非空子集给出抽象 Tonnetz 的全部面。两个实坐标分别按周期 $3$ 和 $4$ 取商，给出从此空间到 $S^1\times S^1$ 的同胚。
+把这 $24$ 个闭三角形排进 $3\times4$ 的矩形，左右边对应，上下边也对应。精确的粘合条件是面上的点相差 $(3m,4n)$，其中 $m,n\in\mathbb Z$。粘合后剩下十二个互异的格点；一张面的三个角正好给出它的三和弦，角的非空子集给出抽象音网的全部面。两个实坐标分别按周期 $3$、$4$ 识别，各自成为一个圆，整个空间同胚于环面 $S^1\times S^1$。
 \end{theorem}
 
 \begin{theorem}[五度与大三度的无限格]\label{thm:lattice}
 \uses{thm:tonnetz-torus}\lean{Musiclib.Math.NeoRiemannian.Tonnetz.lattice_kernel, Musiclib.Math.NeoRiemannian.Tonnetz.latticeQuotient, Musiclib.Math.NeoRiemannian.Tonnetz.label_toGrid, Musiclib.Math.NeoRiemannian.Tonnetz.lattice_cell, Musiclib.Math.NeoRiemannian.Tonnetz.flipFace_projects, Musiclib.Math.NeoRiemannian.Tonnetz.flipFace_edge, Musiclib.Math.NeoRiemannian.Tonnetz.eulerCharacteristic}\leanok
-五度与大三度格点 $(x,y)$ 的音级为 $7x+4y\pmod{12}$。在 $(u,v)=(x+y,x)$ 的坐标下，核是 $3\mathbb Z\times4\mathbb Z$，格商同构于十二音级。无限格的每个 PLR 翻转都与原面共一边，投影后给出上述环面的对应三和弦。其欧拉示性数为 $12-36+24=0$。
+沿五度走 $x$ 步，再沿大三度走 $y$ 步，到达音级 $7x+4y\pmod{12}$。哪些无限格点其实是同一音级？换成 $(u,v)=(x+y,x)$ 坐标后，标号的核为 $3\mathbb Z\times4\mathbb Z$，所得格商同构于十二音级。无限格上做 PLR 翻面，总是沿与原三角形共用的一条边，投影到环面仍得到相应的三和弦。顶点数减边数再加面数，欧拉示性数为 $12-36+24=0$。
 \end{theorem}
 
-\chapter{Stage 2 · 律制、音阶与节奏}
+\chapter{律制、音阶与循环节奏}
 \section{纯律与平均律}
 \begin{theorem}[纯律音程的素指数坐标]\label{thm:just}
 \uses{def:frequency}\lean{Musiclib.Math.Tuning.justGroup, Musiclib.Math.Tuning.valuation_primeProduct, Musiclib.Math.Tuning.justCoordinates, Musiclib.Math.Tuning.three_two_independent, Musiclib.Math.Tuning.comma_ratios}\leanok
-对每个自然数上界 $p$，由所有不超过 $p$ 的素数生成的正有理频率比群同构于 $\mathbb{Z}^{\pi(p)}$。素数估值逐项恢复每个指数。若整数 $m,n$ 满足 $3^m=2^n$，则 $m=n=0$。毕达哥拉斯音差为 $3^{12}/2^{19}$，普通音差为 $81/80$，两者之比为 $32805/32768$。
+纯五度的频率比是 $3/2$，所以其中 $3$ 的指数是 $1$，$2$ 的指数是 $-1$。一般地，给定自然数 $p$，只用不超过 $p$ 的素数组成正有理频率比。这些比值按乘法成群，逐个读取素数指数（素数估值）给出与整数格 $\mathbb Z^{\pi(p)}$ 的同构。若整数 $m,n$ 满足 $3^m=2^n$，只能有 $m=n=0$。十二个纯五度与七个八度之间的差是比值 $3^{12}/2^{19}$，称为毕达哥拉斯音差。普通音差是 $81/80$，两者之比为 $32805/32768$。
 \end{theorem}
 
 \begin{theorem}[三种音差与三分之一音差中全音]\label{thm:comma-bounds}
 \uses{thm:just}\lean{Musiclib.Math.Tuning.commas_in_fiveLimit, Musiclib.Math.Tuning.commas_nontrivial, Musiclib.Math.Tuning.comma_cent_bounds, Musiclib.Math.Tuning.thirdCommaFifth19_bounds, Musiclib.Math.Tuning.fifthCycle19}\leanok
-三种音差都属于五限纯律群，均非单位元；其音分依次严格位于 $(23,24)$、$(21,22)$、$(1,2)$。十九等分律的十一步五度比纯五度缩窄三分之一普通音差所得的目标低不到 $0.1$ 音分。反复走十一步恰在步数是 $19$ 的倍数时回到起点。
+上面三个频率比都只用到不超过五的素数，也都与 $1$ 不同。换算成音分，毕达哥拉斯音差严格在 $(23,24)$，普通音差在 $(21,22)$，二者之比在 $(1,2)$。把纯五度缩窄三分之一个普通音差，十九等分律的十一步五度比这个目标低不到 $0.1$ 音分。在十九音圆上反复跳十一个音级，恰在跳了 $19$ 的倍数次时回到起点。
 \end{theorem}
 
 \begin{theorem}[全区间内的加权最优]\label{thm:weighted-ranges}
 \uses{thm:just}\lean{Musiclib.Math.Tuning.weighted_ranges, Musiclib.Math.Tuning.energy_scale_iff, Musiclib.Math.Tuning.energy24_eq12}\leanok
-将五度权重归一为 $1$，令大三度权重为 $w$。在 $1$ 至 $12$ 等分内，$0\le w\le10$ 时 $12$ 等分严格胜过全部较小阶。在 $1$ 至 $31$ 等分内，$1/4\le w\le100$ 时 $31$ 等分严格胜出。在 $1$ 至 $53$ 等分内，$0\le w\le10$ 时 $53$ 等分严格胜出。证明用有理数包围两项对数误差，再对权重插值。不同阶可以取到同一近似；十二和二十四等分在任意权重下得分相同。
+将每个八度平分为 $n$ 步，用最近的整数步逼近纯五度与纯大三度。把五度误差平方的权重定为 $1$，大三度的定为 $w$。若与全部正的较低阶逐一比较，$12$ 等分在 $0\le w\le10$ 时胜出，$31$ 等分在 $1/4\le w\le100$ 时胜出，$53$ 等分在 $0\le w\le10$ 时胜出，三处都是严格不等式。证明先用有理数给两项对数误差定界，再在权重区间内插值。阶数增加也可能沿用同一个近似，例如十二和二十四等分在任意权重下得分相同。
 \end{theorem}
 
 \begin{theorem}[近邻平均律与中全音]\label{thm:edo}
 \uses{def:cents,thm:just}\lean{Musiclib.Math.Tuning.nearest, Musiclib.Math.Tuning.energy, Musiclib.Math.Tuning.pure_bounds, Musiclib.Math.Tuning.adjacentMinima, Musiclib.Math.Tuning.intervalConvergents, Musiclib.Math.Tuning.third31_mediant, Musiclib.Math.Tuning.meantone19_mul, Musiclib.Math.Tuning.meantone19_syntonic}\leanok
-将纯五度和纯大三度分别映到最近的平均律音级，以八度为单位计算两项音程误差的加权平方和。当权重非负且至少一项为正时，$12$、$31$、$53$ 等分律各自的误差严格小于相邻的两种等分律。纯五度的连分数收敛分数包括 $7/12$ 和 $31/53$，纯大三度的相邻收敛分数 $1/3$、$9/28$ 相加分子与分母，给出 $31$ 等分律的大三度 $10/31$。在 $19$ 等分律中，四个 $11$ 步五度减去两个八度等于一个 $6$ 步大三度；普通音差的像为零。
+若只和左右相邻的两种等分律比较，权重范围更宽。以八度为单位计最近步的误差，五度和大三度的权重非负且不全为零时，$12$、$31$、$53$ 等分的加权误差平方和都严格小于自己的两个邻居。五度的连分数逼近中有 $7/12$ 和 $31/53$。大三度的两个相邻收敛分数为 $1/3$、$9/28$，分子、分母分别相加得 $10/31$。在 $19$ 等分中，四个 $11$ 步五度减去两个八度，正好得到 $6$ 步大三度，普通音差于是映到零步。
 \end{theorem}
 
 \begin{definition}[有序纯律音阶与调律映射]\label{def:justscale}
 \uses{thm:just,thm:edo}\lean{Musiclib.Math.Tuning.JustScale, Musiclib.Math.Tuning.JustScale.interval_mem, Musiclib.Math.Tuning.justPentatonic, Musiclib.Math.Tuning.justPentatonic_ratios, Musiclib.Math.Tuning.meantone19, Musiclib.Math.Tuning.justPentatonic_meantone19}\leanok
-一个 $p$-limit 纯律音阶从音程群中选取 $k+1$ 个频率比。第一级是 $1$，其余按比值严格递增，最高级小于 $2$。任意两级之比仍属该群。五限纯律大调五声音阶按序取 $1,9/8,5/4,3/2,5/3$。对这些有理比值应用 $19$ 等分律的调律映射，得到相对主音的步数 $0,3,6,11,14$。
+把频率比分别写成 $1,9/8,5/4,3/2,5/3$，便是一条五限纯律大调五声音阶。用十九等分律的中全音映射给这些音调律，相对主音的步数依次为 $0,3,6,11,14$。一般的 $p$ 限纯律音阶从该音程群中选 $k+1$ 个比值，第一级是 $1$，向上严格递增，最高级小于 $2$；任意两级之比仍在原群里。
 \end{definition}
 
 \section{最大均匀音阶与脉冲分组}
 \begin{theorem}[最大均匀音阶的标准形与 Myhill 性质]\label{thm:me}
 \uses{def:pitch}\lean{Musiclib.Math.Tuning.Scale.Cyclic, Musiclib.Math.Tuning.Scale.MaximallyEven, Musiclib.Math.Tuning.Scale.Myhill, Musiclib.Math.Tuning.Scale.sum_span, Musiclib.Math.Tuning.Scale.maximallyEven_iff_normalForm, Musiclib.Math.Tuning.Scale.myhill_iff_coprime}\leanok
-设 $k$ 个音级的严格递增整数提升满足 $x_{i+k}=x_i+N$。对每个 $0<r<k$，比较所有跨 $r$ 级的音程 $x_{i+r}-x_i$。音阶最大均匀，当且仅当能选取一个起始音级 $j$，使 $x_{j+r}-x_j=\lfloor rN/k\rfloor$ 对 $0\le r<k$ 成立。当 $k\ge2$ 时，最大均匀音阶具有 Myhill 性质当且仅当 $k$ 与 $N$ 互素，即每个 $0<r<k$ 都恰有两种跨 $r$ 级的音程大小。
+把 $k$ 个音级按音高从低到高排列，并把同一排延展到各八度，得严格递增的整数序列 $x_{i+k}=x_i+N$。从不同起点各走 $r$ 级，量出 $x_{i+r}-x_i$。对每个 $0<r<k$，这些距离最多相差一个单位，就叫最大均匀。它等价于可选一个起点 $j$，使每个 $0\le r<k$ 满足 $x_{j+r}-x_j=\lfloor rN/k\rfloor$。若 $k\ge2$，对一个最大均匀音阶，每种跨级数都恰好有两种距离（Myhill 性质），当且仅当 $k$ 与 $N$ 互素。
 \end{theorem}
 
 \begin{theorem}[良构音阶的生成元]\label{thm:wf}
 \uses{thm:me}\lean{Musiclib.Math.Tuning.Scale.WellFormed, Musiclib.Math.Tuning.Scale.wellFormed_iff_links, Musiclib.Math.Tuning.Scale.wellFormed_of_coprime}\leanok
-若一条遍历 $k$ 个音级的生成链在模 $k$ 的级序中每次前进固定的互素步数 $d$，在模 $N$ 的音高中也每次移动相同音程，则称音阶为良构。核对链上相邻的 $k-1$ 对音即可刻画此性质。当 $k\ge2$ 且 $k,N$ 互素时，最大均匀音阶总是良构。取 $Nd\equiv1\pmod{k}$，可选 $\lfloor Nd/k\rfloor$ 为生成音程。
+一条生成链从一个音出发，每步在模 $N$ 的音高上走同一音程，在模 $k$ 的级序上也都走同一个与 $k$ 互素的步数 $d$。若能这样走遍全部 $k$ 个音，便称音阶良构；核对链上相邻的 $k-1$ 对音就够了。若 $k\ge2$ 且 $k,N$ 互素，每个最大均匀音阶都能如此生成。取 $Nd\equiv1\pmod{k}$，生成音程可用 $\lfloor Nd/k\rfloor$。
 \end{theorem}
 
 \begin{theorem}[十二音中的七声与五声音阶]\label{thm:scales12}
 \uses{thm:me,def:ti}\lean{Musiclib.Math.Tuning.Scale.IsMECollection, Musiclib.Math.Tuning.Scale.collectionClassification, Musiclib.Math.Tuning.Scale.sevenNoteClassification, Musiclib.Math.Tuning.Scale.fiveNoteClassification, Musiclib.Math.Tuning.Scale.inversionOrbits}\leanok
-在十二平均律中，七音集合能排成最大均匀音阶，当且仅当它是自然大调 $\{0,2,4,5,7,9,11\}$ 的移调。五音的对应代表是大调五声音阶 $\{0,2,4,7,9\}$。这两个移调轨道各自对倒影封闭，因此允许倒影时仍各有一个集合类。
+在十二个半音里选五个，能排成最大均匀音阶的集合全是 $\{0,2,4,7,9\}$（大调五声音阶）的移调；选七个时，代表换成 $\{0,2,4,5,7,9,11\}$（自然大调）。反过来，这两种音阶的所有移调都满足最大均匀。将它们倒影后仍在各自的移调轨道里，所以再允许倒影，五音和七音还是各一类。
 \end{theorem}
 
 \begin{theorem}[欧几里得节奏的均匀性]\label{thm:bjorklund}
 \uses{thm:me}\lean{Musiclib.Math.Rhythm.Euclidean.onset, Musiclib.Math.Rhythm.Euclidean.onset_eq, Musiclib.Math.Rhythm.Euclidean.rhythm, Musiclib.Math.Rhythm.Euclidean.empty_rhythm, Musiclib.Math.Rhythm.Euclidean.onset_floorPitch, Musiclib.Math.Rhythm.Euclidean.rhythm_maximallyEven, Musiclib.Math.Rhythm.Euclidean.full_rhythm}\leanok
-在 $n$ 个时隙中放置 $0<k\le n$ 个脉冲。商余递归把第 $i$ 个脉冲放在 $\lfloor in/k\rfloor$，其中 $0\le i<k$。因此任意两个跨相同脉冲数的时距至多相差一个时隙。零个脉冲给出空集，$k=n>0$ 时每个时隙都有脉冲。
+把音级换成一圈 $n$ 个等长时隙，用其中 $k$ 个位置敲击。对 $0<k\le n$，商余递归把第 $i$ 下放在 $\lfloor in/k\rfloor$，$0\le i<k$。从不同的敲击起点数同样多次脉冲，两段时距最多差一个时隙，正是音阶用过的最大均匀条件。若没有脉冲则得到空集，若 $k=n>0$ 则每个时隙都敲响。
 \end{theorem}
 
 \begin{theorem}[经典 Bjorklund 分组的输出与相位]\label{thm:bjorklund-word}
 \uses{thm:bjorklund}\lean{Musiclib.Math.Rhythm.Bjorklund.group, Musiclib.Math.Rhythm.Bjorklund.word, Musiclib.Math.Rhythm.Bjorklund.group_counts, Musiclib.Math.Rhythm.Bjorklund.phaseCut_spec, Musiclib.Math.Rhythm.Bjorklund.word_maximallyEven, Musiclib.Math.Rhythm.Bjorklund.reverse_word_maximallyEven}\leanok
-从 $k$ 列脉冲和 $n-k$ 列空拍开始，每轮尽量将两类列配对、拼接，把余列留在右侧，至多余一列时停止。原始输出保留每类的计数，例如 $n=8,k=3$ 时读作 $10010010$。对 $0<k\le n$，存在可计算的循环切点，将原字左移后恰好得到上一定理的取整模型。原字和逆序字的发声位置均最大均匀，结论也覆盖 $k,n$ 有公因数的情形。
+八拍中敲三下，Bjorklund 分组读出 $10010010$。算法起初有 $k$ 列脉冲、$n-k$ 列空拍，每轮尽量配对拼接两类列，把剩余的列放在右边，至多余一列时停止。每种符号的总数在拼接中保持原样。对 $0<k\le n$，可算出从哪一拍切开，把开头挪到末尾后，敲击位置正好符合上一定理的取整公式。所以原串和逆序串都最大均匀，$k,n$ 有公因数时也成立。
 \end{theorem}
 
 \section{循环铺砌与最小无周期卡农}
 \begin{theorem}[$72$ 阶 Vuza 卡农的构造]\label{thm:vuza72}
 \lean{Musiclib.Math.Rhythm.Vuza.Tiling, Musiclib.Math.Rhythm.Vuza.tiling_iff_unique, Musiclib.Math.Rhythm.Vuza.card_mul, Musiclib.Math.Rhythm.Vuza.periods, Musiclib.Math.Rhythm.Vuza.Aperiodic, Musiclib.Math.Rhythm.Vuza.aperiodic_iff, Musiclib.Math.Rhythm.Vuza.IsVuza, Musiclib.Math.Rhythm.Vuza.entry72, Musiclib.Math.Rhythm.Vuza.voice72, Musiclib.Math.Rhythm.Vuza.canon72}\leanok
-在 $\mathbb{Z}/72\mathbb{Z}$ 中取节奏 $A=\{0,8,16,18,26,34\}$ 和声部进入时间 $B=\{0,1,21,24,25,30,36,45,49,60,66,69\}$。每个时隙恰有一种表示 $a+b$，其中 $a\in A$、$b\in B$。分别平移 $A$ 或 $B$，仅零平移保持原集合。
+将一圈分成 $72$ 个时隙，用节奏 $A=\{0,8,16,18,26,34\}$ 演奏，每个声部在 $B=\{0,1,21,24,25,30,36,45,49,60,66,69\}$ 中的一个时刻进入。一个敲击发生在 $a+b$（模 $72$）。这 $72$ 个和互不重复，恰好填满一圈。单独平移节奏 $A$ 或进入时刻 $B$，都只有零平移能让它回到原样。这是两个因子都无非零周期的 Vuza 卡农。
 \end{theorem}
 
 \begin{theorem}[铺砌因子的伸缩与差集]\label{thm:vuza-dilation}
 \uses{thm:vuza72}\lean{Musiclib.Math.Rhythm.Vuza.prime_dilation_count, Musiclib.Math.Rhythm.Vuza.prime_dilation, Musiclib.Math.Rhythm.Vuza.coprime_dilation, Musiclib.Math.Rhythm.Vuza.difference_gcd_ne}\leanok
-设 $A+B$ 唯一铺满 $n$ 个时隙，其中 $n>0$。若 $m>0$ 与 $|A|$ 互素，则每个时隙也有唯一的表示 $ma+b$。当 $m=p$ 是素数时，任一时隙的有序表示数模 $p$ 等于 $|A|^{p-1}$。由互素伸缩可知，任取 $A$ 中两个不同的元素，它们的差与 $n$ 的最大公约数，必异于 $B$ 中任意两元素之差与 $n$ 的最大公约数。
+设 $n>0$，在模 $n$ 的循环里每个时隙恰能写一次 $a+b$。若把 $A$ 的时刻统统乘以与 $|A|$ 互素的正整数 $m$，每个时隙仍恰能写一次 $ma+b$。证明先数 $m=p$ 为素数时的有序表示数，它模 $p$ 等于 $|A|^{p-1}$。这给出一种排除法：在 $A$ 和 $B$ 中各取一对不同的元素，将各对之差分别与 $n$ 取最大公约数，两边得到的数必不相同。
 \end{theorem}
 
 \begin{theorem}[非平凡 Vuza 卡农的最小正阶]\label{thm:vuza-minimum}
 \uses{thm:vuza72,thm:vuza-dilation}\lean{Musiclib.Math.Rhythm.Vuza.Search.exclusion_of_batches, Musiclib.Math.Rhythm.Vuza.no_vuza_below_72, Musiclib.Math.Rhythm.Vuza.least_vuza_order}\leanok
-要求两个因子各至少有两个元素且均无非零平移周期。互素伸缩引出的差值最大公约数限制，将每个可能的铺砌纳入按差值类和因子大小枚举的有限情形。对 $1\le n<72$，每批证书在 Lean 内核中核验，排除两个因子同时无周期的可能。结合 $72$ 阶的显式铺砌，所有可行正阶的最小元为 $72$。全部正阶的算术分类见定理~\ref{thm:vuza-classification}。
+寻找更短的卡农时，仍要求两因子各含至少两个元素，且都没有非零平移周期。上一定理限制了两边可用的差值。按差值的最大公约数和因子大小分批，便能列全每个小阶的可能情形。对 $1\le n<72$，Lean 逐批验证证书，排除两边同时无周期。结合上面的谱例，最小可行正阶正好为 $72$。任意更大阶的判据见定理~\ref{thm:vuza-classification}。
 \end{theorem}
 
-证书可由 \texttt{python scripts/vuza\_certificates.py} 重建。CI 检查生成的 \texttt{Math/Rhythm/Minimum.lean} 与提交版本一致，并从公开导入检查最小性定理及其公理依赖。
+运行 \texttt{python scripts/vuza\_certificates.py} 会重新写出这些批次。CI 将生成的 \texttt{Math/Rhythm/Minimum.lean} 与提交版本比较，再从公共导入核对最小性定理和它用到的公理。
 
 \begin{theorem}[循环阶的算术分解]\label{thm:composite-blocks}
 \lean{Musiclib.Math.Rhythm.Vuza.GoodShape, Musiclib.Math.Rhythm.Vuza.CompositeBlocks, Musiclib.Math.Rhythm.Vuza.goodShape_or_blocks}\leanok
-任意 $n>1$ 均满足至少一种描述：它是不同素数构成的 $p^a,p^a q,p^2q^2,pqr,p^2qr,pqrs$（$a\ge1$）；或者可写为 $n=(ab)(cd)k$，其中 $a,b,c,d$ 为素数，两块 $ab,cd$ 互素，且 $k>1$。证明对素因子逐次归纳，每步显式选择保留的形状或两块因子。
+先只看循环长度 $n>1$ 的素因子。每个 $n$ 至少满足以下一种描述。第一种是六个形状之一 $p^a,p^a q,p^2q^2,pqr,p^2qr,pqrs$，其中不同字母表示不同素数，$a\ge1$。第二种是可把它写成 $n=(ab)(cd)k$，其中 $a,b,c,d$ 是素数，两块 $ab,cd$ 互素，且 $k>1$。按素因子归纳时，每加一个素因子，就能指明保留了哪个形状，或选出所需的两块。
 \end{theorem}
 
 \begin{theorem}[切换行列补集]\label{thm:vuza-switch}
 \uses{thm:composite-blocks}\lean{Musiclib.Math.Rhythm.Vuza.Switching.row_covers, Musiclib.Math.Rhythm.Vuza.Switching.col_covers, Musiclib.Math.Rhythm.Vuza.Switching.row_not_translate_col, Musiclib.Math.Rhythm.Vuza.Switching.joint_aperiodic, Musiclib.Math.Rhythm.Vuza.Switching.Layers.switched_covers, Musiclib.Math.Rhythm.Vuza.Switching.Layers.switched_aperiodic}\leanok
-在两个有代表元的商坐标上，矩形砖有两种补集。行型只错开一行，列型只错开一列。两者不能通过平移互换，且没有非零公共周期。在子群的零陪集使用行型，其他陪集使用列型，从而得到唯一铺砌。任何整体周期须固定特殊的零陪集，再成为两种补集的公共周期，故只能为零。
+要给矩形砖配一套进入时刻，有两种做法。在两个带代表元的商坐标上，一种只将一行错开，另一种只将一列错开。两种补集不能彼此平移得到，也没有共同的非零周期。把子群的零陪集（子群本身）留给行型，让其他陪集用列型，仍能让每个位置恰被覆盖一次。若整体有周期，它须保住特殊的零陪集，又须同时是两种补集的周期，因此只能为零。
 \end{theorem}
 
 \begin{theorem}[六种形状以外所有阶的 Vuza 存在性]\label{thm:debruijn}
 \uses{thm:composite-blocks,thm:vuza-switch}\lean{Musiclib.Math.Rhythm.Vuza.Switching.cyclicLayers, Musiclib.Math.Rhythm.Vuza.Switching.cyclicAxis, Musiclib.Math.Rhythm.Vuza.deBruijn_blocks, Musiclib.Math.Rhythm.Vuza.exists_vuza_of_not_goodShape}\leanok
-给定互素的合数 $ab$、$cd$ 及 $k>1$，把 $\mathbb Z/(abcdk)$ 中 $k$ 的倍数通过中国剩余定理识别为 $\mathbb Z/(ab)\times\mathbb Z/(cd)$。两个坐标的初始短区间形成无周期矩形砖，在各陪集切换行列补集得到无周期铺砌搭档。若某因子只有一个元素，另一个必须为全群，违反无周期性，故两者均含至少两个元素。结合阶数分解，任意 $n>1$ 只要不属于所列六种形状，就确实存在 Vuza 卡农。
+当 $n=(ab)(cd)k$、两块合数 $ab,cd$ 互素且 $k>1$ 时，循环里 $k$ 的倍数组成子群。中国剩余定理把它写成两个坐标 $\mathbb Z/(ab)\times\mathbb Z/(cd)$。各取一段初始短区间即可拼成无周期矩形砖，再照上一步在各陪集切换行型、列型补集，配出同样无周期的另一因子。两者都至少有两个元素，否则一方是单点，另一方须为全群而有周期。配合阶数分解，这就为六种形状以外的每个 $n>1$ 构造出了 Vuza 卡农。
 \end{theorem}
 
 \begin{theorem}[精确铺砌因子的素指数陪集]\label{thm:vuza-rank}
 \uses{thm:vuza-dilation}\lean{Musiclib.Math.Rhythm.Vuza.crossed_differences, Musiclib.Math.Rhythm.Vuza.factor_in_prime_coset}\leanok
-若 $|A|,|B|$ 各自的素因子至多有两种，而且两者均大于一，则某个因子全部位于一个素指数陪集内，该素数整除另一因子的大小。若一个因子模另一个因子的每种素因子均非常值，就有一对元素在这些投影下同时不同。若两边都如此，分别用对方的差值伸缩，可得到两组不同的表示有相同的和，与唯一性矛盾。
+要排除某些阶数，先问一个因子的元素会不会全落在模某素数的同一余数类。设 $|A|,|B|$ 都大于一，且各自至多有两种素因子。至少一方必落入这样的一个余数类（素指数陪集），相应素数整除另一方的大小。否则在每一方都能选出一对元素，使它们在对方大小的各素因子下投影都不同。用对方这对元素之差伸缩，就会有两个不同表示给出相同的和，破坏唯一铺砌。
 \end{theorem}
 
 \begin{theorem}[素数基数因子的标准周期]\label{thm:vuza-prime-factor}
 \uses{thm:vuza-dilation}\lean{Musiclib.Math.Rhythm.Vuza.prime_factor_difference, Musiclib.Math.Rhythm.Vuza.prime_factor_period, Musiclib.Math.Rhythm.Vuza.not_vuza_prime_factor}\leanok
-若 $A+B$ 唯一铺满 $n$ 个时隙且 $|A|=p$ 为素数，伸缩后每个有表示的时隙恰有 $p$ 个表示。因此 $p(a-a')$ 总是 $B$ 的周期。若 $B$ 无周期，$A$ 的全部元素模 $n/p$ 同余。该陪集恰有 $p$ 个元素，故 $A$ 填满它，$n/p$ 是 $A$ 的非零周期。
+设 $|A|=p$ 为素数，$A+B$ 唯一铺满 $n$ 个时隙。把 $A$ 的时刻乘以 $p$ 后，一个仍能写成 $pa+b$ 的时隙恰有 $p$ 种写法。于是每个 $p(a-a')$ 都是 $B$ 的平移周期。如果 $B$ 无非零周期，$A$ 的所有元素模 $n/p$ 都相同。这一个陪集总共只有 $p$ 个元素，恰好被 $A$ 填满，故平移 $n/p$ 就给出 $A$ 的非零周期。
 \end{theorem}
 
 \begin{theorem}[陪集上的铺砌与周期]\label{thm:vuza-fibres}
 \uses{thm:debruijn}\lean{Musiclib.Math.Rhythm.Vuza.Fibre.tiling, Musiclib.Math.Rhythm.Vuza.Fibre.card_slice, Musiclib.Math.Rhythm.Vuza.Fibre.period_of_slices, Musiclib.Math.Rhythm.Vuza.Fibre.aperiodic_single}\leanok
-在 $n=mk$ 阶的精确铺砌中，若 $A$ 模 $k$ 恒定，从每个陪集减去其代表元并除以 $k$，便在 $m$ 阶子群中得到同一块砖与 $B$ 的各切片的一组精确铺砌。每个切片恰有 $|B|/k$ 个元素。小砖的周期可提升为 $A$ 的周期，所有补集切片的共同周期可提升为 $B$ 的周期。
+在 $n=mk$ 个时隙中，若砖 $A$ 的元素模 $k$ 全部同余，可以分余数类看铺砌。给每一类减去代表元，再除以 $k$，就在 $m$ 阶子群里看到同一块小砖配上 $B$ 的一个切片。每片都有 $|B|/k$ 个元素，也都是精确铺砌。小砖若有周期，可以升回原群得到 $A$ 的周期；若各个补集切片有同一个周期，也可以升回去得到 $B$ 的周期。
 \end{theorem}
 
 \begin{theorem}[至多四个素因子的所有阶]\label{thm:vuza-four-factors}
 \uses{thm:vuza-rank,thm:vuza-prime-factor,thm:vuza-fibres}\lean{Musiclib.Math.Rhythm.Vuza.no_prime_fibres, Musiclib.Math.Rhythm.Vuza.not_vuza_four_factors}\leanok
-任意正整数 $n$ 的素因子按重数计至多四个时，$n$ 阶没有 Vuza 铺砌。若两因子基数都大于一且都非素数，它们各是两个素数的积。一旦其中一方处于素指数陪集，另一方的所有切片便有同一素数基数。若前者无周期，各切片均有同一标准周期，故后者必有周期。此定理同时涵盖 $pqr,p^2q^2,p^2qr,pqrs$ 的全部素数取值。
+将素因子按重数计算，若正整数 $n$ 至多有四个素因子，便不能写出 $n$ 阶 Vuza 卡农。除了单点和素数大小的因子，余下要查的两因子大小都只能是两个素数之积。前面的陪集结论使一方落在素指数陪集，另一方各切片便有相同的素数大小。若前者无周期，各片就都具有同一个标准周期，从而后者有周期。这一论证同时排除了 $pqr,p^2q^2,p^2qr,pqrs$ 的全部素数取值。
 \end{theorem}
 
 \begin{theorem}[素数幂阶的周期因子]\label{thm:good-prime-powers}
 \lean{Musiclib.Math.Rhythm.Vuza.not_vuza_one, Musiclib.Math.Rhythm.Vuza.periodic_of_gcd_step, Musiclib.Math.Rhythm.Vuza.periodic_primePower, Musiclib.Math.Rhythm.Vuza.not_vuza_primePower}\leanok
-在 $n=p^{k+1}$ 阶的任意循环精确铺砌中，$p^k$ 是其中一个因子的非零周期。每个非零差值与 $n$ 的最大公约数都整除 $p^k$；同一平移若同时改变两个坐标，便会违反铺砌因子的差值最大公约数排斥定理。阶一由两个因子均须多于一个元素的条件单独排除。
+若循环长度是素数幂 $n=p^{k+1}$，在任何精确铺砌中平移 $p^k$ 都能保持至少一个因子，且这一步在循环中非零。原因是每个非零差值与 $n$ 的最大公约数都整除 $p^k$；如果这一步同时改变两个坐标，就与两因子差值的最大公约数必不同矛盾。阶一另算，在一个时隙里不可能让两因子各有两个元素。
 \end{theorem}
 
 \begin{theorem}[标准素阶周期与混合阶差值]\label{thm:vuza-uniform}
 \uses{thm:vuza-fibres,thm:good-prime-powers}\lean{Musiclib.Math.Rhythm.Vuza.card_smul_period, Musiclib.Math.Rhythm.Vuza.exists_standard_period, Musiclib.Math.Rhythm.Vuza.primePower_slices, Musiclib.Math.Rhythm.Vuza.no_step_of_coprime_size}\leanok
-平移周期 $t$ 置换有限集合 $S$。对所有元素求和得到 $|S|t=0$，从周期子群中可取标准平移 $n/r$，其中素数 $r$ 同时整除 $n$ 和 $|S|$。在 $n=p^a q$ 阶，若 $q$ 与 $|A|$ 互素，则可将 $A$ 伸缩为 $qA$，使其处于纯 $p$ 子群中。若 $B$ 无周期，纯素幂阶的结论迫使 $n/p$ 成为 $qA$ 的周期，因此 $B$ 中连差值为 $n/p$ 的一对元素也不存在。
+若 $t$ 是有限集合 $S$ 的平移周期，加上 $t$ 只会重排全部元素。将平移前后分别求和，得到 $|S|t=0$。只要有非零周期，就能从周期子群取出标准平移 $n/r$，其中素数 $r$ 同时整除 $n$ 和 $|S|$。考察混合阶 $n=p^a q$ 时，若 $q$ 与 $|A|$ 互素，可伸缩成 $qA$，把它放到纯 $p$ 子群中。如果 $B$ 无周期，素数幂阶的结论迫使 $n/p$ 成为 $qA$ 的周期，因此 $B$ 里不会有相差 $n/p$ 的两个元素。
 \end{theorem}
 
 \begin{theorem}[Vuza 阶的完整分类]\label{thm:vuza-classification}
 \uses{thm:debruijn,thm:vuza-four-factors,thm:good-prime-powers,thm:vuza-uniform}\lean{Musiclib.Math.Rhythm.Vuza.not_vuza_mixed, Musiclib.Math.Rhythm.Vuza.not_vuza_of_goodShape, Musiclib.Math.Rhythm.Vuza.exists_vuza_iff_not_goodShape, Musiclib.Math.Rhythm.Vuza.goodShape_iff_periodic_factor}\leanok
-对每个 $n>1$，存在两个基数均大于一且均无周期的循环铺砌因子，当且仅当 $n$ 不属于 $p^a,p^a q,p^2q^2,pqr,p^2qr,pqrs$ 六族，其中不同字母表示不同素数，$a\ge1$。在 $p^a q$ 族中对指数归纳。若砖模 $q$ 恒定，补集的各切片位于纯 $p$ 群。若砖模 $p$ 恒定，归纳给出补集各切片的非零周期。若 $q$ 不整除补集基数，各切片只可能具有标准 $p$ 阶周期；若 $q$ 整除补集基数，$q$ 与砖的基数互素，统一差值定理排除 $p$ 阶周期，各切片于是共有标准 $q$ 阶周期。两种情况都得到整体周期。其余五族由素幂及至多四个素因子的定理排除，六族以外的存在性由陪集切换构造给出。等价地，对 $n>1$，$n$ 属于六族之一当且仅当每个循环铺砌 $A\oplus B=\mathbb Z/n\mathbb Z$ 中至少一方具有非零平移周期。这一表述也覆盖单元素因子，因为此时另一方是全群。阶一单独排除。
+对每个 $n>1$，恰在 $n$ 属于 $p^a,p^a q,p^2q^2,pqr,p^2qr,pqrs$ 这六族时，每个循环铺砌 $A\oplus B=\mathbb Z/n\mathbb Z$ 都至少有一方具有非零平移周期。不同字母表示不同素数，$a\ge1$。单点因子也包括在内，因为另一边须为全群。因此其余各阶恰是有 Vuza 卡农的阶，两边均无周期，且各有至少两个元素。
+
+混合阶 $p^a q$ 的证法对指数作归纳。若砖模 $q$ 恒定，补集各片落在纯 $p$ 群。若砖模 $p$ 恒定，由归纳知补集各片都有非零周期。此时若 $q$ 不整除补集基数，标准周期只能取 $p$ 阶；若 $q$ 整除补集基数，它就与砖的基数互素，上一定理排除了 $p$ 阶周期，各片都可取标准 $q$ 阶周期。两种情形都能将共同周期升回整体。其余五族已由素数幂和至多四个素因子的定理排除，六族之外用行列切换的构造。阶一仍由因子大小单独排除。
 \end{theorem}
 
-\chapter{Stage 3 · 和弦几何与音乐拓扑斯}
+\chapter{和弦之间的距离与局部旋律的拼接}
 \section{无序和弦空间}
 
 \begin{theorem}[声部进行距离与最优匹配]\label{thm:voiceleading}
 \lean{Musiclib.Math.Geometry.VoiceLeading.Chord, Musiclib.Math.Geometry.VoiceLeading.distance, Musiclib.Math.Geometry.VoiceLeading.chordMetric, Musiclib.Math.Geometry.VoiceLeading.attained_voice_leading}\leanok
-将 $n$ 个声部的实数音高分别模去十二个半音，再按声部置换取商。对任意 $1\le p<\infty$，在所有声部匹配及各声部的整数八度位移中，$L^p$ 移动距离有最小值。该最小值在无序和弦上给出度量，其拓扑等于商拓扑。
+比较两个 $n$ 音和弦，先允许声部各自换八度，再试它们之间所有可能的配对。具体做法是先把实数音高模去十二个半音，再把相差声部置换的配置看作同一点。用任意 $1\le p<\infty$ 的 $L^p$ 范数合计各部的移动量，在所有配对和整数八度位移中，总能找到达到最小值的一种走法。这个最小值给出无序和弦上的距离，由它得到的拓扑就是商拓扑。
 \end{theorem}
 
 \begin{theorem}[常速测地线]\label{thm:chordgeodesic}
 \uses{thm:voiceleading}\lean{Musiclib.Math.Geometry.VoiceLeading.geodesic}\leanok
-任意两个和弦 $X,Y$ 可由常速最短路径 $\gamma$ 连接。取达到最小距离的实数音高提升，将它们之间的线段投影到和弦空间，则任意 $s,t\in[0,1]$ 都满足 $d(\gamma(s),\gamma(t))=|s-t|d(X,Y)$。
+选好一组达到最小距离的实际音高，让各部沿直线同时从起音走到终音，再把沿途的点投回和弦空间。所得曲线 $\gamma$ 是两和弦 $X,Y$ 之间的常速最短路径。走完全程的任意两个比例 $s,t\in[0,1]$ 时，距离为 $d(\gamma(s),\gamma(t))=|s-t|d(X,Y)$。
 \end{theorem}
 
 \begin{theorem}[碰撞与稳定子局部商]\label{thm:chordlocal}
 \uses{thm:voiceleading}\lean{Musiclib.Math.Geometry.VoiceLeading.stabilizer, Musiclib.Math.Geometry.VoiceLeading.collision_iff, Musiclib.Math.Geometry.VoiceLeading.stabilizer_neighborhood}\leanok
-任意声部数下，有序配置具有非平凡置换稳定子，当且仅当某两个不同声部 $i,j$ 落在同一音级。等式 $x_i=x_j\pmod{12}$ 给出交换这两个声部的换位镜面。轨形奇异点集合恰为这些镜面在商空间中的像，多重碰撞位于多个镜面的交上。每个配置都有一个正半径，使和弦空间的对应闭球同胚于有序配置空间的闭球按该中心的稳定子取商。
+两个声部 $i,j$ 若满足 $x_i=x_j\pmod{12}$，交换它们就保持配置不动。这样的置换组成稳定子群，它有非恒等元素恰好对应有两个不同声部同音级。等式所定的换位镜面投到商空间后组成轨形的奇异点集合；多个声部重合就落在多张镜面的交上。对每个配置可选足够小的正半径，使其和弦空间闭球同胚于有序配置闭球按中心稳定子群所取的商。
 \end{theorem}
 
 \begin{theorem}[双音和弦的莫比乌斯带]\label{thm:dyad}
 \uses{thm:voiceleading}\lean{Musiclib.Math.Geometry.VoiceLeading.Dyad.MobiusBand, Musiclib.Math.Geometry.VoiceLeading.Dyad.dyadHomeomorphMobius, Musiclib.Math.Geometry.VoiceLeading.Dyad.unison_iff_boundary}\leanok
-矩形 $[0,6]^2$ 中的点 $(u,r)$ 表示无序音级对 $\{u-r,u+r\}$，音高按十二个半音取模。把横坐标 $u\in[0,6]$ 改写成两音之和 $x=2u\in[0,12]$，便得到矩形 $[0,12]\times[0,6]$。沿横向绕行一周时接缝反向粘合，即 $(0,r)\sim(12,6-r)$。所得莫比乌斯带与双音和弦空间同胚。两条横边 $r=0$ 和 $r=6$ 的像合成一条边界圆，恰由同音级双音构成。
+要画出两个音的空间，在 $[0,6]^2$ 中用 $(u,r)$ 表示音级对 $\{u-r,u+r\}$，两音都按十二个半音取模。令 $x=2u$ 表示两音之和，就得到 $[0,12]\times[0,6]$ 的矩形。横向两端须反向相接，即 $(0,r)\sim(12,6-r)$。扭转这一次得到的莫比乌斯带与双音空间同胚。原先的两条横边 $r=0$ 与 $r=6$ 接成同一条边界圆，圆上的点恰是两声部同音级的和弦。
 \end{theorem}
 
 \begin{theorem}[无序和弦的相容开图册]\label{thm:chord-atlas}
 \uses{thm:chordlocal}\lean{Musiclib.Math.Geometry.VoiceLeading.Atlas.Chart.uniformize, Musiclib.Math.Geometry.VoiceLeading.Atlas.IsAtlas, Musiclib.Math.Geometry.VoiceLeading.Atlas.chord_atlas}\leanok
-在任意有限声部数 $n$ 下，以 $c$ 为中心、$r>0$ 为半径的坐标开方盒由各声部同时满足 $|x_i-c_i|<r$ 给出，即 $\mathbb{R}^n$ 中的上确界范数开球。该方盒按中心的有限稳定子取商，同胚于无序和弦空间中的开集。这些开集覆盖和弦空间。同一和弦在两张图中各取一个提升时，存在共同细化图，沿声部置换和整数八度位移所给的坐标变换嵌入两图，并将中心分别送到这两个提升。
+对任意有限声部数 $n$，在实数音高坐标中取一只以 $c$ 为中心的开盒，要求每个声部都满足 $|x_i-c_i|<r$，其中 $r>0$。这就是 $\mathbb R^n$ 的上确界范数开球。让中心的有限稳定子群作用于盒子，所得商同胚于无序和弦空间的一个开集。这样的局部图能覆盖整个空间。如果同一和弦在两张图中各有一个提升，就可在它周围再取一张较小的图，通过声部置换和整数八度位移嵌入原来的两张图，并把中心各自送到指定的提升。这说明坐标在重叠处相容。
 \end{theorem}
 
 \section{有址坐标与时间窗口上的层}
 \begin{definition}[Denotator 的有址坐标]\label{def:denotator}
 \lean{Musiclib.Math.Topos.FormSpace, Musiclib.Math.Topos.Denotator, Musiclib.Math.Topos.coordinateEquiv, Musiclib.Math.Topos.Denotator.readdress_yoneda}\leanok
-取一个小范畴作为地址范畴，取其上的预层 $F$ 作为形式空间。在地址 $A$ 的 denotator 记录名字和 $F(A)$ 中的坐标。Yoneda 对应将坐标识别为从 $A$ 的可表预层到 $F$ 的自然变换，变址对应预合成。这里形式化了 Mazzola 模型的有址坐标部分。
+Mazzola 把从哪个对象观察音乐形式称作地址。这里取小范畴为地址范畴，取预层 $F$ 为形式空间；对地址 $A$，它给出可取的坐标集合 $F(A)$。一个 denotator 保存名字和其中一个坐标。Yoneda 对应把这个坐标识别为从 $A$ 的可表预层到 $F$ 的自然变换，沿另一个地址读取坐标对应于预合成。原著使用模地址；下一条专为旋律选用时间窗口，研究局部片段的拼接。
 \end{definition}
 
 \begin{theorem}[时间窗口上的唯一粘合]\label{thm:time-gluing}
 \uses{def:denotator,def:pitch}\lean{Musiclib.Math.Topos.timeTopology, Musiclib.Math.Topos.time_cover_iff, Musiclib.Math.Topos.pitchForm_isSheaf, Musiclib.Math.Topos.existsUnique_pitch_gluing, Musiclib.Math.Topos.ThreeBeats.unique_melody}\leanok
-在本库的时间模型中，地址为开窗口，态射为包含。开覆盖上的局部十二音音级赋值只要在每个重叠时刻相等，就唯一延拓到整个窗口。例如前两拍赋值 C--E、后两拍赋值 E--G，第二拍一致，因而确定唯一的三拍旋律。
+前两拍写 C--E，后两拍写 E--G，共有的第二拍都是 E，所以三拍旋律唯一确定。在本库的时间模型里，地址是时间的开窗口，态射表示一个窗口包含在另一个窗口中。在覆盖整个窗口的每个小窗口上写一份十二音音级赋值，只要它们在每个重叠时刻相等，就恰有一份全窗赋值能同时还原它们。这就是这里用到的层粘合条件。
 \end{theorem}
 
 \begin{theorem}[组合形式与具名局部作品]\label{thm:forms}
 \uses{thm:time-gluing}\lean{Musiclib.Math.Topos.Form.interpret, Musiclib.Math.Topos.limitForm, Musiclib.Math.Topos.colimitForm, Musiclib.Math.Topos.unique_work, Musiclib.Math.Topos.rawSum_not_sheaf, Musiclib.Math.Topos.rawPower_not_sheaf, Musiclib.Math.Topos.ThreeBeats.gluedPhrase, Musiclib.Math.Topos.ThreeBeats.doubledWork, Musiclib.Math.Topos.ThreeBeats.choiceWork, Musiclib.Math.Topos.ThreeBeats.powerWork}\leanok
-简单形式取时间窗上的函数层；组合形式取层范畴中的积、余积，或将截面集合的直接像幂预层层化。也可指定小图的任意极限、余极限。原始逐窗余积在空窗仍有两个标签，直接像幂集在空窗区分空集合与单元素集合，两者都违反空覆盖的唯一粘合。给定作品名称，相容的局部坐标在任意开覆盖上唯一粘合。三拍例子给出同度二重奏、带标签的变奏和备选旋律，以及由开头和结尾共同确定的具名作品。
+单条音级赋值是简单形式，即时间窗上的函数层。要在同一拍同时记录两声部，可取层的积；要给各个选择保留标签，可取余积。还可以把截面集合按直接像得到的幂预层层化，以记录一组备选旋律，或给小图指定任意极限、余极限。为何在层范畴里取这些构造？若直接在每个窗口取余积，即使空窗也还能区分两个标签；直接取幂集，空窗也会区分空集合和单元素集合。两者都不满足空覆盖的唯一粘合。给作品一个固定名称后，相容的局部坐标在任意开覆盖上唯一粘合。三拍例子由此给出同度二重奏、带标签的变奏、备选旋律，以及由头尾片段共同确定的具名作品。
 \end{theorem}
 
-\chapter{Stage 4 · 对位、结构语法与可证作曲}
+\chapter{检查对位、分析声部与配写旋律}
 \section{规则、验证与合成}
 \begin{definition}[双声部的硬约束与软罚分]\label{def:rules}
 \uses{def:score}\lean{Musiclib.Syntax.CounterpointRuleSet, Musiclib.Syntax.CounterpointRuleSet.inspect, Musiclib.Syntax.ValidCounterpoint, Musiclib.Syntax.penalty, Musiclib.Syntax.CertifiedScore, Musiclib.Syntax.Counterpoint.speciesRules, Musiclib.Syntax.Counterpoint.palestrina, Musiclib.Syntax.Counterpoint.chorale}\leanok
-两个声部按各自事件的起止时刻切片。每条规则给出违规时刻、事件下标及硬软级别。硬命中为空时构成有效对位，软罚分为每个软命中权重之和。五类对位练习各有节奏和不协和音处理条件。自由定时的两个剖面对平行纯音程采用不同级别，众赞歌剖面每次加三分，帕莱斯特里纳剖面将其列入硬约束。
+在双声部谱上，每逢任一部换音或休止，就切出一个新区间。每条规则记下何时命中、原事件下标，以及该处属于硬违规还是软罚分。所有硬规则都通过才称为有效对位；软命中的权重逐次相加。五类练习各自规定节奏和不协和音处理。允许自由节奏的两套规则也可能对同一处进行给出不同结论，例如平行纯音程在众赞歌规则里每次加三分，在帕莱斯特里纳规则里是硬违规。
 \end{definition}
 
-独立\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Validation}{校验器}从 ScoreData 选取两个声部，在 JSON 中给出接受状态、逐条命中和软罚分。第一类\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Synthesis}{合成服务}用 Z3 搜索音高，再以具体声部构造携带有效性证明的乐谱，并由 Lean 另证候选满足请求音域。
+取一份 ScoreData，指定两个声部，\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Validation}{校验器}就会在 JSON 中给出整对能否通过、每次违规及软罚分。若只有定旋律，可以让\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Synthesis}{第一类作曲程序}用 Z3 配另一部，再由 Lean 核对具体乐谱的有效性和每个音是否在所给音域中。
 
-\section{功能语法与单旋律申克归约}
+\section{功能语法、声部归约与有限模板作曲}
 \begin{theorem}[功能派生的中心和弦]\label{thm:functional}
 \uses{def:pitch}\lean{Musiclib.Syntax.MusicTree, Musiclib.Syntax.MusicTree.head_mem_surface, Musiclib.Syntax.Functional.Derives, Musiclib.Syntax.Functional.Derives.head_realizes, Musiclib.Syntax.Functional.Examples.authenticCadence, Musiclib.Syntax.Functional.Examples.excludesDirectPlagal}\leanok
-有序二叉树给每个乐段指定一个主导子树，其中心事件必在表层序列中。固定大调并以根位大三和弦 I、IV、V 为终端时，一个功能派生的中心和弦满足该区域的音高拼写及功能属性。IV--V--I 有主功能派生。所选产生式排除了 IV--I 直接构成右侧为中心的主功能派生。
+在一棵有序二叉树里，两个子乐段按演奏顺序排列，同时指定哪一支保留中心。沿它向下，总能在表层谱上找到那一事件。固定大调，以根位大三和弦 I、IV、V 作终端，一个功能派生保留的中心和弦须满足相应区域的音高拼写与功能条件。按这里的产生式，IV--V--I 能推成主功能区域；直接写 IV--I 则不能得到以右侧为中心的主功能派生。
 \end{theorem}
 
 \begin{theorem}[延展归约保持结构音与先后顺序]\label{thm:schenker}
 \uses{def:pitch}\lean{Musiclib.Syntax.Schenker.Step, Musiclib.Syntax.Schenker.Step.shortens, Musiclib.Syntax.Schenker.Reduces.head_eq, Musiclib.Syntax.Schenker.Reduces.surface_sublist, Musiclib.Syntax.Schenker.Examples.nestedNeighbor, Musiclib.Syntax.Schenker.Examples.descendingPassing}\leanok
-在单条书写旋律上，重复音、完整邻音和填充三度的经过音可在较大乐段的任一子树中归约。每一步都减少事件数，多步归约保持指定的结构音和余下音的表层次序。以到达音为中心时，E--D--C 经一步归约为 E--C，中心仍为 C。
+旋律 E--D--C 中，D 填在一个三度的中间。以到达音 C 为中心时，可删去这个经过音，得到 E--C，中心仍是 C。单旋律的其他归约还包括重复音和完整邻音（离开一个音再回到它）。每一步都可在较大乐段的任一子树中进行，每步都缩短序列。连续归约后，指定的结构音和余下各音的先后次序都保留。
 \end{theorem}
 
 \begin{theorem}[有限域最优作曲]\label{thm:finite-synthesis}
 \uses{def:score}\lean{Musiclib.Syntax.FiniteSynthesis.Family.candidates, Musiclib.Syntax.FiniteSynthesis.Rule.ofLegacy, Musiclib.Syntax.FiniteSynthesis.Problem.realCost_eq, Musiclib.Syntax.FiniteSynthesis.Problem.verify_sound, Musiclib.Syntax.FiniteSynthesis.RealRule, Musiclib.Syntax.FiniteSynthesis.Problem.optimal_embedding, Musiclib.Syntax.FiniteSynthesis.Problem.certifyLegacy_score, Musiclib.Syntax.FiniteSynthesis.Problem.solutionAt}\leanok
-一个搜索域可以包含多个具名节奏和乐段模板，每个槽位给出有限个事件。硬规则是可判定命题，软规则按非负有理权重乘以违规次数。数学规则也可取任意实权与任意硬命题。在可导出的有理子类中，嵌入保持可行性、总分和全域最优性。导出的独立 Lean 文件公开所选乐谱和具名最优性证明，或给出不可行定理；若包含某个旧规则集，同一乐谱还可取得该规则集的证书。Lean 给出每条规则对所有候选的判定与权重，Z3 Optimize 最小化 SMT-LIB2 中的罚分，Lean 内核再证明所报候选可行且为全域最优。三个乐段模板的回归计算得到两个乐段、最低罚分 $1/2$；矛盾的分段规则给出全域无解证书。
+一个模板可规定几段乐句、每段几个位置，以及每个位置允许哪些音、时值和休止。把多个具名模板族放在一起，就得到一份可列全的作曲题。硬规则是可判定命题，软规则按违规次数乘非负有理权重。数学定义还允许任意实数权重和任意硬命题，把可导出的有理规则嵌入其中会保持可行性、分数及最优解。
+
+Lean 列出每条规则在每个候选上的判定与计分，Z3 Optimize 从相应的 SMT-LIB2 问题中找最低罚分。导出的 Lean 文件再从原题独立证明：所选的谱可行、分数确切且整个给定域内没有更低分，或者整个域无解。若题目包含某套既有规则，还能为同一份谱取得该规则集的证书。三族模板的例子给出两段乐句，最低罚分为 $1/2$；改用互相矛盾的分段条件则得到全域无解证明。
 \end{theorem}
 
 \begin{theorem}[书写调性与双声部基本结构]\label{thm:ursatz}
 \uses{thm:schenker}\lean{Musiclib.Syntax.Functional.FunctionTree.head_valid, Musiclib.Syntax.Schenker.Arpeggiation, Musiclib.Syntax.Schenker.Ursatz, Musiclib.Syntax.Schenker.ScoreReduction.retains, Musiclib.Syntax.Schenker.ScoreExample.analysis, Musiclib.Syntax.Schenker.IndexedReduces.erase_steps, Musiclib.Syntax.Schenker.VoiceReduction.sublist, Musiclib.Syntax.Schenker.ScoreExample.heldAnalysis, Musiclib.Syntax.Schenker.ScoreExample.retiming_same_notes, Musiclib.Syntax.Schenker.ScoreExample.retimedAnalysis, Musiclib.Syntax.Schenker.ScoreExample.rejects_disjoint_dominant, Musiclib.Syntax.Schenker.ScoreExample.rejects_repeated_pitch_substitution}\leanok
-功能树保留主音拼写、音区和大小调；和声小调的属和弦取大三度。双声部归约先将前景树的叶序与原始谱面的发声音符逐一对应，再在两声部实施延展归约，并从原谱的同步切片核验结构和声。五拍例子中，低声部的 E–F–G 经过音与 C–E–G 琶音化逐层简化，上声部的 E–F–E 邻音还原为 E，最后得到 $\hat3$–$\hat2$–$\hat1$ 与 I–V–I，两者在第零、三、四拍同时出现。每一步保留原事件索引，邻音归约由结构头决定保留哪次 E4。持续三拍的 C3 可与第二次 E4 重叠。
+五拍例子的低声部先删去 E--F--G 中的经过音，再简化 C--E--G 的琶音；上声部把 E--F--E 邻音还原成 E。最后上方是 $\hat3$--$\hat2$--$\hat1$，低音是 I--V--I，三对结构音分别在自零起算的第零、三、四拍一起发声。这样的双声部归约先把前景树的叶子逐一对应到谱上实际奏过的音，再在两部各自归约，最后回到原来的同步区间核对和声。每一步都保留原事件下标，同样两次奏 E4，由结构头决定留下哪次；持续三拍的 C3 也可与第二次 E4 重叠。功能树另记主音的拼写、音区和大小调，和声小调的属和弦取大三度。
 
-另一对四拍例子共用低音 C3(2)、G2(1)、C3(1) 及同一基本结构，括号表示拍数。上声部取 E4(2)、D4(1)、C4(1) 时，D4 与 G2 同在 $[2,3)$ 发声，三对结构音均有同步证书。上声部取 E4(1)、D4(1)、C4(2) 时，D4 在 $[1,2)$ 发声，与 G2 的 $[2,3)$ 无交集。音高顺序、原事件索引与总时长相同，这一配时下不存在归约到该基本结构的证书。
+改一下时值就能听出同步条件的作用。两份四拍谱共用低音 C3(2)、G2(1)、C3(1)，括号中是拍数。第一份的上声部唱 E4(2)、D4(1)、C4(1)，D4 和 G2 都在 $[2,3)$ 发声，三对结构音都能在原谱找到同步证据。第二份唱 E4(1)、D4(1)、C4(2)，D4 提早到 $[1,2)$，与 G2 的 $[2,3)$ 没有交集。音高顺序、原事件下标和两部总时长都一样，第二份仍不可能归约到同一个基本结构。
 \end{theorem}
 
-\chapter{Stage 5 · 固定语料审计与论文形式化}
+\chapter{回到巴赫的原谱与论文的原文}
 \section{巴赫众赞歌的硬软规则审计}
-语料取自固定的 music21 10.5.2 发行包。R001 至 R371 共用 350 份不同源谱。按每个编号保留所有人声配对，得到 2,230 对。Lean 对每份谱执行解码往返，并将两套剖面的逐条命中写出。众赞歌剖面有 0 个硬命中、1,621 个软命中和 1,739 分软罚分。帕莱斯特里纳剖面有 59 个硬命中、35,440 个软命中和 69,994 分软罚分。两组统计均以既定谓词、谱本和配对为条件，风格总体的规则完备性仍待研究。
+读 R003 第 6 小节，距小节开头三个四分音符处，男低音与男高音由 B2--F$^{\sharp}$3 一起上行到 E3--B3。前后都是纯五度。用众赞歌规则检查整对声部会通过（退出码 0）；改用帕莱斯特里纳规则就会因硬违规返回 2。两份 JSON 都把这条平行五度定位在全曲起点后 24 个四分音符处，可循它回到原谱。
 
-R003 的男低音与男高音在第 6 小节偏移 3 同向进入纯五度。独立校验器对此声部对分别返回接受（退出码 0）和硬违规（退出码 2），两份 JSON 将同一处命中定位在距全曲起点 24 个四分音符的位置。复验会重算逐编号、按声部配对和逐规则三张 CSV，并回查六处反例的原谱位置。详见\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Corpus/audit}{审计分母、反例与复现命令}。
+这次审计用 music21 10.5.2 发行包。R001 至 R371 对应 350 份不同源谱，按编号取全部人声配对，共 2,230 对。Lean 将每份谱解码再编码，并留下两套规则的逐条命中。众赞歌规则有 0 个硬命中、1,621 个软命中，加权 1,739 分；帕莱斯特里纳规则有 59 个硬命中、35,440 个软命中，加权 69,994 分。复验时按编号、声部配对、规则重算三张 CSV，回查六处原谱。要把这些计数推及某种写作风格，还须给出相应谱本、规则和抽样条件；风格规则是否完备仍是研究问题。\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Corpus/audit}{分母、原谱例子和重算命令}
 
 \section{论文命题的候选证明与人工语义审阅}
-在 Mandereau 等人的四音集合例中，固定目标按有向音程差逐项计数。候选证明通过 Lean 内核及传递公理检查。论文出处、量词解释、目标与回包共同界定此次检查。示例的人工语义审阅状态仍为 \texttt{pending}，需由审阅人对照原文签署。详见\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Formalization}{出处、固定目标、候选与审阅工作流}。
+Mandereau 等人在四音集合例中比较两组音的有向音程。库的固定目标把每组的十二种半音差逐项数了一遍，候选证明通过了 Lean 内核和传递公理检查。出处、对量词的解释、目标和回包都可一一核对。判断这个 Lean 目标是否忠实表达了原文，仍需要有人读原文并签署意见。示例的人工审阅状态为 \texttt{pending}。\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Formalization}{论文、Lean 目标和审阅记录}

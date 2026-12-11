@@ -1,4 +1,4 @@
-"""File exchange for paper claims. Only a locally curated Target.lean is executable input."""
+"""根据论文出处与本地维护的 Target.lean 准备请求，重放候选证明，并读取人工审阅意见。"""
 
 import argparse
 import hashlib
@@ -98,7 +98,7 @@ def render_step(step):
         if match:
             tactic, name = match.groups()
             if tactic != "intro" or "." not in name:
-                # Render identifiers as identifiers, even when a component is a Lean keyword.
+                # 逐段引用名字，遇到与 Lean 关键字同名的部分也按标识符处理。
                 return tactic + " " + ".".join(f"«{part}»" for part in name.split("."))
     raise ValueError(f"unsupported proof step: {step!r}")
 
@@ -177,14 +177,16 @@ def review_status(path, template):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     subcommands = parser.add_subparsers(dest="action", required=True)
-    for action in ("prepare", "check", "review-template"):
-        sub = subcommands.add_parser(action)
-        sub.add_argument("case", type=Path)
+    for action, description in (("prepare", "从出处和 Lean 目标生成请求"),
+                                ("check", "检查候选证明并列出人工审阅状态"),
+                                ("review-template", "为该候选生成待填写的审阅表")):
+        sub = subcommands.add_parser(action, help=description, description=description)
+        sub.add_argument("case", type=Path, help="含 source.json 与 Target.lean 的示例目录")
         if action != "prepare":
-            sub.add_argument("candidate", type=Path)
+            sub.add_argument("candidate", type=Path, help="模型返回的候选 JSON 文件")
         if action == "check":
-            sub.add_argument("--review", type=Path, help="separate, human-authored JSON")
-        sub.add_argument("-o", "--output", type=Path, help="write UTF-8 JSON (default: stdout)")
+            sub.add_argument("--review", type=Path, help="审阅人单独填写的 JSON 文件")
+        sub.add_argument("-o", "--output", type=Path, help="将 UTF-8 JSON 写入文件，默认输出到终端")
     args = parser.parse_args(argv)
     code = 0
     try:

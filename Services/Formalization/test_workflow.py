@@ -87,8 +87,8 @@ class ExchangeTests(unittest.TestCase):
         self.assertEqual(report["semantic_review"]["status"], "invalid")
 
     def test_imported_theorems_are_audited_transitively(self):
-        # The test dependency is built before checking. Its old sorry produces no warning in
-        # the importing module. The axiom audit must still reject both tainted candidates.
+        # 先编译用于测试的依赖，导入它时不会再次出现旧的 sorry 警告。
+        # 公理检查仍须查出这两份候选证明间接依赖的公理。
         root = self.tmp / "fixture"
         root.mkdir()
         shutil.copy(workflow.ROOT / "lean-toolchain", root)

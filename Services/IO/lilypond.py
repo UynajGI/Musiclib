@@ -1,4 +1,4 @@
-"""Absolute Dutch pitch names and explicit quarter-note multiples in parallel staves."""
+"""读写并行谱表中的 LilyPond 绝对音名，采用荷兰语音名，每个音和休止都写明时值。"""
 
 import re
 from fractions import Fraction

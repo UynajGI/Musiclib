@@ -1,4 +1,4 @@
-"""Regression checks for the published corpus tables and source references."""
+"""重算已发表的三张统计表，并把六处对位例子定位到原谱。"""
 import argparse
 import io
 import os

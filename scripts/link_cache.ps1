@@ -1,10 +1,10 @@
-# 把 .lake/packages 链接到共享 Mathlib 缓存（仅 Windows）
+# Windows 下让当前检出的仓库复用已有的 Mathlib 包目录。
 #
-# 用法：
+# 从仓库根运行；第二种写法用于指定现有包目录。
 #   pwsh -File scripts/link_cache.ps1
 #   pwsh -File scripts/link_cache.ps1 -Shared 'C:\Users\UynajGI\数学物理\.lake\packages'
 #
-# 只创建 junction，不移动、不删除共享目录内容。
+# 已有链接会保留。脚本把空的本地包目录换成目录联接，遇到非空普通目录时会停下。
 
 param(
     [string]$Shared = ''

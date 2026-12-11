@@ -1,6 +1,8 @@
-# 论文命题的 LLM 与 Lean 协作
+# 核对论文里的四音集合
 
-`workflow.py` 把有出处的音乐数学命题、固定的 Lean 目标和外部模型的候选证明串成一次可重放的文件往返。`check` 同时给出证明结果 `kernel` 和独立的语义审阅记录 `semantic_review`。运行需要 Python 3.9+、Elan 及仓库 `lean-toolchain` 指定的工具链。示例仅使用 Lean 标准库，可离线验证。
+取 `{0,1,4,6}` 和 `{0,1,3,7}` 两组音级。从每个音出发向上走六个半音，有多少次还落在原集合？两组的答案都是 2，因为相隔三全音的两个音可以彼此作为起点。这个目录把同一个问题问遍 0 到 11 个半音，再用 Lean 检查论文例子给出的十二项答案。
+
+运行需要 Python 3.9+、elan 及仓库 `lean-toolchain` 指定的工具链。这个例子只用 Lean 标准库，装好工具链即可离线核对。`workflow.py` 用文件保存出处、固定目标和模型提供的候选证明。`check` 输出 `kernel`（证明有没有通过）和 `semantic_review`（人对照论文后的意见）。
 
 ## 先运行四音集合实例
 
@@ -12,25 +14,25 @@ python workflow.py check examples/tetrachords examples/tetrachords/candidate.jso
 python -m unittest discover -s . -p 'test_workflow.py' -v
 ```
 
-Mandereau、Ghisi、Amiot、Andreatta 和 Agon 在 *Journal of Mathematics and Music* 5(2), 83–98 (2011) 的第 1 节定义有向音程计数，并在图 1 附近给出 `{0,1,4,6}` 与 `{0,1,3,7}` 的共同向量。示例的 `source.json` 记录出版版本、页码、一句图注和数据释义。[论文 DOI](https://doi.org/10.1080/17459737.2011.608819) · [作者机构保存的出版版本](http://recherche.ircam.fr/equipes/repmus/moreno/AndreattaJMM2011.pdf)
+这个例子来自 Mandereau、Ghisi、Amiot、Andreatta 和 Agon 的论文，刊于 *Journal of Mathematics and Music* 5(2), 83–98 (2011)。第 1 节定义了有向音程计数，图 1 旁的正文给出上述两组音的共同向量。`source.json` 留下正式出处、页码、图注摘录和本例的中文释义。[论文 DOI](https://doi.org/10.1080/17459737.2011.608819) · [作者机构保存的出版版本](http://recherche.ircam.fr/equipes/repmus/moreno/AndreattaJMM2011.pdf)
 
-`Target.lean` 用 `Fin 12` 表示音高类。对每个增量 `k`，它遍历十二个起点 `s`，统计 `s` 和 `s+k` 同属给定集合的情形。对角线贡献使第 0 项为 4，三全音的两个方向使第 6 项为 2，其余十项各为 1。两个集合的十二项都由 `decide +kernel` 检查。此目标覆盖图 1 的有向向量相等。两集合的移调／倒影轨道以及论文的分布理论另有命题。[来源记录](examples/tetrachords/source.json) · [目标](examples/tetrachords/Target.lean) · [候选证明](examples/tetrachords/candidate.json)
+`Target.lean` 用 `Fin 12` 表示十二个音级。固定增量 `k` 后，遍历十二个起点 `s`，只数 `s` 和 `s+k` 都在集合里的情况。每个音到自己的距离为 0，故第 0 项是 4；第 6 项是 2，其余十项都是 1。`decide +kernel` 对两组音分别核对全部十二项。两集合是否能通过移调或倒影得到彼此，以及论文后面的分布理论，需要另外写命题。[来源记录](examples/tetrachords/source.json) · [Lean 目标](examples/tetrachords/Target.lean) · [原始候选证明](examples/tetrachords/candidate.json)
 
-随附候选可直接重放。在项目的 Lean 4.34.0 上，结果为 `kernel.status = verified`、`kernel.axioms = ["propext"]`、`semantic_review.status = pending`。
+在 Lean 4.34.0 上重放随附候选，可读到 `kernel.status = verified`、`kernel.axioms = ["propext"]`。人工审阅还没人签署，`semantic_review.status = pending`。
 
 ## 与外部模型往返
 
-1. 复制示例目录。维护者在 `source.json` 写明正式引文、链接、核对的版本与页码／定理号、至多 320 个字符的摘录，以及自己的命题释义。只需相应段落的定位与有限引文。`Target.lean` 是维护者控制的可执行文件，须导入 `Lean`，在根命名空间提供 `PaperClaim : Prop`，并保留 `MusiclibPaperCertificate` 给检查器使用。
-2. 执行 `prepare` 生成 `request.json`，把文件交给选定的模型。请求内有出处、目标、允许的证明步骤和 JSON 回包样板。模型在 `model` 明确模型与边界，在 `quantifiers` 交代固定对象、量词和次序，在 `translation_notes` 说明解释差异，在 `proof_sketch` 写候选推理，在 `proof` 给出可执行步骤。将回包原样保存为 `response.json`。整个流程通过文件传递，无需 API 密钥。
-3. 执行 `python workflow.py check examples/tetrachords response.json -o result.json`。返回码 `0` 表示 Lean 已核验且公理审计通过，`1` 表示 Lean 或公理检查拒绝，`2` 表示输入、审阅记录或执行环境有误。返修证明时可把 `kernel.diagnostics` 和 `kernel.forbidden` 交回模型。若论文释义或 `Target.lean` 需修订，维护者修改后重新 `prepare`；旧回包会因 `case_sha256` 不符被拒。
-4. 审阅人逐项对照原文中的对象、量词、差值方向、边界以及结论，记录哪些是额外假设或仅覆盖子命题。运行下列命令生成空白记录。审阅人填入 `accepted` 或 `rejected`、署名 `reviewer`、ISO 日期 `date` 以及具体理由 `rationale`，并保留 `subject_sha256`。第二条命令同时显示两份结果。
+1. 维护者先复制示例目录，在 `source.json` 记下正式引文、链接、版本、页码或定理号，摘录至多 320 个字符，再用自己的话说明待证结论。把结论写进自己维护的 `Target.lean`：导入 `Lean`，在根命名空间给出 `PaperClaim : Prop`，留下 `MusiclibPaperCertificate` 这个名字供检查器使用。
+2. 用 `prepare` 生成 `request.json`，交给所选模型。请求中已列出出处、固定目标、可用证明步骤与 JSON 格式。让模型在 `model` 说明数学对象和范围，在 `quantifiers` 说清哪些量固定、哪些量任取及其次序，在 `translation_notes` 记下原文与目标的差别；`proof_sketch` 写思路，`proof` 写可执行的步骤。将回包原样保存为 `response.json`。文件可以手工传递，无需 API 密钥。
+3. 运行 `python workflow.py check examples/tetrachords response.json -o result.json`。退出码 `0` 表示 Lean 证明和公理检查通过，`1` 表示其中一项拒绝，`2` 表示输入、审阅记录或运行环境有误。证明被拒时，可把 `kernel.diagnostics`、`kernel.forbidden` 交给模型返修。若要改论文释义或 `Target.lean`，修改后重新 `prepare`；老回包的 `case_sha256` 就对不上新题目了。
+4. 审阅人回到论文，核对对象、量词次序、差的方向、边界和结论，记下额外假设及只覆盖部分命题的地方。下方第一条命令生成空白审阅表。保留其中的 `subject_sha256`，填写 `accepted` 或 `rejected`、署名 `reviewer`、ISO 日期 `date` 和具体理由 `rationale`。第二条命令把内核与人工两份结果放在一起。
 
 ```sh
 python workflow.py review-template examples/tetrachords response.json -o review.json
 python workflow.py check examples/tetrachords response.json --review review.json -o result.json
 ```
 
-审阅记录默认 `pending`。`subject_sha256` 绑定来源、工具链、目标和本次回包，修改其中任何一项都需重新审阅。`accepted` 是指定记录提供者的署名声明，系统无法认证填写人的身份。候选回包不能携带审阅字段。审阅人可以否决已经通过 Lean 的解释。需要同时采信两项结果的调用者应读取 `kernel.status == "verified"` 和 `semantic_review.status == "accepted"`。
+空白审阅的状态是 `pending`。`subject_sha256` 把这份意见绑定到具体出处、工具链、目标和回包，任何一项改动后都要重审。`accepted` 是记录提供者的署名，工作流无法鉴别签署人身份。候选回包不能替人签署。即使 Lean 已证明固定目标，审阅人仍可指出它与原文不符。下游若要求两者都通过，应同时检查 `kernel.status == "verified"` 和 `semantic_review.status == "accepted"`。
 
 ## 证明检查的范围
 
