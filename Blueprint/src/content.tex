@@ -121,5 +121,24 @@ $P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任�
 
 % TODO(Stage 2): 节奏与 Vuza 卡农。
 
-\chapter{几何与语法}
-% TODO(Stage 3–4): Tymoczko 轨形、声部进行度量、参数化对位、申克分析。
+\chapter{和弦空间的几何}
+
+\begin{theorem}[声部进行距离与最优匹配]\label{thm:voiceleading}
+\lean{Musiclib.Math.Geometry.VoiceLeading.Chord, Musiclib.Math.Geometry.VoiceLeading.distance, Musiclib.Math.Geometry.VoiceLeading.chordMetric, Musiclib.Math.Geometry.VoiceLeading.attained_voice_leading}\leanok
+将 $n$ 个声部的实数音高分别模去十二个半音，再按声部置换取商。对任意 $1\le p<\infty$，在所有声部匹配及各声部的整数八度位移中，$L^p$ 移动距离有最小值。该最小值在无序和弦上给出度量，其拓扑等于商拓扑。
+\end{theorem}
+
+\begin{theorem}[常速测地线]\label{thm:chordgeodesic}
+\uses{thm:voiceleading}\lean{Musiclib.Math.Geometry.VoiceLeading.geodesic}\leanok
+任意两个和弦 $X,Y$ 可由常速最短路径 $\gamma$ 连接。取达到最小距离的实数音高提升，将它们之间的线段投影到和弦空间，则任意 $s,t\in[0,1]$ 都满足 $d(\gamma(s),\gamma(t))=|s-t|d(X,Y)$。
+\end{theorem}
+
+\begin{theorem}[碰撞与稳定子局部商]\label{thm:chordlocal}
+\uses{thm:voiceleading}\lean{Musiclib.Math.Geometry.VoiceLeading.stabilizer, Musiclib.Math.Geometry.VoiceLeading.collision_iff, Musiclib.Math.Geometry.VoiceLeading.stabilizer_neighborhood}\leanok
+一个有序配置具有非平凡置换稳定子，当且仅当两个不同声部落在同一音级。每个配置都有一个正半径，使和弦空间的对应闭球同胚于有序配置空间的闭球按该中心的稳定子取商。
+\end{theorem}
+
+\begin{theorem}[双音和弦的莫比乌斯带]\label{thm:dyad}
+\uses{thm:voiceleading}\lean{Musiclib.Math.Geometry.VoiceLeading.Dyad.MobiusBand, Musiclib.Math.Geometry.VoiceLeading.Dyad.dyadHomeomorphMobius, Musiclib.Math.Geometry.VoiceLeading.Dyad.unison_iff_boundary}\leanok
+矩形 $[0,6]^2$ 中的点 $(u,r)$ 表示无序音级对 $\{u-r,u+r\}$，其中音高按十二个半音取模。竖边按 $(0,r)\sim(6,6-r)$ 粘合后得到莫比乌斯带，与双音和弦空间同胚。横边 $r=0$ 和 $r=6$ 的像恰为两个声部音级相同的和弦。
+\end{theorem}
