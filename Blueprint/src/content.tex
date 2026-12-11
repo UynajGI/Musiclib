@@ -303,8 +303,8 @@ $P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任�
 \end{theorem}
 
 \begin{theorem}[书写调性与双声部基本结构]\label{thm:ursatz}
-\uses{thm:schenker}\lean{Musiclib.Syntax.Functional.FunctionTree.head_valid, Musiclib.Syntax.Schenker.Arpeggiation, Musiclib.Syntax.Schenker.Ursatz, Musiclib.Syntax.Schenker.ScoreReduction.retains, Musiclib.Syntax.Schenker.ScoreExample.analysis}\leanok
-功能树保留主音拼写、音区和大小调；和声小调的属和弦取大三度。双声部归约先将前景树的叶序与原始谱面的发声音符逐一对应，再在两声部实施延展归约，并从原谱的同步切片核验结构和声。五拍例子中，低声部的 E–F–G 经过音与 C–E–G 琶音化逐层简化，上声部的 E–F–E 邻音还原为 E，最后得到 $\hat3$–$\hat2$–$\hat1$ 与 I–V–I，两者在第零、三、四拍同时出现。
+\uses{thm:schenker}\lean{Musiclib.Syntax.Functional.FunctionTree.head_valid, Musiclib.Syntax.Schenker.Arpeggiation, Musiclib.Syntax.Schenker.Ursatz, Musiclib.Syntax.Schenker.ScoreReduction.retains, Musiclib.Syntax.Schenker.ScoreExample.analysis, Musiclib.Syntax.Schenker.IndexedReduces.erase_steps, Musiclib.Syntax.Schenker.VoiceReduction.sublist, Musiclib.Syntax.Schenker.ScoreExample.heldAnalysis, Musiclib.Syntax.Schenker.ScoreExample.rejects_disjoint_dominant, Musiclib.Syntax.Schenker.ScoreExample.rejects_repeated_pitch_substitution}\leanok
+功能树保留主音拼写、音区和大小调；和声小调的属和弦取大三度。双声部归约先将前景树的叶序与原始谱面的发声音符逐一对应，再在两声部实施延展归约，并从原谱的同步切片核验结构和声。五拍例子中，低声部的 E–F–G 经过音与 C–E–G 琶音化逐层简化，上声部的 E–F–E 邻音还原为 E，最后得到 $\hat3$–$\hat2$–$\hat1$ 与 I–V–I，两者在第零、三、四拍同时出现。每一步保留原事件索引，邻音归约由结构头决定保留哪次 E4。持续三拍的 C3 可与第二次 E4 重叠，而当 D4 的结束恰为 G2 的开始时，两者的半开区间没有交集，即使两条音列都符合背景也无法出具归约证书。
 \end{theorem}
 
 \chapter{Stage 5 · 固定语料审计与论文形式化}

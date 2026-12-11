@@ -1,5 +1,4 @@
-import Syntax.Schenker
-import Syntax.RuleSet
+import Syntax.IndexedReduction
 
 /-! # Spelled tonal functions and two-voice reductions to a fundamental structure -/
 
@@ -69,11 +68,11 @@ structure Ursatz (k : Key) where
   bass : Melody
   urlinie : upper.surface = [Interval.applyTo ⟨9, 12 + Functional.chordThird k.mode .tonic⟩ k.tonic,
     Interval.applyTo ⟨8,14⟩ k.tonic, Interval.applyTo ⟨7,12⟩ k.tonic]
-  bassbrechung : bass.surface = [k.tonic, Interval.applyTo ⟨4,7⟩ k.tonic, k.tonic]
+  bassbrechung : bass.surface = [k.tonic, Interval.applyTo ⟨4,7⟩ k.tonic, k.tonic] ∨
+    bass.surface = [k.tonic, Interval.applyTo ⟨-3,-5⟩ k.tonic, k.tonic]
 
 /-- Sounded pitches preserve the score's ordering and original spellings. -/
-def sounding (v : Voice) : List SpelledPitch := v.events.filterMap fun e =>
-  match e with | .rest _ => none | .note p _ => some p
+def sounding (v : Voice) : List SpelledPitch := (references v).map NoteRef.pitch
 
 /-- Every proposed structural sonority must occur simultaneously in the original two voices. -/
 def sonorities (b u : Voice) : List (SpelledPitch × SpelledPitch) :=
@@ -84,17 +83,15 @@ structure ScoreReduction (s : Score) {k : Key} (result : Ursatz k) where
   bassVoice : Voice
   upperVoice : Voice
   source : s.voices = [bassVoice, upperVoice]
-  foregroundBass : Melody
-  foregroundUpper : Melody
-  fromBass : foregroundBass.surface = sounding bassVoice
-  fromUpper : foregroundUpper.surface = sounding upperVoice
-  bassSteps : Reduces foregroundBass result.bass
-  upperSteps : Reduces foregroundUpper result.upper
-  simultaneous : (result.bass.surface.zip result.upper.surface).Sublist (sonorities bassVoice upperVoice)
+  bass : VoiceReduction bassVoice result.bass
+  upper : VoiceReduction upperVoice result.upper
+  simultaneous : (bass.indices.zip upper.indices).Sublist (alignedIndices bassVoice upperVoice)
 
 theorem ScoreReduction.retains {s : Score} {k : Key} {u : Ursatz k} (h : ScoreReduction s u) :
     u.upper.surface.Sublist (sounding h.upperVoice) ∧ u.bass.surface.Sublist (sounding h.bassVoice) :=
-  ⟨h.fromUpper ▸ h.upperSteps.surface_sublist, h.fromBass ▸ h.bassSteps.surface_sublist⟩
+  by constructor
+     · simpa [sounding,← h.upper.target] using h.upper.sublist.map NoteRef.pitch
+     · simpa [sounding,← h.bass.target] using h.bass.sublist.map NoteRef.pitch
 
 namespace ScoreExample
 
@@ -115,7 +112,7 @@ def score : Score := ⟨[b,u]⟩
 
 def background : Ursatz ⟨c,.major⟩ :=
   ⟨.join .right (.event e4) (.join .right (.event d4) (.event c4)),
-   .join .right (.join .left (.event c) (.event g)) (.event c), rfl, rfl⟩
+   .join .right (.join .left (.event c) (.event g)) (.event c), rfl, Or.inl rfl⟩
 
 /-- The bass passing tone fills E–G in a C-major arpeggiation. The soprano has an upper neighbor.
 The structural sonorities survive on beats 0, 3 and 4. -/
@@ -123,15 +120,62 @@ def analysis : ScoreReduction score background where
   bassVoice := b
   upperVoice := u
   source := rfl
-  foregroundBass := .join .right (.join .left (.event c) (figure .right e f g)) (.event c)
-  foregroundUpper := .join .right (figure .right e4 f4 e4) (.join .right (.event d4) (.event c4))
-  fromBass := rfl
-  fromUpper := rfl
-  bassSteps := by
-    exact .cons (.left .right _ (.right .left _ (.passing .right (by decide))))
+  bass := {
+    foreground := .join .right (.join .left (.event ⟨0,c⟩) (span .right ⟨1,e⟩ ⟨2,f⟩ ⟨3,g⟩)) (.event ⟨4,c⟩)
+    retained := .join .right (.join .left (.event ⟨0,c⟩) (.event ⟨3,g⟩)) (.event ⟨4,c⟩)
+    source := rfl
+    steps := .cons (.left .right _ (.right .left _ (.passing .right (by decide))))
       (.cons (.left .right _ (.arpeggiation .left (by decide))) (.refl _))
-  upperSteps := .cons (.left .right _ (.neighbor .right (by decide))) (.refl _)
+    target := rfl }
+  upper := {
+    foreground := .join .right (span .left ⟨0,e4⟩ ⟨1,f4⟩ ⟨2,e4⟩) (.join .right (.event ⟨3,d4⟩) (.event ⟨4,c4⟩))
+    retained := .join .right (.event ⟨0,e4⟩) (.join .right (.event ⟨3,d4⟩) (.event ⟨4,c4⟩))
+    source := rfl
+    steps := .cons (.left .right _ (.neighbor .left rfl (by decide))) (.refl _)
+    target := rfl }
   simultaneous := by decide +kernel
+
+private def g2 : SpelledPitch := ⟨.G,0,2⟩
+private def held : Voice := ⟨[.note c 3,.note g2 1,.note c 1]⟩
+private def early : Voice := ⟨[.note e4 1,.note d4 1,.note c4 2]⟩
+private def late : Voice := ⟨[.note c 2,.note g2 1,.note c 1]⟩
+
+def lowerBackground : Ursatz ⟨c,.major⟩ :=
+  ⟨background.upper,.join .right (.join .left (.event c) (.event g2)) (.event c),rfl,Or.inr rfl⟩
+
+/-- The original C3 lasts until beat three and overlaps either written E4. This parse
+retains the second E4, and the following D4 and G2 start together. -/
+def heldAnalysis : ScoreReduction ⟨[held,u]⟩ lowerBackground where
+  bassVoice := held
+  upperVoice := u
+  source := rfl
+  bass := {
+    foreground := .join .right (.join .left (.event ⟨0,c⟩) (.event ⟨1,g2⟩)) (.event ⟨2,c⟩)
+    retained := _
+    source := rfl
+    steps := .refl _
+    target := rfl }
+  upper := {
+    foreground := .join .right (span .right ⟨0,e4⟩ ⟨1,f4⟩ ⟨2,e4⟩) (.join .right (.event ⟨3,d4⟩) (.event ⟨4,c4⟩))
+    retained := .join .right (.event ⟨2,e4⟩) (.join .right (.event ⟨3,d4⟩) (.event ⟨4,c4⟩))
+    source := rfl
+    steps := .cons (.left .right _ (.neighbor .right rfl (by decide))) (.refl _)
+    target := rfl }
+  simultaneous := by decide +kernel
+
+/-- These voices individually have the exact background pitch lists. D4 stops where G2
+starts, so their original half-open intervals never overlap. No reduction to this Ursatz exists. -/
+theorem rejects_disjoint_dominant : ¬ Nonempty (ScoreReduction ⟨[late,early]⟩ lowerBackground) := by
+  rintro ⟨⟨bass,upper,source,br,ur,sync⟩⟩
+  change [late,early] = [bass,upper] at source
+  simp only [List.cons.injEq,and_true] at source
+  obtain ⟨rfl,rfl⟩ := source
+  rw [br.indices_of_equal_length rfl,ur.indices_of_equal_length rfl] at sync
+  exact (by decide +kernel : ¬ ((references late).map NoteRef.index |>.zip ((references early).map NoteRef.index)).Sublist (alignedIndices late early)) sync
+
+/-- Reusing the second E4 in the arpeggiated score would borrow the simultaneity of the
+first E4: the bass is F3 at the second E4. -/
+theorem rejects_repeated_pitch_substitution : ¬ ([0,3,4].zip [2,3,4]).Sublist (alignedIndices b u) := by decide +kernel
 
 end ScoreExample
 end Schenker
