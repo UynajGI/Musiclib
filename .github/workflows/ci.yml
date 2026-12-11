@@ -37,8 +37,22 @@ jobs:
 
       - name: Fetch the required Mathlib modules and build the default library
         run: |
-          lake exe cache get Mathlib.Algebra.Order.Positive.Field Mathlib.Analysis.SpecialFunctions.Log.Base Mathlib.Data.ZMod.Basic Mathlib.Data.NNRat.Defs Mathlib.GroupTheory.SpecificGroups.Dihedral Mathlib.Algebra.Group.Action.Pointwise.Finset Mathlib.Data.Fintype.Powerset Mathlib.GroupTheory.GroupAction.Quotient Mathlib.GroupTheory.Subgroup.Centralizer Mathlib.AlgebraicTopology.SimplicialComplex.Basic Mathlib.Topology.Homeomorph.Quotient Mathlib.Analysis.SpecialFunctions.Complex.Circle Mathlib.NumberTheory.Padics.PadicVal.Basic Mathlib.NumberTheory.DiophantineApproximation.Basic Mathlib.Data.Nat.Periodic Mathlib.GroupTheory.Complement Mathlib.Algebra.MonoidAlgebra.Basic Mathlib.Algebra.CharP.Algebra Mathlib.Algebra.CharP.Lemmas Mathlib.Algebra.Field.ZMod Mathlib.Data.Nat.Factorization.Induction Mathlib.Data.ZMod.Units Mathlib.Analysis.Normed.Lp.PiLp Mathlib.Analysis.Normed.Group.AddCircle Mathlib.Data.Fintype.Perm Mathlib.CategoryTheory.Yoneda Mathlib.Topology.Sheaves.SheafOfFunctions Mathlib.Topology.Order
+          lake exe cache get Mathlib.Algebra.Order.Positive.Field Mathlib.Analysis.SpecialFunctions.Log.Base Mathlib.Data.ZMod.Basic Mathlib.Algebra.Order.Ring.NNRat Mathlib.GroupTheory.SpecificGroups.Dihedral Mathlib.Algebra.Group.Action.Pointwise.Finset Mathlib.Data.Fintype.Powerset Mathlib.GroupTheory.GroupAction.Quotient Mathlib.GroupTheory.Subgroup.Centralizer Mathlib.AlgebraicTopology.SimplicialComplex.Basic Mathlib.Topology.Homeomorph.Quotient Mathlib.Analysis.SpecialFunctions.Complex.Circle Mathlib.NumberTheory.Padics.PadicVal.Basic Mathlib.NumberTheory.DiophantineApproximation.Basic Mathlib.Data.Nat.Periodic Mathlib.GroupTheory.Complement Mathlib.Algebra.MonoidAlgebra.Basic Mathlib.Algebra.CharP.Algebra Mathlib.Algebra.CharP.Lemmas Mathlib.Algebra.Field.ZMod Mathlib.Data.Nat.Factorization.Induction Mathlib.Data.ZMod.Units Mathlib.Analysis.Normed.Lp.PiLp Mathlib.Analysis.Normed.Group.AddCircle Mathlib.Data.Fintype.Perm Mathlib.CategoryTheory.Yoneda Mathlib.Topology.Sheaves.SheafOfFunctions Mathlib.Topology.Order
           lake build
+
+      - name: Audit all stable declarations and exercise the negative control
+        shell: bash
+        run: |
+          mapfile -t modules < <(git ls-files '*.lean' | python -c 'import sys; from pathlib import PurePosixPath as P; print("\n".join(".".join(p.with_suffix("").parts) for s in sys.stdin if (p := P(s.strip())).parts[0].split(".")[0] in {"Musiclib","Core","Math","Syntax"}))')
+          lake env lean --run scripts/audit_axioms.lean "${modules[@]}"
+          fixture="$RUNNER_TEMP/axiom-fixture"
+          mkdir -p "$fixture"
+          printf '%s\n' 'axiom foreignAssumption : False' 'theorem importedDependency : False := foreignAssumption' > "$fixture/Assumption.lean"
+          printf '%s\n' 'import Assumption' 'private theorem hiddenDependency : False := importedDependency' > "$fixture/Fixture.lean"
+          lean_bin="$(lean --print-prefix)/bin/lean"
+          (cd "$fixture" && "$lean_bin" -o Assumption.olean Assumption.lean && LEAN_PATH=. "$lean_bin" -o Fixture.olean Fixture.lean)
+          if LEAN_PATH="$fixture" "$lean_bin" --run scripts/audit_axioms.lean Fixture > "$fixture/out" 2>&1; then exit 1; fi
+          grep -F 'hiddenDependency depends on forbidden axiom foreignAssumption' "$fixture/out"
 
       - name: Check the public import and audit the Vuza minimum theorem
         run: |

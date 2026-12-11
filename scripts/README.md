@@ -1,3 +1,7 @@
+# 稳定模块的公理审计
+
+CI 从版本库读取 `Core`、`Math`、`Syntax` 和 `Musiclib` 的全部 Lean 模块，逐一检查它们拥有的声明，包括私有声明与传递依赖。`audit_axioms.lean` 接受以空格分隔的模块名，白名单为 `propext`、`Classical.choice` 与 `Quot.sound`。CI 还编译一个使用外部公理的私有定理，并核对审计报告中的定理名和公理名。
+
 # 共享 Mathlib 构建缓存
 
 本脚本把 `Musiclib/.lake/packages` 链接到同级 `非数学物理/.lake/packages`
