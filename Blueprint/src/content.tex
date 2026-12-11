@@ -50,8 +50,8 @@ $\mathrm{C}^{\sharp}4$ 与 $\mathrm{D}^{\flat}4$ 是两个不同的书写音高�
 \end{theorem}
 
 \begin{theorem}[书写移调与组合谱树]\label{thm:score-tree}
-\uses{def:pitch,def:score}\lean{Musiclib.Core.Interval.between_applyTo, Musiclib.Core.Interval.pitchClass_applyTo, Musiclib.Core.ScoreTree.interpret, Musiclib.Core.ScoreTree.duration_pos, Musiclib.Core.ScoreTree.duration_interpret, Musiclib.Core.Algebraic.Score.duration_interpret, Musiclib.Core.Algebraic.Score.length_splice, Musiclib.Core.Algebraic.Score.event_duration_pos, Musiclib.Core.Algebraic.Score.unequal_tracks, Musiclib.Core.Algebraic.Score.zero_and_new_track}\leanok
-给定字母级数与半音数，可从任意起点构造保持两项坐标的书写移调。组合谱树的音高与时值标签可分别实例化。映射到书写音高与正有理时值后，并行子树同时开始，顺序组合将右子树各声部错开左子树的完整时长。任意嵌套生成的多声部谱与源树具有相同的正时长。非负时值接口保留零时值音符与休止；顺序组合按轨号接续左右声部。当左侧两轨分别长一拍、两拍时，仅第一轨补一拍休止，右侧两轨均从第二拍末进入。轨数取左右最大值。
+\uses{def:pitch,def:score}\lean{Musiclib.Core.Interval.between_applyTo, Musiclib.Core.Interval.pitchClass_applyTo, Musiclib.Core.ScoreTree.interpret, Musiclib.Core.ScoreTree.duration_pos, Musiclib.Core.ScoreTree.duration_interpret, Musiclib.Core.Algebraic.Score.note, Musiclib.Core.Algebraic.Score.interpret, Musiclib.Core.Algebraic.Score.duration_interpret, Musiclib.Core.Algebraic.Score.length_splice, Musiclib.Core.Algebraic.Score.event_duration_pos, Musiclib.Core.Algebraic.Score.single_track, Musiclib.Core.Algebraic.Score.unequal_tracks, Musiclib.Core.Algebraic.Score.zero_and_new_track}\leanok
+给定字母级数与半音数，可从任意起点构造保持两项坐标的书写移调。组合谱树的音高与时值标签可分别实例化。映射到书写音高与正有理时值后，并行子树同时开始，顺序组合将右子树各声部错开左子树的完整时长。任意嵌套生成的多声部谱与源树具有相同的正时长。单参谱树 \texttt{Algebraic.Score} 以音高为参数，\texttt{.note} 依次取非负有理时值和音高。解释器保留零时值音符与休止，并按轨号接续左右声部。两个单音顺次写入同一轨。当左侧两轨分别长一拍、两拍时，仅第一轨补一拍休止，右侧两轨均在距起点两拍处进入。轨数取左右最大值，解释前后总时长相等。若树上每个叶子的时值都严格为正，输出的所有事件（含补入的休止）时值也严格为正。
 \end{theorem}
 
 \section{谱面交换与渲染}
@@ -229,8 +229,8 @@ $P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任�
 \end{theorem}
 
 \begin{theorem}[Vuza 阶的完整分类]\label{thm:vuza-classification}
-\uses{thm:debruijn,thm:vuza-four-factors,thm:good-prime-powers,thm:vuza-uniform}\lean{Musiclib.Math.Rhythm.Vuza.not_vuza_mixed, Musiclib.Math.Rhythm.Vuza.not_vuza_of_goodShape, Musiclib.Math.Rhythm.Vuza.exists_vuza_iff_not_goodShape}\leanok
-对每个 $n>1$，存在两个基数均大于一且均无周期的循环铺砌因子，当且仅当 $n$ 不属于 $p^a,p^a q,p^2q^2,pqr,p^2qr,pqrs$ 六族，其中不同字母表示不同素数，$a\ge1$。在 $p^a q$ 族中对指数归纳。若砖模 $q$ 恒定，补集的各切片位于纯 $p$ 群。若砖模 $p$ 恒定，归纳给出补集各切片的非零周期。若 $q$ 不整除补集基数，各切片只可能具有标准 $p$ 阶周期；若 $q$ 整除补集基数，$q$ 与砖的基数互素，统一差值定理排除 $p$ 阶周期，各切片于是共有标准 $q$ 阶周期。两种情况都得到整体周期。其余五族由素幂及至多四个素因子的定理排除，六族以外的存在性由陪集切换构造给出。阶一单独排除。
+\uses{thm:debruijn,thm:vuza-four-factors,thm:good-prime-powers,thm:vuza-uniform}\lean{Musiclib.Math.Rhythm.Vuza.not_vuza_mixed, Musiclib.Math.Rhythm.Vuza.not_vuza_of_goodShape, Musiclib.Math.Rhythm.Vuza.exists_vuza_iff_not_goodShape, Musiclib.Math.Rhythm.Vuza.goodShape_iff_periodic_factor}\leanok
+对每个 $n>1$，存在两个基数均大于一且均无周期的循环铺砌因子，当且仅当 $n$ 不属于 $p^a,p^a q,p^2q^2,pqr,p^2qr,pqrs$ 六族，其中不同字母表示不同素数，$a\ge1$。在 $p^a q$ 族中对指数归纳。若砖模 $q$ 恒定，补集的各切片位于纯 $p$ 群。若砖模 $p$ 恒定，归纳给出补集各切片的非零周期。若 $q$ 不整除补集基数，各切片只可能具有标准 $p$ 阶周期；若 $q$ 整除补集基数，$q$ 与砖的基数互素，统一差值定理排除 $p$ 阶周期，各切片于是共有标准 $q$ 阶周期。两种情况都得到整体周期。其余五族由素幂及至多四个素因子的定理排除，六族以外的存在性由陪集切换构造给出。等价地，对 $n>1$，$n$ 属于六族之一当且仅当每个循环铺砌 $A\oplus B=\mathbb Z/n\mathbb Z$ 中至少一方具有非零平移周期。这一表述也覆盖单元素因子，因为此时另一方是全群。阶一单独排除。
 \end{theorem}
 
 \chapter{Stage 3 · 和弦几何与音乐拓扑斯}
@@ -248,12 +248,12 @@ $P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任�
 
 \begin{theorem}[碰撞与稳定子局部商]\label{thm:chordlocal}
 \uses{thm:voiceleading}\lean{Musiclib.Math.Geometry.VoiceLeading.stabilizer, Musiclib.Math.Geometry.VoiceLeading.collision_iff, Musiclib.Math.Geometry.VoiceLeading.stabilizer_neighborhood}\leanok
-一个有序配置具有非平凡置换稳定子，当且仅当两个不同声部落在同一音级。每个配置都有一个正半径，使和弦空间的对应闭球同胚于有序配置空间的闭球按该中心的稳定子取商。
+任意声部数下，有序配置具有非平凡置换稳定子，当且仅当某两个不同声部 $i,j$ 落在同一音级。等式 $x_i=x_j\pmod{12}$ 给出交换这两个声部的换位镜面。轨形奇异点集合恰为这些镜面在商空间中的像，多重碰撞位于多个镜面的交上。每个配置都有一个正半径，使和弦空间的对应闭球同胚于有序配置空间的闭球按该中心的稳定子取商。
 \end{theorem}
 
 \begin{theorem}[双音和弦的莫比乌斯带]\label{thm:dyad}
 \uses{thm:voiceleading}\lean{Musiclib.Math.Geometry.VoiceLeading.Dyad.MobiusBand, Musiclib.Math.Geometry.VoiceLeading.Dyad.dyadHomeomorphMobius, Musiclib.Math.Geometry.VoiceLeading.Dyad.unison_iff_boundary}\leanok
-矩形 $[0,6]^2$ 中的点 $(u,r)$ 表示无序音级对 $\{u-r,u+r\}$，其中音高按十二个半音取模。竖边按 $(0,r)\sim(6,6-r)$ 粘合后得到莫比乌斯带，与双音和弦空间同胚。横边 $r=0$ 和 $r=6$ 的像恰为两个声部音级相同的和弦。
+矩形 $[0,6]^2$ 中的点 $(u,r)$ 表示无序音级对 $\{u-r,u+r\}$，音高按十二个半音取模。把横坐标 $u\in[0,6]$ 改写成两音之和 $x=2u\in[0,12]$，便得到矩形 $[0,12]\times[0,6]$。沿横向绕行一周时接缝反向粘合，即 $(0,r)\sim(12,6-r)$。所得莫比乌斯带与双音和弦空间同胚。两条横边 $r=0$ 和 $r=6$ 的像合成一条边界圆，恰由同音级双音构成。
 \end{theorem}
 
 \begin{theorem}[无序和弦的相容开图册]\label{thm:chord-atlas}
@@ -303,8 +303,10 @@ $P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任�
 \end{theorem}
 
 \begin{theorem}[书写调性与双声部基本结构]\label{thm:ursatz}
-\uses{thm:schenker}\lean{Musiclib.Syntax.Functional.FunctionTree.head_valid, Musiclib.Syntax.Schenker.Arpeggiation, Musiclib.Syntax.Schenker.Ursatz, Musiclib.Syntax.Schenker.ScoreReduction.retains, Musiclib.Syntax.Schenker.ScoreExample.analysis, Musiclib.Syntax.Schenker.IndexedReduces.erase_steps, Musiclib.Syntax.Schenker.VoiceReduction.sublist, Musiclib.Syntax.Schenker.ScoreExample.heldAnalysis, Musiclib.Syntax.Schenker.ScoreExample.rejects_disjoint_dominant, Musiclib.Syntax.Schenker.ScoreExample.rejects_repeated_pitch_substitution}\leanok
-功能树保留主音拼写、音区和大小调；和声小调的属和弦取大三度。双声部归约先将前景树的叶序与原始谱面的发声音符逐一对应，再在两声部实施延展归约，并从原谱的同步切片核验结构和声。五拍例子中，低声部的 E–F–G 经过音与 C–E–G 琶音化逐层简化，上声部的 E–F–E 邻音还原为 E，最后得到 $\hat3$–$\hat2$–$\hat1$ 与 I–V–I，两者在第零、三、四拍同时出现。每一步保留原事件索引，邻音归约由结构头决定保留哪次 E4。持续三拍的 C3 可与第二次 E4 重叠，而当 D4 的结束恰为 G2 的开始时，两者的半开区间没有交集，即使两条音列都符合背景也无法出具归约证书。
+\uses{thm:schenker}\lean{Musiclib.Syntax.Functional.FunctionTree.head_valid, Musiclib.Syntax.Schenker.Arpeggiation, Musiclib.Syntax.Schenker.Ursatz, Musiclib.Syntax.Schenker.ScoreReduction.retains, Musiclib.Syntax.Schenker.ScoreExample.analysis, Musiclib.Syntax.Schenker.IndexedReduces.erase_steps, Musiclib.Syntax.Schenker.VoiceReduction.sublist, Musiclib.Syntax.Schenker.ScoreExample.heldAnalysis, Musiclib.Syntax.Schenker.ScoreExample.retiming_same_notes, Musiclib.Syntax.Schenker.ScoreExample.retimedAnalysis, Musiclib.Syntax.Schenker.ScoreExample.rejects_disjoint_dominant, Musiclib.Syntax.Schenker.ScoreExample.rejects_repeated_pitch_substitution}\leanok
+功能树保留主音拼写、音区和大小调；和声小调的属和弦取大三度。双声部归约先将前景树的叶序与原始谱面的发声音符逐一对应，再在两声部实施延展归约，并从原谱的同步切片核验结构和声。五拍例子中，低声部的 E–F–G 经过音与 C–E–G 琶音化逐层简化，上声部的 E–F–E 邻音还原为 E，最后得到 $\hat3$–$\hat2$–$\hat1$ 与 I–V–I，两者在第零、三、四拍同时出现。每一步保留原事件索引，邻音归约由结构头决定保留哪次 E4。持续三拍的 C3 可与第二次 E4 重叠。
+
+另一对四拍例子共用低音 C3(2)、G2(1)、C3(1) 及同一基本结构，括号表示拍数。上声部取 E4(2)、D4(1)、C4(1) 时，D4 与 G2 同在 $[2,3)$ 发声，三对结构音均有同步证书。上声部取 E4(1)、D4(1)、C4(2) 时，D4 在 $[1,2)$ 发声，与 G2 的 $[2,3)$ 无交集。音高顺序、原事件索引与总时长相同，这一配时下不存在归约到该基本结构的证书。
 \end{theorem}
 
 \chapter{Stage 5 · 固定语料审计与论文形式化}

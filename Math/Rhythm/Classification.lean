@@ -42,4 +42,27 @@ theorem exists_vuza_iff_not_goodShape {n : ℕ} (hn : 1 < n) :
     exact not_vuza_of_goodShape shape A B h
   · exact exists_vuza_of_not_goodShape hn
 
+/-- At precisely the six good shapes, every tiling has a factor with a nonzero period. -/
+theorem goodShape_iff_periodic_factor {n : ℕ} (hn : 1 < n) :
+    GoodShape n ↔ ∀ A B : Finset (ZMod n), Tiling A B →
+      ∃ t : ZMod n, t ≠ 0 ∧ (t ∈ periods A ∨ t ∈ periods B) := by
+  classical
+  have : NeZero n := ⟨by omega⟩
+  constructor
+  · intro shape A B til
+    by_contra h
+    have zero (t : ZMod n) (ht : t ∈ periods A ∨ t ∈ periods B) : t = 0 := by
+      by_contra ne
+      exact h ⟨t, ne, ht⟩
+    have ha : Aperiodic A := fun t ht ↦ zero t (.inl ht)
+    have hb : Aperiodic B := fun t ht ↦ zero t (.inr ht)
+    have card := card_mul til
+    exact not_vuza_of_goodShape shape A B ⟨large_factors hn card hb,
+      large_factors hn ((Nat.mul_comm ..).trans card) ha, til, ha, hb⟩
+  · intro periodic
+    by_contra outside
+    obtain ⟨A, B, _, _, til, ha, hb⟩ := (exists_vuza_iff_not_goodShape hn).mpr outside
+    obtain ⟨t, ne, ht⟩ := periodic A B til
+    exact ne (ht.elim (ha t) (hb t))
+
 end Musiclib.Math.Rhythm.Vuza

@@ -60,6 +60,7 @@ jobs:
           import Musiclib
           open Musiclib.Math.Rhythm.Vuza
           #check exists_vuza_iff_not_goodShape
+          #check goodShape_iff_periodic_factor
           #print axioms exists_vuza_iff_not_goodShape
           example : ¬ ∃ A B : Finset (ZMod 393216), IsVuza A B := by
             rintro ⟨A,B,h⟩
@@ -100,9 +101,23 @@ jobs:
           lake env lean --error=hasSorry Services/Synthesis/FirstSpecies.lean
           lake env lean --error=hasSorry --stdin <<'LEAN'
           import Musiclib
-          #check Musiclib.Core.Algebraic.Score.duration_interpret
-          #check Musiclib.Core.Algebraic.Score.zero_and_new_track
+          import Services.IO.ScoreData
+          open Musiclib.Core
+          private def c : SpelledPitch := ⟨.C, 0, 4⟩
+          def phrase : Algebraic.Score SpelledPitch := .seq (.note 1 c) (.rest 0)
+          example : (phrase.interpret id).voices = [⟨[.note c 1, .rest 0]⟩] := by decide +kernel
+          example : (Musiclib.ScoreIO.ScoreData.encode (phrase.interpret id)).decode =
+              .ok (phrase.interpret id) := Musiclib.ScoreIO.ScoreData.decode_encode _
+          example (q : SpelledPitch) :
+              (Algebraic.Score.interpret id (.seq (.note 1 c) (.note 2 q))).voices =
+                [⟨[.note c 1, .note q 2]⟩] := Algebraic.Score.single_track 1 2 c q
+          #check Algebraic.Score.duration_interpret
+          #check Algebraic.Score.event_duration_pos
+          #check Algebraic.Score.unequal_tracks
+          #check Algebraic.Score.zero_and_new_track
           #check Musiclib.Syntax.Schenker.ScoreExample.heldAnalysis
+          #check Musiclib.Syntax.Schenker.ScoreExample.retiming_same_notes
+          #check Musiclib.Syntax.Schenker.ScoreExample.retimedAnalysis
           #check Musiclib.Syntax.Schenker.ScoreExample.rejects_disjoint_dominant
           #check Musiclib.Syntax.Schenker.ScoreExample.rejects_repeated_pitch_substitution
           #check Musiclib.Syntax.FiniteSynthesis.Problem.optimal_embedding

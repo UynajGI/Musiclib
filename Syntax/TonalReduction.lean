@@ -143,23 +143,45 @@ private def late : Voice := ⟨[.note c 2,.note g2 1,.note c 1]⟩
 def lowerBackground : Ursatz ⟨c,.major⟩ :=
   ⟨background.upper,.join .right (.join .left (.event c) (.event g2)) (.event c),rfl,Or.inr rfl⟩
 
+private def lowerBassReduction (v : Voice) (h : references v = [⟨0,c⟩, ⟨1,g2⟩, ⟨2,c⟩]) :
+    VoiceReduction v lowerBackground.bass where
+  foreground := .join .right (.join .left (.event ⟨0,c⟩) (.event ⟨1,g2⟩)) (.event ⟨2,c⟩)
+  retained := _
+  source := h.symm
+  steps := .refl _
+  target := rfl
+
 /-- The original C3 lasts until beat three and overlaps either written E4. This parse
 retains the second E4, and the following D4 and G2 start together. -/
 def heldAnalysis : ScoreReduction ⟨[held,u]⟩ lowerBackground where
   bassVoice := held
   upperVoice := u
   source := rfl
-  bass := {
-    foreground := .join .right (.join .left (.event ⟨0,c⟩) (.event ⟨1,g2⟩)) (.event ⟨2,c⟩)
-    retained := _
-    source := rfl
-    steps := .refl _
-    target := rfl }
+  bass := lowerBassReduction held rfl
   upper := {
     foreground := .join .right (span .right ⟨0,e4⟩ ⟨1,f4⟩ ⟨2,e4⟩) (.join .right (.event ⟨3,d4⟩) (.event ⟨4,c4⟩))
     retained := .join .right (.event ⟨2,e4⟩) (.join .right (.event ⟨3,d4⟩) (.event ⟨4,c4⟩))
     source := rfl
     steps := .cons (.left .right _ (.neighbor .right rfl (by decide))) (.refl _)
+    target := rfl }
+  simultaneous := by decide +kernel
+
+private def retimedUpper : Voice := ⟨[.note e4 2, .note d4 1, .note c4 1]⟩
+
+/-- Retiming E4–D4–C4 keeps the same pitches and original score indices. -/
+theorem retiming_same_notes : references retimedUpper = references early := rfl
+
+/-- With the original bass and four beats in each voice, D4 now sounds with G2 on [2,3). -/
+def retimedAnalysis : ScoreReduction ⟨[late, retimedUpper]⟩ lowerBackground where
+  bassVoice := late
+  upperVoice := retimedUpper
+  source := rfl
+  bass := lowerBassReduction late rfl
+  upper := {
+    foreground := .join .right (.event ⟨0,e4⟩) (.join .right (.event ⟨1,d4⟩) (.event ⟨2,c4⟩))
+    retained := _
+    source := rfl
+    steps := .refl _
     target := rfl }
   simultaneous := by decide +kernel
 
