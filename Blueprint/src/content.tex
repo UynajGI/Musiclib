@@ -1,4 +1,4 @@
-本蓝图的核心语义章列出已编译的 Lean 定义与定理。其余四章记录后续计划。
+核心语义与十二音集合论两章列出已编译的 Lean 定义与定理。其余三章记录后续计划。
 
 \chapter{核心语义}
 
@@ -47,7 +47,30 @@ $\mathrm{C}^{\sharp}4$ 与 $\mathrm{D}^{\flat}4$ 是两个不同的书写音高�
 \end{theorem}
 
 \chapter{十二音集合论}
-% TODO(Stage 1): Forte 224、音程向量不变性、Z-relation、六音互补。
+\begin{definition}[移调、倒影与集合类]\label{def:ti}
+\uses{def:pitch}\lean{Musiclib.Math.SetTheory.TI, Musiclib.Math.SetTheory.PcSet, Musiclib.Math.SetTheory.T_smul, Musiclib.Math.SetTheory.I_smul, Musiclib.Math.SetTheory.ForteClass}\leanok
+十二音上的移调 $T_k(x)=x+k$ 和倒影 $I_k(x)=k-x$ 构成阶为 $24$ 的二面体群。它将集合中的每个音级同时变换，所得轨道定义 Forte 集合类。
+\end{definition}
+
+\begin{theorem}[Forte 集合类计数]\label{thm:forte}
+\uses{def:ti}\lean{Musiclib.Math.SetTheory.card_TI, Musiclib.Math.SetTheory.card_pitchClassSets, Musiclib.Math.SetTheory.ForteClassCount}\leanok
+计入空集和全集，$4096$ 个十二音子集恰有 $224$ 个轨道。每个变换的不动集合由其音级置换的一组完整循环确定。依 Burnside 引理，将 $24$ 个变换的不动集合数相加得 $5376$，再除以群阶即得所求。
+\end{theorem}
+
+\begin{definition}[音程向量]\label{def:iv}
+\uses{def:ti}\lean{Musiclib.Math.SetTheory.directedCount, Musiclib.Math.SetTheory.intervalVector}\leanok
+六个分量分别计数音程类 $1$ 至 $6$ 的无序音对。三全音的正反两个方向相同，因此其有向计数须除以二。
+\end{definition}
+
+\begin{theorem}[音程向量与互补]\label{thm:iv}
+\uses{def:iv}\lean{Musiclib.Math.SetTheory.IntervalVectorInvariant, Musiclib.Math.SetTheory.ZRelationExists, Musiclib.Math.SetTheory.HexachordComplementTheorem}\leanok
+移调和倒影保持音程向量。集合 $\{0,1,4,6\}$ 和 $\{0,1,3,7\}$ 的音程向量相同，却分属不同轨道。任取六个音级，其补集与原集合有相同的音程向量。
+\end{theorem}
+
+\begin{definition}[音列的六音组合性]\label{def:row}
+\uses{def:ti}\lean{Musiclib.Math.SetTheory.ToneRow, Musiclib.Math.SetTheory.ToneRow.HexachordalCombinatoriality, Musiclib.Math.SetTheory.ToneRow.second_eq_compl, Musiclib.Math.SetTheory.ToneRow.chromatic_T6_combinatorial}\leanok
+十二音列是从十二个有序位置到音级的双射。若第二个音列的前六音恰好补全第一个音列的前六音，两列就具有六音组合性。按半音上行的音列与它的三全音移调满足此性质。
+\end{definition}
 
 \chapter{新黎曼理论}
 % TODO(Stage 1): PLR 群、T/I 对偶、Tonnetz。
