@@ -119,6 +119,11 @@ $P,L,R$ 在三和弦置换群中生成一个与 $D_{12}$ 同构的子群。任�
 对每个自然数上界 $p$，由所有不超过 $p$ 的素数生成的正有理频率比群同构于 $\mathbb{Z}^{\pi(p)}$。素数估值逐项恢复每个指数。若整数 $m,n$ 满足 $3^m=2^n$，则 $m=n=0$。毕达哥拉斯音差为 $3^{12}/2^{19}$，普通音差为 $81/80$，两者之比为 $32805/32768$。
 \end{theorem}
 
+\begin{theorem}[三种音差与三分之一音差中全音]\label{thm:comma-bounds}
+\uses{thm:just}\lean{Musiclib.Math.Tuning.commas_in_fiveLimit, Musiclib.Math.Tuning.commas_nontrivial, Musiclib.Math.Tuning.comma_cent_bounds, Musiclib.Math.Tuning.thirdCommaFifth19_bounds, Musiclib.Math.Tuning.fifthCycle19}\leanok
+三种音差都属于五限纯律群，均非单位元；其音分依次严格位于 $(23,24)$、$(21,22)$、$(1,2)$。十九等分律的十一步五度比纯五度缩窄三分之一普通音差所得的目标低不到 $0.1$ 音分。反复走十一步恰在步数是 $19$ 的倍数时回到起点。
+\end{theorem}
+
 \begin{theorem}[近邻平均律与中全音]\label{thm:edo}
 \uses{def:cents,thm:just}\lean{Musiclib.Math.Tuning.nearest, Musiclib.Math.Tuning.energy, Musiclib.Math.Tuning.pure_bounds, Musiclib.Math.Tuning.adjacentMinima, Musiclib.Math.Tuning.intervalConvergents, Musiclib.Math.Tuning.third31_mediant, Musiclib.Math.Tuning.meantone19_mul, Musiclib.Math.Tuning.meantone19_syntonic}\leanok
 将纯五度和纯大三度分别映到最近的平均律音级，以八度为单位计算两项音程误差的加权平方和。当权重非负且至少一项为正时，$12$、$31$、$53$ 等分律各自的误差严格小于相邻的两种等分律。纯五度的连分数收敛分数包括 $7/12$ 和 $31/53$，纯大三度的相邻收敛分数 $1/3$、$9/28$ 相加分子与分母，给出 $31$ 等分律的大三度 $10/31$。在 $19$ 等分律中，四个 $11$ 步五度减去两个八度等于一个 $6$ 步大三度；普通音差的像为零。
