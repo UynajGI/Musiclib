@@ -37,11 +37,11 @@ theorem convolve_tap (d : ℕ) (g : ℝ) (x : Signal) (n : ℕ) :
     convolve (tap d g) x n = if d ≤ n then g * x (n - d) else 0 := by
   unfold convolve
   by_cases hd : d ≤ n
-  · rw [if_pos hd, Finset.sum_eq_single_of_mem d (Finset.mem_range.mpr (by omega))]
+  · rw [ite_eq_left hd, Finset.sum_eq_single_of_mem d (Finset.mem_range.mpr (by omega))]
     · simp [tap]
     · intro k _ hk
       simp [tap, hk]
-  · rw [if_neg hd]
+  · rw [ite_eq_right hd]
     apply Finset.sum_eq_zero
     intro k hk
     have h := Finset.mem_range.mp hk
@@ -80,14 +80,14 @@ theorem tailEnergy_antitone (h : Signal) (N : ℕ) : Antitone (tailEnergy h N) :
   apply Finset.sum_le_sum
   intro k _
   by_cases hj : j ≤ k
-  · rw [if_pos hj, if_pos (hij.trans hj)]
-  · rw [if_neg hj]
+  · rw [ite_eq_left hj, ite_eq_left (hij.trans hj)]
+  · rw [ite_eq_right hj]
     split <;> positivity
 
 @[simp] theorem tailEnergy_end (h : Signal) (N : ℕ) : tailEnergy h N N = 0 := by
   apply Finset.sum_eq_zero
   intro k hk
-  exact if_neg (Finset.mem_range.mp hk).not_ge
+  exact ite_eq_right (Finset.mem_range.mp hk).not_ge
 
 structure Measurement where
   response : Signal
@@ -166,7 +166,7 @@ theorem truncated_reflection (rate : Frequency) : (oneReflection (1 / 2)).rt60 r
     norm_num [decay, m, oneReflection, tailEnergy, Finset.sum_range_succ, echo, impulse, tap])
   have hs : m.samples = 2 := rfl
   change m.rt60 rate = _
-  rw [rt60, if_neg (by omega : ¬ m.first60 < m.samples)]
+  rw [rt60, ite_eq_right (by omega : ¬ m.first60 < m.samples)]
 
 end Measurement
 

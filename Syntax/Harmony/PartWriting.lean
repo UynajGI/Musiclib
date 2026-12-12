@@ -63,7 +63,8 @@ def distributed (r : Practice) (a : Analysis) (c : Chord) (v : Voicing) : Bool :
   else if c.seventh.isSome then true
   else if a.kind == .neapolitan then v.copies c.third == 2
   else if a.inversion == .second then v.copies c.fifth == 2
-  else if a.inversion == .root && r.doubleRoot then v.copies c.root == 2
+  else if a.inversion == .root && r.doubleRoot then
+    v.copies c.root == 2 || (a.kind == .natural 5 .triad && v.copies c.third == 2)
   else true
 
 def complete (r : Practice) (a : Analysis) (v : Voicing) : Bool :=
@@ -73,7 +74,7 @@ def complete (r : Practice) (a : Analysis) (v : Voicing) : Bool :=
       (a.kind != .augmented .italian || v.copies a.key.tonic == 2)
 
 def noDoubledLeading (a : Analysis) (v : Voicing) : Bool :=
-  match a.kind.target? a.key with
+  decide (v.copies (offset a.key.tonic 6 11) ≤ 1) && match a.kind.target? a.key with
   | some t => decide (v.copies (offset t 6 11) ≤ 1)
   | none => true
 
@@ -161,6 +162,10 @@ def seventhResolution (a b : Analysis) (m : Motion) : Bool :=
 def alteredResolution (a : Analysis) (m : Motion) : Bool :=
   let p := offset a.key.tonic
   match a.kind with
+  | .neapolitan =>
+    (!matches (p 1 1) m.src || (m.stepDown && matches a.key.tonic m.dst) ||
+      (m.delta == -2 && matches (p 6 11) m.dst)) &&
+    (!matches (p 5 8) m.src || (m.stepDown && matches (p 4 7) m.dst))
   | .augmented _ =>
     (!matches (p 5 8) m.src || (m.stepDown && matches (p 4 7) m.dst)) &&
     (!matches (p 3 6) m.src || (m.stepUp && matches (p 4 7) m.dst))

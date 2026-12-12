@@ -120,11 +120,11 @@ def sounding (es : List Span) (t : Duration) (before : Bool) : Sonority :=
     let active := if before then decide (e.start < t ∧ t ≤ e.stop)
       else decide (e.start ≤ t ∧ t < e.stop)
     if active then some (p.chromatic % 12) else none
-  classes.eraseDups.mergeSort
+  orderedUnique classes
 
 def boundaries (s : Score) : List Duration :=
   let es := s.voices.flatMap spans
-  let times := (es.flatMap fun e ↦ [e.start, e.stop]).eraseDups.mergeSort
+  let times := orderedUnique (es.flatMap fun e ↦ [e.start, e.stop])
   times.filter fun t ↦ sounding es t true != sounding es t false
 
 structure Harmony where

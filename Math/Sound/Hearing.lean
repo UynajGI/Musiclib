@@ -63,8 +63,8 @@ theorem bandPower_mono (S : Spectrum) (f : Frequency) : Monotone (bandPower S f)
   intro p _
   unfold inBandPower
   by_cases h : |p.1.val - f.val| ≤ u / 2
-  · rw [if_pos h, if_pos (h.trans (by linarith : u / 2 ≤ v / 2))]
-  · rw [if_neg h]
+  · rw [ite_eq_left h, ite_eq_left (h.trans (by linarith : u / 2 ≤ v / 2))]
+  · rw [ite_eq_right h]
     split <;> positivity
 
 def powerFraction (S : Spectrum) (f : Frequency) (w : ℝ) : ℝ := bandPower S f w / power S
@@ -103,7 +103,7 @@ theorem masked_iff (m : MaskingModel) (S : Spectrum) (p : Partial) (w : ℝ)
 theorem clear_outside (m : MaskingModel) (S : Spectrum) (p : Partial) (w : ℝ)
     (h : ∀ q ∈ S.partials, w / 2 < |q.1.val - p.1.val|) : ¬ m.Masked S p w := by
   have hb : bandPower S p.1 w = 0 :=
-    Finset.sum_eq_zero fun q hq ↦ if_neg (not_le.mpr (h q hq))
+    Finset.sum_eq_zero fun q hq ↦ ite_eq_right (not_le.mpr (h q hq))
   rintro ⟨h₁, h₂⟩
   rw [threshold, hb, mul_zero, add_zero] at h₂
   exact h₁.not_ge h₂

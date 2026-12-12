@@ -23,7 +23,7 @@ def activeAt (t : Duration) (line : List TimedEvent × ℕ) : Option Tone := do
 
 def frames (plan : Plan) (s : Score) : List Frame :=
   let lines := (s.voices.map timeline).zipIdx
-  let ts := (lines.flatMap fun v ↦ v.1.flatMap fun e ↦ [e.start,e.stop]).eraseDups.mergeSort
+  let ts := orderedUnique (lines.flatMap fun v ↦ v.1.flatMap fun e ↦ [e.start,e.stop])
   (ts.zip ts.tail).map fun ab ↦ ⟨ab.1, plan.strength ab.1, lines.filterMap (activeAt ab.1)⟩
 
 def Frame.part (f : Frame) (i : ℕ) := f.tones.find? fun t ↦ t.voice == i

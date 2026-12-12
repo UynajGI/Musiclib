@@ -104,7 +104,8 @@ theorem head_and_children (t : Tree) :
     · apply List.Perm.trans _ (hl.append hr)
       exact List.Perm.cons _ List.perm_middle.symm
     · apply List.Perm.trans _ (hl.append hr)
-      exact List.perm_middle.symm
+      exact (List.perm_middle (a := r.head) (l₁ := l.head :: (branches l).map Branch.child)
+        (l₂ := (branches r).map Branch.child)).symm
 
 inductive Depends (links : List Branch) : Attack → Attack → Prop where
   | root (a : Attack) : Depends links a a
@@ -162,11 +163,11 @@ def importance (t : Tree) (a : Attack) :=
 abbrev PrefersSpan (t p : Tree) : Prop :=
   ∀ e ∈ branches p, importance t e.child ≤ importance t e.parent
 
-abbrev Analysis (d : Duration) (b u : Voice) (g : Group) (m : Meter) (t p : Tree) : Prop :=
+abbrev FourLayers (d : Duration) (b u : Voice) (g : Group) (m : Meter) (t p : Tree) : Prop :=
   Matches d b u g.events ∧ TimeSpan m g t ∧ Prolongation g p
 
 theorem structural_pair {d : Duration} {b u : Voice} {g : Group} {m : Meter} {t p : Tree}
-    (h : Analysis d b u g m t p) : project d Attack.bass p.head ∈ soundingEvents b ∧
+    (h : FourLayers d b u g m t p) : project d Attack.bass p.head ∈ soundingEvents b ∧
       project d Attack.melody p.head ∈ soundingEvents u := by
   apply matched_pair h.1
   rw [← h.2.2.1]
@@ -179,7 +180,7 @@ def cadence : Tree := .join .right (.event dominant) (.event closing)
 def timeTree : Tree := .join .right firstSpan cadence
 def prolongTree : Tree := .join .right (.join .left firstSpan (.event dominant)) (.event closing)
 
-theorem full_analysis : Analysis 1 bass upper phrase commonTime timeTree prolongTree := by
+theorem full_analysis : FourLayers 1 bass upper phrase commonTime timeTree prolongTree := by
   exact ⟨score_match, by decide +kernel, by decide +kernel⟩
 
 theorem grouping_conflict : ¬ TimeSpan commonTime phrase prolongTree := by decide +kernel
