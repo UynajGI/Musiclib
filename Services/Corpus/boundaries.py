@@ -111,17 +111,35 @@ def query(db, kind, value, position):
                 reviews=[json.loads(r[0]) for r in reviews])
 
 
+REVIEW_FIELDS = ('phraseEnd', 'localKey', 'bassMotion', 'melodicGoal', 'cadence')
+
+
+def validate_review(rec):
+    check(type(rec['phraseEnd']) in (bool, type(None)), 'phraseEnd')
+    check(rec['cadence'] in ('authentic', 'other', 'none', 'unknown'), 'cadence')
+    for key in ('member', 'beat', 'reviewer', 'localKey', 'bassMotion', 'melodicGoal', 'reason'):
+        check(isinstance(rec.get(key), str) and rec[key].strip(), f'missing review field {key}')
+    check(rec['reviewer'] == rec['reviewer'].strip(), 'reviewer whitespace')
+
+
+def review_status(rows):
+    if not rows:
+        return 'unreviewed', []
+    diff = [k for k in REVIEW_FIELDS if len({r[k] for r in rows}) > 1]
+    if diff:
+        return 'disputed', diff
+    if any(rows[0][k] in (None, 'unknown') for k in REVIEW_FIELDS):
+        return 'indeterminate', []
+    return 'decided', []
+
+
 def judgments(db, path):
     if path is None:
         return
     with path.open(encoding='utf-8') as source:
         for line in source:
             rec = json.loads(line)
-            check(type(rec['phraseEnd']) in (bool, type(None)), 'phraseEnd')
-            check(rec['cadence'] in ('authentic', 'other', 'none', 'unknown'), 'cadence')
-            for key in ('member', 'beat', 'reviewer', 'localKey', 'bassMotion', 'melodicGoal', 'reason'):
-                check(isinstance(rec.get(key), str) and rec[key].strip(), f'missing review field {key}')
-            check(rec['reviewer'] == rec['reviewer'].strip(), 'reviewer whitespace')
+            validate_review(rec)
             db.execute('INSERT INTO review VALUES (?,?,?,?)',
                        (rec['member'], str(Fraction(rec['beat'])), rec['reviewer'], line))
 
@@ -153,7 +171,6 @@ def summary(db, sample):
     grouped = defaultdict(list)
     for m, t, data in db.execute('SELECT member,beat,data FROM review'):
         grouped[m, t].append(json.loads(data))
-    fields = ('phraseEnd', 'localKey', 'bassMotion', 'melodicGoal', 'cadence')
     pending, disagreements = defaultdict(list), []
     strata = {(c, h): Counter(boundaries=0, unreviewed=0, disputed=0, indeterminate=0,
                               tp=0, fp=0, tn=0, fn=0) for c in (0, 1) for h in (False, True)}
@@ -167,21 +184,16 @@ def summary(db, sample):
         stats = strata[key]
         stats['boundaries'] += 1
         rows = grouped.get((m, t))
-        if not rows:
+        result, diff = review_status(rows)
+        if result == 'unreviewed':
             counts['unreviewedCandidates'] += candidate
             pending[key].append((m, t))
-            result = 'unreviewed'
-        else:
-            diff = [k for k in fields if len({r[k] for r in rows}) > 1]
-            if diff:
-                disagreements.append(dict(member=m, beat=t, fields=diff))
-                result = 'disputed'
-            elif any(rows[0][k] in (None, 'unknown') for k in fields):
-                result = 'indeterminate'
-            else:
-                positive = rows[0]['cadence'] == 'authentic'
-                counts['confirmed'] += positive
-                result = ('t' if positive == candidate else 'f') + ('p' if candidate else 'n')
+        elif diff:
+            disagreements.append(dict(member=m, beat=t, fields=diff))
+        elif result == 'decided':
+            positive = rows[0]['cadence'] == 'authentic'
+            counts['confirmed'] += positive
+            result = ('t' if positive == candidate else 'f') + ('p' if candidate else 'n')
         counts[result] += 1
         stats[result] += 1
     sample_rows = select(pending, strata)

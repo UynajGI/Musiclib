@@ -98,14 +98,25 @@ def locate(label, bars, same_file, frames, fermatas):
     label.update(time=str(t), fermata=t in fermatas)
     if t not in frames:
         return 'missingFrame'
-    candidate, frame = frames[t]
-    label.update(candidate=candidate, bassMotion=frame['bassMotion'], sopranoMotion=frame['sopranoMotion'],
-                 chords=frame['chords'], previousChords=frame['previousChords'])
     return 'located'
 
 
+def annotations(document, number, member, mapping, starts, fermatas):
+    _, text, info = document
+    fields, labels, repeats = tokens(text)
+    if info is not None:
+        check(info['Riemenschneider'] == number, f'remote number R{number}')
+    same = info is None or member.rsplit('/', 1)[1] in (info.get('music21') or [])
+    bars = defaultdict(list)
+    for index, bar in enumerate(mapping['measures']):
+        bars[bar['number']].append((index, bar))
+    for label in labels:
+        label['status'] = locate(label, bars, same, starts, fermatas)
+    return fields, labels, repeats, same
+
+
 def compare(wheel, row, db, document):
-    path, text, info = document
+    path, _, info = document
     number = row['number']
     root, source = read_source(wheel, row)
     member = source['member']
@@ -117,15 +128,13 @@ def compare(wheel, row, db, document):
         'SELECT beat,candidate,data FROM frame WHERE member=?', (member,))}
     starts = {Fraction(*e['start']) for voice in mapping['voices'] for e in voice['events']}
     check(starts == frames.keys(), f'frame coverage R{number}')
-    fields, labels, repeats = tokens(text)
-    if info is not None:
-        check(info['Riemenschneider'] == number, f'remote number R{number}')
-    same = info is None or member.rsplit('/', 1)[1] in (info.get('music21') or [])
-    bars = defaultdict(list)
-    for index, bar in enumerate(mapping['measures']):
-        bars[bar['number']].append((index, bar))
+    fields, labels, repeats, same = annotations(document, number, member, mapping, starts, fermatas)
     for label in labels:
-        label['status'] = locate(label, bars, same, frames, fermatas)
+        if label['status'] != 'located':
+            continue
+        candidate, frame = frames[Fraction(label['time'])]
+        label.update(candidate=candidate, bassMotion=frame['bassMotion'], sopranoMotion=frame['sopranoMotion'],
+                     chords=frame['chords'], previousChords=frame['previousChords'])
     located = {Fraction(mark['time']) for mark in labels if mark['status'] == 'located'}
     bins = Counter()
     for t, (candidate, _) in frames.items():

@@ -101,6 +101,33 @@ When in Rome 的 371 个编号中，369 个 `music21` 文件列表含对应的 w
 
 上述计数以四分拍和文件、小节、时刻可对应为前提。R011 的六个标记与女高音延长号不同拍，故另列前述 19 份数据。两个版本中的同一作品不作两次独立审阅。
 
+## 按拼写与乐句边界筛查正格终止
+
+[第二套筛查](../cadences.py)读取上述 wheel 和 When in Rome ZIP。在每份 MusicXML 上合并延音，取各声部起点并集。逐个比较当前与紧前的全谱时刻，以首行女高音和末行记谱低音为外声部。R150 的两个女高音都参加纵向音程计算。新筛查先独立生成全部判据，再按源谱路径和四分拍与 `frames.db` 对照全部原号、音高、拼写和小节位置，重算旧筛查。两套筛查均计入无规则命中的边界。
+
+新候选须同时满足下列条件。
+
+- 低音上行纯四度或下行纯五度。女高音上行小二度或下行大二度，落在低音的同名同变音音级。运动同时核对含音区的字母距离与半音数。
+- 前一时刻以低音作根音，必须含大三音，其余只允许根音、纯五音和小七音。到达时按当前低音判断大、小三和弦，至少含两个不同的和弦音。音程按字母和半音分别模七和模十二，保留省略音情形。
+- 以到达和弦的大、小调为局部解释。仅有根音及五音时并列两种调式。若有同拍、可定位的 `||` 调性，至少一种解释须与标记相符。`keys` 分列原谱可能调性、文献所记、相符项、分歧和歧义，保留同一原谱不同编号的所有读法。没有同拍调性标记时只取原谱可能调性。
+- 句尾依据至少有一项成立，即女高音延长号、可定位的 `||`、女高音下一事件为休止，或当前起奏为女高音末事件。各项均为本库筛选条件，人工终止类别另填。
+
+```sh
+python Services/Corpus/cadences.py "$wheel" "$detail/frames.db" "$studies/source.zip" "$work/cadences"
+python Services/Corpus/test_cadences.py --wheel "$wheel" --database "$detail/frames.db" --rome "$studies/source.zip" -v
+```
+
+输出目录须未占用。`sources.json` 保存版本、源谱摘要、声部和编号映射以及无法定位的标记。`boundaries.jsonl` 含每个源谱时刻、原事件号、前一拍位 `previousTime`、音高、乐句和调性依据、原件行号、各项判据及 `legacy`、`spelled` 两列结果。按 `member, previousTime` 回查前一行。`summary.json` 的 `strata` 按两列的四种组合列出总体、入样及审阅状态。默认在每层按前述分散取样法至多选 25 条，混排后生成 `blind.jsonl`。加 `--all` 可取全谱，加 `--scope "$detail/frames.sample.jsonl"` 可沿用指定的 `member, beat` 清单。
+
+仅向每位审阅者分别提供原谱和同一份 `blind.jsonl`。保留 `ticket`、源路径、拍位、小节号、小节内偏移和原事件号，按[原谱边界索引](#原谱边界索引)的字段约定逐条填写八个空项。未审行可原样留空或删去。各人独立回填，保留原始文件。收到实际意见后，令 `first`、`second` 分别指向两份文件，按原抽样范围在新目录复算。
+
+```sh
+python Services/Corpus/cadences.py "$wheel" "$detail/frames.db" "$studies/source.zip" "$work/reviewed" \
+  --scope "$work/cadences/blind.jsonl" --reviews "$first" "$second"
+```
+
+每行核对固定版本、定位字段和任务摘要，拒绝范围外提交和同人同位置重复意见。新入口仅读取 `--reviews` 指定的盲审文件。`opinions.json` 保留原意见、文件名、行号和分歧字段。`outsideScope` 单列未抽中位置。已抽中位置按未审、分歧、信息未定、已判分列。`decided` 仅计信息完整且无分歧的源谱时刻，`multipleAgreed` 另要求至少两人意见一致，`reviewers` 按个人分别统计。每组的两套混淆矩阵用相同的已判时刻和正格终止定义。误检率为 `fp / reviewedNegative`，漏检率为 `fn / reviewedPositive`，对应分母分别为 `tn + fp` 和 `tp + fn`，分母为零时记 `null`。这些比例限于所列审阅范围。测试用的 `TEST` 记录仅写入临时目录。
+
 ## 样本与分母
 
 同一份谱有几个编号，会影响「一共查了多少对声部」。输入是 music21 10.5.2 wheel 的 Riemenschneider 目录。370 个编号各有四个声部，每首取 6 对。R150 有女高音一、女高音二、女低音、男高音、男低音，取全 10 对。每对按原谱表位置，将较下方指定为 `cf`、较上方指定为 `cp`；局部唱到对方的音区时仍沿用这个分工。R011 保留兼标器乐齐奏的人声谱行，独立的器乐谱行不参加。反复段按书写顺序读一次。[全曲导入约定](../README.md)
