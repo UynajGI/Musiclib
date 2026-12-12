@@ -346,7 +346,7 @@ Mandereau 等人在四音集合例中比较两组音的有向音程。库的固�
 
 \begin{theorem}[单分音反例与拉伸谱]\label{thm:stretch}
 \uses{thm:alignment}\lean{Musiclib.Acoustics.single_partial_counterexample, Musiclib.Acoustics.stretched_partial_minimum, Musiclib.Acoustics.stretched_octave_minimum, Musiclib.Acoustics.stretched_both_octaves, Musiclib.Acoustics.stretched_spectrum_non_octave}\leanok
-取窄带模型 $b_1=1,b_2=2,s_1=s_2=1,d=k$。固定任意正基频、正振幅和实指数 $\gamma$ 的有限拉伸谱 $S$。对谱中第 $j$ 个分音，存在阈值 $K(S,j)>0$，使得对所有 $k\geq K(S,j)$，频率比 $j^\gamma$ 都是粗糙度曲线的严格局部极小点。含前两个分音时可取 $j=2$，得到伪八度 $2^\gamma$。
+取窄带模型 $b_1=1,b_2=2,s_1=s_2=1,d=k$。固定任意正基频、正振幅和实指数 $\gamma$ 的有限拉伸谱 $S$。对谱中第 $j$ 个分音，存在阈值 $K(S,j)>0$，使得当频带充分窄，即 $k\geq K(S,j)$ 时，频率比 $j^\gamma$ 是粗糙度曲线的严格局部极小点。含前两个分音时可取 $j=2$，得到伪八度 $2^\gamma$。
 
 若 $\gamma=1/2$，取前四个分音。只要 $k\geq\max\{K(S,2),K(S,4)\}$，第二和第四分音与基音的频率比 $\sqrt{2}$ 与 $2$ 就同时是严格局部极小点。
 
