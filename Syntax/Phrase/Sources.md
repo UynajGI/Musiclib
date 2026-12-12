@@ -11,3 +11,18 @@
 
 - Robert Hutchinson, Music Theory for the 21st-Century Classroom 第 11 章的 [Motive](https://musictheory.pugetsound.edu/mt21c/MotiveSection.html)、[Melodic Alteration](https://musictheory.pugetsound.edu/mt21c/MelodicAlteration.html) 和 [Fragment](https://musictheory.pugetsound.edu/mt21c/FragmentSection.html) 提供动机分割、移调和节奏扩大缩小的实例。`sameMotive` 要求至少两音、正时值、无休止、有向书写音程与时值逐项相同。`occurrences` 遍历事件下标，允许重叠。`sequenceOf` 只判别每次按同一非零半音距离和同一字母距离移调的严格模进。`exchange` 交换切点两侧片段。`augmentation` 和 `diminution` 允许正有理倍数，同时允许移调。
 - J. Daniel Jenkins, [“Im Zusammenhang des Zwölftonwegs sprechen”](https://theory.esm.rochester.edu/integral/wp-content/uploads/2019/06/INTEGRAL_30_jenkins.pdf), Intégral 30 (2016), 99–116，讨论勋伯格对精确重复、修改和发展性变奏的区分。`developingVariation` 取可核对的局部关系，要求至少三次陈述。相邻陈述保留轮廓与时值而改变音程，或保留音程而改变时值。末次与初次需有移调以外的差异。作品整体的发展作用仍需分析者解释。
+
+## 加朗风格图式
+
+Open Music Theory 的 [Galant Schemas](https://viva.pressbooks.pub/openmusictheory/chapter/galant-schemas/) 引述 Robert O. Gjerdingen, Music in the Galant Style (2007) 对图式的讨论。具体骨架逐项采用 Mark Gotham 的 [Galant Schemas – Summary](https://viva.pressbooks.pub/openmusictheory/chapter/galant-schemas-summary/) 各图式分表。表内的空格区分低音阶段，括号表示同一低音上先后发声的两个旋律音。
+
+| 图式 | 旋律音级 | 低音音级 |
+| --- | --- | --- |
+| Prinner | 6 5 4 3 | 4 3 2 1 |
+| Meyer | 1 7 4 3 | 1 2 7 1 |
+| Romanesca | 1 5 1 1 | 1 7 6 3 |
+| Fonte | 5 4 4 3 | ♯1 2 7 1 |
+| Monte | (1 ♭7) 6 (2 1) 7 | 3 4 ♯4 5 |
+| Ponte | 5 7 2 | 5 5 5 |
+
+`Schema.identify` 接受按高声部、低声部排列的双声部 `Core.Score`。每个低音阶段都须与上方各音的时值和相等，音高按大调主音的相对字母位置与半音位置核对，允许八度置换并检查声部交叉。Ponte 也接受贯穿三音的持续属音。模型限于给定的无休止骨架，不检测中声部、拍位和曲式位置。
