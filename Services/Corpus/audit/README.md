@@ -64,6 +64,19 @@ python Services/Corpus/boundaries.py "$detail/frames.db" --query hit hard 0
 
 ## 四声部跨作品比较
 
+[Open Hymnal 固定版本](https://github.com/mzealey/openhymnal/tree/d35811b2d5c9b0bbc5887d60a2936454815416e8)中 Michael Praetorius（1610）四份谱面注明 public domain。[脚本](../praetorius.py)按 SHA-256 锁定四份 ABC，采用 Latin-1，检查调号、4/4 拍、四分音符单位和 `S1V1`、`S1V2`、`S2V1`、`S2V2` 四行。`Dear Christians, One and All, Rejoice` 中 `[B,2D2]` 与 `[G,,2G,2]` 同行多音，单列排除。其余三份依次为 `If God Had Not Been On Our Side`、`In Peace And Joy I Now Depart` 和 `The Mouth of Fools Doth God Confess`。逐行记录一基行列号，临时变音按本声部同小节字母传递，`z`、`x` 均作休止，同音延音合并且保留原段，核对四行小节边界。
+
+仅比较四声部、全曲 4/4 拍的众赞歌。巴赫按源文件取最小编号，普雷托里乌斯三首各计一次，每首按谱行从上到下取六个无序对。两组使用同一 `Audit.lean`、同一规则与下节逐项分母，ABC 另由事件时值重算分母。定旋律适用条件与 Fux 检查见本页首节。
+
+```sh
+hymns="$work/hymns"
+python Services/Corpus/praetorius.py "$hymns" --source "$studies/openhymnal"
+lake env lean --run Services/Corpus/Audit.lean "$hymns" "$work/hymns.jsonl" --four 3
+python Services/Corpus/praetorius.py "$hymns" --compare "$corpus" "$raw" "$work/hymns.jsonl"
+```
+
+### 跨体裁补充样本
+
 沿用 [music21 10.5.2 发行包和版权说明](../README.md)。[导入器](../masses.py)对 `music21/corpus/palestrina/` 下全部 `.krn` 建立清单，只接受四条 `**kern` 音高谱行、每行单声、延音可闭合、每个切片同步且总时值相等的谱本。低至高的轨序反转为从上至下的声部序号。`inventory.json` 列出源文件摘要、原行、排除项和原因。合并延音后逐声部音高与时值完全相同的谱只计一次。巴赫按原文件去重后排除五声部的 R150，余 349 份。每份均取六个无序声部对，固定低声部为 `cf`。两组体裁和谱本不同，结果按规则及其实际分母分列。Fux 仍按前述有向配对单独报告。John Miller（2000）保留电子衍生权。只在本地读取和转换谱面。四轨原件 498 份，另有三轨 75 份、五轨 477 份、六轨 216 份、七轨 5 份和八轨 47 份。18 份原件的 `!!!ASW` 元数据含 Latin-1 字符，单独按此编码读入。其他行仍按 UTF-8 验证。
 
 ```sh
