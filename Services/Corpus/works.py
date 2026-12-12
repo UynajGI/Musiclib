@@ -160,6 +160,44 @@ def closing_comparison(notes, earlier, later):
                 firstPitchClassDifference=next((p for p in pairs if p['semitones'] % 12 != 5), None))
 
 
+def sounding_at(notes, t, before):
+    sounding = []
+    for n in notes:
+        start = n['t']
+        stop = start + Fraction(n['duration_qb'])
+        active = start < t <= stop if before else start <= t < stop
+        if active:
+            sounding.append((int(n['staff']), int(n['midi']), n['line']))
+    return sorted(sounding)
+
+
+def phrase_cadences(notes, harmony):
+    tonic = {'I': 5, 'i': 5, 'V': 0, 'v': 0, 'bVI': 1}
+    rows = []
+    for previous, goal in pairwise(harmony):
+        if not goal['phraseend']:
+            continue
+        key = tonic[goal['localkey']]
+        before = sounding_at(notes, goal['t'], before=True)
+        arrival = sounding_at(notes, goal['t'], before=False)
+        check(before and arrival, f"silent boundary at harmony line {goal['line']}")
+        x, y = [p for _, p, _ in before], [p for _, p, _ in arrival]
+        bass = [(min(ps) - key) % 12 for ps in (x, y)]
+        top = [(max(ps) - key) % 12 for ps in (x, y)]
+        pcs = {(p - key) % 12 for p in y}
+        pac = bass == [7, 0] and top[0] in (11, 2) and top[1] == 0
+        complete = {0, 4} <= pcs <= {0, 4, 7}
+        rows.append(dict(measure=goal['measure'], beat=goal['t'], key=goal['localkey'], tonic=key,
+                         approachLine=previous['line'], goalLine=goal['line'], originalCadence=goal['cadence'],
+                         labels=[previous['label'], goal['label']], before=before, arrival=arrival,
+                         bass=bass, soprano=top, pitchClasses=sorted(pcs), pac=pac, majorWithThird=complete,
+                         accepted=pac and complete))
+    check(len(rows) == 20 and not any(r['originalCadence'] for r in rows), 'phrase-end coverage')
+    check([r['measure'] for r in rows if r['pac']] == [20, 29, 72, 84, 92, 245, 253, 262], 'outer voices')
+    check([r['measure'] for r in rows if r['accepted']] == [20, 29, 84, 92, 245, 253, 262], 'third at arrival')
+    return rows
+
+
 def closing_sections(notes, harmony):
     controls = [(72, 104, 212, 213, [84, 72, 60, 79]), (84, 112, 246, 249, [72, 72, 64, 48]),
                 (92, 125, 272, 273, [72, 64, 60, 48]), (233, 319, 695, 696, [89, 77, 65, 60]),
@@ -171,8 +209,7 @@ def closing_sections(notes, harmony):
         check((dominant['t'], dominant['label'], goal['t'], goal['measure'], goal['localkey']) ==
               (approach, 'V7', t, mc, key) and goal['phraseend'] and goal['numeral'] == 'I',
               f'cadence hypothesis at {mc}')
-        sounding = sorted((int(n['staff']), int(n['midi']), n['line']) for n in notes
-                          if n['t'] <= t < n['t'] + Fraction(n['duration_qb']))
+        sounding = sounding_at(notes, t, before=False)
         pitches = [p for _, p, _ in sounding]
         check([staff for staff, _, _ in sounding] == [1, 2, 3, 4] and pitches == expected,
               f'closing voicing at {mc}: {sounding}')
@@ -190,6 +227,78 @@ def closing_sections(notes, harmony):
                 windows=[closing_comparison(notes, a, b) for a, b in [(84, 245), (92, 253)]])
 
 
+def quartet_attacks(notes):
+    voices, pending = defaultdict(list), {}
+    for n in sorted(notes, key=lambda r: (r['t'], r['line'])):
+        staff, midi = int(n['staff']), int(n['midi'])
+        key = (staff, n['voice'], midi)
+        tie = n['tied']
+        check(tie in ('', '1', '0', '-1'), f"tie code at {n['line']}")
+        if tie in ('-1', '0'):
+            attack = pending.pop(key, None)
+            check(attack and attack['end'] == n['t'], f"orphan tie at {n['line']}")
+        else:
+            attack = dict(t=n['t'], measure=n['measure'], midi=midi, lines=[])
+            voices[staff].append(attack)
+        attack['end'] = n['t'] + Fraction(n['duration_qb'])
+        attack['lines'].append(n['line'])
+        if tie in ('0', '1'):
+            check(key not in pending, f"overlapping ties at {n['line']}")
+            pending[key] = attack
+    check(not pending, 'open quartet ties')
+    return voices
+
+
+def development(notes, harmony):
+    start, stop = 342, 498
+    voices = quartet_attacks(notes)
+    seed = voices[1][:6]
+    offsets = [n['t'] - seed[0]['t'] for n in seed]
+    pitches = [n['midi'] - seed[0]['midi'] for n in seed]
+    durations = [n['end'] - n['t'] for n in seed]
+    check(pitches == [0, 2, 0, -1, 0, -5] and seed[0]['lines'] == [4, 8], 'tied opening motif')
+    changes, hits = [], []
+    for h in harmony:
+        if start <= h['t'] < stop and (not changes or h['localkey'] != changes[-1]['key']):
+            changes.append(dict(t=h['t'], key=h['localkey'], line=h['line']))
+    check([(r['t'], r['key']) for r in changes] == [(342, 'III'), (354, 'IV'), (378, 'vi'),
+          (405, 'ii'), (423, 'v'), (438, 'i'), (444, 'iv'), (474, 'i')], 'development keys')
+    for staff, voice in voices.items():
+        xs = [n for n in voice if start <= n['t'] < stop]
+        for i in range(len(xs) - 4):
+            sample = xs[i:i + 6]
+            first = sample[0]
+            rhythm = [n['t'] - first['t'] for n in sample]
+            lengths = [n['end'] - n['t'] for n in sample]
+            if rhythm[:5] != offsets[:5] or lengths[:5] != durations[:5] or sample[4]['end'] > stop:
+                continue
+            intervals = [n['midi'] - first['midi'] for n in sample]
+            labels = [next(h for h in reversed(harmony) if h['t'] <= n['t']) for n in sample]
+            six = rhythm == offsets and sample[-1]['end'] <= stop
+            hits.append(dict(measure=first['measure'], staff=staff, t=first['t'], lines=[n['lines'] for n in sample],
+                             harmonyLines=[h['line'] for h in labels], keys=[h['localkey'] for h in labels],
+                             shift=first['midi'] - seed[0]['midi'], offsets=rhythm, pitches=intervals,
+                             durations=lengths, pitchMismatch=mismatch(pitches, intervals),
+                             durationMismatch=mismatch(durations, lengths), onsetMismatch=mismatch(offsets, rhythm),
+                             fiveExact=intervals[:5] == pitches[:5], sixOnsets=six,
+                             sixTransposed=six and intervals == pitches, strict=six and intervals == pitches
+                             and lengths == durations))
+    hits.sort(key=lambda r: (r['t'], r['staff']))
+    counts = {k: sum(r[k] for r in hits) for k in ('fiveExact', 'sixOnsets', 'sixTransposed', 'strict')}
+    counts.update(rhythm=len(hits), notes=sum(start <= n['t'] < stop for n in notes),
+                  attacks=sum(start <= n['t'] < stop for voice in voices.values() for n in voice))
+    check(counts == dict(rhythm=41, notes=782, attacks=753, fiveExact=28, sixOnsets=39,
+                         sixTransposed=6, strict=0), f'development counts {counts}')
+    check(Counter(r['staff'] for r in hits) == {1: 14, 2: 13, 3: 7, 4: 7}, 'development rhythm by staff')
+    check(Counter(r['staff'] for r in hits if r['fiveExact']) == {1: 9, 2: 9, 3: 5, 4: 5}, 'five-note returns')
+    transposed = [r for r in hits if r['sixTransposed']]
+    check([(r['t'], r['staff']) for r in transposed] ==
+          [(354, 3), (354, 4), (453, 1), (462, 2), (474, 1), (486, 2)], 'development returns')
+    check(durations[-1] == 1 and [r['durations'][-1] for r in transposed] == [3, 3] + [Fraction(3, 2)] * 4,
+          'lengthened final notes')
+    return dict(start=start, stop=stop, seed=seed, keys=changes, hits=hits, counts=counts)
+
+
 def quartet(root):
     measures, notes, harmony = [table(root, name) for name in ABC]
     check([len(measures), len(notes), len(harmony)] == [313, 4722, 405], 'ABC rows')
@@ -199,6 +308,8 @@ def quartet(root):
     for event in notes:
         check((event['measure'] - 1) * 3 <= event['t'] < event['measure'] * 3, f"note {event['line']}")
     evidence = secondary(notes, harmony)
+    cadences = phrase_cadences(notes, harmony)
+    middle = development(notes, harmony)
     closing = closing_sections(notes, harmony)
     blocks = [('opening motif', 0, 6), ('continuation unresolved', 6, 117),
               ('transition?', 117, Fraction(327, 2)), ('transition ending', Fraction(327, 2), 165),
@@ -255,7 +366,10 @@ def quartet(root):
     return dict(tree=tree, texture=profile, competingReturn=dict(key=498, motif=534, disagreement=variants),
                 events=notes, harmony=harmony, measures=measures, sections=sections, labels=annotated,
                 motifs=returns, spans=blocks, secondary=evidence, closing=closing, reductions=reductions,
+                phraseCadences=cadences, development=middle,
                 summary=dict(events=len(notes), harmonies=len(harmony), measures=len(measures),
+                             outerPAC=[r['measure'] for r in cadences if r['pac']],
+                             withThird=[r['measure'] for r in cadences if r['accepted']], development=middle['counts'],
                              closingDisagreements=[len(xs) for xs in closing['disagreements']],
                              changedNote=closing['windows'][1]['firstPitchClassDifference'],
                              motifs=len(returns), cadences=sum(bool(r['cadence']) for r in harmony),
