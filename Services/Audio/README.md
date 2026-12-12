@@ -13,6 +13,18 @@ lake env python -m unittest discover -s Services/Audio
 
 `render(data, path, gain=0.5, paths=((480, 0.5), (1440, -0.25)))` 先按干声峰值确定归一化系数，再施加增益与按采样格延迟的压力路径。各路径绝对幅度之和至多为 1，避免输出截幅。`test_measured_room_and_gain` 用 48 kHz 的实际渲染 WAV，分别在第 36,000、48,000、72,000 帧取 9,600 帧窗，以 32,768 为数字满幅参照测均方值。核对半增益的窗能量比、首个非零采样延迟和逐采样叠加残差。路径参数为合成对照，声压级参考和实测房间响应另需标定。
 
+## 音流分组的听者留出
+
+Wu 等 [arXiv 2410.17620](https://arxiv.org/abs/2410.17620) 的 PDF 第 21–22 页介绍两项实验。PDF 的 SHA-256 为 `67c9d626d063c1d86fd428a8372373f27f577543c82dc6c95472d69d6a575f59`。[原仓库](https://github.com/yxwu1996/data-and-code-for-auditory-stream-segregation/tree/9f168b1edbb6f86554d688c05ee198c294124db9)采用 MIT 许可。[脚本](streaming.py)从本地裸库按固定提交读取 `Results of Experiments I & II.xlsx`，SHA-256 为 `f333b1be0a39e5c683ba10e027385f52ee1498e7e3584e8a4c4b8d4b78cf6b86`。仅输出汇总与预测误差。
+
+```sh
+python Services/Audio/streaming.py "$studies/data.git" "$work/streaming.json"
+```
+
+刺激序列为 A、B、A、空白，四段等长，A 约 440 Hz。相邻音起奏间隔为 100、150、200、250 ms，频差为 4、8、12、16、20 个半音。首张工作表第 2、72 行 E 至 N 列给出十位听者。实验 I 用第 4–63 行的 `miss` 除以 15。实验 II 用第 74–133 行的整合报告数除以 5，另分 5、20、40 秒分心条件。实验 II 中 4 半音的 12 行缺测，整行排除。读入的是个体条件计数，原始按键时间未提供。
+
+依次留出一名听者，将该听者各条件的观测比例与其余九人的总均值、相同起奏间隔均值、相同半音差均值和相同全部条件均值比较。每个听者和条件组合等权。改写留出听者的计数后，四组预测均须保持。D 列只与 E 至 N 列均值比较，容差为 10⁻⁹。实验 I 中 60 行有 59 行不一致，最大绝对差 0.418182，原因未明。实验 II 有效 48 行一致。两个实验的因变量分别报告，前向及后向掩蔽阈值另需测量。
+
 ## 长笛与大提琴的方向响应
 
 Weinzierl 等的 [TU Berlin 第 3 版数据集](https://doi.org/10.14279/depositonce-19858)，[官方目录](https://depositonce.tu-berlin.de/items/b194da8b-e98c-4761-9100-2b0bb6ba93e8)收录 2024-02-02 版说明书，CC BY-NC-SA 4.0。使用 [1b_Directivities3rdOctave_SOFA.zip](https://api-depositonce.tu-berlin.de/server/api/core/bitstreams/11bc7c3e-1092-494c-8999-3595e05b207c/content)，SHA-256 为 `1e817125a488e16a0b136d1f1474e18ac343d2aad43757ec49eb5de8ccb86318`。`0_Documentation.pdf` 的 SHA-256 为 `f6bf92e4c06a0740790f088bf98532db71efc5b348d644a40dc7e54107169d45`，物理页 2、4、7 分列许可、校准和音域。压缩包有 42 份 SOFA，包含人声和不同版本。本例选现代长笛与现代大提琴。按下节先导出 `bands.json`，额外安装 h5py 3.13.0，执行以下命令。

@@ -105,7 +105,8 @@ def prevailing(slices, start, stop, sheet, stats):
 
 
 def compare_versions(group, jazz):
-    stats = Counter()
+    stats = Counter(same=0, inclusion=0, replacement=0, unresolved=0, sameRoot=0,
+                    differentRoot=0, unresolvedRoot=0)
     for piece, versions in group.items():
         if jazz and not re.match(r'Jazz[123]-', piece):
             continue
@@ -249,6 +250,16 @@ def audit(path, output):
     check(len(versions) == 30 and all(len(group) == 6 for group in versions.values()), 'version coverage')
     check(Counter(len(group[0][1]) for group in versions.values()) == {6: 10, 14: 10, 16: 10},
           'score segment counts')
+    performances = dict(versions['Jazz3-150-C_comp.jams'])
+    for index, player, root, name, fraction in [(14, '00', 9, 'min', 0.7603860544),
+                                                (14, '02', 5, 'maj', 0.6403911565),
+                                                (8, '02', 0, 'maj', 0.6746315193),
+                                                (8, '03', 4, 'min', 0.7703350340)]:
+        segment_info = performances[player][index]
+        actual = segment_info['majority']
+        check(segment_info['sheet'] == ((5 if index == 14 else 0), {0, 4, 7}), 'Jazz3 chord sheet')
+        check(actual['readings'] == [[root, name]] and abs(float(actual['fraction']) - fraction) < 1e-8,
+              f'Jazz3 {player} segment {index}')
     return dict(total=total, jazz=jazz, comparisons=compare_versions(versions, False),
                 jazzComparisons=compare_versions(versions, True))
 
