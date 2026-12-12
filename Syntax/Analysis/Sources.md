@@ -24,4 +24,10 @@ William Drabkin，[“Heinrich Schenker”](https://eprints.soton.ac.uk/37510/1/
 
 `bach_outer_voices` 用 [BWV 436 第 5–6 小节的 R278 数据](../BachSATB.lean) 检查 G♯4–F♯4–E4 与 E3–B2–E3，并复核三个时点的四部原谱索引及发声区间。这里分析片段中的外声部音型，未推断整首作品的背景。
 
+## 音乐时间
+
+Jonathan D. Kramer，[*The Time of Music: New Meanings, New Temporalities, New Listening Strategies*](https://archive.org/details/timeofmusicnewme0000kram)，Schirmer，1988，[第 2.1 节](https://www.examenapium.it/cs/biblio/Kramer1988.pdf) 区别由先前事件引出的线性关系与由整体原则决定的非线性关系。Kramer 的 [“Postmodern Concepts of Musical Time”](https://www.uh.edu/~tkoozin/rhythm/KramerPostmod.pdf) 还讨论同时出现的方向、时间叙事与运动速率。
+
+`MusicalTime` 取全段音域限制为非线性约束的一个例子。`whole_invariant` 证明重排保留此类两两约束，C–D–E 与 C–E–D 的上行性则不同。`Cyclic` 在有理时间轴上采样，要求至少两个完整周期，并按半开区间区分持续音与新起音。`Coexisting` 把两条周期不同的声部放在同一谱面，二拍循环与三拍循环的相位每六拍同时复位。`simultaneous_return` 证明任意两层的相位复位间隔恰为最小公倍数的倍数。周期、相位、音域和方向是本模型选择的可检测特征，Kramer 对多重时间的讨论还包括听者的经验和叙事结构。
+
 文中未标出处的短谱例均为自拟例。形式证明检验给定分析及规则的推论，听者的判断分布需要独立的实验数据。
