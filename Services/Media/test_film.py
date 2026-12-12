@@ -77,8 +77,15 @@ class FilmTests(unittest.TestCase):
             f.compare(blank, [blank])
         docs = [dict(deepcopy(blank), annotator=k, independent=True, source='test-only', locator='test')
                 for k in ('test-a', 'test-b')]
-        for i, doc in enumerate(docs):
-            doc['events'][0].update(event='test', rule=str(i))
+        self.assertTrue(f.compare(blank, docs)['pending'])
+        docs[0]['events'][0]['event'] = 'test'
+        self.assertTrue(f.compare(blank, docs[:1])['pending'])
+        docs[1]['events'][0]['rule'] = '1'
+        docs[1]['events'][1]['event'] = 'test'
+        self.assertTrue(f.compare(blank, docs)['pending'])
+        docs[0]['events'][0]['rule'] = '0'
+        self.assertFalse(f.compare(blank, docs)['pending'])
+        docs[1]['events'][0]['event'] = 'test'
         pairs = f.compare(blank, docs)['comparisons']
         self.assertEqual([p['status'] for p in pairs[:3]], ['agree', 'undecided', 'disagree'])
         self.assertEqual(len(pairs), 108)

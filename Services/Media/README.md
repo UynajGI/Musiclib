@@ -18,4 +18,4 @@ python Services/Media/test_film.py --source "$clip" --run "$work/film" -v
 python Services/Media/film.py "$clip" "$work/replay" --log "$work/film/playback.json" --sha256 "$logSha"
 ```
 
-`template.json` 按 36 处观测定位，独立标注者填写 `annotator`、`independent`、`source` 与 `locator`，在 `event`、`referent`、`rule` 分别记录事件判断、指涉和解释规则，未定留 `null`。将真实文件以 `--annotations` 接在命令后，`comparison.json` 保留各自来源，并按人对、位置、字段逐项比较原文。少于两份独立声明时 `pending` 为真。测试中的临时差异只用于核对比较逻辑。
+`template.json` 按 36 处观测定位，独立标注者填写 `annotator`、`independent`、`source` 与 `locator`，在 `event`、`referent`、`rule` 分别记录事件判断、指涉和解释规则，未定留 `null`。将真实文件以 `--annotations` 接在命令后，`comparison.json` 保留各自来源，并按人对、位置、字段逐项比较原文。仅当至少两人在同一位置的同一字段都给出判断时，`pending` 才变为假。无人提交、仅一份提交、两份全空或判断位置与字段互不重合均保留待审。测试中的临时差异只用于核对比较逻辑。

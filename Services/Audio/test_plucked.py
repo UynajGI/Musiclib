@@ -96,9 +96,14 @@ class PluckedTests(unittest.TestCase):
         manual = report['documentation']
         self.assertEqual({e['page'] for e in manual['excerpts']}, {2, 5, 8})
         self.assertTrue(manual['featureCalculationExcludesSpecialTones'])
+        weighting = [e for e in manual['excerpts'] if 'fast' in e['term']]
+        self.assertEqual([(e['page'], e['line']) for e in weighting], [(5, 34)])
+        entry = weighting[0]
+        line = entry['lines'][entry['line']-entry['firstLine']]
+        self.assertIn('time-weightedfiltering(fast)', ''.join(line.casefold().split()))
         originals = [dict(line=i, file=row['FILE']) for i, row in p.feature_rows(self.inputs.features)
                      if row['Group'] == 'Plucked' and '_st_' in row['FILE']]
-        self.assertTrue(originals)
+        self.assertEqual(len(originals), 12)
         self.assertEqual(report['conflictingFeatureRows'], originals)
         for data in self.data.values():
             for note in data['notes'].values():
@@ -113,7 +118,10 @@ class PluckedTests(unittest.TestCase):
         import numpy as np
         from directivity import angular_separation, prediction
         for name, report in reports.items():
-            missing, expected = (6, 2.87534086) if name == self.module.GUITAR else (2, 2.60847767)
+            if name == self.module.GUITAR:
+                missing, start, expected = 6, 80, [2.87534086, 1.74692740]
+            else:
+                missing, start, expected = 2, 31.5, [2.60847767, 2.39429324]
             with ZipFile(self.inputs.octaves) as archive, BytesIO(archive.read(report['member'])) as stream, \
                     h5py.File(stream, 'r') as source:
                 centers = source['N'][:].ravel().tolist()
@@ -122,7 +130,8 @@ class PluckedTests(unittest.TestCase):
             self.assertEqual(centers[:missing], report['missingHz'])
             self.assertEqual(centers[missing:], report['measuredHz'])
             self.assertEqual(report['cells'], 32 * (31 - missing))
-            self.assertAlmostEqual(report['maeDb'][0], expected, places=6)
+            self.assertEqual((centers[missing], centers[-1]), (start, 20000))
+            np.testing.assert_allclose(report['maeDb'], expected, atol=1e-7, rtol=0)
             np.testing.assert_array_equal(grid, self.data[name]['positions'])
             angles = angular_separation(grid)
             squared = pressure[:, missing:] ** 2

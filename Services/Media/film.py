@@ -148,7 +148,8 @@ def compare(blank, documents):
                 values = [left[field], right[field]]
                 status = 'undecided' if None in values else ('agree' if values[0] == values[1] else 'disagree')
                 comparisons.append(dict(annotators=[a, b], id=left['id'], field=field, values=values, status=status))
-    return dict(annotations=documents, comparisons=comparisons, pending=len(people) < 2,
+    pending = all(pair['status'] == 'undecided' for pair in comparisons)
+    return dict(annotations=documents, comparisons=comparisons, pending=pending,
                 undecided=[dict(annotator=name, id=r['id'], field=k) for name, doc in people.items()
                            for r in doc['events'] for k in AXES if r[k] is None])
 

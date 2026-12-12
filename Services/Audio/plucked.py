@@ -145,12 +145,14 @@ def documentation(path):
     output = subprocess.check_output(['pdftotext', '-enc', 'UTF-8', '-layout', '-', '-'], input=raw)
     pages = output.decode('utf-8').rstrip('\f\r\n').split('\f')
     check(len(pages) >= 8, 'documentation pages')
-    terms = {2: ['[1]', 'special tones', 'scales'], 5: ['1 Pa', 'fast', 'special', 'scales'],
+    weighting = 'time-weighted filtering (fast)'
+    terms = {2: ['[1]', 'special tones', 'scales'], 5: ['1 Pa', weighting, 'special', 'scales'],
              8: ['[1]', '5861.2']}
     excerpts = [entry for page, words in terms.items() for entry in excerpts_on_page(pages[page-1], page, words)]
     found = {(e['page'], e['term']) for e in excerpts}
-    check(any(page == 2 for page, _ in found) and {(5, '1 Pa'), (5, 'fast'), (5, 'special'), (8, '5861.2')} <= found,
+    check(any(page == 2 for page, _ in found) and {(5, '1 Pa'), (5, 'special'), (8, '5861.2')} <= found,
           f'documentation locations {found}')
+    check([e['line'] for e in excerpts if e['term'] == weighting] == [34], 'fast weighting on page 5 line 34')
     check(any(term == 'scales' for _, term in found), 'documentation scales')
     return dict(sha256=DOCUMENTATION, predecessorDoi='10.14279/depositonce-5861.2', excerpts=excerpts,
                 codes={'st': 'special tones', 'tl': 'scales'}, recordingPaAtUnitAmplitude=1,

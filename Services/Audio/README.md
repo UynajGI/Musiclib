@@ -133,9 +133,14 @@ python Services/Audio/plucked.py "$features" "$tones" "$work/plucked-bands.json"
 python Services/Audio/test_plucked.py --features "$features" --tones "$tones" --octaves "$octaves" --documentation "$manual" -v
 ```
 
-程序核对第三版说明书物理页 2、5、8 的原文，保留页码和文本行号。文献 [1] 指向[前版数据](https://doi.org/10.14279/depositonce-5861.2)。`st` 表示特殊音，`tl` 表示音阶。第 5 页标明录音幅值 1 对应 1 Pa，并说明特征计算排除特殊音。`conflictingFeatureRows` 列出拨弦特征表仍含 `_st_` 的文件名与行号。实验要求和特殊音代码均未细分到每个单音的具体动作。
+程序核对第三版说明书物理页 2、5、8 的原文，保留页码和文本行号。文献 [1] 指向[前版数据](https://doi.org/10.14279/depositonce-5861.2)。`st` 表示特殊音，`tl` 表示音阶。第 5 页按 `pdftotext -layout` 排列，第 8 行标明录音幅值 1 对应 1 Pa，第 34 行 `time-weighted filtering (fast)` 指瞬态快时间加权，第 2 行的 `fast` 属于快速傅里叶变换。第 37 行说明特征计算排除特殊音。`conflictingFeatureRows` 列出拨弦特征表仍含 `_st_` 的 12 条记录的文件名与行号。实验要求和特殊音代码均未细分到每个单音的具体动作。
 
-`instrumentOctaves` 按乐器与 1a 核对调音和 32 个方向的位置。1b 按全乐器汇总 31 个三分之一倍频程，吉他前 6 列、竖琴前 2 列全零，分别有 800、928 格有效测量。程序按上文的方向留出方法计算 `maeDb` 和 `maeByHz`，先列其余 31 个方向的均值，再列按球面角距倒数加权的三近邻估计。`bandwidthHz` 保留给单音分音的独立测量。
+`instrumentOctaves` 按乐器与 1a 核对调音和 32 个方向的位置。1b 按全乐器汇总 31 个三分之一倍频程，吉他前 6 列、竖琴前 2 列全零，分别有 800、928 格有效测量。程序按上文的方向留出方法计算 `maeDb` 和 `maeByHz`，先列其余 31 个方向的均值，再列按球面角距倒数加权的三近邻估计。`bandwidthHz` 保留给单音分音的独立测量。`789d0e7` 在 218 逐方向留出得到以下结果。
+
+| 乐器 | 有效中心频率范围（Hz） | 方向与频带组合 | 训练均值 MAE（dB） | 三近邻 MAE（dB） |
+| --- | ---: | ---: | ---: | ---: |
+| 吉他 | 80–20,000 | 800 | 2.875341 | 1.746927 |
+| 竖琴 | 31.5–20,000 | 928 | 2.608478 | 2.394293 |
 
 ## 三个房间的双耳脉冲响应
 

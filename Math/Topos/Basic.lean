@@ -12,7 +12,8 @@ identifier 和 coordinator，并用 `fun(F)` 表示其预层空间。§2.4 将�
 [原文 §§2.2、2.4](https://recherche.ircam.fr/equipes/repmus/mamux/documents/status.pdf) ·
 [专著 *The Topos of Music* 第 6 章 *Denotators*（2002）](https://doi.org/10.1007/978-3-0348-8141-8_6)
 
-Mazzola 与 Andreatta（2007）[Diagrams, gestures and formulae in music](https://doi.org/10.1080/17459730601137716)，
+Mazzola 与 Andreatta（2007）
+[Diagrams, gestures and formulae in music](https://doi.org/10.1080/17459730601137716)，
 *Journal of Mathematics and Music* 1(1)，23–46，印刷第 40 页 Fact 7.5 及前一段，
 在地址模 `A` 上对各顶点的可表函子 `@ψ(x)` 求值，沿边取 `A@ψ(a)`，将集合图极限的元素
 定义为该地址上的解，并将局部网络识别为这样的解。`Family.evaluated` 把固定地址求值推广到
