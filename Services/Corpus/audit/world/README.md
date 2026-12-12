@@ -99,6 +99,31 @@ python Services/Corpus/test_saraga.py --archive "$studies/saraga.zip" -v
 
 [Omkar Dadarkar 的 Raag Bhimpalasi](https://github.com/MTG/saraga/tree/bd103295689ad11a5ed19038b7469e91b5c3c124/dataset/hindustani/Raag%20Bhimpalasi%20%26%20Multani%20by%20Omkar%20Dadarkar/Raag%20Bhimpalasi) 的 MBID 为 `bcb1c58d-e3f1-4fb7-a026-7d5a56c59107`。定调 155.563492 Hz。原拉格名为 Bhimapalās，塔拉列 Jhaptāl 与 Tīntāl，保留录音级两项标签。乐句第 11 行 `nSm` 始于 286.696780045 秒，持续 4.969070294 秒，跨过周期表第 3 行的 286.752 秒。第 12 行 `mgRS` 始于 292.408888888 秒，持续 2.948934240 秒，位于第 3、4 行的 286.752 至 295.483 秒之间。两行标志均为 0。测试逐句回读标记及时间坐标，并检查篡改归档内容、颠倒周期顺序和句尾恰好到达周期边界的情况。
 
+## 土耳其 seyir 与阿拉伯旋法路径
+
+[复核程序](../../modal_paths.py)分别读取 [SymbTr 固定版本的 txt 目录](https://github.com/MTG/SymbTr/tree/246bbe362ef17cf9d200b5296e06473f29768be3/txt)与 [DiArMaqAr 固定版本的 data 目录](https://github.com/Music-Intelligence-Lab/DiArMaqAr/tree/f05803941445fb110fe61f2cd5a59d26bd90cf1a/data)。把下表五份乐谱和 `maqamat.json`、`sources.json`、`ajnas.json` 按原文件名存入同一外部目录 `$sources`。SymbTr 按 CC BY-NC-SA 4.0 使用。DiArMaqAr 的再分发许可待核，原件及逐步明细仅在研究环境中读取。`SCORES` 与 `TABLES` 逐件固定 SHA-256。
+
+```sh
+python Services/Corpus/modal_paths.py "$sources" "$work/modal"
+python Services/Corpus/test_modal_paths.py --sources "$sources" -v
+```
+
+`scores.jsonl` 的原文件行号从 1 起。`Kod=51` 的 `Soz1` 给出 usul，`Pay/Payda` 为拍号。随后每个 `Kod=9` 的 `Pay/Payda` 按全音符比例累加，`Offset` 与该事件终点除以小节长度相核，容差为十亿分之一小节。保留 `Sira`、`Nota53`、`NotaAE`、`Koma53`、`KomaAE`、`Ms` 和原偏移。`Es` 计入时长，末音取最后一个发声音。`Ms` 是谱面字段，未据此推断录音起点。
+
+| 文件 | 事件 | 休止 | 全音符总时值 | 末音原行 | 末音时值 | 末音 Koma53 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `acem--seyir--sofyan--1--erol_bingol.txt` | 100 | 1 | 16 | 101 | 3/4 | 305 |
+| `acem--seyir--sofyan--1--sefik_gurmeric.txt` | 101 | 2 | 16 | 103 | 1/2 | 305 |
+| `rast--seyir--duyek--1--sefik_gurmeric.txt` | 106 | 6 | 16 | 108 | 1 | 296 |
+| `rast--seyir--semai--1--rauf_yekta.txt` | 75 | 6 | 24 | 76 | 1/2 | 296 |
+| `rast--seyir--senginsemai--1--erol_bingol.txt` | 85 | 0 | 12 | 87 | 1/2 | 296 |
+
+两份 Acem 为同类的不同曲目，最后三个发声音的 `Koma53` 依次为 312、305、305。三份 Rast 以 Sol4 的 296 为参照，差值模 53 后落在第 17 格的事件依次有 20、9、14 个，第 16 格均为零。`summary.json` 保留相应原行号。这组数值仅描述三份谱的记法。
+
+`paths.jsonl` 按原数组顺序保留一基序号、`id`、`idName`、来源与页码。145 条 maqam 中 134 条含 `suyur`，共 193 条路径。1,582 个步骤含 `note` 604、`jins` 559、`direction` 335、`maqam` 84。逐步保留 `type`、`value`、`startingNote` 和 `direction`。`jins` 与 `maqam` 的 `value` 按对应表的 `id` 核对，涉及 44 条 jins 及 145 条 maqam 的索引，来源另查 19 条 `sources`。有 1 个 `maqam` 步骤缺起音，保留空值。
+
+按路径自身的 `sourceId`、`page` 对照所属 maqam 的 `sourcePageReferences`，129 条同源同页，9 条同源但页码字符串不同，55 条在所属条目的参考列表中缺该来源。maqam 与 jins 的参考列表分别有 62、4 条复合页码，照录原字段。`maqam_rast` 的 `alshawwa_1946` 第 42 页、`alsabbagh_1954` 第 24 页、`alhilu_1961` 第 107 页依次为 6、4、13 步。第二条路径的来源缺于所属条目的参考列表。程序列出三对路径最早不同的序号和字段。上述页码来自数据表，原书逐页核对待补。两种传统的原术语及本库练习分别保留。
+
 ## 韩国散调片段
 
 [Gugak Acoustic Descriptor Corpus 1.1.0](https://doi.org/10.5281/zenodo.23156135) 的特征数据按 CC BY 4.0 使用，韩国国立国乐院源录音依 KOGL Type 1 使用。[导入器](../../gadc.py)读取两份 CSV。压缩包 `GADC_Zenodo_v1.1.0.zip` 的 MD5 为 `424b8132808cdd44bc95e2eaecdf2f3b`，SHA-256 为 `55165b9a9c96972ef5b5a10c2d265252a09a409da815fc32ad38caf97f3c95a7`。`GADC_Zenodo_v1.1.0/data/` 内 `GADC_segment_metadata_v1.1.0.csv` 和 `GADC_acoustic_descriptors_v1.1.0.csv` 各自的 SHA-256 为 `d795a3d11e787af50fa17ee6408c68603d3d3c9d0a23698e026cce8bce1c9f71` 和 `e60cd4664ff61b2a0722bc61bef34e09f21ca1a302aac7b0f942ca274f872875`。
