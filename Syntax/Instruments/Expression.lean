@@ -77,6 +77,9 @@ theorem breath : Phrased 1 (fun _ ↦ True) (play id (gesture 0) 0 phrase) ∧
     ¬ Phrased 1 (fun _ ↦ True) (play id (gesture (Real.log 2)) 0 phrase) := by
   rw [events, events, Real.exp_log (by norm_num : (0 : ℝ) < 2)]
   norm_num [Phrased, Room]
+  intros
+  subst_vars
+  norm_num
 
 end Example
 end Musiclib.Syntax.Instruments.Expression

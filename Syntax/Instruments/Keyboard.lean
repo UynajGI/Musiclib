@@ -19,10 +19,14 @@ structure Fingering where
   attack : Finger
   change : Option (Duration × Finger)
 
-abbrev Legal (player : Player) (n : Note) (f : Fingering) :=
+def Legal (player : Player) (n : Note) (f : Fingering) : Prop :=
   player.keys.contains n.pitch.chromatic ∧ n.start < n.stop ∧
   ∀ c ∈ f.change.toList, f.attack ≠ c.2 ∧ n.start < c.1 ∧ c.1 < n.stop ∧
     n.start + player.changeTime ≤ c.1 ∧ c.1 + player.changeTime ≤ n.stop
+
+instance (player : Player) (n : Note) (f : Fingering) : Decidable (Legal player n f) := by
+  unfold Legal
+  infer_instance
 
 structure Hold where
   key : ℤ
@@ -44,15 +48,23 @@ def Hold.rank (a : Hold) : ℕ :=
 
 abbrev Concurrent (a b : Hold) := a.start < b.stop ∧ b.start < a.stop
 
-abbrev Compatible (p : Player) (a b : Hold) :=
+def Compatible (p : Player) (a b : Hold) : Prop :=
   Concurrent a b → a.key ≠ b.key ∧ (a.hand = b.hand → a.finger ≠ b.finger ∧
     (a.key < b.key ↔ a.rank < b.rank) ∧
     within (p.span a.hand a.finger b.finger) a.key b.key ∧
     within (p.span b.hand b.finger a.finger) a.key b.key)
 
-abbrev Playable (p : Player) (s : Score) (plan : Note → Fingering) :=
+instance (p : Player) : DecidableRel (Compatible p) := fun a b ↦ by
+  unfold Compatible
+  infer_instance
+
+def Playable (p : Player) (s : Score) (plan : Note → Fingering) : Prop :=
   (∀ n ∈ notes s, Legal p n (plan n)) ∧
   ((notes s).flatMap fun n ↦ holds n (plan n)).Pairwise (Compatible p)
+
+instance (p : Player) (s : Score) (plan : Note → Fingering) : Decidable (Playable p s plan) := by
+  unfold Playable
+  infer_instance
 
 theorem substitution_covers (n : Note) (hand : Hand) (f g : Finger) (cut t : Duration)
     (start : n.start ≤ cut) (stop : cut ≤ n.stop) :
@@ -85,9 +97,12 @@ def Pedal.release (p : Pedal) (n : Note) : Duration :=
 
 theorem Pedal.extends_iff (p : Pedal) (n : Note) :
     n.stop < p.release n ↔ p.engaged n.stop := by
-  by_cases h : p.engaged n.stop
-  · simp [release, h, h.2]
-  · simp [release, h]
+  unfold release
+  split
+  · rename_i h
+    exact ⟨fun _ ↦ h, fun _ ↦ h.2⟩
+  · rename_i h
+    exact ⟨fun lt ↦ False.elim (lt_irrefl _ lt), fun on ↦ False.elim (h on)⟩
 
 theorem Pedal.preserves {n : Note} {t : Duration} (p : Pedal) (h : n.active t) :
     n.start ≤ t ∧ t < p.release n := by
