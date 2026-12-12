@@ -317,6 +317,7 @@ jobs:
           python Services/Corpus/test_world.py --root "$RUNNER_TEMP/world" -v
           python Services/Corpus/align.py "$RUNNER_TEMP/world" "$RUNNER_TEMP/aligned.jsonl" --meter "$RUNNER_TEMP/meter.json"
           python Services/Corpus/qupu_index.py "$RUNNER_TEMP/world" "$RUNNER_TEMP/qupu.json"
+          python Services/Corpus/test_qupu_lines.py --root "$RUNNER_TEMP/world" -v
           python - "$RUNNER_TEMP/report/summary.json" "$RUNNER_TEMP/meter.json" > "$RUNNER_TEMP/wjd.lean" <<'PY'
           import json
           import sys
