@@ -18,17 +18,17 @@ Emilios Cambouropoulos，[The Local Boundary Detection Model (LBDM) and its Appl
 
 Marcus T. Pearce 与 Geraint A. Wiggins，[Expectation in Melody: The Influence of Context and Learning](https://doi.org/10.1525/mp.2006.23.5.377)，*Music Perception* 23(5)，2006，377–405。`Corpus.lean` 使用文中讨论的 n 元组频数与可变阶上下文。`pitchClasses` 把单声部转为十二平均律音级序列，忽略休止、音区和等音拼写。也可以直接提供其他离散字母表的观测序列。
 
-`collect` 从左到右滑动，记录给定上下文之后的每一次实际观测。同一首内重叠的上下文均参与计数，每首开始时清空历史。`estimate` 输出有理数条件频率。上下文缺少后继时为 `none`，有后继却未观测到所问事件时为 `some 0`。`train` 将各阶非空频数表接入 `InfoTheory.ContextModel`，采用已有的最长后缀回退。零阶用全体事件的频率，空语料用传入的先验。`train` 采用未平滑估计。[Integration.lean](Integration.lean) 的 `Views` 先分别对两种历史编码调用 `predict`，再作凸组合并给均匀分布严格正的权重。可以选连续音列和从末音向前隔若干音采样的长程历史。两种模型使用相同的目标字母表。`information` 给出本次惊奇度和加入事件前后的熵差。`full_support` 同时证明归一和每个事件概率严格为正。
+`collect` 从左到右滑动，记录给定上下文之后的每一次实际观测。同一首内重叠的上下文均参与计数，每首开始时清空历史。`estimate` 输出有理数条件频率。上下文缺少后继时为 `none`，有后继却未观测到所问事件时为 `some 0`。`train` 将各阶非空频数表接入 `InfoTheory.ContextModel`，采用已有的最长后缀回退。零阶用全体事件的频率，空语料用传入的先验。`train` 采用未平滑估计。
+
+[Pearce（2018）](https://doi.org/10.1111/nyas.13654) 综述听者如何从接触的音乐中学习统计规律，并据此预测后续事件。[Integration.lean](Integration.lean) 的 `Views` 采用本库选定的历史编码和混合方案。两种模型共享目标字母表，对各自的历史编码调用 `predict`，对两组预测作凸组合，再给均匀分布严格正的权重。历史可分别选用连续音列和从末音向前等距采样的音列。采样步长和两次混合的权重由调用者指定。`information` 给出本次惊奇度和加入事件前后的熵差。`full_support` 同时证明归一和每个事件概率严格为正。
 
 [CadenceFit.lean](../../Syntax/Analysis/CadenceFit.lean) 的观测取 R278 第 5–6 小节片段女高 G♯4、F♯4、E4，标注取 E 大调 I–V–I。代价为 `TPS.delta` 加当前旋律音在候选三和弦外的罚分。两候选之间距离为 5。首个转移在 4、6 两个候选罚分中选 6，第二个转移比较留出误差。计分采用允许并列的最低代价，`modal` 证明其对应任意正温度下的分布众数。数据为原谱，调性和弦标注与候选集由本库给定。
-
-`Xenakis.Joint` 分开要求同一窗口内两层计数独立、任意有限组不交窗口上的二维计数向量联合独立。按窗口对计数对求和保留独立性，`superpose` 由此构造完整时钟。`occupancy` 与 `pairs` 分别数某一时点的发声音和无序音对，半开区间的起音数另行计算。
 
 `variation` 计算两组非空观测频率间的总变差距离。`style_support_gap` 给出第二组遗漏第一组某个事件时交叉熵和 KL 散度的值。两个音级序列 G–C–G–C–A、G–A–G–C–C 的主音频率均为 2/5，在 G 后的主音频率分别为 1 和 1/2。风格比较由选定的事件编码、语料和上下文决定。
 
 ## 探测音评分与调性层级
 
-Carol L. Krumhansl 与 Edward J. Kessler，[Tracing the dynamic changes in perceived tonal organization in a spatial representation of musical keys](https://doi.org/10.1037/0033-295X.89.4.334)，*Psychological Review* 89(4)，1982，334–368。实验背景为探测音判断。[Probes.lean](Probes.lean) 使用音级相对主音从 0 至 11 的剖面。[数据读取](../../Services/Corpus/check_probes.py) 取 [music21 10.5.2](https://pypi.org/project/music21/10.5.2/#files) 的 `analysis/discrete.py` 中 `KrumhanslSchmuckler.getWeights` 所列大调和小调评分。运算单位为原值的百分之一。数据为汇总表，原始听者编号、单次评分及方差需另取实验记录。
+Carol L. Krumhansl 与 Edward J. Kessler，[Tracing the dynamic changes in perceived tonal organization in a spatial representation of musical keys](https://doi.org/10.1037/0033-295X.89.4.334)，*Psychological Review* 89(4)，1982，334–368。实验从半音阶的十二个音中选取单个探测音，让听者评价它与此前音阶、和弦或终止式的契合程度。[Probes.lean](Probes.lean) 使用音级相对主音从 0 至 11 的剖面。[数据读取](../../Services/Corpus/check_probes.py) 取 [music21 10.5.2](https://pypi.org/project/music21/10.5.2/#files) 的 `analysis/discrete.py` 中 `KrumhanslSchmuckler.getWeights` 所列大调和小调评分。运算单位为原值的百分之一。数据为汇总表，原始听者编号、单次评分及方差需另取实验记录。
 
 大调各音级的等级取 `TPS.strength` 在 C 大调主和弦状态的值。小调模型把三、六、七级各降低半音，对应音级交换等级。默认测量是探测音与前文调性相符程度的汇总评分。这里自选线性关系和五组截距、斜率，按大调十二音级平方误差和最小取参。常数预测只用大调评分均值四舍五入到同一单位。`audit` 核对两组长度、所选参数、三种误差并要求小调留出误差低于常数模型。`modal` 用预测分的相反数作为能量，把最高分与正温度下的众数联系起来。`exact_profile` 用自拟整齐数据检查误差篡改和缺项。[重算命令](../../Services/Corpus/README.md)
 
@@ -48,4 +48,6 @@ Iannis Xenakis，[Formalized Music: Thought and Mathematics in Composition](http
 
 `Xenakis.lean` 在左闭右开的有理时间窗内统计声群的起音点。音粒保留书写音高、音色、起音和持续时值。`cell` 按音色、音级或其组合统计，`cell_total` 证明有限分类的计数和等于起音总数。`density` 用于正长度窗口，单位为每四分音符的起音数。`weighted_density` 给出相邻时间窗合并的加权关系。`duet` 演示同一时刻的两个起音分别计数，窗前起音且持续到窗内的长音没有新增起音。
 
-`Clock` 采用齐次泊松过程假设。给定时长 `t`，每窗事件数服从参数为 `rate × t` 的泊松分布，相邻时段计数可加，不相交时间窗的计数相互独立。`increment_convolution` 给出独立时段计数相加的分布，`Clock.merge` 说明同窗两个独立声部的速率相加。`Clock.waiting_time` 将正速率下首次到达的指数分布函数与窗内零起音概率联系起来。`Clock.silence_product` 给出连续两个区间没有起音的概率。此处零起音允许旧音延续。概率过程描述选定的统计模型，演算无需随机抽样。
+[Last 与 Penrose（2017），*Lectures on the Poisson Process*](https://doi.org/10.1017/9781316104477) 在一般测度空间上讨论泊松过程。本库将计数限定在时间窗上，`Clock` 采用齐次泊松过程假设。给定时长 `t`，每窗事件数服从参数为 `rate × t` 的泊松分布，相邻时段计数可加，不相交时间窗的计数相互独立。`increment_convolution` 给出独立时段计数相加的分布，`Clock.merge` 说明同窗两个独立声部的速率相加。`Clock.waiting_time` 将正速率下首次到达的指数分布函数与窗内零起音概率联系起来。`Clock.silence_product` 给出连续两个区间没有起音的概率。此处零起音允许旧音延续。概率过程描述选定的统计模型，演算无需随机抽样。
+
+[Integration.lean](Integration.lean) 的 `Xenakis.Joint` 为叠加引入两项显式假设。同一窗口内两层计数相互独立。对任意有限组互不相交的窗口，各窗口的二维计数向量联合独立。`superpose` 逐窗将两个计数相加，据此证明叠加后仍满足 `Clock` 的独立性要求，速率为两层速率之和。`occupancy` 与 `pairs` 分别数某一时点的发声音和无序音对，半开区间的起音数另行计算。

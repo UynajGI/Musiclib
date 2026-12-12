@@ -33,7 +33,7 @@ David Huron 的 [Tone and Voice: A Derivation of the Rules of Voice-Leading from
 
 ## 数字低音与 Partimento
 
-[FiguredBass.lean](FiguredBass.lean) 用字母级数和相对调号的半音变化表示数字。`Figure.steps` 从零计数，例如数字 6 写作 `⟨5,0⟩`。`figures` 展开三和弦及七和弦的常用转位数字，`satisfiesFigures` 要求各数字在上三声部出现，另允许重复低音。`suspensionCadence` 专查主音准备、属低音上同声部四度到三度的解决和回到主和弦的进行。
+[FiguredBass.lean](FiguredBass.lean) 用字母级数和相对调号的半音变化表示数字。`Figure.steps` 从零计数，例如数字 6 写作 `⟨5,0⟩`。`figures` 展开三和弦及七和弦的常用转位数字，`satisfiesFigures` 要求各数字在上三声部出现，另允许重复低音。`suspensionCadence` 专查主音准备、属低音上同声部四度到三度的解决和回到主和弦的进行。现行判据要求该声部的同一发声事件贯穿准备与挂留。允许在挂留处以相同拼写重奏时，选用保留原分段判据的 `rearticulatedCadence`。
 
 [Partimento.lean](Partimento.lean) 的历史与教学参照包括 Giorgio Sanguinetti 的 *The Art of Partimento*（Oxford University Press，2012，[书评及书目信息](https://doi.org/10.30535/mto.18.3.16)），Olga Sánchez-Kisielewska 的 [The Rule of the Octave in First-Year Undergraduate Theory](https://doi.org/10.71156/2994-7073.1243)（2017）和 Yongsik Kang 对 [Durante、Fenaroli 两套规则的比较](https://doi.org/10.36944/jspm.2021.10.46.1)（2021）。`octaveScore` 选用下表这一种大调八度规则，限定八个等时值低音逐级上行或下行，并由四部原谱检查各级上方音程、低音方向和声部进行。
 
@@ -48,4 +48,4 @@ David Huron 的 [Tone and Voice: A Derivation of the Rules of Voice-Leading from
 
 [Routes.lean](Routes.lean) 扩充了本库的连接规则。`Idiom` 分别选择连续离调、调式混合、半音三度关系及四部写作限制。连续离调要求前一副属的目标与下一副属的根音拼写相同。A7–D7–G7–C 是 C 大调的例子。半音三度关系要求同类大小三和弦、相距大小三度或其转位、有共同音。`route` 复用 `tonalLayout` 所查的逐区正格终止，再对每个大调区按原顺序取根三五音，交给 Rohrmeier 选定规则的 `recognize`。七音及转位仍由原谱检查。C 至 G 通过开放布局，开启回归要求时被拒。
 
-[Continuo.lean](Continuo.lean) 的简记子集包括省写、5、6、7、单独变音、带斜线的六度、明写数字组和同低音续用。`carry` 表示沿用上一列音程，挂留音的延续另由 `heldAcross` 在同一声部回查一条覆盖准备与挂留的事件。`rejects_reattack` 只将女高 C5 拆成两个事件。`rearticulatedCadence` 保留原有按逐拍拼写检查准备、四度与解决的读法。`strict_implies_pitch` 证明严格终止蕴含宽松终止，`weaker_fourth` 直接核对反向的例外。`minorPlan` 从自然小调出发，可在上行低音升六、七级，在下行六级低音上另选升六度。`sequencePlan` 按模七的级差反复移位，`formula` 将序进与 V–i 或 i–4–3–i 方案接续，逐段检查原谱。简记与版本参数为教学选择，历史参照见上节，版本名仅表示所用参数组合。
+[Continuo.lean](Continuo.lean) 的简记子集包括省写、5、6、7、单独变音、带斜线的六度、明写数字组和同低音续用。`carry` 表示沿用上一列音程，挂留音的延续另由 `heldAcross` 回查原谱事件。`strict_implies_pitch` 证明通过严格检查的乐谱都通过宽松检查。`rejects_reattack` 与 `weaker_fourth` 将 `fourThree` 中女高音的 C5 拆成两个同音事件，宽松检查通过，严格检查拒绝。`minorPlan` 从自然小调出发，可在上行低音升六、七级，在下行六级低音上另选升六度。`sequencePlan` 按模七的级差反复移位，`formula` 将序进与 V–i 或 i–4–3–i 方案接续，逐段检查原谱。简记与版本参数为教学选择，历史参照见上节，版本名仅表示所用参数组合。
