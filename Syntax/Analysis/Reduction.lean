@@ -27,7 +27,10 @@ theorem group_is_segment (m : Meter) (g : Group) {xs : List Attack} (hx : xs ∈
   | split l r hl hr =>
     rw [Group.parts, List.mem_cons, List.mem_append] at hx
     rw [segments, List.mem_cons, List.mem_append]
-    exact hx.imp_right (Or.imp hl hr)
+    rcases hx with h | h | h
+    · exact Or.inl h
+    · exact Or.inr (Or.inl (hl h))
+    · exact Or.inr (Or.inr (hr h))
 
 def spans : Tree → List Tree
   | .event a => [.event a]
@@ -73,12 +76,13 @@ theorem progression_iff (a b : Attack) : connection a b = .progression ↔ a.roo
 
 theorem strong_iff (a b : Attack) : connection a b = .strong ↔
     a.root = b.root ∧ a.bass = b.bass ∧ a.melody = b.melody := by
-  unfold connection
-  split
-  · rename_i h
-    simp [h]
-  · rename_i h
-    simp [h]
+  by_cases hr : a.root = b.root <;> by_cases hb : a.bass = b.bass <;>
+    by_cases hm : a.melody = b.melody <;> simp [connection, hr, hb, hm]
+
+theorem weak_iff (a b : Attack) : connection a b = .weak ↔
+    a.root = b.root ∧ (a.bass ≠ b.bass ∨ a.melody ≠ b.melody) := by
+  by_cases hr : a.root = b.root <;> by_cases hb : a.bass = b.bass <;>
+    by_cases hm : a.melody = b.melody <;> simp [connection, hr, hb, hm]
 
 structure Branch where
   parent : Attack
@@ -101,6 +105,40 @@ theorem head_and_children (t : Tree) :
       exact List.Perm.cons _ List.perm_middle.symm
     · apply List.Perm.trans _ (hl.append hr)
       exact List.perm_middle.symm
+
+inductive Depends (links : List Branch) : Attack → Attack → Prop where
+  | root (a : Attack) : Depends links a a
+  | step {a b c : Attack} : ⟨a, b⟩ ∈ links → Depends links b c → Depends links a c
+
+theorem connected (t : Tree) {a : Attack} (ha : a ∈ t.surface) :
+    Depends (branches t) t.head a := by
+  suffices aux : ∀ links : List Branch, (∀ e ∈ branches t, e ∈ links) →
+      Depends links t.head a from aux _ (fun _ h ↦ h)
+  induction t with
+  | event x =>
+    have hx : a = x := by simpa [MusicTree.surface] using ha
+    subst a
+    exact fun _ _ ↦ .root x
+  | join side l r hl hr =>
+    intro links incl
+    have left : ∀ e ∈ branches l, e ∈ links := by
+      intro e he
+      apply incl
+      cases side <;> simp [branches, he]
+    have right : ∀ e ∈ branches r, e ∈ links := by
+      intro e he
+      apply incl
+      cases side <;> simp [branches, he]
+    rw [MusicTree.surface, List.mem_append] at ha
+    cases side with
+    | left =>
+      rcases ha with h | h
+      · exact hl h links left
+      · exact .step (incl ⟨l.head, r.head⟩ (by simp [branches])) (hr h links right)
+    | right =>
+      rcases ha with h | h
+      · exact .step (incl ⟨r.head, l.head⟩ (by simp [branches])) (hl h links left)
+      · exact hr h links right
 
 def Branch.start (e : Branch) := min e.parent.tick e.child.tick
 def Branch.stop (e : Branch) := max e.parent.tick e.child.tick
