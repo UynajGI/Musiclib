@@ -635,6 +635,43 @@ def crossing_example():
     return dict(original=pitches, exchanged=result, pair=[1, 2], crossing=[2, 3])
 
 
+def single_voice_profile(boundaries, frames, lo, hi):
+    counts = Counter(silent=0, divided=0, crossing=0, consonant=0, missingOrDivided=0, treated=0, untreated=0)
+    first = {}
+    previous = False
+    transitions = parallels_found = 0
+    for j, frame in enumerate(frames[:-1]):
+        low, high = frame[lo], frame[hi]
+        if not low or not high:
+            reason = 'silent'
+        elif len(low) != 1 or len(high) != 1:
+            reason = 'divided'
+        else:
+            d = high[0]['midi'] - low[0]['midi']
+            if d < 0:
+                reason = 'crossing'
+            elif d % 12 in (1, 2, 5, 6, 10, 11):
+                reason = dissonance_status(boundaries, frames, j, lo, hi)
+            else:
+                reason = 'consonant'
+        counts[reason] += 1
+        if reason not in first:
+            first[reason] = dict(t=boundaries[j], origins=[
+                [n['track'] + 1, n['line'], n['column'], n['event'], n['midi']] for n in low + high])
+        eligible = reason not in ('silent', 'divided', 'crossing')
+        if eligible and previous:
+            transitions += 1
+            if parallel_motion(frames[j - 1], frame, lo, hi):
+                parallels_found += 1
+                if 'parallel' not in first:
+                    first['parallel'] = dict(t=boundaries[j-1:j+1], origins=[
+                        [n['track'] + 1, n['line'], n['column'], n['event'], n['midi']]
+                        for f in frames[j-1:j+1] for k in (lo, hi) for n in f[k]])
+        previous = eligible
+    check(sum(counts.values()) == len(boundaries) - 1, 'single-voice classification')
+    return dict(counts=counts, first=first, transitions=transitions, parallels=parallels_found)
+
+
 def four_part_exchanges(events):
     boundaries, original = fugue_frames(events)
     pairs = list(combinations(range(4), 2))
@@ -649,6 +686,7 @@ def four_part_exchanges(events):
                 result = pair_profile(boundaries, changed, i, j, size)
                 if not affected:
                     check(result == baseline[i, j], 'unaffected pair')
+                result['singleVoices'] = single_voice_profile(boundaries, changed, i, j)
                 result['transitions'] = exchange_transitions(boundaries, original, changed, i, j)
                 result['involved'] = affected
                 result['original'] = baseline[i, j]['counts']
@@ -663,7 +701,17 @@ def four_part_exchanges(events):
         others = sum(p['transitions']['counts']['created'] for p in results if p['involved'] == 1)
         check(vertical['tested'] == 10116 and transitions['missingOrDivided'] == 5964,
               f'four-part denominators at {size}')
-        totals[size] = dict(tested=vertical['tested'], crossings=vertical['crossing'],
+        positions = sum((p['singleVoices']['counts'] for p in results), Counter())
+        parallel = sum(p['singleVoices']['parallels'] for p in results)
+        selected = sum(p['singleVoices']['parallels'] for p in results if p['involved'] == 2)
+        check((sum(positions.values()), positions['silent'], positions['divided']) == (14364, 4392, 144),
+              f'single-voice frame counts at {size}: {positions}')
+        check((positions['crossing'], parallel, selected) ==
+              {12: (2263, 3, 2), 16: (2053, 29, 8), 19: (2009, 3, 0)}[size],
+              f'single-voice counts at {size}: {positions}, {parallel}, {selected}')
+        single = dict(counts=positions, transitions=sum(p['singleVoices']['transitions'] for p in results),
+                      parallels=parallel, selected=selected, otherPairs=parallel - selected)
+        totals[size] = dict(tested=vertical['tested'], crossings=vertical['crossing'], singleVoices=single,
                             silent=vertical['silent'], divided=vertical['divided'], treated=vertical['treated'],
                             untreated=vertical['untreated'], unknown=vertical['missingOrDivided'], wide=vertical['wide'],
                             transitions=sum(transitions.values()), excluded=transitions['missingOrDivided'],
