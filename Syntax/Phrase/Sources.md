@@ -26,3 +26,10 @@ Open Music Theory 的 [Galant Schemas](https://viva.pressbooks.pub/openmusictheo
 | Ponte | 5 7 2 | 5 5 5 |
 
 `Schema.identify` 接受按高声部、低声部排列的双声部 `Core.Score`。每个低音阶段都须与上方各音的时值和相等，音高按大调主音的相对字母位置与半音位置核对，允许八度置换并检查声部交叉。Ponte 也接受贯穿三音的持续属音。模型限于给定的无休止骨架，不检测中声部、拍位和曲式位置。
+
+## 乐句与乐段
+
+- William E. Caplin, [Classical Form](https://academic.oup.com/book/49159)，以及 Open Music Theory 的 [Foundational Concepts for Phrase-Level Forms](https://viva.pressbooks.pub/openmusictheory/chapter/foundational-concepts/) 和 [The Phrase, Archetypes, and Unique Forms](https://viva.pressbooks.pub/openmusictheory/chapter/phrase-archetypes-unique-forms/) 提供分组层级、句子与乐段的分析依据。这里用 `Passage` 表示一份乐汇的双声部材料，用 `Idea` 组成乐节，再由 `Subphrase` 和 `ParsedPhrase` 记录分组与乐句。分段由分析者给定，判定直接读取各组的谱面。
+- `sentence` 检查呈示、继续与终止。呈示由两次轮廓和节奏相同的基本乐思组成，起于主和弦外声部，第二次末尾低音回到主音。继续选取开头两个单位缩短或等时单位内音符增多两种证据。分裂只比较时长。终止可位于继续部内。`parallelPeriod` 只覆盖同调平行乐段，前后句均为基本乐思加对比乐思，前句半终止或不完全正格终止，后句完全正格终止。
+- [Introduction to Harmony, Cadences, and Phrase Endings](https://viva.pressbooks.pub/openmusictheory/chapter/intro-to-harmony/) 说明正格终止及半终止。`Passage.cadence?` 取大调中同节奏外声部的缩谱，两个声部严格分离且每个音时值为正。半终止检查低音从非属音到属音、上方为属三和弦音。正格终止要求原位属三和弦到原位主三和弦的外声部，上声部末音为主音时判为完全正格。中声部和调性已由分析者确定。
+- [Expansion and Contraction at the Phrase Level](https://viva.pressbooks.pub/openmusictheory/chapter/expansion-and-contraction/) 区分内部扩展、终止后的外部扩展与缩减。`Insertion` 比较主体和终止段之间有无同一段正时值材料的两份谱，证明增加的时值恰好等于插入段时值。`postCadential` 另查终止之后从主和弦起始的附加段。
