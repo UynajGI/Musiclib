@@ -1,5 +1,7 @@
 import Math.Topos.Forms
 import Math.Topos.ModuleAddress
+import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
+import Mathlib.CategoryTheory.Limits.Types.Limits
 
 namespace Musiclib.Math.Topos
 open CategoryTheory Opposite CategoryTheory.Limits
@@ -67,6 +69,31 @@ theorem restrict_comp (s : Family D A) (f : B ⟶ A) (g : E ⟶ B) :
   · rfl
   intro j
   simp [restrict]
+
+abbrev evaluated (D : J ⥤ FormSpace C) (A : C) : J ⥤ Type u :=
+  D ⋙ (evaluation Cᵒᵖ (Type u)).obj (op A)
+
+def sectionsEquiv (D : J ⥤ FormSpace C) (A : C) :
+    Family D A ≃ String × (evaluated D A).sections where
+  toFun s := ⟨s.name, ⟨s.coord, fun e ↦ s.agrees e⟩⟩
+  invFun p := ⟨p.1, p.2.val, fun e ↦ p.2.property e⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+noncomputable def limitEquiv (D : J ⥤ FormSpace C) (A : C) :
+    Family D A ≃ String × limit (evaluated D A) :=
+  (sectionsEquiv D A).trans (Equiv.prodCongr (Equiv.refl String)
+    (Types.limitEquivSections (evaluated D A)).symm)
+
+theorem limitEquiv_π (s : Family D A) (j : J) :
+    limit.π (evaluated D A) j (limitEquiv D A s).2 = s.coord j :=
+  Types.limitEquivSections_symm_apply (evaluated D A) (sectionsEquiv D A s).2 j
+
+theorem restrict_limitEquiv_π (s : Family D A) (f : B ⟶ A) (j : J) :
+    limit.π (evaluated D B) j (limitEquiv D B (s.restrict f)).2 =
+      (D.obj j).map f.op (limit.π (evaluated D A) j (limitEquiv D A s).2) :=
+  (limitEquiv_π (s.restrict f) j).trans
+    (congrArg (fun x : Coordinate (D.obj j) A ↦ (D.obj j).map f.op x) (limitEquiv_π s j).symm)
 
 end Family
 

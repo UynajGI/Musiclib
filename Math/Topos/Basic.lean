@@ -12,9 +12,14 @@ identifier 和 coordinator，并用 `fun(F)` 表示其预层空间。§2.4 将�
 [原文 §§2.2、2.4](https://recherche.ircam.fr/equipes/repmus/mamux/documents/status.pdf) ·
 [专著 *The Topos of Music* 第 6 章 *Denotators*（2002）](https://doi.org/10.1007/978-3-0348-8141-8_6)
 
-[合著论文](https://doi.org/10.1080/17459730601137716)第 20 页以 `A` 为地址，
-逐顶点取 `A@ψ(x)`。下文 `Family` 在固定地址逐顶点取坐标，另以每条边检查相容性。
-2001 年稿的物理页序、原标识方向和各类形式的完整条件待逐页核对。
+Mazzola 与 Andreatta（2007）[Diagrams, gestures and formulae in music](https://doi.org/10.1080/17459730601137716)，
+*Journal of Mathematics and Music* 1(1)，23–46，印刷第 40 页 Fact 7.5 及前一段，
+在地址模 `A` 上对各顶点的可表函子 `@ψ(x)` 求值，沿边取 `A@ψ(a)`，将集合图极限的元素
+定义为该地址上的解，并将局部网络识别为这样的解。`Family.evaluated` 把固定地址求值推广到
+小地址范畴上的任意预层图。`Family.sectionsEquiv` 逐边核对相容性，`Family.limitEquiv`
+把具名族等价地写成名称与集合图的极限元素。`Family.limitEquiv_π` 证明各投影还原原坐标，
+`Family.restrict_limitEquiv_π` 证明变址后各投影等于对应预层的限制。额外标识的原像条件见
+下文 `Presentation.exists_iff`。原著的标识方向、对应页码和各类形式的完整条件仍待核对。
 
 `Denotator.lean` 抽取这一坐标层。给定小范畴 `C`、地址 `A : C` 和预层 `F : FormSpace C`，
 `Denotator F A` 记录名字与 `F(A)` 中的坐标；`coordinateEquiv` 给出上述 Yoneda 对应。
