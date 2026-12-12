@@ -44,7 +44,8 @@ private def mirror : Cue :=
 
 theorem mirrored_return : Recurrence ⟨true, 132, 2⟩ origin mirror ∧
     ¬ Recurrence ⟨false, 12, 2⟩ origin mirror ∧ ¬ Recurrence ⟨true, 132, 1⟩ origin mirror ∧
-    ¬ Recurrence ⟨true, 132, 2⟩ origin { mirror with referent := "出发" } := by decide +kernel
+    ¬ Recurrence ⟨true, 132, 2⟩ origin { mirror with referent := "出发" } := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
 structure Tension where
   rise : List ℕ
@@ -95,6 +96,7 @@ theorem cut_on_peak : PeakHit shot 2 0 arch mirror ∧
     PeakHit shot 2 1 arch { mirror with frame := 49 } ∧
     ¬ PeakHit shot 2 0 arch { mirror with frame := 49 } ∧
     ¬ PeakHit shot 2 0 { arch with rise := [1, 4, 2, 6] } mirror ∧
-    ¬ PeakHit shot 3 0 arch mirror := by decide +kernel
+    ¬ PeakHit shot 3 0 arch mirror := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
 end Musiclib.Syntax.Styles.Film

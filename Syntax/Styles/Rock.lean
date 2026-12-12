@@ -59,7 +59,8 @@ private def d5 : Grip := ⟨⟨0, 0⟩, ⟨1, 0⟩, some ⟨2, 0⟩⟩
 
 theorem tunings : Power standard e5 ∧ ¬ Power dropD e5 ∧ Power dropD d5 ∧
     ¬ Power standard d5 ∧ ¬ Power standard { e5 with octave := some ⟨2, 3⟩ } ∧
-    ¬ Power standard ⟨⟨0, 21⟩, ⟨1, 23⟩, none⟩ := by decide +kernel
+    ¬ Power standard ⟨⟨0, 21⟩, ⟨1, 23⟩, none⟩ := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
 structure Stroke where
   grip : Grip
@@ -107,6 +108,7 @@ private def phrase := six ++ seven
 
 theorem alternating_riff : MeterChange six seven ∧ ¬ MeterChange six six ∧
     Riff standard 2 phrase (phrase ++ phrase) ∧ ¬ Riff standard 2 phrase (phrase ++ six) ∧
-    ¬ Riff dropD 2 phrase (phrase ++ phrase) := by decide +kernel
+    ¬ Riff dropD 2 phrase (phrase ++ phrase) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
 end Musiclib.Syntax.Styles.Rock

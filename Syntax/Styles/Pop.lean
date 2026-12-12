@@ -18,12 +18,20 @@ abbrev Hook (motif : Subject) (offset : ℕ) (s : Section) :=
 
 abbrev Refrain (a b : Section) := a.tune = b.tune ∧ a.lyrics = b.lyrics
 
-abbrev Prechorus (v p c : Section) :=
+def Prechorus (v p c : Section) :=
   Musical p ∧ p.tune ≠ v.tune ∧ p.tune ≠ c.tune ∧
   v.closingLayers ≤ p.openingLayers ∧ p.openingLayers < p.closingLayers ∧
   p.closingLayers ≤ c.openingLayers
 
-abbrev Bridge (v c b : Section) := Musical b ∧ b.tune ≠ v.tune ∧ b.tune ≠ c.tune
+instance (v p c : Section) : Decidable (Prechorus v p c) := by
+  unfold Prechorus
+  infer_instance
+
+def Bridge (v c b : Section) := Musical b ∧ b.tune ≠ v.tune ∧ b.tune ≠ c.tune
+
+instance (v c b : Section) : Decidable (Bridge v c b) := by
+  unfold Bridge
+  infer_instance
 
 structure Song where
   verse₁ : Section
@@ -61,7 +69,7 @@ theorem extended_form : VerseChorus hookTune 1 song ∧
     ¬ VerseChorus hookTune 0 song ∧ ¬ VerseChorus hookTune 1 { song with verse₂ := v } ∧
     ¬ VerseChorus hookTune 1 { song with bridge := some c } ∧
     ¬ VerseChorus hookTune 1 { song with pre := some { p with closingLayers := 2 } } := by
-  decide +kernel
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
 inductive Triad where
   | major (root : PitchClass12)
