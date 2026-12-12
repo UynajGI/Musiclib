@@ -1,0 +1,32 @@
+# 三份语料可以回答什么问题
+
+[汇总与每个快照的提交号、路径、SHA-256](summary.json) · [南曲分区计数](qupu-sections.csv) · [导入器](../../world.py)
+
+在仓库根目录用 Python 3.12 和 Git 执行。首次运行 `--fetch` 从 GitHub 取缺少的固定提交，只建裸库。已有相同名字的 `weimar.git`、`saraga.git`、`qupu.git` 时，把两处 `Services/Corpus/data/repos` 换成所在目录即可离线复查。
+
+```sh
+python Services/Corpus/world.py Services/Corpus/data/repos --fetch
+python Services/Corpus/test_world.py --root Services/Corpus/data/repos -v
+```
+
+明细默认写到 Git 忽略的 `Services/Corpus/data/world/`。用 `--output` 改明细目录，`--report` 改汇总目录。第二条命令从原始字节重算并与仓库的 CSV 和 JSON 对照。请依各来源授权使用明细。
+
+## Weimar Jazz Database
+
+采用 [ML_Jazz 中的 WJD 镜像](https://github.com/ldriever/ML_Jazz/tree/9b725e6d936c49c19034a5afa900d250b76a8956/code/datasets)，WJD v2.1、数据库 2.2。数据库为 [ODbL](https://opendatacommons.org/licenses/odbl/1-0/)，内容为 [DbCL](https://opendatacommons.org/licenses/dbcl/1-0/)。使用或再发布派生数据库前请核对署名与相同方式共享条件。[Jazzomat 项目](https://jazzomat.hfm-weimar.de/)
+
+校验 42,512,384 字节的 SQLite 对象后在内存中反序列化，禁用可信模式并只读查询。四张 CSV 通过 `melid` 对齐，分别给出 456 条独奏、200,809 个旋律事件、132,329 个拍点和 27,102 个 CHORD 段落，四张表均覆盖 456 条独奏。30,548 个拍点有非空和弦标记，其中 401 个写作 NC。没有对空标签向后填充。
+
+《Giant Steps》的 `melid=222`，第 8–13 小节按拍点读出 `F-7 Bb7 Ebj7 | A-7 D7 Gj7 | Db-7 Gb7 Cbj7`。每组两小节，目标音级 E♭、G、C♭ 沿大三度上行。`Syntax.Jazz.giantSteps` 展开的是大三度下行循环，两者方向相反。
+
+## Saraga
+
+[MTG/Saraga](https://github.com/MTG/saraga/tree/bd103295689ad11a5ed19038b7469e91b5c3c124/dataset) 按 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 使用。只取元数据。按 POSIX 路径排序 `dataset` 下全部 JSON，对每个文件拼接 UTF-8 路径、一个零字节、原始 Git 字节的 SHA-256 二进制摘要，再对整个串做 SHA-256。文件换行转换会改变结果。
+
+`saraga.json` 保留路径、传统、唯一 `mbid` 和两组标签数组。南印度取 `raaga/taala`，251 条中 184 条标有拉格。北印度取 `raags/taals`，108 条中 93 条标有拉格，57 条有多个塔拉标签。82 条空拉格记录都保留。这里统计元数据覆盖率，无法从标签判断录音中每个乐句是否符合某个走向。
+
+## 《钦定曲谱》南曲引子
+
+采用 [dooshu/shu 的 cn/1205.txt](https://github.com/dooshu/shu/blob/27c53a52e3fff7b1c9dfcef5bd8b7629b358494d/cn/1205.txt)，原始文件 469,974 字节。古籍原作已进入公版，电子整理本的再分发许可未核实，仓库仅附分区统计。
+
+在十个开区间里按从 1 开始的行号提取题名，含卷末。题名限 1–6 字，可有前后方头括号注，排除含 `【韵` 和 `【句` 的行。`qupu.csv` 保留分区标题、原行号、题名和变体标记。遇到“又”“又一体”沿用同区上条题名。总计 130 个条目，其中 6 个变体。这个数字按条目计，不能当成不同曲牌的总数。

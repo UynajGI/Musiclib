@@ -1,0 +1,121 @@
+{
+  "qupu": {
+    "entries": 130,
+    "variants": 6
+  },
+  "saraga": {
+    "carnatic": {
+      "ragas": {
+        "empty": 67,
+        "multiple": 0,
+        "single": 184
+      },
+      "recordings": 251,
+      "talas": {
+        "empty": 67,
+        "multiple": 0,
+        "single": 184
+      }
+    },
+    "hindustani": {
+      "ragas": {
+        "empty": 15,
+        "multiple": 0,
+        "single": 93
+      },
+      "recordings": 108,
+      "talas": {
+        "empty": 40,
+        "multiple": 57,
+        "single": 11
+      }
+    }
+  },
+  "sources": {
+    "qupu": {
+      "commit": "27c53a52e3fff7b1c9dfcef5bd8b7629b358494d",
+      "path": "cn/1205.txt",
+      "repository": "dooshu/shu",
+      "sha256": "a90b29e256a7912f31f89968cc4ee029318d3716bac2c3e92d957b39d2816c44"
+    },
+    "saraga": {
+      "commit": "bd103295689ad11a5ed19038b7469e91b5c3c124",
+      "path": "dataset",
+      "repository": "MTG/saraga",
+      "sha256": "d07dbc3eab36226383145e2d10df146740367160937aef573b755f2fcc303d08"
+    },
+    "weimar": {
+      "commit": "9b725e6d936c49c19034a5afa900d250b76a8956",
+      "path": "code/datasets/wjazzd.db",
+      "repository": "ldriever/ML_Jazz",
+      "sha256": "af6a0d9debf042c3581565bd75baad591d32e166cd2ec7298519883de614bf12"
+    }
+  },
+  "weimar": {
+    "beats": {
+      "rows": 132329,
+      "solos": 456
+    },
+    "giantSteps": [
+      [
+        8,
+        1,
+        "F-7"
+      ],
+      [
+        8,
+        3,
+        "Bb7"
+      ],
+      [
+        9,
+        1,
+        "Ebj7"
+      ],
+      [
+        10,
+        1,
+        "A-7"
+      ],
+      [
+        10,
+        3,
+        "D7"
+      ],
+      [
+        11,
+        1,
+        "Gj7"
+      ],
+      [
+        12,
+        1,
+        "Db-7"
+      ],
+      [
+        12,
+        3,
+        "Gb7"
+      ],
+      [
+        13,
+        1,
+        "Cbj7"
+      ]
+    ],
+    "melody": {
+      "rows": 200809,
+      "solos": 456
+    },
+    "nc": 401,
+    "nonempty": 30548,
+    "sections": {
+      "rows": 27102,
+      "solos": 456
+    },
+    "solo": {
+      "rows": 456,
+      "solos": 456
+    }
+  }
+}
