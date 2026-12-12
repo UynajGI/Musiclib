@@ -30,8 +30,10 @@ theorem all_pairs {plan : Plan} {s : Score} (h : accepts plan s = true) : Free p
 theorem all_triples {plan : Plan} {s : Score} (h : accepts plan s = true)
     (three : s.voices.length = 3) : ∀ f ∈ frames plan s, vertical f = true := by
   unfold accepts at h
-  rw [three] at h
-  exact List.all_eq_true.mp (Bool.and_eq_true_iff.mp h).2
+  split at h
+  · omega
+  · exact List.all_eq_true.mp (Bool.and_eq_true_iff.mp h).2
+  · contradiction
 
 def Search.winners (p : Search) : List Score :=
   let good := p.domain.filter (accepts p.plan)

@@ -65,7 +65,7 @@ def octave : Change ℤ PitchClass12 ℤ PitchClass12 where
   scalars := Int.castRingHom PitchClass12
   linear n := n
   add x y := by simp
-  smul r x := by simp [zsmul_eq_mul]
+  smul r x := by simp
   offset := 2
 
 def invert : Change PitchClass12 PitchClass12 PitchClass12 PitchClass12 where
