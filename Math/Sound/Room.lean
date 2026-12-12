@@ -148,7 +148,7 @@ def oneReflection (g : ℝ) : Measurement where
   samples := 2
   excited := by
     norm_num [tailEnergy, Finset.sum_range_succ, echo, impulse, tap]
-    <;> positivity
+    positivity
 
 theorem weak_reflection (rate : Frequency) :
     (oneReflection (1 / 1000)).rt60 rate = some (1 / rate.val) := by
