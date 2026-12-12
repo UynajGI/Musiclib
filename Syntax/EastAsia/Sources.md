@@ -23,3 +23,9 @@
 - [《多版本民歌〈茉莉花〉的艺术特色分析》](https://www.fx361.com/page/2022/1124/11518062.shtml)讨论的江苏版本以 D 为宫、A 为徵，以级进为主。`cadence` 检验五声音列与末音，`stepwiseZhi` 把「级进为主」具体化为五声音列相邻音级之间的进行严格超过全部进行的一半。该阈值由模型选定，按音级类计算，忽略八度。
 - [福建南音网《南音乐理》](http://www.fjnanyin.com/index.do?id=30&method=musicTheoryLink)列举前后倚音及高于本音大二度的前倚音。`upperGrace` 采用这一种润腔，从本音分出指定的整数时值。判据要求倚音和本音各自占有正时值。
 - 徐英辉[《广东音乐及江南丝竹》](https://www.edb.gov.hk/attachment/tc/curriculum-development/kla/arts-edu/resources/mus-curri/guangdongyinyue-jiangnan-sizhu-c.pdf)讨论支声复调与加花，另见[《江南丝竹传统乐曲旋律音——主干音、支干音》](https://cqvip.com/QK/80261X/201411/662979583.html)。`heterophony` 取严格对齐的情形，输入已标明骨干音的分段，各段的骨干音、起音偏移和时值均须对应，实际演奏音列须有差异。`synchronized` 推出两声部总长相等。
+
+## 日本雅乐 `Gagaku`
+
+- 日本艺术文化振兴会 [The six modes of tōgaku](https://www2.ntj.jac.go.jp/dglib/contents/learn/edc22/en/category/kangen/on1.html) 和[六调的律吕分类](https://www2.ntj.jac.go.jp/dglib/contents/learn/edc22/en/category/kangen/on4.html)。采用现行曲目中的吕类壹越调 D、双调 G、太食调 E 和律类平调 E、黄钟调 A、盘涉调 B。音名为近似对应，平调、太食调即使同以 E 为终止音也分属两类。
+- [The modes of tōgaku from Tang-period China to modern Japan](https://ses.library.usyd.edu.au/bitstream/handle/2123/8716/THE_MODES_OF_T%C3%94GAKU_FROM_TANG_PERIOD_CHINA_TO_MODERN_VOL_1.pdf) 所述理论音程序列为吕 TTSTTST、律 TSTTTST，T 为全音，S 为半音。`scale` 采用理论序列，实际管弦声部可有差异，例如壹越调。`watashimono` 依据[渡物](https://www2.ntj.jac.go.jp/dglib/contents/learn/edc22/en/category/kangen/on2.html)的同类条件换算相对音级，具体装饰与旋律走向另由各版决定。
+- [Etenraku: Nokorigaku sanben](https://www2.ntj.jac.go.jp/dglib/contents/learn/edc22/en/appreciate/kangen/s1.html)列出《越天乐》的三种律调版本。`extra` 的 0、1、2 分别对应一遍、二遍、三遍，每遍核心 AABB，遍间插入 CC。每段八小节，A、B 止于主音，C 止于上方四度。判据逐段核对次序、小节数与落音。

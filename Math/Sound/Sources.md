@@ -15,3 +15,9 @@
 ## 缺失基频
 
 [《Auditory Neuroscience》第 3 章 Periodicity and Pitch Perception](https://auditoryneuroscience.org/htmlEd1/Chapter3.html) 讨论谐波的最大公约频率与知觉音高的关系。`VirtualPitch` 模块在频率为精确整数倍的理想条件下取所有分音的最大公约频率。`fundamental_of_spacing` 给出包含相邻谐波时的充分条件。`overtonePair_missing` 覆盖任意相邻的两个高次谐波，如 200 Hz、300 Hz 的共同基频为 100 Hz，50 Hz 也满足整数倍条件。该判定忽略振幅、听觉分辨率和失谐，书中还讨论了很高次谐波的实际知觉偏差。
+
+## 音色特征
+
+- [Peeters 等（2011），The Timbre Toolbox](https://doi.org/10.1121/1.3642604) 介绍频谱和时间描述量。[MathWorks，Spectral Descriptors](https://www.mathworks.com/help/audio/ug/spectral-descriptors.html) 列出频谱质心公式及幅度谱和功率谱两种选择。`centroid` 采用功率权重，将每个分音的均方根振幅平方除以总功率。`centroid_scale` 中的 `scale` 只调整频率。
+- [Csound Journal，Csound Envelopes](https://csoundjournal.com/issue11/csoundEnvelopes.html) 及[线性分段包络示例](https://csoundjournal.com/ezine/summer1999/beginners/index.html)。`Envelope` 采用从 0 升至 1、衰减到持续电平、保持、释放到 0 的线性 ADSR 包络，假定衰减结束后才松键。时长以秒计。这里选择上升段峰值的 10% 到 90% 对应的时间差作为 `riseTime`，在线性起音下恰为起音段总时长的 80%。
+- `describe` 和 `Timbre.distance` 是本模块选取的三维特征和距离。质心、起音上升时间先分别除以统一的正参考频率、正参考时长，再与指定频带的功率占比组成向量，取曼哈顿距离。距离为零刻画特征向量相等。`pureTone_gain_invariant` 给出同一纯音改变振幅时三项特征均不变的例子。
