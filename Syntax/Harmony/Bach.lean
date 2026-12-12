@@ -1,6 +1,6 @@
 import Syntax.Harmony.Routes
 import Syntax.Harmony.Continuo
-import Syntax.BachSATB
+import Syntax.Analysis.FullScore
 
 namespace Musiclib.Syntax.Harmony.Bach
 open Musiclib.Core Musiclib.Syntax.Schenker.SATB.R278
@@ -52,4 +52,47 @@ theorem two_keys :
       reading ⟨keyE,.primary .V,.root⟩ e = false := by
   decide +kernel
 
+namespace Closing
+open Musiclib.Syntax.Analysis.FullScore
+
+def keyB : Key := ⟨⟨.B,0,2⟩,.major⟩
+
+def voices (x : Slice) : Option Voicing := do
+  return ⟨← x.soprano.pitch, ← x.alto.pitch, ← x.tenor.pitch, ← x.bass.pitch⟩
+
+def sounded := Musiclib.Syntax.Analysis.FullScore.R278.second.mapM voices
+
+def inE : List Analysis :=
+  [⟨keyE,.natural 0 .triad,.root⟩,⟨keyE,.applied 4 .V7,.first⟩,
+   ⟨keyE,.natural 4 .triad,.root⟩,⟨keyE,.natural 0 .triad,.root⟩]
+
+def inB : List Analysis :=
+  [⟨keyB,.natural 3 .triad,.root⟩,⟨keyB,.primary .V7,.first⟩,
+   ⟨keyB,.natural 0 .triad,.root⟩,⟨keyB,.natural 3 .triad,.root⟩]
+
+def matchesPlan (plan : List Analysis) : Bool :=
+  sounded.any fun xs ↦ xs.length == plan.length && adjacent Examples.extended.link plan &&
+    (plan.zip xs).all fun pair ↦ accountsFor pair.1 pair.2
+
+def atBeat (plan : List Analysis) (beat : ℕ) (form : Cadence) : Bool :=
+  sounded.any fun xs ↦ (plan[beat - 1]?).any fun a ↦ (plan[beat]?).any fun b ↦
+    (xs[beat]?).any fun v ↦ cadence form a b v.soprano
+
+def bassFigures (raise : ℤ) : List BassLine :=
+  [⟨keyE,0,0,[third,fifth]⟩,⟨keyE,3,raise,[third,fifth,sixth]⟩,
+   ⟨keyE,4,0,[third,fifth]⟩,⟨keyE,0,0,[third,fifth]⟩]
+
+def figuresAtBeats (raise : ℤ) : Bool :=
+  sounded.any fun xs ↦ xs.length == 4 &&
+    ((bassFigures raise).zip xs).all fun pair ↦ satisfiesFigures pair.1 pair.2
+
+set_option maxHeartbeats 2600000 in
+theorem interpretations : matchesPlan inE = true ∧ matchesPlan inB = true ∧
+    atBeat inE 3 .perfectAuthentic = true ∧ atBeat inB 3 .perfectAuthentic = false ∧
+    atBeat inB 2 .imperfectAuthentic = true ∧ atBeat inE 2 .imperfectAuthentic = false ∧
+    figuresAtBeats 1 = true ∧ figuresAtBeats 0 = false ∧
+    matchesPlan (inE.take 2 ++ inB.drop 2) = false := by
+  refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel
+
+end Closing
 end Musiclib.Syntax.Harmony.Bach

@@ -6,6 +6,18 @@
 
 B7–E 在 E 大调是 V7–I，在 A 大调是 V7/V–V。`two_keys` 对两者逐音核对并分别检查功能连接，更换其中一个调号会失配。这里给出两种局部解释，独立调区仍需 `District.check` 的派生和边界证据。六列分析是本库据原音高推得，原谱没有提供这份数字低音标注。
 
+## BWV 436 第 52 至 55 拍
+
+`Closing.interpretations` 直接读取 [R278.second](../Analysis/FullScore.lean) 的四个整数拍。第 53 拍从低到高为 A♯2、C♯4、E4、F♯4，对应 F♯7 第一转位。按 E 大调的升四级低音配三、五、六度均符合，改成 A 自然音失败。下表取整数拍骨架，拍内换音另见[原谱索引](../../Services/Corpus/reduction.py)。
+
+| 拍位 | 52 | 53 | 54 | 55 |
+| --- | --- | --- | --- | --- |
+| 记谱低音 | E3 | A♯2 | B2 | E3 |
+| E 大调 | I | V⁶₅/V | V | I |
+| B 大调 | IV | V⁶₅ | I | IV |
+
+两套读法均逐拍核对和弦成员、低音、拼写和 `Idiom.link`。按 B 大调，第 54 拍高音 F♯4，前一和弦为第一转位，符合不完全正格终止的和声条件。按 E 大调，F♯7 指向属和弦，第 55 拍高音和低音同时到 E，符合完全正格终止的和声条件。若在第 54 拍直接拼接两种分析，沿用单调区的连接规则会失败。句界、是否转调和调区间的枢纽另需证据。
+
 ## 音级、和弦与功能
 
 Robert Hutchinson 的开放教材 [Music Theory for the 21st-Century Classroom](https://musictheory.pugetsound.edu/mt21c/) 中关于音阶、三和弦、七和弦、转位、数字低音、和声进行和终止的章节提供了基础术语。Martin Rohrmeier 的 [Towards a generative syntax of tonal harmony](https://doi.org/10.1080/17459737.2011.573676)（2011，§§3.2.1、3.3.2）给出主、下属与属功能区域的句法关系。库内的 [`Syntax.Functional`](../Functional.lean) 保留了带中心和弦的派生树。
