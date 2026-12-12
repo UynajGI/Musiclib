@@ -219,6 +219,20 @@ theorem stretto_examples :
     ¬ entries.Valid (strettoScore 3 .real) theme 0 .tonal ∧
     ¬ ({ entries with reply := ⟨1,0⟩ } : StrettoCertificate).Valid
       (strettoScore 3 .tonal) theme 0 .tonal := by
-  decide +kernel
+  refine ⟨?_, fun h ↦ ?_, fun h ↦ ?_, fun h ↦ ?_, fun h ↦ ?_⟩
+  · unfold StrettoCertificate.Valid Entry.matches Stretto
+    repeat' first | apply And.intro | decide +kernel
+  · have early := h.2.2.2.2.2.1
+    revert early
+    decide +kernel
+  · have late := h.2.2.2.2.2.2
+    revert late
+    decide +kernel
+  · have wrongAnswer := h.2.2.2.1.2.2
+    revert wrongAnswer
+    decide +kernel
+  · have wrongEntry := h.2.2.2.1.2.2
+    revert wrongEntry
+    decide +kernel
 
 end Musiclib.Syntax.Fugue
