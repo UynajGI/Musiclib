@@ -124,6 +124,21 @@ python Services/Corpus/test_modal_paths.py --sources "$sources" -v
 
 按路径自身的 `sourceId`、`page` 对照所属 maqam 的 `sourcePageReferences`，129 条同源同页，9 条同源但页码字符串不同，55 条在所属条目的参考列表中缺该来源。maqam 与 jins 的参考列表分别有 62、4 条复合页码，照录原字段。`maqam_rast` 的 `alshawwa_1946` 第 42 页、`alsabbagh_1954` 第 24 页、`alhilu_1961` 第 107 页依次为 6、4、13 步。第二条路径的来源缺于所属条目的参考列表。程序列出三对路径最早不同的序号和字段。上述页码来自数据表，原书逐页核对待补。两种传统的原术语及本库练习分别保留。
 
+## 韩国正乐的井间谱与 MusicXML
+
+[Jeongganbo_dataset 固定版本](https://github.com/danbinaerinHan/Jeongganbo_dataset/tree/def967175be081b679a4c32307becf6a2dca92ce)的[使用说明](https://github.com/danbinaerinHan/Jeongganbo_dataset/blob/def967175be081b679a4c32307becf6a2dca92ce/index.html#L493-L501)允许研究使用并要求引用。Danbinaerin Han 等，[Six Dragons Fly Again: A Journey of Reviving 15th-Century Korean Court Music](https://doi.org/10.5334/tismir.286)，*Transactions of the International Society for Music Information Retrieval* 9(1)，2026。将原库根目录的 `jg_text.zip` 和 `musicxml.zip` 存入 `$sources`，SHA-256 分别为 `5e233a2cbc859cd8e5bca3fb4f7ff88ed8e756b9a2d3b987bd2ef3704a183338` 和 `7113fbe34dba631509601356606c05d18db21397fb288555d9c8906a3c27f2ff`。
+
+```sh
+python Services/Corpus/jeongganbo.py "$sources" "$work/jeongganbo"
+python Services/Corpus/test_jeongganbo.py --sources "$sources" -v
+```
+
+[对读程序](../../jeongganbo.py)按同名文件匹配两种表示。按文件名下划线后各乐器的顺序取声部，另存 XML 原声部标识和名称。井间谱文本按空行分部、换行分行、竖线分格，保留各格原文、内嵌空格和 `:位置` 标记。`scores.jsonl` 的乐器、文本行、小节及小节内音符序号从 1 起。XML 逐音记录小节内起点、时值、音名及变音、休止、延音线、连奏线、`grace` 与 `ornaments`，按 `divisions` 折算为有理数四分拍。
+
+仅在同一声部的行数和小节数相等时列出逐行候选，逐对记录格数、小节时长及每格平均四分拍数。按该声部内的众数列出比例不同的原行，并列众数全部保留。其余声部的 `alignment` 为空，`summary.json` 的 `unaligned` 列双方原数。候选只对应行与小节的位置，原符号、装饰和音高的逐音解释待核。这些材料来自同源正乐乐谱，独立演奏与下节散调录音另计。
+
+218 从两份原件读出 91 对谱、454 个声部，12,002 行对 11,941 小节。82 对谱的全部声部行数和小节数相等，逐部相等 435 个，另 19 个保留差异。181,612 个 `note` 中含 16,717 个 `grace` 和 3,326 个休止，`ornaments` 为零。`관악영산회상 가락덜이` 的 daegeum、piri、haegeum、ajaeng 各有 10 行对 10 小节。`수제천`、`여민락`、`관악영산회상 상령산` 的首部依次为 23 行对 22 小节、224 行对 160 小节、14 行对 19 小节。测试回读原始文本与 XML，并检查声部错序、漏行和改变装饰音标记的反例。
+
 ## 韩国散调片段
 
 [Gugak Acoustic Descriptor Corpus 1.1.0](https://doi.org/10.5281/zenodo.23156135) 的特征数据按 CC BY 4.0 使用，韩国国立国乐院源录音依 KOGL Type 1 使用。[导入器](../../gadc.py)读取两份 CSV。压缩包 `GADC_Zenodo_v1.1.0.zip` 的 MD5 为 `424b8132808cdd44bc95e2eaecdf2f3b`，SHA-256 为 `55165b9a9c96972ef5b5a10c2d265252a09a409da815fc32ad38caf97f3c95a7`。`GADC_Zenodo_v1.1.0/data/` 内 `GADC_segment_metadata_v1.1.0.csv` 和 `GADC_acoustic_descriptors_v1.1.0.csv` 各自的 SHA-256 为 `d795a3d11e787af50fa17ee6408c68603d3d3c9d0a23698e026cce8bce1c9f71` 和 `e60cd4664ff61b2a0722bc61bef34e09f21ca1a302aac7b0f942ca274f872875`。
