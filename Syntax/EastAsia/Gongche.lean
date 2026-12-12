@@ -29,7 +29,8 @@ def readLine (r : Reading) (shang : ℤ) : List Char → Option (List ℤ)
     pure ((shang + d) :: tail)
 
 def classes (r : Reading) (shang : SpelledPitch) (xs : List Char) : Option (List PitchClass12) :=
-  (readLine r shang.chromatic xs).map fun line ↦ line.map fun p ↦ (p : PitchClass12)
+  (readLine r shang.chromatic xs).map fun line ↦
+    line.map fun (p : ℤ) ↦ (p : PitchClass12)
 
 theorem readLine_transpose (r : Reading) (s t : ℤ) (xs : List Char) :
     readLine r (t + s) xs = (readLine r s xs).map (List.map fun p ↦ t + p) := by
@@ -48,8 +49,9 @@ theorem reject_unknown (r : Reading) (s : ℤ) (xs ys : List Char) (c : Char)
 private theorem shared_offset {c : Char} {k y : ℤ}
     (hk : offset .kunqu c = some k) (hy : offset .yuequ c = some y) :
     (k : PitchClass12) = (y : PitchClass12) ∧ (k = y ↔ '乙' ≠ c) := by
+  generalize hr : Reading.kunqu = r at hk
   unfold offset at hk
-  split at hk <;> simp [offset] at hk hy <;> subst k <;> subst y <;> decide +kernel
+  split at hk <;> simp [offset] at hr hk hy <;> subst k <;> subst y <;> decide +kernel
 
 private theorem readLine_cons {r : Reading} {s : ℤ} {c : Char} {cs : List Char} {ps : List ℤ} :
     readLine r s (c :: cs) = some ps ↔
@@ -58,7 +60,8 @@ private theorem readLine_cons {r : Reading} {s : ℤ} {c : Char} {cs : List Char
 
 theorem shared_readings {s : ℤ} {xs : List Char} {k y : List ℤ}
     (hk : readLine .kunqu s xs = some k) (hy : readLine .yuequ s xs = some y) :
-    k.map (fun p ↦ (p : PitchClass12)) = y.map (fun p ↦ (p : PitchClass12)) ∧
+    k.map (fun (p : ℤ) ↦ (p : PitchClass12)) =
+      y.map (fun (p : ℤ) ↦ (p : PitchClass12)) ∧
       (k = y ↔ '乙' ∉ xs) := by
   induction xs generalizing k y with
   | nil =>
