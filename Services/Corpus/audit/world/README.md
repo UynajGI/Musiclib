@@ -124,6 +124,27 @@ python Services/Corpus/test_modal_paths.py --sources "$sources" -v
 
 按路径自身的 `sourceId`、`page` 对照所属 maqam 的 `sourcePageReferences`，129 条同源同页，9 条同源但页码字符串不同，55 条在所属条目的参考列表中缺该来源。maqam 与 jins 的参考列表分别有 62、4 条复合页码，照录原字段。`maqam_rast` 的 `alshawwa_1946` 第 42 页、`alsabbagh_1954` 第 24 页、`alhilu_1961` 第 107 页依次为 6、4、13 步。第二条路径的来源缺于所属条目的参考列表。程序列出三对路径最早不同的序号和字段。上述页码来自数据表，原书逐页核对待补。两种传统的原术语及本库练习分别保留。
 
+## 波斯 Shour 的分句和音程
+
+将 [Persian_Music_Shour](https://github.com/kakakeyvan/Persian_Music_Shour/tree/44f378b955cf755f8fed89cbff29a52b97054e4b) 根目录十份 CSV 按原名前两位存为 `$sources/shour01.csv` 至 `shour10.csv`。按文件名排序，依次拼接 UTF-8 文件名、一个零字节和文件内容的 SHA-256 原始字节，再取 SHA-256，结果为 `8e1efb45a134bd511948a36bf4023982f104c167cafbbf0c6f5460c52c3322de`。原件再分发许可未明，保留原名、原行号与派生统计。下列命令同时读取下一节的 DaMuSc 表。
+
+```sh
+python Services/Corpus/shour_damusc.py "$sources" "$work/tunings"
+python Services/Corpus/test_shour_damusc.py --sources "$sources" -v
+```
+
+[导入器](../../shour_damusc.py)按列名读取，保留第 7 份的空格列名和第 10 份的列次序。`shour.json` 按曲列出左右括号、嵌套深度、配对与缺值。左右括号各 77 个，配成 76 对。第 6 曲第 145 行 `]` 与第 10 曲第 2 行 `[` 各自孤立。1,627 个具名音中 4 个缺 MIDI、790 个缺 `Bend`、14 个缺 `Intervals`。跳过 121 个空行和 6 个非空无名行，遇括号或缺 MIDI 清除前音。
+
+以四分之一全音为一格，假定 `Ak`、`Dk` 比所列 MIDI 高一格，其余用 MIDI 的两倍。`Bend` 仅作字段缺值核查。相邻模型音高差与 `Intervals` 共可比 1,552 次，一致 1,548 次。按计算值和原值的次序，四处差异为 Ouj 第 122 行 −4 与 0，Molla Nazi 第 98 行 −3 与 −6，Naghmehye avval 第 242 行 3 与 4、第 244 行 −3 与 −4。该比较限于上述 Shour 谱，Čahārgāh 及其他传统各需相应的独立谱例。
+
+## DaMuSc 的甘美兰乐器调律
+
+[DaMuSc 固定版本](https://github.com/jomimc/DaMuSc/tree/9a4589b99d229691fbefd99b4174e39814789a16)数据库采用 CC BY 4.0，第三方原始资料另计。将 `Data/measured_scales.csv`、`Metadata/sources.csv` 以各自文件名存入 `$sources`。SHA-256 分别为 `b697a951f603283eb876a72efda308380c96a8be33cb738bfd79a053b3f4f755`、`eefe4598a5d73c07066a6f85736c25fed22b16bfde55f1e9390c005d3aaf2b4d`。
+
+434 条测量、60 条出处中，`Culture` 恰为 `Gamelan` 的 68 条来自 7 个出处，全部是乐器测量，`Octave_modified` 均为 N，`Reduced_scale` 为 Y 和 N 的各有 55 和 13 条。`damusc.json` 通过 `RefID` 连接两表，保留乐器、别名和原 `Tonic` 字符串。将原表起点记作 0，按原音程累加，保留末端总音分。含 4、5、7、9、17、24、25 个音程的记录依次有 1、35、26、2、2、1、1 条。
+
+[库内调律](../../../../Math/Global/Gamelan.lean#L18-L27)的 M0404 和 M0408 均出自 `RefID=3`，Ellis（1885）*On the Musical Scales of Various Nations*。原表乐器分别拼作 `Gambang and Saron and Slentem`、`Gamband and Bonang and Saron`。[对照算例](../../../../Syntax/Traditions/Performance.lean#L144-L149)将末端之前的各累计值减去等距参照。M0404 按每格 240 音分得 `[0,−12,4,8,0]`，M0408 按每格 171 音分得 `[0,−34,104,62,3,−35,72]`。调律表不含互锁声部的起音信息。
+
 ## 韩国正乐的井间谱与 MusicXML
 
 [Jeongganbo_dataset 固定版本](https://github.com/danbinaerinHan/Jeongganbo_dataset/tree/def967175be081b679a4c32307becf6a2dca92ce)的[使用说明](https://github.com/danbinaerinHan/Jeongganbo_dataset/blob/def967175be081b679a4c32307becf6a2dca92ce/index.html#L493-L501)允许研究使用并要求引用。Danbinaerin Han 等，[Six Dragons Fly Again: A Journey of Reviving 15th-Century Korean Court Music](https://doi.org/10.5334/tismir.286)，*Transactions of the International Society for Music Information Retrieval* 9(1)，2026。将原库根目录的 `jg_text.zip` 和 `musicxml.zip` 存入 `$sources`，SHA-256 分别为 `5e233a2cbc859cd8e5bca3fb4f7ff88ed8e756b9a2d3b987bd2ef3704a183338` 和 `7113fbe34dba631509601356606c05d18db21397fb288555d9c8906a3c27f2ff`。
