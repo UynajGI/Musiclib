@@ -12,3 +12,14 @@
 - 戴群锋、林清海、连嘉俊[《古琴減字譜的輸入與呈現》](http://chur.chu.edu.tw/bitstream/987654321/42164/3/%E5%8F%A4%E7%90%B4%E6%B8%9B%E5%AD%97%E8%AD%9C%E8%BC%B8%E5%85%A5%E8%88%87%E5%91%88%E7%8F%BE.pdf)，第 2-5、2-6 节及图七。按《梅庵琴谱》指法分类取散、按、泛与单声八法，图七为大指九徽勾二弦。`readSign` 处理已拆分的指法与弦序。右手朝向据香港记忆[《弹奏技巧》](https://www.hkmemory.hk/sc/collections-qin_story-on_the_qin-basic_techniques.html)的通行解释，向内指向演奏者。
 - 慈济科技大学[古琴介绍](https://ged.tcust.edu.tw/p/412-1023-951.php?Lang=en)列出自岳山起的十三徽分数。戴念祖[《琴律的物理试析暨论琴徽的起源》](https://ir.ihns.ac.cn/handle/311051/1260)讨论空弦分音节点及 C D F G A c d 定弦。按音取理想弦长倒数，泛音取既约分数分母给出的最低分音序数，只算正徽。镜像两徽的泛音同高，按音一般不同。
 - [Tuning the Chinese Guqin](https://www.microtonaltheory.com/microtonal-ethnography/tuning-the-chinese-guqin) 末节列出按纯四五度定弦的一组正调频率比，以第一弦为 1。`zheng` 使用这一组，`retune` 支持逐弦调整。
+
+## 曲牌联套与板腔体 `Opera`
+
+- [《粟廬曲譜·牡丹亭·遊園》](https://gongchepu.net/reader/284/print/)小工调。`garden` 校验这一折的六支曲牌及首音，`openings` 依次节取「梦回、袅晴、你道、原来、遍青、观之」的工尺谱，去掉节奏和指示符号。`vary` 允许改动首音以后的音列，`readSuite` 另行校验谱字并译谱。
+- 央视戏曲频道[西皮慢板](http://www.cctv.cn/opera/20040217/100172.shtml)与[二黄原板](https://www.cctv.com/opera/20031023/100564.shtml)。以板位为第 0 拍，取西皮原板眼起板落、慢板中眼起板落的常格。`stretch_xipi` 证明加倍拍号内的拍位及总拍数保持该结构。二黄原板取板起板落，按所列老生与旦角区分上下句落音。`Fin 7` 下标 0 至 6 对应简谱 1 至 7，未纳入变格。
+
+## 旋法、润腔与支声复调 `Melody`
+
+- [《多版本民歌〈茉莉花〉的艺术特色分析》](https://www.fx361.com/page/2022/1124/11518062.shtml)讨论的江苏版本以 D 为宫、A 为徵，以级进为主。`cadence` 检验五声音列与末音，`stepwiseZhi` 把「级进为主」具体化为五声音列相邻音级之间的进行严格超过全部进行的一半。该阈值由模型选定，按音级类计算，忽略八度。
+- [福建南音网《南音乐理》](http://www.fjnanyin.com/index.do?id=30&method=musicTheoryLink)列举前后倚音及高于本音大二度的前倚音。`upperGrace` 采用这一种润腔，从本音分出指定的整数时值。判据要求倚音和本音各自占有正时值。
+- 徐英辉[《广东音乐及江南丝竹》](https://www.edb.gov.hk/attachment/tc/curriculum-development/kla/arts-edu/resources/mus-curri/guangdongyinyue-jiangnan-sizhu-c.pdf)讨论支声复调与加花，另见[《江南丝竹传统乐曲旋律音——主干音、支干音》](https://cqvip.com/QK/80261X/201411/662979583.html)。`heterophony` 取严格对齐的情形，输入已标明骨干音的分段，各段的骨干音、起音偏移和时值均须对应，实际演奏音列须有差异。`synchronized` 推出两声部总长相等。

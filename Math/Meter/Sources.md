@@ -1,0 +1,19 @@
+# 节拍分析的依据与适用范围
+
+## 拍号与节拍位置
+
+Gotham、Hamm 与 Shaffer 在 *Open Music Theory* 的 [Simple Meter and Time Signatures](https://viva.pressbooks.pub/openmusictheory/chapter/simple-meter-and-time-signatures/) 中区分拍数、单位时值与拍的二分。[Other Rhythmic Essentials](https://viva.pressbooks.pub/openmusictheory/chapter/other-rhythmic-essentials/) 说明复合拍的三分及延音、附点、休止与力度造成的切分。
+
+`Grid.lean` 用分母的二进制指数和每拍包含的分母单位数表示拍号。`⟨2,[1,1,1]⟩` 表示 3/4，`⟨3,[3,3]⟩` 表示 6/8，`⟨3,[2,2,3]⟩` 表示一种 7/8 分组。每小节首拍取 4，四拍组的第三拍取 3，其他拍取 2，单拍的二分点及复合拍的内部单位起点取 1，其余取 0。数值只表示次序。小节序号从 0 起，时间单位为四分音符。`Plan.Valid` 允许首小节缺前部、尾小节缺后部，中间小节必须完整。`Plan.locate` 返回小节序号和包含弱起缺失部分的拍内位置。
+
+`bach269` 逐声部采用仓库 [BWV 269 第 0 小节](../../Services/IO/fixtures/bwv269-pickup.musicxml) 的 G4、D4、B3、G2，四音各长 10080 divisions，即一拍。其余例子是为检验边界编写的短谱。
+
+## 延音、切分与和声节奏
+
+[MusicXML 4.0 的 tie 元素](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/tie/) 描述声音延续的起止。`Analysis.lean` 的输入采用一个连续发音对应一个 `Core.Event.note` 的约定。`Plan.splitVoice` 逐小节拆分，片段保留原事件序号和绝对起点。延音线只连接同一事件拆出的音符，休止只拆分。`Plan.syncopations` 每跨过一个更强的位置返回一项，音符在该位置结束或重新发音时不计入。力度、重音记号和休止产生的切分需另给判据。
+
+Harlow 等在 [Harmonic Rhythm](https://iastate.pressbooks.pub/comprehensivemusicianship/chapter/6-4-harmonic-rhythm-tutorial/) 中按和弦持续时值记录和声节奏，合并转位。`harmonicRhythm` 以十二平均律音高类集合刻画垂直音响，合并相同集合，忽略转位和重复音。首末全休止区间省略，中途全休止保留为空集合。未经和声化简的经过音或省略音仍会改变集合。若分析目标是结构和声，输入应采用已经化简的声部。
+
+## 节拍不协和
+
+Harald Krebs，*Fantasy Pieces*（1999），[第 2 章，22–62 页](https://academic.oup.com/book/8293/chapter/153906464)，区分同构层错位和不相容分组。`Dissonance.lean` 只分析同时出现、由起音直接标示、共享正时值单位的等距层。`Layer` 记录周期和归一化相位。位移型要求周期相同且相位相异。分组型要求周期互不整除，`grouping_iff` 证明同相时恰好对应两层起点集合互不包含。`clash` 在给定时间窗核对两个不同声部的全部起音，每层至少出现两次，额外或遗漏起音均被拒绝。相邻时段的间接不协和、由力度或重复动机暗示的层，以及不同可整除周期之间的错位不在此判据内。
