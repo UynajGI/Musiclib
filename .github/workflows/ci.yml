@@ -306,6 +306,7 @@ jobs:
           lake env python -m unittest discover -s Services/Audio -p 'test_*.py' -v
           lake env python -m unittest discover -s Services/Synthesis -p 'test_*.py' -v
           python -m unittest discover -s Services/Formalization -p test_workflow.py -v
+          python -m unittest discover -s Services/Formalization -p test_reviews.py -v
           python Services/Formalization/replay.py --register "$RUNNER_TEMP/registry.json"
           python Services/Formalization/replay.py --compare "$RUNNER_TEMP/registry.json"
           python Services/Formalization/replay.py
@@ -352,6 +353,7 @@ jobs:
           python Services/Corpus/boundaries.py "$detail/frames.db" --build "$corpus" "$detail"
           python Services/Corpus/roman.py "$wheel" "$detail/frames.db" "$detail/marks.json"
           python Services/Corpus/reduction.py "$corpus" "$detail/reduction.json"
+          python Services/Corpus/test_gttm.py --corpus "$corpus" --wheel "$wheel" -v
           python Services/Corpus/expectation.py "$corpus" "$detail/expectation"
           masses="$RUNNER_TEMP/masses"
           count=$(python Services/Corpus/masses.py "$masses" --wheel "$wheel")

@@ -160,7 +160,10 @@ def review_template(case, candidate):
 def review_status(path, template):
     if path is None:
         return template
-    record = load_json(path)
+    return validate_review(load_json(path), template)
+
+
+def validate_review(record, template):
     fields(record, set(template), "human review")
     if record["subject_sha256"] != template["subject_sha256"]:
         raise ValueError("human review is stale or refers to another candidate")

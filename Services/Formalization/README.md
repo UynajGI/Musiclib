@@ -35,6 +35,22 @@ Higgs 原 `source.json` 将图 4 后的说明定位到第 48 页。重审时按 
 
 [四音集合证明](../../Math/SetTheory/Basic.lean)的 `directed_tetrachords` 将上述图 1 的十二个有向计数与不在同一移调、倒影轨道的判据合在同一命题。后者是库内补充。`comma` 的管长倒数也单独列为库内推论。`sethares` 的同频结论只涉及一对分音，局部极小值要另查频带和频谱条件。对称音集的覆盖按 [Messiaen](../../Math/Transformational/Messiaen.lean) 的有限分类核对，七种调式外的反例保留。七个审阅文件与论文目标均保持原版本。
 
+## 七例独立审阅
+
+[审阅程序](reviews.py)使用同一登记表和候选校验。每个例子导出一份空白 JSON，`binding` 包含来源、版次、页码和勘误、原文定位、命题、假设、量词、公式、完整 Lean 目标、候选、工具链与摘要。`version` 对整个 `binding` 计算摘要。可在导出与回读时都指定 `--papers "$papers"`，对目录中存在的同名 PDF 另核全件及各页文本摘要。未附原件时使用登记表已有的版本信息，四音集合的全件摘要仍为空。
+
+```sh
+python Services/Formalization/reviews.py --export "$work/blanks"
+python Services/Formalization/reviews.py --collect "$work/blanks" --output "$work/pending.json"
+python -m unittest discover -s Services/Formalization -p test_reviews.py -v
+```
+
+分发空表的副本，保留原导出目录。收到真实意见后，在第二条命令改用新的输出文件名，并加 `--responses` 和各份来件路径。每位审阅人独立填写 `independent` 为 `true`，在 `review` 里填写 `reviewer`、ISO 日期 `date`、具体理由 `rationale` 及 `status`（`accepted` 或 `rejected`），保留 `subject_sha256`。同一版本、同一署名只接受一份意见。报告逐对列出结论及是否相同。单人意见标 `single`，多人结论相同标 `agreement`，有分歧标 `disagreement`，无人提交标 `pending`。
+
+撤回时保留原意见，再提交一份该意见的副本，把 `withdraws` 改为含 `opinion`、`reviewer`、`date`、`rationale` 的对象。`opinion` 取上次报告 `opinions` 中该署名下的意见摘要。重放时同时提供原件与撤回件。核对署名、意见摘要及日期顺序后，原意见保留在历史记录中，退出有效意见的逐对比较。全部撤回时标 `withdrawn`。
+
+版本变更在 `changes` 列出影响字段和 PDF 页码，标 `recheck` 并以状态 2 退出。重审须重新导出空表。程序拒绝跨版本意见、修改绑定内容、重复意见和无对应原意见的撤回。摘要核对内容，署名与独立性由来件声明。上述命令均不写入七例的 `review.json` 或 Lean 目标。
+
 ## 论文覆盖核对
 
 按[计划 21.2](../../PLAN3.md)对照上表所列原页，区分论文命题、库内推论与实测结果。七例的 `PaperClaim` 均保持原样，人工审阅仍为 `pending`。
