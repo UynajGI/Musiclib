@@ -49,9 +49,40 @@ python Services/Corpus/test_world.py --root Services/Corpus/data/repos -v
 
 `saraga.json` 保留路径、传统、唯一 `mbid` 和两组标签数组。南印度取 `raaga/taala`，251 条中 184 条标有拉格。北印度取 `raags/taals`，108 条中 93 条标有拉格，57 条有多个塔拉标签。82 条空拉格记录都保留。这里统计元数据覆盖率，无法从标签判断录音中每个乐句是否符合某个走向。
 
+## 韩国散调片段
+
+[Gugak Acoustic Descriptor Corpus 1.1.0](https://doi.org/10.5281/zenodo.23156135) 的特征数据按 CC BY 4.0 使用，韩国国立国乐院源录音依 KOGL Type 1 使用。[导入器](../../gadc.py)读取两份 CSV。压缩包 `GADC_Zenodo_v1.1.0.zip` 的 MD5 为 `424b8132808cdd44bc95e2eaecdf2f3b`，SHA-256 为 `55165b9a9c96972ef5b5a10c2d265252a09a409da815fc32ad38caf97f3c95a7`。`GADC_Zenodo_v1.1.0/data/` 内 `GADC_segment_metadata_v1.1.0.csv` 和 `GADC_acoustic_descriptors_v1.1.0.csv` 各自的 SHA-256 为 `d795a3d11e787af50fa17ee6408c68603d3d3c9d0a23698e026cce8bce1c9f71` 和 `e60cd4664ff61b2a0722bc61bef34e09f21ca1a302aac7b0f942ca274f872875`。
+
+```sh
+python Services/Corpus/gadc.py "$studies/GADC_Zenodo_v1.1.0.zip" "$work/sanjo.json"
+```
+
+两表各有 8,928 个唯一的 `relative_path_segment`。保留去掉表头后一基记录号。按 `genre_level2` 取 `Sanjo`，核对细分类、片长、起音数除以声学表片长所得的密度，以另一条录音的特征作为错配反例。每段等权统计特征，并保留原速度有效标记和待复核标记。采样率 22,050 Hz，元数据时长保留到毫秒。原说明以 15 秒为目标片长，最后余段至少 8 秒时保留。`SEGFILE000049` 对应 `Gayageum-Sanjo-Gutgeori21-Eonmori__s1-001-060__seg01.wav`，长 10 秒。片段序号不用于换算原录音起点。
+
+散调 232 段，推断来源 221 轨，元数据合计 2,886.475 秒。Piri 62、Haegeum 44、Gayageum 34、Geomungo 34、Daegeum 30、Ajaeng 28。推断长短按整串计数，`Jungmori` 114、`Jungmori;Jungjungmori` 58、`Jajinmori` 25、`Gutgeori;Jungmori;Jungjungmori` 24、`Gutgeori;Eonmori` 6、`Eonmori;Jajinmori` 5。演奏者、流派、定弦、弄弦、装饰和乐句对应在本次导出中留空。[散调谱段对照](../../../../Syntax/EastAsia/Sources.md#长短周期与散调-sanjo)另有文献依据。
+
 ## 《钦定曲谱》卷级定位
 
 `python Services/Corpus/qupu_index.py Services/Corpus/data/repos Services/Corpus/data/world/qupu-index.json` 核验同一原件。第 2 至 14 行目录另录。第 244 行起卷首，随后按卷一至末卷的固定标题行划分半开区间。逐卷统计非空行、标注行、南曲引子题名及其他待校题名。每行保留最近题名位置，变体另指向此前的正题，句、韵及其他方括注按字符列号定位。行中与工尺同形的文字只作候选。正文页码、缺页数和未校读音留空。第 2054 行《卜算子》为定位对照。逐卷文本行覆盖与纸本目录校勘分别核算。
+
+正文首行为一基行号，卷末止于第 6,738 行。南曲引子列按既有 130 行题名定位，其余短行由程序列作待校题名。变体与有括注行可和题名重合。`missingPages` 各卷均为 `null`。
+
+| 卷 | 首行 | 非空行 | 南曲引子 | 待校题名 | 变体 | 有括注行 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 卷首 | 244 | 42 | 0 | 3 | 0 | 2 |
+| 一 | 334 | 196 | 0 | 31 | 0 | 184 |
+| 二 | 732 | 235 | 0 | 42 | 0 | 219 |
+| 三 | 1208 | 249 | 0 | 20 | 0 | 232 |
+| 四 | 1712 | 165 | 0 | 31 | 0 | 154 |
+| 五 | 2048 | 332 | 16 | 98 | 13 | 263 |
+| 六 | 2718 | 278 | 17 | 83 | 11 | 202 |
+| 七 | 3280 | 271 | 12 | 79 | 16 | 192 |
+| 八 | 3828 | 367 | 25 | 95 | 8 | 290 |
+| 九 | 4568 | 164 | 11 | 44 | 4 | 127 |
+| 十 | 4902 | 196 | 7 | 68 | 10 | 146 |
+| 十一 | 5300 | 192 | 10 | 58 | 3 | 153 |
+| 十二 | 5690 | 393 | 24 | 121 | 14 | 292 |
+| 卷末 | 6482 | 127 | 8 | 40 | 4 | 86 |
 
 ## 《钦定曲谱》南曲引子
 

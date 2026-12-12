@@ -9,6 +9,12 @@ from world import qupu, require, source
 
 BODY = (244, 334, 732, 1208, 1712, 2048, 2718, 3280, 3828, 4568, 4902, 5300, 5690, 6482)
 MARK = re.compile('【([^】]*)】')
+COVERAGE = (
+    (42, 0, 3, 0, 2), (196, 0, 31, 0, 184), (235, 0, 42, 0, 219), (249, 0, 20, 0, 232),
+    (165, 0, 31, 0, 154), (332, 16, 98, 13, 263), (278, 17, 83, 11, 202), (271, 12, 79, 16, 192),
+    (367, 25, 95, 8, 290), (164, 11, 44, 4, 127), (196, 7, 68, 10, 146), (192, 10, 58, 3, 153),
+    (393, 24, 121, 14, 292), (127, 8, 40, 4, 86),
+)
 
 
 def index(lines):
@@ -46,8 +52,10 @@ def index(lines):
                        marked=sum(bool(v['marks']) for v in locations), missingPages=None)
         require(locations and summary['nonblank'] == sum(bool(x.strip()) for x in lines[start - 1:stop - 1]),
                 f'volume {volume} text coverage')
+        fields = ('nonblank', 'titles', 'uncertainTitles', 'variants', 'marked')
+        require(tuple(summary[k] for k in fields) == COVERAGE[volume], f'volume {volume} counts')
         volumes.append(dict(summary=summary, locations=locations))
-    require(sum(v['summary']['titles'] for v in volumes) == 130, 'incpit coverage')
+    require(sum(v['summary']['titles'] for v in volumes) == 130, 'incipit coverage')
     names = ['一','二','三','四','五','六','七','八','九','十','十一','十二','末']
     for i, numeral in enumerate(names, 2):
         require('卷' + numeral in lines[i - 1] and '卷' + numeral in lines[BODY[i - 1] - 1],
