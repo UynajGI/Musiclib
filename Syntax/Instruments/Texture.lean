@@ -60,8 +60,9 @@ theorem strokes_elapsed (d : Duration) (p q : SpelledPitch) (es : List Event)
   | cons e es ih =>
     simp only [strokes, Bool.and_eq_true, decide_eq_true_eq] at h
     have ht := ih q p h.2
-    unfold Voice.elapsed at ht
-    simp [h.1, Voice.elapsed, Event.duration, ht, succ_nsmul, add_comm]
+    unfold Voice.elapsed at ht ⊢
+    rw [h.1, List.length_cons, succ_nsmul, List.map_cons, List.sum_cons, Event.duration,
+      ht, add_comm]
 
 namespace Example
 
