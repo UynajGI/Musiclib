@@ -18,7 +18,11 @@ Emilios Cambouropoulos，[The Local Boundary Detection Model (LBDM) and its Appl
 
 Marcus T. Pearce 与 Geraint A. Wiggins，[Expectation in Melody: The Influence of Context and Learning](https://doi.org/10.1525/mp.2006.23.5.377)，*Music Perception* 23(5)，2006，377–405。`Corpus.lean` 使用文中讨论的 n 元组频数与可变阶上下文。`pitchClasses` 把单声部转为十二平均律音级序列，忽略休止、音区和等音拼写。也可以直接提供其他离散字母表的观测序列。
 
-`collect` 从左到右滑动，记录给定上下文之后的每一次实际观测。同一首内重叠的上下文均参与计数，每首开始时清空历史。`estimate` 输出有理数条件频率。上下文缺少后继时为 `none`，有后继却未观测到所问事件时为 `some 0`。`train` 将各阶非空频数表接入 `InfoTheory.ContextModel`，采用已有的最长后缀回退。零阶用全体事件的频率，空语料用传入的先验。实现选取未平滑估计，文献模型中的其他平滑、混合及多视角机制留待单独建模。
+`collect` 从左到右滑动，记录给定上下文之后的每一次实际观测。同一首内重叠的上下文均参与计数，每首开始时清空历史。`estimate` 输出有理数条件频率。上下文缺少后继时为 `none`，有后继却未观测到所问事件时为 `some 0`。`train` 将各阶非空频数表接入 `InfoTheory.ContextModel`，采用已有的最长后缀回退。零阶用全体事件的频率，空语料用传入的先验。`train` 采用未平滑估计。[Integration.lean](Integration.lean) 的 `Views` 先分别对两种历史编码调用 `predict`，再作凸组合并给均匀分布严格正的权重。可以选连续音列和从末音向前隔若干音采样的长程历史。两种模型使用相同的目标字母表。`information` 给出本次惊奇度和加入事件前后的熵差。`full_support` 同时证明归一和每个事件概率严格为正。
+
+[CadenceFit.lean](../../Syntax/Analysis/CadenceFit.lean) 的观测取 R278 第 5–6 小节片段女高 G♯4、F♯4、E4，标注取 E 大调 I–V–I。代价为 `TPS.delta` 加当前旋律音在候选三和弦外的罚分。两候选之间距离为 5。首个转移在 4、6 两个候选罚分中选 6，第二个转移比较留出误差。计分采用允许并列的最低代价，`modal` 证明其对应任意正温度下的分布众数。数据为原谱，调性和弦标注与候选集由本库给定。
+
+`Xenakis.Joint` 分开要求同一窗口内两层计数独立、任意有限组不交窗口上的二维计数向量联合独立。按窗口对计数对求和保留独立性，`superpose` 由此构造完整时钟。`occupancy` 与 `pairs` 分别数某一时点的发声音和无序音对，半开区间的起音数另行计算。
 
 `variation` 计算两组非空观测频率间的总变差距离。`style_support_gap` 给出第二组遗漏第一组某个事件时交叉熵和 KL 散度的值。两个音级序列 G–C–G–C–A、G–A–G–C–C 的主音频率均为 2/5，在 G 后的主音频率分别为 1 和 1/2。风格比较由选定的事件编码、语料和上下文决定。
 

@@ -8,6 +8,12 @@ Gotham、Hamm 与 Shaffer 在 *Open Music Theory* 的 [Simple Meter and Time Sig
 
 `bach269` 逐声部采用仓库 [BWV 269 第 0 小节](../../Services/IO/fixtures/bwv269-pickup.musicxml) 的 G4、D4、B3、G2，四音各长 10080 divisions，即一拍。其余例子是为检验边界编写的短谱。
 
+## 复节拍、速度与序列
+
+[Layers.lean](Layers.lean) 复用上述拍号定义，每条声部可有不同的小节长度，所有声部共享正时长的基本格和全曲终点。`Track.fits` 取等长整小节，粗网格的相位和周期均须与细网格相容。`coincidence` 用 Bézout 等式处理双向无限整数时间上的两层相位。正的每拍秒数给出严格递增的分段线性时间映射，最后一段以外按单位斜率延伸。
+
+序列部分沿用 `TotalSerialism` 的独立参数约定，允许各列长度不同并从任意偏移连续分段。`period_iff` 与 `minimum` 要求每列内部没有重复。周期 3 与 4 的两列在 12 处同时复位，6 只让第一列复位。上述参数选择与数学结论分别由谱面判据和一般证明给出。
+
 ## 延音、切分与和声节奏
 
 [MusicXML 4.0 的 tie 元素](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/tie/) 描述声音延续的起止。`Analysis.lean` 的输入采用一个连续发音对应一个 `Core.Event.note` 的约定。`Plan.splitVoice` 逐小节拆分，片段保留原事件序号和绝对起点。延音线只连接同一事件拆出的音符，休止只拆分。`Plan.syncopations` 每跨过一个更强的位置返回一项，音符在该位置结束或重新发音时不计入。力度、重音记号和休止产生的切分需另给判据。

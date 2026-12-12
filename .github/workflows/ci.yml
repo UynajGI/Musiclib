@@ -142,6 +142,14 @@ jobs:
           #check Musiclib.Syntax.Analysis.Continuity.Bach.four_layers
           #check Musiclib.Syntax.Analysis.Continuity.Bach.held_dominant
           #check Musiclib.Syntax.Analysis.FullScore.checked_layers
+          #check Musiclib.Syntax.Analysis.CadenceFit.held_out
+          #check Musiclib.Syntax.Analysis.CadenceFit.closing_mode
+          #check Musiclib.Meter.coincidence
+          #check Musiclib.Meter.increasing
+          #check Musiclib.Meter.total_time
+          #check Musiclib.Transformational.Serialism.minimum
+          #check Musiclib.Expectation.Views.full_support
+          #check Musiclib.Expectation.Xenakis.superpose
           #check Musiclib.Syntax.Styles.Game.threshold_crossed
           #check Musiclib.Syntax.StyleProfile.Profile.supported
           #check Musiclib.Transformational.Serialism.Plan.duration_invariant

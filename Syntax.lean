@@ -45,6 +45,7 @@ import Syntax.Analysis.Reduction
 import Syntax.Analysis.Hierarchy
 import Syntax.Analysis.Continuity
 import Syntax.Analysis.FullScore
+import Syntax.Analysis.CadenceFit
 import Syntax.Analysis.MusicalTime
 import Syntax.Analysis.Semiotics
 import Syntax.EastAsia.Gongche

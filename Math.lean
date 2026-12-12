@@ -33,6 +33,8 @@ import Math.Expectation.Segmentation
 import Math.Expectation.Corpus
 import Math.Expectation.Response
 import Math.Expectation.Xenakis
+import Math.Meter.Layers
+import Math.Expectation.Integration
 import Math.Sound.Modes
 import Math.Sound.Hearing
 import Math.Sound.VirtualPitch

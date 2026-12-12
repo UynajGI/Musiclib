@@ -689,6 +689,16 @@ $D$ 单调不增。找到首个 $D(n)\le 10^{-6}$ 的采样，才能用它的时
 
 \chapter{材料的排列、观察与选择}
 
+\begin{theorem}[两种周期和分段速度]\label{thm:periods}
+\uses{def:score}\lean{Musiclib.Meter.coincidence, Musiclib.Meter.finer_hit, Musiclib.Meter.increasing, Musiclib.Meter.total_time, Musiclib.Transformational.Serialism.minimum}\leanok
+两个等距脉冲网格有共同击点，当且仅当相位差能被两个周期的最大公约数整除。每列内部无重复时，两列组合的最小正周期为长度的最小公倍数。若各段每拍时长为正，分段线性演奏时间严格递增，终点等于各段拍数乘每拍秒数之和。
+\end{theorem}
+
+\begin{theorem}[留出转移、平滑与声群叠加]\label{thm:views}
+\uses{thm:bach-onsets}\lean{Musiclib.Syntax.Analysis.CadenceFit.held_out, Musiclib.Syntax.Analysis.CadenceFit.closing_mode, Musiclib.Expectation.Views.full_support, Musiclib.Expectation.Xenakis.superpose}\leanok
+在 BWV 436 的三个外声部起奏上，用首个转移选取和弦外音代价，用第二个转移检查众数。两种视角的预测加上正权均匀分布后总质量为一，各音概率严格为正。若同窗的两种计数独立且不交时间窗上的计数对联合独立，叠加后的计数仍满足时钟的全部条件。
+\end{theorem}
+
 \section{给定序列和随机声群}
 
 \begin{theorem}[四个参数分别重排]\label{thm:parameter-series}
