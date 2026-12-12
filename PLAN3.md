@@ -16,7 +16,7 @@
 | 18.1–18.3 | `8759810` [方向压力比和房间路径](Math/Sound/Sources.md)与 [WAV 分窗测量](Services/Audio/README.md)已补。实测方向、房间标定及听者阈值待补。 |
 | 19.1–19.3 | `cef496c` [底本卷级索引](Services/Corpus/audit/world/README.md#钦定曲谱卷级定位)、尺八与散调对读、音分和击点偏差。纸本页码、具体录音和校勘待核。 |
 | 15.1–15.3 | `55ebec7` [乐章与赋格](Services/Corpus/README.md#乐章与赋格)按原始行定位入口、接缝与六对声部。功能判定和未解释区间分列。 |
-| 17.1–17.3 | `f8ad524` [逐听者和源谱留出](Services/Corpus/README.md#听者刺激和作品留出)待 218 复核。两组实验与 KK 汇总分列。 |
+| 17.1–17.3 | `cef496c` [逐听者和源谱留出](Services/Corpus/README.md#听者刺激和作品留出)两组实验各有 1,024 和 2,049 条有效试次。完整窗口 19,142 个。R024/R108 等三对同旋律跨组，改用 BWV 与旋律的连通分量划分后复算。 |
 | 21.1–21.3 | `6e9a85d` [逐例登记与重审检查](Services/Formalization/README.md#逐项版本核对)及有向计数已补。原页缺项待核，七例均 `pending`。 |
 | 20.1–20.3 | `137450e` [观测与解释](Syntax/Analysis/Narrative.lean)、[帧取整和双阈值](Syntax/Styles/Media.lean)新增形式检查。实际播放与独立标注待核。 |
 | 22.1–22.2 | [组件谱例和检查步骤](Services/IO/README.md)已补，待编辑器实测。 |

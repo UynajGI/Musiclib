@@ -158,7 +158,9 @@ def summary(db, sample):
             positive = rows[0]['cadence'] == 'authentic'
             counts['confirmed'] += positive
             counts[('t' if positive == candidate else 'f') + ('p' if candidate else 'n')] += 1
-    check(counts['hitCandidates'] == 883, 'candidate records')
+    check([counts[k] for k in ('boundaries', 'withoutHits', 'hitCandidates', 'numberCandidates',
+                               'sourceCandidates', 'candidates')] == [28911, 8645, 883, 879, 823, 823],
+          'source and catalog counts')
     counts.update(reviewedPositive=counts['tp'] + counts['fn'], reviewedNegative=counts['tn'] + counts['fp'])
     return dict(counts=counts, disagreements=disagreements,
                 falsePositiveRate=counts['fp'] / counts['reviewedNegative'] if counts['reviewedNegative'] else None,

@@ -122,13 +122,48 @@ def entropy(ps):
     return -sum(p * math.log2(p) for p in ps)
 
 
+def partition(corpus, entries):
+    by_member = {e['source']['member']: e for e in entries}
+    aliases, numbers = defaultdict(set), {}
+    for row in load(corpus / 'manifest.json')['entries']:
+        member = row['source']['member']
+        aliases[member].add(str(row['bwv']).split('.')[0])
+        numbers[row['number']] = by_member[member]['number']
+    check(aliases.keys() == by_member.keys(), 'source inventory')
+    groups, links = {}, defaultdict(set)
+    for m, e in by_member.items():
+        notes = [height(note['pitch']) for note in load(corpus / e['score'])['voices'][0]
+                 if note['pitch'] is not None]
+        intervals = tuple((b - a) % 12 for a, b in pairwise(notes))
+        check(intervals, 'empty melody')
+        groups[m] = aliases[m] | {intervals}
+        for key in groups[m]:
+            links[key].add(m)
+    assigned, clusters = {}, []
+    for member in sorted(groups):
+        if member in assigned:
+            continue
+        component, pending = set(), {member}
+        while pending:
+            m = pending.pop()
+            component.add(m)
+            for key in groups[m]:
+                pending.update(links[key] - component)
+        label = min(k for m in component for k in aliases[m])
+        held = int(hashlib.sha256(label.encode()).hexdigest(), 16) % 5 == 0
+        assigned.update(dict.fromkeys(component, held))
+        clusters.append(dict(label=label, heldOut=held,
+                             numbers=sorted(by_member[m]['number'] for m in component)))
+    train, test = ([e for m, e in by_member.items() if assigned[m] == held] for held in (False, True))
+    keys = [set().union(*(groups[e['source']['member']] for e in rows)) for rows in (train, test)]
+    check(train and test and keys[0].isdisjoint(keys[1]), 'BWV or melody overlap')
+    for a, b in [(24, 108), (64, 67), (152, 348)]:
+        check(any({numbers[a], numbers[b]}.issubset(c['numbers']) for c in clusters), f'melody {a}/{b}')
+    return train, test, clusters
+
+
 def forecast(corpus, entries, out):
-    train, test = [], []
-    for entry in entries:
-        group = str(entry['bwv']).split('.')[0]
-        (test if int(hashlib.sha256(group.encode()).hexdigest(), 16) % 5 == 0 else train).append(entry)
-    check(train and test and not {e['source']['member'] for e in train} &
-          {e['source']['member'] for e in test}, 'overlap')
+    train, test, clusters = partition(corpus, entries)
     prior, context, meter = Counter(), defaultdict(Counter), defaultdict(Counter)
     for entry in train:
         for _, x, previous, phase in observations(Piece(corpus, entry)):
@@ -150,15 +185,17 @@ def forecast(corpus, entries, out):
                 loss[name].append(bits)
                 out.write(json.dumps(dict(member=entry['source']['member'], event=i, model=name,
                                           p=ps[x], bits=bits, entropy=h, delta=delta, response=None)) + '\n')
-    return dict(training=len(train), testing=len(test), trainNotes=prior.total(),
+    return dict(clusters=clusters, training=len(train), testing=len(test), trainNotes=prior.total(),
                 heldOut=[e['number'] for e in test], predictions=len(loss['zero']),
                 meanBits={name: fmean(values) for name, values in loss.items()})
 
 
 def windows(corpus, entries, out):
     counts, occupied, pairs, adjacent, partial = [], [], [], [], 0
+    phase = defaultdict(list)
     for entry in entries:
         p = Piece(corpus, entry)
+        downbeats = {fraction(m['start']) for m in p.measures}
         intervals = [(t, t + fraction(event['duration'])) for starts, line in zip(p.starts, p.score, strict=True)
                      for t, event in zip(starts, line, strict=True) if event['pitch'] is not None]
         attacks, releases = (sorted(v) for v in zip(*intervals, strict=True))
@@ -169,13 +206,23 @@ def windows(corpus, entries, out):
             k = bisect_right(attacks, beat) - bisect_right(releases, beat)
             local.append(n)
             counts.append(n)
+            phase['measureStart' if beat in downbeats else 'other'].append(n)
             occupied.append(k)
             pairs.append(math.comb(k, 2))
             out.write(json.dumps([entry['number'], beat, n, k, pairs[-1]]) + '\n')
         adjacent.extend(pairwise(local))
     lag_a, lag_b = zip(*adjacent, strict=True)
     mean = fmean(counts)
-    return dict(windows=len(counts), discardedPartial=partial, attacks=Counter(counts),
+    observed = Counter(min(12, n) for n in counts)
+    fitted = [math.exp(-mean) * mean ** k / math.factorial(k) for k in range(12)]
+    fitted.append(1 - math.fsum(fitted))
+    bins = [dict(k=str(i) if i < 12 else '12+', n=observed[i], probability=observed[i] / len(counts),
+                 poisson=p, expected=p * len(counts)) for i, p in enumerate(fitted)]
+    check(all(b['poisson'] >= 0 for b in bins) and math.isclose(sum(b['probability'] for b in bins), 1),
+          'probability mass')
+    check((len(counts), len(adjacent), partial) == (19142, 18792, 1), 'window coverage')
+    return dict(windows=len(counts), discardedPartial=partial, attacks=Counter(counts), poissonBins=bins,
+                phase={k: dict(n=len(v), mean=fmean(v)) for k, v in phase.items()},
                 occupied=Counter(occupied), pairs=Counter(pairs), adjacent=len(adjacent),
                 lagOne=correlation(lag_a, lag_b), mean=mean, variance=pvariance(counts),
                 zeroObserved=counts.count(0) / len(counts), zeroPoisson=math.exp(-mean))

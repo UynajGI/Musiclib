@@ -72,7 +72,9 @@ def extract(path, out):
             raw = wheel.read(member)
             digest = hashlib.sha256(raw).hexdigest()
             try:
-                score, rows = convert(raw.decode('utf-8-sig'))
+                text = '\n'.join(line.decode('latin1' if line.startswith(b'!!!ASW') else 'utf-8-sig')
+                                 for line in raw.splitlines())
+                score, rows = convert(text)
                 normalized = hashlib.sha256(json.dumps(score, sort_keys=True).encode()).hexdigest()
                 check(normalized not in sources, 'duplicate ' + sources.get(normalized, ''))
             except ValueError as exc:
