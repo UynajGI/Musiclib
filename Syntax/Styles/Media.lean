@@ -40,7 +40,7 @@ theorem excerpt_return :
     ¬ Placed clock ⟨0,2,3840⟩ firstCue laterCue v ∧
     ¬ Placed clock ⟨1,2,3840⟩ firstCue { laterCue with frame := 95 } v ∧
     ¬ Placed clock ⟨1,2,3840⟩ firstCue { laterCue with referent := "来客" } v := by
-  decide +kernel
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
 end Film
 

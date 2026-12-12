@@ -84,7 +84,7 @@ abbrev InnerMotion (a b c : Frame) (i : Fin 4) :=
 
 inductive Layers : List Frame → List (List Frame) → List Frame → Prop where
   | done (xs) : Layers xs [] xs
-  | step {xs ys levels zs} : Reduces xs ys → Layers ys levels zs → Layers xs (ys :: levels) zs
+  | step {xs ys levels zs} : SATB.Reduces xs ys → Layers ys levels zs → Layers xs (ys :: levels) zs
   | hold {pre post : List Frame} {a b c levels zs} : Sustained a b c →
       Layers (pre ++ a :: c :: post) levels zs →
       Layers (pre ++ a :: b :: c :: post) ((pre ++ a :: c :: post) :: levels) zs

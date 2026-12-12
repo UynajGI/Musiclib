@@ -80,8 +80,8 @@ theorem melodic_difference : ∀ d : Degree,
 
 def sequencePlan (k : Key) (cell : List (Duration × Degree × List Figure)) (byStep : Degree)
     (count : ℕ) : List (Duration × BassLine) :=
-  (List.range count).flatMap fun i ↦ cell.map fun x ↦
-    (x.1,⟨k,x.2.1 + (i : Degree) * byStep,0,x.2.2⟩)
+  (List.range count).flatMap fun (i : ℕ) ↦ cell.map fun x ↦
+    (x.1,⟨k,x.2.1 + Fin.ofNat 7 i * byStep,0,x.2.2⟩)
 
 def cadencePlan (ed : Edition) (k : Key) (unit : Duration) : List (Duration × BassLine) :=
   if ed.cadentialFourth then suspensionPlan k unit else

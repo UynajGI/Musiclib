@@ -77,7 +77,7 @@ theorem downbeats :
     Accompanied 0 2 chords (chords ++ chords) twice refrain 0 s ∧
     ¬ Accompanied 0 2 chords (chords ++ chords) twice refrain 1 s ∧
     ¬ FitsBar (.major 7) refrain ∧ ¬ FitsBar (.major 0) [(⟨.E,0,4⟩,3)] := by
-  decide +kernel
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
 end Pop
 
@@ -103,7 +103,8 @@ theorem six_against_eight :
     Displaced standard 4 riffUnit trace [back,back,back] ∧
     ¬ Displaced standard 4 riffUnit trace [back,back] ∧
     ¬ Displaced standard 4 riffUnit trace [back,{ back with snare := [0,8] },back] ∧
-    ¬ Displaced dropD 4 riffUnit trace [back,back,back] := by decide +kernel
+    ¬ Displaced dropD 4 riffUnit trace [back,back,back] := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
 end Rock
 
