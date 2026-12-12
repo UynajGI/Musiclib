@@ -21,3 +21,13 @@ Marcus T. Pearce 与 Geraint A. Wiggins，[Expectation in Melody: The Influence 
 `collect` 从左到右滑动，记录给定上下文之后的每一次实际观测。同一首内重叠的上下文均参与计数，每首开始时清空历史。`estimate` 输出有理数条件频率。上下文缺少后继时为 `none`，有后继却未观测到所问事件时为 `some 0`。`train` 将各阶非空频数表接入 `InfoTheory.ContextModel`，采用已有的最长后缀回退。零阶用全体事件的频率，空语料用传入的先验。实现选取未平滑估计，文献模型中的其他平滑、混合及多视角机制留待单独建模。
 
 `variation` 计算两组非空观测频率间的总变差距离。`style_support_gap` 给出第二组遗漏第一组某个事件时交叉熵和 KL 散度的值。两个音级序列 G–C–G–C–A、G–A–G–C–C 的主音频率均为 2/5，在 G 后的主音频率分别为 1 和 1/2。风格比较由选定的事件编码、语料和上下文决定。
+
+## 期待、延迟和反应
+
+Leonard B. Meyer，[Emotion and Meaning in Music](https://press.uchicago.edu/ucp/books/book/chicago/E/bo28551887.html)，1956，第 1、2 章，讨论反应倾向受到抑制与期待受阻。David Huron，[Sweet Anticipation: Music and the Psychology of Expectation](https://doi.org/10.7551/mitpress/6575.001.0001)，2006，第 1 章，区分事件前的想象与紧张，以及事件后的预测反馈、即时反应与评价。
+
+`Response.lean` 用 `resolution` 测量目标音级首次出现时超过预定时刻的拍数。提前或准时到达记零，片段结束仍未出现记 `none`。`onset_after` 证明插入未出现目标的前段会将其首次到达时刻推迟该段的全部时值。
+
+以下是本库为计算选取的心理假设。对非空后继样本，`respond` 以目标频率乘预想价值表示想象，以目标频率乘超时拍数表示紧张。预测命中取决于所闻事件是否为目标。即时反应由所闻事件的自信息达到给定比特阈值触发。评价由调用者提供，可以与即时反应独立。`fromContext` 在上下文无观测时返回 `none`。这些量的函数形式和阈值是建模选择，原著提供心理过程的区分。`tension_strict` 在超过预定时刻且目标频率为正时给出严格单调性，`reaction_iff` 证明有理数判定与 `InfoTheory.surprisal` 的阈值完全等价，涵盖零概率情形。
+
+乐例在 G 后比较预期的 C 和低频的 A。后继样本中 C 有三次、A 有一次，设阈值为两比特。推迟一拍的 C 增加紧张且预测仍命中，准时出现的 A 触发即时反应，例中调用者赋予 A 正面评价。
