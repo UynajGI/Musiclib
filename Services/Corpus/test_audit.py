@@ -34,9 +34,12 @@ class AuditTests(unittest.TestCase):
         stats = audit.load(out / 'summary.json')
         self.assertEqual((stats['directed'], stats['inapplicable'], stats['applicable']),
                          (4460, 4451, 9))
-        self.assertEqual(len(stats['species']), 5)
-        for profile in stats['species']:
-            self.assertEqual(profile['accepted'] + profile['rejected'], 9)
+        self.assertEqual(stats['cantus'], [[19, 0], [154, 0], [189, 0]])
+        self.assertEqual(stats['species'], [
+            dict(accepted=0, rejected=9, hard=count, penalty=6)
+            for count in (234, 329, 385, 397, 82)])
+        self.assertEqual((stats['hardEvents'], stats['unknownChords'], stats['candidates']),
+                         (59, 26, 0))
         self.assertEqual(len(list(out.glob('R???.lean'))), 371)
         events = [audit.json.loads(s) for s in (out / 'hard-events.jsonl').read_text(
             encoding='utf-8').splitlines()]
@@ -44,13 +47,23 @@ class AuditTests(unittest.TestCase):
         hit, = (e for e in events if (e['number'], e['cf'], e['cp'], e['time']) == (3, 3, 2, '24'))
         self.assertEqual(hit['bass']['pitch'], 'E3')
         self.assertEqual(hit['voices'][2]['pitch'], 'B3')
+        self.assertEqual(hit['chords'], [[4, 'minor']])
+        inverted = [e for e in events if (e['number'], e['time']) == (4, '37')]
+        self.assertEqual({e['lowest'] % 12 for e in inverted}, {10})
+        for e in inverted:
+            self.assertEqual(e['chords'], [[6, 'major']])
+        unmatched = [e for e in events if (e['number'], e['time']) == (8, '11/2')]
+        self.assertTrue(unmatched)
+        for e in unmatched:
+            self.assertEqual(e['chords'], 'unknown')
+        self.assertEqual(sum(e['chords'] == 'unknown' for e in events), 26)
+        self.assertEqual(sum(bool(e['chords']) and e['chords'] != 'unknown' for e in events), 33)
         for e in events:
             piece = audit.Piece(self.corpus, self.entries[e['number'] - 1])
             t = audit.Fraction(e['time'])
             self.assertEqual(e['voices'], [piece.describe(i, t) for i in range(len(piece.score))])
             self.assertEqual(e['bass'], e['voices'][-1])
-            self.assertTrue(e['chords'])
-            self.assertTrue(e['cadence'])
+            self.assertEqual(e['cadence'], 'unknown')
 
     def test_detail_controls(self):
         line = [{'pitch': {'letter': 'C', 'octave': 3, 'alter': 0}, 'duration': [1, 1]}]
