@@ -2,14 +2,18 @@
 
 [汇总与每个快照的提交号、路径、SHA-256](summary.json) · [南曲分区计数](qupu-sections.csv) · [导入器](../../world.py)
 
-在仓库根目录用 Python 3.12 和 Git 执行。首次运行 `--fetch` 从 GitHub 取缺少的固定提交，只建裸库。已有相同名字的 `weimar.git`、`saraga.git`、`qupu.git` 时，把两处 `Services/Corpus/data/repos` 换成所在目录即可离线复查。
+在仓库根目录用 Python 3.12 和 Git 执行。首次运行 `--fetch` 从 GitHub 取缺少的固定提交，只建裸库。已有 `weimar.git`、`saraga.git`、`qupu.git` 时，将 `repos` 指向三者所在目录并省去 `--fetch` 即可离线复查。
 
 ```sh
-python Services/Corpus/world.py Services/Corpus/data/repos --fetch
-python Services/Corpus/test_world.py --root Services/Corpus/data/repos -v
+work=$(mktemp -d)
+repos="$work/repos"
+python Services/Corpus/world.py "$repos" --fetch --output "$work/world" --report "$work/report"
+python Services/Corpus/test_world.py --root "$repos" -v
+python Services/Corpus/align.py "$repos" "$work/aligned.jsonl" --meter "$work/meter.json"
+python Services/Corpus/qupu_index.py "$repos" "$work/qupu.json"
 ```
 
-明细默认写到 Git 忽略的 `Services/Corpus/data/world/`。用 `--output` 改明细目录，`--report` 改汇总目录。第二条命令从原始字节重算并与仓库的 CSV 和 JSON 对照。请依各来源授权使用明细。
+明细和汇总分别写入临时目录下的 `world` 和 `report`。`test_world.py` 从原始字节重算并与仓库的 CSV 和 JSON 对照。下文沿用同次运行生成的明细和节拍记录。请依各来源授权使用明细。
 
 ## Weimar Jazz Database
 
@@ -21,7 +25,7 @@ python Services/Corpus/test_world.py --root Services/Corpus/data/repos -v
 
 ### 对齐方法
 
-`python Services/Corpus/align.py Services/Corpus/data/repos Services/Corpus/data/world/aligned.jsonl` 用新文件保存逐事件明细。每首按 `eventid` 排序后从零编号。`CHORD.start/end` 取两端均含的序号区间。程序逐首核对首段从零开始、全部 26,646 个接缝相邻、末段至最后一个事件。拍点按 `onset, beatid` 另排，原库浮点秒的十进制表示转成有理数后计算结束时刻。
+[align.py](../../align.py) 将逐事件明细保存到 `"$work/aligned.jsonl"`。每首按 `eventid` 排序后从零编号。`CHORD.start/end` 取两端均含的序号区间。程序逐首核对首段从零开始、全部 26,646 个接缝相邻、末段至最后一个事件。拍点按 `onset, beatid` 另排，原库浮点秒的十进制表示转成有理数后计算结束时刻。
 
 `beat` 保留起奏时或之前最近一拍的原标签，`lastNonempty` 是独立的延用假设，直到下一个非空标记出现。`NC` 参与更新。`crossed` 仅取严格位于起奏和结束之间的非空标记，含相同标签重标。每条都保留原始位置和音符身份。起奏前没有标签或段落为空计入 `unmatched`，两路原标签去首尾空白后不同计入 `conflict`，其余计入 `agree`。跨界另计。
 
@@ -45,7 +49,7 @@ python Services/Corpus/test_world.py --root Services/Corpus/data/repos -v
 
 ### 节拍与段落回归
 
-在上述 `align.py` 命令后加 `--meter "$work/meter.json"`。另查 `solo_info` 中的演奏者、曲名、风格、律动、拍号及平均速度。按 `beatid` 读拍点，每行检验零基行号等于小节号差乘每小节拍数加拍位减 1。`beatRows` 保留拍号原值、`form` 和 `chorus_id`。`windows` 从第一个 A1 到最后一个拍点按相邻起点构成半开窗，保留事件号，之前及末点起的音另列。`sections` 逐段统计，`contour` 从每个剩余至少十二拍的拍点取十二拍除以实际秒数，再乘 60。局部速度保留波动。末段只统计有实测右端点的窗口。
+同一次 `align.py` 运行通过 `--meter` 将节拍记录保存到 `"$work/meter.json"`。程序另查 `solo_info` 中的演奏者、曲名、风格、律动、拍号及平均速度。按 `beatid` 读拍点，每行检验零基行号等于小节号差乘每小节拍数加拍位减 1。`beatRows` 保留拍号原值、`form` 和 `chorus_id`。`windows` 从第一个 A1 到最后一个拍点按相邻起点构成半开窗，保留事件号，之前及末点起的音另列。`sections` 逐段统计，`contour` 从每个剩余至少十二拍的拍点取十二拍除以实际秒数，再乘 60。局部速度保留波动。末段只统计有实测右端点的窗口。
 
 | 曲目 | 资料 | 小节 | 拍点 | 旋律音 | 首个 A1 | A1 间隔 |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
@@ -89,7 +93,7 @@ python Services/Corpus/gadc.py "$studies/GADC_Zenodo_v1.1.0.zip" "$work/sanjo.js
 
 ## 《钦定曲谱》卷级定位
 
-`python Services/Corpus/qupu_index.py Services/Corpus/data/repos Services/Corpus/data/world/qupu-index.json` 核验同一原件。第 2 至 14 行目录另录。第 244 行起卷首，随后按卷一至末卷的固定标题行划分半开区间。逐卷统计非空行、标注行、南曲引子题名及其他待校题名。每行保留最近题名位置，变体另指向此前的正题，句、韵及其他方括注按字符列号定位。行中与工尺同形的文字只作候选。正文页码、缺页数和未校读音留空。第 2054 行《卜算子》为定位对照。逐卷文本行覆盖与纸本目录校勘分别核算。
+[qupu_index.py](../../qupu_index.py) 核验同一原件，索引写到 `"$work/qupu.json"`。第 2 至 14 行目录另录。第 244 行起卷首，随后按卷一至末卷的固定标题行划分半开区间。逐卷统计非空行、标注行、南曲引子题名及其他待校题名。每行保留最近题名位置，变体另指向此前的正题，句、韵及其他方括注按字符列号定位。行中与工尺同形的文字只作候选。正文页码、缺页数和未校读音留空。第 2054 行《卜算子》为定位对照。逐卷文本行覆盖与纸本目录校勘分别核算。
 
 正文首行为一基行号，卷末止于第 6,738 行。南曲引子列按既有 130 行题名定位，其余短行由程序列作待校题名。变体与有括注行可和题名重合。`missingPages` 各卷均为 `null`。
 

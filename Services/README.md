@@ -73,7 +73,7 @@ python Services/Corpus/qupu_index.py "$work/repos" "$work/qupu.json"
 
 ## 本地原件的集成复算
 
-`studies` 指向各自说明中列出的固定版本。目录下分别存放 `ABC`、`bach-wtc-fugues`、`musical-expectation-data`、`openhymnal` 和 [GADC](Corpus/audit/world/README.md#韩国散调片段)、[GuitarSet](Corpus/README.md#吉他实奏伴奏)、[乐器方向响应](Audio/README.md#长笛与大提琴的方向响应)、[双耳响应](Audio/README.md#三个房间的双耳脉冲响应)的压缩包。各命令在输入时先检查文件摘要。含原谱、试次和原始录音的文件仅在本地使用。下列命令沿用上节的临时目录，并按[房间测量](Audio/README.md#三个房间的双耳脉冲响应)配置 NumPy 和 SciPy，另安装 h5py 3.13.0。
+`studies` 指向各自说明中列出的固定版本。目录下分别存放 `ABC`、`bach-wtc-fugues`、`musical-expectation-data`、`openhymnal` 和 [GADC](Corpus/audit/world/README.md#韩国散调片段)、[GuitarSet](Corpus/README.md#吉他实奏伴奏)、[乐器方向响应](Audio/README.md#长笛与大提琴的方向响应)、[双耳响应](Audio/README.md#三个房间的双耳脉冲响应)的压缩包。将 [When in Rome 固定提交的 ZIP](https://codeload.github.com/MarkGotham/When-in-Rome/zip/1c61fe41b8c2910296d7d2bcbf6476c7c1f2fe35) 保存为 `"$studies/source.zip"`，供[全曲乐句标记对照](Corpus/audit/README.md#独立和声文本的乐句标记)使用。从同一压缩包的 `Corpus/Early_Choral/Bach,_Johann_Sebastian/Chorales/278/` 按原字节取 `analysis.txt` 和 `remote.json`，存入 `"$studies/scores278/"`，供[BWV 436 末句核对](../Syntax/Harmony/Sources.md#bwv-436-末句)使用。各命令在输入时先检查文件摘要。含原谱、试次和原始录音的文件仅在本地使用。下列命令沿用上节的临时目录，并按[房间测量](Audio/README.md#三个房间的双耳脉冲响应)配置 NumPy 和 SciPy，另安装 h5py 3.13.0。
 
 ```bash
 lake env python Services/Corpus/check_bach.py "$wheel" --analysis "$studies/scores278"
@@ -83,7 +83,7 @@ python Services/Corpus/guitarset.py "$studies/annotation.zip" "$work/guitar.json
 python Services/Corpus/gadc.py "$studies/GADC_Zenodo_v1.1.0.zip" "$work/sanjo.json"
 python Services/Audio/streaming.py "$studies/data.git" "$work/streaming.json"
 python Services/Audio/tones.py "$studies/3_Audio_Features.csv" "$work/tones.json" --tones "$studies/1a_DirectivitiesSingleTones_SOFA.zip"
-python Services/Corpus/expectation.py "$corpus" "$work/studies" --listeners "$studies/musical-expectation-data"
+python Services/Corpus/expectation.py "$corpus" "$work/studies" --listeners "$studies/musical-expectation-data" --stimuli
 python Services/Corpus/praetorius.py "$work/hymns" --source "$studies/openhymnal"
 lake env lean --run Services/Corpus/Audit.lean "$work/hymns" "$work/hymns.jsonl" --four 3
 python Services/Corpus/praetorius.py "$work/hymns" --compare "$corpus" "$raw" "$work/hymns.jsonl"
