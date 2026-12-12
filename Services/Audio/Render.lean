@@ -65,18 +65,15 @@ structure Sound where
 noncomputable def Note.sound (n : Note) : Sound := ⟨n.start, n.stop, n.tone.spectrum⟩
 
 /-- 编译时核对每个音的起止与频谱，以及整条时间曲线。运行时只保留有理参数。-/
-structure Certified (spectral : List Note → Prop) (temporal : Clock → Prop) where
+structure Realization (sounds : List Sound) (warp : ℝ → ℝ) where
   notes : List Note
   clock : Clock
-  sounds_eq : spectral notes
-  warp_eq : temporal clock
+  sounds_eq : notes.map Note.sound = sounds
+  warp_eq : clock.warp = warp
 
-abbrev Realization (sounds : List Sound) (warp : ℝ → ℝ) :=
-  Certified (fun ns ↦ ns.map Note.sound = sounds) (fun c ↦ c.warp = warp)
-
-def Certified.json {spectral : List Note → Prop} {temporal : Clock → Prop}
-    (r : Certified spectral temporal) (rate : ℕ) (secondsPerBeat : Positive) :=
-  request rate secondsPerBeat r.clock r.notes
+@[macro_inline]
+def Realization.json {sounds : List Sound} {warp : ℝ → ℝ} (r : Realization sounds warp)
+    (rate : ℕ) (secondsPerBeat : Positive) := request rate secondsPerBeat r.clock r.notes
 
 theorem Realization.correct {sounds : List Sound} {warp : ℝ → ℝ} (r : Realization sounds warp)
     (rate : ℕ) (beat : Positive) :
@@ -104,9 +101,7 @@ def exampleClock : Clock := ⟨5/2, by norm_num, true⟩
 
 noncomputable def exampleSounds : List Sound := exampleNotes.map Note.sound
 
-noncomputable def exampleCurve : ℝ → ℝ := exampleClock.warp
-
-def examplePerformance : Realization exampleSounds exampleCurve :=
+def examplePerformance : Realization exampleSounds exampleClock.warp :=
   ⟨exampleNotes, exampleClock, rfl, rfl⟩
 
 private def half : Positive := ⟨1/2, by norm_num⟩
