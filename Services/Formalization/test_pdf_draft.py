@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 import pdf_draft
+import replay
 
 
 def document(lines):
@@ -63,6 +64,25 @@ class DraftTests(unittest.TestCase):
         self.assertIn(rb'A\_B \& C 50\%', tex)
         self.assertEqual(self.cli().returncode, 2)
         self.assertEqual((self.out / 'draft.tex').read_bytes(), tex)
+
+    def test_register_pdf_replacement_and_missing_file(self):
+        source = self.pdf.with_name('tetrachords.pdf')
+        source.write_bytes(document(['Theorem 1', 'Proof A', '']))
+        cli = [sys.executable, replay.__file__, 'tetrachords', '--papers', self.pdf.parent]
+        def run(mode):
+            return subprocess.run([*cli, mode, self.out], capture_output=True, check=False)
+        self.assertEqual(run('--register').returncode, 0)
+        self.assertEqual(run('--compare').returncode, 0)
+        record = json.loads(self.out.read_text(encoding='utf-8'))['tetrachords']
+        self.assertIsNone(record['paper']['page_text_sha256']['3'])
+        source.write_bytes(document(['Theorem 1', 'Proof B', '']))
+        changed = run('--compare')
+        self.assertEqual(changed.returncode, 2)
+        self.assertIn(b'pages [2]', changed.stdout)
+        source.write_bytes(document(['', '']))
+        self.assertEqual(replay.paper_fingerprint(source)['page_text_sha256'], {'1': None, '2': None})
+        source.unlink()
+        self.assertEqual(run('--compare').returncode, 2)
 
     def test_no_recognized_text(self):
         for raw in (document(['Foreword']), document(['']), b'invalid pdf'):

@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 import workflow
+import pdf_draft
 
 CASES = ("tetrachords", "sethares", "gis", "higgs", "comma", "swing", "shannon")
 
@@ -23,6 +24,31 @@ SCOPE = {
 }
 
 
+def paper_fingerprint(path):
+    data = path.read_bytes()
+    pages = pdf_draft.page_texts(data)
+    return dict(pdf_sha256=pdf_draft.digest(data), page_text_sha256={
+        str(i): pdf_draft.digest(s.encode('utf-8')) if s.strip() else None
+        for i, s in enumerate(pages, 1)})
+
+
+def scope_digest(record):
+    return workflow.digest({k: record[k] for k in ('hypothesis', 'formula', 'related', 'declaration')})
+
+
+def changes(old, current):
+    prior = old.get('fingerprints', {})
+    fields = sorted(k for k in set(prior) | set(current['fingerprints'])
+                    if prior.get(k) != current['fingerprints'].get(k))
+    if old and 'scope' not in fields and scope_digest(old) != prior.get('scope'):
+        fields.append('scope')
+    before = old.get('paper', {}).get('page_text_sha256', {})
+    after = current.get('paper', {}).get('page_text_sha256', {})
+    pages = [int(k) for k in set(before) | set(after)
+             if k not in before or k not in after or before[k] != after[k]]
+    return fields, sorted(pages)
+
+
 def entry(name, folder):
     case = workflow.read_case(folder)
     candidate = workflow.load_json(folder / 'candidate.json')
@@ -37,7 +63,14 @@ def entry(name, folder):
     record['fingerprints'] = {k: workflow.digest(v) for k, v in {
         'source': {k: v for k, v in source.items() if k != 'claim'}, 'claim': source['claim'],
         'target': case['target'], 'candidate': candidate, 'subject': record['subject']}.items()}
-    record['stale'] = review['subject_sha256'] != record['subject'] or candidate['case_sha256'] != workflow.digest(case)
+    record['fingerprints']['scope'] = scope_digest(record)
+    record['stale'] = (review['subject_sha256'] != record['subject'] or
+                       candidate['case_sha256'] != workflow.digest(case))
+    if record['stale']:
+        record['review'] = 'stale'
+    else:
+        workflow.read_candidate(folder / 'candidate.json', case)
+        workflow.review_status(folder / 'review.json', workflow.review_template(case, candidate))
     return record
 
 
@@ -68,23 +101,32 @@ def main():
     mode = cli.add_mutually_exclusive_group()
     mode.add_argument('--register', type=Path)
     mode.add_argument('--compare', type=Path)
+    cli.add_argument('--papers', type=Path)
     opts = cli.parse_args()
     names = opts.cases or CASES
     if not set(names) <= set(CASES):
         cli.error("unknown case")
+    if opts.papers and not (opts.register or opts.compare):
+        cli.error('--papers requires --register or --compare')
     if opts.register or opts.compare:
-        records = {name: entry(name, directory(name)) for name in names}
-        if opts.register:
-            with opts.register.open('x', encoding='utf-8') as out:
-                json.dump(records, out, ensure_ascii=False, indent=2)
-                out.write('\n')
-        prior = workflow.load_json(opts.compare) if opts.compare else records
+        try:
+            records = {name: entry(name, directory(name)) for name in names}
+            if opts.papers:
+                for name, record in records.items():
+                    record['paper'] = paper_fingerprint(opts.papers / f'{name}.pdf')
+                    record['fingerprints']['paper'] = workflow.digest(record['paper'])
+            if opts.register:
+                with opts.register.open('x', encoding='utf-8') as out:
+                    json.dump(records, out, ensure_ascii=False, indent=2)
+                    out.write('\n')
+            prior = workflow.load_json(opts.compare) if opts.compare else records
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+            cli.error(str(exc))
         status = 0
         for name, current in records.items():
-            before = prior.get(name, {}).get('fingerprints', {})
-            changed = [k for k, digest in current['fingerprints'].items() if digest != before.get(k)]
-            if current['stale'] or changed:
-                print(name, 'recheck', changed, 'stale', current['stale'])
+            changed, pages = changes(prior.get(name, {}), current)
+            if current['stale'] or changed or pages:
+                print(name, 'recheck', changed, 'pages', pages, 'stale', current['stale'])
                 status = 2
             else:
                 print(name, 'subject', current['subject'], 'semantic_review', current['review'])

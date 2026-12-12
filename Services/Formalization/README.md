@@ -14,7 +14,9 @@
 
 ## 逐项版本核对
 
-用 `python Services/Formalization/replay.py --register 出处.json` 导出七例的文献版本、原页或节号、原文与命题、假设、公式、量词、完整目标、范围和审阅状态。用 `python Services/Formalization/replay.py --compare 出处.json` 比较已保存的登记表。出处、命题、目标、候选和审阅对象分别计算摘要。变化项输出 `recheck` 并以状态 2 退出。登记表反映仓库保存的来源记录。更换扫描件需保留 `pdf_draft.py` 的原 PDF 和逐页摘要，并补入出处版本，跨页公式仍按纸本页码复核。
+用 `python Services/Formalization/replay.py --register 出处.json` 导出七例的文献版本、原页或节号、原文与命题、假设、公式、量词、完整目标、范围和审阅状态。用 `python Services/Formalization/replay.py --compare 出处.json` 比较已保存的登记表。出处、命题、目标、候选、审阅对象和库内对照说明分别计算摘要。`scope` 覆盖假设、公式、相关声明和目标位置。变化项输出 `recheck` 并以状态 2 退出。审阅对象或候选所指版本过期时单列 `stale`，其他记录按工作流校验候选和审阅字段。
+
+原件可用时，登记与比较命令均加 `--papers 本地目录`。程序按例名读取对应的 `tetrachords.pdf` 等文件。可在命令开头的 `replay.py` 后指定已有原件的例名。保存 PDF 全件 SHA-256 与从 1 起的各物理页文本 SHA-256，比较时另列文本发生变化的页码。空白和无文本层的页占位为 `null`。更换扫描图像由全件摘要识别。丢失原件、移除已登记的原件选项或更换提取结果需要复查。物理页与印刷页的对应、跨页公式及无文本层内容需对照原件。
 
 [四音集合证明](../../Math/SetTheory/Basic.lean)的 `directed_tetrachords` 将上述图 1 的十二个有向计数与不在同一移调、倒影轨道的判据合在同一命题。后者是库内补充。`comma` 的管长倒数也单独列为库内推论。`sethares` 的同频结论只涉及一对分音，局部极小值要另查频带和频谱条件。对称音集的覆盖按 [Messiaen](../../Math/Transformational/Messiaen.lean) 的有限分类核对，七种调式外的反例保留。七个审阅文件与论文目标均保持原版本。
 

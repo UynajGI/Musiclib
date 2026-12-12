@@ -49,6 +49,37 @@ class ExchangeTests(unittest.TestCase):
                 self.assertEqual(case["source"]["environment"],
                                  "toolchain" if name == "tetrachords" else "lake")
 
+    def test_register_distinguishes_source_claim_and_target(self):
+        old = replay.entry('tetrachords', self.case)
+        self.assertFalse(old['stale'])
+        path = self.case / 'source.json'
+        for field, changed in [('locator', 'source'), ('claim', 'claim')]:
+            with self.subTest(field=field):
+                save(path, {**old['source'], field: old['source'][field] + ' (revision)'})
+                record = replay.entry('tetrachords', self.case)
+                self.assertTrue(record['stale'])
+                self.assertEqual({k for k in record['fingerprints']
+                                  if old['fingerprints'][k] != record['fingerprints'][k]}, {changed, 'subject'})
+        save(path, old['source'])
+        (self.case / 'Target.lean').write_text(old['target'].replace('k = 6 then 2', 'k = 6 then 1'),
+                                               encoding='utf-8')
+        record = replay.entry('tetrachords', self.case)
+        self.assertTrue(record['stale'])
+        self.assertEqual({k for k in record['fingerprints']
+                          if old['fingerprints'][k] != record['fingerprints'][k]}, {'target', 'subject'})
+
+    def test_register_scope_and_invalid_review(self):
+        current = replay.entry('tetrachords', self.case)
+        for key in ('hypothesis', 'formula', 'related', 'declaration'):
+            prior = {**current, key: current[key] + ' v2'}
+            self.assertEqual(replay.changes(prior, current), (['scope'], []))
+            prior['fingerprints'] = {**prior['fingerprints'], 'scope': replay.scope_digest(prior)}
+            self.assertEqual(replay.changes(prior, current), (['scope'], []))
+        review = self.case / 'review.json'
+        save(review, {**workflow.load_json(review), 'status': 'accepted'})
+        with self.assertRaises(ValueError):
+            replay.entry('tetrachords', self.case)
+
     def test_incomplete_review_rejected(self):
         template = self.cli("review-template", self.response)
         review = self.tmp / "review.json"

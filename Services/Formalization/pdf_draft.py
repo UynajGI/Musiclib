@@ -22,12 +22,17 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def pages(data):
+def page_texts(data):
     run = subprocess.run(['pdftotext', '-enc', 'UTF-8', '-layout', '-', '-'], input=data,
                          capture_output=True, timeout=90, check=True)
     texts = run.stdout.decode('utf-8').split('\f')
     if texts and not texts[-1].strip():
         texts.pop()
+    return texts
+
+
+def pages(data):
+    texts = page_texts(data)
     if not any(page.strip() for page in texts):
         raise ValueError('PDF 缺少可提取文本')
     return texts
