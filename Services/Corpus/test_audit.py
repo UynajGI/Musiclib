@@ -1,10 +1,12 @@
 """重算已发表的三张统计表，并把六处对位例子定位到原谱。"""
 import argparse
+import csv
 import io
 import os
 import sys
 import tempfile
 import unittest
+from collections import Counter
 from contextlib import redirect_stdout
 from pathlib import Path
 
@@ -64,6 +66,85 @@ class AuditTests(unittest.TestCase):
             self.assertEqual(e['voices'], [piece.describe(i, t) for i in range(len(piece.score))])
             self.assertEqual(e['bass'], e['voices'][-1])
             self.assertEqual(e['cadence'], 'unknown')
+
+    def check_soft_frame(self, piece, e, times):
+        t = audit.Fraction(e['time'])
+        prev = max((x for x in times if x < t), default=None)
+        self.assertEqual(e['previousTime'], str(prev) if prev is not None else None)
+        before = details.vertical(piece, prev) if prev is not None else []
+        now = details.vertical(piece, t)
+        self.assertEqual(e['previousPitches'], before)
+        self.assertEqual(e['pitches'], now)
+        self.assertEqual(e['lowest'], min(x for x in now if x is not None))
+        self.assertEqual(e['voices'], [piece.describe(i, t) for i in range(len(now))])
+        self.assertEqual(e['bass'], e['voices'][-1])
+        self.assertEqual(e['chords'], [list(c) for c in details.sonorities(now)] or 'unknown')
+        self.assertEqual(e['cadence'], details.cadence(before, now))
+
+    def test_soft_events(self):
+        if not DETAIL:
+            self.skipTest('provide --detail for soft findings')
+        out = Path(DETAIL)
+        stats = audit.load(out / 'summary.json')
+        self.assertEqual(stats['softEvents'], 37061)
+        totals = {name: Counter() for name in audit.PROFILES}
+        counts = Counter()
+        exported = audit.raw_groups(out / 'soft-events.jsonl')
+        for (number, rows), (n, events) in zip(audit.raw_groups(self.raw), exported, strict=True):
+            self.assertEqual(number, n)
+            piece = audit.Piece(self.corpus, self.entries[n - 1])
+            times = {t for line in piece.starts for t in line}
+            expected = Counter(
+                (name, rule['name'], rule['weight'], row['cf'], row['cp'],
+                 str(audit.fraction(time)), *indices)
+                for row in rows for name in audit.PROFILES for rule in row[name]['rules']
+                if rule['weight'] is not None for time, indices in rule['hits'])
+            observed = Counter()
+            for e in events:
+                self.check_soft_frame(piece, e, times)
+                profile, rule, weight = e['profile'], e['rule'], e['weight']
+                cf, cp = e['cf'], e['cp']
+                low, high = (e['voices'][i]['event'] for i in (cf, cp))
+                observed[profile, rule, weight, cf, cp, e['time'], low, high] += 1
+                counts[profile, rule, weight] += 1
+                totals[profile].update(events=1, penalty=weight,
+                                       unknownChords=int(e['chords'] == 'unknown'),
+                                       candidates=int(e['cadence'] != 'unknown'))
+            self.assertEqual(observed, expected, f'R{n:03} soft findings')
+        self.assertEqual(totals, stats['soft'])
+        with (HERE / 'audit' / 'rules.csv').open(encoding='utf-8', newline='') as source:
+            published = {(r['profile'], r['rule'], int(r['weight'])): int(r['soft'])
+                         for r in csv.DictReader(source)
+                         if r['population'] == 'catalog' and r['severity'] == 'soft'}
+        self.assertEqual(dict(counts), published)
+
+    def test_soft_examples(self):
+        if not DETAIL:
+            self.skipTest('provide --detail for soft findings')
+        examples = {
+            (1, 'palestrina', audit.DISSONANCE, 2, 1, 0, '0'): ('D4', 'G4'),
+            (2, 'chorale', audit.LEAP, 1, 1, 0, '16'): (None, 'E5'),
+            (2, 'palestrina', audit.LEAP, 1, 1, 0, '16'): (None, 'E5'),
+            (3, 'chorale', audit.PARALLEL, 3, 3, 2, '24'): ('E3', 'B3'),
+            (17, 'chorale', audit.CROSSING, 1, 3, 2, '3'): ('B3', 'G#3'),
+        }
+        for n, events in audit.raw_groups(Path(DETAIL) / 'soft-events.jsonl'):
+            if n > 17:
+                break
+            for e in events:
+                key = (n, e['profile'], e['rule'], e['weight'], e['cf'], e['cp'], e['time'])
+                if key not in examples:
+                    continue
+                low, high = examples.pop(key)
+                if low is not None:
+                    self.assertEqual(e['voices'][e['cf']]['pitch'], low)
+                self.assertEqual(e['voices'][e['cp']]['pitch'], high)
+                if n == 1:
+                    self.assertEqual(e['chords'], [[7, 'major']])
+                    self.assertIsNone(e['previousTime'])
+                if n == 3:
+                    self.assertEqual(e['chords'], [[4, 'minor']])
+        self.assertFalse(examples)
 
     def test_detail_controls(self):
         line = [{'pitch': {'letter': 'C', 'octave': 3, 'alter': 0}, 'duration': [1, 1]}]

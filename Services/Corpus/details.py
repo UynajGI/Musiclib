@@ -1,4 +1,4 @@
-"""逐一复核定旋律适用性、硬违规的纵向音响及单曲 Lean 导出。"""
+"""复核定旋律适用性和每条对位命中的纵向音响，导出单曲 Lean 乐谱。"""
 
 import argparse
 import json
@@ -7,7 +7,7 @@ from fractions import Fraction
 from itertools import permutations
 from pathlib import Path
 
-from audit_report import Piece, check, load, raw_groups
+from audit_report import PROFILES, Piece, check, load, raw_groups
 
 
 CHORDS = {'major': {0, 4, 7}, 'minor': {0, 3, 7}, 'diminished': {0, 3, 6},
@@ -47,24 +47,47 @@ def vertical(piece, t):
     return [height(p) if p is not None else None for p in notes]
 
 
-def hard_events(piece, rows):
+def harmony(piece, t, prev):
+    before = vertical(piece, prev) if prev is not None else []
+    now = vertical(piece, t)
+    voices = [piece.describe(i, t) for i in range(len(now))]
+    return dict(voices=voices, bass=voices[-1], pitches=now,
+                lowest=min((x for x in now if x is not None), default=None),
+                chords=sonorities(now) or 'unknown', previousTime=str(prev) if before else None,
+                previousPitches=before, cadence=cadence(before, now))
+
+
+def profile_hits(rows, profile, *, soft):
     for row in rows:
-        for rule in row['palestrina']['rules']:
-            if rule['weight'] is not None:
+        total = 0
+        for rule in row[profile]['rules']:
+            weight = rule['weight']
+            if (weight is not None) != soft:
                 continue
+            total += len(rule['hits']) * (weight if soft else 1)
             for stamp, indices in rule['hits']:
-                t = Fraction(*stamp)
-                cf, cp = row['cf'], row['cp']
-                check([piece.event_at(i, t) for i in (cf, cp)] == indices, 'hard event indices')
-                prev = max((x for line in piece.starts for x in line if x < t), default=None)
-                before = vertical(piece, prev) if prev is not None else []
-                now = vertical(piece, t)
-                voices = [piece.describe(i, t) for i in range(len(now))]
-                yield dict(number=row['number'], rule=rule['name'], time=str(t), cf=cf, cp=cp,
-                           voices=voices, bass=voices[-1], pitches=now,
-                           lowest=min((x for x in now if x is not None), default=None),
-                           chords=sonorities(now) or 'unknown', previousTime=str(prev) if before else None,
-                           previousPitches=before, cadence=cadence(before, now))
+                yield row, rule, Fraction(*stamp), indices
+        check(total == row[profile]['penalty' if soft else 'hard'], 'Lean finding total')
+
+
+def profile_events(piece, rows, profile, *, soft):
+    times = sorted(set().union(*piece.starts))
+    previous = dict(zip(times, [None, *times[:-1]], strict=True))
+    frames = {}
+    for row, rule, t, indices in profile_hits(rows, profile, soft=soft):
+        cf, cp = row['cf'], row['cp']
+        if t not in frames:
+            frames[t] = harmony(piece, t, previous[t])
+        frame = frames[t]
+        check([frame['voices'][i]['event'] for i in (cf, cp)] == indices, 'finding indices')
+        event = dict(number=row['number'], rule=rule['name'], time=str(t), cf=cf, cp=cp, **frame)
+        if soft:
+            event.update(profile=profile, weight=rule['weight'])
+        yield event
+
+
+def hard_events(piece, rows):
+    return profile_events(piece, rows, 'palestrina', soft=False)
 
 
 def eligible(events):
@@ -131,21 +154,35 @@ def export(corpus, entry, output):
     (output / (tag + '.lean')).write_text(text, encoding='utf-8')
 
 
+def write_soft_events(piece, rows, stream, totals):
+    for profile in PROFILES:
+        for event in profile_events(piece, rows, profile, soft=True):
+            stream.write(json.dumps(event) + '\n')
+            totals[profile].update(events=1, penalty=event['weight'],
+                                   unknownChords=int(event['chords'] == 'unknown'),
+                                   candidates=int(event['cadence'] != 'unknown'))
+
+
 def report(corpus, raw, fux, output, number):
     entries = load(corpus / 'manifest.json')['entries']
     check([e['number'] for e in entries] == list(range(1, 372)), 'incomplete manifest')
     output.mkdir(parents=True, exist_ok=False)
     stats = species(corpus, entries, fux)
     events = []
-    for entry, (n, rows) in zip(entries, raw_groups(raw), strict=True):
-        check(n == entry['number'], 'audit piece number')
-        if number is None or n == number:
-            export(corpus, entry, output)
-        if any(row['palestrina']['hard'] for row in rows):
-            events.extend(hard_events(Piece(corpus, entry), rows))
+    soft = {name: Counter() for name in PROFILES}
+    with (output / 'soft-events.jsonl').open('w', encoding='utf-8') as stream:
+        for entry, (n, rows) in zip(entries, raw_groups(raw), strict=True):
+            check(n == entry['number'], 'audit piece number')
+            check(not any(row['chorale']['hard'] for row in rows), 'unexpected chorale hard hit')
+            if number is None or n == number:
+                export(corpus, entry, output)
+            piece = Piece(corpus, entry)
+            events.extend(hard_events(piece, rows))
+            write_soft_events(piece, rows, stream, soft)
     check(len(events) == 59, 'unexpected hard event count')
     stats.update(hardEvents=len(events), unknownChords=sum(e['chords'] == 'unknown' for e in events),
-                 candidates=sum(e['cadence'] != 'unknown' for e in events))
+                 candidates=sum(e['cadence'] != 'unknown' for e in events),
+                 softEvents=sum(s['events'] for s in soft.values()), soft=soft)
     (output / 'hard-events.jsonl').write_text(''.join(json.dumps(e) + '\n' for e in events),
                                                 encoding='utf-8')
     (output / 'summary.json').write_text(json.dumps(stats, indent=2) + '\n', encoding='utf-8')
