@@ -48,6 +48,11 @@ def trials(root, experiment):
             check(math.isfinite(r['rating']), f'nonfinite trial {i}')
     check((len(rows), len({r['subject'] for r in rows}), len({r['melody'] for r in rows})) ==
           [(1040, 40, 26), (2049, 23, 30)][experiment], 'experiment coverage')
+    if experiment == 1:
+        check(len({r['id'] for r in rows}) == 24 and len({(r['id'], r['gp']) for r in rows}) == 24,
+              'listener identity')
+        for r in rows:
+            r['originalSubject'], r['subject'] = r['subject'], r['id']
     return rows
 
 
@@ -83,7 +88,8 @@ def listeners(rows):
     subjects = defaultdict(list)
     for r in valid:
         subjects[r['subject']].append(r['rating'])
-    result = dict(rows=len(rows), missing=Counter(r['missing'] for r in rows if r['missing']),
+    result = dict(rows=len(rows), listeners=len(subjects), stimuli=len({r['melody'] for r in rows}),
+                  missing=Counter(r['missing'] for r in rows if r['missing']),
                   n=len(valid), mean=fmean(r['rating'] for r in valid),
                   subjectSD=stdev(fmean(v) for v in subjects.values()),
                   byListener=holdout(valid, 'subject'), byStimulus=holdout(valid, 'melody'))
@@ -191,6 +197,9 @@ if __name__ == '__main__':
     with (args.output / 'windows.jsonl').open('w', encoding='utf-8') as stream:
         result['windows'] = windows(args.corpus, members.values(), stream)
     if args.listeners:
-        result['listeners'] = {exp[0]: listeners(trials(args.listeners, i)) for i, exp in enumerate(EXPERIMENTS)}
+        records = [trials(args.listeners, i) for i in range(len(EXPERIMENTS))]
+        result['listeners'] = {exp[0]: listeners(rows) for exp, rows in zip(EXPERIMENTS, records, strict=True)}
+        result['groups'] = {gp: listeners([r for r in records[1] if r['gp'] == gp]) for gp in ('A', 'C')}
+        check([result['groups'][g]['rows'] for g in ('A', 'C')] == [1019, 1030], 'cohort sizes')
     (args.output / 'summary.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(result))

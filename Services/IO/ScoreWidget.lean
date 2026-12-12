@@ -56,10 +56,10 @@ def edgeCases : Score := ⟨[⟨[.rest (NNRat.divNat 1 3),
   .note ⟨.D,-1,4⟩ (NNRat.divNat 1 128)]⟩]⟩
 
 private def counts (h : Html) : List ℕ := Id.run do
-  let .element "div" _ children := h | return []
-  let some (.element "svg" _ rows) := children[0]? | return []
+  let Html.element "div" _ children := h | return []
+  let some (Html.element "svg" _ rows) := children[0]? | return []
   return rows.toList.map fun row ↦ match row with
-    | .element "g" _ events => events.size - 1
+    | Html.element "g" _ events => events.size - 1
     | _ => 0
 
 #guard counts (display Schenker.SATB.R278.score) == [3,5,4,3]

@@ -133,5 +133,31 @@ theorem versions :
     schoolVersion seven xs = true ∧ schoolVersion eight xs = true ∧
     schoolVersion eight ({first with mode := .pyeongjo} :: xs.tail) = false := by decide +kernel
 
+def origins (parts : List Part) : List (ℕ × Part) :=
+  parts.zipIdx.flatMap fun p ↦ (expand p.1).map fun item ↦ (p.2,item)
+
+theorem compare_outlines : (origins seven).map Prod.snd = (origins eight).map Prod.snd ∧
+    (origins seven).map Prod.fst = [0,1,2,3,4,4,5,6] ∧
+    (origins eight).map Prod.fst = [0,1,2,3,4,5,6,7] ∧
+    (origins seven).map Prod.snd ≠ (origins (eight.eraseIdx 5)).map Prod.snd := by
+  decide +kernel
+
 end Sanjo
+
+namespace Shakuhachi
+
+def alignment (a b : School) (xs ys : List String) :=
+  (List.range (max xs.length ys.length)).map fun i ↦
+    (i, xs[i]?, ys[i]?, (xs[i]?.bind fun s ↦ translate a b s).isSome &&
+      (xs[i]?.bind fun s ↦ translate a b s) == ys[i]?)
+
+theorem aligned_signs :
+    alignment .tozan .chikuho ["RO","TSU"] ["FU","HO"] =
+      [(0,some "RO",some "FU",true),(1,some "TSU",some "HO",true)] ∧
+    alignment .tozan .chikuho ["RO","TSU"] ["FU"] =
+      [(0,some "RO",some "FU",true),(1,some "TSU",none,false)] ∧
+    alignment .tozan .chikuho ["RO"] ["HO"] = [(0,some "RO",some "HO",false)] := by
+  decide +kernel
+
+end Shakuhachi
 end Musiclib.Syntax.EastAsia

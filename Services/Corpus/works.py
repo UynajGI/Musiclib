@@ -84,6 +84,15 @@ def quartet(root):
             returns.append(dict(measure=start['measure'], onset=start['t'], shift=int(start['midi']) - 65,
                                 lines=[r['line'] for r in sample], ties=[r['tied'] for r in sample]))
     check({1, 3, 183} <= {r['measure'] for r in returns}, 'octave return of the opening')
+    a = first[:7]
+    b = [r for r in first if r['t'] >= 534][:6]
+    check(a[0]['tied'] == '1' and a[1]['tied'] == '-1' and a[0]['midi'] == a[1]['midi'], 'opening tie')
+    for j, (x, y) in enumerate(zip([a[0], *a[2:]], b, strict=True)):
+        length = Fraction(x['duration']) + (Fraction(a[1]['duration']) if not j else 0)
+        check(int(y['midi']) == int(x['midi']) + 12 and y['t'] == x['t'] + 534 and
+              Fraction(y['duration']) == length, f'measure 179 motif at {j}')
+    returns.append(dict(measure=179, onset=534, shift=12, lines=[r['line'] for r in b],
+                        tiedSource=[r['line'] for r in a]))
     anchors = [(r['t'], r['localkey']) for r in harmony if r['t'] in (Fraction('163.5'), Fraction('645.5'))]
     signature = [(Fraction('163.5'), 'V'), (Fraction('645.5'), 'I')]
     check(all(r in anchors for r in signature), f'key at parallel breaks {anchors}')
@@ -153,8 +162,8 @@ def fugue(root):
     entries.sort(key=lambda x: x['onset'])
     check(len(entries) >= 2, 'missing answer')
     initial = [(x['track'], x['onset'], x['root']) for x in entries[:2]]
-    check(initial == [(3, Fraction(1, 2), 0), (4, Fraction(11, 2), 7)], f'first answer {initial}')
-    check(mismatch(initial, [initial[0], (4, Fraction(11, 2), 6)]) == 1, 'answer interval')
+    check(initial == [(3, Fraction(1, 2), 0), (4, Fraction(13, 2), 7)], f'first answer {initial}')
+    check(mismatch(initial, [initial[0], (4, Fraction(13, 2), 6)]) == 1, 'answer interval')
     check(mismatch(initial, [initial[0], (4, 6, 7)]) == 1, 'answer entry')
     spans, cursor, overlaps = [], 0, []
     for i, entry in enumerate(entries):

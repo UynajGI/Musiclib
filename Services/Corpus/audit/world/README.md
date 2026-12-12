@@ -35,6 +35,10 @@ python Services/Corpus/test_world.py --root Services/Corpus/data/repos -v
 
 `saraga.json` 保留路径、传统、唯一 `mbid` 和两组标签数组。南印度取 `raaga/taala`，251 条中 184 条标有拉格。北印度取 `raags/taals`，108 条中 93 条标有拉格，57 条有多个塔拉标签。82 条空拉格记录都保留。这里统计元数据覆盖率，无法从标签判断录音中每个乐句是否符合某个走向。
 
+## 《钦定曲谱》卷级定位
+
+`python Services/Corpus/qupu_index.py Services/Corpus/data/repos Services/Corpus/data/world/qupu-index.json` 核验同一原件。第 2 至 14 行目录另录。第 244 行起卷首，随后按卷一至末卷的固定标题行划分半开区间。逐卷统计非空行、标注行、南曲引子题名及其他待校题名。每行保留最近题名位置，变体另指向此前的正题，句、韵及其他方括注按字符列号定位。行中与工尺同形的文字只作候选。正文页码、缺页数和未校读音留空。第 2054 行《卜算子》为定位对照。逐卷文本行覆盖与纸本目录校勘分别核算。
+
 ## 《钦定曲谱》南曲引子
 
 采用 [dooshu/shu 的 cn/1205.txt](https://github.com/dooshu/shu/blob/27c53a52e3fff7b1c9dfcef5bd8b7629b358494d/cn/1205.txt)，原始文件 469,974 字节。古籍原作已进入公版，电子整理本的再分发许可未核实，仓库仅附分区统计。

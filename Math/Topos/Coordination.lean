@@ -120,8 +120,8 @@ theorem opening : (tones.value ∘ whole) ∘ (fun t : window false ↦ t.val) =
     ((if t.val.val = 0 then 0 else 4) - 2 + 2 : PitchClass12)
   rw [sub_add_cancel]
   by_cases h : t.val.val = 0
-  · simp only [if_pos h]
-  · simp only [if_neg h, if_pos (show t.val.val = 1 by omega)]
+  · simp [h]
+  · simp [show t.val.val = 1 by omega]
 
 theorem overlap_conflict : ¬ ∃ m : Fin 3 → PitchClass12,
     (m 0, m 1) = (0, 4) ∧ (m 1, m 2) = (5, 7) := by

@@ -141,5 +141,22 @@ theorem slendro_cycle :
     cycle slendro a b line [(1,240),(3,720)] = false ∧
     cycle slendro a a line [(1,228),(3,728)] = false := by decide +kernel
 
+def centOffsets {n : ℕ} (tun : Tuning n) (step : ℕ) : List ℤ :=
+  List.ofFn fun i : Fin n ↦ (tun.cents i : ℤ) - (step * i.val : ℕ)
+
+theorem measured_offsets : centOffsets slendro 240 = [0,-12,4,8,0] ∧
+    centOffsets pelog 171 = [0,-34,104,62,3,-35,72] ∧
+    centOffsets slendro 240 ≠ List.replicate 5 0 := by decide +kernel
+
 end Interlock
+
+namespace Clave
+
+def changes (a b : Pulse.Pattern 16) := (a \ b, b \ a)
+
+theorem changed_attacks : changes son rumba = ({6},{7}) ∧
+    changes (swapBars son) (swapBars rumba) = ({14},{15}) ∧
+    changes son rumba ≠ changes rumba son := by decide +kernel
+
+end Clave
 end Musiclib.Syntax.Traditions

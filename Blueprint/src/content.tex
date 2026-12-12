@@ -724,6 +724,11 @@ $D$ 单调不增。找到首个 $D(n)\le 10^{-6}$ 的采样，才能用它的时
 
 \href{https://github.com/UynajGI/Musiclib/blob/main/Syntax/EastAsia/Sources.md}{东亚谱例}按谱本和传承列出读谱约定。\href{https://github.com/UynajGI/Musiclib/blob/main/Syntax/Traditions/Sources.md}{旋法与节奏资料}分别标明音阶格点、节拍起点和谱例采用的变体。
 
+\begin{theorem}[谱字、段号和击点的逐项对照]\label{thm:witness-index}
+\uses{thm:regional-paths}\lean{Musiclib.Syntax.EastAsia.Sanjo.compare_outlines, Musiclib.Syntax.EastAsia.Shakuhachi.aligned_signs, Musiclib.Syntax.Traditions.Interlock.measured_offsets, Musiclib.Syntax.Traditions.Clave.changed_attacks}\leanok
+散调七段本的第五段对应八段本的第五和第六段。尺八谱字逐项核对时保留另一版本缺字的位置。两组甘美兰音分逐级减去等步长参照，记录每一级偏差。son 换为 rumba 时第六格的击点移至第七格，交换两小节后改在第十四和第十五格。
+\end{theorem}
+
 \section{共同起音与节奏重音}
 
 \begin{theorem}[十二格上的三对二]\label{thm:bell-ensemble}
