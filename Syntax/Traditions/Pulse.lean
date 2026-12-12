@@ -13,13 +13,18 @@ def even (n k : ℕ) : Pattern n :=
 theorem even_eq_rhythm (n k : ℕ) : even n k = Euclidean.rhythm n k := by
   apply Finset.image_congr
   intro i hi
-  rw [Euclidean.onset_eq n k i (Finset.mem_range.mp hi).le]
+  exact congrArg (fun x : ℕ ↦ (x : ZMod n))
+    (Euclidean.onset_eq n k i (Finset.mem_range.mp hi).le).symm
 
 def rotate {n : ℕ} (d : ZMod n) (p : Pattern n) : Pattern n := p.image (· + d)
 
 theorem rotate_add {n : ℕ} (a b : ZMod n) (p : Pattern n) :
     rotate b (rotate a p) = rotate (a + b) p := by
-  simp [rotate, Finset.image_image, Function.comp_def, add_assoc]
+  unfold rotate
+  rw [Finset.image_image]
+  apply Finset.image_congr
+  intro x _
+  exact add_assoc x a b
 
 def attacks : Duration → List Event → List Duration
   | _, [] => []
