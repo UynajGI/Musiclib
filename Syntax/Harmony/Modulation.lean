@@ -72,7 +72,7 @@ structure Landmark where
   deriving DecidableEq, Repr
 
 def pivot (r : Practice) (a b reading : Analysis) (v w : Voicing) (enharmonic : Bool) : Bool :=
-  let common := sameCollection matches a reading
+  let common := sameCollection sameSpelling a reading
   let valid := if enharmonic then !common && sameCollection sameClass a reading else common
   let change := if enharmonic then reinterpret reading v else some v
   valid && sameKey reading.key b.key && change.any (fun u ↦
@@ -121,7 +121,8 @@ def layoutReading (r : Practice) (l : Layout) (xs : List (Moment Landmark)) : Bo
     xs.all (fun y ↦ realization r y.label.harmony y.notes) &&
     adjacent (transition r) xs && confirmations x false rest
 
-def tonalLayout (r : Practice) (s : Score) (plan : List (Duration × Landmark)) (l : Layout) : Bool :=
+def tonalLayout (r : Practice) (s : Score) (plan : List (Duration × Landmark))
+    (l : Layout) : Bool :=
   (readScore s plan).any (layoutReading r l)
 
 namespace Examples

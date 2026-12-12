@@ -76,7 +76,8 @@ theorem descending_octave : octaveScore chorale (descending 1) ⟨.C,0,3⟩ .des
   decide +kernel
 
 set_option maxHeartbeats 1200000 in
-theorem rejects_missing_sharp : octaveScore chorale (descending 0) ⟨.C,0,3⟩ .descending 1 = false := by
+theorem rejects_missing_sharp :
+    octaveScore chorale (descending 0) ⟨.C,0,3⟩ .descending 1 = false := by
   decide +kernel
 
 end Examples

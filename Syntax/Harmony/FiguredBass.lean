@@ -54,14 +54,15 @@ theorem written_distance (x : BassLine) (f : Figure) :
 def Voicing.upper (v : Voicing) := [v.soprano,v.alto,v.tenor]
 
 def satisfiesFigures (x : BassLine) (v : Voicing) : Bool :=
-  matches x.bass v.bass && !x.intervals.isEmpty &&
-  x.intervals.all (fun f ↦ v.upper.any (matches (x.above f))) &&
-  v.upper.all (fun p ↦ matches p x.bass || x.intervals.any (fun f ↦ matches p (x.above f)))
+  sameSpelling x.bass v.bass && !x.intervals.isEmpty &&
+  x.intervals.all (fun f ↦ v.upper.any (sameSpelling (x.above f))) &&
+  v.upper.all (fun p ↦ sameSpelling p x.bass ||
+    x.intervals.any (fun f ↦ sameSpelling p (x.above f)))
 
 theorem every_figure_sounds {x : BassLine} {v : Voicing} (h : satisfiesFigures x v = true)
     {f : Figure} (hf : f ∈ x.intervals) : ∃ p ∈ v.upper, spelling (x.above f) = spelling p := by
   simp only [satisfiesFigures, Bool.and_eq_true] at h
-  simpa [matches] using List.all_eq_true.mp h.1.2 f hf
+  simpa [sameSpelling] using List.all_eq_true.mp h.1.2 f hf
 
 def figuredReading (r : Practice) (xs : List (Moment BassLine)) : Bool :=
   xs.all (fun x ↦ registers r x.notes && ordered x.notes && spaced r x.notes &&
@@ -72,11 +73,11 @@ def figuredScore (r : Practice) (s : Score) (plan : List (Duration × BassLine))
   (readScore s plan).any (figuredReading r)
 
 def preparedFourth (k : Key) (p q t : SpelledPitch) : Bool :=
-  p == q && matches k.tonic q && matches (offset k.tonic 6 11) t &&
+  p == q && sameSpelling k.tonic q && sameSpelling (offset k.tonic 6 11) t &&
     (Motion.mk q t).stepDown
 
 def suspension (k : Key) (p q t : Voicing) : Bool :=
-  q.bass == t.bass && matches (scalePitch k 4) q.bass &&
+  q.bass == t.bass && sameSpelling (scalePitch k 4) q.bass &&
   (preparedFourth k p.soprano q.soprano t.soprano ||
    preparedFourth k p.alto q.alto t.alto || preparedFourth k p.tenor q.tenor t.tenor)
 
