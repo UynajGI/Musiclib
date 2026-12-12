@@ -19,5 +19,18 @@
 ## 音色特征
 
 - [Peeters 等（2011），The Timbre Toolbox](https://doi.org/10.1121/1.3642604) 介绍频谱和时间描述量。[MathWorks，Spectral Descriptors](https://www.mathworks.com/help/audio/ug/spectral-descriptors.html) 列出频谱质心公式及幅度谱和功率谱两种选择。`centroid` 采用功率权重，将每个分音的均方根振幅平方除以总功率。`centroid_scale` 中的 `scale` 只调整频率。
-- [Csound Journal，Csound Envelopes](https://csoundjournal.com/issue11/csoundEnvelopes.html) 及[线性分段包络示例](https://csoundjournal.com/ezine/summer1999/beginners/index.html)。`Envelope` 采用从 0 升至 1、衰减到持续电平、保持、释放到 0 的线性 ADSR 包络，假定衰减结束后才松键。时长以秒计。这里选择上升段峰值的 10% 到 90% 对应的时间差作为 `riseTime`，在线性起音下恰为起音段总时长的 80%。
+- [Csound Journal，Csound Envelopes](https://csoundjournal.com/issue11/csoundEnvelopes.html) 及[线性分段包络示例](https://csoundjournal.com/ezine/summer1999/beginners/index.html)。`Envelope` 采用从 0 升至 1、衰减到持续电平、保持、释放到 0 的线性 ADSR 包络，假定衰减结束后才松键。时长以秒计。参照 [Barthet 等（2010），From Clarinet Control to Timbre Perception](https://doi.org/10.3813/AAA.918322)，选择上升段峰值的 10% 到 90% 对应的时间差作为 `riseTime`，在线性起音下恰为起音段总时长的 80%。
 - `describe` 和 `Timbre.distance` 是本模块选取的三维特征和距离。质心、起音上升时间先分别除以统一的正参考频率、正参考时长，再与指定频带的功率占比组成向量，取曼哈顿距离。距离为零刻画特征向量相等。`pureTone_gain_invariant` 给出同一纯音改变振幅时三项特征均不变的例子。
+
+## 房间响应与混响
+
+- [Allen 与 Berkley（1979），Image method for efficiently simulating small-room acoustics](https://doi.org/10.1121/1.382599) 描述由房间脉冲响应与输入卷积得到混响信号。`convolve` 使用因果、线性、时不变的离散系统，负时间输入取零。`tap` 的延迟为整数个采样，`echo` 取单位直达声和一次反射作检验。脉冲响应由调用方给出。
+- [Schroeder（1965），New Method of Measuring Reverberation Time](https://doi.org/10.1121/1.1909343) 和[混响时间的定义及测量综述](https://doi.org/10.1121/1.1942747)。`Measurement` 从直达声起算，取前 `N` 个样本。`tailEnergy` 反向累加第 `n` 点至 `N−1` 点的响应平方，`decay` 除以全窗总能量。能量比 `10⁻⁶` 对应 `10 log₁₀(10⁻⁶) = −60 dB`。`rt60` 取首个达到或低于该值的采样点，按采样率换为秒。若仅在空尾段 `n = N` 过阈则返回 `none`。`weak_reflection` 与 `truncated_reflection` 用两点记录检验此区别。该估计假定噪声可忽略，直接取过阈时刻，未做噪声补偿和拟合外推。
+- [Joyce（1975），Sabine’s reverberation time and ergodic auditoriums](https://doi.org/10.1121/1.380711)。`DiffuseRoom` 采用扩散声场、弱吸收近似，忽略空气吸收。平均自由程取 `4V/S`，于是按声速 `c` 与平均吸声系数 `α` 设能量损耗率 `λ = cSα/(4V)`。令 `exp(−λt)` 降至百万分之一，得 `t = 6 ln(10)/λ`。`V` 用 m³、`S` 用 m²、`c` 用 m/s，`0 < α ≤ 1`。
+
+## 双耳定位
+
+[Middlebrooks 与 Green（1991），Sound Localization By Human Listeners](https://doi.org/10.1146/annurev.ps.42.020191.001031) 讨论方位角的双耳时间差和强度差线索。
+
+- `ReceiverPair` 用间距 `d` 的两个点接收器近似双耳，忽略头部绕射。远场水平面波沿接收器连线的路程差由几何投影给出。角度 `θ` 从正前方向右以弧度量取，左耳到达时刻减去右耳到达时刻为 `d sin(θ)/c` 秒。`front_back` 给出前后混淆，`phase_unwrapped` 给出未跨越 `±π` 的充分条件。
+- `Binaural` 的两条脉冲响应共用相同采样率和窗长。`listen` 分别与输入卷积。`ild` 在双耳单位脉冲响应上计算右侧与左侧的窗内能量比，按 `10 log₁₀(E右/E左)` 换为 dB。`stronger_right` 使用直达声相同、仅右侧有一次反射的例子。
