@@ -99,8 +99,11 @@ def pair : Score := ⟨[two, three]⟩
 theorem two_against_three : Coexisting pair two three 1 2 3 8 := by decide +kernel
 
 theorem return_at_seven : (atPulse two 1 7, atPulse three 1 7) =
-    (atPulse two 1 1, atPulse three 1 1) :=
-  joint_sample_return (n := 1) two_against_three (by decide)
+    (atPulse two 1 1, atPulse three 1 1) := by
+  have back := joint_sample_return (n := 1) two_against_three (by decide)
+  have tick : 1 + Nat.lcm 2 3 = 7 := by decide
+  rw [tick] at back
+  exact back
 
 theorem mismatch : ¬ Cyclic three 1 2 8 ∧ ¬ Cyclic two 1 3 8 := by decide +kernel
 
