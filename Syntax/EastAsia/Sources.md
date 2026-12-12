@@ -25,6 +25,8 @@
 - 慈济科技大学[古琴介绍](https://ged.tcust.edu.tw/p/412-1023-951.php?Lang=en)列出自岳山起的十三徽分数。戴念祖[《琴律的物理试析暨论琴徽的起源》](https://ir.ihns.ac.cn/handle/311051/1260)讨论空弦分音节点及 C D F G A c d 定弦。按音取理想弦长倒数，泛音取既约分数分母给出的最低分音序数，只算正徽。镜像两徽的泛音同高，按音一般不同。
 - [Tuning the Chinese Guqin](https://www.microtonaltheory.com/microtonal-ethnography/tuning-the-chinese-guqin) 末节列出按纯四五度定弦的一组正调频率比，以第一弦为 1。`zheng` 使用这一组，`retune` 支持逐弦调整。
 
+[GQ39 的原谱和实演标注](../../Services/Corpus/audit/world/README.md#古琴谱面和实演标注)按原表保留弦、徽位和左右手技法。《憶故人》第七段有两种调式标注，《玉樓春曉》第六段演奏簿的谱面可由第三、四谱段接成。这里按作者标注核对版本，`Qin` 的正徽频率比仍按上述理想弦长模型计算。
+
 ## 曲牌联套与板腔体 `Opera`
 
 - [《粟廬曲譜·牡丹亭·遊園》](https://gongchepu.net/reader/284/print/)小工调。`garden` 校验这一折的六支曲牌及首音，`openings` 依次节取「梦回、袅晴、你道、原来、遍青、观之」的工尺谱，去掉节奏和指示符号。`vary` 允许改动首音以后的音列，`readSuite` 另行校验谱字并译谱。

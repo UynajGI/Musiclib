@@ -192,6 +192,29 @@ python Services/Corpus/test_east_asia.py --sources "$sources" -v
 
 对齐表的 89 个音高标签逐个对应 XML 音高，40 个起字和 49 个延长分别核对歌词及 `syllabic`、`extend`，曲末另有 3 个休止。每个事件保留图框和小节内序号。人工订字与导出音高的证据分开记录。XML 和音高标签同源，此页与《钦定曲谱》的卷级条目尚无页码对应。
 
+## 古琴谱面和实演标注
+
+Yu-Fen Huang、Jeng-I Liang、I-Chieh Wei、Li Su 的 [ISMIR 2020 论文](https://doi.org/10.5281/zenodo.4245377)介绍 GQ39。[作者仓库](https://github.com/yufenhuang/Guqin-dataset/tree/f5370f70073f501fc29f87490f30f81e8408fee9)的 README 第 23–32 行列出十首琴曲的演奏者、谱段数、录音段数及唱片出处。核对使用 README 与原始工作簿。作者注明 1960–1990 年间的录音受版权保护，未公开音频。仓库未列再分发许可，压缩包和逐格结果保留在外部。
+
+将该提交的 [GitHub zipball](https://api.github.com/repos/yufenhuang/Guqin-dataset/zipball/f5370f70073f501fc29f87490f30f81e8408fee9) 存为 `$sources/GQ39.zip`。[程序](../../guqin.py)校验 ZIP 注释中的提交号及整包 SHA-256 `c04ff7f60d0a67e9124c9631b6f75bc4888cc58cbfa1b446e3ff7997dbfbe0c6`。按包内路径排序，仅取 72 份 `.xlsx`，逐份拼接去掉首层目录的 UTF-8 路径、一个零字节及原文件字节，合计 SHA-256 `6c175cb395328d38be343db76192c41f507df55d85071d40661fa894774ea3ad`。
+
+```sh
+python Services/Corpus/guqin.py "$sources/GQ39.zip" "$work/guqin.json"
+python Services/Corpus/test_guqin.py --archive "$sources/GQ39.zip" -v
+```
+
+`0_piecelist.xlsx` 表 1 的 A–G 列保留片段号、调式、宫音、起止时间、音数和宫音编号，表 2 的 A1–A10 保留曲名与演奏者原文。各标注表从第二行起取 E 列有值的行，文件名、工作表序号、原行号、表头和原值随行可查，空白单元格记 `null`。
+
+| 对象 | 工作簿数 | 音数 | 核对字段 |
+| --- | ---: | ---: | --- |
+| 原谱表 1 | 32 | 1,929 | E、F 为音级与音区，H–M 为弦、徽位、左右手指、右手技法和左手音高技法。N 按表头分实演音高技法和音色技法。 |
+| 演奏簿表 1 | 39 | 2,344 | 以曲名代码、B2 段号和音数筛选原谱，逐行核对 E、F。 |
+| 演奏簿表 2 | 39 | 2,303 | 各段音数均合 `n_note`。G 为谱面起音，H 为左手音高技法，I、J 为实演起音与音高。K 多为时值，`ciou02`、`jiou04` 为 `contour`。`guan01` 的 I、K 保留 `noset`、`duraion` 原拼写。 |
+
+31 个谱段中《憶故人》末段有两种调式标注。`yi07` 与 `yi07_modulation` 的 E、F 全同，与 `yi07_originalmode` 有 65 行不同。《玉樓春曉》`yu06` 无等长单段，依次拼接 `yu03` 的 49 音和 `yu04` 的 5 音，54 行的 E–M 全同。其余 37 段各有唯一候选，E、F 全同。
+
+演奏簿的两表有 27 段等长，其中仅 `yu01` 和 `yu04` 共 56 音的 E、F、G 逐行全同。`differencesEFG` 在等长时记录同序比较的异列和两端行号，其余 12 段记 `null`。此处核对作者标注，逐音的实演动作和音频测量留待原录音复查。
+
 ## 尺八纸谱版本与琴古流数字谱
 
 [shakuhachi-ro 固定版本](https://github.com/chrisrauh/shakuhachi-ro/tree/7d132c59d0c838fac1cea69127e3a82e60719039/reference)的 `honkyoku-scores/Kyorei.pdf`、`honkyoku-scores/Choshi.pdf` 及 `score-data` 下的 `kojo-no-tsuki.json`、`kuroda-bushi.json`、`sakura-sakura.json`、`shika-no-tone.json`、`tsuru-no-sugomori.json` 按原文件名存入 `$sources`。五份 JSON 按 Shour 同一算法计算的汇总摘要为 `5b010eceebc63cb380567b020ff19e9f5189322ae3447e2187210c1010787400`。
