@@ -14,4 +14,14 @@ Fred Lerdahl 与 Ray Jackendoff，[*A Generative Theory of Tonal Music*](https:/
 - `branches` 从另一棵树导出依附边。`head_and_children` 证明根与各边从属音恰好重排原事件。`connection` 依 PRWFR 2 按根音、低声部与旋律的相同程度区分强延长、弱延长和进行。`Projective` 逐边检查 PRWFR 4 对内部事件父节点的约束。`Branch.stability` 只取 PRPR 3 的分支方向排序。`importance` 统计事件在时间跨度树中担当主音的节点数，`PrefersSpan` 用这一计数具体化 PRPR 1，数值由模型约定。
 - 同一休止谱例的两棵树保留相同的原音符和首尾次序。延长树让 G–D 直接依附起始 C–E，时间跨度树让 G–D 与末尾 C–C 组成一组。交换树的用途会漏掉这一组。
 
+## 申克分析
+
+William Drabkin，[“Heinrich Schenker”](https://eprints.soton.ac.uk/37510/1/Cambridge_Drabkin_HeinrichSchenker.pdf)，收于 *The Cambridge History of Western Music Theory*，2002，812–843 页。Mart Humal，[“The Voice-Leading Matrix as an Archetype of Tonal Counterpoint”](https://zurnalai.lmta.lt/wp-content/uploads/2022/12/MKP-VIII_Mart-Humal.pdf)，谱例 6 列出三度、五度与八度下行基本线。背景的两条外声部分别取基本线与低音分解。
+
+`Hierarchy.Layers` 可列出任意多个中景。每一步使用 `Syntax.IndexedReduction` 已有的重复音、邻音、经过音和琶音化规则。`Layers.factor` 和 `Reading.intermediate` 证明任一中景的原谱索引、次序与结构音都能逐层追溯。`fromUrsatz` 接受既有双声部三度基本线证书。
+
+`Fundamental` 采用固定音区，终止在低音主音上方八度。小调下行取自然小调的第六、七级。模型选首音、二级音、终音三个位置与低音 I–V–I 的原事件索引配对，要求各对在原谱上有共同发声的正时长区间。五度和八度线的其他经过音允许不同和声支持。五度线例中，先消去 G–A–G 邻音，再合并两个 F。错开属音 G3 与 D4 的时值，保留相同的音高和下标，配对检验失败。
+
+`bach_outer_voices` 用 [BWV 436 第 5–6 小节的 R278 数据](../BachSATB.lean) 检查 G♯4–F♯4–E4 与 E3–B2–E3，并复核三个时点的四部原谱索引及发声区间。这里分析片段中的外声部音型，未推断整首作品的背景。
+
 文中未标出处的短谱例均为自拟例。形式证明检验给定分析及规则的推论，听者的判断分布需要独立的实验数据。
