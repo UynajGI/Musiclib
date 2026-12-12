@@ -75,6 +75,7 @@ python Services/Corpus/qupu_index.py "$work/repos" "$work/qupu.json"
 
 ```bash
 python Services/Corpus/works.py "$studies" "$work/structures"
+python Services/Corpus/guitarset.py "$studies/annotation.zip" "$work/guitar.jsonl"
 python Services/Corpus/expectation.py "$corpus" "$work/studies" --listeners "$studies/musical-expectation-data"
 python Services/Corpus/praetorius.py "$work/hymns" --source "$studies/openhymnal"
 lake env lean --run Services/Corpus/Audit.lean "$work/hymns" "$work/hymns.jsonl" --four 3
