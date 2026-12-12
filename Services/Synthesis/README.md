@@ -27,6 +27,28 @@ lake env lean --error=hasSorry Result.lean
 
 Z3 逐小节选可用音名，检查和声音程与相邻小节两声部的移动方向。写入 Lean 的只有解析后的字母构造子和整数，内核从这两个具体声部重新计算证明。退出码 `0` 表示核验通过，`1` 表示 Z3 在给定范围内找不到解，`2` 表示输入格式有误或参数越界，`3` 表示求解未定、核验失败或程序运行出错。这个第一类搜索的无解结果来自求解器，没有对应的 Lean 不存在性证明。
 
+## 赋格、爵士与 Tihai 的整谱证书
+
+先按上文安装 Z3，再构建 `ScoreTemplates`。下面三次运行都会把内核复查的 `ScoreData` 写到标准输出，`--certificate` 另存一份可以重放的 Lean 文件。
+
+```sh
+lake build ScoreTemplates
+lake env python Services/Synthesis/templates.py fugue --certificate FugueResult.lean
+lake env python Services/Synthesis/templates.py jazz --tonic 5 --certificate JazzResult.lean
+lake env python Services/Synthesis/templates.py tihai --period 16 --gap 1 --certificate TihaiResult.lean
+lake env lean --error=hasSorry -DautoImplicit=false JazzResult.lean
+```
+
+[Templates.lean](Templates.lean) 中的 `Templates.CertifiedScore` 接受任意 `Score → Prop` 规则，携带 `submitted` 整谱和规则在这张谱上成立的证明。`recoverScore` 把导出的数据与 `submitted` 对上。原有双声部第一类证书接口保留。
+
+| 模板 | 求解范围与核验条件 |
+|---|---|
+| `fugue` | 固定 C4 E4 G4 各一拍，第二声部休止三拍后进答题。默认守调，用 `--real` 改成守音。内核按 `Fugue.strict` 重建答题、固定对题、进入时刻与各音时值，核对对题音域 48–72 和协和关系。搜索另要求对题在下、三音互异。|
+| `jazz` | 指定主音 0–11，三拍分别为 ii⁷、V⁷、Imaj⁷。两声部严格从低到高，音域 48–76，逐拍检查 `Jazz.shell` 的三音、七音、避免音和跨度，每步移动至多两个半音。|
+| `tihai` | 周期 1–96，间隔 0–96，同一乐句连续出现三次，每音一拍，允许的键为 60、62、64、67。要求末音起于紧接着的 Sam。16 拍间隔 1 得到 5 音乐句，间隔 0 时无解。搜索另要求相邻音不同。|
+
+这三种模板只求可行解。无解返回 `1`，只反映搜索条件。测试会改动时值、答题进入、对题音程、导音、三次重复和周期，核验相应的否命题，并把缺音的候选交给内核实际拒绝。
+
 ## 多模板加权最优作曲
 
 如果题目允许几种不同的节奏或乐段数，可把每种写成一个具名模板族，一起交给 `FiniteSynthesis.Problem`。一族里分几个乐段，每段有几个槽位，每槽能选哪些音符或休止、各有多长，都由题目指定。`Rule.hard` 给出可判定的 Lean 条件，`Rule.soft` 给出非负有理权重和计算违规次数的函数。规则能看见定旋律、拼好的对位声部和分段位置。现有的对位规则可用 `legacyRules` 逐条转入。
