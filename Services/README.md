@@ -1,15 +1,16 @@
-# 六个服务的输入与验证
+# 七个服务的输入与验证
 
 所有命令都从仓库根目录执行。`import Musiclib` 提供乐谱、数学对象和风格规则。下列服务按需构建，输入文件、求解器和音频渲染器均在库外运行。
 
 | 入口 | 输入和结果 | 验证范围 |
 | --- | --- | --- |
 | [IO](IO/README.md) | 在 `ScoreData`、MusicXML、MIDI 和 LilyPond 间转换，刻谱并合成音频。 | 保留指定 MusicXML 与 LilyPond 子集的拼写、时值和声部。MIDI 回读比较键号与起止 tick。 |
-| [Audio](Audio/README.md) | 核对 `Spectrum` 与时间曲线的有理参数表示，先做 Swing，再做 Rubato，输出单声道 PCM WAV。 | Lean 排除频谱和时钟误配，WAV 测试检查帧数、静默段与非整数倍分音。采样率为 8000–192000 Hz，所有分音须低于采样率的一半。Python 使用浮点近似。 |
+| [Audio](Audio/README.md) | `Spectrum` 与时间曲线经 Swing、Rubato 后渲染为单声道 PCM WAV。另读乐器方向响应、房间测量和听者实验。 | Lean 排除频谱和时钟误配。WAV 测试检查起音、分音与增益。采样率为 8000–192000 Hz，所有分音须低于采样率的一半。实测数据分别留出方向或听者。 |
+| [Media](Media/README.md) | 从演奏视频提取音频峰值与主题，记录 Firefox 实播回调。 | 核对主题回归、帧偏差、频峰和双阈值切换。独立标注按事件、指涉和解释规则逐项比较。 |
 | [Validation](Validation/README.md) | 从谱中选择两个声部和一套规则，输出违规位置、软罚分及判定。 | `accepted_iff`、`certify_iff` 关联报告与 `ValidCounterpoint`。R003 的同一处平行五度在两套规则下分别触发软、硬违规。 |
 | [Synthesis](Synthesis/README.md) | 用 Z3 为第一类对位、两声部赋格呈示、爵士 ii–V–I 和 Tihai 找可行解，导出谱与 Lean 证书。 | `ScoreTemplates` 在整张谱上复算后三种规则。另有 `FiniteSynthesis` 在可枚举模板域中证明最优罚分或全域无解。 |
-| [Corpus](Corpus/README.md) | 从固定 music21 发行包导入巴赫 371 个编号，再从三个固定 Git 快照导入爵士独奏与和弦、Saraga 标签和南曲引子题名。 | 核对巴赫逐音定位、四声部片段和全部人声配对。[三库审计](Corpus/audit/world/README.md) 检查字节摘要并重算 CSV 和 JSON，Saraga 仅使用录音元数据。 |
-| [Formalization](Formalization/README.md) | 用 `workflow.py` 将文献出处、固定命题和候选步骤绑定，`replay.py` 重放七个子命题。 | 内核检查证明和传递公理。语义审阅另存 `review.json`，七份均为 `pending`。 |
+| [Corpus](Corpus/README.md) | 从 music21 导入巴赫 371 个编号，按版本读取爵士、东亚和其他传统的谱本、乐句时间戳与听者实验记录。 | 核对逐音定位、终止筛查和全曲归约。[世界语料](Corpus/audit/world/README.md)保留原文、谱面和录音标注各自的依据。听者预测按人、曲目和实验分组。 |
+| [Formalization](Formalization/README.md) | 用 `workflow.py` 将文献出处、固定命题和候选步骤绑定，`replay.py` 重放七个子命题。 | 内核检查证明和传递公理。`reviews.py` 单独导出和回读独立意见，保留分歧与版本变更。七份 `review.json` 均为 `pending`。 |
 
 ## 构建与集成测试
 
@@ -28,6 +29,7 @@ python Services/IO/test_score_io.py
 lake env python -m unittest discover -s Services/Audio -p 'test_*.py' -v
 lake env python -m unittest discover -s Services/Synthesis -p 'test_*.py' -v
 python -m unittest discover -s Services/Formalization -p test_workflow.py -v
+python -m unittest discover -s Services/Formalization -p test_reviews.py -v
 python Services/Formalization/replay.py
 ```
 
@@ -57,9 +59,11 @@ detail="$work/detail"
 lake env lean --run Services/Corpus/Audit.lean "$corpus/scores" "$raw" "$work/fux.jsonl"
 python Services/Corpus/details.py --corpus "$corpus" --raw "$raw" --fux "$work/fux.jsonl" --out "$detail"
 python Services/Corpus/test_audit.py --corpus "$corpus" --raw "$raw" --detail "$detail" -v
-python Services/Corpus/boundaries.py "$work/frames.db" --build "$corpus" "$detail"
-python Services/Corpus/roman.py "$wheel" "$work/frames.db" "$work/marks.json"
+python Services/Corpus/boundaries.py "$detail/frames.db" --build "$corpus" "$detail"
+python Services/Corpus/roman.py "$wheel" "$detail/frames.db" "$work/marks.json"
 python Services/Corpus/reduction.py "$corpus" "$work/reduction.json"
+python Services/Corpus/gttm.py "$corpus" "$wheel" "$work/gttm"
+python Services/Corpus/test_gttm.py --corpus "$corpus" --wheel "$wheel" -v
 python Services/Corpus/expectation.py "$corpus" "$work/expectation"
 count=$(python Services/Corpus/masses.py "$work/masses" --wheel "$wheel")
 test "$count" -eq 493
@@ -69,21 +73,39 @@ python Services/Corpus/world.py "$work/repos" --fetch --output "$work/world" --r
 python Services/Corpus/test_world.py --root "$work/repos" -v
 python Services/Corpus/align.py "$work/repos" "$work/aligned.jsonl" --meter "$work/meter.json"
 python Services/Corpus/qupu_index.py "$work/repos" "$work/qupu.json"
+python Services/Corpus/qupu_lines.py "$work/repos" "$work/qupu-lines.json"
+python Services/Corpus/test_qupu_lines.py --root "$work/repos" -v
 ```
+
+[BWV 436 全曲独立分析](../Syntax/Analysis/Sources.md#bwv-436-全曲独立分析的录入与比较)按 75 个源谱时刻生成空表。收到原始分析后用 `--readings` 逐拍比较。曲谱的[逐行索引](Corpus/audit/world/README.md#御定曲谱逐行句韵与题签)按电子本原行号关联旧引子样本。
 
 ## 本地原件的集成复算
 
-`studies` 指向各自说明中列出的固定版本。目录下分别存放 `ABC`、`bach-wtc-fugues`、`musical-expectation-data`、`openhymnal` 和 [GADC](Corpus/audit/world/README.md#韩国散调片段)、[GuitarSet](Corpus/README.md#吉他实奏伴奏)、[乐器方向响应](Audio/README.md#长笛与大提琴的方向响应)、[双耳响应](Audio/README.md#三个房间的双耳脉冲响应)的压缩包。将 [When in Rome 固定提交的 ZIP](https://codeload.github.com/MarkGotham/When-in-Rome/zip/1c61fe41b8c2910296d7d2bcbf6476c7c1f2fe35) 保存为 `"$studies/source.zip"`，供[全曲乐句标记对照](Corpus/audit/README.md#独立和声文本的乐句标记)使用。从同一压缩包的 `Corpus/Early_Choral/Bach,_Johann_Sebastian/Chorales/278/` 按原字节取 `analysis.txt` 和 `remote.json`，存入 `"$studies/scores278/"`，供[BWV 436 末句核对](../Syntax/Harmony/Sources.md#bwv-436-末句)使用。各命令在输入时先检查文件摘要。含原谱、试次和原始录音的文件仅在本地使用。下列命令沿用上节的临时目录，并按[房间测量](Audio/README.md#三个房间的双耳脉冲响应)配置 NumPy 和 SciPy，另安装 h5py 3.13.0。
+`studies` 指向各自说明中列出的固定版本。目录下分别存放 `ABC`、`bach-wtc-fugues`、`musical-expectation-data`、`openhymnal` 和 [GADC](Corpus/audit/world/README.md#韩国散调片段)、[GuitarSet](Corpus/README.md#吉他实奏伴奏)、[乐器方向响应](Audio/README.md#长笛与大提琴的方向响应)、[双耳响应](Audio/README.md#三个房间的双耳脉冲响应)的压缩包。将 [When in Rome 固定提交的 ZIP](https://codeload.github.com/MarkGotham/When-in-Rome/zip/1c61fe41b8c2910296d7d2bcbf6476c7c1f2fe35) 保存为 `"$studies/source.zip"`，供[全曲乐句标记对照](Corpus/audit/README.md#独立和声文本的乐句标记)使用。从同一压缩包的 `Corpus/Early_Choral/Bach,_Johann_Sebastian/Chorales/278/` 按原字节取 `analysis.txt` 和 `remote.json`，存入 `"$studies/scores278/"`，供[BWV 436 末句核对](../Syntax/Harmony/Sources.md#bwv-436-末句)使用。各命令在输入时先检查文件摘要。含原谱、试次和原始录音的文件仅在本地使用。下列命令沿用上节的临时目录，并按[房间测量](Audio/README.md#三个房间的双耳脉冲响应)配置 NumPy 和 SciPy，另安装 h5py 3.13.0 和 Poppler 的 `pdftotext`。
+
+[终止盲审](Corpus/audit/README.md#按拼写与乐句边界筛查正格终止)与独立乐句标记共用同一 ZIP 和边界库。[双向跨实验预测](Corpus/README.md#两项实验之间的旋律留出)需要完整的 `musical-expectation-data`，包括两项实验的 MIDI。[掩蔽](Audio/README.md#前向后向和联合掩蔽)使用论文表 2、3。[拨弦测量](Audio/README.md#演奏要求与全乐器频带)另需将 TU Berlin 第三版说明书 `0_Documentation.pdf` 与特征表、1a 和 1b 压缩包放在同一目录。
 
 ```bash
 lake env python Services/Corpus/check_bach.py "$wheel" --analysis "$studies/scores278"
-python Services/Corpus/roman.py "$wheel" "$work/frames.db" "$work/rome.json" --rome "$studies/source.zip"
+python Services/Corpus/roman.py "$wheel" "$detail/frames.db" "$work/rome.json" --rome "$studies/source.zip"
+python Services/Corpus/cadences.py "$wheel" "$detail/frames.db" "$studies/source.zip" "$work/cadences"
+python Services/Corpus/test_cadences.py --wheel "$wheel" --database "$detail/frames.db" --rome "$studies/source.zip" -v
 python Services/Corpus/works.py "$studies" "$work/structures"
 python Services/Corpus/guitarset.py "$studies/annotation.zip" "$work/guitar.jsonl"
 python Services/Corpus/gadc.py "$studies/GADC_Zenodo_v1.1.0.zip" "$work/sanjo.json"
 python Services/Audio/streaming.py "$studies/data.git" "$work/streaming.json"
-python Services/Audio/tones.py "$studies/3_Audio_Features.csv" "$work/tones.json" --tones "$studies/1a_DirectivitiesSingleTones_SOFA.zip"
-python Services/Corpus/expectation.py "$corpus" "$work/studies" --listeners "$studies/musical-expectation-data" --stimuli
+python Services/Audio/masking.py "$work/masking.json"
+features="$studies/3_Audio_Features.csv"
+tones="$studies/1a_DirectivitiesSingleTones_SOFA.zip"
+octaves="$studies/1b_Directivities3rdOctave_SOFA.zip"
+manual="$studies/0_Documentation.pdf"
+python Services/Audio/tones.py "$features" "$work/tones.json" --tones "$tones"
+python Services/Audio/plucked.py "$features" "$tones" "$work/plucked.json" --octaves "$octaves" --documentation "$manual" --template "$work/techniques.json"
+python Services/Audio/test_plucked.py --features "$features" --tones "$tones" --octaves "$octaves" --documentation "$manual" -v
+repo="$studies/musical-expectation-data"
+python Services/Corpus/expectation.py "$corpus" "$work/studies" --listeners "$repo" --stimuli
+python Services/Corpus/cross_study.py "$repo" "$work/cross-study.json"
+python Services/Corpus/test_cross_study.py --repo "$repo" -v
 python Services/Corpus/praetorius.py "$work/hymns" --source "$studies/openhymnal"
 lake env lean --run Services/Corpus/Audit.lean "$work/hymns" "$work/hymns.jsonl" --four 3
 python Services/Corpus/praetorius.py "$work/hymns" --compare "$corpus" "$raw" "$work/hymns.jsonl"
@@ -92,6 +114,43 @@ python Services/Audio/brir.py "$studies/TUI_InEar_BehindEar_BRIR_dataset.zip" "$
 python Services/Audio/directivity.py "$studies/1b_Directivities3rdOctave_SOFA.zip" "$work/bands.json" "$work/directions.json" --room "$work/room.json"
 ```
 
-安装 Poppler 的 `pdftotext` 后，执行 `python -m unittest discover -s Services/Formalization -p 'test_*.py' -v` 检查原件摘要、命题变更、目标重放与审阅状态。已有论文原件时另按[逐项版本核对](Formalization/README.md#逐项版本核对)进行登记和比较。
+### 各地谱本与乐句标注
+
+沿用 `work`。把 [Saraga 固定归档](Corpus/audit/world/README.md#saraga-的乐句与周期标注)保存为 `$studies/saraga.zip`。令 `sources` 指向外部原件目录，按[世界语料说明](Corpus/audit/world/README.md)中各节的文件名存放 SymbTr、DiArMaqAr、Shour、DaMuSc、甘美兰、古巴、西非、昆曲、尺八和韩国正乐原件。尺八纸谱另用 `pdftotext`。每项可独立复算。
+
+```sh
+python Services/Corpus/saraga.py "$studies/saraga.zip" "$work/saraga"
+python Services/Corpus/test_saraga.py --archive "$studies/saraga.zip" -v
+python Services/Corpus/modal_paths.py "$sources" "$work/modal"
+python Services/Corpus/shour_damusc.py "$sources" "$work/tunings"
+python Services/Corpus/rhythm_scores.py "$sources" "$work/rhythm.json"
+python Services/Corpus/cercle.py "$sources" "$work/cercle.json"
+python Services/Corpus/east_asia.py "$sources" "$work/east-asia.json"
+python Services/Corpus/jeongganbo.py "$sources" "$work/jeongganbo"
+for name in modal_paths shour_damusc rhythm_scores cercle east_asia jeongganbo
+do
+  python "Services/Corpus/test_${name}.py" --sources "$sources" -v || exit 1
+done
+```
+
+### 演奏视频与实播日志
+
+按 [Media](Media/README.md) 核对原片版本、解码插件和浏览器。解码依赖 NumPy、GStreamer，实播依赖 Node、Playwright 和 Firefox。日志复验沿用该次播放的摘要，独立标注另从 `--annotations` 读取。
+
+```sh
+clip="$sources/piano_furElise01_v4.mp4"
+python Services/Media/film.py "$clip" "$work/film"
+python Services/Media/test_film.py --source "$clip" --run "$work/film" -v
+```
+
+### 论文原件与独立意见
+
+安装 Poppler 的 `pdftotext` 后检查原件摘要、命题变更、目标重放与审阅状态。已有论文原件时另按[逐项版本核对](Formalization/README.md#逐项版本核对)登记。以下命令导出并回读[七例空表](Formalization/README.md#七例独立审阅)，实际意见由 `--responses` 另行读取。
+
+```sh
+python -m unittest discover -s Services/Formalization -p 'test_*.py' -v
+python Services/Formalization/reviews.py --export "$work/blanks"
+python Services/Formalization/reviews.py --collect "$work/blanks" --output "$work/pending.json"
+```
 
 [巴赫审计分母和原谱](Corpus/audit/README.md) · [R003 两套校验命令](Validation/README.md#r003-的两个规则集) · [实际刻谱与发声所需工具](IO/README.md) · [CI 全部命令](../.github/workflows/ci.yml)

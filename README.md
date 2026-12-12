@@ -69,7 +69,7 @@ Tonnetz（音网）把音级画成顶点，把三和弦画成三角形。跨过�
 
 前两拍写 C–E，后两拍写 E–G，因为重叠的那一拍都是 E，两份记录就确定了唯一的 C–E–G。这里的「层」要求一组局部记录只要在所有重叠处一致，就能唯一地拼起来。库先形式化 Mazzola 的有址坐标，即指定从哪个对象观察音乐形式；Yoneda 对应说明怎样从不同地址读取同一坐标。到了旋律例子，库自行选取**时间窗口**作地址，窗口包含给出限制关系。[模地址](Math/Topos/ModuleAddress.lean)另用环同态、半线性部分和平移量表示仿射变址，具名函数沿地址映射预合成。[有址坐标与文献](Math/Topos/Basic.lean) · [时间窗口](Math/Topos/TimeSite.lean)
 
-除了单条音高函数，还能用积组成二重奏，用余积区分带标签的选择，以及用层化后的幂构造表示一组备选旋律。库给出了极限、余极限及具名作品的粘合定理，并举例说明逐窗直接取余积或幂集会在空窗口破坏唯一性。[组合形式与作品](Math/Topos/Forms.lean) · [协调图、标识的像及采样相容条件](Math/Topos/Coordination.lean)
+除了单条音高函数，还能用积组成二重奏，用余积区分带标签的选择，以及用层化后的幂构造表示一组备选旋律。库给出了极限、余极限及具名作品的粘合定理，并举例说明逐窗直接取余积或幂集会在空窗口破坏唯一性。固定一个地址后，具名相容坐标族等价于一个名称和求值图极限中的一个元素。变址后再投影，得到原坐标沿相应映射的限制。[组合形式与作品](Math/Topos/Forms.lean) · [协调图、标识的像及采样相容条件](Math/Topos/Coordination.lean)
 
 ## Syntax 怎样读两条旋律，怎样写出第二声部
 
@@ -151,29 +151,36 @@ open Musiclib.Syntax.Harmony Musiclib.Syntax.Harmony.Examples
 
 [二声部与三声部共同选谱](Syntax/Polyphony/JointChoice.lean)从每个声部的候选旋律中各选一条，检查每一对声部之间的对位关系。三声部还要逐帧核对低、中、高三个音的顺序，以及它们是否构成[规则允许的三和弦](Syntax/Polyphony/Free.lean)。
 
-## 六个可运行的服务
+## 七个可运行的服务
+
+[服务入口与复验命令](Services/README.md)按 IO、Validation、Audio、Media、Synthesis、Corpus 和 Formalization 列出依赖与输入。下表按用途列出实例。
 
 | 想做的事 | 入口和读数 |
 | --- | --- |
 | 把 Lean 谱拿来刻谱或发声 | [IO](Services/IO/README.md) 用 ScoreData v1 保留声部、拼写、休止和有理时值。MusicXML 可往返受支持的 `score-partwise` 子集，LilyPond 可回读绝对音名、显式时值子集。MIDI 回读给出键号与起止 tick，丢失拼写和声部标识。示例将 C♯/D♭ 双声部与 BWV 269 四声部弱起刻成 PDF 并合成为 WAV。 |
 | 检查一份现成的谱 | [Validation](Services/Validation/README.md) 取两个声部和一套规则，输出每次违规的原事件、时刻、硬软级别及总罚分。 |
 | 把分音和时间曲线合成为 WAV | [Audio](Services/Audio/README.md) 用相等证明把已有频谱、音符起止和演奏曲线绑定到可执行请求。Python 渲染 WAV，并测量 `γ=3/2` 时的 440√2 Hz 分音和变形后的起音。 |
+| 核对演奏视频中的主题和画面 | [Media](Services/Media/README.md)从 499 帧钢琴视频的音轨定位九音主题的四次出现。用 Firefox 实际回调逐音核对画面帧差、频峰和双阈值切换，事件、指涉与规则的独立标注待收。 |
 | 搜索新声部并带走证明 | [Synthesis](Services/Synthesis/README.md) 导出 ScoreData 与可独立回放的 Lean 证书。第一类、赋格、爵士和 Tihai 求可行解，有限模板另有最优或全域无解证明。 |
 | 从统计回到巴赫原谱 | [Corpus](Services/Corpus/README.md) 从 music21 10.5.2 读取 371 个编号，对应 350 份源谱、2,230 对人声。按编号计，`chorale` 有 0 次硬命中，`palestrina` 有 59 次，都是平行纯音程。审计给出分母、按源谱去重的结果和六处可查原谱的例子。[数据与原谱位置](Services/Corpus/audit/README.md) |
 | 逐首检查众赞歌 | [单曲 Lean 导出](Services/Corpus/README.md)与[原谱审计](Services/Corpus/audit/README.md)检查 4,460 种有向配对的定旋律适用条件，为 `chorale` 和 `palestrina` 的 59 条硬命中与 37,061 条软命中逐条列出同刻和声与终止候选。 |
 | 核对独立乐句标记 | [两版和声分析](Services/Corpus/audit/README.md#独立和声文本的乐句标记)将小节拍号、女高音延长号、调性、低音及旋律与候选逐条对照。[BWV 436 末句](Syntax/Harmony/Sources.md#bwv-436-末句)另核十处和声起点和十四列数字低音。 |
-| 逐声部回读全曲归约 | [BWV 436 全曲与末句](Syntax/Analysis/Sources.md#bwv-436-全曲与局部归约)将 75、64、51 帧逐层对应到原事件，核对每个相邻三帧窗的四部归约条件。末句两套低音读法首次在第 48 拍分歧，全曲解释待独立分析者复核。 |
-| 比较实奏节拍 | [WJD 的两段独奏](Services/Corpus/audit/world/README.md#节拍与段落回归)按十二拍滑窗核对速度和起奏，区分实测的 A1 间隔与周期外推。 |
-| 重算爵士、印度与曲牌统计 | [Corpus 的三库审计](Services/Corpus/audit/world/README.md) 固定 Git 提交和字节摘要，核对 456 条爵士独奏、359 条 Saraga 录音元数据和《钦定曲谱》南曲引子 130 条。 |
+| 抽查正格终止 | [按拼写与乐句边界筛查](Services/Corpus/audit/README.md#按拼写与乐句边界筛查正格终止)将 28,911 个源谱时刻按两套筛查结果分为四层，每层抽取 25 个时刻。盲审表待填，误检率和漏检率按已判时刻分别计算。 |
+| 逐声部回读全曲归约 | [BWV 436 全曲与末句](Syntax/Analysis/Sources.md#bwv-436-全曲与局部归约)将 75、64、51 帧逐层对应到原事件。末句两套低音读法首次在第 48 拍分歧。[GTTM 分析表](Syntax/Analysis/Sources.md#bwv-436-全曲独立分析的录入与比较)按全曲 75 帧比较分组、节拍、时间跨度树和延长树，独立分析待收。 |
+| 比较实奏节拍 | [WJD](Services/Corpus/audit/world/README.md#对齐方法)核对 456 条爵士独奏的起奏与和弦标签。另选[两段独奏](Services/Corpus/audit/world/README.md#节拍与段落回归)按十二拍滑窗核对速度和起奏，区分实测的 A1 间隔与周期外推。 |
+| 核对曲牌题签与谱本 | [三库审计](Services/Corpus/audit/world/README.md)保留《钦定曲谱》南曲引子 130 条。[逐行索引](Services/Corpus/audit/world/README.md#御定曲谱逐行句韵与题签)按卷记录电子本 3,207 个非空原行的句韵、题签和疑字。[昆曲工尺谱](Services/Corpus/audit/world/README.md#昆曲工尺谱的字框与音符)另核 41 个字框与 89 个音高标签。 |
+| 比较乐句和调律 | [Saraga](Services/Corpus/audit/world/README.md#saraga-的乐句与周期标注)从 359 条录音元数据定位已发布的南、北印度乐句与周期标注，按原始时间戳核对。另列[土耳其和阿拉伯旋法路径](Services/Corpus/audit/world/README.md#土耳其-seyir-与阿拉伯旋法路径)、[波斯 Shour 与甘美兰调律](Services/Corpus/audit/world/README.md#波斯-shour-的分句和音程)。 |
+| 核对互锁和应答 | [甘美兰两声部与古巴节奏型](Services/Corpus/audit/world/README.md#互锁声部古巴节奏型和鼓乐信号)按原谱逐格比较起音。[西非鼓谱](Services/Corpus/audit/world/README.md#八首-mandingue-鼓谱与-kuku-的两个版本)另核八首领奏与两个声部各自的回应。 |
 | 按谱行核对两部完整作品 | [四重奏与赋格](Services/Corpus/README.md#乐章与赋格)对照贝多芬 Op.18 No.1 第一乐章的 20 处句尾、展开部动机和两种再现边界。巴赫《平均律》第一卷第一首赋格有 20 个入口，逐一核对 60 个伴奏窗和 18 种交换的全部声部对。固定对题与插部功能待核。 |
 | 对照吉他伴奏与和弦符号 | [GuitarSet 逐弦标注](Services/Corpus/README.md#吉他实奏伴奏)在 180 份伴奏的 85,812 个发声区间核对低音、转位和增省音，按 30 组谱面比较不同版本的重配。 |
-| 查阅散调片段 | [GADC](Services/Corpus/audit/world/README.md#韩国散调片段)按相对路径核对 232 段录音的元数据与声学表，保留六种乐器、推断长短及缺失的装饰信息。 |
-| 比较留出预测 | [逐听者与作品留出](Services/Corpus/README.md#听者刺激和作品留出)分别复算两组实验，按曲五折对齐 Omigie 实验二的 30 首旋律、1,038 个音与 2,049 条评分。个体呈现顺序和缺失原因待核。另列巴赫女高音逐音预测和 19,142 个窗口的起音数。 |
+| 核对尺八与韩国乐谱 | [尺八纸谱](Services/Corpus/audit/world/README.md#尺八纸谱版本与琴古流数字谱)按页核对题签、编号和日期。[韩国正乐](Services/Corpus/audit/world/README.md#韩国正乐的井间谱与-musicxml)逐部对照 91 对井间谱和 MusicXML。[GADC](Services/Corpus/audit/world/README.md#韩国散调片段)另核六种乐器的 232 段散调录音元数据与声学表。 |
+| 比较留出预测 | [逐听者与作品留出](Services/Corpus/README.md#听者刺激和作品留出)按曲五折对齐 Omigie 实验二的 30 首旋律、1,038 个音与 2,049 条评分，另列巴赫女高音逐音预测和 19,142 个窗口的起音数。[跨实验预测](Services/Corpus/README.md#两项实验之间的旋律留出)按全曲音程序列排除 8 首重复旋律，再交换训练和测试方向。个体呈现顺序和缺失原因待核。 |
 | 核对乐器辐射方向 | [长笛与大提琴的方向响应](Services/Audio/README.md#长笛与大提琴的方向响应)各留出一个方向轮流计算频带误差与两声部配器比例。 |
 | 核对单音辐射与力度 | [乐器单音](Services/Audio/README.md#同音高力度与单音分音)逐方向留出长笛和大提琴共 92 个强奏单音，另按同一音高比较 pp、ff 声功率级。 |
-| 核对音流分组 | [Wu 等的两个实验](Services/Audio/README.md#音流分组的听者留出)按听者留一，比较起奏间隔和频差对漏报率与整合报告比例的预测。 |
+| 比较拨弦测量 | [吉他与竖琴](Services/Audio/README.md#吉他与竖琴的拨弦测量)逐方向核对 122 个强奏单音，保留同音多份特征记录。另按[实验协议](Services/Audio/README.md#演奏要求与全乐器频带)核对瞬态处理条件与全乐器三分之一倍频程。 |
+| 核对音流分组和掩蔽 | [Wu 等的两个实验](Services/Audio/README.md#音流分组的听者留出)按听者留一，比较起奏间隔和频差对漏报率与整合报告比例的预测。[Berg 实验四](Services/Audio/README.md#前向后向和联合掩蔽)按听者分别留出前向、后向与联合掩蔽阈值。 |
 | 比较实测房间与自由场 | [双耳脉冲响应](Services/Audio/README.md#三个房间的双耳脉冲响应)逐耳计算三个房间的相对延迟、两频带能量与配器比例。 |
-| 核对论文中的一个命题 | [Formalization](Services/Formalization/README.md)可从 PDF 文本层逐页提取带摘要的待审蓝图草稿。从四音集合到熵界共七例，各有原文定位、固定目标、候选和空白审阅表。用 `replay.py` 检查内核结果。人工审阅均为 `pending`。 |
+| 核对论文中的一个命题 | [Formalization](Services/Formalization/README.md)可从 PDF 文本层逐页提取带摘要的待审蓝图草稿。从四音集合到熵界共七例，各有原文定位、固定目标、候选和空白审阅表。用 `replay.py` 检查内核结果。[独立审阅](Services/Formalization/README.md#七例独立审阅)按原件、命题和证明版本核对来件、分歧与撤回。七例均为 `pending`。 |
 
 首次读谱先运行 `lake build +Syntax.BachSATB +ProofWidgets.Component.HtmlDisplay`。在 Lean 编辑器中打开 [ScoreWidget.lean](Services/IO/ScoreWidget.lean)，把光标移到 `#html display Schenker.SATB.R278.score`。Infoview 会按声部显示 BWV 436 片段的四行时间线。悬停提示列出事件号、音名、有理起始拍和时值。`#html display edgeCases` 另列休止、同音重奏及 1/128 拍的异名同音。[编辑器核对记录](Services/IO/README.md#编辑器核对记录)列出明暗主题、窄窗滚动、短音宽度和关闭重开后的结果。
 
@@ -197,6 +204,8 @@ import Musiclib
 #check Musiclib.Global.Indian.fixed_gap_mod
 #check Musiclib.Performance.Tempo.rubato_sections
 #check Musiclib.Cognition.InfoTheory.gibbs_inequality
+#check Musiclib.Math.Topos.Family.limitEquiv
+#check Musiclib.Math.Topos.Family.restrict_limitEquiv_π
 LEAN
 ```
 
