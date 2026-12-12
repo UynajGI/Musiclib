@@ -164,6 +164,27 @@ python Services/Corpus/test_rhythm_scores.py --sources "$sources" -v
 
 按 [dom.js 的节拍和调度参数](https://github.com/roelstappers/DjembeRhythms/blob/725aa44cfb9d09d5dc6ad74326465af4fac0e3c6/dom.js#L188-L202)，本次比较取每拍两格，每个非连字符记一次击点。以信号时长为半周期，后半段按 `loop` 重复鼓声，前后合计对应 [WestAfrica.echo](../../../../Syntax/Traditions/WestAfrica.lean#L53-L59) 的 12 个单位。前三份半周期各有 16、32、24 格，信号有 9、13、15 个击点。Kuku 两个声部的后半段各有 8、12 击，Sunu 有 22 击，Yankadi 有 14 击。四次比较均不满足严格的半周期平移。`missing` 和 `extra` 给出缺失和新增的绝对格号。材料记录入奏信号与伴奏谱式，未给出领唱、答句音高、演出录音或地域归属。
 
+## 昆曲工尺谱的字框与音符
+
+[Jade Dragon Transcriber](https://github.com/Kellyyzy888/Jade_Dragon_Transcriber/tree/ff219df0244a2b0b8f79eebb23ef3ecb9a495842) 的 `lyric_dataset/images/val/107.jpg`、`demo_lyrics/107.json`、`outputs/dual_yolo/107/107.alignment.json` 和同目录 `107.musicxml` 依次存为 `$sources` 下的 `107.jpg`、`107_gold.json`、`107_alignment.json`、`107.musicxml`。下列命令还需要下一节的尺八文件及 Poppler 的 `pdftotext`。两库原谱的再分发许可未明，原件在外部提供，[程序](../../east_asia.py)列出 SHA-256 并导出核查结果。
+
+```sh
+python Services/Corpus/east_asia.py "$sources" "$work/east-asia.json"
+python Services/Corpus/test_east_asia.py --sources "$sources" -v
+```
+
+[标注说明](https://github.com/Kellyyzy888/Jade_Dragon_Transcriber/blob/ff219df0244a2b0b8f79eebb23ef3ecb9a495842/LABELING.md)与字表 `_source` 标明 Lilu Qupu 第 107 页经 YOLO 和视觉语言模型初标、人工订字。作者记录初标的 41 个检测框中 40 个正确，另漏 6 个字。漏字位置未列。页图为 1,653 × 2,338 像素，按原坐标四元组一一匹配，订字表与对齐表的 41 个字框、文字完全相同，原数组次序分别保留。对齐表第 16 条「而」没有对应音符。
+
+对齐表的 89 个音高标签逐个对应 XML 音高，40 个起字和 49 个延长分别核对歌词及 `syllabic`、`extend`，曲末另有 3 个休止。每个事件保留图框和小节内序号。人工订字与导出音高的证据分开记录。XML 和音高标签同源，此页与《钦定曲谱》的卷级条目尚无页码对应。
+
+## 尺八纸谱版本与琴古流数字谱
+
+[shakuhachi-ro 固定版本](https://github.com/chrisrauh/shakuhachi-ro/tree/7d132c59d0c838fac1cea69127e3a82e60719039/reference)的 `honkyoku-scores/Kyorei.pdf`、`honkyoku-scores/Choshi.pdf` 及 `score-data` 下的 `kojo-no-tsuki.json`、`kuroda-bushi.json`、`sakura-sakura.json`、`shika-no-tone.json`、`tsuru-no-sugomori.json` 按原文件名存入 `$sources`。五份 JSON 按 Shour 同一算法计算的汇总摘要为 `5b010eceebc63cb380567b020ff19e9f5189322ae3447e2187210c1010787400`。
+
+两份 PDF 各两页，按 `pdftotext -layout` 文本的页、行、列定位带圈编号 ① 至 ⑲，各曲按同号对读。四页均注明神如道原谱、普大寺所傳与倉橋容堂記。《虚鈴》第一页记 2022/2/15，第二页记 2022/2/16 并标都山譜。《調子》第一页记 February 2024 和 January 2026，第二页仅有 February 2024。纸谱对读限于题签、编号和页脚，调弦及装饰留空。
+
+五份独立数字谱的 `style` 均为 `kinko`，按上述顺序各有 44、43、43、35、38 条事件。后两份分别有 4 和 3 个休止，`shika-no-tone` 有一处 `chu-meri`。逐文件保留题名、作曲者原字段、谱字、音区、时值与变音。五份数字谱曲目各异，和两份纸谱分别列出。
+
 ## 韩国正乐的井间谱与 MusicXML
 
 [Jeongganbo_dataset 固定版本](https://github.com/danbinaerinHan/Jeongganbo_dataset/tree/def967175be081b679a4c32307becf6a2dca92ce)的[使用说明](https://github.com/danbinaerinHan/Jeongganbo_dataset/blob/def967175be081b679a4c32307becf6a2dca92ce/index.html#L493-L501)允许研究使用并要求引用。Danbinaerin Han 等，[Six Dragons Fly Again: A Journey of Reviving 15th-Century Korean Court Music](https://doi.org/10.5334/tismir.286)，*Transactions of the International Society for Music Information Retrieval* 9(1)，2026。将原库根目录的 `jg_text.zip` 和 `musicxml.zip` 存入 `$sources`，SHA-256 分别为 `5e233a2cbc859cd8e5bca3fb4f7ff88ed8e756b9a2d3b987bd2ef3704a183338` 和 `7113fbe34dba631509601356606c05d18db21397fb288555d9c8906a3c27f2ff`。
