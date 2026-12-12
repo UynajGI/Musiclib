@@ -55,10 +55,10 @@ def xipiMan (s : Span) : Bool := spanFits (banYan 3).length 2 s
 def stretch (s : Span) : Span := ⟨2 * s.entry, 2 * s.close⟩
 
 theorem stretch_xipi (s : Span) : xipiMan (stretch s) = true ↔ xipiYuan s = true := by
-  change decide (0 < 4 ∧ 2 * s.entry < 2 * s.close ∧
-      (2 * s.entry) % 4 = 2 ∧ (2 * s.close) % 4 = 0) = true ↔
-    decide (0 < 2 ∧ s.entry < s.close ∧ s.entry % 2 = 1 ∧ s.close % 2 = 0) = true
-  simp only [decide_eq_true_eq]
+  simp only [xipiMan, xipiYuan, spanFits, decide_eq_true_eq]
+  change (0 < 4 ∧ 2 * s.entry < 2 * s.close ∧
+      (2 * s.entry) % 4 = 2 ∧ (2 * s.close) % 4 = 0) ↔
+    (0 < 2 ∧ s.entry < s.close ∧ s.entry % 2 = 1 ∧ s.close % 2 = 0)
   omega
 
 inductive Role where

@@ -76,9 +76,9 @@ theorem total_ticks (xs : List Cell) :
   induction xs with
   | nil => rfl
   | cons x xs ih =>
-    simp only [List.flatMap_cons, anchors, List.map_cons, List.sum_cons, reduce]
-    unfold ticks anchors at ih
-    simp only [ticks, List.map_append, List.sum_append, ih]
+    have add (a b : List Tone) : ticks (a ++ b) = ticks a + ticks b := by simp [ticks]
+    rw [List.flatMap_cons, add, ih]
+    simp only [anchors, List.map_cons, List.sum_cons, reduce]
 
 theorem synchronized (xs ys : List Cell) (h : heterophony xs ys = true) :
     ticks (xs.flatMap notes) = ticks (ys.flatMap notes) := by
