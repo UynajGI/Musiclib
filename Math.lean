@@ -16,3 +16,7 @@ import Math.Transformational.GIS
 import Math.Transformational.KNet
 import Math.Transformational.Messiaen
 import Math.Transformational.Serialism
+import Math.Global.Chinese
+import Math.Global.Indian
+import Math.Global.Maqam
+import Math.Global.Gamelan

@@ -6,3 +6,5 @@ import Syntax.FiniteSynthesis
 import Syntax.Jazz
 import Syntax.Form.Sonata
 import Syntax.SATB
+import Syntax.Global.Raga
+import Syntax.Global.Sayr
