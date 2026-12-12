@@ -39,6 +39,11 @@
 把四分音符记为一拍。时值是非负有理数，时间点是带符号的有理数，因此起点也可以在零以前。从 $a$ 到 $b$（$a\le b$）经过 $b-a$ 拍。要描述拍内的细分，就把各个时值写在节拍树的叶子上，再将有次序的小组向上合并。组长是子树时长之和，空组长零拍。
 \end{definition}
 
+\begin{theorem}[错开起点的段落回归]\label{thm:chorus-alignment}
+\uses{def:time}\lean{Musiclib.Meter.Grid.advance, Musiclib.Meter.joint_advance, Musiclib.Meter.first_joint, Musiclib.Meter.chorus_alignment}\leanok
+两个整数拍网格在某一拍相交后，再经过非负拍数同时命中，当且仅当各自周期的最小公倍数整除经过的拍数。一次命中若位于首个共同周期内，即为非负时间的首次命中。以 WJD 的两段独奏为例，周期为 84 和 64 拍，起点分别为 0 和 8，首次重合在第 840 拍，超出两段观测范围。若将后一个起点改为 9，则不再有共同命中。
+\end{theorem}
+
 \begin{definition}[多声部乐谱]\label{def:score}
 \uses{def:time,def:pitch}\lean{Musiclib.Core.Score, Musiclib.Core.Voice, Musiclib.Core.Event, Musiclib.Core.Voice.elapsed, Musiclib.Core.Score.duration}\leanok
 沿一行谱依次读音符和休止，把前面各事件的时值相加，得到下一事件的起点。整张谱保留各行的次序，让它们从零同时开始，以结束最晚的一行为全谱的终点。空谱的时长为零。

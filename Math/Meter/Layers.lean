@@ -34,6 +34,50 @@ theorem coincidence (g h : Grid) :
     unfold x
     linear_combination -hk
 
+theorem Grid.advance (g : Grid) {t : ℤ} (h : g.Hit t) (n : ℕ) :
+    g.Hit (t + n) ↔ g.period ∣ n := by
+  unfold Hit at h ⊢
+  constructor
+  · intro k
+    have diff := dvd_sub k h
+    rw [show t + (n : ℤ) - g.phase - (t - g.phase) = (n : ℤ) by ring] at diff
+    exact_mod_cast diff
+  · intro k
+    have d : (g.period : ℤ) ∣ (n : ℤ) := by exact_mod_cast k
+    rw [show t + (n : ℤ) - g.phase = t - g.phase + n by ring]
+    exact dvd_add h d
+
+theorem joint_advance {g h : Grid} {t : ℤ} (a : g.Hit t) (b : h.Hit t) (n : ℕ) :
+    g.Hit (t + n) ∧ h.Hit (t + n) ↔ Nat.lcm g.period h.period ∣ n := by
+  rw [g.advance a, h.advance b]
+  exact ⟨fun p ↦ Nat.lcm_dvd p.1 p.2,
+    fun d ↦ ⟨(Nat.dvd_lcm_left _ _).trans d,(Nat.dvd_lcm_right _ _).trans d⟩⟩
+
+theorem first_joint {g h : Grid} {n : ℕ} (a : g.Hit n) (b : h.Hit n)
+    (small : n < Nat.lcm g.period h.period) :
+    IsLeast {m : ℕ | g.Hit m ∧ h.Hit m} n := by
+  refine ⟨⟨a,b⟩,?_⟩
+  intro m hm
+  change g.Hit m ∧ h.Hit m at hm
+  by_contra! lt
+  have eq : (m : ℤ) + ((n - m : ℕ) : ℤ) = n := by omega
+  have d := (joint_advance hm.1 hm.2 (n - m)).mp (by rw [eq]; exact ⟨a,b⟩)
+  have bound := Nat.le_of_dvd (by omega : 0 < n - m) d
+  omega
+
+def waltz : Grid := ⟨84,0,by decide⟩
+def giantSteps : Grid := ⟨64,8,by decide⟩
+
+theorem chorus_alignment :
+    IsLeast {m : ℕ | waltz.Hit m ∧ giantSteps.Hit m} 840 ∧
+    (∀ n : ℕ, waltz.Hit (840 + n) ∧ giantSteps.Hit (840 + n) ↔ 1344 ∣ n) ∧
+    compatible waltz {giantSteps with phase := 9} = false ∧ Nat.lcm 3 4 = 12 := by
+  have a : waltz.Hit 840 := by decide +kernel
+  have b : giantSteps.Hit 840 := by decide +kernel
+  refine ⟨first_joint a b (by decide +kernel), ?_, by decide +kernel, by decide +kernel⟩
+  intro n
+  exact joint_advance a b n
+
 def Grid.subdivision (g : Grid) (finer : Grid) : Bool :=
   decide (finer.period ∣ g.period ∧ finer.Hit g.phase)
 

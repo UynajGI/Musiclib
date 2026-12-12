@@ -144,6 +144,9 @@ jobs:
           #check Musiclib.Syntax.Harmony.Bach.Closing.change_of_key
           #check Musiclib.Syntax.Harmony.Bach.FinalPhrase.octave_descent
           #check Musiclib.Syntax.Harmony.Bach.FinalPhrase.fourteen_columns
+          #check Musiclib.Meter.joint_advance
+          #check Musiclib.Meter.first_joint
+          #check Musiclib.Meter.chorus_alignment
           #check Musiclib.Syntax.Fugue.complementary_iff
           #check Musiclib.Syntax.Fugue.held_complements
           #check Musiclib.Syntax.Fugue.parallel_after
@@ -311,14 +314,19 @@ jobs:
         run: |
           python Services/Corpus/world.py "$RUNNER_TEMP/world" --fetch --output "$RUNNER_TEMP/projections" --report "$RUNNER_TEMP/report"
           python Services/Corpus/test_world.py --root "$RUNNER_TEMP/world" -v
-          python Services/Corpus/align.py "$RUNNER_TEMP/world" "$RUNNER_TEMP/aligned.jsonl"
+          python Services/Corpus/align.py "$RUNNER_TEMP/world" "$RUNNER_TEMP/aligned.jsonl" --meter "$RUNNER_TEMP/meter.json"
           python Services/Corpus/qupu_index.py "$RUNNER_TEMP/world" "$RUNNER_TEMP/qupu.json"
-          python - "$RUNNER_TEMP/report/summary.json" > "$RUNNER_TEMP/wjd.lean" <<'PY'
+          python - "$RUNNER_TEMP/report/summary.json" "$RUNNER_TEMP/meter.json" > "$RUNNER_TEMP/wjd.lean" <<'PY'
           import json
           import sys
           from pathlib import Path
           rows = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))['weimar']['giantSteps']
           print('import Syntax.Styles.ModernJazz')
+          print('import Math.Meter.Layers')
+          meter = json.loads(Path(sys.argv[2]).read_text(encoding='utf-8'))
+          for name, row in zip(('waltz', 'giantSteps'), meter['solos'], strict=True):
+              print(f"example : Musiclib.Meter.{name}.period = {row['period']} ∧")
+              print(f"    Musiclib.Meter.{name}.phase = {row['phase']} := by decide +kernel")
           print('example : Musiclib.Syntax.Jazz.WJD.source = [')
           print(',\n'.join(f'  ({bar}, {beat}, {json.dumps(label)})' for bar, beat, label in rows))
           print('] := by decide +kernel')

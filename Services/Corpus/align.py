@@ -6,6 +6,7 @@ from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
 from contextlib import closing
 from fractions import Fraction
+from math import lcm
 from pathlib import Path
 
 from details import NATURAL
@@ -172,10 +173,97 @@ def audit(db, out):
     return dict(total=total, melid222=giant)
 
 
+def fits_bars(rows, length):
+    start = rows[0][2]
+    return all(1 <= row[3] <= length and i == (row[2] - start) * length + row[3] - 1
+               for i, row in enumerate(rows))
+
+
+def periodic(entries, period):
+    return len(entries) > 1 and all(v - u == period for u, v in zip(entries, entries[1:]))
+
+
+def performance(db, melid):
+    meta, = db.execute('SELECT performer,title,style,rhythmfeel,signature,avgtempo '
+                       'FROM solo_info WHERE melid=?', (melid,))
+    beats = list(db.execute('SELECT beatid,onset,bar,beat,form,chorus_id,signature '
+                            'FROM beats WHERE melid=? ORDER BY beatid', (melid,)))
+    notes = list(db.execute('SELECT eventid,onset,duration FROM melody WHERE melid=? '
+                            'ORDER BY onset,eventid', (melid,)))
+    length = int(meta[4].split('/')[0])
+    require(meta[4] == f'{length}/4' and fits_bars(beats, length) and not fits_bars(beats, 7 - length),
+            f'{melid} bar numbering')
+    marks = [(i, row[4].strip()) for i, row in enumerate(beats) if (row[4] or '').strip()]
+    if melid == 214:
+        shape = (3, 260, 298)
+        expected = [(k + offset, name) for k in (0, 84, 168) for offset, name in [(0, 'A1'), (60, 'B1')]]
+        counts, first_tempo, average = [53, 130, 60, 16], 184.99076561, 196.48648176
+    else:
+        shape = (4, 724, 1127)
+        expected = [(0, 'I1')] + [(8 + 64 * k, 'A1') for k in range(11)] + [(712, 'I1')]
+        counts, first_tempo, average = [90, 183, 390, 50, 2], 290.65477880, 290.28896761
+    require((length, len(beats), len(notes)) == shape and marks == expected, f'{melid} form {marks}')
+    entries = [i for i, label in marks if label == 'A1']
+    first, period = entries[0], entries[1] - entries[0]
+    require(periodic(entries, period) and not periodic([first + 1] + entries[1:], period), 'A1 returns')
+    times = [time(row[1]) for row in beats]
+    attacks = [time(row[1]) for row in notes]
+    require(all(a < b for a, b in zip(times, times[1:])), f'{melid} beat order')
+    require(all(time(row[2]) > 0 for row in notes) and all(
+        attacks[i] + time(notes[i][2]) <= t + Fraction(1, 10**6) for i, t in enumerate(attacks[1:])),
+        f'{melid} overlapping melody events')
+    cuts = [bisect_left(attacks, t) for t in times]
+    windows = []
+    for i in range(first, len(times) - 1):
+        ids = [row[0] for row in notes[cuts[i]:cuts[i + 1]]]
+        windows.append(dict(index=i, beatid=beats[i][0], bar=beats[i][2], beat=beats[i][3],
+                            start=str(times[i]), stop=str(times[i + 1]), eventids=ids, count=len(ids),
+                            secondsPerBeat=str(times[i + 1] - times[i])))
+    histogram = Counter(w['count'] for w in windows)
+    require(histogram == dict(enumerate(counts)), f'{melid} attacks {histogram}')
+    require(sum(w['count'] for w in windows) == cuts[-1] - cuts[first], f'{melid} event coverage')
+    tempos = [dict(start=i, stop=i + 12, bpm=float(720 / (times[i + 12] - times[i])))
+              for i in range(first, len(times) - 12)]
+    rate = float(60 * len(windows) / (times[-1] - times[first]))
+    require(abs(tempos[0]['bpm'] - first_tempo) < 1e-7 and abs(rate - average) < 1e-7,
+            f'{melid} tempo {tempos[0]} {rate}')
+    sections = []
+    for (i, name), j in zip(marks, [m[0] for m in marks[1:]] + [len(times) - 1], strict=True):
+        sections.append(dict(form=name, start=i, stop=j, beats=j-i, attacks=cuts[j]-cuts[i],
+                             bpm=float(60 * (j-i) / (times[j] - times[i]))))
+    return dict(melid=melid, performer=meta[0], title=meta[1], style=meta[2], feel=meta[3],
+                signature=meta[4], annotatedTempo=meta[5], barLength=length, period=period, phase=first,
+                beatRows=beats, windows=windows, sections=sections, contour=tempos,
+                excludedBefore=[r[0] for r in notes[:cuts[first]]], excludedAfter=[r[0] for r in notes[cuts[-1]:]],
+                histogram=histogram, bpm=rate, accompaniment=None)
+
+
+def meter_study(db):
+    a, b = (performance(db, melid) for melid in (214, 222))
+    p, q = a['period'], b['period']
+    bars, cycle = lcm(a['barLength'], b['barLength']), lcm(p, q)
+    matches = [t for t in range(cycle) if (t - a['phase']) % p == (t - b['phase']) % q == 0]
+    require((bars, cycle, matches) == (12, 1344, [840]), 'beat alignment')
+    span = min(len(piece['windows']) for piece in (a, b))
+    require(span < cycle and all(matches[0] > len(piece['beatRows']) - 1 for piece in (a, b)), 'extrapolation')
+    aligned = []
+    for i in range(0, span - bars + 1, bars):
+        row = [piece['contour'][i] for piece in (a, b)]
+        aligned.append(dict(relative=i, bpm=[point['bpm'] for point in row],
+                            attacks=[sum(w['count'] for w in piece['windows'][i:i+bars]) for piece in (a, b)]))
+    return dict(solos=[a, b], commonBars=bars, commonChorus=cycle, initialOffsetMatch=matches[0],
+                sharedBeatWindows=span, alignedBlocks=aligned, observedJointReturn=None)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--meter', type=Path)
     opts = parser.parse_args()
     with closing(connect(source(opts.root, 'weimar'))) as database:
+        if opts.meter:
+            study = meter_study(database)
+            with opts.meter.open('x', encoding='utf-8') as out:
+                json.dump(study, out, allow_nan=False, indent=2)
         print(json.dumps(audit(database, opts.output)))

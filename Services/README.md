@@ -65,7 +65,7 @@ lake env lean --run Services/Corpus/Audit.lean "$work/masses" "$work/masses.json
 python Services/Corpus/masses.py "$work/masses" --compare "$corpus" "$raw" "$work/masses.jsonl"
 python Services/Corpus/world.py "$work/repos" --fetch --output "$work/world" --report "$work/report"
 python Services/Corpus/test_world.py --root "$work/repos" -v
-python Services/Corpus/align.py "$work/repos" "$work/aligned.jsonl"
+python Services/Corpus/align.py "$work/repos" "$work/aligned.jsonl" --meter "$work/meter.json"
 python Services/Corpus/qupu_index.py "$work/repos" "$work/qupu.json"
 ```
 
