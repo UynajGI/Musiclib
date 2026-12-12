@@ -201,7 +201,7 @@ def performance(db, melid):
     else:
         shape = (4, 724, 1127)
         expected = [(0, 'I1')] + [(8 + 64 * k, 'A1') for k in range(11)] + [(712, 'I1')]
-        counts, first_tempo, average = [90, 183, 390, 50, 2], 290.65477880, 290.28896761
+        counts, first_tempo, average = [90, 183, 390, 50, 2], 290.65477880, 290.2423649316518
     require((length, len(beats), len(notes)) == shape and marks == expected, f'{melid} form {marks}')
     entries = [i for i, label in marks if label == 'A1']
     first, period = entries[0], entries[1] - entries[0]
@@ -225,8 +225,10 @@ def performance(db, melid):
     tempos = [dict(start=i, stop=i + 12, bpm=float(720 / (times[i + 12] - times[i])))
               for i in range(first, len(times) - 12)]
     rate = float(60 * len(windows) / (times[-1] - times[first]))
-    require(abs(tempos[0]['bpm'] - first_tempo) < 1e-7 and abs(rate - average) < 1e-7,
-            f'{melid} tempo {tempos[0]} {rate}')
+    whole = float(60 * (len(times) - 1) / (times[-1] - times[0]))
+    require(abs(tempos[0]['bpm'] - first_tempo) < 1e-7 and abs(rate - average) < 1e-7 and
+            abs(whole - (average if first == 0 else 290.28896761)) < 1e-7,
+            f'{melid} tempo {tempos[0]} {rate} {whole}')
     sections = []
     for (i, name), j in zip(marks, [m[0] for m in marks[1:]] + [len(times) - 1], strict=True):
         sections.append(dict(form=name, start=i, stop=j, beats=j-i, attacks=cuts[j]-cuts[i],
@@ -235,7 +237,7 @@ def performance(db, melid):
                 signature=meta[4], annotatedTempo=meta[5], barLength=length, period=period, phase=first,
                 beatRows=beats, windows=windows, sections=sections, contour=tempos,
                 excludedBefore=[r[0] for r in notes[:cuts[first]]], excludedAfter=[r[0] for r in notes[cuts[-1]:]],
-                histogram=histogram, bpm=rate, accompaniment=None)
+                histogram=histogram, bpm=rate, wholeBpm=whole, accompaniment=None)
 
 
 def meter_study(db):
