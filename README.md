@@ -92,7 +92,7 @@ Tonnetz（音网）把音级画成顶点，把三和弦画成三角形。跨过�
 
 广义音程系统（GIS）和单传递右作用可以互相还原。对完整节奏型，`rhythmGIS` 的音程是两组起音拍位的对称差。由静默到欧几里得节奏需要翻转的拍位正是其全部起音。周期节奏可在非零平移下保持不变。K-net 在同一有向图上给边标移调或倒影，沿路径复合可验证终点。强同构、正同构、正负同构的并集各自构成等价关系。两次负同构复合得到正同构，对应的移调量为后一个倒影指标减去前一个。十二音列的原型、倒影、逆行和逆行倒影给出四元群作用，另有 12×12 矩阵和相邻差遍历 11 个非零音程的实例。[GIS](Math/Transformational/GIS.lean) · [K-net 与递归网络](Math/Transformational/KNet.lean) · [序列](Math/Transformational/Serialism.lean)
 
-爵士里，G7 的三音 B 和七音 F 在 D♭7 中互换角色。`Jazz.shell` 检查三、七音、可用音阶、避免音和跨度。`giantSteps` 的三个调性中心按大三度下行，每个中心展开为 ii–V–I。WJD 第 222 条独奏第 8–13 小节给出上行的 E♭、G、C♭。[爵士规则](Syntax/Jazz.lean) · [对照和弦标签](Services/Corpus/audit/world/README.md)
+爵士里，G7 的三音 B 和七音 F 在 D♭7 中互换角色。`Jazz.shell` 检查三、七音、可用音阶、避免音和跨度。`giantSteps` 的三个调性中心按大三度下行，每个中心展开为 ii–V–I。WJD 第 222 条独奏第 8–13 小节给出上行的 E♭、G、C♭。[扩展和弦与重配](Syntax/Styles/ModernJazz.lean)逐拍核对九个标签，拒绝相反方向。G9 配音须含 A，换用 D♭7 后旋律 B、F 仍是和弦音，A 则不在 D♭7 内。[爵士规则](Syntax/Jazz.lean) · [对照和弦标签](Services/Corpus/audit/world/README.md)
 
 ### 8　怎样核对答题和再现部？
 

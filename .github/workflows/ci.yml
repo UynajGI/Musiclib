@@ -166,6 +166,11 @@ jobs:
           #check Musiclib.Syntax.Traditions.pitched_response
           #check Musiclib.Syntax.Traditions.recurring_son
           #check Musiclib.Syntax.Traditions.Interlock.slendro_cycle
+          #check Musiclib.Syntax.Jazz.direction_matters
+          #check Musiclib.Syntax.Jazz.WJD.melid222
+          #check Musiclib.Syntax.Jazz.present
+          #check Musiclib.Syntax.Jazz.common_melody
+          #check Musiclib.Syntax.Jazz.extended_voices
           #check Musiclib.Syntax.Styles.Game.threshold_crossed
           #check Musiclib.Syntax.StyleProfile.Profile.supported
           #check Musiclib.Transformational.Serialism.Plan.duration_invariant
@@ -226,6 +231,17 @@ jobs:
         run: |
           python Services/Corpus/world.py "$RUNNER_TEMP/world" --fetch --output "$RUNNER_TEMP/projections" --report "$RUNNER_TEMP/report"
           python Services/Corpus/test_world.py --root "$RUNNER_TEMP/world" -v
+          python - "$RUNNER_TEMP/report/summary.json" > "$RUNNER_TEMP/wjd.lean" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          rows = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))['weimar']['giantSteps']
+          print('import Syntax.Styles.ModernJazz')
+          print('example : Musiclib.Syntax.Jazz.WJD.source = [')
+          print(',\n'.join(f'  ({bar}, {beat}, {json.dumps(label)})' for bar, beat, label in rows))
+          print('] := by decide +kernel')
+          PY
+          lake env lean --error=hasSorry "$RUNNER_TEMP/wjd.lean"
 
       - name: Reimport the pinned chorales and reproduce the published audit
         run: |

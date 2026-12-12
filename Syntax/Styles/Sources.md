@@ -14,6 +14,10 @@
 - Hamilton Pinheiro，[《Jazz bass method books versus actual performance: the case study of Charlie Haden》](https://ir.library.louisville.edu/cgi/viewcontent.cgi?article=4099&context=etd)，图 16 前关于强拍与连接音的比较。`Walking` 采用 4/4 每拍一个四分音符，第一拍可要求根音或放宽至转位，第三拍为和弦音，第四拍级进至下一和弦音。`walk_bound` 给出首音到下一小节首音的最大位移。文献另讨论第二至第四拍均用连接音的情形。
 - Megan Lavengood，[《Substitutions》](https://viva.pressbooks.pub/openmusictheory/chapter/substitutions/)，Tritone Substitutions 节、例 4。`substitute_iff` 复用 `Jazz.tritone_substitution`，证明旋律的每个音都属于原属七和弦和替代属七和弦，当且仅当旋律只用三音与七音。此处取重配时要求旋律逐音属于和弦的严格版本，扩展音和经过音可放宽限制。
 
+[ModernJazz.lean](ModernJazz.lean) 的史料取自 [WJD 固定版本](../../Services/Corpus/audit/world/README.md)，只解析音名、单个升降号以及 `-7`、`7`、`j7` 三种后缀。第 222 条独奏第 8–13 小节，每组两小节，依次在首小节第 1、3 拍与次小节第 1 拍标出三个和弦。`WJD.melid222` 核对全部九个位置与解码所得和弦，目标按 E♭、G、C♭ 上行。原始拼写保留在 `source`，和弦比较按十二音级进行。
+
+`voiced` 在原配音规则上要求九音、升十一音或十三音中每个指定音都实际奏出。音阶和避免音仍由调用者给定。`reharmonize` 要求两套配音分别合规，并让旋律逐音属于两组和弦音及指定扩展音。`modalVamp` 的教学例固定 D 低音，用 Dorian 音级构成两组不同的纯四度叠置。以上配置为自拟短例，WJD 数据仅用于和弦标签检查。
+
 ## 流行歌曲
 
 - Hughes 与 Lavengood，[《Verse-Chorus Form》](https://viva.pressbooks.pub/openmusictheory/chapter/verse-chorus-form/)。`Pop.Song` 依次读取两轮主歌、可选的共同预副歌、副歌，继以可选桥段和副歌再现。`VerseChorus` 选用主歌同曲异词、副歌同曲同词、桥段另换旋律的版本。`Hook` 在指定音符偏移处核对含时值的连续旋律片段，`hook_returns` 证明后两次副歌均保留此片段。歌词钩句、器乐音色标志和记忆程度可独立变化。预副歌的能量增长取同时发声层数递增这一种代理指标，音区、响度也可产生相似效果。

@@ -17,7 +17,7 @@ python Services/Corpus/test_world.py --root Services/Corpus/data/repos -v
 
 校验 42,512,384 字节的 SQLite 对象后在内存中反序列化，禁用可信模式并只读查询。四张 CSV 通过 `melid` 对齐，分别给出 456 条独奏、200,809 个旋律事件、132,329 个拍点和 27,102 个 CHORD 段落，四张表均覆盖 456 条独奏。30,548 个拍点有非空和弦标记，其中 401 个写作 NC。没有对空标签向后填充。
 
-《Giant Steps》的 `melid=222`，第 8–13 小节按拍点读出 `F-7 Bb7 Ebj7 | A-7 D7 Gj7 | Db-7 Gb7 Cbj7`。每组两小节，目标音级 E♭、G、C♭ 沿大三度上行。`Syntax.Jazz.giantSteps` 展开的是大三度下行循环，两者方向相反。
+《Giant Steps》的 `melid=222`，第 8–13 小节按拍点读出 `F-7 Bb7 Ebj7 | A-7 D7 Gj7 | Db-7 Gb7 Cbj7`。每组两小节，目标音级 E♭、G、C♭ 沿大三度上行。`Syntax.Jazz.giantSteps` 展开大三度下行循环。[ModernJazz.lean](../../../../Syntax/Styles/ModernJazz.lean) 按两个方向复用同一 `bridge`。CI 从重算的 `summary.json` 取 `weimar.giantSteps`，将九组小节号、拍位和和弦标签逐项与 `WJD.source` 核对。`melid222` 在解码后检验上行通过、下行与小节偏移失败。
 
 ## Saraga
 

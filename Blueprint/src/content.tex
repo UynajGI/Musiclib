@@ -392,6 +392,11 @@ Mandereau 等人在四音集合例中比较两组音的有向音程。库的固�
 属七和弦根音移高六个半音，原三音和七音交换角色，恰好构成两个和弦的交集。在 G7 中只奏 B3 和 F4 可通过示例配音规则，再加入避免音 C4 则失败。另一种对称来自大三度下行，三个不同的中心各展开为 ii--V--I。\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Corpus/audit/world}{WJD 独奏 222 第 8 至 13 小节}的三个目标为降 E、G、降 C，实际标签按大三度上行。
 \end{theorem}
 
+\begin{theorem}[大三度方向、扩展音与共同旋律]\label{thm:jazz-directions}
+\uses{thm:jazz}\lean{Musiclib.Syntax.Jazz.direction_matters, Musiclib.Syntax.Jazz.WJD.melid222, Musiclib.Syntax.Jazz.present, Musiclib.Syntax.Jazz.common_melody, Musiclib.Syntax.Jazz.extended_voices}\leanok
+对每个起始音级，上行与下行生成不同的和弦序列。逐项解码 WJD 九个和弦并核对小节与拍位，上行通过，下行和错开一小节均失败。配音判据要求每个指定的扩展音在声部内实际发声。重配判据逐音保留旋律在两套和弦中的成员关系。以 G9 换成降 D 属七和弦为例，B 与 F 保留，A 失去支持。
+\end{theorem}
+
 \chapter{从赋格答题到四声部归约}
 \section{换位与答题}
 \begin{theorem}[八度可逆对位的五度条件]\label{thm:invertible}
