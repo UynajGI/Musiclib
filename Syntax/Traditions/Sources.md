@@ -4,6 +4,12 @@
 
 `Pulse.fits` 读取 `Core.Voice` 里的音符与休止，按四分音符为一单位累计有理数时值。调用者给定一格的时值，循环起点为第 0 格。判定要求每个事件时值为正、声部总长恰好覆盖一个周期、全部发音起点与指定格点逐一相等。音高、力度和发音后的延音比例不参与这一项判定。谱例使用人工编写的短句。
 
+## 波斯 Čahārgāh
+
+- Jean During 的 [DASTGĀH](https://www.iranicaonline.org/articles/dastgah/) 与 [FORŪD](https://www.iranicaonline.org/articles/forud/) 分别说明主调式、曲调单元的次序和回到起始调式的收束。`Persian.follows` 接受指定的 `Radif` 片段和已分句的音符。`path` 检查三段及其后的独立收束。练习里的 `forud` 要求至少两个音，音高严格下行至原主音。
+- Bruno Nettl 的 [ČAHĀRGĀH](https://www.iranicaonline.org/articles/cahargah/) 记述第二、第六级各降四分之一音的音阶，开头动机为 6、5、6、5、6、5、6、1、6、1。文章还记述了 1960 至 1970 年代录音中常见的 Darāmad、Zābol 顺序和后续变化。此处取包含 Moḵālef 的一条短路径。`hasOpening` 在任意位置匹配连续的十个音级，忽略八度。
+- [波斯文《چهارگاه》条目关于各曲调中心的概述](https://fa.wikipedia.org/wiki/چهارگاه) 列出 Zābol 的第三级和 Moḵālef 的第六级。`Modal.focus` 用目标音在指定音区的累计时值严格大于每一个其他音来近似中心音。`Modal.Note` 记录带八度的整数格位和 `Core.Duration`，`Persian` 每八度 24 格，中心相对主音为 8 和 17。全程限制在一个理论音阶，覆盖静态音准练习，省略变音转调、装饰变奏和未分句的录音分析。
+
 ## 西非合奏与应答
 
 - [Cross-cultural studies of musical pitch and time](https://doi.org/10.1250/ast.25.433) 讨论三个埃维群体和约鲁巴音乐中的 `2212221` 时间线型。`WestAfrica.bell` 从该排列的第一击开始计数，十二格内的击奏落在 0、2、4、5、7、9、11。`bell_phase` 证明其与库中七击欧几里得节奏相差一个格点。
