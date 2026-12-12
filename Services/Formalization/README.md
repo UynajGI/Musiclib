@@ -35,6 +35,27 @@ Higgs 原 `source.json` 将图 4 后的说明定位到第 48 页。重审时按 
 
 [四音集合证明](../../Math/SetTheory/Basic.lean)的 `directed_tetrachords` 将上述图 1 的十二个有向计数与不在同一移调、倒影轨道的判据合在同一命题。后者是库内补充。`comma` 的管长倒数也单独列为库内推论。`sethares` 的同频结论只涉及一对分音，局部极小值要另查频带和频谱条件。对称音集的覆盖按 [Messiaen](../../Math/Transformational/Messiaen.lean) 的有限分类核对，七种调式外的反例保留。七个审阅文件与论文目标均保持原版本。
 
+## 论文覆盖核对
+
+按[计划 21.2](../../PLAN3.md)对照上表所列原页，区分论文命题、库内推论与实测结果。七例的 `PaperClaim` 均保持原样，人工审阅仍为 `pending`。
+
+| 阶段与材料 | 原文命题或核对对象 | 库内声明、条件与证据范围 |
+| --- | --- | --- |
+| 6 声学 · [sethares](examples/sethares/Target.lean) | 同频纯音的不协和度为零。 | [`roughness_unison`](../../Math/Acoustics/Roughness.lean#L67) 适用于一对分音。频带充分窄且正振幅谐波谱含所选两项时，[`harmonic_ratio_minimum`](../../Math/Acoustics/Sethares.lean#L195) 给出相应频率比处的严格局部极小。相同窄带条件下，[基频、振幅均为 1 的单分音谱](../../Math/Acoustics/Sethares.lean#L267)在八度处无局部极小（`single_partial_counterexample`）。 |
+| 7 变换 · [gis](examples/gis/Target.lean) | 给定起点和音程，终点唯一，连续两段的音程按序相乘。 | [`gis_iff_simply_transitive`](../../Math/Transformational/GIS.lean#L84) 比较 GIS 和单传递右作用的存在性。转为左作用须取相反群。 |
+| 7 变换 · [tetrachords](examples/tetrachords/Target.lean) | 图 1 两个四音集合的有向音程计数相同。 | [`directed_tetrachords`](../../Math/SetTheory/Basic.lean#L137) 本轮另证两集无法经移调或倒影互换。原件物理页序与全件摘要待补。 |
+| 7 变换 · Messiaen | 检验七种历史调式是否穷尽具有非零移调对称性的十二音音集。 | [`nontrivial_count`](../../Math/Transformational/Messiaen.lean#L121) 给出去掉空集、全集后的 15 个移调轨道。[`omitted_mode`](../../Math/Transformational/Messiaen.lean#L128) 给出七种以外的反例 `{0,1,6,7}`。 |
+| 8 复调 · [higgs](examples/higgs/Target.lean) | 答题通常上行五度或下行四度。 | [`real_exact`](../../Syntax/Counterpoint/Fugue.lean#L174) 只取守音答题逐音上行纯五度。本轮的 [`sixths_to_fifths`](../../Syntax/Counterpoint/Fugue.lean#L148) 另示十度交换后逐列合规仍可出现平行五度。 |
+| 9 世界乐理 · [comma](examples/comma/Target.lean) | 式 (3) 的十二个纯五度与七个八度之比为 531441/524288，大于 1。 | [`zhonglu_comma`](../../Math/Global/Chinese.lean#L54) 按三分损益模型另把该音差与第十二步管长的倒数相联。 |
+| 10 演奏 · [swing](examples/swing/Target.lean) | 原文讨论长短时值比与强拍延迟。 | [`triplet_offbeat`](../../Math/Performance/Groove.lean#L99) 给定 2∶1，半拍移至 2/3 拍。强拍延迟及听感效应另需演奏和听者记录。 |
+| 11 认知 · [shannon](examples/shannon/Target.lean) | 订正本 PDF 第 11 页 §6 图 7 后第 1 条给出零熵充要条件，第 2 条指出均匀分布达到最大值。 | 固定目标用 [`entropy_nonneg_and_bounded`](../../Math/Cognition/InfoTheory.lean#L104) 和 [`uniform_value`](examples/shannon/Target.lean#L10) 核对有限非空字母表上的上下界及均匀值 log₂ n。第 1 条的等号条件见下文。 |
+| 本轮数学 · 15、16、18 | 节拍回归、协调图、方向辐射均按库内模型推导。 | [`joint_advance`](../../Math/Meter/Layers.lean#L50) 从共同拍点推算回归。[`Presentation.existsUnique_iff`](../../Math/Topos/Coordination.lean#L129) 要求投影联合区分坐标，原著定义页码待核。[`Radiation.farther`](../../Math/Sound/Scene.lean#L71) 固定方向响应，距离加倍时声强减至四分之一。 |
+| 本轮乐理 · 13–15 | BWV 436 归约、末句低音支撑及曲式树的原谱索引。 | [`reduction_endpoints`](../../Syntax/Analysis/Hierarchy.lean#L108) 保留首尾音高，[`first_pitch_obstruction`](../../Syntax/Analysis/FullScore.lean#L153) 排除 E3 为主音时以 E4 起唱的三种基本线。[`octave_descent`](../../Syntax/Harmony/Bach.lean#L193) 的末句虽下行八度，首低音缺主音支撑。[`Tree.locate`](../../Syntax/Phrase/Coverage.lean#L28) 要求树展开后与原谱一致。 |
+| 本轮乐理 · 19、20 | 传本对读、击点变化和音画同步。 | [`compare_outlines`](../../Syntax/EastAsia/Editions.lean#L139) 与 [`changed_attacks`](../../Syntax/Traditions/Performance.lean#L157) 只比较所列实例。[`two_readings`](../../Syntax/Analysis/Narrative.lean#L129) 保留两种解释。[`displayed_order`](../../Syntax/Styles/Media.lean#L95) 在时间变换单调时保留播放与画面顺序。 |
+| 本轮语料与实测 · 12–20 | [原谱边界](../Corpus/audit/README.md#原谱边界索引)、[爵士与各地曲谱](../Corpus/audit/world/README.md)、[听者与作品留出](../Corpus/README.md#听者刺激和作品留出)、[房间响应](../Audio/README.md)、[浏览器实播](../../Syntax/Styles/Sources.md#浏览器实播)。 | 结果按所列版本、样本和测量条件复算。终止人工抽查、听者实际呈现顺序、掩蔽阈值、流派传本及独立音画标注待补。 |
+
+本轮按 [Shannon 订正本第 11 页](https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf#page=11)第 1 条补证 [`entropy_eq_zero_iff`](../../Math/Cognition/InfoTheory.lean#L135)。`H = 0` 当且仅当一项概率为 1，其余全为 0。[`entropy_pos_of_two`](../../Math/Cognition/InfoTheory.lean#L120) 证明两个不同结果的概率均为正时 `H > 0`。[三个实例](../../Math/Cognition/InfoTheory.lean#L160-L170)分别核对 `Unit` 上的均匀分布、`Bool` 上一项为零的分布和 `Bool` 上两项均为正的均匀分布，前两例熵为零，第三例熵为正。
+
 ## 从 PDF 准备待审蓝图草稿
 
 安装 Poppler 的 `pdftotext` 后，在仓库根执行以下命令。输出使用新目录。
