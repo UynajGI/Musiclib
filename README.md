@@ -160,7 +160,7 @@ open Musiclib.Syntax.Harmony Musiclib.Syntax.Harmony.Examples
 | 从统计回到巴赫原谱 | [Corpus](Services/Corpus/README.md) 从 music21 10.5.2 读取 371 个编号，对应 350 份源谱、2,230 对人声。按编号计，`chorale` 有 0 次硬命中，`palestrina` 有 59 次，都是平行纯音程。审计给出分母、按源谱去重的结果和六处可查原谱的例子。[数据与原谱位置](Services/Corpus/audit/README.md) |
 | 逐首检查众赞歌 | [单曲 Lean 导出](Services/Corpus/README.md)与[原谱审计](Services/Corpus/audit/README.md)检查 4460 种有向配对的定旋律适用条件，为 59 条硬命中列出同刻和声与终止候选。 |
 | 重算爵士、印度与曲牌统计 | [Corpus 的三库审计](Services/Corpus/audit/world/README.md) 固定 Git 提交和字节摘要，核对 456 条爵士独奏、359 条 Saraga 录音元数据和《钦定曲谱》南曲引子 130 条。 |
-| 核对论文中的一个命题 | [Formalization](Services/Formalization/README.md) 从四音集合到熵界共七例，各有原文定位、固定目标、候选和空白审阅表。用 `replay.py` 检查内核结果。人工审阅均为 `pending`。 |
+| 核对论文中的一个命题 | [Formalization](Services/Formalization/README.md)可从 PDF 文本层逐页提取带摘要的待审蓝图草稿。从四音集合到熵界共七例，各有原文定位、固定目标、候选和空白审阅表。用 `replay.py` 检查内核结果。人工审阅均为 `pending`。 |
 
 库目前提供这些谱面子集和命令行工具，规划中的 Lean Infoview 乐谱组件尚未交付。对位审计的计数只针对上述谱本、配对和规则。完整风格语法与 Mazzola 原著的全部形式系统也在当前范围之外。[各服务的命令](Services/README.md) · [研究计划](PLAN.md)
 

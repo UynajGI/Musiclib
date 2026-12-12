@@ -37,6 +37,15 @@ BWV 269（R001）的第 0 小节是弱起。女高音的第一个 G4 属于这�
 按[审计说明](audit/README.md)运行 `Audit.lean`，加第三个输出参数以保留 4460 种有向配对。`details.py` 的 `--out` 为新建目录。省略 `--number 3` 时导出全部 371 份 Lean 乐谱。
 
 ```sh
+work=$(mktemp -d)
+corpus="$work/chorales"
+raw="$work/audit.jsonl"
+fux="$work/fux.jsonl"
+detail="$work/detail"
+python -m pip download --no-deps --only-binary=:all: music21==10.5.2 --dest "$work"
+wheel="$work/music21-10.5.2-py3-none-any.whl"
+python Services/Corpus/import_chorales.py --wheel "$wheel" --out "$corpus"
+lake build ScoreIO Syntax.Species
 lake env lean --run Services/Corpus/Audit.lean "$corpus/scores" "$raw" "$fux"
 python Services/Corpus/details.py --corpus "$corpus" --raw "$raw" --fux "$fux" --out "$detail" --number 3
 lake env lean --run "$detail/R003.lean" "$corpus/scores/R003.json"

@@ -12,6 +12,19 @@
 | [swing](examples/swing) | [Nelias 等](https://doi.org/10.1038/s42005-022-00995-z)，Introduction | 长短时值之比取 2∶1，可推出第二音在 2/3 拍处进入。强拍延迟与听感实验另需数据。 |
 | [shannon](examples/shannon) | [Shannon](https://doi.org/10.1002/j.1538-7305.1948.tb01338.x)，§6 图 7 后第 1、2 条 | 有限非空字母表上熵非负，均匀分布达到 log₂ n。零概率项贡献零。等号情形唯一性未列为目标。 |
 
+## 从 PDF 准备待审蓝图草稿
+
+安装 Poppler 的 `pdftotext` 后，在仓库根执行以下命令。输出使用新目录。
+
+```sh
+python Services/Formalization/pdf_draft.py paper.pdf --out _scratch/paper-draft
+python -m unittest discover -s Services/Formalization -p test_pdf_draft.py -v
+```
+
+[pdf_draft.py](pdf_draft.py) 读取 PDF 文本层，按物理页从 1 编号。识别中英文定义、定理、命题、引理、推论、证明的段首标记，截取至空行、下一标记或本页结束，最多保留 320 字符。`manifest.json` 记录整份 PDF、各页文本、合并行后的段落与草稿的 SHA-256，并带页号、截短标志和 `pending` 状态。`draft.tex` 对文本逐字符转义，所有段落均标待审。草稿独立存放，七个已登记命题的目标和审阅表均保持原状。
+
+抽取依赖 PDF 的阅读顺序。跨页段落、扫描图像、公式上下标与多栏版面需要人工对照。无文本、无标记、损坏的输入或已有输出目录会使程序退出。审阅后可按下文流程整理出处与目标。测试使用现场生成的多页 PDF，核对页号、哈希、特殊字符、失败退出码和已有目录的保留。
+
 ## 四音集合的审阅对照
 
 取 `{0,1,4,6}` 和 `{0,1,3,7}` 两组音级。从每个音出发向上走六个半音，有多少次还落在原集合？两组的答案都是 2，因为相隔三全音的两个音可以彼此作为起点。这个目录把同一个问题问遍 0 到 11 个半音，再用 Lean 检查论文例子给出的十二项答案。
