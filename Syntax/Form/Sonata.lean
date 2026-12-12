@@ -64,6 +64,56 @@ abbrev Rotation.Valid (r : Rotation) (R : SonataRuleSet) (home goal : Key) :=
   r.transition.dominant = goal + 7 ∧ r.secondary.key = goal ∧ r.secondary.motive ≠ [] ∧
   PAC r.secondary.key r.closure ∧ r.closing = goal
 
+inductive Phase where
+  | primary | transition | caesura | secondary | cadence | closing
+
+def checkCadence (goal : Key) : Bool → Region → Bool
+  | false, .EEC c | true, .ESC c => decide (PAC goal c)
+  | _, _ => false
+
+def readRegions (home goal : Key) (recap : Bool) : Phase → List Region → Bool
+  | _, [] => false
+  | .primary, r :: rs => decide (r = .P home) && readRegions home goal recap .transition rs
+  | .transition, r :: rs => decide (r = .TR home goal) && readRegions home goal recap .caesura rs
+  | .caesura, r :: rs => decide (r = .MC (goal + 7)) && readRegions home goal recap .secondary rs
+  | .secondary, r :: rs => decide (r = .S goal) && readRegions home goal recap .cadence rs
+  | .cadence, r :: rs => checkCadence goal recap r && readRegions home goal recap .closing rs
+  | .closing, r :: rs => decide (r = .C goal) && rs.isEmpty
+
+theorem accepted_trace {home goal : Key} {recap : Bool} {xs : List Region}
+    (h : readRegions home goal recap .primary xs = true) :
+    ∃ c, PAC goal c ∧ xs = [.P home, .TR home goal, .MC (goal + 7), .S goal,
+      if recap then .ESC c else .EEC c, .C goal] := by
+  rcases xs with _ | ⟨p, _ | ⟨tr, _ | ⟨mc, _ | ⟨s, _ | ⟨e, _ | ⟨z, rs⟩⟩⟩⟩⟩⟩ <;>
+    simp [readRegions] at h
+  obtain ⟨rfl, rfl, rfl, rfl, hc, rfl, rfl⟩ := h
+  cases recap <;> cases e <;> simp [checkCadence] at hc
+  all_goals exact ⟨_, hc, rfl⟩
+
+theorem accepted_recap {home : Key} {xs : List Region}
+    (h : readRegions home home true .primary xs = true) :
+    .S home ∈ xs ∧ ∃ c, .ESC c ∈ xs ∧ PAC home c := by
+  obtain ⟨c, hc, rfl⟩ := accepted_trace h
+  exact ⟨by simp, c, by simp, hc⟩
+
+theorem trace_iff (r : Rotation) (home goal : Key) (recap : Bool) :
+    readRegions home goal recap .primary (r.trace recap) = true ↔
+      r.primary.key = home ∧ r.transition.fromKey = home ∧ r.transition.toKey = goal ∧
+      r.transition.dominant = goal + 7 ∧ r.secondary.key = goal ∧ PAC goal r.closure ∧
+      r.closing = goal := by
+  cases recap <;> simp [readRegions, Rotation.trace, checkCadence, and_assoc]
+
+theorem rotation_valid_iff (r : Rotation) (R : SonataRuleSet) (home goal : Key) (recap : Bool) :
+    r.Valid R home goal ↔ readRegions home goal recap .primary (r.trace recap) = true ∧
+      r.primary.motive ≠ [] ∧ 0 < r.transition.pause ∧ R.minPause ≤ r.transition.pause ∧
+      r.secondary.motive ≠ [] := by
+  rw [trace_iff]
+  constructor
+  · rintro ⟨p, m, f, t, d, l, a, s, n, c, z⟩
+    exact ⟨⟨p, f, t, a, s, s ▸ c, z⟩, m, d, l, n⟩
+  · rintro ⟨⟨p, f, t, a, s, c, z⟩, m, d, l, n⟩
+    exact ⟨p, m, f, t, d, l, a, s, n, s.symm ▸ c, z⟩
+
 inductive Change where
   | inversion (axis : SpelledPitch) | retrograde | augmentation | diminution
   deriving DecidableEq
@@ -133,5 +183,24 @@ theorem example_valid : Valid major examplePiece ∧
     repeat' first | apply And.intro | decide +kernel
   · exact (by decide : (7 : Key) ≠ 0) (sonata_principle h).2.2.1
   · exact (by decide : (4 : Key) ≠ 0) (sonata_principle h).2.2.2.2.2.2
+
+theorem valid_traces {s : Piece} {R : SonataRuleSet} (h : Valid R s) :
+    readRegions s.home (R.secondary s.home) false .primary (s.exposition.trace false) = true ∧
+    readRegions s.home s.home true .primary (s.recap.trace true) = true :=
+  ⟨((rotation_valid_iff _ _ _ _ false).mp h.1).1,
+   ((rotation_valid_iff _ _ _ _ true).mp h.2.2.2.2.1).1⟩
+
+theorem trace_examples :
+    readRegions 0 7 false .primary (examplePiece.exposition.trace false) = true ∧
+    readRegions 0 0 true .primary (examplePiece.recap.trace true) = true ∧
+    readRegions 0 0 true .primary ((rotation 7).trace true) = false ∧
+    readRegions 0 0 true .primary ((rotation 0).trace false) = false ∧
+    readRegions 0 0 true .primary
+      [.P 0, .TR 0 0, .MC 7, .S 0, .ESC ⟨7,0,11,4⟩, .C 0] = false ∧
+    readRegions 0 0 true .primary
+      [.P 0, .MC 7, .TR 0 0, .S 0, .ESC ⟨7,0,11,0⟩, .C 0] = false ∧
+    readRegions 0 0 true .primary (((rotation 0).trace true).take 5) = false ∧
+    readRegions 0 0 true .primary (((rotation 0).trace true) ++ [.C 0]) = false := by
+  decide +kernel
 
 end Musiclib.Syntax.Sonata

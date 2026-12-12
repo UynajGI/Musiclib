@@ -398,16 +398,16 @@ Mandereau 等人在四音集合例中比较两组音的有向音程。库的固�
 \end{theorem}
 
 \begin{theorem}[守音与守调答题]\label{thm:fugue}
-\uses{def:score,thm:pitch}\lean{Musiclib.Syntax.Fugue.real_exact, Musiclib.Syntax.Fugue.dominant_adjusted, Musiclib.Syntax.Fugue.Exposition.score, Musiclib.Syntax.Fugue.Accepts, Musiclib.Syntax.Fugue.Stretto, Musiclib.Syntax.Fugue.model_valid}\leanok
+\uses{def:score,thm:pitch}\lean{Musiclib.Syntax.Fugue.real_exact, Musiclib.Syntax.Fugue.dominant_adjusted, Musiclib.Syntax.Fugue.Exposition.score, Musiclib.Syntax.Fugue.Accepts, Musiclib.Syntax.Fugue.Stretto, Musiclib.Syntax.Fugue.StrettoCertificate.Valid, Musiclib.Syntax.Fugue.StrettoCertificate.overlap, Musiclib.Syntax.Fugue.stretto_examples, Musiclib.Syntax.Fugue.model_valid}\leanok
 \href{https://doi.org/10.1093/jrma/3.1.45}{Higgs（1876）第 48 页图 1 至 4 后}讨论答题移调。候选选取上行纯五度的守音答题，逐音核对字母级距 $4$ 和半音差 $7$。示例守调规则遇到主题中的属音则改为上行纯四度。在 C 大调主题 C4、E4、G4 中，末音因此答作 C5。
 
-两声部呈示模板让第二声部休止一个主题的时长，再奏答题，第一声部同时奏等时值的固定对题。检查覆盖整谱、主属音条件和各列音程。密接和应单独检查时间，要求另一声部在主题开始后、结束前进入。三拍主题从零开始，第 $2$ 拍符合，第 $3$ 拍已到终点。
+两声部呈示模板让第二声部休止一个主题的时长，再奏答题，第一声部同时奏等时值的固定对题。检查覆盖整谱、主属音条件和各列音程。密接和应证书用声部号和事件号定位完整主题与答题，逐音核对音高和时值。两声部须不同，起音从各自此前的音符与休止累计得出。三拍主题从第 $1$ 拍起，第 $3$ 拍进入的守调答题符合。改在第 $4$ 拍进入或改奏守音答题，原证书均被拒绝。
 \end{theorem}
 
 \section{以乐谱核对结构}
 \begin{theorem}[再现部的副题与终止]\label{thm:sonata}
-\uses{thm:fugue}\lean{Musiclib.Syntax.Sonata.Rotation.trace, Musiclib.Syntax.Sonata.Piece.developed, Musiclib.Syntax.Sonata.Valid, Musiclib.Syntax.Sonata.sonata_principle, Musiclib.Syntax.Sonata.secondary_return, Musiclib.Syntax.Sonata.example_valid, Musiclib.Syntax.Sonata.reject_relabel}\leanok
-双主题模型依次记录主部、过渡、中间休止、副部、终止与结束部。呈示部副题在异调，再现部回到主调。终止时低声部由属到主，高声部由导音或上主音到主音。展开部保留主部动机的倒影、逆行、增值或减值记录。有效的再现部对整个副题使用同一个书写音程，并保留每个时值。例如将 G4、E4、C4 上移纯四度得到 C5、A4、F4。仅把副题的调名从 G 改为 C 会被拒绝。
+\uses{thm:fugue}\lean{Musiclib.Syntax.Sonata.Rotation.trace, Musiclib.Syntax.Sonata.readRegions, Musiclib.Syntax.Sonata.trace_iff, Musiclib.Syntax.Sonata.rotation_valid_iff, Musiclib.Syntax.Sonata.valid_traces, Musiclib.Syntax.Sonata.accepted_trace, Musiclib.Syntax.Sonata.accepted_recap, Musiclib.Syntax.Sonata.trace_examples, Musiclib.Syntax.Sonata.Piece.developed, Musiclib.Syntax.Sonata.Valid, Musiclib.Syntax.Sonata.sonata_principle, Musiclib.Syntax.Sonata.secondary_return, Musiclib.Syntax.Sonata.example_valid, Musiclib.Syntax.Sonata.reject_relabel}\leanok
+状态机逐段读取主部、过渡、中间休止、副部、终止与结束部。错序、缺段和多段均被拒绝。对轮转生成的轨迹，接受条件恰为调性与终止要求，另加动机非空及休止时长要求即可还原轮转的有效性。有效作品两次轮转均通过。呈示部副题在异调，以 EEC 终止。任意通过再现部检查的轨迹都含主调副题和主调 ESC。终止时低声部由属到主，高声部由导音或上主音到主音。展开部保留主部动机的倒影、逆行、增值或减值记录。有效的再现部对整个副题使用同一个书写音程，并保留每个时值。例如将 G4、E4、C4 上移纯四度得到 C5、A4、F4。仅把副题的调名从 G 改为 C 会被拒绝。
 \end{theorem}
 
 \begin{theorem}[四声部的索引与同步]\label{thm:satb}

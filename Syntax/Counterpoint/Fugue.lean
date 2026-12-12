@@ -139,6 +139,38 @@ def diminish := scaleTime (NNRat.divNat 1 2)
 abbrev Stretto (s : Subject) (v w : ℕ) (start entry : Duration) :=
   v ≠ w ∧ start < entry ∧ entry < start + Voice.elapsed (realize s).events
 
+structure Entry where
+  voice : ℕ
+  offset : ℕ
+
+def Entry.events (e : Entry) (score : Score) : List Event :=
+  (score.voices[e.voice]?.map Voice.events).getD []
+
+def Entry.onset (e : Entry) (score : Score) :=
+  Voice.elapsed ((e.events score).take e.offset)
+
+abbrev Entry.matches (e : Entry) (score : Score) (s : Subject) :=
+  e.voice < score.voices.length ∧ e.offset < (e.events score).length ∧
+  ((e.events score).drop e.offset).take s.length = (realize s).events
+
+structure StrettoCertificate where
+  subject : Entry
+  reply : Entry
+
+abbrev StrettoCertificate.Valid (cert : StrettoCertificate) (score : Score) (s : Subject)
+    (tonic : PitchClass12) (kind : Answer) :=
+  s ≠ [] ∧ (∀ p ∈ s, 0 < p.2) ∧ cert.subject.matches score s ∧
+  cert.reply.matches score (answer tonic kind s) ∧
+  Stretto s cert.subject.voice cert.reply.voice (cert.subject.onset score) (cert.reply.onset score)
+
+theorem StrettoCertificate.overlap {cert : StrettoCertificate} {score : Score} {s : Subject}
+    {tonic : PitchClass12} {kind : Answer} (h : cert.Valid score s tonic kind) :
+    cert.subject.voice ≠ cert.reply.voice ∧ cert.subject.onset score < cert.reply.onset score ∧
+    cert.reply.onset score < Voice.elapsed
+      (((cert.subject.events score).take cert.subject.offset) ++ (realize s).events) := by
+  rw [Voice.elapsed_append]
+  exact h.2.2.2.2
+
 structure Exposition where
   tonic : PitchClass12
   subject : Subject
@@ -173,5 +205,20 @@ def model : Exposition := ⟨0,theme,.tonal,[(⟨.E,0,4⟩,1),(⟨.G,0,4⟩,1),(
 
 theorem model_valid : Accepts strict model model.score ∧ Stretto theme 0 1 0 2 ∧
     ¬ Stretto theme 0 1 0 3 := by decide +kernel
+
+def strettoScore (delay : Duration) (kind : Answer) : Score :=
+  ⟨[⟨.rest 1 :: (realize theme).events⟩,
+    ⟨.rest delay :: (realize (answer 0 kind theme)).events⟩]⟩
+
+def entries : StrettoCertificate := ⟨⟨0,1⟩, ⟨1,1⟩⟩
+
+theorem stretto_examples :
+    entries.Valid (strettoScore 3 .tonal) theme 0 .tonal ∧
+    ¬ entries.Valid (strettoScore 1 .tonal) theme 0 .tonal ∧
+    ¬ entries.Valid (strettoScore 4 .tonal) theme 0 .tonal ∧
+    ¬ entries.Valid (strettoScore 3 .real) theme 0 .tonal ∧
+    ¬ ({ entries with reply := ⟨1,0⟩ } : StrettoCertificate).Valid
+      (strettoScore 3 .tonal) theme 0 .tonal := by
+  decide +kernel
 
 end Musiclib.Syntax.Fugue
