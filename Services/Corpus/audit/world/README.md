@@ -73,9 +73,31 @@ python Services/Corpus/qupu_index.py "$repos" "$work/qupu.json"
 
 ## Saraga
 
-[MTG/Saraga](https://github.com/MTG/saraga/tree/bd103295689ad11a5ed19038b7469e91b5c3c124/dataset) 按 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 使用。只取元数据。按 POSIX 路径排序 `dataset` 下全部 JSON，对每个文件拼接 UTF-8 路径、一个零字节、原始 Git 字节的 SHA-256 二进制摘要，再对整个串做 SHA-256。文件换行转换会改变结果。
+[MTG/Saraga](https://github.com/MTG/saraga/tree/bd103295689ad11a5ed19038b7469e91b5c3c124/dataset) 按 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 使用。`world.py` 只取元数据。按 POSIX 路径排序 `dataset` 下全部 JSON，对每个文件拼接 UTF-8 路径、一个零字节、原始 Git 字节的 SHA-256 二进制摘要，再对整个串做 SHA-256。文件换行转换会改变结果。
 
 `saraga.json` 保留路径、传统、唯一 `mbid` 和两组标签数组。南印度取 `raaga/taala`，251 条中 184 条标有拉格。北印度取 `raags/taals`，108 条中 93 条标有拉格，57 条有多个塔拉标签。82 条空拉格记录都保留。这里统计元数据覆盖率，无法从标签判断录音中每个乐句是否符合某个走向。
+
+### Saraga 的乐句与周期标注
+
+[乐句复核](../../saraga.py)读取同一提交的 [ZIP](https://api.github.com/repos/MTG/saraga/zipball/bd103295689ad11a5ed19038b7469e91b5c3c124)。将其保存为 `$studies/saraga.zip`，选择未占用的输出目录。去掉归档顶层目录，复核 359 份 JSON 的原摘要，再按相同方法核对 `dataset/` 下的全部 `.txt` 和 `.json`，合并 SHA-256 为 `557d1e8c9cdafa13f33a43c69513db2a0d19e1b12fd837e1187385def898137a`。
+
+```sh
+python Services/Corpus/saraga.py "$studies/saraga.zip" "$work/saraga"
+python Services/Corpus/test_saraga.py --archive "$studies/saraga.zip" -v
+```
+
+[许可](https://github.com/MTG/saraga/blob/bd103295689ad11a5ed19038b7469e91b5c3c124/LICENSE.md)覆盖录音、人工与自动标注。[贡献者名单](https://github.com/MTG/saraga/blob/bd103295689ad11a5ed19038b7469e91b5c3c124/contributors.md#L5)列 Vignesh Ishwar、Kaustuv Kanti Ganguli 协助标注。[文件说明](https://github.com/MTG/saraga/blob/bd103295689ad11a5ed19038b7469e91b5c3c124/docs/organization.md#L61-L78)将 `mphrases-manual.txt` 的四列定义为起始秒数、标志、持续秒数和音名串。标志 1 表示该录音的代表性乐句，2 表示该拉格的代表性乐句，同时代表该录音。其余标志保留原文，含 8 个 `0.5` 和 1 个 `1.05`。3 行缺音名。逐行转写者和逐音音分未给出，保留空值。
+
+`recordings.jsonl` 每条含源文件、MBID、传统、原拉格与塔拉列表、`ctonic.txt` 的定调频率（Hz）、乐句及 `sama-manual.txt` 的周期起点。文件缺失记 `null`，文件存在而无记录记空列表。原行号从 1 起，原小数按有理秒计算。以相邻的两个 sama 为一个周期，乐句与周期均取左闭右开区间。`startCycle` 和 `endCycle` 分别指首个、最后一个占用的周期，列出两端标记行、起止时刻在相应周期中的秒数偏移及所占比例。句尾恰在周期起点时，末周期的比例为 1。`crossed` 仅列严格落在句内的标记行。标记范围外的端点不外推。
+
+218 从原件独立核对两组记录。共 170 份乐句文件、216 份周期文件、305 份定调文件。每条有乐句的记录均有定调。南印度定调文件实有 197 份，[说明表](https://github.com/MTG/saraga/blob/bd103295689ad11a5ed19038b7469e91b5c3c124/docs/organization.md#L22)列 249 份。下表的两类文件均指乐句与周期标注。
+
+| 传统 | 录音 | 有乐句文件 | 两类文件齐备 | 周期起点 | 乐句 | 完整单周期 | 完整跨周期 | 首标记前起句 | 末标记起或更晚起句 | 无周期标记 | 句尾越界 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Carnatic | 251 | 117 | 98 | 16,882 | 1,474 | 633 | 520 | 286 | 30 | 5 | 0 |
+| Hindustani | 108 | 53 | 53 | 11,263 | 3,100 | 1,982 | 462 | 608 | 46 | 0 | 2 |
+
+[Omkar Dadarkar 的 Raag Bhimpalasi](https://github.com/MTG/saraga/tree/bd103295689ad11a5ed19038b7469e91b5c3c124/dataset/hindustani/Raag%20Bhimpalasi%20%26%20Multani%20by%20Omkar%20Dadarkar/Raag%20Bhimpalasi) 的 MBID 为 `bcb1c58d-e3f1-4fb7-a026-7d5a56c59107`。定调 155.563492 Hz。原拉格名为 Bhimapalās，塔拉列 Jhaptāl 与 Tīntāl，保留录音级两项标签。乐句第 11 行 `nSm` 始于 286.696780045 秒，持续 4.969070294 秒，跨过周期表第 3 行的 286.752 秒。第 12 行 `mgRS` 始于 292.408888888 秒，持续 2.948934240 秒，位于第 3、4 行的 286.752 至 295.483 秒之间。两行标志均为 0。测试逐句回读标记及时间坐标，并检查篡改归档内容、颠倒周期顺序和句尾恰好到达周期边界的情况。
 
 ## 韩国散调片段
 
