@@ -4,7 +4,7 @@
 
 Gotham、Hamm 与 Shaffer 在 *Open Music Theory* 的 [Simple Meter and Time Signatures](https://viva.pressbooks.pub/openmusictheory/chapter/simple-meter-and-time-signatures/) 中区分拍数、单位时值与拍的二分。[Other Rhythmic Essentials](https://viva.pressbooks.pub/openmusictheory/chapter/other-rhythmic-essentials/) 说明复合拍的三分及延音、附点、休止与力度造成的切分。
 
-`Grid.lean` 用分母的二进制指数和每拍包含的分母单位数表示拍号。`⟨2,[1,1,1]⟩` 表示 3/4，`⟨3,[3,3]⟩` 表示 6/8，`⟨3,[2,2,3]⟩` 表示一种 7/8 分组。每小节首拍取 4，四拍组的第三拍取 3，其他拍取 2，单拍的二分点及复合拍的内部单位起点取 1，其余取 0。数值只表示次序。小节序号从 0 起，时间单位为四分音符。`Plan.Valid` 允许首小节缺前部、尾小节缺后部，中间小节必须完整。`Plan.locate` 返回小节序号和包含弱起缺失部分的拍内位置。
+`Grid.lean` 用分母的二进制指数和每拍包含的分母单位数表示拍号。`⟨2,[1,1,1]⟩` 表示 3/4，`⟨3,[3,3]⟩` 表示 6/8，`⟨3,[2,2,3]⟩` 表示一种 7/8 分组。每小节首拍取 4，四拍组的第三拍取 3，其他拍取 2，单拍的二分点及复合拍的内部单位起点取 1，其余取 0。数值只表示次序。小节序号从 0 起，时间单位为四分音符。`Plan.Valid` 允许首小节缺前部、尾小节缺后部，中间小节必须完整。`Plan.locate` 返回小节序号和计入弱起前缺失时值的小节内位置。
 
 `bach269` 逐声部采用仓库 [BWV 269 第 0 小节](../../Services/IO/fixtures/bwv269-pickup.musicxml) 的 G4、D4、B3、G2，四音各长 10080 divisions，即一拍。其余例子是为检验边界编写的短谱。
 
