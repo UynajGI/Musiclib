@@ -100,9 +100,8 @@ theorem closing_halves (p : Pipe) : p.openMode 0 = Frequency.octaveRatio * p.sto
   simp only [openMode, stoppedMode, mul_zero, harmonic_zero]
   apply Subtype.ext
   change p.speed / (2 * p.length) = 2 * (p.speed / (4 * p.length))
-  have hl := p.length_pos.ne'
-  field_simp
-  <;> ring
+  rw [div_mul_eq_div_div_swap, div_mul_eq_div_div_swap]
+  ring
 
 theorem stopped_no_octave (p : Pipe) (n : ℕ) :
     p.stoppedMode n ≠ Frequency.octaveRatio * p.stoppedMode 0 := by

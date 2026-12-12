@@ -81,15 +81,21 @@ structure WalkingBar where
   three : ℕ
   four : ℕ
 
-abbrev Walking (r : Rules) (rootOnOne : Bool) (c : Chord) (bar : WalkingBar) (next : Accent) :=
-  Tone c bar.one ∧ (rootOnOne = true → (bar.one : PC) = c.root) ∧
-  (bar.two : PC) - c.root ∈ r.scale c.quality ∧ Tone c bar.three ∧
-  Within r.maxLeap bar.one bar.two ∧ Within r.maxLeap bar.two bar.three ∧
+def Walking (r : Rules) (rootOnOne : Bool) (c : Chord) (bar : WalkingBar) (next : Accent) :=
+  (Tone c bar.one ∧ (rootOnOne = false ∨ (bar.one : PC) = c.root)) ∧
+  ((bar.two : PC) - c.root ∈ r.scale c.quality ∧ Tone c bar.three) ∧
+  (Within r.maxLeap bar.one bar.two ∧ Within r.maxLeap bar.two bar.three) ∧
   Link r ⟨⟨c, bar.three⟩, bar.four⟩ next ∧ Tone next.chord next.pitch
+
+instance (r : Rules) (rootOnOne : Bool) (c : Chord) (bar : WalkingBar) (next : Accent) :
+    Decidable (Walking r rootOnOne c bar next) := by
+  unfold Walking
+  infer_instance
 
 theorem walk_bound {r : Rules} {root : Bool} {c : Chord} {bar : WalkingBar} {next : Accent}
     (h : Walking r root c bar next) : Within (3 * r.maxLeap + 2) bar.one next.pitch := by
-  obtain ⟨_, _, _, _, h₁, h₂, ⟨_, h₃, h₄, _, _⟩, _⟩ := h
+  unfold Walking at h
+  obtain ⟨_, _, ⟨h₁, h₂⟩, ⟨_, h₃, h₄, _, _⟩, _⟩ := h
   change Within r.maxLeap bar.three bar.four at h₃
   change Within 2 bar.four next.pitch at h₄
   unfold Within at *

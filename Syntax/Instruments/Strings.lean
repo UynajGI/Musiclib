@@ -38,21 +38,34 @@ structure Stop (count : ℕ) where
 
 variable {count : ℕ}
 
-abbrev Matches (p : Setup count) (n : Note) (a : Stop count) :=
+def Matches (p : Setup count) (n : Note) (a : Stop count) : Prop :=
   n.start < n.stop ∧ n.pitch.chromatic = p.tuning a.string + a.fret ∧ a.fret ≤ p.frets ∧
   Fingering p.reach a.finger a.position a.fret
 
-abbrev Together (p : Setup count) (a b : Note) (u v : Stop count) :=
+def Together (p : Setup count) (a b : Note) (u v : Stop count) : Prop :=
   Shift p.travel a b u.position v.position ∧
     (a.overlaps b → u.string ≠ v.string ∧ Separate u.finger v.finger)
 
-abbrev Playable (p : Setup count) (s : Score) (plan : Note → Stop count) :=
+instance (p : Setup count) (n : Note) (u : Stop count) : Decidable (Matches p n u) := by
+  unfold Matches
+  infer_instance
+
+instance (p : Setup count) (a b : Note) (u v : Stop count) : Decidable (Together p a b u v) := by
+  unfold Together
+  infer_instance
+
+def Playable (p : Setup count) (s : Score) (plan : Note → Stop count) : Prop :=
   (∀ n ∈ notes s, Matches p n (plan n)) ∧
   (notes s).Pairwise (fun a b ↦ Together p a b (plan a) (plan b))
 
+instance (p : Setup count) (s : Score) (plan : Note → Stop count) :
+    Decidable (Playable p s plan) := by
+  unfold Playable
+  infer_instance
+
 theorem fret_unique {p : Setup count} {n : Note} {u v : Stop count}
     (hu : Matches p n u) (hv : Matches p n v) (same : u.string = v.string) : u.fret = v.fret := by
-  have h := hu.2.1.trans hv.2.1.symm
+  have h := hu.2.1.symm.trans hv.2.1
   rw [same] at h
   omega
 
@@ -120,7 +133,7 @@ abbrev Bowing (p : Setup count) (n : Note) (s : Stroke) :=
   s.initial ≤ p.bowLength ∧ s.final ≤ p.bowLength ∧ s.initial ≠ s.final ∧
   p.minStroke n ≤ distance s.initial s.final ∧ distance s.initial s.final ≤ p.maxStroke n
 
-abbrev Matches (p : Setup count) (n : Note) (u : Stop count) :=
+def Matches (p : Setup count) (n : Note) (u : Stop count) : Prop :=
   n.start < n.stop ∧ u.offset ≤ p.maxOffset ∧ Fingering p.reach u.finger u.position u.offset ∧
   within p.tolerance (cents p u) (100 * n.pitch.chromatic) ∧ Bowing p n u.stroke
 
@@ -130,14 +143,27 @@ abbrev DoubleStop (p : Setup count) (a b : Note) (u v : Stop count) :=
   within p.intervalTolerance (cents p v - cents p u)
     (100 * (b.pitch.chromatic - a.pitch.chromatic))
 
-abbrev Together (p : Setup count) (a b : Note) (u v : Stop count) :=
+def Together (p : Setup count) (a b : Note) (u v : Stop count) : Prop :=
   Shift p.travel a b u.position v.position ∧ (a.overlaps b → DoubleStop p a b u v) ∧
     (a.stop = b.start → u.stroke.final = v.stroke.initial) ∧
     (b.stop = a.start → v.stroke.final = u.stroke.initial)
 
-abbrev Playable (p : Setup count) (s : Score) (plan : Note → Stop count) :=
+instance (p : Setup count) (n : Note) (u : Stop count) : Decidable (Matches p n u) := by
+  unfold Matches
+  infer_instance
+
+instance (p : Setup count) (a b : Note) (u v : Stop count) : Decidable (Together p a b u v) := by
+  unfold Together
+  infer_instance
+
+def Playable (p : Setup count) (s : Score) (plan : Note → Stop count) : Prop :=
   (∀ n ∈ notes s, Matches p n (plan n)) ∧
   (notes s).Pairwise (fun a b ↦ Together p a b (plan a) (plan b))
+
+instance (p : Setup count) (s : Score) (plan : Note → Stop count) :
+    Decidable (Playable p s plan) := by
+  unfold Playable
+  infer_instance
 
 theorem interval_error {p : Setup count} {a b : Note} {u v : Stop count}
     (ha : Matches p a u) (hb : Matches p b v) :

@@ -86,8 +86,8 @@ theorem overtonePair_missing (f : Frequency) (a : Amplitude) (k : ℕ) :
     · intro p hp
       simp only [overtonePair, Finset.mem_insert, Finset.mem_singleton] at hp
       rcases hp with rfl | rfl
-      · exact ⟨k + 2, by simp [harmonic] <;> ring⟩
-      · exact ⟨k + 3, by simp [harmonic] <;> ring⟩
+      · exact ⟨(k + 1) + 1, by simp [harmonic]⟩
+      · exact ⟨(k + 2) + 1, by simp [harmonic]⟩
     · simp [overtonePair]
     · simp [overtonePair]
     · simp [harmonic]

@@ -121,23 +121,37 @@ structure Syllable where
 def air (s : Singer) (plan : Note → Attack) : AirPlan :=
   ⟨fun n ↦ s.rate (plan n).mechanism, fun n ↦ (plan n).refill⟩
 
-abbrev Connects (s : Singer) (plan : Note → Attack) (a b : Note) :=
+def Connects (s : Singer) (plan : Note → Attack) (a b : Note) : Prop :=
   a.stop = b.start → (plan a).mechanism ≠ (plan b).mechanism →
   s.passaggio.contains a.pitch.chromatic ∨ s.passaggio.contains b.pitch.chromatic
 
-abbrev Prosody (v : Voice) (lyrics : List Syllable) (weight : Duration → ℕ)
-    (plan : Note → Attack) :=
+instance (s : Singer) (plan : Note → Attack) (a b : Note) : Decidable (Connects s plan a b) := by
+  unfold Connects
+  infer_instance
+
+def Prosody (v : Voice) (lyrics : List Syllable) (weight : Duration → ℕ)
+    (plan : Note → Attack) : Prop :=
   (line 0 v).length = lyrics.length ∧
   ∀ x ∈ (line 0 v).zip lyrics, ∀ y ∈ (line 0 v).zip lyrics,
     x.2.word = y.2.word → x.2.stress < y.2.stress →
       weight x.1.start + (plan x.1).accent < weight y.1.start + (plan y.1).accent
 
-abbrev Singable (s : Singer) (v : Voice) (lyrics : List Syllable) (weight : Duration → ℕ)
-    (plan : Note → Attack) :=
+instance (v : Voice) (lyrics : List Syllable) (weight : Duration → ℕ) (plan : Note → Attack) :
+    Decidable (Prosody v lyrics weight plan) := by
+  unfold Prosody
+  infer_instance
+
+def Singable (s : Singer) (v : Voice) (lyrics : List Syllable) (weight : Duration → ℕ)
+    (plan : Note → Attack) : Prop :=
   Feasible s.lungs (air s plan) v ∧
   (∀ n ∈ line 0 v, (s.pitches (plan n).mechanism).contains n.pitch.chromatic) ∧
   (∀ x ∈ (line 0 v).zip (line 0 v).tail, Connects s plan x.1 x.2) ∧
   Prosody v lyrics weight plan
+
+instance (s : Singer) (v : Voice) (lyrics : List Syllable) (weight : Duration → ℕ)
+    (plan : Note → Attack) : Decidable (Singable s v lyrics weight plan) := by
+  unfold Singable
+  infer_instance
 
 theorem outside_bridge {s : Singer} {plan : Note → Attack} {a b : Note}
     (h : Connects s plan a b) (legato : a.stop = b.start)

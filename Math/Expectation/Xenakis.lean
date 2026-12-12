@@ -41,8 +41,7 @@ theorem count_split (gs : Cloud τ) {a b c : TimePoint} (hab : a ≤ b) (hbc : b
     by_cases h₁ : a ≤ g.onset
     · by_cases h₂ : g.onset < b
       · have h₃ := h₂.trans_le hbc
-        simp only [window, h₁, h₂, h₂.not_ge, h₃, and_true, and_false, if_true, if_false,
-          List.length_cons]
+        simp only [window, h₁, h₂, h₂.not_ge, h₃, and_true, ite_true, ite_false, List.length_cons]
         omega
       have h₃ := le_of_not_gt h₂
       by_cases h₄ : g.onset < c <;> simp [window, h₁, h₂, h₃, h₄, ih, Nat.add_assoc]
@@ -76,6 +75,10 @@ open MeasureTheory ProbabilityTheory
 open scoped NNReal
 
 def countLaw (rate span : ℝ≥0) : Measure ℕ := poissonMeasure (rate * span)
+
+instance (r t : ℝ≥0) : IsProbabilityMeasure (countLaw r t) := by
+  unfold countLaw
+  infer_instance
 
 theorem increment_convolution (rate s t : ℝ≥0) :
     countLaw rate s ∗ countLaw rate t = countLaw rate (s + t) := by
@@ -118,7 +121,11 @@ theorem Clock.silence (u : Clock P) (a t : ℝ≥0) :
 
 theorem Clock.waiting_time (u : Clock P) (a t : ℝ≥0) (h : 0 < (u.rate : ℝ)) :
     cdf (expMeasure u.rate) t = 1 - P.real {ω | u.arrivals a t ω = 0} := by
-  rw [cdf_expMeasure_eq h, ite_eq_left t.property, u.silence]
+  rw [cdf_expMeasure_eq h, u.silence]
+  split
+  · rfl
+  · rename_i ht
+    exact (ht t.property).elim
 
 theorem Clock.silence_product (u : Clock P) (a s t : ℝ≥0) :
     P.real {ω | u.arrivals a (s + t) ω = 0} =

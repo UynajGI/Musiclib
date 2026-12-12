@@ -9,8 +9,8 @@ abbrev Hui := Fin 13
 abbrev Tuning := StringNo → Ratio
 
 def zheng : Tuning :=
-  ![1, ⟨9/8, by decide⟩, ⟨4/3, by decide⟩, ⟨3/2, by decide⟩,
-    ⟨27/16, by decide⟩, ⟨2, by decide⟩, ⟨9/4, by decide⟩]
+  ![1, ⟨9/8, by norm_num⟩, ⟨4/3, by norm_num⟩, ⟨3/2, by norm_num⟩,
+    ⟨27/16, by norm_num⟩, ⟨2, by norm_num⟩, ⟨9/4, by norm_num⟩]
 
 def node : Hui → ℚ := ![1/8, 1/6, 1/5, 1/4, 1/3, 2/5, 1/2, 3/5, 2/3, 3/4, 4/5, 5/6, 7/8]
 

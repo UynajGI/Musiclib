@@ -1,0 +1,45 @@
+# 调性和声的资料与适用范围
+
+## 音级、和弦与功能
+
+Robert Hutchinson 的开放教材 [Music Theory for the 21st-Century Classroom](https://musictheory.pugetsound.edu/mt21c/) 中关于音阶、三和弦、七和弦、转位、数字低音、和声进行和终止的章节提供了基础术语。Martin Rohrmeier 的 [Towards a generative syntax of tonal harmony](https://doi.org/10.1080/17459737.2011.573676)（2011，§§3.2.1、3.3.2）给出主、下属与属功能区域的句法关系。库内的 [`Syntax.Functional`](../Functional.lean) 保留了带中心和弦的派生树。
+
+[Diatonic.lean](Diatonic.lean) 沿用 `Syntax.Key` 和 `Functional.Region`。`Degree` 从 0 到 6 对应Ⅰ至Ⅶ级。`scalePitch` 按自然大小调计算拼写和跨八度坐标，`diatonic` 叠置三度，`major_intervals` 和 `natural_minor_intervals` 列出各级三音、五音、七音相对根音的半音数。比较和弦音时忽略八度并保留字母和变音记号。自然小调的 v 和 VII 保留原拼写，升高导音的属和弦由 `primary` 构造。
+
+[Chromatic.lean](Chromatic.lean) 采用 Hutchinson 的[离调](https://musictheory.pugetsound.edu/mt21c/Tonicization.html)、[调式混合](https://musictheory.pugetsound.edu/mt21c/ModeMixtureSection.html)、[那不勒斯和弦](https://musictheory.pugetsound.edu/mt21c/NeapolitanIntroduction.html)和[增六和弦](https://musictheory.pugetsound.edu/mt21c/AugmentedSixthIntroduction.html)的概念。`applied` 以调内非主音的大、小三和弦为目标，检查至少一个调外音及其后继和弦。可选形态为 V、V⁷、vii°、viiø⁷、vii°⁷。借用取同主音另一自然调式。那不勒斯和弦限定第一转位，三类增六和弦用降六级作低音，`root` 在此表示常用低音配置。
+
+`regionalStep` 是局部连接表。Ⅰ、Ⅲ、Ⅵ可作主功能，Ⅱ、Ⅳ作属前功能，大调Ⅴ、Ⅶ作属功能。自然小调 v 和 VII 留作单和弦分析。扩展规则包括下属到主、离调和弦到目标、增六和弦或 N⁶ 到属和弦或终止四六和弦。这里的主四六和弦按终止四六处理。`cadence` 依据末两个和弦、低音位置和终止高音识别完全与不完全正格终止、半终止、弗里几亚半终止、阻碍终止和变格终止。正格终止采用 V 或 V⁷ 到主三和弦，弗里几亚半终止是小调 iv⁶ 到原位 V。句尾由分析者指定。
+
+## 四声部与原谱
+
+David Huron 的 [Tone and Voice](https://doi.org/10.1525/mp.2001.19.1.1)（2001）讨论了声部进行规则的听觉依据。Hutchinson 教材中四部写作及七和弦声部进行的章节提供了和弦配置和倾向音解决的参照。[PartWriting.lean](PartWriting.lean) 的 `chorale` 是本库选定的教学参数。
+
+| 条件 | 检查范围 |
+| --- | --- |
+| 音域 | 女高 C4–G5、女低 G3–D5、男高 C3–G4、男低 E2–C4 |
+| 间距 | 相邻上三声部最多 12 个半音，男高与男低最多 19 个半音，单声部跳进最多 12 个半音 |
+| 完整性 | 三度叠置和弦必须有根音、三音和所标七音。允许原位省五音，三和弦须有三个根音，七和弦须有两个根音 |
+| 重复音 | 完整原位三和弦通常重复根音，Ⅵ级允许重复三音。四六和弦重复五音，N⁶ 重复三音，意大利增六重复主音。主调及局部目标的导音最多出现一次 |
+| 进行 | 检查交叉、超越、六对声部同向平行五度或八度（含同度、复音程），外声部同向进入纯五或纯八且上声部跳进超过两个半音时拒绝 |
+| 解决 | 导音上行半音，和弦七音下行一或两个半音，同一目标的导音或后继和弦同一七音可原位保持。另查增六外扩、N⁶ 的降二级和降六级、终止四六的四度与六度解决 |
+
+[Score.lean](Score.lean) 以 `Core.Score` 的四条 SATB 声部和有理时长序列为输入，沿用 `Schenker.SATB.line`。每段须由四个音完整覆盖，长音可以跨段。四部须同时结束，时长为零的事件、空方案、休止和被截去的尾段均被拒绝。普通和弦分析要求段内全为和弦音，带挂留的片段另由数字低音规则检查。谱例均为本目录编写的检验用例。
+
+## 转调与布局
+
+[Modulation.lean](Modulation.lean) 参考 Hutchinson 对[调关系](https://musictheory.pugetsound.edu/mt21c/KeyRelationships.html)、[共同和弦](https://musictheory.pugetsound.edu/mt21c/ModulationsWithDiatonicPivotChords.html)、[无共同和弦的转调](https://musictheory.pugetsound.edu/mt21c/ModulationsWithoutPivotChords.html)与[等音转调](https://musictheory.pugetsound.edu/mt21c/EnharmonicModulationIntroduction.html)的分类。先分出同调、等音重拼与同主音关系，再按调号相同、相差一个或相差至少两个升降号区分关系大小调、邻近调与远关系调。
+
+`tonalLayout` 要求开头为起始调主三和弦，依次核对每次转调和目的调，每段至少有一次正格终止。共同和弦在同一份谱上通过两种解释，保留音名集合和低音。等音转换允许重拼，逐声部保持绝对半音坐标。直接转调限于两调主三和弦相接。远近关系与转调手法分别判定。`common_chord_score` 用 C 大调Ⅰ兼作 G 大调Ⅳ，`distant_enharmonic` 把 C 调的德增六中的 F♯ 重拼为 G♭，形成降 D 大调的属七和弦。
+
+## 数字低音与 Partimento
+
+[FiguredBass.lean](FiguredBass.lean) 用字母级数和相对调号的半音变化表示数字。`Figure.steps` 从零计数，例如数字 6 写作 `⟨5,0⟩`。`figures` 展开三和弦及七和弦的常用转位数字，`satisfiesFigures` 要求各数字在上三声部出现，另允许重复低音。`suspensionCadence` 专查主音准备、属低音上同声部四度到三度的解决和回到主和弦的进行。
+
+[Partimento.lean](Partimento.lean) 的历史与教学参照包括 Giorgio Sanguinetti 的 *The Art of Partimento*（Oxford University Press，2012，[书评及书目信息](https://doi.org/10.30535/mto.18.3.16)），Olga Sánchez-Kisielewska 的 [The Rule of the Octave in First-Year Undergraduate Theory](https://doi.org/10.71156/2994-7073.1243)（2017）和 Yongsik Kang 对 [Durante、Fenaroli 两套规则的比较](https://doi.org/10.36944/jspm.2021.10.46.1)（2021）。`octaveScore` 选用下表这一种大调八度规则，限定八个等时值低音逐级上行或下行，并由四部原谱检查各级上方音程、低音方向和声部进行。
+
+| 方向与音级 | Ⅰ | Ⅱ | Ⅲ | Ⅳ | Ⅴ | Ⅵ | Ⅶ |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 上行 | 5/3 | 6/4/3 | 6/3 | 6/5/3 | 5/3 | 6/3 | 6/5/3 |
+| 下行 | 5/3 | 6/4/3 | 6/3 | 6/4/2 | 5/3 | ♯6/4/3 | 6/3 |
+
+下行时从高八度主音向低音读表。在 C 大调中，低音 A 上的升六度为 F♯。`descending_octave` 与 `rejects_missing_sharp` 仅在这一处变音记号上有差别。
