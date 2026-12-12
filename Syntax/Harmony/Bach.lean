@@ -53,11 +53,10 @@ theorem two_keys :
   decide +kernel
 
 namespace Closing
-open Musiclib.Syntax.Analysis.FullScore
 
 def keyB : Key := ⟨⟨.B,0,2⟩,.major⟩
 
-def voices (x : Slice) : Option Voicing := do
+def voices (x : Musiclib.Syntax.Analysis.FullScore.Slice) : Option Voicing := do
   return ⟨← x.soprano.pitch, ← x.alto.pitch, ← x.tenor.pitch, ← x.bass.pitch⟩
 
 def sounded := Musiclib.Syntax.Analysis.FullScore.R278.second.mapM voices

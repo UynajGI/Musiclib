@@ -149,6 +149,17 @@ theorem both_descents : support (contacts first) ∧ support (contacts second) �
   unfold support
   decide +kernel
 
+open Musiclib.Syntax.Schenker in
+theorem first_pitch_obstruction {b u : Voice} (l : Hierarchy.Line)
+    (h : ((references u).map NoteRef.pitch).head? = some ⟨.E,0,4⟩) :
+    ¬ Nonempty (Hierarchy.Fundamental ⟨⟨.E,0,3⟩,.major⟩ l b u) := by
+  have diff : (Hierarchy.degrees ⟨⟨.E,0,3⟩,.major⟩ l).head? ≠ some ⟨.E,0,4⟩ := by
+    cases l <;> decide +kernel
+  rintro ⟨d⟩
+  apply diff
+  rw [← d.descent]
+  exact d.upper.endpoints.1.symm.trans h
+
 end R278
 
 structure Decisions where

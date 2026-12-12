@@ -47,6 +47,8 @@ python Services/Corpus/boundaries.py "$detail/frames.db" --query hit hard 0
 
 在 218 复验 `084c94e` 时，28,911 个源谱时刻中有 8,645 处无命中。883 条候选命中合并为 879 个编号时刻、823 个源谱时刻。全谱独立扫描也有 823 个候选，候选中已审 0、未审 823，误检率和漏检率均为 null。R278 第 23 拍由前一边界 45/2 拍的 B7 转到 E 大三和弦。
 
+`df49914` 从无人工标注的库导出 75 行，覆盖 75 份不同源谱。在 218 上按 UTF-8、LF 换行保存的 `frames.sample.jsonl` 的 SHA-256 为 `70450b702a24d9fd8994b5c73536270954f2c98b656419b8a67408355b463ab5`。非候选两层分别涉及 350 份源谱，候选有命中层涉及 312 份。标注后重新取样，按剩余未审位置计算可选源谱数。
+
 `hitCandidates` 统计旧命中，`numberCandidates` 和 `sourceCandidates` 分别按编号或源谱合并同一拍的命中。`candidates` 另计全部源谱边界的候选。`frames.sample.jsonl` 按候选与否、命中与否分层。非候选中无命中 8,645 处、有命中 19,443 处。候选中无命中 0 处、有命中 823 处。`strata` 列各层总数、未审数、可选源谱数、抽样数、抽中源谱数和判定计数。每层至多取 25 个未审位置，先取可选位置较少的层。每轮每份源谱至多一处，优先取此前选得少的源谱。平局按前缀 `musiclib-12.2`、源路径和有理拍的 SHA-256 排序，字段间用零字节分隔。样本混排，仅给源路径和拍位。按源谱分散取样，汇报的是已审样本的误差。
 
 人工回填时在每条 `member, beat` 后补 `reviewer`、`localKey`、`bassMotion`（低音进行）、`melodicGoal`（旋律去向）、`phraseEnd`（布尔值或 null）、`cadence`（`authentic`、`other`、`none`、`unknown`）和 `reason`。低音进行与旋律去向按原谱音名和音区填写，保留分析者的解释，与程序按相邻切片取得的 `frame.bassMotion` 和 `frame.sopranoMotion` 分列。未定文字项记 `unknown`。每人每位置一行，另选新库运行 `--build` 并加 `--reviews 标注.jsonl`。按源谱时刻计数，调性、低音进行、旋律去向、边界或类别有分歧时列出字段，原标注可用 `--query` 逐条取回。分歧、未知、未审各自计数，均排除于混淆矩阵。`confirmed` 取无分歧且信息齐全的正格终止，漏检分母为已判正格终止，误检分母为已判其他类别或无终止，分母为零时对应比例为 null。`test_audit.py` 的反例只在内存数据库和临时目录内运行。

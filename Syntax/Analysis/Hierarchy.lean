@@ -96,6 +96,29 @@ theorem Reading.intermediate {v : Voice} (h : Reading v) {m : IndexedMelody}
   rw [← h.source]
   exact ⟨retained_events upper, retained_events lower, retained_head lower⟩
 
+theorem step_endpoints {a b : Melody} (h : Step a b) :
+    a.surface.head? = b.surface.head? ∧ a.surface.getLast? = b.surface.getLast? := by
+  induction h with
+  | repetition | neighbor | passing | arpeggiation => constructor <;> rfl
+  | left _ _ _ ih | right _ _ _ ih =>
+    constructor
+    · simp only [MusicTree.surface, List.head?_append, ih.1]
+    · simp only [MusicTree.surface, List.getLast?_append, ih.2]
+
+theorem reduction_endpoints {a b : Melody} (h : Reduces a b) :
+    a.surface.head? = b.surface.head? ∧ a.surface.getLast? = b.surface.getLast? := by
+  induction h with
+  | refl => exact ⟨rfl, rfl⟩
+  | cons st _ ih =>
+    have ends := step_endpoints st
+    exact ⟨ends.1.trans ih.1, ends.2.trans ih.2⟩
+
+theorem Reading.endpoints {v : Voice} (r : Reading v) :
+    ((references v).map NoteRef.pitch).head? = (erase r.background).surface.head? ∧
+    ((references v).map NoteRef.pitch).getLast? = (erase r.background).surface.getLast? := by
+  have h := reduction_endpoints r.stages.collapse.erase_steps
+  rwa [erase_surface r.foreground, r.source] at h
+
 def ofVoice {v : Voice} {m : Melody} (h : VoiceReduction v m) : Reading v :=
   ⟨h.foreground, [], h.retained, h.source, .finish h.steps⟩
 

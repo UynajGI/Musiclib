@@ -647,8 +647,8 @@ BWV 436 第 20 至 24 拍逐列符合给定数字，女低音的四三解决以�
 \end{theorem}
 
 \begin{theorem}[归约的来源和低音支撑]\label{thm:trace-source}
-\uses{thm:bach-cadences}\lean{Musiclib.Syntax.Analysis.FullScore.trace_source, Musiclib.Syntax.Analysis.FullScore.R278.both_descents}\leanok
-对严格按时间排列的四声部切片，任意有限次选择都保持原切片及先后次序。上述两段取第一个、第三个和第四个切片，都得到 E 大调三级下行与 E、B、E 低音。第二段提前一拍取中间支撑会取到升 A。
+\uses{thm:bach-cadences}\lean{Musiclib.Syntax.Analysis.FullScore.trace_source, Musiclib.Syntax.Analysis.FullScore.R278.both_descents, Musiclib.Syntax.Analysis.Hierarchy.Reading.endpoints, Musiclib.Syntax.Analysis.FullScore.R278.first_pitch_obstruction}\leanok
+对严格按时间排列的四声部切片，任意有限次选择都保持原切片及先后次序。上述两段取第一个、第三个和第四个切片，都得到 E 大调三级下行与 E、B、E 低音。第二段提前一拍取中间支撑会取到升 A。重复音、邻音、经过音和三和弦琶音化这四种归约保持首尾音高。全曲女高音从 E4 开始，若低音主音固定为 E3，则三度、五度、八度基本线分别从升 G4、B4、E5 开始。用这四种规则直接归约整条女高音，三种基本线均无法得到。
 \end{theorem}
 
 \begin{theorem}[乐段索引的覆盖]\label{thm:tree-coverage}

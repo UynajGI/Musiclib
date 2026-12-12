@@ -12,6 +12,17 @@ from zipfile import ZipFile
 from import_chorales import SHA256, catalog, project_score, read_source
 
 
+def lean_voice(events):
+    notes = []
+    for event in events:
+        pitch = event['pitch']
+        n, d = event['duration']
+        constructor = ('.rest' if pitch is None else
+                       f".note ⟨.{pitch['letter']},{pitch['alter']},{pitch['octave']}⟩")
+        notes.append(f'{constructor} (NNRat.divNat {n} {d})')
+    return '⟨[' + ',\n'.join(notes) + ']⟩'
+
+
 def excerpt(wheel, row, start, stop):
     root, _ = read_source(wheel, row)
     score, mapping = project_score(root)
@@ -20,13 +31,7 @@ def excerpt(wheel, row, start, stop):
         onset = [Fraction(*ref['start']) for ref in refs['events']]
         i, j = onset.index(start), onset.index(stop)
         indices.append(str(i))
-        notes = []
-        for event in events[i:j]:
-            pitch = event['pitch']
-            n, d = event['duration']
-            notes.append(f".note ⟨.{pitch['letter']},{pitch['alter']},{pitch['octave']}⟩ "
-                         f"(NNRat.divNat {n} {d})")
-        voices.append('⟨[' + ','.join(notes) + ']⟩')
+        voices.append(lean_voice(events[i:j]))
     name = f"R{row['number']:03}"
     return (f"example : {name}.score = ⟨[{','.join(voices)}]⟩ := by decide +kernel\n"
             f"example : List.ofFn {name}.origin = [{','.join(indices)}] := by decide +kernel\n")
@@ -79,7 +84,13 @@ def whole(wheel, row):
             'example : Musiclib.Syntax.Analysis.FullScore.R278.agrees\n'
             f'  (grid\n  {parts}) {scale}\n'
             '  Musiclib.Syntax.Analysis.FullScore.R278.first\n'
-            '  Musiclib.Syntax.Analysis.FullScore.R278.second = true := by decide +kernel\n')
+            '  Musiclib.Syntax.Analysis.FullScore.R278.second = true := by decide +kernel\n'
+            'open Musiclib.Core Musiclib.Syntax.Analysis\n'
+            f'private def completeSoprano : Voice := {lean_voice(voices[0])}\n'
+            'set_option maxRecDepth 16000 in\nset_option maxHeartbeats 18000000 in\n'
+            'example (b : Voice) (l : Hierarchy.Line) :\n'
+            '    ¬ Nonempty (Hierarchy.Fundamental ⟨⟨.E,0,3⟩,.major⟩ l b completeSoprano) :=\n'
+            '  FullScore.R278.first_pitch_obstruction l (by decide +kernel)\n')
 
 
 def check(path):
