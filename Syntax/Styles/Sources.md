@@ -28,3 +28,14 @@
 
 - Ableton Learning Music，[《Backbeats》](https://learningmusic.ableton.com/make-beats/backbeats.html) 与 [《Single Ladies》](https://learningmusic.ableton.com/make-beats/single-ladies.html)。`Electronic.Drums` 用从 0 开始的 16 格表示一小节 4/4。`Floor` 要求底鼓每拍一次，军鼓或拍手在第二、四拍。踩镲节型单独指定，例中落于各拍后半。`Breakdown` 保留部分打击乐，抽去底鼓。
 - [Smith，《Continuous Processes in Contemporary Electronic Dance Music》](https://mtosmt.org/issues/mto.21.27.2/mto.21.27.2.smith.html) 第 1.3、3.7 段及[例 19](https://mtosmt.org/issues/mto.21.27.2/smith_examples.pdf)。`Opening` 用每拍边界的低通截止频率检验单调上扫与最小变化量，频率单位为 Hz。`BreakDrop` 取 Break 后段上扫、Drop 首拍恢复底鼓的版本，`kick_returns` 证明两段起始小节的底鼓位置。高通扫频、仅低频声部恢复及反向 Drop 需要其他条件。
+
+## 电影配乐
+
+- 박은경，[《The Study on the Analysis of Film Score viewed at the Leitmotif》](https://doi.org/10.34303/mscol.2007..14.006)，摘要讨论《迷魂记》中与人物关联的主题片段反复与发展。`Film.Recurrence` 要求同一叙事指涉在较晚的画面上再现，逐音检查半音移调或倒影与时值等比伸缩。`contour` 证明前两音的有向音程保持或反向。模型采用完整主题变形，例中使用自拟的三音动机。原作中的片段式再现还需先划定相应片段。
+- Lehne 与 Koelsch，[《Toward a general psychological model of tension and suspense》](https://doi.org/10.3389/fpsyg.2015.00079) 及 Lehne 等人[关于连续张力评分的研究](https://doi.org/10.1525/mp.2013.31.2.171)。`Arc` 将已标注的张力按每拍一个值采样，选择先不降、后不升且峰顶与双侧样本至少相差指定幅度的单峰模型。输入可以来自评分或配乐计划，多峰曲线需分段分析。
+- Lee 与 Lee，[《Automatic Synchronization of Background Music and Motion in Computer Animation》](https://doi.org/10.1111/j.1467-8659.2005.00860.x)，摘要介绍音乐和运动特征点配对。`Sync` 采用固定帧率及恒定速度，从共同零点把乐谱刻度换算到最近整数帧，恰好半帧时向上取整。`PeakHit` 令张力峰所在的拍与画面事件对齐。`timing_bound` 证明同一刻度对应的两个合格帧号最多相差两倍容差。浮动速度或视频变速需另给时间映射。
+
+## 游戏与交互式音乐
+
+- Elizabeth Medina-Gray，[《Analyzing Modular Smoothness in Video Game Music》](https://doi.org/10.30535/mto.25.3.2)。文中研究游戏触发不同音乐模块时的衔接。`Game.OnGrid` 检查 `Core.Score` 每个声部的事件时值为正、总时值恰好占满给定小节。`Loop` 在谱面上再要求每声部尾音到首音的半音距离不超过阈值，排除边界休止。`loop_length` 证明两次循环后各声部仍然等长。音频采样点连续性、混响尾音和交叉淡化属于音频层。
+- Gómez-Zamalloa 等，[《Towards a Reaper/FMOD Framework for Seamless Horizontal Re-Sequencing in Game Music》](https://doi.org/10.1109/cog67430.2026.11778626)，摘要区分横向片段重排与纵向分层。`Transition` 在同速片段之间检查首声部衔接和请求后的第一个小节边界，允许正好在边界提出请求。`next_unique` 证明符合条件的边界唯一。`Layering` 要求保持原声部次序与内容、同速同长，并追加至少一层。`Interactive` 取单阈值双状态控制，`threshold_crossed` 证明换段必然经过阈值。滞回、多状态及自由节拍转场可另定控制条件。
