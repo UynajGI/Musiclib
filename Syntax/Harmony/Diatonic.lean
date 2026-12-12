@@ -15,11 +15,11 @@ inductive Inversion where
 
 def spelling (p : SpelledPitch) : Letter × ℤ := (p.letter, p.alter)
 
-def matches (p q : SpelledPitch) : Bool := decide (spelling p = spelling q)
+def sameSpelling (p q : SpelledPitch) : Bool := decide (spelling p = spelling q)
 
-theorem matches_pitchClass {p q : SpelledPitch} (h : matches p q = true) :
+theorem sameSpelling_pitchClass {p q : SpelledPitch} (h : sameSpelling p q = true) :
     p.pitchClass = q.pitchClass := by
-  simp [matches, spelling] at h
+  simp [sameSpelling, spelling] at h
   simp [SpelledPitch.pitchClass, SpelledPitch.chromatic, h.1, h.2, show (12 : PitchClass12) = 0 by
     decide]
 
@@ -72,9 +72,9 @@ def Chord.bass? (c : Chord) : Inversion → Option SpelledPitch
   | .third => c.seventh
 
 def Chord.hasBass (c : Chord) (i : Inversion) (p : SpelledPitch) : Bool :=
-  (c.bass? i).any (matches p)
+  (c.bass? i).any (sameSpelling p)
 
-def Chord.contains (c : Chord) (p : SpelledPitch) : Bool := c.tones.any (matches p)
+def Chord.contains (c : Chord) (p : SpelledPitch) : Bool := c.tones.any (sameSpelling p)
 
 def diatonic (k : Key) (d : Degree) (size : Size) : Chord :=
   let pitch := fun n ↦ scalePitch k (d.val + n)
@@ -110,7 +110,7 @@ theorem natural_minor_intervals : (List.finRange 7).map (stackIntervals .minor) 
   decide +kernel
 
 def inKey (k : Key) (p : SpelledPitch) : Bool :=
-  (List.range 7).any fun n ↦ matches p (scalePitch k n)
+  (List.range 7).any fun n ↦ sameSpelling p (scalePitch k n)
 
 def ordinaryRegion (m : Mode) (d : Degree) : Option Functional.Region :=
   match d.val with

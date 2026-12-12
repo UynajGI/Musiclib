@@ -160,7 +160,8 @@ def deceptive : Score := ⟨[
   pair ⟨.D,0,3⟩ ⟨.C,0,3⟩, pair ⟨.G,0,2⟩ ⟨.A,0,2⟩]⟩
 
 theorem deceptive_doubles_third : cadentialScore chorale deceptive
-    [(1,dominantSeventh),(1,⟨cMajor,.natural 5 .triad,.root⟩)] .deceptive = true := by decide +kernel
+    [(1,dominantSeventh),(1,⟨cMajor,.natural 5 .triad,.root⟩)] .deceptive = true := by
+  decide +kernel
 
 def plagal : Score := ⟨[
   pair ⟨.F,0,4⟩ ⟨.E,0,4⟩, pair ⟨.C,0,4⟩ ⟨.C,0,4⟩,

@@ -94,7 +94,7 @@ structure Analysis where
   inversion : Inversion
   deriving DecidableEq, Repr
 
-def sameKey (k l : Key) : Bool := matches k.tonic l.tonic && k.mode == l.mode
+def sameKey (k l : Key) : Bool := sameSpelling k.tonic l.tonic && k.mode == l.mode
 
 def Analysis.valid (a : Analysis) : Bool :=
   (a.kind.bass? a.key a.inversion).isSome && match a.kind with
@@ -146,9 +146,9 @@ def Analysis.majorDominantTriad (a : Analysis) : Bool :=
 
 def cadence (form : Cadence) (a b : Analysis) (soprano : SpelledPitch) : Bool :=
   let authentic := a.dominant && b.tonic && !b.sixFour
-  let perfect := a.inversion == .root && b.inversion == .root && matches soprano b.key.tonic
+  let perfect := a.inversion == .root && b.inversion == .root && sameSpelling soprano b.key.tonic
   let half := b.majorDominantTriad && b.inversion == .root && !a.dominant
-  connects a b && (b.kind.tones b.key).any (matches soprano) && match form with
+  connects a b && (b.kind.tones b.key).any (sameSpelling soprano) && match form with
     | .perfectAuthentic => authentic && perfect
     | .imperfectAuthentic => authentic && !perfect
     | .half => half

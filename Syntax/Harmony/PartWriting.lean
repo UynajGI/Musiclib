@@ -12,9 +12,10 @@ structure Voicing where
 
 def Voicing.pitches (v : Voicing) := [v.soprano, v.alto, v.tenor, v.bass]
 
-def Voicing.has (v : Voicing) (p : SpelledPitch) : Bool := v.pitches.any (matches p)
+def Voicing.has (v : Voicing) (p : SpelledPitch) : Bool := v.pitches.any (sameSpelling p)
 
-def Voicing.copies (v : Voicing) (p : SpelledPitch) : ℕ := (v.pitches.filter (matches p)).length
+def Voicing.copies (v : Voicing) (p : SpelledPitch) : ℕ :=
+  (v.pitches.filter (sameSpelling p)).length
 
 structure Register where
   lowest : ℤ
@@ -80,8 +81,8 @@ def noDoubledLeading (a : Analysis) (v : Voicing) : Bool :=
 
 def realization (r : Practice) (a : Analysis) (v : Voicing) : Bool :=
   a.valid && registers r v && ordered v && spaced r v &&
-  (a.kind.bass? a.key a.inversion).any (matches v.bass) &&
-  v.pitches.all (fun p ↦ (a.kind.tones a.key).any (matches p)) &&
+  (a.kind.bass? a.key a.inversion).any (sameSpelling v.bass) &&
+  v.pitches.all (fun p ↦ (a.kind.tones a.key).any (sameSpelling p)) &&
   noDoubledLeading a v && complete r a v
 
 theorem third_is_present {r : Practice} {a : Analysis} {v : Voicing} {c : Chord}
@@ -89,7 +90,7 @@ theorem third_is_present {r : Practice} {a : Analysis} {v : Voicing} {c : Chord}
     ∃ p ∈ v.pitches, spelling c.third = spelling p := by
   have h₁ := (Bool.and_eq_true_iff.mp h).2
   simp only [complete, hc, essential, Bool.and_eq_true] at h₁
-  simpa [Voicing.has, matches] using h₁.1.1.2
+  simpa [Voicing.has, sameSpelling] using h₁.1.1.2
 
 theorem highest_above_lowest {v : Voicing} (h : ordered v = true) :
     v.bass.chromatic ≤ v.soprano.chromatic := by
@@ -150,28 +151,28 @@ theorem still_not_parallel (p q r : SpelledPitch) :
 def leadingResolution (a b : Analysis) (m : Motion) : Bool :=
   match a.kind.target? a.key with
   | none => true
-  | some t => !matches (offset t 6 11) m.src || (m.stepUp && matches t m.dst) ||
-      (m.src == m.dst && (b.kind.target? b.key).any (matches t))
+  | some t => !sameSpelling (offset t 6 11) m.src || (m.stepUp && sameSpelling t m.dst) ||
+      (m.src == m.dst && (b.kind.target? b.key).any (sameSpelling t))
 
 def seventhResolution (a b : Analysis) (m : Motion) : Bool :=
   match (a.kind.tertian? a.key).bind Chord.seventh with
   | none => true
-  | some p => !matches p m.src || m.stepDown ||
-      (m.src == m.dst && ((b.kind.tertian? b.key).bind Chord.seventh).any (matches p))
+  | some p => !sameSpelling p m.src || m.stepDown ||
+      (m.src == m.dst && ((b.kind.tertian? b.key).bind Chord.seventh).any (sameSpelling p))
 
 def alteredResolution (a : Analysis) (m : Motion) : Bool :=
   let p := offset a.key.tonic
   match a.kind with
   | .neapolitan =>
-    (!matches (p 1 1) m.src || (m.stepDown && matches a.key.tonic m.dst) ||
-      (m.delta == -2 && matches (p 6 11) m.dst)) &&
-    (!matches (p 5 8) m.src || (m.stepDown && matches (p 4 7) m.dst))
+    (!sameSpelling (p 1 1) m.src || (m.stepDown && sameSpelling a.key.tonic m.dst) ||
+      (m.delta == -2 && sameSpelling (p 6 11) m.dst)) &&
+    (!sameSpelling (p 5 8) m.src || (m.stepDown && sameSpelling (p 4 7) m.dst))
   | .augmented _ =>
-    (!matches (p 5 8) m.src || (m.stepDown && matches (p 4 7) m.dst)) &&
-    (!matches (p 3 6) m.src || (m.stepUp && matches (p 4 7) m.dst))
+    (!sameSpelling (p 5 8) m.src || (m.stepDown && sameSpelling (p 4 7) m.dst)) &&
+    (!sameSpelling (p 3 6) m.src || (m.stepUp && sameSpelling (p 4 7) m.dst))
   | _ => !a.sixFour ||
-    ((!matches a.key.tonic m.src || (m.stepDown && matches (p 6 11) m.dst)) &&
-     (!matches (scalePitch a.key 2) m.src || (m.stepDown && matches (p 1 2) m.dst)))
+    ((!sameSpelling a.key.tonic m.src || (m.stepDown && sameSpelling (p 6 11) m.dst)) &&
+     (!sameSpelling (scalePitch a.key 2) m.src || (m.stepDown && sameSpelling (p 1 2) m.dst)))
 
 def tendencies (a b : Analysis) (v w : Voicing) : Bool :=
   (movements v w).all fun m ↦
@@ -183,7 +184,7 @@ def partWriting (r : Practice) (a b : Analysis) (v w : Voicing) : Bool :=
 theorem every_seventh_descends {a b : Analysis} {v w : Voicing} {p : SpelledPitch}
     (hs : (a.kind.tertian? a.key).bind Chord.seventh = some p)
     (h : tendencies a b v w = true) {m : Motion} (hm : m ∈ movements v w)
-    (hp : matches p m.src = true) (hmove : m.src ≠ m.dst) :
+    (hp : sameSpelling p m.src = true) (hmove : m.src ≠ m.dst) :
     m.dst.diatonic = m.src.diatonic - 1 ∧ -2 ≤ m.delta ∧ m.delta ≤ -1 := by
   have h₁ := List.all_eq_true.mp h m hm
   simp only [Bool.and_eq_true] at h₁
