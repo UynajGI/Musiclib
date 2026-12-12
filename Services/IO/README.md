@@ -21,6 +21,10 @@ Lean 4.34.0 配合上方锁定的 ProofWidgets 提交。两个 `#html` 命令分
 
 远端记录 `run-2b2fc75.rX8wcwqr/ide-result.json` 包含测量值及 `dark`、`narrow`、`light`、`edge`、`reopened` 五张截图的 SHA-256。记录文件的 SHA-256 为 `27480c86396123fc0c5a5e8de4d3bcc7db8c4b4e6f7b651412d96c94bfeb9c46`。
 
+### 首次构建核对
+
+在 218 的临时校验副本中移走 `ProofWidgets.Component.HtmlDisplay` 的编译缓存。`b23aac1` 的服务构建未指定此模块，随后校验 `ScoreWidget.lean` 因缺失 `ProofWidgets/Component/HtmlDisplay.olean` 失败。`939d218` 在同样条件下按 [CI](../../.github/workflows/ci.yml) 构建 `ScoreIO ScoreValidation FiniteSynthesis ScoreTemplates +ProofWidgets.Component.HtmlDisplay`，随后校验通过。记录为 `run-939d218.hUt7CZez`，工具链和依赖版本未改动。
+
 ## 运行示例
 
 先在仓库根构建 `ScoreIO` 并安装 Python 依赖。下面用 Python 3.12 或更新版本及仓库指定的 Lean 工具链。`example` 直接从 Lean 的 `exampleScore` 生成交换文件，每条转换命令最后一个参数都是写入路径。
