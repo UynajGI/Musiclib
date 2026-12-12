@@ -23,7 +23,7 @@ def relation (k l : Key) : Relation :=
 theorem remote_gap {k l : Key} (h : relation k l = .remote) :
     2 ≤ (signature k - signature l).natAbs := by
   unfold relation at h
-  split_ifs at h <;> try contradiction
+  split_ifs at h
   omega
 
 def sameSet (eqv : SpelledPitch → SpelledPitch → Bool) (xs ys : List SpelledPitch) : Bool :=
