@@ -71,7 +71,7 @@ python Services/Corpus/qupu_index.py "$work/repos" "$work/qupu.json"
 
 ## 本地原件的集成复算
 
-`studies` 指向各自说明中列出的固定版本。目录下分别存放 `ABC`、`bach-wtc-fugues`、`musical-expectation-data`、`openhymnal` 和原始双耳响应压缩包。各命令在输入时先检查文件摘要。含原谱、试次和原始录音的文件仅在本地使用。下列命令沿用上节的临时目录，并按[房间测量](Audio/README.md#三个房间的双耳脉冲响应)配置 NumPy 和 SciPy。
+`studies` 指向各自说明中列出的固定版本。目录下分别存放 `ABC`、`bach-wtc-fugues`、`musical-expectation-data`、`openhymnal` 和 [GuitarSet](Corpus/README.md#吉他实奏伴奏)、[乐器方向响应](Audio/README.md#长笛与大提琴的方向响应)、[双耳响应](Audio/README.md#三个房间的双耳脉冲响应)的压缩包。各命令在输入时先检查文件摘要。含原谱、试次和原始录音的文件仅在本地使用。下列命令沿用上节的临时目录，并按[房间测量](Audio/README.md#三个房间的双耳脉冲响应)配置 NumPy 和 SciPy，另安装 h5py 3.13.0。
 
 ```bash
 python Services/Corpus/works.py "$studies" "$work/structures"
@@ -82,6 +82,7 @@ lake env lean --run Services/Corpus/Audit.lean "$work/hymns" "$work/hymns.jsonl"
 python Services/Corpus/praetorius.py "$work/hymns" --compare "$corpus" "$raw" "$work/hymns.jsonl"
 lake env lean --run Services/Audio/Bands.lean > "$work/bands.json"
 python Services/Audio/brir.py "$studies/TUI_InEar_BehindEar_BRIR_dataset.zip" "$work/bands.json" "$work/room.json"
+python Services/Audio/directivity.py "$studies/1b_Directivities3rdOctave_SOFA.zip" "$work/bands.json" "$work/directions.json"
 ```
 
 安装 Poppler 的 `pdftotext` 后，执行 `python -m unittest discover -s Services/Formalization -p 'test_*.py' -v` 检查原件摘要、命题变更、目标重放与审阅状态。已有论文原件时另按[逐项版本核对](Formalization/README.md#逐项版本核对)进行登记和比较。

@@ -13,6 +13,20 @@ lake env python -m unittest discover -s Services/Audio
 
 `render(data, path, gain=0.5, paths=((480, 0.5), (1440, -0.25)))` 先按干声峰值确定归一化系数，再施加增益与按采样格延迟的压力路径。各路径绝对幅度之和至多为 1，避免输出截幅。`test_measured_room_and_gain` 用 48 kHz 的实际渲染 WAV，分别在第 36,000、48,000、72,000 帧取 9,600 帧窗，以 32,768 为数字满幅参照测均方值。核对半增益的窗能量比、首个非零采样延迟和逐采样叠加残差。路径参数为合成对照，声压级参考和实测房间响应另需标定。
 
+## 长笛与大提琴的方向响应
+
+Weinzierl 等的 [TU Berlin 第 3 版数据集](https://doi.org/10.14279/depositonce-19858)，[官方目录](https://depositonce.tu-berlin.de/items/b194da8b-e98c-4761-9100-2b0bb6ba93e8)收录 2024-02-02 版说明书，CC BY-NC-SA 4.0。使用 [1b_Directivities3rdOctave_SOFA.zip](https://api-depositonce.tu-berlin.de/server/api/core/bitstreams/11bc7c3e-1092-494c-8999-3595e05b207c/content)，SHA-256 为 `1e817125a488e16a0b136d1f1474e18ac343d2aad43757ec49eb5de8ccb86318`。`0_Documentation.pdf` 的 SHA-256 为 `f6bf92e4c06a0740790f088bf98532db71efc5b348d644a40dc7e54107169d45`，物理页 2、4、7 分列许可、校准和音域。压缩包有 42 份 SOFA，包含人声和不同版本。本例选现代长笛与现代大提琴。按下节先导出 `bands.json`，额外安装 h5py 3.13.0，执行以下命令。
+
+```sh
+python Services/Audio/directivity.py "$studies/1b_Directivities3rdOctave_SOFA.zip" "$work/bands.json" "$work/directions.json"
+```
+
+每份包含 32 个方向，接收位置按方位角、仰角（度）和距离（2.06 m）读取。两份均以 443 Hz 调音，原件最高声压级分别为 88.5514、79.9075 dB SPL。说明书表 1 列长笛 pp 为 B3–A♯6、ff 为 B3–D7，大提琴 pp 与 ff 均为 C2–G6。`Data.Real` 给出 20 至 20,000 Hz 的 31 个三分之一倍频程的校准平均声压，`Data.Imag` 为零。长笛前 11 列和大提琴前 5 列全零，按缺测保留，其余分别有 640、832 个方向与频带组合。说明书第 5 页的 1 对应 1 Pa 适用于录音。此处只用同频带声压比。分音区、力度和奏法的独立方向测量待补。
+
+[复算程序](directivity.py)每次留出一个完整方向。每个有效频带分别取其余 31 个方向的声压平方均值，另取球面角距最小的 3 个方向按角距倒数加权平均声压平方。用预测与实测之比取十进对数乘 10 得误差（dB）。负例将留出行声压加倍，检查两种预测和近邻编号均保持。每带选用所有可用方向相同的中心频率，整列缺测不插值。
+
+配器采用下节的两带功率。各声部各带按有效中心频率的声压平方和除以训练方向的平均值，作为相对增益。假定同朝向、相同介质的远场行波及两声部互不相关，分别将增益乘以谱例功率再相加。`blend` 依次给出各向同性基线、三近邻预测和留出实测方向的高频功率占比。该计算使用两个独奏测量和给定的配器功率。房间双耳传递另算。
+
 ## 三个房间的双耳脉冲响应
 
 [Klein、Werner、Chilian 与 Gadyuchko，AES 142，E-Brief 326，2017](https://github.com/pyBinSim/HeadRelatedDatabase/tree/a0b0cf43012570784ba3e565818be66e45eb0b1d) 的 `TUI_InEar_BehindEar_BRIR_dataset.zip` 采用 CC BY-NC 4.0。外部原件由调用者提供，[脚本](brir.py)核对 SHA-256，并在本地读入 `lab_brirs`、`reha_brirs`、`tvstudio_brirs`。使用 Python 3.11 以上、NumPy 2.2.6 与 SciPy 1.15.3。在仓库根运行以下命令。
