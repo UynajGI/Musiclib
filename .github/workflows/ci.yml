@@ -149,6 +149,9 @@ jobs:
           #check Musiclib.Math.Topos.Identifier.lift_iff
           #check Musiclib.Math.Topos.Presentation.natural
           #check Musiclib.Math.Topos.Presentation.unique
+          #check Musiclib.Math.Topos.Presentation.exists_iff
+          #check Musiclib.Math.Topos.Presentation.realizable_restrict
+          #check Musiclib.Math.Topos.Presentation.existsUnique_iff
           #check Musiclib.Math.Topos.Family.restrict_comp
           #check Musiclib.Math.Topos.ModuleAddress.sample
           #check Musiclib.Math.Topos.ModuleAddress.opening

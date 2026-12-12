@@ -282,8 +282,8 @@ Mazzola 把从哪个对象观察音乐形式称作地址。这里取小范畴为
 \end{theorem}
 
 \begin{theorem}[坐标相容与变址]\label{thm:coordination}
-\uses{thm:forms}\lean{Musiclib.Math.Topos.Family.restrict_id, Musiclib.Math.Topos.Family.restrict_comp, Musiclib.Math.Topos.Identifier.lift_iff, Musiclib.Math.Topos.Presentation.natural, Musiclib.Math.Topos.Presentation.unique, Musiclib.Math.Topos.project_left, Musiclib.Math.Topos.project_right, Musiclib.Math.Topos.inject_left, Musiclib.Math.Topos.inject_right, Musiclib.Math.Topos.restrict_choices, Musiclib.Math.Topos.ModuleAddress.sample, Musiclib.Math.Topos.ModuleAddress.opening, Musiclib.Math.Topos.ModuleAddress.overlap_conflict}\leanok
-逐边相容的坐标族限制后仍然相容，恒等与复合变址保持此结构。标识逐地址单射，故恰好在像中有唯一原像。若标识的目标带相容投影，沿标识取得坐标族与变址交换。投影联合区分坐标时，相同具名坐标族的来源至多一个。积的投影、余积的注入和幂预层到层化的映射与限制交换。若时间采样与模地址变换构成交换方块，预合成得到同一旋律。C--E 与 F--G 在重叠拍给出不同音级，故无全局赋值。
+\uses{thm:forms}\lean{Musiclib.Math.Topos.Family.restrict_id, Musiclib.Math.Topos.Family.restrict_comp, Musiclib.Math.Topos.Identifier.lift_iff, Musiclib.Math.Topos.Presentation.natural, Musiclib.Math.Topos.Presentation.unique, Musiclib.Math.Topos.Presentation.exists_iff, Musiclib.Math.Topos.Presentation.realizable_restrict, Musiclib.Math.Topos.Presentation.existsUnique_iff, Musiclib.Math.Topos.project_left, Musiclib.Math.Topos.project_right, Musiclib.Math.Topos.inject_left, Musiclib.Math.Topos.inject_right, Musiclib.Math.Topos.restrict_choices, Musiclib.Math.Topos.ModuleAddress.sample, Musiclib.Math.Topos.ModuleAddress.opening, Musiclib.Math.Topos.ModuleAddress.overlap_conflict}\leanok
+逐边相容的坐标族限制后仍然相容，恒等与复合变址保持此结构。标识逐地址单射，故恰好在像中有唯一原像。若标识的目标带相容投影，沿标识取得坐标族与变址交换。具名坐标族有来源，当且仅当标识的像中存在投影到该族的坐标。这一条件在变址下保持。若投影联合区分坐标，满足该条件的具名坐标族有唯一来源。积的投影、余积的注入和幂预层到层化的映射与限制交换。若时间采样与模地址变换构成交换方块，预合成得到同一旋律。C--E 与 F--G 在重叠拍给出不同音级，故无全局赋值。
 \end{theorem}
 
 \chapter{检查对位、分析声部与配写旋律}

@@ -107,6 +107,36 @@ theorem unique (p : Presentation F G D) {a b : Denotator F A}
   cases hc
   rfl
 
+def Realizable (p : Presentation F G D) (s : Family D A) : Prop :=
+  ∃ y : Coordinate G A,
+    y ∈ Set.range (fun x : Coordinate F A ↦ p.identifier.embed.app (op A) x) ∧
+    ∀ j, (p.leg j).app (op A) y = s.coord j
+
+theorem exists_iff (p : Presentation F G D) (s : Family D A) :
+    (∃ d : Denotator F A, p.observe d = s) ↔ p.Realizable s := by
+  constructor
+  · rintro ⟨d, rfl⟩
+    exact ⟨p.identifier.embed.app (op A) d.coordinate, ⟨d.coordinate, rfl⟩, fun _ ↦ rfl⟩
+  · rintro ⟨y, ⟨x, hx⟩, h⟩
+    subst y
+    exact ⟨⟨s.name, x⟩, Family.ext rfl h⟩
+
+theorem realizable_restrict (p : Presentation F G D) {s : Family D A}
+    (h : p.Realizable s) (f : B ⟶ A) : p.Realizable (s.restrict f) := by
+  obtain ⟨d, rfl⟩ := (p.exists_iff s).mpr h
+  exact (p.exists_iff _).mp ⟨d.readdress f, p.natural d f⟩
+
+theorem existsUnique_iff (p : Presentation F G D) (s : Family D A)
+    (joint : ∀ x y : Coordinate G A,
+      (∀ j, (p.leg j).app (op A) x = (p.leg j).app (op A) y) → x = y) :
+    (∃! d : Denotator F A, p.observe d = s) ↔ p.Realizable s := by
+  constructor
+  · rintro ⟨d, hd, _⟩
+    exact (p.exists_iff s).mp ⟨d, hd⟩
+  · intro h
+    obtain ⟨d, hd⟩ := (p.exists_iff s).mpr h
+    exact ⟨d, hd, fun _ he ↦ p.unique joint (he.trans hd.symm)⟩
+
 end Presentation
 
 section Windows
