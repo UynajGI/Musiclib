@@ -123,11 +123,12 @@ def parade : Convention := [(.march, .procession)]
 def court : Convention := [(.fanfare, .ceremony), (.march, .procession)]
 
 theorem signal_origin : Produced announcement call :=
-  ⟨(by decide : (0 : Duration) < 1), rfl⟩
-theorem march_origin : Produced procession call :=
-  ⟨by
-    change (0 : Duration) < 1 ∧ Realizes cMajor .tonic chordI
-    decide, rfl⟩
+  ⟨(by decide : (0 : Duration) < 1), by decide +kernel⟩
+
+theorem march_origin : Produced procession call := by
+  refine ⟨?_, by decide +kernel⟩
+  change (0 : Duration) < 1 ∧ Realizes cMajor .tonic chordI
+  decide
 
 theorem no_inverse :
     ¬ ∃ read : Voice → Sense, ∀ p : Plan, p.admissible → read p.trace = p.intention :=
@@ -135,13 +136,17 @@ theorem no_inverse :
 
 theorem interpretations : Reception announcement trumpet call .announcement ∧
     Reception announcement parade call .procession ∧ Interprets court call .ceremony ∧
-    Interprets court call .procession ∧ ¬ Interprets court call .announcement :=
-  ⟨⟨signal_origin, by decide⟩, ⟨signal_origin, by decide⟩, by decide, by decide, by decide⟩
+    Interprets court call .procession ∧ ¬ Interprets court call .announcement := by
+  have hc : cues call = [.fanfare, .march] := by
+    rw [← signal_origin.2]
+    exact signal_cues cMajor (by decide : (0 : Duration) < 1)
+  refine ⟨⟨signal_origin, ?_⟩, ⟨signal_origin, ?_⟩, ?_, ?_, ?_⟩ <;>
+    unfold Interprets <;> rw [hc] <;> decide
 
 def steps : Voice := ⟨[.note ⟨.C, 0, 4⟩ 1, .note ⟨.D, 0, 4⟩ 1, .note ⟨.E, 0, 4⟩ 2]⟩
 
 theorem removes_triad : Interprets parade steps .procession ∧
-    ¬ Interprets trumpet steps .announcement := by decide
+    ¬ Interprets trumpet steps .announcement := by decide +kernel
 
 theorem return_of_call : Occurs ⟨call.events ++ steps.events ++ call.events⟩ call .beginning ∧
     Occurs ⟨call.events ++ steps.events ++ call.events⟩ call .ending :=
