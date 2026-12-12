@@ -95,13 +95,13 @@ theorem value_bounds (e : Envelope) (t : ℝ) : e.value t ∈ Set.Icc (0 : ℝ) 
     exact ⟨mul_nonneg hs hl, (mul_le_of_le_one_right hs hh).trans hu⟩
 
 theorem before_attack (e : Envelope) {t : ℝ} (h : t ≤ 0) : e.value t = 0 := by
-  rw [value, if_pos (h.trans e.attack_pos.le), clip]
+  rw [value, ite_eq_left (h.trans e.attack_pos.le), clip]
   exact max_eq_left ((min_le_right _ _).trans (div_nonpos_of_nonpos_of_nonneg h e.attack_pos.le))
 
 theorem attack_level (e : Envelope) {u : ℝ} (hu : u ∈ Set.Icc (0 : ℝ) 1) :
     e.value (u * e.attack) = u := by
   have ht := mul_le_of_le_one_left e.attack_pos.le hu.2
-  rw [value, if_pos ht, clip, mul_div_cancel_right₀ _ e.attack_pos.ne',
+  rw [value, ite_eq_left ht, clip, mul_div_cancel_right₀ _ e.attack_pos.ne',
     min_eq_right hu.2, max_eq_right hu.1]
 
 theorem peak (e : Envelope) : e.value e.attack = 1 := by
@@ -109,7 +109,7 @@ theorem peak (e : Envelope) : e.value e.attack = 1 := by
 
 theorem plateau (e : Envelope) {t : ℝ} (hl : e.attack + e.decay ≤ t) (hh : t ≤ e.keyOff) :
     e.value t = e.sustain := by
-  rw [value, if_neg (by linarith [e.decay_pos] : ¬ t ≤ e.attack)]
+  rw [value, ite_eq_right (by linarith [e.decay_pos] : ¬ t ≤ e.attack)]
   split
   next h =>
     have he := le_antisymm h hl
@@ -124,8 +124,8 @@ theorem released (e : Envelope) {t : ℝ} (h : e.keyOff + e.release ≤ t) : e.v
     unfold keyOff at h
     linarith [e.hold_nonneg, e.release_pos]
   have hd := div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr h) e.release_pos.le
-  rw [value, if_neg (by linarith [e.decay_pos] : ¬ t ≤ e.attack), if_neg ht.not_ge, clip,
-    max_eq_left ((min_le_right _ _).trans hd), mul_zero]
+  rw [value, ite_eq_right (by linarith [e.decay_pos] : ¬ t ≤ e.attack), ite_eq_right ht.not_ge,
+    clip, max_eq_left ((min_le_right _ _).trans hd), mul_zero]
 
 def riseTime (e : Envelope) : ℝ := 0.9 * e.attack - 0.1 * e.attack
 
