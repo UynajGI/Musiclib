@@ -155,6 +155,24 @@ def project_score(root):
                                                 excludedParts=excluded)
 
 
+def fermata_starts(root, mapping, index):
+    voice = mapping['voices'][index]
+    part = root.findall('part')[voice['partIndex']]
+    notes = [bar.findall('note') for bar in part.findall('measure')]
+    times = []
+    for event in voice['events']:
+        for segment in event['segments']:
+            if 'noteIndex' not in segment:
+                continue
+            bar = segment['measureIndex']
+            note = notes[bar][segment['noteIndex']]
+            if note.find('notations/fermata') is not None:
+                times.append(Fraction(*mapping['measures'][bar]['start']) + Fraction(*segment['offset']))
+    if len(times) != len(part.findall('measure/note/notations/fermata')):
+        raise ValueError('unmapped fermata')
+    return times
+
+
 def write_json(path, value):
     with path.open('w', encoding='utf-8', newline='\n') as out:
         json.dump(value, out, ensure_ascii=False, separators=(',', ':'))

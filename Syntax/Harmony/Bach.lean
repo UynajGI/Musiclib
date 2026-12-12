@@ -166,4 +166,85 @@ theorem change_of_key : relation keyE keyB = .near ∧ [home,away 3,back].all Di
   refine ⟨?_,?_,?_,?_,?_⟩ <;> decide +kernel
 
 end Closing
+
+namespace FinalPhrase
+open Musiclib.Syntax.Analysis
+
+def origin : Fin 4 → ℕ := ![41,49,47,49]
+
+def soprano : Voice :=
+  ⟨[.note ⟨.E,0,5⟩ 1,.note ⟨.D,1,5⟩ 1,.note ⟨.C,1,5⟩ 1,.note ⟨.B,0,4⟩ 1,
+    .note ⟨.A,0,4⟩ 1,.note ⟨.G,1,4⟩ 1,.note ⟨.F,1,4⟩ 2,.note ⟨.E,0,4⟩ 1]⟩
+
+def bass : Voice :=
+  ⟨[.note ⟨.C,1,3⟩ 1,.note ⟨.D,1,3⟩ 1,.note ⟨.E,1,3⟩ halfBeat,.note ⟨.F,2,3⟩ halfBeat,
+    .note ⟨.G,1,3⟩ 1,.note ⟨.C,1,3⟩ halfBeat,.note ⟨.D,1,3⟩ halfBeat,.note ⟨.E,0,3⟩ 1,
+    .note ⟨.A,1,2⟩ 1,.note ⟨.B,0,2⟩ 1,.note ⟨.E,0,3⟩ 1]⟩
+
+def score : Score := ⟨[soprano,
+  ⟨[.note ⟨.G,1,4⟩ 1,.note ⟨.F,2,4⟩ 1,.note ⟨.G,1,4⟩ 1,.note ⟨.G,1,4⟩ halfBeat,
+    .note ⟨.F,1,4⟩ halfBeat,.note ⟨.E,0,4⟩ 1,.note ⟨.E,0,4⟩ 1,.note ⟨.E,0,4⟩ 1,
+    .note ⟨.D,1,4⟩ 1,.note ⟨.B,0,3⟩ 1]⟩,
+  ⟨[.note ⟨.C,1,4⟩ halfBeat,.note ⟨.B,0,3⟩ halfBeat,.note ⟨.A,1,3⟩ 1,.note ⟨.G,1,3⟩ 1,
+    .note ⟨.D,1,4⟩ 1,.note ⟨.C,1,4⟩ 1,.note ⟨.B,0,3⟩ 1,.note ⟨.C,1,4⟩ 1,
+    .note ⟨.B,0,3⟩ halfBeat,.note ⟨.A,0,3⟩ halfBeat,.note ⟨.G,1,3⟩ 1]⟩,bass]⟩
+
+open Musiclib.Syntax.Schenker in
+theorem octave_descent :
+    (references soprano).map NoteRef.pitch = Hierarchy.degrees keyE .octave ∧
+    ¬ Nonempty (Hierarchy.Fundamental keyE .octave bass soprano) := by
+  refine ⟨by decide +kernel, ?_⟩
+  rintro ⟨d⟩
+  have start : ((references bass).map NoteRef.pitch).head? ≠ some keyE.tonic := by
+    decide +kernel
+  apply start
+  rw [d.bass.endpoints.1]
+  rcases d.support with h | h <;> rw [h] <;> rfl
+
+def figures (e f : ℤ) : List Column :=
+  [⟨halfBeat,5,0,.plain 5⟩,⟨halfBeat,5,0,.plain 7⟩,⟨1,6,0,.stack [⟨2,1⟩,⟨4,1⟩]⟩,
+   ⟨halfBeat,0,e,.plain 6⟩,⟨halfBeat,1,f,.stack [second,fifth]⟩,
+   ⟨halfBeat,2,0,.plain 5⟩,⟨halfBeat,2,0,.plain 7⟩,⟨halfBeat,5,0,.plain 6⟩,
+   ⟨halfBeat,6,0,.stack [second,fifth,seventh]⟩] ++ Closing.figures (.plain 7)
+
+def keyGs : Key := ⟨⟨.G,1,3⟩,.minor⟩
+
+def opening (localKey : Bool) : List Analysis :=
+  if localKey then
+    [⟨keyGs,.natural 3 .triad,.root⟩,⟨keyGs,.primary .V,.root⟩,
+     ⟨keyGs,.borrowed 3 .triad,.first⟩,⟨keyGs,.natural 0 .triad,.root⟩]
+  else
+    [⟨keyE,.natural 5 .triad,.root⟩,⟨keyE,.applied 2 .V,.root⟩,
+     ⟨keyE,.applied 1 .V,.first⟩,⟨keyE,.natural 2 .triad,.root⟩]
+
+def plan (firstFour : List Analysis) (viaB : Bool) : List (Duration × Analysis) :=
+  let tail := if viaB then
+      [Closing.home,Closing.away 3,Closing.back].flatMap fun d ↦
+        d.plan.map fun p ↦ (p.1,p.2.harmony)
+    else Closing.plan .V7
+  let iv : Analysis := ⟨keyE,.natural 3 .triad,.first⟩
+  match firstFour with
+  | [a,b,c,d] =>
+      [(halfBeat,a),(halfBeat,a),(1,b),(halfBeat,c),(halfBeat,c),
+       (halfBeat,d),(halfBeat,d),(halfBeat,iv),(halfBeat,iv)] ++ tail
+  | _ => []
+
+def comparison (firstFour : List Analysis) (viaB : Bool) : Bool :=
+  (readScore FinalPhrase.score (plan firstFour viaB)).any fun xs ↦
+    let members := xs.map fun m ↦ accountsFor m.label m.notes
+    let triples := (xs.zip xs.tail).zip xs.tail.tail
+    members == [true,false,true,true,false,true,false,true,false,true,true,true,true,true] &&
+      !triples.any (fun t ↦ suspension keyE t.1.1.notes t.1.2.notes t.2.notes) &&
+      endsWithCadence .perfectAuthentic xs
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 13000000 in
+theorem fourteen_columns : present FinalPhrase.score keyE (figures 1 1) = true ∧
+    present FinalPhrase.score keyE (figures 0 1) = false ∧
+    present FinalPhrase.score keyE (figures 1 0) = false ∧
+    comparison (opening true) false = true ∧ comparison (opening false) true = true ∧
+    comparison ((opening true).set 2 ⟨keyGs,.natural 3 .triad,.first⟩) false = false := by
+  refine ⟨?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel
+
+end FinalPhrase
 end Musiclib.Syntax.Harmony.Bach

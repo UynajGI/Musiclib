@@ -108,12 +108,14 @@ lake env python Services/Corpus/check_probes.py Services/Corpus/data/music21-10.
 
 ## 巴赫众赞歌的四声部片段
 
-`Syntax.BachSATB` 中的 `R011.reduction` 取 BWV 41.6 第 15 小节内的片段，按全曲起点为零、四分音符为一拍计时，区间为 [57,60)。女高和男高声部反向交换，女低保持 G4，低音 C4–B3–A3 级进。拿下一次 G4 的事件索引替换当前音会使同步检查失败。`R278.foreground` 覆盖 BWV 436 的 [20,24) 六帧，取片段内 0、2、3 拍验出高声部级进与低音 E–B–E。[四部归约](../../Syntax/Analysis/Continuity.lean)另在六帧原谱核对女低音重复起奏与男高经过音。[全曲检查](../../Syntax/Analysis/FullScore.lean)比较全体事件边界、外声部起奏及两条外声部同时协和起奏的三组索引。[末句](../../Syntax/Harmony/Bach.lean)另由第 52 拍取至全曲终点第 56 拍，逐声部还原五列音响所需的原始事件和起始事件号，核对第 109/2 拍加入的七音与导音去向。
+`Syntax.BachSATB` 中的 `R011.reduction` 取 BWV 41.6 第 15 小节内的片段，按全曲起点为零、四分音符为一拍计时，区间为 [57,60)。女高和男高声部反向交换，女低保持 G4，低音 C4–B3–A3 级进。拿下一次 G4 的事件索引替换当前音会使同步检查失败。`R278.foreground` 覆盖 BWV 436 的 [20,24) 六帧，取片段内 0、2、3 拍验出高声部级进与低音 E–B–E。[四部归约](../../Syntax/Analysis/Continuity.lean)另在六帧原谱核对女低音重复起奏与男高经过音。[全曲检查](../../Syntax/Analysis/FullScore.lean)比较全体事件边界、外声部起奏及两条外声部同时协和起奏的三组索引。[末句](../../Syntax/Harmony/Bach.lean)按女高音第 45 拍延长号所在事件的终点取 [47,56)，逐声部还原 14 列音响所需的原始事件和起始事件号。末尾四拍 [52,56) 另核五列，含第 109/2 拍加入的七音与导音去向。
 
 ```sh
 lake build Syntax.Harmony.Bach
 lake env python Services/Corpus/check_bach.py Services/Corpus/data/music21-10.5.2-py3-none-any.whl
 ```
+
+另从 [When in Rome 的 R278 目录](../../Syntax/Harmony/Sources.md#bwv-436-末句)取得 `analysis.txt` 和 `remote.json`，保留原字节。两者的 SHA-256 分别为 `b23610ce8d5a8f8faff5a582c0d287472c74601129a30134472ba770c801eda4` 和 `54c796e7c0fbf74f07d72750432709d006c502aaa53906e6098daee18474b47a`。在上述 `check_bach.py` 命令后加 `--analysis "$studies/scores278"`，用实际小节起点加原文拍号减 1 得十处和声起点。对照原谱各部起奏并集，按最近一个和声标记生成 14 列，在 Lean 内核中与 `FinalPhrase.plan (opening true) false` 核对。
 
 该脚本从下文的 wheel 重建片段，内核逐一比较音高、时值、声部顺序、每个声部在原谱中的起始事件号。原谱每行事件从 0 编号，片段局部索引加上 `origin` 得到原索引。
 

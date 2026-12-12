@@ -12,6 +12,8 @@
 
 `Reading.endpoints` 给出一个全曲反例所需的必要条件。对下文既有的四类 `IndexedStep`，保留事件号可以改变，但首尾发声音的拼写与音区在任意多次归约后保持。固定 E3 为主音，三度、五度、八度线分别要求 G♯4、B4、E5 起始。BWV 436 全曲第 0 拍的女高音是 E4。[原谱检查](../../Services/Corpus/check_bach.py)把全部女高音事件送入 Lean，由 `first_pitch_obstruction` 排除任意低音声部与这条完整女高音在上述规则下构成 `Fundamental` 的可能。局部三度下行仍成立。若要处理主线起始前的旋律，需要为该段另给分析规则和依据。
 
+[末句的八度下行](../Harmony/Bach.lean)从第 47 拍开始。女高音原事件 41–48 依次为 E5、D♯5、C♯5、B4、A4、G♯4、F♯4、E4，与 `Hierarchy.degrees` 的八度序列相同。低音原事件 49 从 C♯3 起，第 52 拍才奏出三度下行所需的 E3。若仍以 E3 为主音，`Reading.endpoints` 要求背景低音从 C♯3 起，两个八度位置的属音方案都要求以 E3 开始。`octave_descent` 由此排除这对外声部在该句形成既有 `Fundamental`。原延长号、和声分析版本与备选调区见[末句对照](../Harmony/Sources.md#bwv-436-末句)。
+
 ## 调性音乐生成理论
 
 Fred Lerdahl 与 Ray Jackendoff，[*A Generative Theory of Tonal Music*](https://direct.mit.edu/books/monograph/4673/A-Generative-Theory-of-Tonal-Music)，MIT Press，1983。规则编号按[原书索引](https://doi.org/10.7551/mitpress/12513.003.0016)。规则内容对照 Hirata、Tojo 与 Hamanaka 的 [ISMIR 2007 教程](https://gttm.jp/hamanaka/wp-content/uploads/2015/12/ISMIR2007Tutorial_Slide.pdf) 及 Nicola Kietz 所录[分组和节拍规则](https://www.epos.uni-osnabrueck.de/books/k/kien_00/pages/112.htm)。
