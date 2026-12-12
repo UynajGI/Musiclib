@@ -161,12 +161,16 @@ open Musiclib.Syntax.Harmony Musiclib.Syntax.Harmony.Examples
 | 搜索新声部并带走证明 | [Synthesis](Services/Synthesis/README.md) 导出 ScoreData 与可独立回放的 Lean 证书。第一类、赋格、爵士和 Tihai 求可行解，有限模板另有最优或全域无解证明。 |
 | 从统计回到巴赫原谱 | [Corpus](Services/Corpus/README.md) 从 music21 10.5.2 读取 371 个编号，对应 350 份源谱、2,230 对人声。按编号计，`chorale` 有 0 次硬命中，`palestrina` 有 59 次，都是平行纯音程。审计给出分母、按源谱去重的结果和六处可查原谱的例子。[数据与原谱位置](Services/Corpus/audit/README.md) |
 | 逐首检查众赞歌 | [单曲 Lean 导出](Services/Corpus/README.md)与[原谱审计](Services/Corpus/audit/README.md)检查 4,460 种有向配对的定旋律适用条件，为 `chorale` 和 `palestrina` 的 59 条硬命中与 37,061 条软命中逐条列出同刻和声与终止候选。 |
+| 核对独立乐句标记 | [两版和声分析](Services/Corpus/audit/README.md#独立和声文本的乐句标记)将小节拍号、女高音延长号、调性、低音及旋律与候选逐条对照。[BWV 436 末句](Syntax/Harmony/Sources.md#bwv-436-末句)另核十处和声起点和十四列数字低音。 |
+| 比较实奏节拍 | [WJD 的两段独奏](Services/Corpus/audit/world/README.md#节拍与段落回归)按十二拍滑窗核对速度和起奏，区分实测的 A1 间隔与周期外推。 |
 | 重算爵士、印度与曲牌统计 | [Corpus 的三库审计](Services/Corpus/audit/world/README.md) 固定 Git 提交和字节摘要，核对 456 条爵士独奏、359 条 Saraga 录音元数据和《钦定曲谱》南曲引子 130 条。 |
 | 按谱行核对两部完整作品 | [四重奏与赋格](Services/Corpus/README.md#乐章与赋格)分别定位贝多芬 Op.18 No.1 第一乐章的两种再现边界、巴赫《平均律》第一卷第一首赋格的 20 个入口与 9 对重叠。 |
 | 对照吉他伴奏与和弦符号 | [GuitarSet 逐弦标注](Services/Corpus/README.md#吉他实奏伴奏)在 180 份伴奏的 85,812 个发声区间核对低音、转位和增省音，按 30 组谱面比较不同版本的重配。 |
 | 查阅散调片段 | [GADC](Services/Corpus/audit/world/README.md#韩国散调片段)按相对路径核对 232 段录音的元数据与声学表，保留六种乐器、推断长短及缺失的装饰信息。 |
 | 比较留出预测 | [逐听者与作品留出](Services/Corpus/README.md#听者刺激和作品留出)分开报告两个实验、巴赫女高音逐音预测和 19,142 个窗口的起音数。 |
 | 核对乐器辐射方向 | [长笛与大提琴的方向响应](Services/Audio/README.md#长笛与大提琴的方向响应)各留出一个方向轮流计算频带误差与两声部配器比例。 |
+| 核对单音辐射与力度 | [乐器单音](Services/Audio/README.md#同音高力度与单音分音)逐方向留出长笛和大提琴共 92 个强奏单音，另按同一音高比较 pp、ff 声功率级。 |
+| 核对音流分组 | [Wu 等的两个实验](Services/Audio/README.md#音流分组的听者留出)按听者留一，比较起奏间隔和频差对漏报率与整合报告比例的预测。 |
 | 比较实测房间与自由场 | [双耳脉冲响应](Services/Audio/README.md#三个房间的双耳脉冲响应)逐耳计算三个房间的相对延迟、两频带能量与配器比例。 |
 | 核对论文中的一个命题 | [Formalization](Services/Formalization/README.md)可从 PDF 文本层逐页提取带摘要的待审蓝图草稿。从四音集合到熵界共七例，各有原文定位、固定目标、候选和空白审阅表。用 `replay.py` 检查内核结果。人工审阅均为 `pending`。 |
 

@@ -407,7 +407,7 @@ Mandereau 等人在四音集合例中比较两组音的有向音程。库的固�
 对每个起始音级，上行与下行生成不同的和弦序列。逐项解码 WJD 九个和弦并核对小节与拍位，上行通过，下行和错开一小节均失败。配音判据要求每个指定的扩展音在声部内实际发声。重配判据逐音保留旋律在两套和弦中的成员关系。以 G9 换成降 D 属七和弦为例，B 与 F 保留，A 失去支持。
 \end{theorem}
 
-\href{https://github.com/UynajGI/Musiclib/blob/main/Services/Corpus/README.md}{GuitarSet 的逐弦转写}另给出 $180$ 份真实伴奏。两套和弦标签沿用同一根音及段界。在 $2160$ 个段落中，有 $1218$ 处的音级集合不同。每次发声音集改变时复查转位，在 $85812$ 个发声区间中，$53524$ 个区间的最低音与演奏标签相同。
+\href{https://github.com/UynajGI/Musiclib/blob/main/Services/Corpus/README.md}{GuitarSet 的逐弦转写}另给出 $180$ 份真实伴奏。两套和弦标签沿用同一根音及段界。在 $2160$ 个段落中，有 $1218$ 处的音级集合不同。每次发声音集改变时复查转位，在 $85812$ 个发声区间中，$53524$ 个区间的最低音与演奏标签相同。按同一谱面下每对演奏比较同段内持续过半的音集，$5400$ 个段落配对中有 $99$ 对互有更换。按完整和弦词表独立枚举，只有 $7$ 对分别有唯一且不同的根音解释。
 
 \chapter{从赋格答题到四声部归约}
 \section{换位与答题}
@@ -713,7 +713,9 @@ BWV 436 第 20 至 24 拍逐列符合给定数字，女低音的四三解决以�
 对 $1000$ Hz 探测音，用相同振幅的 $1050$ 和 $1200$ Hz 掩蔽音分别做一次计算。矩形通带与示例阈值使前者发生掩蔽，后者落在带外。响度换算采用从 $40$ phon 起每增加 $10$ phon，sone 数加倍的近似。双耳时差另有前后方向给出同一数值的例子，单独用时差无法唯一定位。\href{https://github.com/UynajGI/Musiclib/blob/main/Math/Sound/Sources.md}{声音与听觉资料}说明了通带、单位和理想化条件。
 \end{definition}
 
-\href{https://github.com/UynajGI/Musiclib/blob/main/Services/Audio/README.md}{乐器方向响应测量}以长笛和大提琴各 $32$ 个方向轮流留出。用其余 $31$ 个方向的声压平方均值预测长笛和大提琴，平均绝对误差分别为 $3.805$ 和 $3.094$ dB。改用球面角距离最近的三个方向插值，误差分别为 $2.762$ 和 $2.188$ dB。两带配器按给定声部功率和同一方向的相对增益另算。
+\href{https://github.com/UynajGI/Musiclib/blob/main/Services/Audio/README.md}{乐器方向响应测量}以长笛和大提琴各 $32$ 个方向轮流留出。用其余 $31$ 个方向的声压平方均值预测长笛和大提琴，平均绝对误差分别为 $3.805$ 和 $3.094$ dB。改用球面角距离最近的三个方向插值，误差分别为 $2.762$ 和 $2.188$ dB。两带配器按给定声部功率和同一方向的相对增益另算。把每个出射方向分别接入三个房间的双耳响应，每室有 $4096$ 组结果，各向同性输入可还原未加入方向增益的频带比例。
+
+另按强奏的单音分别核对长笛 $36$ 音和大提琴 $56$ 音。以各方向的分音均方声压之和估计声功率级，对照特征表，平均绝对误差分别为 $0.176$ 和 $0.403$ dB。Wu 等的音流实验按听者留一，分别比较漏报率和整合报告比例。在本次比较的四种预测中，相同全部条件的其余听者均值在两项实验的误差最小。
 
 \begin{theorem}[录音截断和混响时间]\label{thm:recorded-decay}
 \uses{def:frequency}\lean{Musiclib.Sound.convolve_causal, Musiclib.Sound.echo_response, Musiclib.Sound.Measurement.decay_antitone, Musiclib.Sound.Measurement.reached_iff, Musiclib.Sound.Measurement.weak_reflection, Musiclib.Sound.Measurement.truncated_reflection, Musiclib.Sound.DiffuseRoom.sabine_decay, Musiclib.Sound.DiffuseRoom.sabine_shorter}\leanok
