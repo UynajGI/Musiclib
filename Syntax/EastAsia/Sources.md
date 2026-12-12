@@ -39,3 +39,13 @@
 
 - Burnett，[Analytical Approaches to World Music 1(2)](https://journal.iftawm.org/wp-content/uploads/2022/02/Burnett_AAWM_Vol_1_2.pdf) 讨论小泉文夫的都节四度音列。按 E–F–A 与 B–C–E 两个同形音列构造，`inMiyako` 检查任意八度的音级归属。
 - 吉川英史 [An Introductory Guidance to the Research of the Shamisen](https://doi.org/10.11446/toyoongakukenkyu1936.1958.en52)，第 61–62 页及第 VI 节图 4。取本调子、二上、三下的相对音程，依次升二弦、一弦、三弦各一全音，最后回到整体高一全音的本调子。`jiutaSlide` 取地歌中左手按弦后滑到目标位置的技法，检验两端按位不同、同弦且均有按弦，音程大小由输入给出。
+
+## 韩国玄琴调式 `Gugak`
+
+- S. Yi，[Analysis of Geomungo Sanhyeong in Akhakgwebeom](https://doi.org/10.35983/sikm.2020.67.157)，摘要所列玄琴俗乐七指中的六指，清黄钟为宫。取平调「潢、汰、仲、林、南」和界面调「潢、浹、仲、林、無」五声骨干，省略括号内的两音。以清黄钟为相对零点得到 `[0,2,5,7,9]` 与 `[0,3,5,7,10]`。`degree` 执行逆查，`recast` 保持音级序号换调，`common_degrees` 确认两列固定同宫时的共同位置。
+- 以上取《乐学轨范》的特定玄琴谱表。界面调在后世发生变化，参见[《灵山会相》的调式变迁研究](https://doi.org/10.29028/jngc.2019.39.177)。
+
+## 长短周期与散调 `Sanjo`
+
+- Bo-hyung Lee [对中中莫里与晋阳长短的比较](https://doi.org/10.35983/sikm.2006.39.189)区分晋阳鼓型的四刻结构与旋律分句，一刻六拍。In-Suk Kim [中莫里长短研究](https://doi.org/10.33452/amri.2021.49.11)讨论现行中莫里的十二拍与中中莫里的四拍三分。`grouping` 分别取晋阳四组六拍、中莫里十二拍、中中莫里等四拍各三小拍。`phase` 以各表最内层单位计数，跨表换算时间须使用输入的 `Duration`。`fits` 校验组长和正时值，旋律分句仍可跨周期。
+- Jin Sung Choi [A Study on Choi, Oksam Style Gayaguem Sanjo](https://doi.org/10.46247/nf.41.6)，摘要列出 이재숙、성애순 的七段与 지갑성 的八段划分。`seven` 的 늦은자진모리 在 `eight` 中分成 굿거리 与 자진굿거리。按文中 1971 年录音的后一种分法，`sectionAt 91 154` 将第 1 至 91 周期和第 92 至 154 周期分别归入两段。`same_outline` 表达两种分段下的段名对应。两段同属四拍三分，节拍分组本身无法区分这两种长短。
