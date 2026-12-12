@@ -48,7 +48,12 @@ def trials(root, experiment):
             check(math.isfinite(r['rating']), f'nonfinite trial {i}')
     check((len(rows), len({r['subject'] for r in rows}), len({r['melody'] for r in rows})) ==
           [(1040, 40, 26), (2049, 23, 30)][experiment], 'experiment coverage')
-    if experiment == 1:
+    if experiment == 0:
+        file_orders = defaultdict(list)
+        for r in rows:
+            file_orders[r['subject']].append(r['melody'])
+        check(len(set(map(tuple, file_orders.values()))) == 1, 'Pearce file order')
+    else:
         check(len({r['id'] for r in rows}) == 24 and len({(r['id'], r['gp']) for r in rows}) == 24,
               'listener identity')
         for r in rows:
@@ -120,6 +125,47 @@ def group_transfer(train, test):
     return {name: cluster_error(data) for name, data in errors.items()}
 
 
+def omigie_table(rows):
+    probes_by_type = {key: {probe(r) for r in rows if r['Expect'] == key} for key in ('E', 'U')}
+    check(len(probes_by_type['E']) == len(probes_by_type['U']) == 43 and
+          probes_by_type['E'].isdisjoint(probes_by_type['U']), 'expectancy groups')
+    check(min(float(r['probability']) for r in rows if r['Expect'] == 'E') >
+          max(float(r['probability']) for r in rows if r['Expect'] == 'U'), 'expectancy order')
+    published = {'A': {'E': (2.04, 1.70), 'U': (2.53, 1.87)},
+                 'C': {'E': (1.96, 1.16), 'U': (3.22, 1.77)}}
+    groups, differences = {}, []
+    for gp, sizes, percent, target in [('A', [507, 512], 98.7, -3.1745599325),
+                                       ('C', [515, 515], 99.8, -7.8621362573)]:
+        trials_by_person = defaultdict(lambda: defaultdict(list))
+        for r in rows:
+            if r['gp'] == gp:
+                trials_by_person[r['id']][r['Expect']].append(r['rating'])
+        check(len(trials_by_person) == 12 and all(set(person) == {'E', 'U'}
+              for person in trials_by_person.values()), f'paired listeners {gp}')
+        cells = {}
+        for key, n in zip(('E', 'U'), sizes, strict=True):
+            ratings = [v for person in trials_by_person.values() for v in person[key]]
+            check(len(ratings) == n, f'table 4 count {gp}/{key}')
+            mean, sd = published[gp][key]
+            actual = dict(mean=fmean(ratings), sampleSD=stdev(ratings))
+            printed = dict(mean=mean, sampleSD=sd)
+            cells[key] = dict(n=len(ratings), observed=actual, printed=printed)
+            for field, value in actual.items():
+                if round(value, 2) != printed[field]:
+                    differences.append(dict(group=gp, expect=key, field=field,
+                                            rounded=round(value, 2), printed=printed[field]))
+        deltas = [fmean(person['E']) - fmean(person['U']) for person in trials_by_person.values()]
+        t = fmean(deltas) * math.sqrt(len(deltas)) / stdev(deltas)
+        count = sum(cell['n'] for cell in cells.values())
+        total = len(deltas) * sum(map(len, probes_by_type.values()))
+        check(abs(t - target) < 1e-8 and round(100 * count / total, 1) == percent, f'paired t {gp}')
+        groups[gp] = dict(cells=cells, valid=count, total=total, percent=100 * count / total,
+                          pairedT=t, df=len(deltas) - 1)
+    check(differences == [dict(group='C', expect='E', field='sampleSD', rounded=1.17, printed=1.16)],
+          'table 4 differences')
+    return dict(groups=groups, differences=differences)
+
+
 def probes(rows):
     properties = ('onset', 'duration', 'pitch', 'stimulusPitch', 'probability', 'information.content', 'entropy')
     positions = defaultdict(list)
@@ -148,7 +194,7 @@ def probes(rows):
     for k, expected in [('probability', -0.6297568), ('information.content', 0.7541077), ('entropy', 0.2195927)]:
         correlations[k] = correlation([float(group[0][k]) for group in grouped], ratings)
         check(abs(correlations[k] - expected) < 1e-6, f'{k} by position')
-    return dict(positions=len(positions), probesPerMelody=Counter(coverage.values()),
+    return dict(positions=len(positions), probesPerMelody=Counter(coverage.values()), table4=omigie_table(rows),
                 maxInformationDifference=max(differences), byPosition=correlations,
                 trainA_testC=group_transfer(by_group['A'], by_group['C']),
                 trainC_testA=group_transfer(by_group['C'], by_group['A']))
@@ -197,6 +243,7 @@ def stimulus_scores(directory):
         scores[path.stem] = notes
     check(digest.hexdigest() == 'feb5625b1f32b6b9a3169e6f67b53517f35b141174a72b283c44f59b256095c1',
           'Omigie experiment 2 MIDI inventory')
+    check(Counter(map(len, scores.values())) == {32: 25, 48: 3, 64: 1, 30: 1}, 'MIDI lengths')
     check(len(scores) == 30 and sum(map(len, scores.values())) == 1038, 'MIDI coverage')
     return scores
 
