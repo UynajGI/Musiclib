@@ -38,6 +38,8 @@
 - [Schroeder（1965），New Method of Measuring Reverberation Time](https://doi.org/10.1121/1.1909343) 和[混响时间的定义及测量综述](https://doi.org/10.1121/1.1942747)。`Measurement` 从直达声起算，取前 `N` 个样本。`tailEnergy` 反向累加第 `n` 点至 `N−1` 点的响应平方，`decay` 除以全窗总能量。能量比 `10⁻⁶` 对应 `10 log₁₀(10⁻⁶) = −60 dB`。`rt60` 取首个达到或低于该值的采样点，按采样率换为秒。若仅在空尾段 `n = N` 过阈则返回 `none`。`weak_reflection` 与 `truncated_reflection` 用两点记录检验此区别。该估计假定噪声可忽略，直接取过阈时刻，未做噪声补偿和拟合外推。
 - [Joyce（1975），Sabine’s reverberation time and ergodic auditoriums](https://doi.org/10.1121/1.380711)。`DiffuseRoom` 采用扩散声场、弱吸收近似，忽略空气吸收。平均自由程取 `4V/S`，于是按声速 `c` 与平均吸声系数 `α` 设能量损耗率 `λ = cSα/(4V)`。令 `exp(−λt)` 降至百万分之一，得 `t = 6 ln(10)/λ`。`V` 用 m³、`S` 用 m²、`c` 用 m/s，`0 < α ≤ 1`。
 
+[三个房间的实测对照](../../Services/Audio/README.md#三个房间的双耳脉冲响应)用同方位的近点抵消共同起始偏移，逐耳比较远点相对到达时刻与两带能量差。频带增益以传递函数模平方的带内平均计。方向和房间共同影响接收端响应，乐器本身的辐射方向待测。
+
 ## 双耳定位
 
 [Middlebrooks 与 Green（1991），Sound Localization By Human Listeners](https://doi.org/10.1146/annurev.ps.42.020191.001031) 讨论方位角的双耳时间差和强度差线索。

@@ -13,6 +13,23 @@ lake env python -m unittest discover -s Services/Audio
 
 `render(data, path, gain=0.5, paths=((480, 0.5), (1440, -0.25)))` 先按干声峰值确定归一化系数，再施加增益与按采样格延迟的压力路径。各路径绝对幅度之和至多为 1，避免输出截幅。`test_measured_room_and_gain` 用 48 kHz 的实际渲染 WAV，分别在第 36,000、48,000、72,000 帧取 9,600 帧窗，以 32,768 为数字满幅参照测均方值。核对半增益的窗能量比、首个非零采样延迟和逐采样叠加残差。路径参数为合成对照，声压级参考和实测房间响应另需标定。
 
+## 三个房间的双耳脉冲响应
+
+[Klein、Werner、Chilian 与 Gadyuchko，AES 142，E-Brief 326，2017](https://github.com/pyBinSim/HeadRelatedDatabase/tree/a0b0cf43012570784ba3e565818be66e45eb0b1d) 的 `TUI_InEar_BehindEar_BRIR_dataset.zip` 采用 CC BY-NC 4.0。外部原件由调用者提供，[脚本](brir.py)核对 SHA-256，并在本地读入 `lab_brirs`、`reha_brirs`、`tvstudio_brirs`。使用 Python 3.11 以上、NumPy 2.2.6 与 SciPy 1.15.3。在仓库根运行以下命令。
+
+```sh
+work=$(mktemp -d)
+lake build Syntax.Instruments.Orchestration
+lake env lean --run Services/Audio/Bands.lean > "$work/bands.json"
+python Services/Audio/brir.py "$studies/TUI_InEar_BehindEar_BRIR_dataset.zip" "$work/bands.json" "$work/room.json"
+```
+
+每室 32 个位置，采样率 44.1 kHz。Geithain MO-2 扬声器发声，耳内使用 KEMAR 45BA 大耳。耳后通道在实验室使用研究用助听器，另两室使用 Earthworks M30。逐行保留方位角、原距离值、耳侧和传感器。全窗长度在实验室和康复室为 22,050 个采样，在电视演播室为 44,100 个采样。到达时刻取绝对幅度首次达到本通道峰值 10% 的采样点。在同室、同方位、同传感器、同耳侧内，以最近距离为参照，计算较远位置的实测延迟差和两个频带的能量比。自由场预测按距离差除以 343 m/s 和距离反比的平方计算。原说明未列距离单位，延迟预测暂按厘米换算。测量无绝对声压标定，报告 dB 相对于同组最近点。所有房间使用同一组预设参数，无拟合。
+
+实数 FFT 以全窗长归一化功率，除直流与奈奎斯特频点外乘二，检查频域总和等于时域样本平方和。矩形频带为 [125, 500) 和 [500, 2000) Hz。[Bands.lean](Bands.lean) 从 `Orchestra.doubling` 的第 1 拍导出长笛和大提琴的两带功率 `[1,3]` 与 `[2,2]`。假定两声部同位置、互不相关且各带内功率谱平坦，将功率和乘以带内传递函数模平方的均值，对照高频带占比与干声的 5/8。频带选择和源功率为配器算例，实测量是扬声器到接收器的响应。
+
+## 谱面与渲染参数
+
 在 `Render.lean` 中用 `Realization sounds warp` 为已有对象提供可计算表示。`sounds` 顺序列出每个音的有理起止拍和 `Spectrum`，`warp` 是实数时间函数。`sounds_eq` 证明传给渲染器的 `Note` 逐项对应输入，`warp_eq` 证明 `Clock.warp` 与输入曲线处处相等。`Realization.json` 使用这组经过核对的参数。`reject_missing_partial` 与 `reject_straight_clock` 分别排除漏写第二分音和误用等分拍的绑定。实数频谱和函数需要调用者提供可表示性证明。
 
 `Timbre.spectrum` 把同一份参数解释成 Stage 6 的 `Spectrum`。`.explicit` 给出非空的正频率、正振幅对，`.stretch` 对第 k 个分音计算 `f₀ k^γ`，从 k=1 算起。γ=1 得到谐波。频率和振幅都一样的重复项只保留一份。
