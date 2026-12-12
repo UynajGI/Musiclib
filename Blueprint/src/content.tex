@@ -402,6 +402,8 @@ Mandereau 等人在四音集合例中比较两组音的有向音程。库的固�
 对每个起始音级，上行与下行生成不同的和弦序列。逐项解码 WJD 九个和弦并核对小节与拍位，上行通过，下行和错开一小节均失败。配音判据要求每个指定的扩展音在声部内实际发声。重配判据逐音保留旋律在两套和弦中的成员关系。以 G9 换成降 D 属七和弦为例，B 与 F 保留，A 失去支持。
 \end{theorem}
 
+\href{https://github.com/UynajGI/Musiclib/blob/main/Services/Corpus/README.md}{GuitarSet 的逐弦转写}另给出 $180$ 份真实伴奏。两套和弦标签沿用同一根音及段界。在 $2160$ 个段落中，有 $1218$ 处的音级集合不同。每次发声音集改变时复查转位，在 $85812$ 个发声区间中，$53524$ 个区间的最低音与演奏标签相同。
+
 \chapter{从赋格答题到四声部归约}
 \section{换位与答题}
 \begin{theorem}[八度可逆对位的五度条件]\label{thm:invertible}
@@ -695,6 +697,8 @@ BWV 436 第 20 至 24 拍逐列符合给定数字，女低音的四三解决以�
 对 $1000$ Hz 探测音，用相同振幅的 $1050$ 和 $1200$ Hz 掩蔽音分别做一次计算。矩形通带与示例阈值使前者发生掩蔽，后者落在带外。响度换算采用从 $40$ phon 起每增加 $10$ phon，sone 数加倍的近似。双耳时差另有前后方向给出同一数值的例子，单独用时差无法唯一定位。\href{https://github.com/UynajGI/Musiclib/blob/main/Math/Sound/Sources.md}{声音与听觉资料}说明了通带、单位和理想化条件。
 \end{definition}
 
+\href{https://github.com/UynajGI/Musiclib/blob/main/Services/Audio/README.md}{乐器方向响应测量}以长笛和大提琴各 $32$ 个方向轮流留出。用其余 $31$ 个方向的声压平方均值预测长笛和大提琴，平均绝对误差分别为 $3.805$ 和 $3.094$ dB。改用球面角距离最近的三个方向插值，误差分别为 $2.762$ 和 $2.188$ dB。两带配器按给定声部功率和同一方向的相对增益另算。
+
 \begin{theorem}[录音截断和混响时间]\label{thm:recorded-decay}
 \uses{def:frequency}\lean{Musiclib.Sound.convolve_causal, Musiclib.Sound.echo_response, Musiclib.Sound.Measurement.decay_antitone, Musiclib.Sound.Measurement.reached_iff, Musiclib.Sound.Measurement.weak_reflection, Musiclib.Sound.Measurement.truncated_reflection, Musiclib.Sound.DiffuseRoom.sabine_decay, Musiclib.Sound.DiffuseRoom.sabine_shorter}\leanok
 单次反射延迟 $d$ 个采样，增益为 $g$。第 $n$ 点的直达声是 $x(n)$，从 $n\ge d$ 起还需加上 $g x(n-d)$。对于长度为 $N$ 且总能量非零的脉冲响应 $h$，计算
@@ -818,6 +822,8 @@ $D$ 单调不增。找到首个 $D(n)\le 10^{-6}$ 的采样，才能用它的时
 \]
 若再假设起音服从速率为 $\lambda>0$ 的齐次泊松过程，长度为 $t$ 的窗内没有新起音的概率是 $e^{-\lambda t}$，至少有一次起音的概率是 $1-e^{-\lambda t}$。同一窗内两条独立泊松声部合并计数时，速率相加。
 \end{theorem}
+
+\href{https://github.com/UynajGI/Musiclib/blob/main/Services/Corpus/README.md}{逐作品和逐听者复算}统计了 $19142$ 个完整四分拍窗。空窗比例为 $0.098318$，相同均值下的泊松预测为 $0.014579$，同曲相邻窗的起音计数相关系数为 $0.406935$。Omigie 等的实验有 $86$ 个探测位置。以一组听者的同位置均分预测另一组的评分，相对常数基线，测试组为 C 时均方根误差下降，测试组为 A 时上升。
 
 \section{从已有作品估计特征}
 
