@@ -732,6 +732,16 @@ $D$ 单调不增。找到首个 $D(n)\le 10^{-6}$ 的采样，才能用它的时
 十二小节蓝调的三次呼应各限于十六拍。副歌配上四和弦循环时，每小节旋律占四拍。吉他重复音型与鼓组同止时，总长是两个周期最小公倍数的整数倍。底鼓触发的增益按格恢复，最高为百分之百。给定电影主题的截取区间和再现刻度，精确同步的变奏具有相同起始帧与音符数。交互配乐的控制量在两阈值之间时保持前一片段。
 \end{theorem}
 
+\begin{theorem}[模地址上的仿射半线性变换]\label{thm:module-address}
+\uses{def:pitch}\lean{Musiclib.Math.Topos.ModuleAddress.composition, Musiclib.Math.Topos.ModuleAddress.differences, Musiclib.Math.Topos.ModuleAddress.pull_id, Musiclib.Math.Topos.ModuleAddress.pull_comp, Musiclib.Math.Topos.ModuleAddress.octave_equivalence}\leanok
+若 $f(x)=L(x)+b$，其中 $L$ 沿给定环同态半线性，则 $f(x+y)-f(x)=L(y)$。具名函数沿两个地址变换依次拉回，结果与沿复合映射一次拉回相同。整数到十二音级的移调例中，地址相差十二给出相同读数。
+\end{theorem}
+
+\begin{theorem}[各声部独立选谱]\label{thm:joint-choice}
+\uses{def:score}\lean{Musiclib.Syntax.Polyphony.JointChoice.optimal, Musiclib.Syntax.Polyphony.JointChoice.all_pairs, Musiclib.Syntax.Polyphony.JointChoice.all_triples, Musiclib.Syntax.Polyphony.JointChoice.independent_choices}\leanok
+从每声部的有限表各选一条旋律组成总谱。两声部与三声部都检查全体声部对，三声部还逐帧检查三和弦。通过者中保留总代价最小的所有谱例。自拟二声部与三声部的候选分别有四种与八种。
+\end{theorem}
+
 \chapter{材料的排列、观察与选择}
 
 \begin{theorem}[两种周期和分段速度]\label{thm:periods}

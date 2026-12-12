@@ -2,6 +2,10 @@
 
 在这份两拍的示例里，上声部先奏 C♯4、再奏 D♭4，下声部先休止一拍、再奏 G3。两个升降号写得不同，钢琴却按同一个键。导出 MusicXML 后读回来，还能看见原来的拼写；导出 MIDI 后读回来，只能看到键号和发声时间。
 
+## 在 Lean Infoview 中读谱
+
+[ScoreWidget.lean](ScoreWidget.lean) 通过锁定版本的 [ProofWidgets](https://github.com/leanprover-community/ProofWidgets4/tree/106ff4fafc74ef4ac99d81dbf3ab399118f497a5) 显示 `Core.Score`。打开该文件，把光标移到 `#html display Schenker.SATB.R278.score`。每行一个声部，横向每拍 100 像素。蓝色标音符，灰色标休止，悬停可查原事件号、音名与有理数起始拍。图中采用事件时间线，精确时值在 `timeline` 中保留。命令行用 `lake env lean --error=hasSorry Services/IO/ScoreWidget.lean` 核对组件类型和时值、拼写的谱例。
+
 ## 运行示例
 
 先在仓库根构建 `ScoreIO` 并安装 Python 依赖。下面用 Python 3.12 或更新版本及仓库指定的 Lean 工具链。`example` 直接从 Lean 的 `exampleScore` 生成交换文件，每条转换命令最后一个参数都是写入路径。

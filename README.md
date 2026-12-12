@@ -65,7 +65,7 @@ Tonnetz（音网）把音级画成顶点，把三和弦画成三角形。跨过�
 
 ### 两段局部旋律怎样拼成同一首作品？
 
-前两拍写 C–E，后两拍写 E–G，因为重叠的那一拍都是 E，两份记录就确定了唯一的 C–E–G。这里的「层」要求一组局部记录只要在所有重叠处一致，就能唯一地拼起来。库先形式化 Mazzola 的有址坐标，即指定从哪个对象观察音乐形式；Yoneda 对应说明怎样从不同地址读取同一坐标。到了旋律例子，库自行选取**时间窗口**作地址，窗口包含给出限制关系。Mazzola 原著使用的模地址与这里的时间窗模型有别。[有址坐标与文献](Math/Topos/Basic.lean) · [时间窗口](Math/Topos/TimeSite.lean)
+前两拍写 C–E，后两拍写 E–G，因为重叠的那一拍都是 E，两份记录就确定了唯一的 C–E–G。这里的「层」要求一组局部记录只要在所有重叠处一致，就能唯一地拼起来。库先形式化 Mazzola 的有址坐标，即指定从哪个对象观察音乐形式；Yoneda 对应说明怎样从不同地址读取同一坐标。到了旋律例子，库自行选取**时间窗口**作地址，窗口包含给出限制关系。[模地址](Math/Topos/ModuleAddress.lean)另用环同态、半线性部分和平移量表示仿射变址，具名函数沿地址映射预合成。[有址坐标与文献](Math/Topos/Basic.lean) · [时间窗口](Math/Topos/TimeSite.lean)
 
 除了单条音高函数，还能用积组成二重奏，用余积区分带标签的选择，以及用层化后的幂构造表示一组备选旋律。库给出了极限、余极限及具名作品的粘合定理，并举例说明逐窗直接取余积或幂集会在空窗口破坏唯一性。[组合形式与作品](Math/Topos/Forms.lean)
 
@@ -146,6 +146,8 @@ open Musiclib.Syntax.Harmony Musiclib.Syntax.Harmony.Examples
 | 风格和媒体怎样改变写作规则？ | 蓝调应答与和弦表、Bebop、行走低音、重配与即兴、流行歌曲的副歌与循环、金属吉他与鼓组的周期错位、底鼓控制的增益、电影主题片段与帧同步、交互配乐连续转场。 | [编配](Syntax/Styles/Arrangements.lean) · [媒体](Syntax/Styles/Media.lean) · [来源](Syntax/Styles/Sources.md) |
 
 [全参数序列](Math/Transformational/TotalSerialism.lean) 允许音高、时值、力度和音色分别重排。另一种研究方法是保留所有满足硬规则的候选，按代价赋予概率。[有限分布](Math/Cognition/Ensemble.lean) 给出温度与偏好、熵与自由能的关系。[最概然候选定理](Syntax/Conditional.lean) 把这套分布接到现有的有限模板，证明正温度下概率最大的候选恰好是可行候选中总罚分最低的。[假设、推导和来源](Syntax/TheorySources.md)
+
+[两三声部共同选谱](Syntax/Polyphony/JointChoice.lean)在各行独立候选的笛卡尔积中核对全部声部对与三音组合。[Infoview 乐谱](Services/IO/ScoreWidget.lean)按声部和时间显示 BWV 436 片段。
 
 ## 六个可运行的服务
 

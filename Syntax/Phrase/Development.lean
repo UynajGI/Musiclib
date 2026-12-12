@@ -163,7 +163,10 @@ def typeFour (r : SonataRuleSet) (s : Piece) (heard : List (Key × Subject)) : B
 theorem refrain_closes {r : SonataRuleSet} {s : Piece} {xs : List (Key × Subject)}
     (h : typeFour r s xs = true) : xs.getLast? = some (s.home,s.exposition.primary.motive) := by
   have eq : xs = rondoEpisodes s := by simpa using (Bool.and_eq_true_iff.mp h).2
-  simp [eq,rondoEpisodes]
+  rw [eq]
+  unfold rondoEpisodes
+  rw [List.getLast?_append]
+  rfl
 
 inductive Forces where
   | solo | tutti

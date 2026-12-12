@@ -33,6 +33,7 @@ import Syntax.Polyphony.Free
 import Syntax.Polyphony.Canon
 import Syntax.Polyphony.DoubleFugue
 import Syntax.Polyphony.Combination
+import Syntax.Polyphony.JointChoice
 import Syntax.Phrase.Development
 import Syntax.Instruments.Ensemble
 import Syntax.Instruments.Orchestration

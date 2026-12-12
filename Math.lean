@@ -10,6 +10,7 @@ import Math.Rhythm.Classification
 import Math.Rhythm.Minimum
 import Math.Geometry.Basic
 import Math.Topos.Basic
+import Math.Topos.ModuleAddress
 import Math.Acoustics.Sethares
 import Math.Acoustics.Spectralism
 import Math.Transformational.GIS

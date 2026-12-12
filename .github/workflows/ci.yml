@@ -99,6 +99,7 @@ jobs:
         run: |
           lake build ScoreIO ScoreValidation FiniteSynthesis ScoreTemplates
           lake env lean --run scripts/audit_axioms.lean Services.Synthesis.Templates
+          lake env lean --error=hasSorry Services/IO/ScoreWidget.lean
           lake env lean --error=hasSorry Services/Validation/Examples.lean
           lake env lean --error=hasSorry Services/Validation/Main.lean
           lake env lean --error=hasSorry Services/Synthesis/FirstSpecies.lean
@@ -131,6 +132,14 @@ jobs:
           #check Musiclib.Syntax.Harmony.Exercise.supported_completion
           #check Musiclib.Syntax.Polyphony.DoubleFugue.independent
           #check Musiclib.Syntax.Polyphony.full_pair
+          #check Musiclib.Syntax.Polyphony.JointChoice.optimal
+          #check Musiclib.Syntax.Polyphony.JointChoice.all_triples
+          #check Musiclib.Syntax.Polyphony.JointChoice.independent_choices
+          #check Musiclib.Syntax.Polyphony.JointChoice.ties_and_empty
+          #check Musiclib.Math.Topos.ModuleAddress.order_matters
+          #check Musiclib.Math.Topos.ModuleAddress.composition
+          #check Musiclib.Math.Topos.ModuleAddress.pull_comp
+          #check Musiclib.Math.Topos.ModuleAddress.octave_equivalence
           #check Musiclib.Syntax.Polyphony.Combination.episode_reprise
           #check Musiclib.Syntax.Phrase.gap_bound
           #check Musiclib.Syntax.Phrase.Development.hybrid_closure
