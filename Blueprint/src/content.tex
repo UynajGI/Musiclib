@@ -619,8 +619,8 @@ BWV 436 第 20 至 24 拍逐列符合给定数字，女低音的四三解决以�
 \end{theorem}
 
 \begin{theorem}[观测、解释与播放顺序]\label{thm:playback}
-\uses{thm:trace-ambiguity}\lean{Musiclib.Syntax.Analysis.Narrative.Example.two_readings, Musiclib.Syntax.Styles.Film.playback_mono, Musiclib.Syntax.Styles.Film.exact_order, Musiclib.Syntax.Styles.Film.timing_controls, Musiclib.Syntax.Styles.Game.recorded_controls}\leanok
-同一事件区间可依号角与进行曲规则给出不同解释，也可空缺。固定偏移与速度时取整到帧保持弱序，两个不同起点可能合并。半开窗口保留重复帧并排除右端点。双阈值的播放检查要求日志非空。
+\uses{thm:trace-ambiguity}\lean{Musiclib.Syntax.Analysis.Narrative.Example.two_readings, Musiclib.Syntax.Styles.Film.playback_mono, Musiclib.Syntax.Styles.Film.exact_order, Musiclib.Syntax.Styles.Film.timing_controls, Musiclib.Syntax.Styles.Film.Screening.displayed_order, Musiclib.Syntax.Styles.Film.Screening.changed_return, Musiclib.Syntax.Styles.Film.Screening.changed_readings, Musiclib.Syntax.Styles.Game.recorded_controls}\leanok
+同一事件区间可依号角与进行曲规则给出不同解释，也可空缺。主题升高两半音并将音长加倍，回归点在减速后为第 3 秒、第 72 帧。单调的时间变换及最近帧取整保持弱序，两个不同起点可能合并。半开窗口保留重复帧并排除右端点。双阈值的播放检查要求日志非空。
 \end{theorem}
 
 \begin{theorem}[倒叙和多层相位复归]\label{thm:narrative}

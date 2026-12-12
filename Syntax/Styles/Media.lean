@@ -1,5 +1,6 @@
 import Syntax.Styles.Film
 import Syntax.Styles.Game
+import Syntax.Analysis.Narrative
 
 namespace Musiclib.Syntax.Styles
 open Musiclib.Core
@@ -66,6 +67,69 @@ theorem timing_controls :
     visible 12 48 [0,12,12,48] = [12,12] ∧ ¬ Sync c 0 480 (playback c 1 480) := by
   decide +kernel
 
+namespace Screening
+open Musiclib.Syntax.Analysis.Narrative Musiclib.Syntax.Analysis.Semiotics
+
+structure Appearance where
+  observation : Observation
+  theme : Subject
+  second : ℚ
+  frame : ℕ
+
+def voice (xs : Subject) : Voice := ⟨xs.map fun x ↦ .note x.1 x.2⟩
+
+def seconds (c : Clock) (tick : ℕ) : ℚ :=
+  ((tick * 60 : ℕ) : ℚ) / ((c.bpm * c.ticksPerBeat : ℕ) : ℚ)
+
+abbrev Displayed (c : Clock) (warp : ℕ → ℕ) (piece : Voice) (a : Appearance) :=
+  Observed piece (1 / (c.ticksPerBeat : Duration)) a.observation ∧
+  a.observation.fragment = voice a.theme ∧
+  a.second = seconds c (warp a.observation.pulse) ∧
+  Sync c 0 (warp a.observation.pulse) a.frame
+
+abbrev Changed (v : Variation) (a b : Appearance) :=
+  a.observation.pulse < b.observation.pulse ∧ 2 ≤ a.theme.length ∧
+  (∀ n ∈ a.theme, 0 < n.2) ∧ 0 < v.timeFactor ∧
+  a.theme.map (transformed v) = b.theme.map coordinates
+
+theorem displayed_order {c : Clock} {warp : ℕ → ℕ} {piece : Voice} {a b : Appearance}
+    (ha : Displayed c warp piece a) (hb : Displayed c warp piece b) (hw : Monotone warp)
+    (h : a.observation.pulse ≤ b.observation.pulse) :
+    a.second ≤ b.second ∧ a.frame ≤ b.frame := by
+  refine ⟨?_, exact_order (hw h) ha.2.2.2 hb.2.2.2⟩
+  rw [ha.2.2.1, hb.2.2.1]
+  exact div_le_div_of_nonneg_right (Nat.cast_le.mpr (Nat.mul_le_mul_right 60 (hw h)))
+    (Nat.cast_nonneg _)
+
+def slow (t : ℕ) := t + (t - 960)
+
+theorem slow_mono : Monotone slow := by
+  intro x y h
+  unfold slow
+  omega
+
+private def c : Clock := ⟨24,120,480⟩
+private def original : Subject := [(⟨.C,0,4⟩,1),(⟨.E,0,4⟩,1),(⟨.G,0,4⟩,2)]
+private def reprise : Subject := [(⟨.D,0,4⟩,2),(⟨.F,1,4⟩,2),(⟨.A,0,4⟩,4)]
+private def piece : Voice := ⟨(voice original).events ++ (voice reprise).events⟩
+private def a : Appearance := ⟨⟨0,0,voice original⟩,original,0,0⟩
+private def b : Appearance := ⟨⟨3,1920,voice reprise⟩,reprise,3,72⟩
+
+theorem changed_return : Displayed c slow piece a ∧ Displayed c slow piece b ∧
+    Changed ⟨false,2,2⟩ a b ∧ ¬ Changed ⟨false,1,2⟩ a b ∧
+    ¬ Displayed c id piece b ∧ ¬ Displayed c slow piece { b with frame := 71 } ∧
+    ¬ Displayed c slow piece { b with second := 2 } ∧
+    ¬ Displayed c slow piece { b with observation := { b.observation with offset := 2 } } := by
+  refine ⟨?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel
+
+theorem changed_readings :
+    Supported b.observation (some ⟨"队伍",2,.announcement,Example.trumpet⟩) ∧
+    Supported b.observation (some ⟨"队伍",2,.procession,Example.parade⟩) ∧
+    Supported b.observation none := by
+  unfold Supported
+  refine ⟨?_,?_,?_⟩ <;> decide +kernel
+
+end Screening
 end Film
 
 namespace Game

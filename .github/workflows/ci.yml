@@ -137,6 +137,17 @@ jobs:
           #check Musiclib.Syntax.Polyphony.JointChoice.all_triples
           #check Musiclib.Syntax.Polyphony.JointChoice.independent_choices
           #check Musiclib.Syntax.Polyphony.JointChoice.ties_and_empty
+          #check Musiclib.Math.Topos.Identifier.lift_iff
+          #check Musiclib.Math.Topos.Family.restrict_comp
+          #check Musiclib.Math.Topos.ModuleAddress.sample
+          #check Musiclib.Math.Topos.ModuleAddress.opening
+          #check Musiclib.Sound.Scene.Radiation.farther
+          #check Musiclib.Math.SetTheory.directed_tetrachords
+          #check Musiclib.Syntax.Analysis.FullScore.trace_source
+          #check Musiclib.Syntax.Phrase.Coverage.Tree.locate
+          #check Musiclib.Syntax.Styles.Film.Screening.displayed_order
+          #check Musiclib.Syntax.Styles.Film.Screening.changed_return
+          #check Musiclib.Syntax.Styles.Film.Screening.changed_readings
           #check Musiclib.Math.Topos.ModuleAddress.order_matters
           #check Musiclib.Math.Topos.ModuleAddress.composition
           #check Musiclib.Math.Topos.ModuleAddress.pull_comp
