@@ -108,7 +108,7 @@ Tonnetz（音网）把音级画成顶点，把三和弦画成三角形。跨过�
 
 ### 10　摇摆和渐强的先后顺序为什么重要？
 
-[Rubato](Math/Performance/Tempo.lean) 采用导数为正的一阶连续可微同胚 `φ`，瞬时速度为 `1/φ′`。若区间总时长不变，`φ′−1` 在这段区间的积分为零。若另有内点相对谱时的延迟不同于起点，则区间内既有加速段又有减速段。[Swing](Math/Performance/Groove.lean) 在每拍内分两段，比例可取 1 至 3，整数拍保持不动，2∶1 把半拍移到 2/3 拍。独立力度变换与时间变换可交换。若渐强量依赖起音时刻，先摇摆再渐强就会改变结果。[切丛与渐强流](Math/Performance/VectorField.lean)
+[Rubato](Math/Performance/Tempo.lean) 采用导数为正的一阶连续可微同胚 `φ`，瞬时速度为 `1/φ′`。若区间总时长不变，`φ′−1` 在这段区间的积分为零。若另有内点相对谱时的延迟不同于起点，则区间内既有加速段又有减速段。[Swing](Math/Performance/Groove.lean) 在每拍内分两段，比例可取 1 至 3，整数拍保持不动，2∶1 把半拍移到 2/3 拍。独立力度变换与时间变换可交换。若渐强量依赖起音时刻，先摇摆再渐强就会改变结果。独立的运音法把发声时长乘以 `exp(t)`，保持起音和正时长，与渐强交换。从 `Core.Score` 逐声部累计音符和休止的时值，再对每个音符施加演奏变换。[切丛、渐强与运音法](Math/Performance/VectorField.lean)
 
 ### 11　如何比较和弦距离与下一音的意外程度？
 
@@ -122,7 +122,7 @@ Tonnetz（音网）把音级画成顶点，把三和弦画成三角形。跨过�
 | --- | --- |
 | 把 Lean 谱拿来刻谱或发声 | [IO](Services/IO/README.md) 用 ScoreData v1 保留声部、拼写、休止和有理时值。MusicXML 可往返受支持的 `score-partwise` 子集，LilyPond 可回读绝对音名、显式时值子集。MIDI 回读给出键号与起止 tick，丢失拼写和声部标识。示例将 C♯/D♭ 双声部与 BWV 269 四声部弱起刻成 PDF 并合成为 WAV。 |
 | 检查一份现成的谱 | [Validation](Services/Validation/README.md) 取两个声部和一套规则，输出每次违规的原事件、时刻、硬软级别及总罚分。 |
-| 把分音和时间曲线合成为 WAV | [Audio](Services/Audio/README.md) 从 Lean 导出显式分音或拉伸谱的有理参数，同时指定拍长、摇摆比与 Rubato。Python 对每个音的起止分别变形。 |
+| 把分音和时间曲线合成为 WAV | [Audio](Services/Audio/README.md) 用相等证明把已有频谱、音符起止和演奏曲线绑定到可执行请求。Python 渲染 WAV，并测量 `γ=3/2` 时的 440√2 Hz 分音和变形后的起音。 |
 | 搜索新声部并带走证明 | [Synthesis](Services/Synthesis/README.md) 导出 ScoreData 与可独立回放的 Lean 证书。第一类、赋格、爵士和 Tihai 求可行解，有限模板另有最优或全域无解证明。 |
 | 从统计回到巴赫原谱 | [Corpus](Services/Corpus/README.md) 从 music21 10.5.2 读取 371 个编号，对应 350 份源谱、2,230 对人声。按编号计，`chorale` 有 0 次硬命中，`palestrina` 有 59 次，都是平行纯音程。审计给出分母、按源谱去重的结果和六处可查原谱的例子。[数据与原谱位置](Services/Corpus/audit/README.md) |
 | 重算爵士、印度与曲牌统计 | [Corpus 的三库审计](Services/Corpus/audit/world/README.md) 固定 Git 提交和字节摘要，核对 456 条爵士独奏、359 条 Saraga 录音元数据和《钦定曲谱》南曲引子 130 条。 |

@@ -57,6 +57,29 @@ def request (rate : ℕ) (secondsPerBeat : Positive) (clock : Clock) (notes : Li
     ("ratio", rat clock.ratio), ("rubato", toJson clock.rubato),
     ("notes", toJson (notes.map Note.json))]
 
+structure Sound where
+  start : ℚ
+  stop : ℚ
+  spectrum : Spectrum
+
+noncomputable def Note.sound (n : Note) : Sound := ⟨n.start, n.stop, n.tone.spectrum⟩
+
+/-- 编译时核对每个音的起止与频谱，以及整条时间曲线。运行时只保留有理参数。-/
+structure Realization (sounds : List Sound) (warp : ℝ → ℝ) where
+  notes : List Note
+  clock : Clock
+  sounds_eq : notes.map Note.sound = sounds
+  warp_eq : clock.warp = warp
+
+def Realization.json {sounds : List Sound} {warp : ℝ → ℝ} (r : Realization sounds warp)
+    (rate : ℕ) (secondsPerBeat : Positive) := request rate secondsPerBeat r.clock r.notes
+
+theorem Realization.correct {sounds : List Sound} {warp : ℝ → ℝ} (r : Realization sounds warp)
+    (rate : ℕ) (beat : Positive) :
+    r.json rate beat = request rate beat r.clock r.notes ∧ r.notes.map Note.sound = sounds ∧
+    ∀ t, r.clock.warp t = warp t :=
+  ⟨rfl, r.sounds_eq, congrFun r.warp_eq⟩
+
 private def one : Positive := ⟨1, by norm_num⟩
 private def a : Positive := ⟨220, by norm_num⟩
 
@@ -73,9 +96,78 @@ theorem Clock.strict (c : Clock) : StrictMono c.warp := by
   · exact (strictMono_of_deriv_pos Tempo.wave_positive) hs
   · exact hs
 
+def exampleClock : Clock := ⟨5/2, by norm_num, true⟩
+
+def examplePerformance : Realization (exampleNotes.map Note.sound) exampleClock.warp :=
+  ⟨exampleNotes, exampleClock, rfl, rfl⟩
+
+private def half : Positive := ⟨1/2, by norm_num⟩
+
+noncomputable def sourceSpectrum : Spectrum :=
+  stretchedSpectrum (n := 1) (real a) (3/2) (fun i ↦ real ([one, half].get i))
+
+noncomputable def sourceCurve : ℝ → ℝ := Tempo.periodic.warp ∘ Groove.swing Groove.triplet
+
+noncomputable def sourceSounds : List Sound := [⟨1/2, 2, sourceSpectrum⟩]
+
+def stretchedNote : Note := ⟨1/2, 2, by norm_num, .stretch a (3/2) one [half]⟩
+
+def tripletClock : Clock := ⟨2, by norm_num, true⟩
+
+def stretchedPerformance : Realization sourceSounds sourceCurve where
+  notes := [stretchedNote]
+  clock := tripletClock
+  sounds_eq := by
+    have h : ((3/2 : ℚ) : ℝ) = 3/2 := by norm_num
+    simp only [List.map_cons, List.map_nil, Note.sound, stretchedNote, Timbre.spectrum, h]
+    rfl
+  warp_eq := by
+    have h : (⟨tripletClock.ratio, by exact_mod_cast tripletClock.valid⟩ : Groove.Ratio) =
+        Groove.triplet := by
+      apply Subtype.ext
+      norm_num [tripletClock, Groove.triplet]
+    funext t
+    unfold Clock.warp
+    rw [h]
+    rfl
+
+theorem reject_missing_partial (r : Realization sourceSounds sourceCurve) :
+    r.notes ≠ [{ stretchedNote with tone := .explicit (a, one) [] }] := by
+  intro e
+  have h := r.sounds_eq
+  rw [e] at h
+  have hs : (Timbre.explicit (a, one) []).spectrum = sourceSpectrum :=
+    congrArg Sound.spectrum (List.cons.inj h).1
+  have hm : ∃ p ∈ sourceSpectrum.partials, p.2 = real half := by
+    unfold sourceSpectrum stretchedSpectrum
+    exact ⟨_, Finset.mem_image.mpr ⟨1, Finset.mem_univ _, rfl⟩, rfl⟩
+  rw [← hs] at hm
+  obtain ⟨p, hp, ha⟩ := hm
+  have he : p = (real a, real one) := by simpa [Timbre.spectrum] using hp
+  rw [he] at ha
+  have hc : (real one).val = (real half).val := congrArg Subtype.val ha
+  norm_num [real, one, half] at hc
+
+theorem reject_straight_clock (r : Realization sourceSounds sourceCurve) :
+    r.clock ≠ ⟨1, by norm_num, true⟩ := by
+  intro e
+  have h := congrFun r.warp_eq (1/2)
+  rw [e] at h
+  let straightRatio : Groove.Ratio := ⟨((1 : ℚ) : ℝ), by norm_num⟩
+  have he : Groove.swing straightRatio (1/2) = Groove.swing Groove.triplet (1/2) :=
+    Tempo.periodic.warp.injective h
+  rw [Groove.triplet_offbeat] at he
+  change Groove.warp Groove.straight (Groove.splitPoint straightRatio) (1/2) = _ at he
+  have hf : ⌊(1:ℝ)/2⌋ = 0 := Int.floor_eq_iff.mpr (by norm_num)
+  norm_num [Groove.warp, hf, Groove.phase, Groove.straight, Groove.splitPoint, straightRatio] at he
+
 end Musiclib.Audio
 
 open Musiclib.Audio
 
-def main : IO Unit :=
-  IO.println (request 48000 ⟨1,by norm_num⟩ ⟨5/2,by norm_num,true⟩ exampleNotes).compress
+def main (args : List String) : IO Unit := do
+  let beat : Positive := ⟨1, by norm_num⟩
+  match args with
+  | [] => IO.println (examplePerformance.json 48000 beat).compress
+  | ["--stretched"] => IO.println (stretchedPerformance.json 48000 beat).compress
+  | _ => throw (IO.userError "usage: Render.lean [--stretched]")

@@ -1,3 +1,4 @@
+import Core.Time
 import Math.Performance.Groove
 import Math.Performance.Tempo
 import Mathlib.Geometry.Manifold.MFDeriv.Tangent
@@ -49,6 +50,34 @@ theorem integral_curve (x : EventSpace) (t : ℝ) :
     ((hasDerivAt_const t x.2.2.1).prodMk d))
   simpa [crescendoFlow,crescendo,velocity] using H
 
+def articulate (t : ℝ) (x : EventSpace) : EventSpace :=
+  (x.1, x.2.1, x.2.2.1 * Real.exp t, x.2.2.2)
+
+def articulationVelocity (x : EventSpace) : EventSpace := (0, 0, x.2.2.1, 0)
+
+theorem articulate_smooth : ContDiff ℝ ∞ (Function.uncurry articulate) := by
+  unfold Function.uncurry articulate
+  fun_prop
+
+def articulationFlow : Flow ℝ EventSpace where
+  toFun := articulate
+  cont' := articulate_smooth.continuous
+  map_add' t s x := by simp [articulate, Real.exp_add]; ring
+  map_zero' x := by simp [articulate]
+
+theorem articulation_deriv (x : EventSpace) (t : ℝ) :
+    HasDerivAt (fun s ↦ articulationFlow s x) (articulationVelocity (articulationFlow t x)) t := by
+  have d := (Real.hasDerivAt_exp t).const_mul x.2.2.1
+  exact (hasDerivAt_const t x.1).prodMk ((hasDerivAt_const t x.2.1).prodMk
+    (d.prodMk (hasDerivAt_const t x.2.2.2)))
+
+theorem articulation_duration (t : ℝ) (x : EventSpace) (h : 0 < x.2.2.1) :
+    0 < (articulationFlow t x).2.2.1 ∧ (articulationFlow t x).2.1 = x.2.1 :=
+  ⟨mul_pos h (Real.exp_pos t), rfl⟩
+
+theorem articulation_crescendo_commute (s t : ℝ) :
+    Function.Commute (articulationFlow s) (crescendoFlow t) := fun _ ↦ rfl
+
 def timing (w : ℝ → ℝ) (x : EventSpace) : EventSpace :=
   (x.1,w x.2.1,w (x.2.1+x.2.2.1) - w x.2.1,x.2.2.2)
 
@@ -76,5 +105,34 @@ theorem swing_crescendo_noncommute :
   change (0:ℝ) = 1 * (swing triplet (1/2) - 1/2) at he
   rw [triplet_offbeat] at he
   norm_num at he
+
+open Musiclib.Core
+
+/-- 先累计谱面时值，再逐音施加演奏变换。休止只推进谱面时间。-/
+def performEvents (op : EventSpace → EventSpace) (gain : ℝ) (start : Duration) :
+    List Event → List EventSpace
+  | [] => []
+  | .rest d :: es => performEvents op gain (start + d) es
+  | .note p d :: es =>
+    op (p.chromatic, (start : ℚ), (d : ℚ), gain) :: performEvents op gain (start + d) es
+
+theorem perform_append (op : EventSpace → EventSpace) (gain : ℝ) (start : Duration)
+    (xs ys : List Event) :
+    performEvents op gain start (xs ++ ys) = performEvents op gain start xs ++
+      performEvents op gain (start + Voice.elapsed xs) ys := by
+  induction xs generalizing start with
+  | nil => simp [performEvents, Voice.elapsed]
+  | cons e es ih => cases e <;> simp [performEvents, ih, Voice.elapsed, Event.duration, add_assoc]
+
+def perform (op : EventSpace → EventSpace) (gain : ℝ) (score : Score) : List (List EventSpace) :=
+  score.voices.map fun v ↦ performEvents op gain 0 v.events
+
+theorem articulation_score (t : ℝ) :
+    perform (articulationFlow t) 0
+      ⟨[⟨[.note ⟨.C,0,4⟩ 1, .rest 1, .note ⟨.E,0,4⟩ 1]⟩]⟩ =
+      [[(60,0,Real.exp t,0), (64,2,Real.exp t,0)]] := by
+  change ([[((60 : ℤ), (0 : ℚ), ((1 : ℚ) : ℝ) * Real.exp t, 0),
+    ((64 : ℤ), (2 : ℚ), ((1 : ℚ) : ℝ) * Real.exp t, 0)]] : List (List EventSpace)) = _
+  norm_num
 
 end Musiclib.Performance

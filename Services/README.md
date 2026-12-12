@@ -5,7 +5,7 @@
 | 入口 | 输入和结果 | 验证范围 |
 | --- | --- | --- |
 | [IO](IO/README.md) | 在 `ScoreData`、MusicXML、MIDI 和 LilyPond 间转换，刻谱并合成音频。 | 保留指定 MusicXML 与 LilyPond 子集的拼写、时值和声部。MIDI 回读比较键号与起止 tick。 |
-| [Audio](Audio/README.md) | 用有理数给出显式频谱或拉伸谱，先做 Swing，再做 Rubato，输出单声道 PCM WAV。 | 检查帧数、静默段和频率分量。采样率为 8000–192000 Hz，所有分音须低于采样率的一半。Python 使用浮点近似。 |
+| [Audio](Audio/README.md) | 核对 `Spectrum` 与时间曲线的有理参数表示，先做 Swing，再做 Rubato，输出单声道 PCM WAV。 | Lean 排除频谱和时钟误配，WAV 测试检查帧数、静默段与非整数倍分音。采样率为 8000–192000 Hz，所有分音须低于采样率的一半。Python 使用浮点近似。 |
 | [Validation](Validation/README.md) | 从谱中选择两个声部和一套规则，输出违规位置、软罚分及判定。 | `accepted_iff`、`certify_iff` 关联报告与 `ValidCounterpoint`。R003 的同一处平行五度在两套规则下分别触发软、硬违规。 |
 | [Synthesis](Synthesis/README.md) | 用 Z3 为第一类对位、两声部赋格呈示、爵士 ii–V–I 和 Tihai 找可行解，导出谱与 Lean 证书。 | `ScoreTemplates` 在整张谱上复算后三种规则。另有 `FiniteSynthesis` 在可枚举模板域中证明最优罚分或全域无解。 |
 | [Corpus](Corpus/README.md) | 从固定 music21 发行包导入巴赫 371 个编号，再从三个固定 Git 快照导入爵士独奏与和弦、Saraga 标签和南曲引子题名。 | 核对巴赫逐音定位、四声部片段和全部人声配对。[三库审计](Corpus/audit/world/README.md) 检查字节摘要并重算 CSV 和 JSON，Saraga 仅使用录音元数据。 |

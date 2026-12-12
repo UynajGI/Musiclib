@@ -127,18 +127,32 @@ jobs:
           #check Musiclib.Syntax.FiniteSynthesis.Problem.certifyLegacy_score
           #print axioms Musiclib.Acoustics.harmonic_ratio_minimum
           #print axioms Musiclib.Acoustics.stretched_spectrum_non_octave
+          #print axioms Musiclib.Acoustics.stretched_octave_minimum
+          #print axioms Musiclib.Acoustics.stretched_both_octaves
+          #print axioms Musiclib.Acoustics.Spectrum.quantized_error
+          #print axioms Musiclib.Transformational.rhythm_interval
+          #print axioms Musiclib.Transformational.euclidean_interval
           #print axioms Musiclib.Transformational.KNet.positive_equivalence
           #print axioms Musiclib.Transformational.KNet.negative_comp
           #print axioms Musiclib.Transformational.Messiaen.messiaen_modes_classification
           #print axioms Musiclib.Syntax.Jazz.tritone_substitution
           #print axioms Musiclib.Syntax.Fugue.octave_invertible_iff
+          #print axioms Musiclib.Syntax.Fugue.StrettoCertificate.overlap
+          #print axioms Musiclib.Syntax.Fugue.stretto_examples
           #print axioms Musiclib.Syntax.Sonata.secondary_return
+          #print axioms Musiclib.Syntax.Sonata.accepted_trace
+          #print axioms Musiclib.Syntax.Sonata.rotation_valid_iff
+          #print axioms Musiclib.Syntax.Sonata.valid_traces
+          #print axioms Musiclib.Syntax.Sonata.trace_examples
           #check Musiclib.Syntax.Schenker.SATB.R011.reduction
           #check Musiclib.Syntax.Schenker.SATB.R278.foreground
           #print axioms Musiclib.Global.Indian.fixed_gap_mod
           #print axioms Musiclib.Global.Gamelan.kotekan
           #print axioms Musiclib.Performance.Tempo.rubato_sections
           #print axioms Musiclib.Performance.swing_crescendo_noncommute
+          #print axioms Musiclib.Performance.articulation_deriv
+          #print axioms Musiclib.Performance.perform_append
+          #print axioms Musiclib.Performance.articulation_score
           #print axioms Musiclib.Cognition.TPS.tps_triangle_inequality
           #print axioms Musiclib.Cognition.InfoTheory.gibbs_inequality
           LEAN

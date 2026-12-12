@@ -14,8 +14,10 @@ import render
 class TestAudio(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.data = json.loads(subprocess.check_output([
-            'lean', '--error=hasSorry', '-DautoImplicit=false', '--run', str(Path(__file__).with_name('Render.lean'))]))
+        command = ['lean', '--error=hasSorry', '-DautoImplicit=false', '--run',
+                   str(Path(__file__).with_name('Render.lean'))]
+        cls.data = json.loads(subprocess.check_output(command))
+        cls.stretched = json.loads(subprocess.check_output([*command, '--stretched']))
 
     def samples(self, data):
         with tempfile.TemporaryDirectory() as tmp:
@@ -39,6 +41,35 @@ class TestAudio(unittest.TestCase):
             self.assertGreater(level(start,220), 5000)
             self.assertAlmostEqual(level(start,second) / level(start,220), .5, places=4)
             self.assertLess(level(start,absent), 1)
+
+    def test_stretched_performance(self):
+        self.assertEqual(self.stretched['notes'], [{
+            'start': [1, 2], 'stop': [2, 1],
+            'tone': {'base': [220, 1], 'gamma': [3, 2], 'amps': [[1, 1], [1, 2]]},
+        }])
+        self.assertEqual(self.stretched['ratio'], [2, 1])
+        self.assertIs(self.stretched['rubato'], True)
+        samples = self.samples(self.stretched)
+        rate = 48000
+        self.assertEqual(len(samples), 2 * rate)
+        onset = round(rate * (2/3 - math.sqrt(3)/(8*math.pi)))
+        self.assertFalse(any(samples[:onset+1]))
+        self.assertTrue(samples[onset+1])
+
+        # 非整数倍分音在一秒内有非整数个周期，用 Hann 窗抑制频谱泄漏。
+        window = [x * (.5 - .5 * math.cos(math.tau*i/rate))
+                  for i, x in enumerate(samples[-rate:])]
+
+        def level(hz):
+            step = math.tau*hz/rate
+            return abs(sum(x * complex(math.cos(i*step), math.sin(i*step))
+                           for i, x in enumerate(window))) / rate
+
+        base = level(220)
+        self.assertGreater(base, 3000)
+        self.assertAlmostEqual(level(440 * math.sqrt(2)) / base, .5, places=4)
+        self.assertLess(level(440), 1)
+        self.assertLess(level(880), 1)
 
     def test_timing(self):
         data = copy.deepcopy(self.data)

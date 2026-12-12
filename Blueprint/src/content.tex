@@ -490,7 +490,12 @@ DaMuSc 的 M0404 与 M0408 分别给出一条 Slendro 和一条 Pelog 实测音�
 如果渐强依赖起音，先变换时间再渐强与先渐强再变换时间，所得力度之差为 $s(w(u)-u)$。取 $s=1,u=1/2$ 和二比一的 Swing，差为 $1/6$，因此两个算子不交换。
 \end{theorem}
 
-\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Audio}{音频服务}接收有理数参数，分别变换每个音的起止点，先做 Swing 再做 Rubato。Python 叠加正弦波并量化到十六位单声道 WAV。频率须低于采样率的一半。测试测量帧数、静默区和分音，实数定理的适用范围止于离散采样之前。
+\begin{theorem}[运音法与谱面起音]\label{thm:articulation}
+\uses{def:score,thm:performance}\lean{Musiclib.Performance.articulate_smooth, Musiclib.Performance.articulationFlow, Musiclib.Performance.articulation_deriv, Musiclib.Performance.articulation_duration, Musiclib.Performance.articulation_crescendo_commute, Musiclib.Performance.perform, Musiclib.Performance.perform_append, Musiclib.Performance.articulation_score}\leanok
+运音法将发声时长 $d$ 变为 $de^t$，其余坐标不变。这条光滑流由向量场 $(0,0,d,0)$ 生成，保持正时长，与渐强流交换。每个声部的起音由此前所有音符和休止的谱面时值累计得出。C4 奏一拍，休止一拍后奏 E4，改变运音参数仍使 E4 在第 $2$ 拍进入。
+\end{theorem}
+
+\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Audio}{音频服务}用相等证明将每个音的起止与频谱、整条时间曲线分别绑定到可计算的音符与时钟。示例中第二分音为 $220\cdot2^{3/2}=440\sqrt{2}$ Hz，半拍起音经过二比一 Swing 和周期 Rubato 后移至 $2/3-\sqrt{3}/(8\pi)$ 拍。Python 叠加正弦波并量化到十六位单声道 WAV。频率须低于采样率的一半。测试测量帧数、静默区和分音，实数定理的适用范围止于离散采样之前。
 
 \chapter{调性距离和下一音的预期}
 \section{给和弦标注调性语境}
