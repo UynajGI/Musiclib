@@ -19,9 +19,19 @@ class PluckedTests(unittest.TestCase):
             raise unittest.SkipTest('provide --features and --tones')
         import plucked
         cls.module = plucked
-        cls.data = plucked.study(cls.inputs.features, cls.inputs.tones, None)['instruments']
+        report = plucked.study(cls.inputs.features, cls.inputs.tones, None)
+        cls.data = report['instruments']
+        cls.originalKeys = set(report)
+        if cls.inputs.octaves:
+            cls.extra = plucked.experiment(cls.data, cls.inputs.octaves, cls.inputs.documentation)
+
+    def experiment(self):
+        if not self.inputs.octaves:
+            self.skipTest('provide --octaves and --documentation')
+        return self.extra
 
     def test_features(self):
+        self.assertEqual(self.originalKeys, {'featuresSha256', 'tonesSha256', 'instruments'})
         p = self.module
         originals = dict(p.feature_rows(self.inputs.features))
         for name, data in self.data.items():
@@ -77,6 +87,78 @@ class PluckedTests(unittest.TestCase):
                     self.assertAlmostEqual(pair[0], 10 * log10(constant / energy[i]))
                     self.assertAlmostEqual(pair[1], 10 * log10(estimate / energy[i]))
 
+    def test_protocol(self):
+        report = self.experiment()
+        p = self.module
+        protocol = report['protocol']
+        self.assertFalse(protocol['instructions']['vibratoRequested'])
+        self.assertEqual(protocol['transients']['timeConstantSeconds'], 0.125)
+        manual = report['documentation']
+        self.assertEqual({e['page'] for e in manual['excerpts']}, {2, 5, 8})
+        self.assertTrue(manual['featureCalculationExcludesSpecialTones'])
+        originals = [dict(line=i, file=row['FILE']) for i, row in p.feature_rows(self.inputs.features)
+                     if row['Group'] == 'Plucked' and '_st_' in row['FILE']]
+        self.assertTrue(originals)
+        self.assertEqual(report['conflictingFeatureRows'], originals)
+        for data in self.data.values():
+            for note in data['notes'].values():
+                self.assertIsNone(note['technique'])
+                self.assertIsNone(note['bandwidthHz'])
+
+    def test_octave_exclusion(self):
+        reports = self.experiment()['instrumentOctaves']
+        from io import BytesIO
+        from zipfile import ZipFile
+        import h5py
+        import numpy as np
+        from directivity import angular_separation, prediction
+        for name, report in reports.items():
+            missing, expected = (6, 2.87534086) if name == self.module.GUITAR else (2, 2.60847767)
+            with ZipFile(self.inputs.octaves) as archive, BytesIO(archive.read(report['member'])) as stream, \
+                    h5py.File(stream, 'r') as source:
+                centers = source['N'][:].ravel().tolist()
+                pressure = np.asarray(source['Data.Real'][0], dtype=float)
+                grid = source['ReceiverPosition'][:].reshape(32, 3)
+            self.assertEqual(centers[:missing], report['missingHz'])
+            self.assertEqual(centers[missing:], report['measuredHz'])
+            self.assertEqual(report['cells'], 32 * (31 - missing))
+            self.assertAlmostEqual(report['maeDb'][0], expected, places=6)
+            np.testing.assert_array_equal(grid, self.data[name]['positions'])
+            angles = angular_separation(grid)
+            squared = pressure[:, missing:] ** 2
+            errors = []
+            for i, row in zip(range(32), report['directions'], strict=True):
+                self.assertEqual(row['direction'], i)
+                self.assertEqual(row['position'], grid[i].tolist())
+                changed = squared.copy()
+                changed[i] *= 100
+                near, mean, estimate = prediction(changed, angles[i], i)
+                self.assertNotIn(i, near)
+                self.assertEqual(near.tolist(), row['neighbors'])
+                np.testing.assert_allclose(mean, np.delete(squared, i, axis=0).mean(axis=0))
+                weights = 1 / angles[i, near]
+                np.testing.assert_allclose(estimate, (weights / weights.sum()) @ squared[near])
+                error = 10 * np.log10(np.stack([mean, estimate]) / squared[i])
+                np.testing.assert_allclose(error, row['errorDb'])
+                errors.append(np.abs(error))
+            np.testing.assert_allclose(np.mean(errors, axis=0), report['maeByHz'])
+            np.testing.assert_allclose(np.mean(errors, axis=(0, 2)), report['maeDb'])
+
+    def test_octave_mismatch(self):
+        self.experiment()
+        from zipfile import ZipFile
+        p = self.module
+        with self.assertRaisesRegex(ValueError, 'documentation digest'):
+            p.documentation(self.inputs.features)
+        with self.assertRaisesRegex(ValueError, 'octaves digest'):
+            p.experiment(self.data, self.inputs.documentation, self.inputs.documentation)
+        guitar = self.data[p.GUITAR]
+        with ZipFile(self.inputs.octaves) as archive:
+            with self.assertRaisesRegex(ValueError, 'positions'):
+                p.octave_report(archive, p.GUITAR, dict(guitar, positions=guitar['positions'][::-1]))
+            with self.assertRaisesRegex(ValueError, 'identity'):
+                p.octave_report(archive, p.GUITAR, dict(guitar, notes=self.data[p.HARP]['notes']))
+
     def test_unsubstantiated_technique(self):
         p = self.module
         blanks = p.evidence_template(self.data)
@@ -98,5 +180,9 @@ if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--features', type=Path, required=True)
     cli.add_argument('--tones', type=Path, required=True)
+    cli.add_argument('--octaves', type=Path)
+    cli.add_argument('--documentation', type=Path)
     PluckedTests.inputs, rest = cli.parse_known_args()
+    if (PluckedTests.inputs.octaves is None) != (PluckedTests.inputs.documentation is None):
+        cli.error('provide --octaves and --documentation together')
     unittest.main(argv=[sys.argv[0], *rest])

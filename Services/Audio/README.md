@@ -118,6 +118,25 @@ python Services/Audio/test_plucked.py --features "$features" --tones "$tones" -v
 
 可选的 `--template` 输出 122 个测量对象的空白奏法记录。收到独立原始证据后，仅保留有依据的条目，将 `source` 指向相对记录文件的 UTF-8 原件，`sourceSha256` 为原件摘要，`line` 从 1 起，`technique` 为该行原文，`signer` 为可选的同一行署名。原行须标明 SOFA 成员路径。用 `--evidence` 传入填好的 JSON 数组，校验版本、对象、原文和位置。不同来源意见各自保留，冲突时奏法字段留空。原件真实性和署名由审阅者核对。[集成测试](test_plucked.py)显式接受原件参数，普通 Audio 测试发现阶段无需加载 h5py。
 
+### 演奏要求与全乐器频带
+
+Weinzierl 等（2018），[Sound power and timbre as cues for the dynamic strength of orchestral instruments](https://doi.org/10.1121/1.5053113)，JASA 144(3)，1347–1355，第 1350 页。32 通道以 24 bit、44.1 kHz 录制，改变增益后重新校准电路，B&K 4230 活塞发声器以 1 kHz、94 dB 标定绝对灵敏度。B 节记载现代乐器以 443 Hz 调音，演奏者尽量保持姿势，按半音分别演奏 ff、pp，每音约 3 秒，要求无颤音。每个音高和力度录三次，从音乐表现合适的版本中人工选取最响或最弱的一次。
+
+C 节将拨弦吉他和竖琴列为瞬态声。式 (5) 先对声压平方作 IEC 61672-1 快时间加权，指数时间常数为 0.125 s，再作平均。原文另有 −0.17、−0.13 dB 气象修正。`experiment.protocol` 记录实验条件。上节 1a 分音估计使用已汇总的均方根声压，缺少复算瞬态滤波的时间序列，未施加上述修正。
+
+下列命令还需 Poppler 的 `pdftotext`。成对提供 `--octaves` 和 `--documentation` 才会增加 `experiment`。第三版说明书与 1b 包的下载目录和摘要见[长笛与大提琴的方向响应](#长笛与大提琴的方向响应)。
+
+```sh
+octaves="$studies/1b_Directivities3rdOctave_SOFA.zip"
+manual="$studies/0_Documentation.pdf"
+python Services/Audio/plucked.py "$features" "$tones" "$work/plucked-bands.json" --octaves "$octaves" --documentation "$manual"
+python Services/Audio/test_plucked.py --features "$features" --tones "$tones" --octaves "$octaves" --documentation "$manual" -v
+```
+
+程序核对第三版说明书物理页 2、5、8 的原文，保留页码和文本行号。文献 [1] 指向[前版数据](https://doi.org/10.14279/depositonce-5861.2)。`st` 表示特殊音，`tl` 表示音阶。第 5 页标明录音幅值 1 对应 1 Pa，并说明特征计算排除特殊音。`conflictingFeatureRows` 列出拨弦特征表仍含 `_st_` 的文件名与行号。实验要求和特殊音代码均未细分到每个单音的具体动作。
+
+`instrumentOctaves` 按乐器与 1a 核对调音和 32 个方向的位置。1b 按全乐器汇总 31 个三分之一倍频程，吉他前 6 列、竖琴前 2 列全零，分别有 800、928 格有效测量。程序按上文的方向留出方法计算 `maeDb` 和 `maeByHz`，先列其余 31 个方向的均值，再列按球面角距倒数加权的三近邻估计。`bandwidthHz` 保留给单音分音的独立测量。
+
 ## 三个房间的双耳脉冲响应
 
 [Klein、Werner、Chilian 与 Gadyuchko，AES 142，E-Brief 326，2017](https://github.com/pyBinSim/HeadRelatedDatabase/tree/a0b0cf43012570784ba3e565818be66e45eb0b1d) 的 `TUI_InEar_BehindEar_BRIR_dataset.zip` 采用 CC BY-NC 4.0。外部原件由调用者提供，[脚本](brir.py)核对 SHA-256，并在本地读入 `lab_brirs`、`reha_brirs`、`tvstudio_brirs`。使用 Python 3.11 以上、NumPy 2.2.6 与 SciPy 1.15.3。在仓库根运行以下命令。
