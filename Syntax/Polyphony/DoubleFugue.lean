@@ -42,16 +42,25 @@ abbrev Joint (f : DoubleFugue) (s : Score) :=
   f.upper.entry.matches s (transpose f.upper.interval f.first.subject) ∧
   f.lower.entry.matches s (transpose f.lower.interval f.second.subject)
 
-abbrev Valid (f : DoubleFugue) (s : Score) (jointMeter : Plan) :=
+def Valid (f : DoubleFugue) (s : Score) (jointMeter : Plan) :=
   (∀ v ∈ s.voices, ∀ e ∈ v.events, 0 < e.duration) ∧
   shape f.first.subject ≠ shape f.second.subject ∧
   f.first.Valid s f.tonic ∧ f.second.Valid s f.tonic ∧
   f.first.finish s ≤ f.second.lead.onset s ∧ f.second.finish s ≤ f.upper.entry.onset s ∧
   f.Joint s ∧ Free jointMeter (f.combination s)
 
+instance (f : DoubleFugue) (s : Score) (m : Plan) : Decidable (f.Valid s m) := by
+  unfold Valid
+  letI : Decidable (f.first.Valid s f.tonic) := inferInstance
+  letI : Decidable (f.second.Valid s f.tonic) := inferInstance
+  letI : Decidable (f.Joint s) := inferInstance
+  letI : Decidable (Free m (f.combination s)) := inferInstance
+  infer_instance
+
 theorem independent {f : DoubleFugue} {s : Score} {m : Plan} (h : f.Valid s m) (i : Interval) :
     f.second.subject ≠ transpose i f.first.subject := by
   intro he
+  unfold Valid at h
   apply h.2.1
   rw [he, transpose_shape]
 

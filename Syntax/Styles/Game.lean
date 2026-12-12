@@ -93,11 +93,12 @@ private def combat : Controls := ⟨70, 4, 2, calm, intense⟩
 
 theorem layer_examples : Loop 4 2 calm ∧ ¬ Loop 4 1 calm ∧ Layering 4 2 calm layered [high] ∧
     ¬ Layering 4 2 calm { layered with bpm := 110 } [high] ∧
-    ¬ Loop 4 2 ⟨100, 1, ⟨[low, ⟨[.note ⟨.C, 0, 4⟩ 3]⟩]⟩⟩ := by decide +kernel
+    ¬ Loop 4 2 ⟨100, 1, ⟨[low, ⟨[.note ⟨.C, 0, 4⟩ 3]⟩]⟩⟩ := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
 theorem responsive_cut : Interactive combat 60 70 3 calm intense ∧
     Interactive combat 99 20 4 intense calm ∧ ¬ Interactive combat 60 69 3 calm intense ∧
     ¬ Interactive combat 60 70 5 calm intense ∧ ¬ Transition 4 1 3 calm intense := by
-  decide +kernel
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
 end Musiclib.Syntax.Styles.Game

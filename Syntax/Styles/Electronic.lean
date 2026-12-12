@@ -68,6 +68,6 @@ theorem release : BreakDrop hats 2 2 5000 build ∧ ¬ BreakDrop hats 2 2 6000 b
     ¬ BreakDrop hats 2 2 5000 { build with after := [thin, full] } ∧
     ¬ Floor hats { full with snare := [0, 8] } ∧
     ¬ Opening 2 5000 { opening with samples := [300, 450, 400, 1200, 1800, 2600, 4000] } := by
-  decide +kernel
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
 end Musiclib.Syntax.Styles.Electronic
