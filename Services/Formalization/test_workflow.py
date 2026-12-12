@@ -80,6 +80,13 @@ class ExchangeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             replay.entry('tetrachords', self.case)
 
+    def test_reference_page_change(self):
+        current = replay.entry('comma', replay.directory('comma'))
+        self.assertEqual(current['reference']['pages'][0]['printed'], 26)
+        prior = {**current, 'reference': {**current['reference'], 'pages': []}}
+        self.assertEqual(replay.changes(prior, current), (['reference'], []))
+        self.assertEqual(replay.changes(current, current), ([], []))
+
     def test_incomplete_review_rejected(self):
         template = self.cli("review-template", self.response)
         review = self.tmp / "review.json"

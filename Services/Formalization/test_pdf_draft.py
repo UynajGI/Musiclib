@@ -84,6 +84,18 @@ class DraftTests(unittest.TestCase):
         source.unlink()
         self.assertEqual(run('--compare').returncode, 2)
 
+    def test_different_edition_requires_recheck_even_on_first_registration(self):
+        source = self.pdf.with_name('swing.pdf')
+        source.write_bytes(document(['A different edition']))
+        run = subprocess.run([sys.executable, replay.__file__, 'swing', '--papers', self.pdf.parent,
+                              '--register', self.out], capture_output=True, check=False)
+        self.assertEqual(run.returncode, 2)
+        self.assertIn(b'edition', run.stdout)
+        record = json.loads(self.out.read_text(encoding='utf-8'))['swing']
+        self.assertEqual([p['pdf'] for p in record['reference']['pages']], [3, 7])
+        self.assertNotEqual(record['reference']['sha256'], record['paper']['pdf_sha256'])
+        self.assertEqual(record['review'], 'pending')
+
     def test_no_recognized_text(self):
         for raw in (document(['Foreword']), document(['']), b'invalid pdf'):
             self.pdf.write_bytes(raw)

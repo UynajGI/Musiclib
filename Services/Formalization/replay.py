@@ -24,6 +24,18 @@ SCOPE = {
 }
 
 
+REFERENCES = {
+    'comma': dict(edition='Springer 出版版',
+                  sha256='0618a3c8b8b4519a687f90c9e470e5cf274e748a2a8bfeb1eb7deb2945739f32',
+                  pages=[dict(pdf=2, printed=26, locator='式 (3)'), dict(pdf=5, printed=29)]),
+    'swing': dict(edition='Communications Physics 出版版',
+                  sha256='248a479c203ba602083960b54d5c97f8882463d27b1c5e03a51be3703fee9113',
+                  pages=[dict(pdf=3, locator='图 1 及讨论'), dict(pdf=7, locator='式 (2)')]),
+    'shannon': dict(edition='Harvard 所藏订正重印本',
+                    sha256='6e4e3411984f3edf99dbfe8b941cb5e8a321379ff0cae6ae5c1f592ad8882ca8',
+                    pages=[dict(pdf=11, locator='§6 图 7 后第 1、2 条')])}
+
+
 def paper_fingerprint(path):
     data = path.read_bytes()
     pages = pdf_draft.page_texts(data)
@@ -42,6 +54,11 @@ def changes(old, current):
                     if prior.get(k) != current['fingerprints'].get(k))
     if old and 'scope' not in fields and scope_digest(old) != prior.get('scope'):
         fields.append('scope')
+    if old and 'reference' not in fields and workflow.digest(old.get('reference')) != prior.get('reference'):
+        fields.append('reference')
+    if current.get('reference') and 'paper' in current:
+        if current['paper']['pdf_sha256'] != current['reference']['sha256']:
+            fields.append('edition')
     before = old.get('paper', {}).get('page_text_sha256', {})
     after = current.get('paper', {}).get('page_text_sha256', {})
     pages = [int(k) for k in set(before) | set(after)
@@ -64,6 +81,8 @@ def entry(name, folder):
         'source': {k: v for k, v in source.items() if k != 'claim'}, 'claim': source['claim'],
         'target': case['target'], 'candidate': candidate, 'subject': record['subject']}.items()}
     record['fingerprints']['scope'] = scope_digest(record)
+    record['reference'] = REFERENCES.get(name)
+    record['fingerprints']['reference'] = workflow.digest(record['reference'])
     record['stale'] = (review['subject_sha256'] != record['subject'] or
                        candidate['case_sha256'] != workflow.digest(case))
     if record['stale']:

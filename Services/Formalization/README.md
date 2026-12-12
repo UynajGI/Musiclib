@@ -18,6 +18,14 @@
 
 原件可用时，登记与比较命令均加 `--papers 本地目录`。程序按例名读取对应的 `tetrachords.pdf` 等文件。可在命令开头的 `replay.py` 后指定已有原件的例名。保存 PDF 全件 SHA-256 与从 1 起的各物理页文本 SHA-256，比较时另列文本发生变化的页码。空白和无文本层的页占位为 `null`。更换扫描图像由全件摘要识别。丢失原件、移除已登记的原件选项或更换提取结果需要复查。物理页与印刷页的对应、跨页公式及无文本层内容需对照原件。
 
+`reference` 另列已逐页核过的原件，PDF 页序从 1 起。登记表保存此项的独立摘要。指定 `--papers` 时若与下表原件不同，即使首次登记也输出 `edition` 并返回 2。新表保留实际读入的摘要和待复核的版本。未指定 `--papers` 时只核对登记资料。其他四例暂沿用各目录的 `source.json` 原定位。
+
+| 案例 | 版本与原页 | 原件 SHA-256 |
+| --- | --- | --- |
+| `comma` | 出版方 PDF 第 2 页（印刷 26 页）式 (3)，另核第 5 页（印刷 29 页） | `0618a3c8b8b4519a687f90c9e470e5cf274e748a2a8bfeb1eb7deb2945739f32` |
+| `swing` | 出版方 PDF 第 3 页图 1 和讨论，第 7 页式 (2)。2∶1 为库内给定的比值 | `248a479c203ba602083960b54d5c97f8882463d27b1c5e03a51be3703fee9113` |
+| `shannon` | [Harvard 订正重印本](https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf)第 11 页 §6 图 7 后第 1、2 条 | `6e4e3411984f3edf99dbfe8b941cb5e8a321379ff0cae6ae5c1f592ad8882ca8` |
+
 [四音集合证明](../../Math/SetTheory/Basic.lean)的 `directed_tetrachords` 将上述图 1 的十二个有向计数与不在同一移调、倒影轨道的判据合在同一命题。后者是库内补充。`comma` 的管长倒数也单独列为库内推论。`sethares` 的同频结论只涉及一对分音，局部极小值要另查频带和频谱条件。对称音集的覆盖按 [Messiaen](../../Math/Transformational/Messiaen.lean) 的有限分类核对，七种调式外的反例保留。七个审阅文件与论文目标均保持原版本。
 
 ## 从 PDF 准备待审蓝图草稿
