@@ -59,7 +59,7 @@ theorem preference {x y : α} (hx : m.allowed x) (hy : m.allowed y) :
     (m.law t h).prob y ≤ (m.law t h).prob x ↔ m.energy x ≤ m.energy y := by
   change m.weight t y / m.partition t ≤ m.weight t x / m.partition t ↔ _
   rw [div_le_div_iff_of_pos_right ((m.partition_pos t).mpr h)]
-  simp only [weight, if_pos hx, if_pos hy, Real.exp_le_exp,
+  simp only [weight, ite_eq_left hx, ite_eq_left hy, Real.exp_le_exp,
     div_le_div_iff_of_pos_right t.property, neg_le_neg_iff]
 
 include h in
@@ -80,7 +80,7 @@ theorem log_odds {x y : α} (hx : m.allowed x) (hy : m.allowed y) :
   have z := ((m.partition_pos t).mpr h).ne'
   change log (m.weight t x / m.partition t) - log (m.weight t y / m.partition t) = _
   rw [log_div ((m.weight_pos t x).mpr hx).ne' z, log_div ((m.weight_pos t y).mpr hy).ne' z]
-  simp only [weight, if_pos hx, if_pos hy, log_exp, sub_div, neg_div]
+  simp only [weight, ite_eq_left hx, ite_eq_left hy, log_exp, sub_div, neg_div]
   ring
 
 include h in
@@ -107,9 +107,9 @@ private theorem cross_cost (q : Distribution α) (hq : ∀ x, 0 < q.prob x → m
     · simp [← hx]
     have ha := hq x hx
     change -(t.val * (q.prob x * log (m.weight t x / m.partition t))) = _
-    rw [log_div ((m.weight_pos t x).mpr ha).ne' z, weight, if_pos ha, log_exp]
+    rw [log_div ((m.weight_pos t x).mpr ha).ne' z, weight, ite_eq_left ha, log_exp]
     field_simp
-    <;> ring
+    ring
   have H := Finset.sum_congr (s₁ := Finset.univ) rfl (fun x _ ↦ point x)
   rw [Finset.sum_neg_distrib, ← Finset.mul_sum, Finset.sum_add_distrib, ← Finset.sum_mul,
     q.total, one_mul] at H
