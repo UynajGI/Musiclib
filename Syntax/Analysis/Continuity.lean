@@ -63,10 +63,32 @@ abbrev Sustained (a b c : Frame) :=
       ((b.part i).pitch.chromatic - (a.part i).pitch.chromatic).natAbs ∈ [1,2] ∨
     Transfer a b i ∧ Transfer b c i ∨ ∃ j : Fin 4, Unfolding a b c i j
 
+abbrev FixedExcept (a b : Frame) (i : Fin 4) := ∀ j, j ≠ i → a.part j = b.part j
+
+def aboveBass (a : Frame) (i : Fin 4) :=
+  (a.part i).pitch.pitchClass - (a.part 3).pitch.pitchClass
+
+abbrev RepeatedFourth (a b c : Frame) (i : Fin 4) :=
+  FixedExcept b c i ∧ (a.part i).pitch = (b.part i).pitch ∧
+    (a.part i).index + 1 = (b.part i).index ∧ (b.part i).index + 1 = (c.part i).index ∧
+    aboveBass a i = 0 ∧ aboveBass b i = 5 ∧ aboveBass c i = 4 ∧
+    UpStep (c.part i).pitch (b.part i).pitch
+
+abbrev DoubledRoot (a b c : Frame) (i : Fin 4) :=
+  FixedExcept a b i ∧ aboveBass a i = 4 ∧ aboveBass b i = 0 ∧
+    (a.part i).pitch = (a.part 0).pitch ∧ UpStep (c.part i).pitch (b.part i).pitch
+
+abbrev InnerMotion (a b c : Frame) (i : Fin 4) :=
+  (i = 1 ∨ i = 2) ∧ (RepeatedFourth a b c i ∨ DoubledRoot a b c i ∨
+    FixedExcept a b i ∧ Linear a b c i)
+
 inductive Layers : List Frame → List (List Frame) → List Frame → Prop where
   | done (xs) : Layers xs [] xs
   | step {xs ys levels zs} : Reduces xs ys → Layers ys levels zs → Layers xs (ys :: levels) zs
   | hold {pre post : List Frame} {a b c levels zs} : Sustained a b c →
+      Layers (pre ++ a :: c :: post) levels zs →
+      Layers (pre ++ a :: b :: c :: post) ((pre ++ a :: c :: post) :: levels) zs
+  | inner {pre post : List Frame} {a b c levels zs} (i : Fin 4) : InnerMotion a b c i →
       Layers (pre ++ a :: c :: post) levels zs →
       Layers (pre ++ a :: b :: c :: post) ((pre ++ a :: c :: post) :: levels) zs
 
@@ -75,6 +97,8 @@ theorem Layers.retained {xs levels zs} (h : Layers xs levels zs) : zs.Sublist xs
   | done => exact .refl _
   | step hr _ ih => exact ih.trans hr.sublist
   | @hold pre post a b c _ _ _ _ ih =>
+    exact ih.trans ((List.Sublist.cons_cons a (.cons b (.refl (c :: post)))).append_left pre)
+  | @inner pre post a b c _ _ _ _ _ ih =>
     exact ih.trans ((List.Sublist.cons_cons a (.cons b (.refl (c :: post)))).append_left pre)
 
 theorem verified_inners {s : Score} {xs levels zs} (h : Foreground s xs)
@@ -137,6 +161,33 @@ theorem held_dominant : reduction.upper.indices = [0,1,2] ∧ reduction.bass.ind
     f3.part 0 = f2.part 0 ∧ f3.part 3 = f2.part 3 ∧ f3.part 1 ≠ f2.part 1 ∧
     Sync score f3 ∧ ¬ Sync score { f3 with part := f2.part } ∧
     ¬ Matches 1 b u [attack f0 0 1,attack f3 2 1,attack f5 3 1] := by decide +kernel
+
+abbrev MajorSupport (f : Frame) :=
+  (∀ i : Fin 4, aboveBass f i ∈ [0,4,7]) ∧
+  (∃ i : Fin 4, aboveBass f i = 4) ∧ (∃ i : Fin 4, aboveBass f i = 7)
+
+theorem inner_steps : Layers [f0,f1,f2,f3,f4,f5]
+    [[f0,f1,f3,f4,f5],[f0,f3,f4,f5],[f0,f3,f5]] [f0,f3,f5] := by
+  apply Layers.inner (pre := [f0]) (post := [f4,f5]) (a := f1) (b := f2) (c := f3) 1
+  · decide +kernel
+  apply Layers.inner (pre := []) (post := [f4,f5]) (a := f0) (b := f1) (c := f3) 1
+  · decide +kernel
+  apply Layers.inner (pre := [f0]) (post := []) (a := f3) (b := f4) (c := f5) 2
+  · decide +kernel
+  exact .done _
+
+theorem inner_evidence : RepeatedFourth f1 f2 f3 1 ∧ DoubledRoot f0 f1 f3 1 ∧
+    Linear f3 f4 f5 2 ∧ ¬ RepeatedFourth f1 f2 f3 2 ∧
+    MajorSupport f0 ∧ MajorSupport f3 ∧ MajorSupport f5 ∧
+    ¬ MajorSupport f2 ∧ ¬ MajorSupport f4 ∧
+    (f1.part 1).index ≠ (f2.part 1).index ∧
+    [f1,f2,f3,f4].map (original origin) =
+      [[21,24,23,23],[22,25,24,24],[22,26,24,24],[22,26,25,24]] := by decide +kernel
+
+theorem inner_events (f : Frame) (hf : f ∈ [f0,f3,f5]) (i : Fin 4) :
+    ∃ e ∈ line score i, e.index = (f.part i).index ∧ e.pitch = some (f.part i).pitch ∧
+      e.start ≤ f.start ∧ f.stop ≤ e.stop :=
+  verified_inners R278.foreground inner_steps hf i
 
 end Bach
 end Continuity

@@ -141,6 +141,9 @@ jobs:
           #check Musiclib.Syntax.Analysis.Continuity.verified_inners
           #check Musiclib.Syntax.Analysis.Continuity.Bach.four_layers
           #check Musiclib.Syntax.Analysis.Continuity.Bach.held_dominant
+          #check Musiclib.Syntax.Analysis.Continuity.Bach.inner_steps
+          #check Musiclib.Syntax.Analysis.Continuity.Bach.inner_evidence
+          #check Musiclib.Syntax.Analysis.Continuity.Bach.inner_events
           #check Musiclib.Syntax.Analysis.FullScore.checked_layers
           #check Musiclib.Syntax.Analysis.CadenceFit.held_out
           #check Musiclib.Syntax.Analysis.CadenceFit.closing_mode
