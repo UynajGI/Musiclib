@@ -49,18 +49,22 @@ private def fuxRow (n i j : ℕ) (cf cp : Voice) : Json :=
 
 def main (args : List String) : IO Unit := do
   let [dir,output] := args.take 2 | throw <| IO.userError "usage: Audit.lean scores out [fux]"
-  let fux : Option IO.FS.Handle ← match args.drop 2 with
-    | [] => pure none
-    | [path] => some <$> IO.FS.Handle.mk path .write
-    | _ => throw <| IO.userError "usage: Audit.lean scores out [fux]"
+  let (fux, count, catalog) : Option IO.FS.Handle × Nat × Bool ← match args.drop 2 with
+    | [] => pure (none,371,true)
+    | [path] => pure (some (← IO.FS.Handle.mk path .write),371,true)
+    | ["--four",size] => do
+      let some n := size.toNat? | throw <| IO.userError "invalid size"
+      if n == 0 then throw <| IO.userError "empty corpus"
+      pure (none,n,false)
+    | _ => throw <| IO.userError "usage: Audit.lean scores out [fux | --four size]"
   let out ← IO.FS.Handle.mk output .write
-  for n in [1:372] do
+  for n in [1:count+1] do
     let pad := if n < 10 then "00" else if n < 100 then "0" else ""
     let file := System.FilePath.mk dir / s!"R{pad}{n}.json"
     let .ok score := decode (← IO.FS.readFile file)
       | throw <| IO.userError s!"invalid score: {file}"
     let voices := score.voices.zipIdx
-    unless voices.length == (if n == 150 then 5 else 4) do
+    unless voices.length == (if catalog && n == 150 then 5 else 4) do
       throw <| IO.userError s!"unexpected vocal layout: {file}"
     if let some handle := fux then
       for (cf,i) in voices do

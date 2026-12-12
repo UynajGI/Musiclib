@@ -62,6 +62,17 @@ python Services/Corpus/boundaries.py "$detail/frames.db" --query hit hard 0
 
 按源文件去重时，每个 `source.member` 取最小 R 编号。同源其他编号的两组 Lean 命中、权重、分母和索引已逐项比对。两种口径都保留 R150。其 690 个切片含 663 个双方发声切片，`chorale` 软命中 1、加权 1，`palestrina` 软命中 83、加权 165，两者硬命中均为 0。编号表保留源路径、代表编号、每规则计数、分母及剖面小计。[逐编号表](by-number.csv)
 
+## 四声部跨作品比较
+
+沿用 [music21 10.5.2 发行包和版权说明](../README.md)。[导入器](../masses.py)对 `music21/corpus/palestrina/` 下全部 `.krn` 建立清单，只接受四条 `**kern` 音高谱行、每行单声、延音可闭合、每个切片同步且总时值相等的谱本。低至高的轨序反转为从上至下的声部序号。`inventory.json` 列出源文件摘要、原行、排除项和原因。合并延音后逐声部音高与时值完全相同的谱只计一次。巴赫按原文件去重后排除五声部的 R150，余 349 份。每份均取六个无序声部对，固定低声部为 `cf`。两组体裁和谱本不同，结果按规则及其实际分母分列。Fux 仍按前述有向配对单独报告。只在本地读取和转换谱面。
+
+```sh
+masses="$work/masses"
+n=$(python Services/Corpus/masses.py "$masses" --wheel "$wheel")
+lake env lean --run Services/Corpus/Audit.lean "$masses" "$work/masses.jsonl" --four "$n"
+python Services/Corpus/masses.py "$masses" --compare "$corpus" "$raw" "$work/masses.jsonl"
+```
+
 ## 逐规则结果
 
 分母取决于每条规则究竟查了多少个位置。检查正时值与等长，要先看配对两侧每个事件，再看整对声部的总长；按编号是 261,539 次事件检查和 2,230 次整对检查。检查平行进行则看相邻的发声区间。只要配对内一方开始新事件，就切出一个新区间，同音重奏也算，其他谱行的起音不算。查旋律大跳只看上方连续两个发声音符，下方此时可以休止。软分等于命中次数乘以权重。[时间对齐与计分](../../../Syntax/RuleSet.lean)
