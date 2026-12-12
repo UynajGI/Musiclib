@@ -101,6 +101,23 @@ python Services/Audio/tones.py "$studies/3_Audio_Features.csv" "$work/tones.json
 
 长笛 A4 的前三个频率为 441.898、880.304、1,318.711 Hz，估计 88.909535 dB，原表 89.255814 dB。大提琴 A2 估计 92.551231 dB，原表 92.746976 dB。
 
+## 吉他与竖琴的拨弦测量
+
+[拨弦分析](plucked.py)读取上节同一版本的特征表与 1a SOFA 压缩包，依赖与长笛、大提琴单音测量相同。`Group` 为 `Plucked` 的 256 行分属 `Acoustic guitar modern` 和 `Double action harp modern`。原表每个力度 pp、ff 各有吉他 50 行、竖琴 78 行。`features` 逐行保留发声组、文件名、`TEE_Att`、`TEE_Dec`、`TEE_Rel`、`TEE_EffDur` 等原列。发声组与文件名中的 `et`、`st` 分开记录，具体奏法留空。
+
+```sh
+features="$studies/3_Audio_Features.csv"
+tones="$studies/1a_DirectivitiesSingleTones_SOFA.zip"
+python Services/Audio/plucked.py "$features" "$tones" "$work/plucked.json" --template "$work/techniques.json"
+python Services/Audio/test_plucked.py --features "$features" --tones "$tones" -v
+```
+
+1a 仅有 ff。吉他 MIDI 40–83 共 44 音，竖琴 MIDI 23–102 缺 24、26，实有 78 音。调音 443 Hz，每音 32 个接收方向。频率、末列零值、各方向分音声压平方和与上节同法核算，列出有效分音的最低和最高频率，单个分音的测量带宽留空。全部实测音高逐方向留出，以其余方向均值和三近邻预测，另将留出值改变后复查预测。
+
+吉他两个力度的 `a2`、`b3`、`d3`、`e2`、`e4`、`g3` 各有两行同音记录。SOFA 说明只标音高和力度，故逐音保留全部候选及各自的声功率级差。`uniqueResidualDb` 仅在唯一配对时填写。按上节模型，估计值减原值在吉他 38 个唯一配对上的均值约 4.4475 dB，在竖琴 78 个唯一配对上的均值约 3.4035 dB。
+
+可选的 `--template` 输出 122 个测量对象的空白奏法记录。收到独立原始证据后，仅保留有依据的条目，将 `source` 指向相对记录文件的 UTF-8 原件，`sourceSha256` 为原件摘要，`line` 从 1 起，`technique` 为该行原文，`signer` 为可选的同一行署名。原行须标明 SOFA 成员路径。用 `--evidence` 传入填好的 JSON 数组，校验版本、对象、原文和位置。不同来源意见各自保留，冲突时奏法字段留空。原件真实性和署名由审阅者核对。[集成测试](test_plucked.py)显式接受原件参数，普通 Audio 测试发现阶段无需加载 h5py。
+
 ## 三个房间的双耳脉冲响应
 
 [Klein、Werner、Chilian 与 Gadyuchko，AES 142，E-Brief 326，2017](https://github.com/pyBinSim/HeadRelatedDatabase/tree/a0b0cf43012570784ba3e565818be66e45eb0b1d) 的 `TUI_InEar_BehindEar_BRIR_dataset.zip` 采用 CC BY-NC 4.0。外部原件由调用者提供，[脚本](brir.py)核对 SHA-256，并在本地读入 `lab_brirs`、`reha_brirs`、`tvstudio_brirs`。使用 Python 3.11 以上、NumPy 2.2.6 与 SciPy 1.15.3。在仓库根运行以下命令。

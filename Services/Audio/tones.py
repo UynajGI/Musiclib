@@ -30,7 +30,7 @@ def midi(name):
     return 12 * (int(match[3]) + 1) + pitch
 
 
-def features(path):
+def feature_rows(path):
     data = path.read_bytes()
     check(hashlib.sha256(data).hexdigest() == FEATURES, 'audio features version')
     stream = StringIO(data.decode('utf-8-sig'))
@@ -40,8 +40,12 @@ def features(path):
           f'feature columns {reader.fieldnames[:7]}')
     entries = list(reader)
     check(len(entries) == 3305, 'feature inventory')
+    return enumerate(entries, 3)
+
+
+def features(path):
     records = {instrument: {'pp': {}, 'ff': {}} for instrument in (FLUTE, CELLO)}
-    for line, row in enumerate(entries, 3):
+    for line, row in feature_rows(path):
         name = row['Label']
         if name not in records:
             continue
@@ -68,7 +72,7 @@ def pairs(records, name):
                 differences=dict(zip(keys, diff, strict=True)))
 
 
-def measure(archive, member, tone, feature):
+def radiation(archive, member, tone):
     with BytesIO(archive.read(member)) as stream, h5py.File(stream, 'r') as source:
         note = int(source['MIDINote'][:].ravel()[0])
         tuning = float(source['SourceTuningFrequency'][:].ravel()[0])
@@ -79,7 +83,7 @@ def measure(archive, member, tone, feature):
         check(np.all(source['Data.Imag'][0] == 0), f'{tone} imaginary component')
         check(source['N'].attrs['Units'] == b'hertz' and b'in Pa' in source.attrs['Comment'], f'{tone} units')
         check(source['ReceiverPosition'].attrs['Units'] == b'degree, degree, metre', f'{tone} coordinates')
-    check(note == feature['midi'] and description.endswith('dynamic = ff') and tuning == 443, member)
+    check(note == midi(tone) and description.endswith('dynamic = ff') and tuning == 443, member)
     check(positions.shape == (32, 3) and np.allclose(positions[:, 2], 2.06), f'{tone} positions')
     check(len(freq) > 1 and freq[0] > 0 and np.all(np.diff(freq) > 0), f'{tone} frequencies')
     check(pressure.shape == (32, len(freq)) and np.all(np.isfinite(pressure)), f'{tone} shape')
@@ -92,10 +96,19 @@ def measure(archive, member, tone, feature):
         _, baseline, inferred = prediction(energy, distances[i], i)
         errors.append([10 * log10(p / actual) for p in (baseline, inferred)])
     return dict(member=member, midi=note, tuningHz=tuning, technique=None, description=description,
-                featureLine=feature['line'], bands=len(freq), unavailableHz=float(freq[-1]),
-                frequenciesHz=freq[:-1].tolist(), squaredPressurePa2=energy.tolist(),
-                estimateDb=estimate, measuredDb=feature['powerDb'], residualDb=estimate - feature['powerDb'],
-                errorsDb=errors), positions
+                bands=len(freq), unavailableHz=float(freq[-1]), frequenciesHz=freq[:-1].tolist(),
+                squaredPressurePa2=energy.tolist(), estimateDb=estimate, errorsDb=errors), positions
+
+
+def measure(archive, member, tone, feature):
+    data, positions = radiation(archive, member, tone)
+    check(data['midi'] == feature['midi'], member)
+    return dict(member=member, midi=data['midi'], tuningHz=data['tuningHz'], technique=None,
+                description=data['description'], featureLine=feature['line'], bands=data['bands'],
+                unavailableHz=data['unavailableHz'], frequenciesHz=data['frequenciesHz'],
+                squaredPressurePa2=data['squaredPressurePa2'], estimateDb=data['estimateDb'],
+                measuredDb=feature['powerDb'], residualDb=data['estimateDb'] - feature['powerDb'],
+                errorsDb=data['errorsDb']), positions
 
 
 def instrument(archive, name, records):
