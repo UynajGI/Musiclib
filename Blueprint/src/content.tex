@@ -657,6 +657,16 @@ $D$ 单调不增。找到首个 $D(n)\le 10^{-6}$ 的采样，才能用它的时
 
 \chapter{谱字、节奏型与风格}
 
+\begin{theorem}[首字、续字与版本]\label{thm:edition}
+\uses{def:pitch}\lean{Musiclib.Syntax.EastAsia.Opera.verified_iff, Musiclib.Syntax.EastAsia.Opera.witnesses, Musiclib.Syntax.EastAsia.Gagaku.transfer_phrases, Musiclib.Syntax.EastAsia.Sanjo.versions}\leanok
+保留《游园》的曲牌次序与首字，在续字中加入未收录字符，译谱就会失败。日本雅乐例逐段核对移调前后的音列，韩国散调例先统一分段，再核对长短与调式。
+\end{theorem}
+
+\begin{theorem}[旋法和节奏在同一份谱中的约束]\label{thm:tradition-form}
+\uses{def:pitch}\lean{Musiclib.Syntax.Traditions.IndianForm.sam, Musiclib.Syntax.Traditions.ArabicForm.pivot_in_score, Musiclib.Syntax.Traditions.Persian.joined_forud, Musiclib.Syntax.Traditions.Turkish.two_rasts, Musiclib.Syntax.Traditions.Interlock.slendro_cycle}\leanok
+给定五格结尾乐句与一格间隔，三次陈述的末音落在十六拍循环的下一首拍。另核对实际枢纽音、回归句接点、分段鼓点与甘美兰互锁音高。两套 Rast 的第三级分别用 53 等分的第 17 格与第 16 格。
+\end{theorem}
+
 \section{谱字在什么条件下能确定音高}
 
 \begin{theorem}[工尺谱的乙与古琴的对称徽位]\label{thm:regional-pitch}

@@ -58,6 +58,8 @@ import Syntax.EastAsia.Shakuhachi
 import Syntax.EastAsia.Shamisen
 import Syntax.EastAsia.Gugak
 import Syntax.EastAsia.Sanjo
+import Syntax.EastAsia.Editions
+import Syntax.Traditions.Performance
 import Syntax.Traditions.Pulse
 import Syntax.Traditions.WestAfrica
 import Syntax.Traditions.Modal

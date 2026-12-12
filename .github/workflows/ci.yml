@@ -156,6 +156,16 @@ jobs:
           #check Musiclib.Sound.Scene.modes
           #check Musiclib.Sound.Scene.propagation
           #check Musiclib.Sound.Scene.asymmetry
+          #check Musiclib.Syntax.EastAsia.Opera.verified_iff
+          #check Musiclib.Syntax.EastAsia.Sanjo.versions
+          #check Musiclib.Syntax.EastAsia.Gagaku.transfer_phrases
+          #check Musiclib.Syntax.Traditions.IndianForm.sam
+          #check Musiclib.Syntax.Traditions.ArabicForm.pivot_in_score
+          #check Musiclib.Syntax.Traditions.Persian.joined_forud
+          #check Musiclib.Syntax.Traditions.Turkish.two_rasts
+          #check Musiclib.Syntax.Traditions.pitched_response
+          #check Musiclib.Syntax.Traditions.recurring_son
+          #check Musiclib.Syntax.Traditions.Interlock.slendro_cycle
           #check Musiclib.Syntax.Styles.Game.threshold_crossed
           #check Musiclib.Syntax.StyleProfile.Profile.supported
           #check Musiclib.Transformational.Serialism.Plan.duration_invariant
