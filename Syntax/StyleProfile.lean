@@ -39,7 +39,7 @@ theorem count_append (f : Trait) (xs ys : List Score) :
 
 theorem no_crossing (m : Voice) (xs ys : List Score) :
     count (quotes m) (xs ++ ys) = 0 ↔ count (quotes m) xs = 0 ∧ count (quotes m) ys = 0 := by
-  rw [count_append, Nat.add_eq_zero]
+  rw [count_append, Nat.add_eq_zero_iff]
 
 theorem support_rate (f : Trait) (xs : List Score) (h : xs ≠ []) :
     share f xs = some ((count f xs : ℚ) / xs.length) := by
