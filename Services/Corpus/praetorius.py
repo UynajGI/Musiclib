@@ -147,7 +147,18 @@ def compare(folder, bach, audit, other):
         voices = load(folder / f'R{n:03}.json')['voices']
         for row in rows:
             check(row['exposure'] == exposures(voices, row['cf'], row['cp']), f'ABC denominators {n}')
-    print(json.dumps(dict(Bach=sample, Praetorius=distribution(groups), excluded=1)))
+    hymns = distribution(groups)
+    check((sample['works'], hymns['works']) == (309, 3), 'hymns')
+    for name, rate_a, rate_b in [
+            ('positive-equal-duration', (0, 217461), (0, 2112)),
+            ('parallel-perfect', (55, 124791), (1, 937)),
+            ('voice-crossing', (581, 127716), (1, 1032)),
+            ('upper-leap-over-fifth', (764, 98125), (3, 880)),
+            ('dissonance-treatment', (28585, 127716), (128, 1032))]:
+        for study, target in [(sample, rate_a), (hymns, rate_b)]:
+            rates = [r for k, r in study['rates'].items() if k.split('/')[1] == name]
+            check(rates and all((r['hits'], r['denominator']) == target for r in rates), name)
+    print(json.dumps(dict(Bach=sample, Praetorius=hymns, excluded=1)))
 
 
 if __name__ == '__main__':

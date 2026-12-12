@@ -58,6 +58,32 @@ def spans(rows, n, melid):
     require(cursor == n, f'{melid} section coverage')
 
 
+def held_note(melody, index, changes, crossing):
+    pitch = melody[index][3]
+    row = changes[crossing]
+    before = role(changes[crossing - 1][4], pitch) if crossing else ('blank', None)
+    after = role(row[4], pitch)
+    data = dict(beat=row, role=after, previousRole=before, nextEvent=None, resolution=None)
+    if not before[1] or not after[1]:
+        return {**data, 'status': 'unknownChord'}
+    if before[1] != 'member' or after[1] == 'member':
+        return {**data, 'status': 'other'}
+    if index + 1 == len(melody):
+        return {**data, 'status': 'noNextEvent'}
+    following = melody[index + 1]
+    event, onset, _, target, _, _ = following
+    data['nextEvent'] = event
+    if time(onset) <= time(row[1]):
+        return {**data, 'status': 'overlap'}
+    if crossing + 1 < len(changes) and time(onset) >= time(changes[crossing + 1][1]):
+        return {**data, 'status': 'nextLabel'}
+    if role(row[4], target)[1] is None:
+        return {**data, 'status': 'unknownPitch'}
+    resolves = pitch - target in (1, 2) and role(row[4], target)[1] == 'member'
+    return {**data, 'status': 'stepDown' if resolves else 'unresolved', 'resolution': resolves,
+            'motion': target - pitch, 'gap': str(time(onset) - time(melody[index][1]) - time(melody[index][2]))}
+
+
 def events(melid, melody, beats, sections):
     spans(sections, len(melody), melid)
     ends = [row[1] for row in sections]
@@ -87,7 +113,7 @@ def events(melid, melody, beats, sections):
                    notated=[bar, beat], section=section, beat=direct, lastNonempty=active,
                    sectionStatus=parsed, beatStatus=inferred, memberBySection=note,
                    memberByBeat=beat_note, passingCandidate=passing, accompaniment=None,
-                   crossed=[dict(beat=row, role=role(row[4], pitch)) for row in across],
+                   crossed=[held_note(melody, i, changes, j) for j in range(k, k + len(across))],
                    uncovered=active is None, conflict=active is not None and
                    parsed != 'blank' and section[2].strip() != label.strip())
 
@@ -113,6 +139,11 @@ def audit(db, out):
                 stats['active/' + event['beatStatus']] += 1
                 stats['direct/' + (decode(event['beat'][4])[0] if event['beat'] else 'beforeFirst')] += 1
                 stats['note/' + (event['memberBySection'] or 'unknown')] += 1
+                for change in event['crossed']:
+                    stats['held/' + change['status']] += 1
+                    if change['resolution']:
+                        require(change['previousRole'][1] == 'member' and change['role'][1] != 'member' and
+                                change['motion'] in (-1, -2), f"{m} resolution {event['eventid']}")
                 total.update(stats)
                 if m == 222:
                     giant.update(stats)
@@ -131,6 +162,9 @@ def audit(db, out):
     require(matches(labels, 1) and not matches(labels, -1) and not matches(shifted, 1), 'cycle')
     require([total[k] for k in ('agree', 'crossing', 'changes', 'passing')] ==
             [200809, 18149, 18325, 7587], 'alignment regression')
+    for counts in (total, giant):
+        require(sum(n for k, n in counts.items() if k.startswith('held/')) == counts['changes'],
+                'held note partition')
     return dict(total=total, melid222=giant)
 
 
