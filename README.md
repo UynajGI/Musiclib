@@ -163,7 +163,8 @@ open Musiclib.Syntax.Harmony Musiclib.Syntax.Harmony.Examples
 | 逐首检查众赞歌 | [单曲 Lean 导出](Services/Corpus/README.md)与[原谱审计](Services/Corpus/audit/README.md)检查 4,460 种有向配对的定旋律适用条件，为 `chorale` 和 `palestrina` 的 59 条硬命中与 37,061 条软命中逐条列出同刻和声与终止候选。 |
 | 重算爵士、印度与曲牌统计 | [Corpus 的三库审计](Services/Corpus/audit/world/README.md) 固定 Git 提交和字节摘要，核对 456 条爵士独奏、359 条 Saraga 录音元数据和《钦定曲谱》南曲引子 130 条。 |
 | 按谱行核对两部完整作品 | [四重奏与赋格](Services/Corpus/README.md#乐章与赋格)分别定位贝多芬 Op.18 No.1 第一乐章的两种再现边界、巴赫《平均律》第一卷第一首赋格的 20 个入口与 9 对重叠。 |
-| 对照吉他伴奏与和弦符号 | [GuitarSet 逐弦标注](Services/Corpus/README.md#吉他实奏伴奏)在 180 份伴奏的 85,812 个发声区间核对低音、转位和增省音。 |
+| 对照吉他伴奏与和弦符号 | [GuitarSet 逐弦标注](Services/Corpus/README.md#吉他实奏伴奏)在 180 份伴奏的 85,812 个发声区间核对低音、转位和增省音，按 30 组谱面比较不同版本的重配。 |
+| 查阅散调片段 | [GADC](Services/Corpus/audit/world/README.md#韩国散调片段)按相对路径核对 232 段录音的元数据与声学表，保留六种乐器、推断长短及缺失的装饰信息。 |
 | 比较留出预测 | [逐听者与作品留出](Services/Corpus/README.md#听者刺激和作品留出)分开报告两个实验、巴赫女高音逐音预测和 19,142 个窗口的起音数。 |
 | 核对乐器辐射方向 | [长笛与大提琴的方向响应](Services/Audio/README.md#长笛与大提琴的方向响应)各留出一个方向轮流计算频带误差与两声部配器比例。 |
 | 比较实测房间与自由场 | [双耳脉冲响应](Services/Audio/README.md#三个房间的双耳脉冲响应)逐耳计算三个房间的相对延迟、两频带能量与配器比例。 |

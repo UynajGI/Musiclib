@@ -12,6 +12,10 @@ identifier 和 coordinator，并用 `fun(F)` 表示其预层空间。§2.4 将�
 [原文 §§2.2、2.4](https://recherche.ircam.fr/equipes/repmus/mamux/documents/status.pdf) ·
 [专著 *The Topos of Music* 第 6 章 *Denotators*（2002）](https://doi.org/10.1007/978-3-0348-8141-8_6)
 
+[合著论文](https://doi.org/10.1080/17459730601137716)第 20 页以 `A` 为地址，
+逐顶点取 `A@ψ(x)`。下文 `Family` 在固定地址逐顶点取坐标，另以每条边检查相容性。
+2001 年稿的物理页序、原标识方向和各类形式的完整条件待逐页核对。
+
 `Denotator.lean` 抽取这一坐标层。给定小范畴 `C`、地址 `A : C` 和预层 `F : FormSpace C`，
 `Denotator F A` 记录名字与 `F(A)` 中的坐标；`coordinateEquiv` 给出上述 Yoneda 对应。
 `Denotator.readdress_yoneda` 把沿 `B ⟶ A` 的变址与可表预层态射的预合成联系起来。

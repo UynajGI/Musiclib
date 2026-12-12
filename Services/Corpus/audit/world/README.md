@@ -59,7 +59,9 @@ python Services/Corpus/gadc.py "$studies/GADC_Zenodo_v1.1.0.zip" "$work/sanjo.js
 
 两表各有 8,928 个唯一的 `relative_path_segment`。保留去掉表头后一基记录号。按 `genre_level2` 取 `Sanjo`，核对细分类、片长、起音数除以声学表片长所得的密度，以另一条录音的特征作为错配反例。每段等权统计特征，并保留原速度有效标记和待复核标记。采样率 22,050 Hz，元数据时长保留到毫秒。原说明以 15 秒为目标片长，最后余段至少 8 秒时保留。`SEGFILE000049` 对应 `Gayageum-Sanjo-Gutgeori21-Eonmori__s1-001-060__seg01.wav`，长 10 秒。片段序号不用于换算原录音起点。
 
-散调 232 段，推断来源 221 轨，元数据合计 2,886.475 秒。Piri 62、Haegeum 44、Gayageum 34、Geomungo 34、Daegeum 30、Ajaeng 28。推断长短按整串计数，`Jungmori` 114、`Jungmori;Jungjungmori` 58、`Jajinmori` 25、`Gutgeori;Jungmori;Jungjungmori` 24、`Gutgeori;Eonmori` 6、`Eonmori;Jajinmori` 5。演奏者、流派、定弦、弄弦、装饰和乐句对应在本次导出中留空。[散调谱段对照](../../../../Syntax/EastAsia/Sources.md#长短周期与散调-sanjo)另有文献依据。
+`c9190be` 核对散调 232 段，推断来源 221 轨，元数据合计 2,886.475 秒。两表时长最大绝对差 0.000485261 秒，起音密度逐段重算最大差为 0。速度有效标记均为 1，待复核标记均为 0。逐段等权平均的频谱质心为 2,217.021951 Hz，起音密度为 3.045374 次/秒，速度为 120.039907 拍/分，均方根幅度为 0.068439。
+
+按原分类统计，Piri 62、Haegeum 44、Gayageum 34、Geomungo 34、Daegeum 30、Ajaeng 28。推断长短按整串计数，`Jungmori` 114、`Jungmori;Jungjungmori` 58、`Jajinmori` 25、`Gutgeori;Jungmori;Jungjungmori` 24、`Gutgeori;Eonmori` 6、`Eonmori;Jajinmori` 5。演奏者、流派、定弦、弄弦、装饰和乐句对应在本次导出中留空。[散调谱段对照](../../../../Syntax/EastAsia/Sources.md#长短周期与散调-sanjo)另有文献依据。
 
 ## 《钦定曲谱》卷级定位
 
