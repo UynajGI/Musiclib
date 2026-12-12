@@ -15,7 +15,8 @@ identifier 和 coordinator，并用 `fun(F)` 表示其预层空间。§2.4 将�
 `Denotator.lean` 抽取这一坐标层。给定小范畴 `C`、地址 `A : C` 和预层 `F : FormSpace C`，
 `Denotator F A` 记录名字与 `F(A)` 中的坐标；`coordinateEquiv` 给出上述 Yoneda 对应。
 `Denotator.readdress_yoneda` 把沿 `B ⟶ A` 的变址与可表预层态射的预合成联系起来。
-这里以预层空间为形式参数，省略原著的形式名称、类型、标识单态射及协调图。
+这里以预层空间为形式参数。`Forms.lean` 和 `Coordination.lean` 分别处理组合构造、
+标识和协调图，形式名称与具名对象的名称分开。
 
 `ModuleAddress.lean` 沿用上述模地址，取环同态、相应半线性部分和平移量。
 模上的具名函数按预合成变址，证明恒等律、复合律及平移量在差分中消去。
@@ -23,7 +24,10 @@ identifier 和 coordinator，并用 `fun(F)` 表示其预层空间。§2.4 将�
 `Coordination.lean` 将协调图解释为小范畴到预层范畴的函子。`Family` 在每个节点
 取坐标，要求每条边的自然变换把起点坐标送到终点。`Identifier` 采用逐地址单射
 的自然变换，`lift_iff` 刻画有唯一原像的条件。两者均可沿地址态射限制。
-积投影、余积注入与幂的层化单位分别由自然性保持。`ModuleAddress.sample`
+`Presentation` 处理带相容投影的情形。`observe` 先经标识再沿各投影取得具名坐标族。
+`natural` 证明先变址与先取坐标族相容。由 `unique`，在各投影联合区分坐标的附加条件下，
+相同的具名坐标族来自至多一个具名对象。存在性还要求有能投影成给定族的像中坐标。
+积的两个投影、余积的两支注入与幂的层化单位分别由自然性保持。`ModuleAddress.sample`
 要求采样映射与地址变化构成交换方块，`opening` 在首两拍用移高两半音核对。
 
 ## 本库选择的 site

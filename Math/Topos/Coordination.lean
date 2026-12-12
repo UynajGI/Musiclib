@@ -70,6 +70,45 @@ theorem restrict_comp (s : Family D A) (f : B ⟶ A) (g : E ⟶ B) :
 
 end Family
 
+structure Presentation (F G : FormSpace C) (D : J ⥤ FormSpace C) where
+  formName : String
+  identifier : Identifier F G
+  leg : ∀ j, G ⟶ D.obj j
+  compatible : ∀ {j k} (e : j ⟶ k) (A : C) (x : Coordinate G A),
+    (D.map e).app (op A) ((leg j).app (op A) x) = (leg k).app (op A) x
+
+namespace Presentation
+variable {D : J ⥤ FormSpace C}
+
+def observe (p : Presentation F G D) (d : Denotator F A) : Family D A where
+  name := d.name
+  coord j := (p.leg j).app (op A) (p.identifier.embed.app (op A) d.coordinate)
+  agrees e := p.compatible e A _
+
+theorem natural (p : Presentation F G D) (d : Denotator F A) (f : B ⟶ A) :
+    p.observe (d.readdress f) = (p.observe d).restrict f := by
+  apply Family.ext
+  · rfl
+  intro j
+  change (p.leg j).app (op B) (p.identifier.embed.app (op B) (F.map f.op d.coordinate)) =
+    (D.obj j).map f.op ((p.leg j).app (op A) (p.identifier.embed.app (op A) d.coordinate))
+  rw [restrict_naturality p.identifier.embed, restrict_naturality (p.leg j)]
+
+theorem unique (p : Presentation F G D) {a b : Denotator F A}
+    (joint : ∀ x y : Coordinate G A,
+      (∀ j, (p.leg j).app (op A) x = (p.leg j).app (op A) y) → x = y)
+    (h : p.observe a = p.observe b) : a = b := by
+  have hn : a.name = b.name := congrArg Family.name h
+  have hc : a.coordinate = b.coordinate := p.identifier.faithful A (joint _ _
+    (fun j ↦ congrArg (fun v : Family D A ↦ v.coord j) h))
+  cases a
+  cases b
+  cases hn
+  cases hc
+  rfl
+
+end Presentation
+
 section Windows
 variable {X : TopCat.{0}} {U V : TimeWindow X}
 
@@ -83,6 +122,17 @@ theorem inject_left (P Q : TimeSheaf X) (f : V ⟶ U) (x : Coordinate P.obj U) :
     (coprod.inl : P ⟶ P ⨿ Q).hom.app (op V) (P.obj.map f.op x) =
       (P ⨿ Q).obj.map f.op ((coprod.inl : P ⟶ P ⨿ Q).hom.app (op U) x) :=
   restrict_naturality (coprod.inl : P ⟶ P ⨿ Q).hom f x
+
+theorem project_right (P Q : TimeSheaf X) (f : V ⟶ U)
+    (x : Coordinate (P ⨯ Q).obj U) :
+    (prod.snd : P ⨯ Q ⟶ Q).hom.app (op V) ((P ⨯ Q).obj.map f.op x) =
+      Q.obj.map f.op ((prod.snd : P ⨯ Q ⟶ Q).hom.app (op U) x) :=
+  restrict_naturality (prod.snd : P ⨯ Q ⟶ Q).hom f x
+
+theorem inject_right (P Q : TimeSheaf X) (f : V ⟶ U) (x : Coordinate Q.obj U) :
+    (coprod.inr : Q ⟶ P ⨿ Q).hom.app (op V) (Q.obj.map f.op x) =
+      (P ⨿ Q).obj.map f.op ((coprod.inr : Q ⟶ P ⨿ Q).hom.app (op U) x) :=
+  restrict_naturality (coprod.inr : Q ⟶ P ⨿ Q).hom f x
 
 noncomputable def choices (P : TimeSheaf X) :=
   (sheafificationAdjunction (timeTopology X) (Type 0)).unit.app (rawPower P.obj)
