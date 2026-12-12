@@ -170,7 +170,7 @@ open Musiclib.Syntax.Harmony Musiclib.Syntax.Harmony.Examples
 | 比较实测房间与自由场 | [双耳脉冲响应](Services/Audio/README.md#三个房间的双耳脉冲响应)逐耳计算三个房间的相对延迟、两频带能量与配器比例。 |
 | 核对论文中的一个命题 | [Formalization](Services/Formalization/README.md)可从 PDF 文本层逐页提取带摘要的待审蓝图草稿。从四音集合到熵界共七例，各有原文定位、固定目标、候选和空白审阅表。用 `replay.py` 检查内核结果。人工审阅均为 `pending`。 |
 
-在 Lean 编辑器中打开 [ScoreWidget.lean](Services/IO/ScoreWidget.lean)，把光标移到 `#html display Schenker.SATB.R278.score`。Infoview 会按声部显示 BWV 436 片段的四行时间线。悬停提示列出事件号、音名、有理起始拍和时值。`#html display edgeCases` 另列休止、同音重奏及 1/128 拍的异名同音。[编辑器核对记录](Services/IO/README.md#编辑器核对记录)列出明暗主题、窄窗滚动、短音宽度和关闭重开后的结果。
+首次读谱先运行 `lake build +Syntax.BachSATB +ProofWidgets.Component.HtmlDisplay`。在 Lean 编辑器中打开 [ScoreWidget.lean](Services/IO/ScoreWidget.lean)，把光标移到 `#html display Schenker.SATB.R278.score`。Infoview 会按声部显示 BWV 436 片段的四行时间线。悬停提示列出事件号、音名、有理起始拍和时值。`#html display edgeCases` 另列休止、同音重奏及 1/128 拍的异名同音。[编辑器核对记录](Services/IO/README.md#编辑器核对记录)列出明暗主题、窄窗滚动、短音宽度和关闭重开后的结果。
 
 对位审计的计数只针对上述谱本、配对和规则。完整风格语法与 Mazzola 原著的全部形式系统也在当前范围之外。[各服务的命令](Services/README.md) · [研究计划](PLAN.md)
 

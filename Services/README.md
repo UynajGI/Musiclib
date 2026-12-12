@@ -17,7 +17,8 @@
 
 ```sh
 lake build
-lake build ScoreIO ScoreValidation FiniteSynthesis ScoreTemplates
+lake build ScoreIO ScoreValidation FiniteSynthesis ScoreTemplates +ProofWidgets.Component.HtmlDisplay
+lake env lean --error=hasSorry Services/IO/ScoreWidget.lean
 lake env lean --run scripts/audit_axioms.lean Services.Synthesis.Templates
 lake env lean --error=hasSorry Services/Validation/Examples.lean
 lake env lean --error=hasSorry Services/Validation/Main.lean
