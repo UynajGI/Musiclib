@@ -175,6 +175,127 @@ def entropy(ps):
     return -sum(p * math.log2(p) for p in ps)
 
 
+def stimulus_scores(directory):
+    digest = hashlib.sha256()
+    scores = {}
+    for path in sorted(directory.glob('*.mid'), key=lambda p: p.name):
+        raw = path.read_bytes()
+        digest.update(path.name.encode() + b'\0' + raw)
+        check(raw[:18].hex() == '4d546864000000060001000100184d54726b' and
+              int.from_bytes(raw[18:22], 'big') == len(raw) - 22 and
+              raw[22:32].hex() == '00ff51030927c000c100' and raw[-4:].hex() == '00ff2f00',
+              f'MIDI header or track length {path.name}')
+        ticks = 24 if path.name == 'hymn_142A_b.mid' else 48
+        body = raw[32:-4]
+        check(body and len(body) % 8 == 0, f'event count {path.name}')
+        notes = []
+        for start in range(0, len(body), 8):
+            pitch = body[start+2]
+            check(pitch < 128 and body[start:start+8] == bytes([0, 145, pitch, 100, ticks, 129, pitch, 100]),
+                  f'MIDI note at {path.name} byte {start+32}')
+            notes.append(pitch)
+        scores[path.stem] = notes
+    check(digest.hexdigest() == 'feb5625b1f32b6b9a3169e6f67b53517f35b141174a72b283c44f59b256095c1',
+          'Omigie experiment 2 MIDI inventory')
+    check(len(scores) == 30 and sum(map(len, scores.values())) == 1038, 'MIDI coverage')
+    return scores
+
+
+def stimulus_responses(rows, scores):
+    positions, items, groups = defaultdict(set), {}, defaultdict(list)
+    for row in rows:
+        name, number = probe(row)
+        check(name in scores and 1 <= number <= len(scores[name]), 'probe address')
+        check(scores[name][number-1] == int(row['pitch']) == int(row['stimulusPitch']) and
+              int(row['onset']) == 700000 * (number - 1), f'probe at {name} note {number}')
+        index = int(row['position'])
+        order = positions[row['id']]
+        check(1 <= index <= 86 and index not in order, 'duplicate or invalid position')
+        order.add(index)
+        key = name, number
+        check(items.setdefault(row['item'], key) == key, 'item address conflict')
+        groups[key].append(row)
+    check(len(items) == len(groups) == 86 and len(positions) == 24, 'item coverage')
+    complete = sum(len(order) == 86 for order in positions.values())
+    missing = sum(86 - len(order) for order in positions.values())
+    check((complete, missing) == (20, 15), 'position coverage')
+    responses = {}
+    for key, records in groups.items():
+        by_group = {gp: [r['rating'] for r in records if r['gp'] == gp] for gp in ('A', 'C')}
+        responses[key] = dict(item=records[0]['item'], n=len(records), mean=fmean(r['rating'] for r in records),
+                              groups={gp: dict(n=len(vals), mean=fmean(vals)) for gp, vals in by_group.items()})
+    return responses, dict(complete=complete, incomplete=len(positions)-complete, missing=missing)
+
+
+def stimulus_context(notes, i):
+    previous = notes[i-1] % 12 if i else None
+    if i < 2:
+        return previous, None
+    distance = notes[i-1] - notes[i-2]
+    return previous, (distance > 0) - (distance < 0)
+
+
+def stimulus_forecast(scores, rows, out):
+    responses, coverage = stimulus_responses(rows, scores)
+    names = sorted(scores)
+    numbers = {name: int(name.split('_')[1][:3]) for name in names}
+    intervals = {name: tuple((b-a) % 12 for a, b in pairwise(notes)) for name, notes in scores.items()}
+    check(len(set(numbers.values())) == len(set(intervals.values())) == 30, 'duplicate stimulus')
+    losses, probes_by_model, folds = defaultdict(lambda: defaultdict(list)), defaultdict(list), []
+    for fold in range(5):
+        test = names[fold::5]
+        train = [name for name in names if name not in test]
+        for key in (numbers, intervals):
+            check({key[n] for n in train}.isdisjoint(key[n] for n in test), 'stimulus leakage')
+        prior, previous, direction = Counter(), defaultdict(Counter), defaultdict(Counter)
+        for name in train:
+            for i, midi in enumerate(scores[name]):
+                last, motion = stimulus_context(scores[name], i)
+                prior[midi % 12] += 1
+                previous[last][midi % 12] += 1
+                direction[motion][midi % 12] += 1
+        held = sum(len(scores[name]) for name in test)
+        ratings = sum(r['n'] for (name, _), r in responses.items() if name in test)
+        folds.append(dict(fold=fold, train=train, test=test, trainNotes=prior.total(), testNotes=held, ratings=ratings))
+        for name in test:
+            previous_h = {}
+            for i, midi in enumerate(scores[name]):
+                last, motion = stimulus_context(scores[name], i)
+                single, contour = smooth(previous[last]), smooth(direction[motion])
+                mixture = [(a+b)/2 for a, b in zip(single, contour, strict=True)]
+                response = responses.get((name, i+1))
+                models = {}
+                for model, ps in [('zero', smooth(prior)), ('previous', single), ('multi', mixture)]:
+                    check(math.isclose(sum(ps), 1), 'stimulus normalization')
+                    p, h = ps[midi % 12], entropy(ps)
+                    bits = -math.log2(p)
+                    delta = h - previous_h[model] if i else None
+                    previous_h[model] = h
+                    losses[model][name].append(bits)
+                    models[model] = dict(p=p, bits=bits, entropy=h, delta=delta)
+                    if response:
+                        probes_by_model[model].append((bits, response))
+                out.write(json.dumps(dict(fold=fold, melody=name, note=i+1, models=models,
+                                          response=response)) + '\n')
+    check([(r['trainNotes'], r['testNotes'], r['ratings']) for r in folds] == [
+        (846,192,398), (814,224,432), (846,192,381), (798,240,431), (848,190,407)], 'stimulus split')
+    estimates = {}
+    for model, expected in [('zero', (3.5341091504, 0.1003513735, 0.2114051647)),
+                            ('previous', (3.0578132622, 0.1014104077, 0.4272338104)),
+                            ('multi', (3.1955896907, 0.0870046714, 0.3917990231))]:
+        means = [fmean(losses[model][name]) for name in names]
+        mean, half = fmean(means), 1.96 * stdev(means) / math.sqrt(len(means))
+        bits, ratings = zip(*probes_by_model[model], strict=True)
+        check(len(bits) == 86 and sum(r['n'] for r in ratings) == 2049, 'prediction alignment')
+        corr = correlation(bits, [r['mean'] for r in ratings])
+        by_group = {gp: correlation(bits, [r['groups'][gp]['mean'] for r in ratings]) for gp in ('A', 'C')}
+        actual = mean, half, corr
+        check(all(abs(a-b) < 1e-8 for a, b in zip(actual, expected, strict=True)), f'{model} estimates {actual}')
+        estimates[model] = dict(meanBits=mean, interval=[mean-half, mean+half], correlation=corr, groups=by_group)
+    return dict(folds=folds, predictions=sum(r['testNotes'] for r in folds), rated=len(responses),
+                ratings=len(rows), positions=coverage, estimates=estimates)
+
+
 def partition(corpus, entries):
     by_member = {e['source']['member']: e for e in entries}
     aliases, numbers = defaultdict(set), {}
@@ -292,7 +413,10 @@ if __name__ == '__main__':
     cli.add_argument('corpus', type=Path)
     cli.add_argument('output', type=Path)
     cli.add_argument('--listeners', type=Path)
+    cli.add_argument('--stimuli', action='store_true', help='要求同时核对实验二的 30 份 MIDI')
     args = cli.parse_args()
+    if args.stimuli and not args.listeners:
+        cli.error('--stimuli requires --listeners')
     args.output.mkdir(parents=True, exist_ok=False)
     members = {}
     for row in load(args.corpus / 'manifest.json')['entries']:
@@ -308,5 +432,10 @@ if __name__ == '__main__':
         result['groups'] = {gp: listeners([r for r in records[1] if r['gp'] == gp]) for gp in ('A', 'C')}
         check([result['groups'][g]['rows'] for g in ('A', 'C')] == [1019, 1030], 'cohort sizes')
         result['omigie'] = probes(records[1])
+        midi = args.listeners / 'data/OmigieEtAl2012/stimuli/expt2_explicit/midi'
+        if args.stimuli or midi.is_dir():
+            scores = stimulus_scores(midi)
+            with (args.output / 'stimuli.jsonl').open('w', encoding='utf-8') as stream:
+                result['stimuli'] = stimulus_forecast(scores, records[1], stream)
     (args.output / 'summary.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(result))
