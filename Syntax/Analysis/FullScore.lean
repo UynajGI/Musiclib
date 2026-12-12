@@ -11,12 +11,14 @@ structure Cell where
   index : ℕ
   pitch : Option SpelledPitch
   onset : Bool
+  deriving DecidableEq
 
 structure Slice where
   soprano : Cell
   alto : Cell
   tenor : Cell
   bass : Cell
+  deriving DecidableEq
 
 def expand (xs : List Run) : List Cell :=
   xs.zipIdx.flatMap fun x ↦ (List.range x.1.length).map fun n ↦
@@ -49,17 +51,23 @@ theorem nested (xs : List Slice) : (levels xs).2.2.Sublist (levels xs).2.1 ∧
     (levels xs).2.1.Sublist (levels xs).1 := by
   exact ⟨(List.filter_sublist).map locate,(List.filter_sublist).map locate⟩
 
+private def same (a b : List Location) : Bool := decide (a = b)
+
 def check (s a t b : List Run) (ticks : ℕ)
     (certificate : List Location × List Location × List Location) : Bool :=
   decide (0 < ticks) && [s,a,t,b].all (fun v ↦ (expand v).length == ticks &&
     v.all (fun e ↦ decide (0 < e.length))) &&
-  !certificate.2.2.isEmpty && decide (levels (grid s a t b) = certificate)
+  !certificate.2.2.isEmpty &&
+    (let rows := levels (grid s a t b)
+     same rows.1 certificate.1 && same rows.2.1 certificate.2.1 && same rows.2.2 certificate.2.2)
 
 theorem checked_layers {s a t b : List Run} {ticks : ℕ}
     {f m z : List Location} (h : check s a t b ticks (f,m,z) = true) :
     z.Sublist m ∧ m.Sublist f := by
-  have eq : levels (grid s a t b) = (f,m,z) := of_decide_eq_true (Bool.and_eq_true_iff.mp h).2
-  simpa only [eq] using nested (grid s a t b)
+  have hc := (Bool.and_eq_true_iff.mp h).2
+  simp only [same,Bool.and_eq_true_iff,decide_eq_true_eq] at hc
+  obtain ⟨⟨hf,hm⟩,hz⟩ := hc
+  simpa only [hf,hm,hz] using nested (grid s a t b)
 
 private def run (l : Letter) (o : ℤ) (n : ℕ) : Run := ⟨some ⟨l,0,o⟩,n⟩
 
@@ -72,4 +80,62 @@ theorem intervening_alto :
     check s a t b 2 ([x,(1,0,1,0,0)],[x],[x]) = true ∧
     check s a t b 2 ([x],[x],[x]) = false := by decide +kernel
 
+namespace R278
+
+private def tone (i : ℕ) (l : Letter) (alter octave : ℤ) (attack : Bool) : Cell :=
+  ⟨i,some ⟨l,alter,octave⟩,attack⟩
+
+def first : List Slice :=
+  [⟨tone 21 .G 1 4 true,tone 23 .G 1 4 true,tone 23 .B 0 3 true,tone 23 .E 0 3 true⟩,
+   ⟨tone 22 .F 1 4 true,tone 25 .E 0 4 true,tone 24 .B 0 3 true,tone 24 .B 0 2 true⟩,
+   ⟨tone 22 .F 1 4 false,tone 26 .D 1 4 true,tone 24 .B 0 3 false,tone 24 .B 0 2 false⟩,
+   ⟨tone 23 .E 0 4 true,tone 27 .B 0 3 true,tone 26 .G 1 3 true,tone 25 .E 0 3 true⟩]
+
+def second : List Slice :=
+  [⟨tone 46 .G 1 4 true,tone 55 .E 0 4 true,tone 53 .B 0 3 true,tone 56 .E 0 3 true⟩,
+   ⟨tone 47 .F 1 4 true,tone 56 .E 0 4 true,tone 54 .C 1 4 true,tone 57 .A 1 2 true⟩,
+   ⟨tone 47 .F 1 4 false,tone 57 .D 1 4 true,tone 55 .B 0 3 true,tone 58 .B 0 2 true⟩,
+   ⟨tone 48 .E 0 4 true,tone 58 .B 0 3 true,tone 57 .G 1 3 true,tone 59 .E 0 3 true⟩]
+
+def beats (xs : List Slice) (scale start : ℕ) :=
+  (List.range 4).map fun i ↦ xs[(start + i) * scale]?
+
+def agrees (xs : List Slice) (scale : ℕ) (a b : List Slice) : Bool :=
+  decide (0 < scale ∧ beats xs scale 20 = a.map some ∧ beats xs scale 52 = b.map some)
+
+private theorem recover {a b : List Slice} (h : a.map some = b.map some) : a = b := by
+  induction a generalizing b with
+  | nil => cases b <;> simp_all
+  | cons x xs ih =>
+    cases b with
+    | nil => simp at h
+    | cons y ys =>
+      simp only [List.map_cons,List.cons.injEq,Option.some.injEq] at h
+      exact congrArg₂ List.cons h.1 (ih h.2)
+
+theorem unique {xs : List Slice} {scale : ℕ} {a b c d : List Slice}
+    (h : agrees xs scale a b = true) (k : agrees xs scale c d = true) : a = c ∧ b = d := by
+  unfold agrees at h k
+  obtain ⟨_,ha,hb⟩ := of_decide_eq_true h
+  obtain ⟨_,hc,hd⟩ := of_decide_eq_true k
+  exact ⟨recover (ha.symm.trans hc),recover (hb.symm.trans hd)⟩
+
+def compareCadences (a b : List Slice) : Bool :=
+  match a,b with
+  | [u,v,w,x],[p,q,r,s] =>
+    [u,v,w,x].map (fun z ↦ z.soprano.pitch) == [p,q,r,s].map (fun z ↦ z.soprano.pitch) &&
+    [u,w,x].map (fun z ↦ z.bass.pitch) == [p,r,s].map (fun z ↦ z.bass.pitch) &&
+    u.alto.pitch != p.alto.pitch && v.bass.pitch != q.bass.pitch &&
+    w.soprano.index == v.soprano.index && r.soprano.index == q.soprano.index &&
+    w.bass.index == v.bass.index && r.bass.index == q.bass.index + 1 &&
+    !w.soprano.onset && !r.soprano.onset && !w.bass.onset && r.bass.onset
+  | _,_ => false
+
+theorem different_entries : compareCadences first second = true ∧
+    compareCadences first first = false ∧ compareCadences second first = false ∧
+    compareCadences first (second.map fun z ↦
+      { z with bass := { z.bass with onset := false } }) = false := by
+  refine ⟨?_,?_,?_,?_⟩ <;> decide +kernel
+
+end R278
 end Musiclib.Syntax.Analysis.FullScore

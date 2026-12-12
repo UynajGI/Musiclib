@@ -16,9 +16,12 @@ theorem held_out :
     best [training] [4,6] = [6] ∧ errorCount [test] 6 = 0 ∧ errorCount [test] 4 = 1 := by
   decide +kernel
 
+def firstChoice : Fin test.options.length := ⟨0,by decide +kernel⟩
+
 theorem closing_mode (t : Ensemble.Temperature) :
-    ∀ j, ((model test 6).law t ⟨0,trivial⟩).prob j ≤ ((model test 6).law t ⟨0,trivial⟩).prob 0 := by
-  apply (modal 6 (x := test) 0 t).mpr
+    ∀ j, ((model test 6).law t ⟨firstChoice,trivial⟩).prob j ≤
+      ((model test 6).law t ⟨firstChoice,trivial⟩).prob firstChoice := by
+  apply (modal 6 (x := test) firstChoice t).mpr
   decide +kernel
 
 end Musiclib.Syntax.Analysis.CadenceFit

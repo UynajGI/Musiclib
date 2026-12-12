@@ -623,6 +623,16 @@ DaMuSc 的 M0404 与 M0408 分别给出一条 Slendro 和一条 Pelog 实测音�
 女低音在原事件 $24$ 与 $25$ 各奏一次 E，后一次位于 B 低音上方，继而下行至升 D。男高音从 B 经过 A 到升 G。六帧按给定规则依次去掉第 $1$、$1/2$、$5/2$ 拍的帧，保留第 $0$、$2$、$3$ 拍。三帧都具备大三和弦的三种音级，各声部均有对应原事件覆盖该帧。
 \end{theorem}
 
+\begin{theorem}[两次终止的事件号]\label{thm:bach-cadences}
+\uses{thm:bach-inner}\lean{Musiclib.Syntax.Analysis.FullScore.R278.unique, Musiclib.Syntax.Analysis.FullScore.R278.different_entries}\leanok
+从全曲起点计，四声部在第 $20$ 至 $23$ 和第 $52$ 至 $55$ 拍各取四个样本。第一处女低从升 G 开始，第二处从 E 开始。第 $22$ 拍外声部都沿用前一事件，第 $54$ 拍女高延续而低音起奏 B。固定总谱与网格后，两段的索引、拼写和起奏标志唯一确定。
+\end{theorem}
+
+\begin{theorem}[二、四、五型奏鸣曲的材料次序]\label{thm:sonata-designs}
+\uses{def:score}\lean{Musiclib.Syntax.Sonata.other_designs, Musiclib.Syntax.Sonata.refrain_closes}\leanok
+第二型的范例从变形的主部材料进入主调副题。第四型在展开前后和末尾回到主部，最后出现的主题等于开头的主调材料。第五型另查主调乐队呈示与独奏、合奏的交替。这里核对各型中选定的一种次序。
+\end{theorem}
+
 \chapter{从总谱到听到的声音}
 
 \section{乐器和演奏者的条件}

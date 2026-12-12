@@ -117,8 +117,11 @@ def suspensionCadence (r : Practice) (s : Score) (k : Key) (unit : Duration) : B
 
 theorem strict_implies_pitch {r : Practice} {s : Score} {k : Key} {unit : Duration}
     (h : suspensionCadence r s k unit = true) : rearticulatedCadence r s k unit = true := by
-  obtain ⟨xs,hx,check⟩ := List.any_eq_true.mp h
-  exact List.any_eq_true.mpr ⟨xs,hx,(Bool.and_eq_true_iff.mp check).1⟩
+  unfold suspensionCadence at h
+  unfold rearticulatedCadence
+  cases he : readScore s (suspensionPlan k unit) <;> rw [he] at h
+  · contradiction
+  · exact (Bool.and_eq_true_iff.mp h).1
 
 namespace Examples
 

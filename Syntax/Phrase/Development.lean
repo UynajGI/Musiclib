@@ -142,6 +142,56 @@ def rotationPlan (r : SonataRuleSet) (d : Design) (s : Piece)
     | .typeOne => s.development.isEmpty
     | .typeThree => s.development.any (fun x ↦ x.1 != s.home)
 
+def secondTurn (s : Piece) : List (Key × Subject) :=
+  s.developed ++ [(s.home,s.recap.secondary.motive)]
+
+def typeTwo (r : SonataRuleSet) (s : Piece) (heard : List (Key × Subject)) : Bool :=
+  decide (s.exposition.Valid r s.home (r.secondary s.home)) && r.secondary s.home != s.home &&
+  s.development.any (fun x ↦ x.1 != s.home) && s.recap.secondary.key == s.home &&
+  s.exposition.secondary.key + (s.returnBy.chromatic : Key) == s.home &&
+  s.recap.secondary.motive == remapPitch s.returnBy.applyTo s.exposition.secondary.motive &&
+  decide (PAC s.home s.recap.closure) && heard == secondTurn s
+
+def rondoEpisodes (s : Piece) : List (Key × Subject) :=
+  let a := (s.home,s.exposition.primary.motive)
+  let b := (s.exposition.secondary.key,s.exposition.secondary.motive)
+  [a,b,a] ++ s.developed ++ [a,(s.home,s.recap.secondary.motive),a]
+
+def typeFour (r : SonataRuleSet) (s : Piece) (heard : List (Key × Subject)) : Bool :=
+  rotationPlan r .typeThree s s.developed && heard == rondoEpisodes s
+
+theorem refrain_closes {r : SonataRuleSet} {s : Piece} {xs : List (Key × Subject)}
+    (h : typeFour r s xs = true) : xs.getLast? = some (s.home,s.exposition.primary.motive) := by
+  have eq : xs = rondoEpisodes s := by simpa using (Bool.and_eq_true_iff.mp h).2
+  simp [eq,rondoEpisodes]
+
+inductive Forces where
+  | solo | tutti
+  deriving DecidableEq
+
+def concerto (s : Piece) : List (Forces × Key × Subject) :=
+  let a : Forces × Key × Subject := (.tutti,s.home,s.exposition.primary.motive)
+  let b := (Forces.solo,s.exposition.secondary.key,s.exposition.secondary.motive)
+  let c := (Forces.solo,s.home,s.recap.secondary.motive)
+  [a,(.solo,s.home,s.exposition.primary.motive),b,(.tutti,b.2)] ++
+    s.developed.map (fun x ↦ (.solo,x)) ++ [a,c,a]
+
+def typeFive (r : SonataRuleSet) (s : Piece) (opening : Rotation)
+    (heard : List (Forces × Key × Subject)) : Bool :=
+  decide (opening.Valid r s.home s.home) &&
+  opening.primary.motive == s.exposition.primary.motive &&
+  rotationPlan r .typeThree s s.developed && heard == concerto s
+
+theorem other_designs :
+    let s := examplePiece
+    typeTwo major s (secondTurn s) = true ∧
+    typeTwo major s (s.developed ++ [(s.home,theme),(s.home,s.recap.secondary.motive)]) = false ∧
+    typeFour major s (rondoEpisodes s) = true ∧ typeFour major s (secondTurn s) = false ∧
+    typeFive major s (rotation 0) (concerto s) = true ∧
+    typeFive major s (rotation 7) (concerto s) = false ∧
+    typeFive major s (rotation 0) ((concerto s).map fun x ↦ (.solo,x.2)) = false := by
+  refine ⟨?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel
+
 structure Movement where
   key : Key
   closing : Cadence

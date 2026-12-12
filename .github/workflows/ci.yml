@@ -136,6 +136,10 @@ jobs:
           #check Musiclib.Syntax.Phrase.Development.hybrid_closure
           #check Musiclib.Syntax.Phrase.Schema.Division.duration
           #check Musiclib.Syntax.Sonata.development_present
+          #check Musiclib.Syntax.Sonata.other_designs
+          #check Musiclib.Syntax.Sonata.refrain_closes
+          #check Musiclib.Syntax.Analysis.FullScore.R278.unique
+          #check Musiclib.Syntax.Analysis.FullScore.R278.different_entries
           #check Musiclib.Syntax.Analysis.GTTM.FourLayers
           #check Musiclib.Syntax.Analysis.GTTM.conflict
           #check Musiclib.Syntax.Analysis.Continuity.verified_inners

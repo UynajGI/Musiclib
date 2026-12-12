@@ -74,7 +74,12 @@ def whole(wheel, row):
     return ('open Musiclib.Syntax.Analysis.FullScore\n'
             'set_option maxRecDepth 16000 in\nset_option maxHeartbeats 18000000 in\n'
             f'example : Musiclib.Syntax.Analysis.FullScore.check\n  {parts}\n'
-            f'  {ticks} ({certificate}) = true := by decide +kernel\n')
+            f'  {ticks} ({certificate}) = true := by decide +kernel\n'
+            'set_option maxRecDepth 16000 in\nset_option maxHeartbeats 18000000 in\n'
+            'example : Musiclib.Syntax.Analysis.FullScore.R278.agrees\n'
+            f'  (grid\n  {parts}) {scale}\n'
+            '  Musiclib.Syntax.Analysis.FullScore.R278.first\n'
+            '  Musiclib.Syntax.Analysis.FullScore.R278.second = true := by decide +kernel\n')
 
 
 def check(path):
