@@ -57,7 +57,7 @@ theorem large_closure (x y : ℤ) (h : 7 ≤ x.natAbs) (hd : direction x ≠ dir
 
 theorem exact_return (x : ℤ) (hx : x ≠ 0) : (profile x (-x)).registralReturn = 3 := by
   have h : (x < 0 ∧ 0 < -x) ∨ (-x < 0 ∧ 0 < x) := by omega
-  simp only [profile, if_pos h, add_neg_cancel, Int.natAbs_zero, Nat.sub_zero]
+  simp only [profile, ite_eq_left h, add_neg_cancel, Int.natAbs_zero, Nat.sub_zero]
 
 theorem return_excludes_shrinking (x y : ℤ) (h : 0 < (profile x y).registralReturn) :
     shrinks x y = false := by

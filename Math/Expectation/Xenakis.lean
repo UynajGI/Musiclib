@@ -118,7 +118,7 @@ theorem Clock.silence (u : Clock P) (a t : ℝ≥0) :
 
 theorem Clock.waiting_time (u : Clock P) (a t : ℝ≥0) (h : 0 < (u.rate : ℝ)) :
     cdf (expMeasure u.rate) t = 1 - P.real {ω | u.arrivals a t ω = 0} := by
-  rw [cdf_expMeasure_eq h, if_pos t.property, u.silence]
+  rw [cdf_expMeasure_eq h, ite_eq_left t.property, u.silence]
 
 theorem Clock.silence_product (u : Clock P) (a s t : ℝ≥0) :
     P.real {ω | u.arrivals a (s + t) ω = 0} =
