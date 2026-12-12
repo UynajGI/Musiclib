@@ -1,6 +1,6 @@
 # 读 Musiclib 的定理蓝图
 
-打开网页里的「拼写与音高类」，可以先读 C♯4、D♭4 为什么对应同一个音级，再点 Lean 声明查看定义。依赖图上的连线表示某个结果用到了哪些前面的条目。全书有六章，源文件是 `src/content.tex`，网页从 `src/web.tex` 渲染。[在线阅读](https://uynajgi.github.io/Musiclib/) · [研究计划](../PLAN.md)
+打开网页里的「拼写与音高类」，可以先读 C♯4、D♭4 为什么对应同一个音级，再点 Lean 声明查看定义。依赖图上的连线表示某个结果用到了哪些前面的条目。全书十二章，下表按研究阶段 0–11 排列。源文件是 `src/content.tex`，网页从 `src/web.tex` 渲染。[在线阅读](https://uynajgi.github.io/Musiclib/) · [研究计划](../PLAN.md)
 
 | 章 | 从哪个问题读起 |
 | --- | --- |
@@ -9,7 +9,13 @@
 | 2　律制、音阶和节奏 | 比较纯律五声音阶与它在 19 等分律中的位置，再从音阶的最大均匀性读到 Bjorklund 分组。节奏卡农从 72 个时隙的具体例子开始。排除 1–71 用到差值的最大公约数和有限证书。对任意 `n > 1`，六族被排除，其余各阶均能构造节奏与进入时刻都无非零周期的卡农。[纯律音阶](../Math/Tuning/JustScale.lean) · [Bjorklund](../Math/Rhythm/Bjorklund.lean) · [全阶分类](../Math/Rhythm/Classification.lean) · [证书生成器](../scripts/vuza_certificates.py) |
 | 3　和弦空间与局部旋律 | 为和弦的声部找移动最短的匹配。两音空间的边界由同音组成，整个空间是一条莫比乌斯带；有限多个声部都有相容的局部图。后半章讲有址坐标，以及同一拍写得一致的两段旋律如何拼接。[局部图册](../Math/Geometry/Atlas.lean) · [时间窗模型与文献](../Math/Topos/Basic.lean) |
 | 4　对位、语法、归约和作曲 | 读五类对位练习、两套自由节奏规则，再比较功能树的中心和弦与申克归约留下的结构音。双声部的 3–2–1 和 I–V–I 还要核对实际发声时间。有限模板作曲给出可核查的最低罚分或无解证明。[功能语法](../Syntax/Functional.lean) · [双声部归约](../Syntax/TonalReduction.lean) · [校验](../Services/Validation/README.md) · [作曲](../Services/Synthesis/README.md) |
-| 5　巴赫语料与论文实例 | 371 个编号对应 350 份源谱、2,230 对人声。R003 的平行五度能指回小节位置，三张 CSV 可重算。四音集合的论文目标已通过内核，人工审阅仍为 `pending`。[审计结果](../Services/Corpus/audit/README.md) · [论文出处与审阅](../Services/Formalization/README.md) |
+| 5　巴赫语料与论文实例 | 371 个编号对应 350 份源谱、2,230 对人声。R003 的平行五度能指回小节位置，三张 CSV 可重算。四音集合和后六章的候选均保留 `pending` 人工审阅表。[审计结果](../Services/Corpus/audit/README.md) · [七份论文出处与审阅](../Services/Formalization/README.md) |
+| 6　频谱与粗糙度 | 两分音重合为什么能在充分窄的频带上产生严格局部极小？取正振幅的前五个谐波，同时得到八度、纯五度、纯大三度。二分音拉伸谱另给出伪八度 4 的例子。[窄带定理](../Math/Acoustics/Sethares.lean) · [合成 WAV](../Services/Audio/README.md) |
+| 7　变换与爵士 | 从 GIS 还原右作用，沿 K-net 的有向路径复合标签。十二音中带非零周期的音集有 17 个移调类，梅西安七种调式各占一类。再看序列矩阵和三全音替代。[变换](../Math/Transformational) · [爵士规则](../Syntax/Jazz.lean) |
+| 8　对位、曲式与四声部 | 在原对位合规且附加条件保持时检查五度处理。比较守音与守调答题、再现部副题的实际移调，再用两个巴赫片段核对四行的事件号和发声窗口。[赋格](../Syntax/Counterpoint/Fugue.lean) · [奏鸣曲](../Syntax/Form/Sonata.lean) · [实谱](../Syntax/BachSATB.lean) |
+| 9　律制与乐句 | 三分损益与新法密率、Bhimpalasi 的上下行、Tihai 末音的位置、Sayr 的枢纽音、Kotekan 两部逐拍互补，各有不同的输入条件。[数据选择](../Math/Global/Sources.md) · [有向语法](../Syntax/Global) · [三库审计](../Services/Corpus/audit/world/README.md) |
+| 10　演奏时间与力度 | 总时长固定且延迟非常数时，Rubato 同时包含加速和减速段。二比一 Swing 把半拍送到 2/3 拍，起音相关的渐强与它不交换。[时间形变](../Math/Performance/Tempo.lean) · [渐强流](../Math/Performance/VectorField.lean) |
+| 11　距离与预期 | 在 84 个大调三和弦语境上核对五层音高空间的三角不等式。再用有限分布区分零概率事件的惊奇度和熵贡献。[调性距离](../Math/Cognition/TPS.lean) · [熵与交叉熵](../Math/Cognition/InfoTheory.lean) |
 
 ## 本地构建
 

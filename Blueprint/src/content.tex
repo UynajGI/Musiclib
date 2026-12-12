@@ -1,4 +1,4 @@
-在谱上看到 $\mathrm{C}^{\sharp}4$ 和 $\mathrm{D}^{\flat}4$，弹钢琴的人会按同一个键，读音程的人却要看清两个不同的字母。本书从这个区别出发，依次讨论音程与乐谱、和弦与节奏，最后回到巴赫的原谱和一篇论文里的四音集合。数学条目附有 \texttt{import Musiclib} 可见的 Lean 声明。要自己刻谱、搜索声部、重算统计或检查论文例子，可循各章的服务链接运行。
+在谱上看到 $\mathrm{C}^{\sharp}4$ 和 $\mathrm{D}^{\flat}4$，弹钢琴的人会按同一个键，读音程的人却要看清两个不同的字母。本书从这个区别出发，讨论音程、乐谱、和弦与节奏，再把对位规则用于巴赫原谱。后六章从分音之间的频率比，读到变换、曲式与不同音乐传统中的音阶和节拍，最后讨论演奏时间与听觉预期。数学条目附有 \texttt{import Musiclib} 可见的 Lean 声明。要自己刻谱、搜索声部、重算统计或检查论文例子，可循各章的服务链接运行。
 
 \chapter{从音高和节拍写成一张谱}
 
@@ -322,4 +322,196 @@ Lean 列出每条规则在每个候选上的判定与计分，Z3 Optimize 从相
 这次审计用 music21 10.5.2 发行包。R001 至 R371 对应 350 份不同源谱，按编号取全部人声配对，共 2,230 对。Lean 将每份谱解码再编码，并留下两套规则的逐条命中。众赞歌规则有 0 个硬命中、1,621 个软命中，加权 1,739 分；帕莱斯特里纳规则有 59 个硬命中、35,440 个软命中，加权 69,994 分。复验时按编号、声部配对、规则重算三张 CSV，回查六处原谱。要把这些计数推及某种写作风格，还须给出相应谱本、规则和抽样条件；风格规则是否完备仍是研究问题。\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Corpus/audit}{分母、原谱例子和重算命令}
 
 \section{论文命题的候选证明与人工语义审阅}
-Mandereau 等人在四音集合例中比较两组音的有向音程。库的固定目标把每组的十二种半音差逐项数了一遍，候选证明通过了 Lean 内核和传递公理检查。出处、对量词的解释、目标和回包都可一一核对。判断这个 Lean 目标是否忠实表达了原文，仍需要有人读原文并签署意见。示例的人工审阅状态为 \texttt{pending}。\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Formalization}{论文、Lean 目标和审阅记录}
+Mandereau 等人在四音集合例中比较两组音的有向音程。库的固定目标把每组的十二种半音差逐项数了一遍，候选证明通过了 Lean 内核和传递公理检查。出处、对量词的解释、目标和回包都可一一核对。判断这个 Lean 目标是否忠实表达了原文，仍需要有人读原文并签署意见。四音集合和后六章的六份论文候选各附一份空白审阅表，当前状态均为 \texttt{pending}。\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Formalization}{论文、Lean 目标和审阅记录}
+
+\chapter{分音相遇时的粗糙度}
+\section{从两个纯音到整个频谱}
+\begin{definition}[有限频谱与频带参数]\label{def:spectrum}
+\uses{def:frequency}\lean{Musiclib.Acoustics.Partial, Musiclib.Acoustics.Spectrum, Musiclib.Acoustics.Band, Musiclib.Acoustics.stretchedSpectrum, Musiclib.Acoustics.harmonicSpectrum}\leanok
+一个分音由正频率和正振幅组成。一个频谱是非空有限集，同频且同振幅的项只保留一次。基频为 $f$ 时，令第 $j$ 个分音的频率为 $j^\gamma f$，$j$ 从 $1$ 起。取 $\gamma=1$ 得到谐波谱。比较两个分音时，用参数 $0<b_1<b_2$、$s_1\geq 0$、$s_2>0$ 和 $d>0$ 定义频带。
+\end{definition}
+
+\begin{theorem}[同频、对称性与非负性]\label{thm:roughness}
+\uses{def:spectrum}\lean{Musiclib.Acoustics.roughness_nonneg, Musiclib.Acoustics.roughness_symm, Musiclib.Acoustics.roughness_unison, Musiclib.Acoustics.total_nonneg, Musiclib.Acoustics.total_symm, Musiclib.Acoustics.curve_eq_total}\leanok
+取频率 $f,g$ 和振幅 $a,b$，记 $u=d|g-f|/(s_1\min(f,g)+s_2)$。粗糙度 $ab(e^{-b_1u}-e^{-b_2u})$ 对称且非负。同频时 $u=0$，两个指数项恰好抵消。把两个频谱中的分音逐对相加，非负性和对称性仍成立。即使两份谱的基频相同，异频分音对仍有贡献。\href{https://doi.org/10.1121/1.408175}{Sethares（1993）第 1218 页图 1 前}的论文候选只核对两个同频纯音这一项。
+\end{theorem}
+
+\section{哪些频率比给出严格局部极小值}
+\begin{theorem}[窄带条件下的分音重合]\label{thm:alignment}
+\uses{thm:roughness}\lean{Musiclib.Acoustics.narrow, Musiclib.Acoustics.StrictMinimum, Musiclib.Acoustics.alignment_minimum, Musiclib.Acoustics.harmonic_ratio_minimum, Musiclib.Acoustics.harmonic_local_minima}\leanok
+把频谱 $S$ 的全部频率乘以 $r>0$，与原谱比较，得到曲线 $D_S(r)$。固定 $b_1=1,b_2=2,s_1=s_2=1$，令 $d=k$。如果原谱中有一对分音满足 $f_i=r f_j$，则对充分大的 $k$，$r$ 是严格局部极小点。将左右导数各除以 $k$，未对齐项趋于零，对齐项在左侧留下负值、右侧留下正值。有限求和保留了这两个符号。
+
+在任意有限非空谐波谱里，已出现的谐波序号 $i,j$ 给出 $r=i/j$。取前五个谐波，可同时得到八度 $2$、纯五度 $3/2$、纯大三度 $5/4$。充分大的阈值可随频谱和目标比值改变。
+\end{theorem}
+
+\begin{theorem}[单分音反例与拉伸谱]\label{thm:stretch}
+\uses{thm:alignment}\lean{Musiclib.Acoustics.single_partial_counterexample, Musiclib.Acoustics.stretched_spectrum_non_octave}\leanok
+仍取充分大的 $k$。基频和振幅均为 $1$ 的单分音谱在八度处没有局部极小。改取两个振幅均为 $1$ 的分音，取 $\gamma=\log_2 4=2$，频率为 $1$ 与 $4$。此时 $4$ 是严格局部极小点，$2$ 处向右仍可下降。这给出一个指定参数的非八度实例。
+\end{theorem}
+
+\begin{theorem}[调制边带与格点误差]\label{thm:sidebands}
+\uses{def:cents}\lean{Musiclib.Acoustics.ringMod_mem_fm, Musiclib.Acoustics.quantize_error, Musiclib.Acoustics.quarterTone, Musiclib.Acoustics.sixthTone}\leanok
+至少取一阶时，有限 FM 边带 $|f+mg|$ 包含环形调制的和频与差频绝对值。每全音分成 $n>0$ 等份，取最近的格点，误差至多 $100/n$ 音分。四分之一音与六分之一音格点分别给出 $25$ 和 $50/3$ 音分。
+\end{theorem}
+
+\chapter{音程、网络与对称变换}
+\section{从音程决定终点}
+\begin{theorem}[广义音程系统与单传递右作用]\label{thm:gis}
+\uses{def:pitch}\lean{Musiclib.Transformational.GIS, Musiclib.Transformational.SimplyTransitive, Musiclib.Transformational.gisEquiv, Musiclib.Transformational.gis_iff_simply_transitive, Musiclib.Transformational.pitchGIS, Musiclib.Transformational.triadGIS, Musiclib.Transformational.pulseGIS}\leanok
+在非空集合上，给定起点和群值音程能唯一确定终点，连续两个音程的积等于首尾音程。于是可以用音程移动起点。反向构造取把起点送到终点的唯一群元素，往返恢复原数据。音级、大小三和弦和循环中的单个拍位都有实例。先走 $i$ 再走 $j$ 合成 $ij$，改记为左作用时使用相反群。\href{https://doi.org/10.1080/17459737.2013.785724}{Fiore、Noll 和 Satyendra 的第 2 节定义 2.1 前}对应的候选比较两种结构的存在性。
+\end{theorem}
+
+\begin{theorem}[同一有向图上的 K-net]\label{thm:knet}
+\uses{def:pitch}\lean{Musiclib.Transformational.KNet, Musiclib.Transformational.KNet.path_sound, Musiclib.Transformational.KNet.path_comp, Musiclib.Transformational.KNet.strong_equivalence, Musiclib.Transformational.KNet.positive_equivalence, Musiclib.Transformational.KNet.negative_comp, Musiclib.Transformational.KNet.isography_equivalence, Musiclib.Transformational.KNet.hyper_path}\leanok
+每条边的移调或倒影把起点音级送到终点。先走路径 $p$ 再走 $q$，标签的乘积为 $g_qg_p$。固定顶点对应后，强同构保留全部标签，正同构保留移调量并统一平移倒影指标，负同构反转移调量并反射倒影指标。强同构、正同构、正负同构的并分别构成等价关系。两个负同构依次用 $I_a,I_b$ 重标边，复合得到正同构 $T_{b-a}$。递归网络若每条外层边都记录相应子网络的同构，则任意外层路径也记录首尾子网络之间的同构。
+\end{theorem}
+
+\section{音集和音列}
+\begin{theorem}[周期音集与七种历史调式]\label{thm:limited}
+\uses{def:pitch}\lean{Musiclib.Transformational.Messiaen.subgroup_cases, Musiclib.Transformational.Messiaen.messiaen_modes_classification, Musiclib.Transformational.Messiaen.nontrivial_count, Musiclib.Transformational.Messiaen.historical_distinct, Musiclib.Transformational.Messiaen.omitted_mode, Musiclib.Transformational.Messiaen.nonretrogradable}\leanok
+只要有一个非零移调保留音集，稳定子群就含移调 $4$ 或 $6$。按四位或六位的重复图样列举并去掉重复轨道，得到 $17$ 个移调类，去掉空集和全集还剩 $15$ 个。梅西安的七种调式各占不同的一类。音集 $\{0,1,6,7\}$ 移高六个半音保持原样，七种调式都移不到它。节奏的另一种对称来自在两端添加相同时值，由此构成的回文序列在逆行下不变。
+\end{theorem}
+
+\begin{theorem}[四种行变换与全音程序列]\label{thm:serial}
+\uses{def:pitch}\lean{Musiclib.Transformational.Serialism.rowAction, Musiclib.Transformational.Serialism.forms, Musiclib.Transformational.Serialism.matrix_row, Musiclib.Transformational.Serialism.matrix_col, Musiclib.Transformational.Serialism.all_interval_row, Musiclib.Transformational.Serialism.all_interval_exists}\leanok
+固定倒影轴为零，倒影对音级取负，逆行反转位置。两个变换交换且各自平方为恒等，得到克莱因四元群作用。把音列 $x$ 写成矩阵 $M_{rc}=x_c+x_0-x_r$，每行每列都遍历十二个音级。音列 $0,1,11,2,10,3,9,4,8,5,7,6$ 的十一个相邻有向音程恰好各出现一次。
+\end{theorem}
+
+\section{爵士和声的导音与调性中心}
+\begin{theorem}[三全音替代与大三度循环]\label{thm:jazz}
+\uses{def:pitch}\lean{Musiclib.Syntax.Jazz.tritone_substitution, Musiclib.Syntax.Jazz.coltrane_cycle, Musiclib.Syntax.Jazz.bridge_resolution, Musiclib.Syntax.Jazz.JazzVoicingRuleSet, Musiclib.Syntax.Jazz.rootless_shell}\leanok
+属七和弦根音移高六个半音，原三音和七音交换角色，恰好构成两个和弦的交集。在 G7 中只奏 B3 和 F4 可通过示例配音规则，再加入避免音 C4 则失败。另一种对称来自大三度下行，三个不同的中心各展开为 ii--V--I。\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Corpus/audit/world}{WJD 独奏 222 第 8 至 13 小节}的三个目标为降 E、G、降 C，实际标签按大三度上行。
+\end{theorem}
+
+\chapter{从赋格答题到四声部归约}
+\section{换位与答题}
+\begin{theorem}[八度可逆对位的五度条件]\label{thm:invertible}
+\uses{def:rules}\lean{Musiclib.Syntax.Fugue.tau, Musiclib.Syntax.Fugue.inverted_span, Musiclib.Syntax.Fugue.treated_swap, Musiclib.Syntax.Fugue.octave_invertible_iff, Musiclib.Syntax.Fugue.fifth_examples}\leanok
+每列记录两个声部各自的前音、当前音与后音，以及当前是否弱拍。若原跨度为 $d$，交换两部并将原低声部升高 $k$ 个半音，跨度变为 $k-d$。八度、大十度、十二度分别取 $12,16,19$。在八度模型中，假定原列均合规，附加规则在交换后仍成立。此时可逆当且仅当每个跨度为 $7$ 的位置都按不协和音处理，即在弱拍上由一部经过、另一部保持。原因是原五度在交换后变为四度。
+\end{theorem}
+
+\begin{theorem}[守音与守调答题]\label{thm:fugue}
+\uses{def:score,thm:pitch}\lean{Musiclib.Syntax.Fugue.real_exact, Musiclib.Syntax.Fugue.dominant_adjusted, Musiclib.Syntax.Fugue.Exposition.score, Musiclib.Syntax.Fugue.Accepts, Musiclib.Syntax.Fugue.Stretto, Musiclib.Syntax.Fugue.model_valid}\leanok
+\href{https://doi.org/10.1093/jrma/3.1.45}{Higgs（1876）第 48 页图 1 至 4 后}讨论答题移调。候选选取上行纯五度的守音答题，逐音核对字母级距 $4$ 和半音差 $7$。示例守调规则遇到主题中的属音则改为上行纯四度。在 C 大调主题 C4、E4、G4 中，末音因此答作 C5。
+
+两声部呈示模板让第二声部休止一个主题的时长，再奏答题，第一声部同时奏等时值的固定对题。检查覆盖整谱、主属音条件和各列音程。密接和应单独检查时间，要求另一声部在主题开始后、结束前进入。三拍主题从零开始，第 $2$ 拍符合，第 $3$ 拍已到终点。
+\end{theorem}
+
+\section{以乐谱核对结构}
+\begin{theorem}[再现部的副题与终止]\label{thm:sonata}
+\uses{thm:fugue}\lean{Musiclib.Syntax.Sonata.Rotation.trace, Musiclib.Syntax.Sonata.Piece.developed, Musiclib.Syntax.Sonata.Valid, Musiclib.Syntax.Sonata.sonata_principle, Musiclib.Syntax.Sonata.secondary_return, Musiclib.Syntax.Sonata.example_valid, Musiclib.Syntax.Sonata.reject_relabel}\leanok
+双主题模型依次记录主部、过渡、中间休止、副部、终止与结束部。呈示部副题在异调，再现部回到主调。终止时低声部由属到主，高声部由导音或上主音到主音。展开部保留主部动机的倒影、逆行、增值或减值记录。有效的再现部对整个副题使用同一个书写音程，并保留每个时值。例如将 G4、E4、C4 上移纯四度得到 C5、A4、F4。仅把副题的调名从 G 改为 C 会被拒绝。
+\end{theorem}
+
+\begin{theorem}[四声部的索引与同步]\label{thm:satb}
+\uses{thm:ursatz}\lean{Musiclib.Syntax.Schenker.SATB.Frame, Musiclib.Syntax.Schenker.SATB.Foreground, Musiclib.Syntax.Schenker.SATB.Rewrite, Musiclib.Syntax.Schenker.SATB.Reduces.sublist, Musiclib.Syntax.Schenker.SATB.Reduction.retained}\leanok
+每帧给出女高、女低、男高、男低四行各自的事件号与音高，并指定共同发声的非空时间窗。前景各帧依序排列，覆盖四行所有发声事件。级进、低音琶音化或声部交换允许删去连续三帧中间的一帧。任意次归约后留下的帧仍是原序列的子列，每一帧都保留同原谱同步的证据。
+\end{theorem}
+
+\begin{theorem}[两段巴赫原谱的不同分析]\label{thm:bach-satb}
+\uses{thm:satb}\lean{Musiclib.Syntax.Schenker.SATB.R011.exchange, Musiclib.Syntax.Schenker.SATB.R011.reduction, Musiclib.Syntax.Schenker.SATB.R011.indices, Musiclib.Syntax.Schenker.SATB.R011.reject_repeated_pitch, Musiclib.Syntax.Schenker.SATB.R278.foreground, Musiclib.Syntax.Schenker.SATB.R278.indices, Musiclib.Syntax.Schenker.SATB.R278.outer_voices}\leanok
+按全曲起点为零、四分音符为一拍计。BWV 41.6 的 $[57,60)$ 中，女高 E5--D5--C5 与男高 C4--D4--E4 反向交换，女低保持 G4，男低级进。删去中间帧可得一份归约。若将中间帧的 G4 换成下一次起音的 G4，虽然音高相同，原事件号已不在该时间窗内。
+
+BWV 436 的 $[20,24)$ 由六帧覆盖。只在局部第 $0,2,3$ 拍比较，女高作级进，低音为 E--B--E，内声部不满足交换条件。\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Corpus}{实谱核对程序}从固定的 music21 发行包重新提取两个片段，逐项比较乐谱和四行起始事件号。
+\end{theorem}
+
+\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Synthesis}{作曲服务}用 Z3 查找两声部赋格呈示、爵士配音及下一章的 Tihai。每个可行候选都附整张谱和对应规则的 Lean 证明。有限模板的最低罚分与全域无解证明另有独立入口。
+
+\chapter{各地的律制、乐句与循环}
+\section{管长、律高与调名}
+\begin{theorem}[三分损益与新法密率]\label{thm:pipe}
+\uses{def:frequency}\lean{Musiclib.Global.Chinese.reciprocal_step, Musiclib.Global.Chinese.pythagorean, Musiclib.Global.Chinese.jingfang_distinct, Musiclib.Global.Chinese.zhonglu_comma, Musiclib.Global.Chinese.zhu25_bound}\leanok
+取黄钟管长为 $1$。管长大于 $3/4$ 时乘 $2/3$，其余情况乘 $4/3$。频率取倒数后，每一步都是纯五度连生再按需折回八度。前六十个频率比两两不同。十二次以后，$(3/2)^{12}/2^7=531441/524288>1$。\href{https://doi.org/10.1007/s00283-022-10260-4}{Nyhoff、Aarskog 和 Holm 的式 (3)}给出五度与八度的比较，候选另核对本库管长递推的结果。
+
+新法密率的半音比为 $2^{1/12}$。有理数 $1059463094359295264561825/10^{24}$ 小于真值，误差小于 $10^{-24}$。将上下两界分别取十二次幂，与 $2$ 做有理数比较即可证明。
+\end{theorem}
+
+\begin{theorem}[旋宫、换名和板眼]\label{thm:mode-names}
+\uses{def:pitch}\lean{Musiclib.Global.Chinese.rename_transpose, Musiclib.Global.Chinese.name_tables_nodup, Musiclib.Global.Chinese.counts, Musiclib.Global.Chinese.patterns}\leanok
+十二律分别配五声和七声，得到 $60$ 和 $84$ 个位置。给定调式主音相对宫音的偏移，按宫音与按主音记名可互相转换，转换与移调交换。另按文献分别列出京房六十律和七列四类的燕乐二十八调，逐表核对无重名。板眼以标记顺序和正时值检查，可以同为一板三眼而各拍时值不同。
+\end{theorem}
+
+\section{有向乐句与循环节拍}
+\begin{theorem}[拉格乐句的方向]\label{thm:raga}
+\uses{def:frequency}\lean{Musiclib.Global.Indian.shruti_grid, Musiclib.Syntax.Global.Raga.RuleSet, Musiclib.Syntax.Global.Raga.path_sound, Musiclib.Syntax.Global.Raga.bhimpalasi_phrase}\leanok
+取一套严格递增的二十二个纯律格点，再补上方八度。规则分别列出上行与下行路径，并检查主音、次主音及连续的特征乐汇。通过的乐句中，每对相邻音都来自至少一条有向路径。简化的 Bhimpalasi 上行跳过 Re 和 Dha，下行经过两音。仅完整唱出上行音阶，仍可能缺少特征乐汇。
+\end{theorem}
+
+\begin{theorem}[Tihai 的两个落点条件]\label{thm:tihai}
+\uses{def:score}\lean{Musiclib.Global.Indian.Tala.cyclic, Musiclib.Global.Indian.cycle_examples, Musiclib.Global.Indian.next_sam_exists, Musiclib.Global.Indian.fixed_gap, Musiclib.Global.Indian.fixed_gap_mod, Musiclib.Global.Indian.not_every_gap, Musiclib.Global.Indian.tihai_examples}\leanok
+Teentaal 按 $4+4+4+4$ 分组，Jhaptal 按 $2+3+2+3$ 分组。由首拍 Sam 开始，每拍一音，长度 $L>0$ 的乐句出现三次，两次间隔各 $G\geq 0$ 拍。末音起于第 $3L+2G-1$ 拍，起点记作零。
+
+给定正整数周期 $N$ 及整数空拍数 $G\geq 0$，允许跨若干轮时有解当且仅当 $\gcd(3,N)$ 整除整数 $1-2G$。若要恰在下一轮 Sam，则必须满足 $3L+2G=N+1$，即 $N+1-2G$ 至少为 $3$ 且能被 $3$ 整除。取 $N=16,G=1$ 得 $L=5$，改为 $G=0$ 则下一轮无解。
+\end{theorem}
+
+\section{音列拼接与互锁}
+\begin{theorem}[Jins 与转调路径]\label{thm:sayr}
+\uses{def:pitch}\lean{Musiclib.Global.Maqam.steps, Musiclib.Global.Maqam.Mode.join, Musiclib.Global.Maqam.glue_examples, Musiclib.Syntax.Global.Sayr.shared_pivot, Musiclib.Syntax.Global.Sayr.walk_examples}\leanok
+将上下两段 Jins 放到同一格点系，按上段起点与下段终点的关系分为分离、相接、重叠。Rast 四音列在二十四等分中走 $4,3,3$ 步，在所选五十三等分近似中走 $9,7,6$ 步。Sayr 检查调式之间允许的有向边，每次转调还须给出两端共有的枢纽音。
+\end{theorem}
+
+\begin{theorem}[甘美兰音分与 Kotekan 互锁]\label{thm:kotekan}
+\uses{thm:roughness}\lean{Musiclib.Global.Gamelan.measured_steps, Musiclib.Global.Gamelan.unequal_steps, Musiclib.Global.Gamelan.sonority, Musiclib.Global.Gamelan.kotekan, Musiclib.Global.Gamelan.pulse_iff}\leanok
+DaMuSc 的 M0404 与 M0408 分别给出一条 Slendro 和一条 Pelog 实测音列。前者的相邻音分为 $228,256,244,232,240$，两例的步长都不全相等。要计算两音的粗糙度，还需另给基频、拉伸指数、振幅和频带。\href{https://github.com/UynajGI/Musiclib/blob/main/Math/Global/Sources.md}{各节数据表与文献}
+
+在正周期的拍位上，目标旋律可有休止。用任意布尔函数给每个位置选择 polos 或 sangsih，另一部休止。若目标发声，恰有一部奏出该音。若目标休止，两部都休止。合并后逐拍恢复目标。
+\end{theorem}
+
+\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Corpus/audit/world}{三库审计}按固定 Git 提交和文件摘要重算爵士独奏与和弦、印度音乐标签和南曲引子统计。Saraga 的 $359$ 条记录只用元数据。《钦定曲谱》南曲引子的 $130$ 条题名记录中含 $6$ 个变体。
+
+\chapter{把谱面时间变成演奏时间}
+\section{区间总时长与拍内位置}
+\begin{theorem}[Rubato 的守恒与速度变化]\label{thm:rubato}
+\uses{def:score}\lean{Musiclib.Performance.Tempo, Musiclib.Performance.Tempo.speed, Musiclib.Performance.Tempo.strict, Musiclib.Performance.Tempo.inverse_regular, Musiclib.Performance.Tempo.rubato_conservation, Musiclib.Performance.Tempo.rubato_sections, Musiclib.Performance.Tempo.periodic_example}\leanok
+设 $\phi$ 是实数轴上的连续可微同胚，处处有 $\phi'>0$，则它严格递增，逆映射也连续可微。谱面时间为 $t$ 时，瞬时速度取 $1/\phi'(t)$。若 $\phi(b)-\phi(a)=b-a$，就有
+\[
+\int_a^b (\phi'(t)-1)\,dt=0.
+\]
+这里积分的是时间伸缩量。如果区间内另有一点的延迟 $\phi(t)-t$ 与起点不同，分段用中值定理就能找到速度高于和低于 $1$ 的两点，再由连续性得到两段开区间。纯平移时延迟恒定，速度始终为 $1$。
+\end{theorem}
+
+\begin{theorem}[Swing 保留整拍和小节线]\label{thm:swing}
+\uses{def:score}\lean{Musiclib.Performance.Groove.warp_strict, Musiclib.Performance.Groove.warp_inverse, Musiclib.Performance.Groove.swing, Musiclib.Performance.Groove.swing_beat, Musiclib.Performance.Groove.swing_bar, Musiclib.Performance.Groove.triplet_offbeat}\leanok
+每拍内用两条直线将半拍处送到 $r/(r+1)$，取 $1\leq r\leq 3$。两段都严格递增，互换源折点与目标折点得到逆变换。延拓到各拍后，所有整数拍和整拍组成的小节线保持原位。取 $r=2$，第二个八分音符在 $2/3$ 拍处进入。该例是\href{https://doi.org/10.1038/s42005-022-00995-z}{Nelias 等（2022）引言}中长短时值比定义的算术推论，论文实验另涉及强拍延迟和听感判断。
+\end{theorem}
+
+\section{渐强依赖哪个时刻}
+\begin{theorem}[演奏切丛与算子的顺序]\label{thm:performance}
+\uses{thm:swing}\lean{Musiclib.Performance.EventSpace, Musiclib.Performance.PerformanceBundle, Musiclib.Performance.section_base, Musiclib.Performance.velocity_smooth, Musiclib.Performance.crescendoFlow, Musiclib.Performance.integral_curve, Musiclib.Performance.duration_positive, Musiclib.Performance.independent_commute, Musiclib.Performance.coupled_difference, Musiclib.Performance.swing_crescendo_noncommute}\leanok
+在实坐标 $(p,u,d,v)$ 中记录音高、起音、时长和力度。切向量场 $(0,0,0,u)$ 的流在参数 $s$ 时把力度改为 $v+su$。严格递增的时间变换 $w$ 把时长改为 $w(u+d)-w(u)$，保持正时长。只依赖原力度的变换与时间变换可交换。
+
+如果渐强依赖起音，先变换时间再渐强与先渐强再变换时间，所得力度之差为 $s(w(u)-u)$。取 $s=1,u=1/2$ 和二比一的 Swing，差为 $1/6$，因此两个算子不交换。
+\end{theorem}
+
+\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Audio}{音频服务}接收有理数参数，分别变换每个音的起止点，先做 Swing 再做 Rubato。Python 叠加正弦波并量化到十六位单声道 WAV。频率须低于采样率的一半。测试测量帧数、静默区和分音，实数定理的适用范围止于离散采样之前。
+
+\chapter{调性距离和下一音的预期}
+\section{给和弦标注调性语境}
+\begin{theorem}[五层音高空间上的度量]\label{thm:tps}
+\uses{def:pitch}\lean{Musiclib.Cognition.TPS.State, Musiclib.Cognition.TPS.layer_card, Musiclib.Cognition.TPS.delta, Musiclib.Cognition.TPS.tps_triangle_inequality, Musiclib.Cognition.TPS.delta_symm, Musiclib.Cognition.TPS.delta_zero_iff}\leanok
+选十二个大调，每调七个自然三和弦，得到 $84$ 个带语境的状态。根音、根音和五度、三和弦、调内音阶、全部半音五层的大小依次是 $1,2,3,7,12$。把调的五度圈距离、调内根音的七步循环距离和逐层新增的音级数相加，记作 $\delta(x,y)$。
+
+同一层在两端大小相等，故新增与失去的音数相同。由第一状态到第三状态新增的每个音，必在两段变化之一新增，从而该项也满足三角不等式。两个循环距离同时归零时两坐标相同。因此在这 $84$ 个状态上，$\delta$ 对称，满足三角不等式，且仅相同状态距离为零。
+\end{theorem}
+
+\begin{definition}[旋律吸引度与树形张力]\label{def:tension}
+\uses{thm:tps}\lean{Musiclib.Cognition.TPS.strength, Musiclib.Cognition.TPS.attraction, Musiclib.Cognition.TPS.leading_tone, Musiclib.Cognition.TPS.tension}\leanok
+音级的权重是包含它的层数。对两个不同音级，用目标与来源的权重比除以最短半音距离的平方，作为有向吸引度。在 C 大调主和弦语境里，B 到 C 的吸引度高于反向。树形张力则沿树累加每个父节点到两个子节点根部的调性距离。
+\end{definition}
+
+\section{由有限历史得到下一音的概率}
+\begin{definition}[上下文回退与惊奇度]\label{def:prediction}
+\lean{Musiclib.Cognition.InfoTheory.Distribution, Musiclib.Cognition.InfoTheory.ContextModel, Musiclib.Cognition.InfoTheory.backoff, Musiclib.Cognition.InfoTheory.conditional, Musiclib.Cognition.InfoTheory.markov_step, Musiclib.Cognition.InfoTheory.surprisal, Musiclib.Cognition.InfoTheory.impossible}\leanok
+从历史末端取不超过最高阶的最近片段，若查不到分布，逐次去掉最旧的事件。到零阶时采用先验分布。对于一阶马尔可夫模型，有历史时分布只取决于最后一个事件。事件概率 $p>0$ 时，惊奇度为 $-\log_2 p$ 比特。概率为零的事件惊奇度是正无穷。
+\end{definition}
+
+\begin{theorem}[有限分布的熵与交叉熵]\label{thm:entropy}
+\uses{def:prediction}\lean{Musiclib.Cognition.InfoTheory.entropy, Musiclib.Cognition.InfoTheory.uniform, Musiclib.Cognition.InfoTheory.entropy_nonneg_and_bounded, Musiclib.Cognition.InfoTheory.Covers, Musiclib.Cognition.InfoTheory.missing_support, Musiclib.Cognition.InfoTheory.gibbs_inequality}\leanok
+取有限非空字母表，大小为 $n$。每个概率非负且总和为 $1$。在期望中令 $0\log 0=0$，则
+\[
+0\leq H(p)=-\sum_x p(x)\log_2 p(x)\leq \log_2 n.
+\]
+用模型 $q$ 预测真实分布 $p$ 时，如果 $q$ 覆盖 $p$ 的支撑，交叉熵至少为 $H(p)$，差即非负的 KL 散度。若存在 $p(x)>0$ 且 $q(x)=0$，交叉熵与 KL 散度都取正无穷。与均匀分布比较得到熵的上界。
+\end{theorem}
+
+\href{https://doi.org/10.1002/j.1538-7305.1948.tb01338.x}{Shannon（1948）第 6 节图 7 后第 1、2 条}对应的\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Formalization/examples/shannon}{固定目标}另将均匀分布代入，核对熵达到上界。候选只取非负性、上界及均匀分布取等，等号条件的唯一性留在该目标之外。

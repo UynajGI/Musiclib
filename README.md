@@ -25,7 +25,7 @@ example : (phrase.interpret id).voices = [⟨[.note c 1, .rest 0]⟩] := by deci
 
 逐轨解释器用轨号对齐前后两段。如果前段的两轨分别长一拍和两拍，第一轨先补一拍休止，后段两轨都在第二拍末进入。解释保持总时长。只要每个叶子的时值都大于零，输出事件和补入的休止也都大于零。自定义时值标签时可用 `Algebraic.Trackwise.interpret pitch length` 指定音高和时值的读法。[通用谱树](Core/ScoreTree.lean) · [逐轨解释](Core/AlgebraicScore.lean)
 
-## Math 的六个主题
+## 从音级集合到局部旋律的六个问题
 
 ### 十二个音级能组成多少类和弦？
 
@@ -76,21 +76,78 @@ Tonnetz（音网）把音级画成顶点，把三和弦画成三角形。跨过�
 - **申克归约。** 单条旋律可以逐层简化重复音、邻音、经过音和三和弦的琶音化，留下结构音和它们原有的先后次序。双声部归约 `ScoreReduction` 只接受恰有两个声部的谱，上声部的基本线只取 3–2–1，低音依次取主音、属音、主音（I–V–I）。五拍例子能在原谱中为三对结构音逐一找到同时发声的位置。即使音高顺序和总时长相同，若二级音 D 和属音 G 的发声时间错开，中间那对结构音便无法成立。归约保留原事件下标，能分辨两次奏出的同一个 E。[单部归约](Syntax/Schenker.lean) · [原事件下标](Syntax/IndexedReduction.lean) · [双声部归约的定义](Syntax/TonalReduction.lean#L82)
 - **作曲。** 第一类搜索为给定旋律和音域找一个可行的第二声部。多模板搜索还允许自己写乐段、节奏、音域、硬规则和软规则。Lean 列全模板允许的有限候选，Z3 选解，Lean 再证明所选谱具有确切罚分，且域内没有更好的解，或证明整个给定域无解。例子有三族模板、五个候选，最低罚分是 1/2。[有限域最优性](Syntax/FiniteSynthesis.lean) · [运行两种搜索](Services/Synthesis/README.md)
 
-## 五个可运行的服务
+## 从音色、曲式到演奏和听觉预期
+
+### 6　两个音的分音怎样对齐？
+
+把每个音写成非空的正频率、正振幅对集合，逐对累加粗糙度。两纯音同频时这一项为零。总和非负，交换两个频谱不改变结果。把整个频谱乘以正数，就能画出随音程比变化的曲线。[分音与频带](Math/Acoustics/Roughness.lean)
+
+[Sethares 模型](Math/Acoustics/Sethares.lean) 给出**窄带充分条件**。固定有限非空谐波谱和其中两个谐波的序号 `i,j`（从 1 起），振幅均为正。`harmonic_ratio_minimum` 证明在 `narrow k` 的 `k` 充分大时，频率比 `i/j` 是严格局部极小点。取前五个谐波，2、3/2、5/4 三处同时成立。在同一窄带条件下，基频 1、拉伸指数 2、振幅均为 1 的二分音谱在伪八度 4 处有严格局部极小，在普通八度 2 处没有局部极小。只有基频 1、振幅 1 的单分音谱也给出八度处的反例。环形调制取和频与差频，FM 给出有限阶边带，量化到四分之一音和六分之一音的误差分别不超过 25 和 50/3 音分。[频谱变换](Math/Acoustics/Spectralism.lean)
+
+### 7　哪些音阶移调后保持原样？
+
+在十二音中，选出至少存在一个非零移调使其保持不变的音集，按移调归类得到 **17 个轨道**，去掉空集和全集还剩 15 个。梅西安的七种历史调式占七个不同轨道。`{0,1,6,7}` 上移六个半音回到自身，七种调式均不能移到它。[有限移位与回文节奏](Math/Transformational/Messiaen.lean)
+
+广义音程系统（GIS）和单传递右作用可以互相还原。K-net 在同一有向图上给边标移调或倒影，沿路径复合可验证终点。强同构、正同构、正负同构的并集各自构成等价关系。两次负同构复合得到正同构，对应的移调量为后一个倒影指标减去前一个。十二音列的原型、倒影、逆行和逆行倒影给出四元群作用，另有 12×12 矩阵和相邻差遍历 11 个非零音程的实例。[GIS](Math/Transformational/GIS.lean) · [K-net 与递归网络](Math/Transformational/KNet.lean) · [序列](Math/Transformational/Serialism.lean)
+
+爵士里，G7 的三音 B 和七音 F 在 D♭7 中互换角色。`Jazz.shell` 检查三、七音、可用音阶、避免音和跨度。`giantSteps` 的三个调性中心按大三度下行，每个中心展开为 ii–V–I。WJD 第 222 条独奏第 8–13 小节给出上行的 E♭、G、C♭。[爵士规则](Syntax/Jazz.lean) · [对照和弦标签](Services/Corpus/audit/world/README.md)
+
+### 8　怎样核对答题和再现部？
+
+[赋格](Syntax/Counterpoint/Fugue.lean) 的两声部呈示模板同时检查主题、答题进入和对题。守音答题上移纯五度，示例守调规则将属音改为上移纯四度。八度可逆对位的五度处理判据要求原谱已经合规，其他规则在交换后仍保持。另有十度、十二度换位，主题倒影、逆行、增减值与密接进入的时间条件。
+
+[奏鸣曲](Syntax/Form/Sonata.lean) 的双主题模型按主部、过渡、中间休止、副部、终止和结束部读两次轮转。展开部记录变形。G 调副题 G4–E4–C4 回到 C 调时上移纯四度为 C5–A4–F4，时值保持。只改调名会被拒绝。终止检查低音属到主和高音导音或上主音到主音。[四声部归约](Syntax/SATB.lean) 另要求每帧能在四行原谱找到同时发声的事件。BWV 41.6 的实例删去了声部交换的中间帧，BWV 436 则用六帧定位三处结构时点。[巴赫证书](Syntax/BachSATB.lean)
+
+### 9　音名、走向和循环怎样约束乐句？
+
+- [中国律学](Math/Global/Chinese.lean) 从黄钟管长出发，把三分损益写成折回八度的五度连生。六十律和燕乐二十八调各有无重名表。新法密率用有理数逼近十二次方根，误差小于 10⁻²⁴。旋宫换名、板眼与散板分开建模。
+- [印度音级和节拍](Math/Global/Indian.lean) 选一套 22 格纯律表。[Bhimpalasi](Syntax/Global/Raga.lean) 简化骨架上行跳过 Re、Dha，下行经过它们。Tihai 从首拍起算，乐句长 L 拍，间隔 G 拍。若周期 N 为正，固定 G 时存在正整数 L 使 `3L+2G ≡ 1 (mod N)` 当且仅当 `gcd(3,N)` 整除整数 `1−2G`。要正好落在下一轮首拍，须满足 `3L+2G = N+1`。
+- [阿拉伯音列](Math/Global/Maqam.lean) 在 24 和 53 等分中按步长拼接。[Sayr](Syntax/Global/Sayr.lean) 还要检查转调边和两端共享的枢纽音。[甘美兰](Math/Global/Gamelan.lean) 以两条实测音分序列为例，证明任意掩码分出的两个声部逐拍互补。具体名称、比值和测量版本见[资料表](Math/Global/Sources.md)。
+
+### 10　摇摆和渐强的先后顺序为什么重要？
+
+[Rubato](Math/Performance/Tempo.lean) 采用导数为正的一阶连续可微同胚 `φ`，瞬时速度为 `1/φ′`。若区间总时长不变，`φ′−1` 在这段区间的积分为零。若另有内点相对谱时的延迟不同于起点，则区间内既有加速段又有减速段。[Swing](Math/Performance/Groove.lean) 在每拍内分两段，比例可取 1 至 3，整数拍保持不动，2∶1 把半拍移到 2/3 拍。独立力度变换与时间变换可交换。若渐强量依赖起音时刻，先摇摆再渐强就会改变结果。[切丛与渐强流](Math/Performance/VectorField.lean)
+
+### 11　如何比较和弦距离与下一音的意外程度？
+
+[调性空间](Math/Cognition/TPS.lean) 选十二个大调，每调七个自然三和弦，共 84 个带语境的状态。根音、五度、三和弦、音阶、半音五层各含 1、2、3、7、12 个音级。把两种五度圈距离与逐层新增的音级数相加，在这个空间得到满足三角不等式的度量。另有旋律吸引度与树形张力。
+
+[信息论模型](Math/Cognition/InfoTheory.lean) 从有限历史查下一音的概率，查不到时逐级缩短语境。零概率事件的惊奇度为正无穷，对熵的贡献为零。含 n 种事件的熵介于 0 和 log₂ n 比特之间。交叉熵不低于真实熵，若模型遗漏了正概率事件，交叉熵与 KL 散度均为正无穷。
+
+## 六个可运行的服务
 
 | 想做的事 | 入口和读数 |
 | --- | --- |
 | 把 Lean 谱拿来刻谱或发声 | [IO](Services/IO/README.md) 用 ScoreData v1 保留声部、拼写、休止和有理时值。MusicXML 可往返受支持的 `score-partwise` 子集，LilyPond 可回读绝对音名、显式时值子集。MIDI 回读给出键号与起止 tick，丢失拼写和声部标识。示例将 C♯/D♭ 双声部与 BWV 269 四声部弱起刻成 PDF 并合成为 WAV。 |
 | 检查一份现成的谱 | [Validation](Services/Validation/README.md) 取两个声部和一套规则，输出每次违规的原事件、时刻、硬软级别及总罚分。 |
-| 搜索新声部并带走证明 | [Synthesis](Services/Synthesis/README.md) 导出 ScoreData 与可独立回放的 Lean 证书。第一类搜索报告的无解来自 Z3，多模板的有限域无解有 Lean 证明。 |
+| 把分音和时间曲线合成为 WAV | [Audio](Services/Audio/README.md) 从 Lean 导出显式分音或拉伸谱的有理参数，同时指定拍长、摇摆比与 Rubato。Python 对每个音的起止分别变形。 |
+| 搜索新声部并带走证明 | [Synthesis](Services/Synthesis/README.md) 导出 ScoreData 与可独立回放的 Lean 证书。第一类、赋格、爵士和 Tihai 求可行解，有限模板另有最优或全域无解证明。 |
 | 从统计回到巴赫原谱 | [Corpus](Services/Corpus/README.md) 从 music21 10.5.2 读取 371 个编号，对应 350 份源谱、2,230 对人声。按编号计，`chorale` 有 0 次硬命中，`palestrina` 有 59 次，都是平行纯音程。审计给出分母、按源谱去重的结果和六处可查原谱的例子。[数据与原谱位置](Services/Corpus/audit/README.md) |
-| 核对论文中的一个命题 | [Formalization](Services/Formalization/README.md) 用论文出处固定 Lean 目标，检查候选证明并记录人工审阅。四音集合例中的十二项有向计数已通过内核检查。对照原文的人工审阅仍为 `pending`。 |
+| 重算爵士、印度与曲牌统计 | [Corpus 的三库审计](Services/Corpus/audit/world/README.md) 固定 Git 提交和字节摘要，核对 456 条爵士独奏、359 条 Saraga 录音元数据和《钦定曲谱》南曲引子 130 条。 |
+| 核对论文中的一个命题 | [Formalization](Services/Formalization/README.md) 从四音集合到熵界共七例，各有原文定位、固定目标、候选和空白审阅表。用 `replay.py` 检查内核结果。人工审阅均为 `pending`。 |
 
 库目前提供这些谱面子集和命令行工具，规划中的 Lean Infoview 乐谱组件尚未交付。对位审计的计数只针对上述谱本、配对和规则。完整风格语法与 Mazzola 原著的全部形式系统也在当前范围之外。[各服务的命令](Services/README.md) · [研究计划](PLAN.md)
 
 ## 构建和复验
 
-安装 elan 后在仓库根运行 `lake build`。工具链固定为 Lean 4.34.0，依赖版本见 `lake-manifest.json`，构建把 `sorry` 警告视为错误。CI 的 `lake exe cache get` 步骤列出了首次构建所需的 Mathlib 缓存模块。[CI 命令](.github/workflows/ci.yml) · [Windows 共享缓存](scripts/README.md)
+安装 elan 后在仓库根运行 `lake build`。工具链固定为 Lean 4.34.0，依赖版本见 `lake-manifest.json`，构建把 `sorry` 警告视为错误。CI 先用 [导入列表脚本](scripts/mathlib_imports.py) 提取直接引用的 Mathlib 模块，再获取缓存。[CI 命令](.github/workflows/ci.yml) · [缓存与公理审计](scripts/README.md) · [服务测试和语料复验](Services/README.md)
+
+下面的声明名可从总入口直接查询。蓝图还列出了每一项的假设、实例和反例。
+
+```sh
+lake env lean --error=hasSorry --stdin <<'LEAN'
+import Musiclib
+#check Musiclib.Acoustics.harmonic_ratio_minimum
+#check Musiclib.Transformational.KNet.positive_equivalence
+#check Musiclib.Transformational.KNet.negative_comp
+#check Musiclib.Transformational.Messiaen.messiaen_modes_classification
+#check Musiclib.Syntax.Sonata.secondary_return
+#check Musiclib.Syntax.Schenker.SATB.R011.reduction
+#check Musiclib.Global.Indian.fixed_gap_mod
+#check Musiclib.Performance.Tempo.rubato_sections
+#check Musiclib.Cognition.InfoTheory.gibbs_inequality
+LEAN
+```
 
 构建完成后可以从公共入口检查 Vuza 两个主定理的类型与公理，再重建小阶证书。生成脚本会写入 `Math/Rhythm/Minimum.lean`，最后一行用 Git 核对生成结果。
 
