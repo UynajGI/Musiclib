@@ -12,7 +12,7 @@ Robert Hutchinson 的开放教材 [Music Theory for the 21st-Century Classroom](
 
 ## 四声部与原谱
 
-David Huron 的 [Tone and Voice](https://doi.org/10.1525/mp.2001.19.1.1)（2001）讨论了声部进行规则的听觉依据。Hutchinson 教材中四部写作及七和弦声部进行的章节提供了和弦配置和倾向音解决的参照。[PartWriting.lean](PartWriting.lean) 的 `chorale` 是本库选定的教学参数。
+David Huron 的 [Tone and Voice: A Derivation of the Rules of Voice-Leading from Perceptual Principles](https://doi.org/10.1525/mp.2001.19.1.1)（2001）讨论了声部进行规则的听觉依据。Hutchinson 教材中四部写作及七和弦声部进行的章节提供了和弦配置和倾向音解决的参照。[PartWriting.lean](PartWriting.lean) 的 `chorale` 是本库选定的教学参数。
 
 | 条件 | 检查范围 |
 | --- | --- |

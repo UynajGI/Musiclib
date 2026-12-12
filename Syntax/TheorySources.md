@@ -6,7 +6,7 @@
 
 `triadScore` 把等时值的和弦按高、中、低声部分开。`triadScore_injective` 证明三条声部合起来能唯一确定逐拍的三和弦。`checkScore_iff` 要求正时值、推导成立、次序与谱面完全一致。
 
-[EnsembleChecks.lean](EnsembleChecks.lean) 处理四部和声题。以 `Examples.authentic` 为例，女高音 B4 上行到 C5，低音 G2 到 C3。把内声部 F4 到 E4 改成 F4 到 G4，两个外声部仍给出相同的完全正格终止读法，四部规则会发现属七的七音错误上行。`inner_parts_matter` 同时检查两张谱。题目还固定一个声部，核对拍号列表的总长和逐段和声时值。`written_span` 连接移调乐器的谱面时长与实音时长。该题型的和声窗要求各声部在整个窗口保持同一发音事件。带经过音的谱应另划窗口或使用[自由对位规则](Polyphony/Free.lean)。
+[EnsembleChecks.lean](EnsembleChecks.lean) 处理四部和声题。以 `Examples.authentic` 为例，女高音 B4 上行到 C5，低音 G2 到 C3。在 `Examples.wrongSeventh` 中，女低音由 F4 到 E4 改为 F4 到 G4，男高音由 D4 到 C4 改为 D4 到 E4。两个外声部仍给出相同的完全正格终止读法，四部规则会发现属七和弦的七音错误上行。`inner_parts_matter` 同时检查两张谱。题目还固定一个声部，核对拍号列表的总长和逐段和声时值。`written_span` 连接移调乐器的谱面时长与实音时长。该题型的和声窗要求各声部在整个窗口保持同一发音事件。带经过音的谱应另划窗口或使用[自由对位规则](Polyphony/Free.lean)。
 
 ## 音乐材料的重复与语料计数
 

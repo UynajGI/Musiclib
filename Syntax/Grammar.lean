@@ -19,7 +19,8 @@ def recognize (k : SpelledPitch) : MusicTree Triad → Region → Bool
   | .join side l r, f =>
     (recognize k l f && recognize k r f) ||
     (decide (side = .right ∧ f = .tonic) && recognize k l .dominant && single k .tonic r) ||
-    (decide (side = .right ∧ f = .dominant) && recognize k l .predominant && single k .dominant r) ||
+    (decide (side = .right ∧ f = .dominant) &&
+      recognize k l .predominant && single k .dominant r) ||
     (decide (side = .left ∧ f = .tonic) && recognize k l .tonic && recognize k r .dominant)
 
 theorem recognize_iff (k : SpelledPitch) (t : MusicTree Triad) (f : Region) :

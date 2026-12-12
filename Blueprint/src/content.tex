@@ -1,4 +1,4 @@
-在谱上看到 $\mathrm{C}^{\sharp}4$ 和 $\mathrm{D}^{\flat}4$，弹钢琴的人会按同一个键，读音程的人却要看清两个不同的字母。本书从这个区别出发，讨论音程、乐谱、和弦与节奏，再把对位规则用于巴赫原谱。后六章从分音之间的频率比，读到变换、曲式与不同音乐传统中的音阶和节拍，最后讨论演奏时间与听觉预期。数学条目附有 \texttt{import Musiclib} 可见的 Lean 声明。要自己刻谱、搜索声部、重算统计或检查论文例子，可循各章的服务链接运行。
+在谱上看到 $\mathrm{C}^{\sharp}4$ 和 $\mathrm{D}^{\flat}4$，弹钢琴的人会按同一个键，读音程的人却要看清两个不同的字母。本书从这个区别出发，讨论音程、乐谱、和弦与节奏，再把对位规则用于巴赫原谱。随后从分音之间的频率比，读到变换、曲式、不同音乐传统中的音阶和节拍、演奏时间与听觉预期。最后四章把这些问题放回谱例中，比较同一终止的两种写法、同一音型在不同作品里的出现，以及规则和偏好怎样改变一份配谱的概率。数学条目附有 \texttt{import Musiclib} 可见的 Lean 声明。要自己刻谱、搜索声部、重算统计或检查论文例子，可循各章的服务链接运行。
 
 \chapter{从音高和节拍写成一张谱}
 
@@ -322,7 +322,7 @@ Lean 列出每条规则在每个候选上的判定与计分，Z3 Optimize 从相
 这次审计用 music21 10.5.2 发行包。R001 至 R371 对应 350 份不同源谱，按编号取全部人声配对，共 2,230 对。Lean 将每份谱解码再编码，并留下两套规则的逐条命中。众赞歌规则有 0 个硬命中、1,621 个软命中，加权 1,739 分；帕莱斯特里纳规则有 59 个硬命中、35,440 个软命中，加权 69,994 分。复验时按编号、声部配对、规则重算三张 CSV，回查六处原谱。要把这些计数推及某种写作风格，还须给出相应谱本、规则和抽样条件；风格规则是否完备仍是研究问题。\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Corpus/audit}{分母、原谱例子和重算命令}
 
 \section{论文命题的候选证明与人工语义审阅}
-Mandereau 等人在四音集合例中比较两组音的有向音程。库的固定目标把每组的十二种半音差逐项数了一遍，候选证明通过了 Lean 内核和传递公理检查。出处、对量词的解释、目标和回包都可一一核对。判断这个 Lean 目标是否忠实表达了原文，仍需要有人读原文并签署意见。四音集合和后六章的六份论文候选各附一份空白审阅表，当前状态均为 \texttt{pending}。\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Formalization}{论文、Lean 目标和审阅记录}
+Mandereau 等人在四音集合例中比较两组音的有向音程。库的固定目标把每组的十二种半音差逐项数了一遍，候选证明通过了 Lean 内核和传递公理检查。出处、对量词的解释、目标和回包都可一一核对。判断这个 Lean 目标是否忠实表达了原文，仍需要有人读原文并签署意见。四音集合的候选与接下来六章的六份候选各附一份空白审阅表，当前状态均为 \texttt{pending}。\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Formalization}{论文、Lean 目标和审阅记录}
 
 \chapter{分音相遇时的粗糙度}
 \section{从两个纯音到整个频谱}
@@ -529,3 +529,210 @@ DaMuSc 的 M0404 与 M0408 分别给出一条 Slendro 和一条 Pelog 实测音�
 \end{theorem}
 
 \href{https://doi.org/10.1002/j.1538-7305.1948.tb01338.x}{Shannon（1948）第 6 节图 7 后第 1、2 条}对应的\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Formalization/examples/shannon}{固定目标}另将均匀分布代入，核对熵达到上界。候选只取非负性、上界及均匀分布取等，等号条件的唯一性留在该目标之外。
+
+\chapter{同一个终止，四条声部}
+
+\section{从和弦标签到实际发声的音}
+
+\begin{theorem}[功能分析树的判定]\label{thm:read-grammar}
+\uses{thm:functional,def:score}\lean{Musiclib.Syntax.Functional.recognize_iff, Musiclib.Syntax.Functional.triadScore_injective, Musiclib.Syntax.Functional.checkScore_iff, Musiclib.Syntax.Functional.cadence_examples}\leanok
+给定主音和一棵标明左右分支及中心位置的树，从叶子向上检查，每一步通过当且仅当这棵树可由所选功能规则推出。把三和弦的三个音分别写进三条声部，每个和弦占 $d$ 拍。整谱通过的条件是 $d>0$、树能推出主功能、叶子的次序与谱上的和弦逐个相同。
+
+在 C 大调中，先把 IV 和 V 合成属功能，再接 I。将谱上后两个和弦互换，原树就与谱不符。直接把 IV 和 I 合到一起则缺少相应的产生式。下文的四部和声规则另有变格终止的判据。
+\end{theorem}
+
+\begin{theorem}[三音与七音的去向]\label{thm:written-chords}
+\uses{def:score,def:pitch}\lean{Musiclib.Syntax.Harmony.readScore, Musiclib.Syntax.Harmony.checks, Musiclib.Syntax.Harmony.checked_thirds, Musiclib.Syntax.Harmony.every_seventh_descends, Musiclib.Syntax.Harmony.Examples.rejects_upward_seventh}\leanok
+分析者给出每个和弦的时值和拼写。每个窗口都要在四行谱中找到覆盖整个窗口的发音事件。通过检查后，凡是按三度叠置解释的和弦，都能在四个实写音中找到三音。在倾向音检查通过的连接中，唱七音的声部如果换音，就应下行一个字母级。
+\end{theorem}
+
+\begin{theorem}[外声部相同的两份答卷]\label{thm:inner-parts}
+\uses{thm:written-chords}\lean{Musiclib.Syntax.Harmony.Exercise.accepts, Musiclib.Syntax.Harmony.Exercise.fixed_voice, Musiclib.Syntax.Harmony.Exercise.harmonized, Musiclib.Syntax.Harmony.Examples.inner_parts_matter, Musiclib.Syntax.Harmony.Examples.same_chords_wrong_assignment, Musiclib.Syntax.Harmony.Examples.bare_fifths}\leanok
+题目要求女高音从 B4 到 C5，在两拍内写出从属七到主和弦的完全正格终止。两份答卷的男低音都从 G2 到 C3。第一份的女低音和男高音分别从 F4 到 E4、从 D4 到 C4，符合题意。第二份分别从 F4 到 G4、从 D4 到 E4，七音上行。两份答卷的外声部给出同样的终止判断，只有第一份通过四部检查。
+
+即使保留第一份的全部音符，改为指定男高音唱题给旋律，或把总时长改为三拍，答案也会改变。另一个例子只写 C 和 G，音域、次序和间距都合格，主和弦却缺了 E。
+\end{theorem}
+
+\begin{definition}[数字低音与转调的读法]\label{def:figures}
+\uses{def:pitch}\lean{Musiclib.Syntax.Harmony.Examples.accepts_four_three, Musiclib.Syntax.Harmony.Partimento.Examples.ascending_octave, Musiclib.Syntax.Harmony.Examples.distant_enharmonic}\leanok
+数字低音的 $4$ 和 $3$ 从低音往上数，挂留与解决要分开检查。八度规则还区分低音上行与下行。等音转调则要说明同一音高在两调中各用哪种拼写。\href{https://github.com/UynajGI/Musiclib/blob/main/Syntax/Harmony/Sources.md}{和声资料}列出所用的配置、进行和终止条件。
+\end{definition}
+
+\section{动机、节拍与复调}
+
+\begin{theorem}[动机在何处重现]\label{thm:motive-window}
+\uses{def:score}\lean{Musiclib.Syntax.Phrase.occurrence_iff, Musiclib.Syntax.Phrase.stretch_span, Musiclib.Syntax.Phrase.Schema.fit_elapsed, Musiclib.Syntax.Phrase.Passage.aligned_span, Musiclib.Syntax.Phrase.Form.Rondo.refrains}\leanok
+逐个试声部中的事件下标，取与动机等长的片段。命中的片段与原动机各有至少两个发音，时值为正且中间没有休止，有向记谱音程和时值逐项相同。相邻命中可以重叠。若另将时值放大 $k$ 倍，片段的总时值也乘以 $k$。
+
+在双声部图式中，匹配的上下两行总时长相等。回旋曲的叠部则按主题轮廓检查。\href{https://github.com/UynajGI/Musiclib/blob/main/Syntax/Phrase/Sources.md}{各类短谱}给出模进、发展性变奏、古典图式和乐句各自要保留的特征。
+\end{theorem}
+
+\begin{theorem}[弱起和跨小节的延音]\label{thm:meter-pickup}
+\uses{def:time,def:score}\lean{Musiclib.Meter.bach269_pickup, Musiclib.Meter.Span.split_duration, Musiclib.Meter.Plan.split_duration, Musiclib.Meter.grouping_iff, Musiclib.Meter.exclusive}\leanok
+巴赫 BWV 269 的开头四行是 G4、D4、B3、G2，各占一拍。按三拍子的一拍弱起读，谱面起点落在小节内第 $3$ 拍，按完整的三拍小节读则时长不合。沿小节线切开一个事件，各段的时值之和等于原时值。对整条声部也成立。
+
+将两层从同一时刻开始的等距脉冲按间隔 $a,b\geq 2$ 排列。分组不协和恰在两层的拍点集合互不包含时出现。等周期错位的两层另算位移不协和。这两项判据互斥。
+\end{theorem}
+
+\begin{theorem}[两个赋格主题何时结合]\label{thm:joint-subjects}
+\uses{thm:fugue,def:score}\lean{Musiclib.Syntax.Polyphony.Canon.overlap, Musiclib.Syntax.Polyphony.DoubleFugue.independent, Musiclib.Syntax.Polyphony.DoubleFugue.common_release, Musiclib.Syntax.Polyphony.DoubleFugue.Example.separate_then_joint}\leanok
+本例采用先分别呈示、再结合的双重赋格。通过检查的第二主题与第一主题的任意整体移调都不同。结合段从两条声部各自的进入位置取出实际事件，各自的起点加上所取事件的总时值，得到同一个结束时刻。\href{https://github.com/UynajGI/Musiclib/blob/main/Syntax/Polyphony/Sources.md}{复调谱例}还列出卡农声部的重叠条件与非和弦音的前后音要求。
+\end{theorem}
+
+\section{哪些音留在归约里}
+
+\begin{theorem}[分组、节拍与两棵归约树]\label{thm:reduction-readings}
+\uses{def:score}\lean{Musiclib.Syntax.Analysis.GTTM.FourLayers, Musiclib.Syntax.Analysis.GTTM.head_and_children, Musiclib.Syntax.Analysis.GTTM.Example.full_analysis, Musiclib.Syntax.Analysis.GTTM.Example.grouping_conflict, Musiclib.Syntax.Analysis.Hierarchy.Example.bach_outer_voices}\leanok
+在调性音乐生成理论的这个模型中，时间跨度树按分组与节拍选择结构音，延长树表示和弦间的延长或进行。把根部的中心事件和每条分支引入的子事件放在一起，恰好得到表层事件的一个排列。例谱的四层分析符合规则，直接把延长树拿来作时间跨度树却与分组冲突。
+
+另一种读法在巴赫四部谱的三个同步窗口核对高声部的三级下行与低音进行。\href{https://github.com/UynajGI/Musiclib/blob/main/Syntax/Analysis/Sources.md}{分析资料}给出取窗依据和中景保留条件。
+\end{theorem}
+
+\begin{theorem}[从同一声部反推写作意图]\label{thm:trace-ambiguity}
+\uses{def:score}\lean{Musiclib.Syntax.Analysis.Semiotics.obstructs_decoding, Musiclib.Syntax.Analysis.Semiotics.Example.no_inverse, Musiclib.Syntax.Analysis.Semiotics.Example.interpretations}\leanok
+若两项合规的写作计划留下完全相同的声部，却各有不同的意图，就不存在只读取该声部、对所有合规计划都能还原意图的函数。这样的函数在同一输入上必须给出两个不同的值。谱例把写作计划、实际留下的音符和听者采用的解释约定分别列出。
+\end{theorem}
+
+\chapter{从总谱到听到的声音}
+
+\section{乐器和演奏者的条件}
+
+\begin{theorem}[移调后的音域与时长]\label{thm:concert-score}
+\uses{thm:inner-parts}\lean{Musiclib.Syntax.Instruments.Instrument.range_iff, Musiclib.Syntax.Instruments.concert_duration, Musiclib.Syntax.Harmony.Exercise.written_span, Musiclib.Syntax.Instruments.balance_obstruction}\leanok
+降 B 单簧管的谱面 C4 发出的是 B$\flat$3。把乐器的实音音域反向移调，就得到可以直接检查的记谱音域。整份分谱移调前后总时长相等。因此若实音谱通过和声题，记谱的总长也等于题目规定的总长。
+
+在每个起音点，把伴奏各部在指定频带的权重相加。如果主声部当时正在发声，权重却低于伴奏总和加规定的余量，就找到了违反平衡条件的时刻。这个检查也包括伴奏在旋律长音中途进入的情形。
+\end{theorem}
+
+\begin{theorem}[按键、踏板与换气]\label{thm:physical-parts}
+\uses{def:score}\lean{Musiclib.Syntax.Instruments.Keyboard.span_obstruction, Musiclib.Syntax.Instruments.Keyboard.Pedal.extends_iff, Musiclib.Syntax.Instruments.Strings.Guitar.fret_unique, Musiclib.Syntax.Instruments.Breath.Wind.Example.breath_window}\leanok
+两音同时按下，若同一只手指定两指间的键距超过所给跨度，这一指法就不可行。踏板使声音在松键后继续的充要条件，是松键时踏板处于踩下状态。给定调弦和弦号，吉他同一实音对应的品号唯一。管乐短句另给出换气时间窗，拿掉休止、跳过换气或错选位置都会使示例方案失败。\href{https://github.com/UynajGI/Musiclib/blob/main/Syntax/Instruments/Sources.md}{配器与演奏资料}列出了这些参数的取法。
+\end{theorem}
+
+\section{发声、频谱与听觉}
+
+\begin{theorem}[没有 100 Hz 的 100 Hz 基频]\label{thm:missing-f0}
+\uses{def:spectrum}\lean{Musiclib.Sound.HarmonicFit, Musiclib.Sound.IsFundamental.unique, Musiclib.Sound.HarmonicFit.suboctave, Musiclib.Sound.fundamental_of_spacing, Musiclib.Sound.overtonePair_missing, Musiclib.Sound.missing_100Hz}\leanok
+频谱中只有 $200$ 和 $300$ Hz 两条分音。它们都是 $50$ Hz 的整数倍，也都是 $100$ Hz 的整数倍。取满足整数倍条件的最大正频率作基频，结果唯一。一般地，若所有分音都是 $f$ 的整数倍，且有两条分音相差 $f$，则任何候选公约频率也必须整除这个正差，故不超过 $f$。即使谱中缺少 $f$，这条推理仍成立。
+\end{theorem}
+
+\begin{theorem}[改变弦长、管口和振幅]\label{thm:spectral-features}
+\uses{def:frequency,def:spectrum}\lean{Musiclib.Sound.StringModel.shorter_higher, Musiclib.Sound.Pipe.closing_halves, Musiclib.Sound.Pipe.stopped_no_octave, Musiclib.Sound.centroid_bounds, Musiclib.Sound.centroid_scale, Musiclib.Sound.pureTone_gain_invariant}\leanok
+保持波速不变，缩短两端固定的弦，基频升高。等长的理想开管封闭一端后，基频减半，奇次谐波列里没有基频上方八度。频谱质心介于最低与最高分音之间。所有分音的振幅按同一正比例改变，质心保持不变。对纯音，固定包络等其他参数，本库所取的音色特征也保持不变。
+\end{theorem}
+
+\begin{definition}[掩蔽、响度与双耳时差]\label{def:hearing-test}
+\uses{def:spectrum}\lean{Musiclib.Sound.MaskingModel.masked_iff, Musiclib.Sound.near_masked, Musiclib.Sound.far_clear, Musiclib.Sound.sone_doubling, Musiclib.Sound.ReceiverPair.front_back, Musiclib.Sound.ReceiverPair.itd_not_injective}\leanok
+对 $1000$ Hz 探测音，用相同振幅的 $1050$ 和 $1200$ Hz 掩蔽音分别做一次计算。矩形通带与示例阈值使前者发生掩蔽，后者落在带外。响度换算采用从 $40$ phon 起每增加 $10$ phon，sone 数加倍的近似。双耳时差另有前后方向给出同一数值的例子，单独用时差无法唯一定位。\href{https://github.com/UynajGI/Musiclib/blob/main/Math/Sound/Sources.md}{声音与听觉资料}说明了通带、单位和理想化条件。
+\end{definition}
+
+\begin{theorem}[录音截断和混响时间]\label{thm:recorded-decay}
+\uses{def:frequency}\lean{Musiclib.Sound.convolve_causal, Musiclib.Sound.echo_response, Musiclib.Sound.Measurement.decay_antitone, Musiclib.Sound.Measurement.reached_iff, Musiclib.Sound.Measurement.weak_reflection, Musiclib.Sound.Measurement.truncated_reflection, Musiclib.Sound.DiffuseRoom.sabine_decay, Musiclib.Sound.DiffuseRoom.sabine_shorter}\leanok
+单次反射延迟 $d$ 个采样，增益为 $g$。第 $n$ 点的直达声是 $x(n)$，从 $n\ge d$ 起还需加上 $g x(n-d)$。对于长度为 $N$ 且总能量非零的脉冲响应 $h$，计算
+\[
+D(n)=\frac{\sum_{k=n}^{N-1}h(k)^2}{\sum_{k=0}^{N-1}h(k)^2}.
+\]
+$D$ 单调不增。找到首个 $D(n)\le 10^{-6}$ 的采样，才能用它的时刻估计衰减 $60$ dB 所需的时间。若直到空尾段 $n=N$ 才过阈，结果记为缺测。另在扩散声场的指数衰减模型中，固定体积、面积和声速，增大吸声系数会缩短混响时间。
+\end{theorem}
+
+\chapter{谱字、节奏型与风格}
+
+\section{谱字在什么条件下能确定音高}
+
+\begin{theorem}[工尺谱的乙与古琴的对称徽位]\label{thm:regional-pitch}
+\uses{def:pitch,def:frequency}\lean{Musiclib.Syntax.EastAsia.Gongche.regional_readings, Musiclib.Syntax.EastAsia.Qin.mirror_node, Musiclib.Syntax.EastAsia.Qin.mirror_harmonic, Musiclib.Syntax.EastAsia.Qin.pressed_length, Musiclib.Syntax.EastAsia.Qin.meian_example}\leanok
+以 $60$ 为参照读谱，在所取粤曲与昆曲字表中，乙分别落在 $59$ 与 $71$，相差一个八度。古琴还需区分散音、按音和泛音。对称两徽的弦长比例相加为一，约分后分母相同，因此在同弦轻触两徽所得泛音相同。按音则用有效弦长的倒数计算。正调例中，二弦九徽的按音与五弦散音同高，改为轻触，同一徽位的频率比从 $27/16$ 变为 $27/8$。
+\end{theorem}
+
+\begin{theorem}[换调与分段保留什么]\label{thm:regional-paths}
+\uses{def:pitch}\lean{Musiclib.Syntax.EastAsia.Gagaku.preserve_etenraku, Musiclib.Syntax.EastAsia.Sanjo.same_outline, Musiclib.Syntax.EastAsia.Sanjo.choi_oksam_examples, Musiclib.Syntax.Traditions.Persian.path_shift, Musiclib.Syntax.Traditions.Turkish.microtonal_third}\leanok
+《越天乐》的例子给出移往律类目标调时保留所选段落终止条件的变换。崔玉三流散调例中，七段和八段两种标法展开后具有相同的段落次序。波斯乐句的路径判断在主音、各句和收束句一同移调时保持不变。土耳其 Rast 的例子取一八度 $53$ 格中的第 $17$ 格作第三级。对任意整数 $n$，$12\cdot17\ne53n$，这个音程不能用整数个十二平均律半音精确表示。
+\end{theorem}
+
+\href{https://github.com/UynajGI/Musiclib/blob/main/Syntax/EastAsia/Sources.md}{东亚谱例}按谱本和传承列出读谱约定。\href{https://github.com/UynajGI/Musiclib/blob/main/Syntax/Traditions/Sources.md}{旋法与节奏资料}分别标明音阶格点、节拍起点和谱例采用的变体。
+
+\section{共同起音与节奏重音}
+
+\begin{theorem}[十二格上的三对二]\label{thm:bell-ensemble}
+\uses{thm:bjorklund}\lean{Musiclib.Syntax.Traditions.WestAfrica.bell_phase, Musiclib.Syntax.Traditions.WestAfrica.three_over_two, Musiclib.Syntax.Traditions.WestAfrica.cycle_roles, Musiclib.Syntax.Traditions.Clave.distinguishing_stroke, Musiclib.Syntax.Traditions.Accompaniment.batida_syncopation}\leanok
+从 $0$ 开始编号，主拍落在 $0,3,6,9$，交叉拍落在 $0,2,4,6,8,10$。两层在 $0,6$ 同时起音。再加上 $0,2,4,5,7,9,11$ 的钟型，三层只在 $0$ 相遇。钟型与库中十二格七击的欧几里得节奏相差一次旋转。
+
+在另一个循环中，古巴 son 与 rumba 两种 clave 的第三击位置不同，同一声部无法同时精确符合二者。波萨诺瓦例中，所取吉他节奏型有四次击弦落在正拍之外，只有开头与正拍重合。
+\end{theorem}
+
+\begin{theorem}[和弦表、低音和反复的旋律]\label{thm:style-phrases}
+\uses{thm:jazz}\lean{Musiclib.Syntax.Styles.Blues.quick_turn, Musiclib.Syntax.Styles.Bebop.walk_bound, Musiclib.Syntax.Styles.Bebop.substitute_iff, Musiclib.Syntax.Styles.Pop.hook_returns, Musiclib.Syntax.Styles.Rock.different_groupings, Musiclib.Syntax.Styles.Electronic.kick_returns}\leanok
+十二小节蓝调例同时选用第二小节提前转 IV、末小节用 V 回转，撤去任一选项都无法匹配。行走低音例中，前三次移动各不超过 $L$ 个半音，最后一步至多两个半音，因此从本小节首音到下一小节首音最多相距 $3L+2$ 个半音。
+
+主歌与副歌的例子要求两次后续副歌在指定位置重现同一旋律片段。吉他例把 $3+3$ 改为 $2+2+3$，分组和小节总长同时改变。电子音乐例在十六格的过渡段撤去底鼓，进入下一段时底鼓回到 $0,4,8,12$。
+\end{theorem}
+
+\begin{theorem}[画面同步和交互配乐]\label{thm:media-time}
+\lean{Musiclib.Syntax.Styles.Film.timing_bound, Musiclib.Syntax.Styles.Game.next_unique, Musiclib.Syntax.Styles.Game.threshold_crossed}\leanok
+给定时钟映射，若同一音乐时刻与两个画面帧都同步，且各容许误差为 $r$ 帧，则两帧相距至多 $2r$ 帧。交互配乐例还要找准允许转场的边界，检查控制量是否从阈值一侧到了另一侧。\href{https://github.com/UynajGI/Musiclib/blob/main/Syntax/Styles/Sources.md}{风格与媒体资料}给出时间单位和每类谱例的具体条件。
+\end{theorem}
+
+\chapter{材料的排列、观察与选择}
+
+\section{给定序列和随机声群}
+
+\begin{theorem}[四个参数分别重排]\label{thm:parameter-series}
+\uses{thm:serial}\lean{Musiclib.Transformational.Serialism.Series.once, Musiclib.Transformational.Serialism.Plan.independent, Musiclib.Transformational.Serialism.Plan.duration_invariant, Musiclib.Transformational.Serialism.Plan.at_index, Musiclib.Transformational.Serialism.separate_retrogrades}\leanok
+给十二次起音分别指定音高、时值、力度和音色。音高行取原形、倒影、逆行或逆行倒影，另三项各用一个置换。每个序列表的十二项各出现一次，重排时值不改变总时长。即使音高行已逆行，是否同时逆行时值仍会改变第一个音的长度。投影到单声部谱后可读取音高与时值，力度和音色保留在原事件中。
+\end{theorem}
+
+\begin{theorem}[一段时间内有多少次起音]\label{thm:cloud-density}
+\uses{def:time}\lean{Musiclib.Expectation.Xenakis.weighted_density, Musiclib.Expectation.Xenakis.increment_convolution, Musiclib.Expectation.Xenakis.Clock.merge, Musiclib.Expectation.Xenakis.Clock.silence, Musiclib.Expectation.Xenakis.Clock.waiting_time}\leanok
+在左闭右开的时间窗 $[a,b)$ 内统计起音，除以窗长得到密度 $d(a,b)$。即使一个音在窗内始终发声，只要它在窗前已经开始，就不增加计数。对 $a<b<c$，
+\[
+(c-a)d(a,c)=(b-a)d(a,b)+(c-b)d(b,c).
+\]
+若再假设起音服从速率为 $\lambda>0$ 的齐次泊松过程，长度为 $t$ 的窗内没有新起音的概率是 $e^{-\lambda t}$，至少有一次起音的概率是 $1-e^{-\lambda t}$。同一窗内两条独立泊松声部合并计数时，速率相加。
+\end{theorem}
+
+\section{从已有作品估计特征}
+
+\begin{theorem}[旋律的方向、分段与延迟]\label{thm:phrase-expectation}
+\uses{def:pitch,def:time}\lean{Musiclib.Expectation.Narmour.assess_transpose, Musiclib.Expectation.Narmour.tritone_ambiguous, Musiclib.Expectation.Segmentation.flatten_phrases, Musiclib.Expectation.Response.tension_monotone}\leanok
+将三个音一同移调，基于两段有向音程的五项预期特征保持不变。第一段为三全音时，方向与大小这两项保留为未定。另用音高差、起音间隔和休止时值的局部变化分句，依次拼回各句可以还原带前置休止信息的发声音列。
+
+给定目标音的样本频率，用频率乘以超出预定时刻的拍数表示等待中的张力。其他条件固定，延迟增加时该数值不减。\href{https://github.com/UynajGI/Musiclib/blob/main/Math/Expectation/Sources.md}{期待与声群资料}区分了心理学研究中的观察与本库为计算选用的函数。
+\end{theorem}
+
+\begin{theorem}[从哪一首曲子里数到这个动机]\label{thm:corpus-share}
+\uses{thm:motive-window,def:prediction}\lean{Musiclib.Expectation.Corpus.estimate, Musiclib.Expectation.Corpus.unseen_vs_zero, Musiclib.Expectation.Corpus.separate_pieces, Musiclib.Syntax.StyleProfile.quotes_iff, Musiclib.Syntax.StyleProfile.no_crossing, Musiclib.Syntax.StyleProfile.agreement, Musiclib.Syntax.StyleProfile.Example.three_pieces, Musiclib.Syntax.StyleProfile.Example.severed}\leanok
+若给定上下文之后没有观测到后继，就不返回频率。若确有后继却没有所问的事件，频率为零。统计时，每首曲子各自开窗。
+
+换一个问题，问有多少首曲子用过某个动机。第一首两次写出 C 到 D，第二首按相同时值写出 G 到 A，第三首写出 E 到 F。前两首的记谱音程都是大二度，第三首是小二度，所以比例为 $2/3$。若把 C 和 D 分给不同声部，这两个音就不能拼成一次命中。对非空语料，将某二值特征与候选不一致的作品比例记作代价，则该特征取值相反的两个候选在这一项上的代价之和为 $1$。
+\end{theorem}
+
+\section{给硬规则和偏好不同的数学含义}
+
+\begin{theorem}[可行性、温度与偏好]\label{thm:ensemble}
+\uses{def:prediction}\lean{Musiclib.Cognition.Ensemble.Model.partition_pos, Musiclib.Cognition.Ensemble.Model.law, Musiclib.Cognition.Ensemble.Model.support, Musiclib.Cognition.Ensemble.Model.log_odds, Musiclib.Cognition.Ensemble.Model.cooling}\leanok
+在有限候选中取满足全部硬规则的集合 $A$。给每个候选代价 $E(x)$，取 $T>0$，令
+\[
+Z=\sum_{x\in A}\exp(-E(x)/T).
+\]
+$Z>0$ 当且仅当 $A$ 非空。此时对 $x\in A$ 取 $p_T(x)=\exp(-E(x)/T)/Z$，其余候选概率为零。任意两个可行候选满足
+\[
+\ln\frac{p_T(x)}{p_T(y)}=\frac{E(y)-E(x)}{T}.
+\]
+当 $E(x)\le E(y)$ 时，降低温度会使这个对数比增大或保持不变。代价相等的两项在每个正温度下都等概率。
+\end{theorem}
+
+\begin{theorem}[有限分布的自由能极小值]\label{thm:ensemble-minimum}
+\uses{thm:ensemble,thm:entropy}\lean{Musiclib.Cognition.Ensemble.Model.freeEnergy, Musiclib.Cognition.Ensemble.Model.free_energy_minimum}\leanok
+取只在可行候选上分配概率的任意分布 $q$。熵 $H$ 以比特计，故换成自然对数时要乘 $\ln 2$。交叉熵下界给出
+\[
+\sum_x q(x)E(x)-T(\ln 2)H(q)\ge -T\ln Z.
+\]
+将 $q=p_T$ 代入，左边恰好等于右边。
+\end{theorem}
+
+\begin{theorem}[把分布用回四部和声题]\label{thm:conditional-score}
+\uses{thm:ensemble,thm:inner-parts,thm:corpus-share,thm:finite-synthesis}\lean{Musiclib.Syntax.Harmony.Exercise.supported_completion, Musiclib.Syntax.StyleProfile.Profile.supported, Musiclib.Syntax.FiniteSynthesis.Problem.impossible_iff, Musiclib.Syntax.FiniteSynthesis.Problem.mode_iff_optimal}\leanok
+有可行解时，以和声题作为硬规则，任何获得正概率的答卷都保留指定声部并通过和声检查。把整谱特征列为必需条件，所得分布恰在满足这些条件的项上取正值。
+
+回到有限模板，把有理罚分作为实数代价。每个正温度下，概率最大的候选恰好是可行候选中总罚分最低的候选。相同候选去重后计一次。若两种分段写出同一张谱，仍按两个不同的候选比较。\href{https://github.com/UynajGI/Musiclib/blob/main/Syntax/TheorySources.md}{模型和推导}说明了每一步的输入与适用范围。
+\end{theorem}
