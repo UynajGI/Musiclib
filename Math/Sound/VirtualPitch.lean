@@ -72,6 +72,10 @@ theorem harmonicSpectrum_fundamental {n : ℕ} (f : Frequency) (a : Fin (n + 1) 
     exact ⟨i.val + 1, by simp⟩
   · simpa using harmonic_mem f a 0
 
+theorem harmonic_multiple (f : Frequency) (i : ℕ) :
+    ∃ n : ℕ, (harmonic f i).val = (n : ℝ) * f.val :=
+  ⟨i.succ, by simp only [harmonic, Nat.cast_succ]⟩
+
 def overtonePair (f : Frequency) (a : Amplitude) (k : ℕ) : Spectrum := by
   classical
   exact ⟨{(harmonic f (k + 1), a), (harmonic f (k + 2), a)},
@@ -86,8 +90,8 @@ theorem overtonePair_missing (f : Frequency) (a : Amplitude) (k : ℕ) :
     · intro p hp
       simp only [overtonePair, Finset.mem_insert, Finset.mem_singleton] at hp
       rcases hp with rfl | rfl
-      · exact ⟨(k + 1) + 1, by simp [harmonic]⟩
-      · exact ⟨(k + 2) + 1, by simp [harmonic]⟩
+      · exact harmonic_multiple f (k + 1)
+      · exact harmonic_multiple f (k + 2)
     · simp [overtonePair]
     · simp [overtonePair]
     · simp [harmonic]
