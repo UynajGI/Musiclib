@@ -4,7 +4,7 @@
 
 按 R001–R371 编号逐首计算，2,230 对人声在 `chorale` 下有 0 次硬命中、1,621 次软命中，加权 1,739 分。在 `palestrina` 下有 59 次硬命中、35,440 次软命中，加权 69,994 分。59 次硬命中都是相邻两段发声间的平行纯音程，涉及 45 个编号、50 对声部。硬命中使配对不能通过；软命中按这套规则的权重累计。两套规则检查的内容和计分标准各异。[Lean 规则](../../../Syntax/Species.lean) · [完整规则表](rules.csv)
 
-## 定旋律练习与硬命中的和声候选
+## 定旋律练习
 
 [Audit.lean](../Audit.lean) 的第三个可选参数写出 Fux 配对 JSONL。按每行依次作为定旋律、与其余每行配对的顺序，共有 4460 个有向对。把每个定旋律音视为一个练习小节，先要求全行无休止、时值为正且各音等长。R019、R154、R189 的第 0 行符合条件，每行可配三条其他声部。4451 对不适用，另 9 对分别运行 `speciesRules` 第一至第五类。每个 `runs` 条目保留规则、命中时间、两声部事件号、硬违规次数与软罚分。`details.py` 在原 JSON 上独立检查适用条件与计数。
 
@@ -18,9 +18,15 @@
 | 第四类 | 0 | 9 | 397 | 6 |
 | 第五类 | 0 | 9 | 82 | 6 |
 
-[details.py](../details.py) 对 `palestrina` 的 59 条硬命中逐项回查各声部原谱事件与小节位置，记录记谱低音、实际最低音、所有发声半音值及完整匹配的和弦候选。忽略重复音与拼写，按八种完整音级集合匹配，包括大、小、减、增三和弦与属七、小七、大七、半减七和弦。若紧前的全谱事件边界为原位大三和弦或属七和弦，当前为原位大、小三和弦，记谱低音为属到主，女高音由导音或上主音到主音，列为正格终止候选。其余情况记 `unknown`。这些阈值和音级集合为库内筛选规则。`hard-events.jsonl` 的 `previousTime` 指上一个至少有一行新事件的时间点。
+## 两套自由节奏规则的和声与终止候选
 
-在这 59 条硬命中中，33 条匹配和弦，26 条没有匹配。按上述条件筛查这 59 条，正格终止候选为 0 条。以全曲起点为 0、四分音符为单位，R003 在 `t=24` 匹配 E 小三和弦。R004 在 `t=37` 匹配根音音级为 6 的大三和弦，实际最低音音级为 10，构成第一转位（C 为 0）。R008 在 `t=11/2` 的和弦记为 `unknown`。
+[details.py](../details.py) 将 `palestrina` 的 59 条硬命中写入 `hard-events.jsonl`，将两套规则的 37,061 条软命中按曲写入 `soft-events.jsonl`。软命中保留规则组 `profile`、规则 `rule` 和权重 `weight`。`chorale` 包含 59 条平行纯音程、676 条交叉与 886 条大跳。`palestrina` 包含 34,554 条不协和处理与 886 条大跳。一个大跳同时触发多个声部对或两套规则时，每次命中各占一行。
+
+两份文件都逐项列出各声部原谱事件与小节位置、记谱低音 `bass`、实际最低音 `lowest` 及所有发声半音值 `pitches`。忽略重复音与拼写，按八种完整音级集合匹配，包括大、小、减、增三和弦与属七、小七、大七、半减七和弦。`previousTime` 指上一个至少有一行开始新事件的时间点，`previousPitches` 为该时刻的音高。全曲起点的这两个字段分别为 `null` 和空数组。
+
+程序按记谱低音判断转位。若紧前的全谱事件边界为原位大三和弦或属七和弦，当前为原位大、小三和弦，记谱低音由属音到主音，女高音由导音或上主音到主音，列为正格终止候选。和弦或终止未满足相应条件时，该项记 `unknown`。这些条件是库内筛选规则。乐句边界与终止功能仍待人工标注。
+
+在 `palestrina` 的 59 条硬命中中，33 条匹配和弦，26 条没有匹配。按上述条件筛查这 59 条，正格终止候选为 0 条。以全曲起点为 0、四分音符为单位，R003 在 `t=24` 匹配 E 小三和弦。R004 在 `t=37` 匹配根音音级为 6 的大三和弦，实际最低音音级为 10，构成第一转位（C 为 0）。R008 在 `t=11/2` 的和弦记为 `unknown`。
 
 ## 样本与分母
 
@@ -79,15 +85,19 @@
 
 ```sh
 corpus=Services/Corpus/data/chorales
-raw=Services/Corpus/data/audit.jsonl
+work=$(mktemp -d)
+raw="$work/audit.jsonl"
+fux="$work/fux.jsonl"
+detail="$work/detail"
 lake build +Syntax.Species ScoreIO
 lake env lean --run Services/Corpus/VerifyScores.lean "$corpus/scores"
-lake env lean --run Services/Corpus/Audit.lean "$corpus/scores" "$raw"
-python Services/Corpus/audit_report.py "$corpus" "$raw" --out Services/Corpus/data/recount
+lake env lean --run Services/Corpus/Audit.lean "$corpus/scores" "$raw" "$fux"
+python Services/Corpus/audit_report.py "$corpus" "$raw" --out "$work/recount"
 python Services/Corpus/audit_report.py "$corpus" "$raw" --locate R017 3 2 3
-python Services/Corpus/test_audit.py --corpus "$corpus" --raw "$raw" -v
+python Services/Corpus/details.py --corpus "$corpus" --raw "$raw" --fux "$fux" --out "$detail"
+python Services/Corpus/test_audit.py --corpus "$corpus" --raw "$raw" --detail "$detail" -v
 ```
 
 原结果用 Lean 4.34.0、规则提交 `81bcacb` 和导入器提交 `4367fff` 算得。用固定 wheel 独立再导一次，371 份乐谱、371 份定位表和 manifest 与原输入逐字节相同，manifest 的 SHA-256 是 `fefb45d4f3e7920f739fbb2b6d5546c01f10f1c3541a3ba52e1fda96f287d367`。Lean 读回全部乐谱。两批输入分别审计，得到逐字节相同的 2,230 行 JSONL，SHA-256 为 `d7ea2937bb55fe2a91ed16132c8b2d795ca51c2a372af54bdce51773c902c2e8`。
 
-重算时逐对核对声部顺序、按原事件起点算出的分母、每次命中的两个事件和当时的原谱段。两套规则共用的检查还要核对全部命中位置、Lean 的硬命中数和软罚分。回归测试从这些记录重算已提交的三张 CSV，核对上表六处原谱位置及偏移为分数的情形。[导入测试](../test_import_chorales.py) · [审计测试](../test_audit.py)
+重算时逐对核对声部顺序、按原事件起点算出的分母、每次命中的两个事件和当时的原谱段。两套规则共用的检查还要核对全部命中位置、Lean 的硬命中数和软罚分。回归测试从这些记录重算已提交的三张 CSV，核对上表六处原谱位置及偏移为分数的情形。`--detail` 指向全量导出目录。测试逐曲比对 `soft-events.jsonl` 与 Lean 的规则组、规则、权重、声部对、命中时间、事件下标和重复次数，按原谱重新取前一时刻与当前时刻的各声部，再把各规则的命中数与 `rules.csv` 的 `catalog` 行核对。[导入测试](../test_import_chorales.py) · [审计测试](../test_audit.py)

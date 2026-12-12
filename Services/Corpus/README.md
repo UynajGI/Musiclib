@@ -51,7 +51,15 @@ python Services/Corpus/details.py --corpus "$corpus" --raw "$raw" --fux "$fux" -
 lake env lean --run "$detail/R003.lean" "$corpus/scores/R003.json"
 ```
 
-生成源码中的 `R003` 是 `Core.Score`，保留每个声部的音高拼写、休止与分数时值。生成的 `main` 将谱重新编码，与参数给定的原 JSON 比较。输出还含 `summary.json` 及逐项定位的 `hard-events.jsonl`。
+生成源码中的 `R003` 是 `Core.Score`，保留每个声部的音高拼写、休止与分数时值。生成的 `main` 将谱重新编码，与参数给定的原 JSON 比较。`--number` 只选择要导出的 Lean 乐谱，以下三个文件始终覆盖 R001–R371。
+
+| 文件 | 内容 |
+| --- | --- |
+| `hard-events.jsonl` | `palestrina` 的 59 条硬命中、全体人声原谱位置、记谱低音、实际最低音、和弦与正格终止候选。 |
+| `soft-events.jsonl` | `chorale` 的 1,621 条与 `palestrina` 的 35,440 条软命中，按同一方法记录原谱位置与和声，另列规则组 `profile`、规则 `rule` 及权重 `weight`。 |
+| `summary.json` | 定旋律适用条件和五类练习统计。顶层 `unknownChords` 与 `candidates` 统计硬命中。`softEvents` 为软命中总数，`soft` 按规则组列出命中数、罚分、未知和弦数与正格终止候选数。 |
+
+和弦和终止候选的判据、重复计数及人工标注范围见[审计说明](audit/README.md)。
 
 ## 获取和导入
 
