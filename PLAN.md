@@ -48,6 +48,8 @@ Mazzola 的音乐拓扑斯原列为独立研究方向，希望定义有地址的
 
 [BWV 436 的双重分析](Syntax/Analysis/Continuity.lean)对第 5–6 小节片段同时给出基本结构与 GTTM 四层证书。[全曲证书](Syntax/Analysis/FullScore.lean)从原谱时间和事件索引筛选三个层次。全曲申克背景的人工分析与核对仍待完成。
 
+[音乐叙事](Syntax/Analysis/Narrative.lean)使用指定的故事时间、指涉及解释惯例，按原谱时间核对倒叙。任意多层的相位共同复归以各层周期换算后的最小公倍数为准，样本相等的证明限于给定观测窗口。作品叙事中的指涉与听者解释仍需独立标注。
+
 [长程动机与曲式](Syntax/Phrase/Development.lean)按事件编号提取旋律，按有理时间核对相邻陈述的间隔。双轮转奏鸣曲检查展开有无和谱面材料，循环曲式检查跨乐章主题回归。[多主题赋格](Syntax/Polyphony/Combination.lean)在插部前后回查原谱，声部交换前后分别检查全谱对位。
 
 [调性布局](Syntax/Harmony/Routes.lean)把各大调区的三和弦功能派生与四部原谱核对，回到主调由分析方案另行指定。[数字低音](Syntax/Harmony/Continuo.lean)支持逐列转写、小调八度规则、低音序进与终止组合。小调变音与终止版本采用库内参数，历史谱本的逐条校勘仍待开展。

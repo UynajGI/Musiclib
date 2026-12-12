@@ -49,6 +49,7 @@ import Syntax.Analysis.FullScore
 import Syntax.Analysis.CadenceFit
 import Syntax.Analysis.MusicalTime
 import Syntax.Analysis.Semiotics
+import Syntax.Analysis.Narrative
 import Syntax.EastAsia.Gongche
 import Syntax.EastAsia.Qin
 import Syntax.EastAsia.Opera

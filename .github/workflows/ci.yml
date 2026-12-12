@@ -144,6 +144,12 @@ jobs:
           #check Musiclib.Syntax.Analysis.FullScore.checked_layers
           #check Musiclib.Syntax.Analysis.CadenceFit.held_out
           #check Musiclib.Syntax.Analysis.CadenceFit.closing_mode
+          #check Musiclib.Syntax.Analysis.Narrative.reversed_order
+          #check Musiclib.Syntax.Analysis.Narrative.dual_reading
+          #check Musiclib.Syntax.Analysis.Narrative.all_return_iff
+          #check Musiclib.Syntax.Analysis.Narrative.aligned_sample
+          #check Musiclib.Syntax.Analysis.Narrative.Example.three_layers
+          #check Musiclib.Syntax.Analysis.Narrative.Example.displaced
           #check Musiclib.Meter.coincidence
           #check Musiclib.Meter.increasing
           #check Musiclib.Meter.total_time
