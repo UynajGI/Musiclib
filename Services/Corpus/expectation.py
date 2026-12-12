@@ -185,9 +185,15 @@ def forecast(corpus, entries, out):
                 loss[name].append(bits)
                 out.write(json.dumps(dict(member=entry['source']['member'], event=i, model=name,
                                           p=ps[x], bits=bits, entropy=h, delta=delta, response=None)) + '\n')
+    check((len(clusters), len(train), len(test), prior.total()) == (292, 286, 64, 14351),
+          'training coverage')
+    mean_bits = {name: fmean(values) for name, values in loss.items()}
+    for name, expected in [('zero', 3.410351284179242), ('previous', 2.665005982386426),
+                           ('multi', 2.8960065478472123)]:
+        check(len(loss[name]) == 3288 and math.isclose(mean_bits[name], expected, rel_tol=1e-12),
+              f'held out {name}: {len(loss[name])} notes, {mean_bits[name]} bits')
     return dict(clusters=clusters, training=len(train), testing=len(test), trainNotes=prior.total(),
-                heldOut=[e['number'] for e in test], predictions=len(loss['zero']),
-                meanBits={name: fmean(values) for name, values in loss.items()})
+                heldOut=[e['number'] for e in test], predictions=len(loss['zero']), meanBits=mean_bits)
 
 
 def windows(corpus, entries, out):

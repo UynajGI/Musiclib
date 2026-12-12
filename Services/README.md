@@ -47,12 +47,42 @@ python -m pip download --no-deps --only-binary=:all: music21==10.5.2 --dest "$wo
 wheel="$work/music21-10.5.2-py3-none-any.whl"
 python Services/Corpus/test_import_chorales.py --wheel "$wheel" -v
 lake env python Services/Corpus/check_bach.py "$wheel"
+lake env python Services/Corpus/check_probes.py "$wheel"
 python Services/Corpus/import_chorales.py --wheel "$wheel" --out "$work/chorales"
 lake env lean --run Services/Corpus/VerifyScores.lean "$work/chorales/scores"
-lake env lean --run Services/Corpus/Audit.lean "$work/chorales/scores" "$work/audit.jsonl"
-python Services/Corpus/test_audit.py --corpus "$work/chorales" --raw "$work/audit.jsonl" -v
+corpus="$work/chorales"
+raw="$work/audit.jsonl"
+detail="$work/detail"
+lake env lean --run Services/Corpus/Audit.lean "$corpus/scores" "$raw" "$work/fux.jsonl"
+python Services/Corpus/details.py --corpus "$corpus" --raw "$raw" --fux "$work/fux.jsonl" --out "$detail"
+python Services/Corpus/test_audit.py --corpus "$corpus" --raw "$raw" --detail "$detail" -v
+python Services/Corpus/boundaries.py "$work/frames.db" --build "$corpus" "$detail"
+python Services/Corpus/reduction.py "$corpus" "$work/reduction.json"
+python Services/Corpus/expectation.py "$corpus" "$work/expectation"
+count=$(python Services/Corpus/masses.py "$work/masses" --wheel "$wheel")
+test "$count" -eq 493
+lake env lean --run Services/Corpus/Audit.lean "$work/masses" "$work/masses.jsonl" --four "$count"
+python Services/Corpus/masses.py "$work/masses" --compare "$corpus" "$raw" "$work/masses.jsonl"
 python Services/Corpus/world.py "$work/repos" --fetch --output "$work/world" --report "$work/report"
 python Services/Corpus/test_world.py --root "$work/repos" -v
+python Services/Corpus/align.py "$work/repos" "$work/aligned.jsonl"
+python Services/Corpus/qupu_index.py "$work/repos" "$work/qupu.json"
 ```
+
+## 本地原件的集成复算
+
+`studies` 指向各自说明中列出的固定版本。目录下分别存放 `ABC`、`bach-wtc-fugues`、`musical-expectation-data`、`openhymnal` 和原始双耳响应压缩包。各命令在输入时先检查文件摘要。含原谱、试次和原始录音的文件仅在本地使用。下列命令沿用上节的临时目录，并按[房间测量](Audio/README.md#三个房间的双耳脉冲响应)配置 NumPy 和 SciPy。
+
+```bash
+python Services/Corpus/works.py "$studies" "$work/structures"
+python Services/Corpus/expectation.py "$corpus" "$work/studies" --listeners "$studies/musical-expectation-data"
+python Services/Corpus/praetorius.py "$work/hymns" --source "$studies/openhymnal"
+lake env lean --run Services/Corpus/Audit.lean "$work/hymns" "$work/hymns.jsonl" --four 3
+python Services/Corpus/praetorius.py "$work/hymns" --compare "$corpus" "$raw" "$work/hymns.jsonl"
+lake env lean --run Services/Audio/Bands.lean > "$work/bands.json"
+python Services/Audio/brir.py "$studies/TUI_InEar_BehindEar_BRIR_dataset.zip" "$work/bands.json" "$work/room.json"
+```
+
+安装 Poppler 的 `pdftotext` 后，执行 `python -m unittest discover -s Services/Formalization -p 'test_*.py' -v` 检查原件摘要、命题变更、目标重放与审阅状态。已有论文原件时另按[逐项版本核对](Formalization/README.md#逐项版本核对)进行登记和比较。
 
 [巴赫审计分母和原谱](Corpus/audit/README.md) · [R003 两套校验命令](Validation/README.md#r003-的两个规则集) · [实际刻谱与发声所需工具](IO/README.md) · [CI 全部命令](../.github/workflows/ci.yml)
