@@ -79,7 +79,7 @@ def sectionAt (cut total n : ℕ) : Option Jangdan :=
 theorem fast_section (cut total n : ℕ) :
     sectionAt cut total n = some .jajinGutgeori ↔ 0 < cut ∧ cut < n ∧ n ≤ total := by
   by_cases h : 0 < cut ∧ cut < total ∧ 0 < n ∧ n ≤ total
-  · by_cases hc : n ≤ cut <;> simp [sectionAt, h, hc] <;> omega
+  · by_cases hc : n ≤ cut <;> (simp [sectionAt, h, hc]; omega)
   · simp [sectionAt, h]
     omega
 
