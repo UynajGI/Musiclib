@@ -101,6 +101,59 @@ def listeners(rows):
     return result
 
 
+def probe(row):
+    return row['melody'], int(row['note'])
+
+
+def group_transfer(train, test):
+    check(not {r['id'] for r in train} & {r['id'] for r in test}, 'shared listener')
+    mean = fmean(r['rating'] for r in train)
+    by_position = defaultdict(list)
+    for row in train:
+        by_position[probe(row)].append(row['rating'])
+    check(set(by_position) == {probe(row) for row in test}, 'different test positions')
+    errors = {name: defaultdict(list) for name in ('constant', 'sameProbe')}
+    for row in test:
+        listener = row['id']
+        errors['constant'][listener].append((row['rating'] - mean) ** 2)
+        errors['sameProbe'][listener].append((row['rating'] - fmean(by_position[probe(row)])) ** 2)
+    return {name: cluster_error(data) for name, data in errors.items()}
+
+
+def probes(rows):
+    properties = ('onset', 'duration', 'pitch', 'stimulusPitch', 'probability', 'information.content', 'entropy')
+    positions = defaultdict(list)
+    for r in rows:
+        check(not r['missing'] and r['probe'] == '1' and r['pitch'] == r['stimulusPitch'], 'probe metadata')
+        positions[probe(r)].append(r)
+    coverage = Counter(melody for melody, _ in positions)
+    check(Counter(coverage.values()) == {2: 8, 3: 18, 4: 4}, 'sparse probe coverage')
+    check(Counter(map(len, positions.values())) == {24: 71, 23: 15}, 'response coverage')
+    by_group = {gp: [r for r in rows if r['gp'] == gp] for gp in ('A', 'C')}
+    for gp, group in by_group.items():
+        sizes = Counter(Counter(probe(r) for r in group).values())
+        check(sizes == ({12: 73, 11: 13} if gp == 'A' else {12: 84, 11: 2}), f'{gp} coverage')
+    differences = []
+    for key, trials_at_note in positions.items():
+        check(len({r['id'] for r in trials_at_note}) == len(trials_at_note), f'{key} repeated response')
+        check(len({tuple(r[k] for k in properties) for r in trials_at_note}) == 1, f'{key} probe conflict')
+        r = trials_at_note[0]
+        p = float(r['probability'])
+        check(0 < p <= 1, f'{key} probability')
+        differences.append(abs(-math.log2(p) - float(r['information.content'])))
+    check(max(differences) < 0.0005, 'information content disagrees with probability')
+    grouped = list(positions.values())
+    ratings = [fmean(r['rating'] for r in group) for group in grouped]
+    correlations = {}
+    for k, expected in [('probability', -0.6297568), ('information.content', 0.7541077), ('entropy', 0.2195927)]:
+        correlations[k] = correlation([float(group[0][k]) for group in grouped], ratings)
+        check(abs(correlations[k] - expected) < 1e-6, f'{k} by position')
+    return dict(positions=len(positions), probesPerMelody=Counter(coverage.values()),
+                maxInformationDifference=max(differences), byPosition=correlations,
+                trainA_testC=group_transfer(by_group['A'], by_group['C']),
+                trainC_testA=group_transfer(by_group['C'], by_group['A']))
+
+
 def observations(piece):
     prior = None
     for i, event in enumerate(piece.score[0]):
@@ -254,5 +307,6 @@ if __name__ == '__main__':
         result['listeners'] = {exp[0]: listeners(rows) for exp, rows in zip(EXPERIMENTS, records, strict=True)}
         result['groups'] = {gp: listeners([r for r in records[1] if r['gp'] == gp]) for gp in ('A', 'C')}
         check([result['groups'][g]['rows'] for g in ('A', 'C')] == [1019, 1030], 'cohort sizes')
+        result['omigie'] = probes(records[1])
     (args.output / 'summary.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(result))
