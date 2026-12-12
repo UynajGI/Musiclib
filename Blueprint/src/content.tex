@@ -346,7 +346,9 @@ Mandereau 等人在四音集合例中比较两组音的有向音程。库的固�
 
 \begin{theorem}[单分音反例与拉伸谱]\label{thm:stretch}
 \uses{thm:alignment}\lean{Musiclib.Acoustics.single_partial_counterexample, Musiclib.Acoustics.stretched_partial_minimum, Musiclib.Acoustics.stretched_octave_minimum, Musiclib.Acoustics.stretched_both_octaves, Musiclib.Acoustics.stretched_spectrum_non_octave}\leanok
-对任意正基频和正振幅，拉伸谱中的第 $j$ 分音与基音给出严格局部极小点 $j^\gamma$。含前两个分音即可取 $2^\gamma$。若 $\gamma=1/2$，取前四个分音，第二和第四分音分别给出 $\sqrt{2}$ 与 $2$，两处可同时成立。
+取窄带模型 $b_1=1,b_2=2,s_1=s_2=1,d=k$。固定任意正基频、正振幅和实指数 $\gamma$ 的有限拉伸谱 $S$。对谱中第 $j$ 个分音，存在阈值 $K(S,j)>0$，使得对所有 $k\geq K(S,j)$，频率比 $j^\gamma$ 都是粗糙度曲线的严格局部极小点。含前两个分音时可取 $j=2$，得到伪八度 $2^\gamma$。
+
+若 $\gamma=1/2$，取前四个分音。只要 $k\geq\max\{K(S,2),K(S,4)\}$，第二和第四分音与基音的频率比 $\sqrt{2}$ 与 $2$ 就同时是严格局部极小点。
 
 仍取充分大的 $k$。基频和振幅均为 $1$ 的单分音谱在八度处没有局部极小。改取两个振幅均为 $1$ 的分音，取 $\gamma=\log_2 4=2$，频率为 $1$ 与 $4$。此时 $4$ 是严格局部极小点，$2$ 处向右仍可下降。这给出一个指定参数的非八度实例。
 \end{theorem}
