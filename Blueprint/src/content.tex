@@ -558,6 +558,11 @@ DaMuSc 的 M0404 与 M0408 分别给出一条 Slendro 和一条 Pelog 实测音�
 数字低音的 $4$ 和 $3$ 从低音往上数，挂留与解决要分开检查。八度规则还区分低音上行与下行。等音转调则要说明同一音高在两调中各用哪种拼写。\href{https://github.com/UynajGI/Musiclib/blob/main/Syntax/Harmony/Sources.md}{和声资料}列出所用的配置、进行和终止条件。
 \end{definition}
 
+\begin{theorem}[延音和回归的条件]\label{thm:continuo}
+\uses{def:figures}\lean{Musiclib.Syntax.Harmony.held_event, Musiclib.Syntax.Harmony.Examples.rejects_reattack, Musiclib.Syntax.Harmony.route_confirmed, Musiclib.Syntax.Harmony.Partimento.melodic_difference}\leanok
+同一声部的一个原事件须覆盖准备与挂留。把两拍的 C5 拆成两个一拍的 C5，数字仍然吻合，挂留条件失败。旋律小调低音的上行与下行只在六、七级有变音差异。要求回归的转调方案须返回主调，每个大调区的功能树都有主功能派生。
+\end{theorem}
+
 \section{动机、节拍与复调}
 
 \begin{theorem}[动机在何处重现]\label{thm:motive-window}

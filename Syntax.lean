@@ -20,6 +20,8 @@ import Syntax.Harmony.Score
 import Syntax.Harmony.Modulation
 import Syntax.Harmony.FiguredBass
 import Syntax.Harmony.Partimento
+import Syntax.Harmony.Routes
+import Syntax.Harmony.Continuo
 import Syntax.Phrase.Melody
 import Syntax.Phrase.Motive
 import Syntax.Phrase.Schema

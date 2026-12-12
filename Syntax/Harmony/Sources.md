@@ -43,3 +43,9 @@ David Huron 的 [Tone and Voice: A Derivation of the Rules of Voice-Leading from
 | 下行 | 5/3 | 6/4/3 | 6/3 | 6/4/2 | 5/3 | ♯6/4/3 | 6/3 |
 
 下行时从高八度主音向低音读表。在 C 大调中，低音 A 上的升六度为 F♯。`descending_octave` 与 `rejects_missing_sharp` 仅在这一处变音记号上有差别。
+
+## 连续进行与版本参数
+
+[Routes.lean](Routes.lean) 扩充了本库的连接规则。`Idiom` 分别选择连续离调、调式混合、半音三度关系及四部写作限制。连续离调要求前一副属的目标与下一副属的根音拼写相同。A7–D7–G7–C 是 C 大调的例子。半音三度关系要求同类大小三和弦、相距大小三度或其转位、有共同音。`route` 复用 `tonalLayout` 所查的逐区正格终止，再对每个大调区按原顺序取根三五音，交给 Rohrmeier 选定规则的 `recognize`。七音及转位仍由原谱检查。C 至 G 通过开放布局，开启回归要求时被拒。
+
+[Continuo.lean](Continuo.lean) 的简记子集包括省写、5、6、7、单独变音、带斜线的六度、明写数字组和同低音续用。`carry` 表示沿用上一列音程，挂留音的延续另由 `heldAcross` 在同一声部回查一条覆盖准备与挂留的事件。`rejects_reattack` 只将女高 C5 拆成两个事件。`minorPlan` 从自然小调出发，可在上行低音升六、七级，在下行六级低音上另选升六度。`sequencePlan` 按模七的级差反复移位，`formula` 将序进与 V–i 或 i–4–3–i 方案接续，逐段检查原谱。简记与版本参数为教学选择，历史参照见上节，版本名仅表示所用参数组合。

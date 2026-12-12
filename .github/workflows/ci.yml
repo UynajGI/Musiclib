@@ -135,6 +135,12 @@ jobs:
           #check Musiclib.Syntax.StyleProfile.Profile.supported
           #check Musiclib.Transformational.Serialism.Plan.duration_invariant
           open Musiclib.Syntax.Harmony Musiclib.Syntax.Harmony.Examples
+          #check nested_dominants
+          #check open_route
+          #check route_confirmed
+          #check rejects_reattack
+          #check Partimento.melodic_difference
+          #check Partimento.Examples.continuous_figures
           #check seventh_diagnosis
           #check cadence_probability
           example : cadenceTask.accepts authentic = true := by decide +kernel

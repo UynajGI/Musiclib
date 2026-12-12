@@ -86,10 +86,24 @@ def suspensionPlan (k : Key) (unit : Duration) : List (Duration × BassLine) :=
   [(unit,⟨k,0,0,[third,fifth]⟩),(unit,⟨k,4,0,[fourth,fifth]⟩),
    (unit,⟨k,4,0,[leading,fifth]⟩),(unit,⟨k,0,0,[third,fifth]⟩)]
 
+def heldAcross (s : Score) (i : Fin 4) (t u : Duration) (p : SpelledPitch) : Bool :=
+  decide (sound? t u (Schenker.SATB.line s i) = some p)
+
+theorem held_event {s : Score} {i : Fin 4} {t u : Duration} {p : SpelledPitch}
+    (h : heldAcross s i t u p = true) :
+    ∃ e ∈ Schenker.SATB.line s i, e.start ≤ t ∧ u ≤ e.stop ∧ e.pitch = some p :=
+  sound_origin (of_decide_eq_true h)
+
+def heldFourth (s : Score) (k : Key) (p q t : Moment BassLine) : Bool :=
+  let part := fun (i : Fin 4) (f : Voicing → SpelledPitch) ↦
+    preparedFourth k (f p.notes) (f q.notes) (f t.notes) &&
+    heldAcross s i p.start q.stop (f p.notes)
+  part 0 Voicing.soprano || part 1 Voicing.alto || part 2 Voicing.tenor
+
 def suspensionCadence (r : Practice) (s : Score) (k : Key) (unit : Duration) : Bool :=
   (readScore s (suspensionPlan k unit)).any fun xs ↦
     figuredReading r xs && match xs with
-    | [p,q,t,u] => suspension k p.notes q.notes t.notes &&
+    | [p,q,t,u] => suspension k p.notes q.notes t.notes && heldFourth s k p q t &&
       tendencies ⟨k,.primary .V,.root⟩ ⟨k,.natural 0 .triad,.root⟩ t.notes u.notes
     | _ => false
 
@@ -103,6 +117,14 @@ def fourThree : Score := ⟨[
 
 theorem accepts_four_three : suspensionCadence chorale fourThree cMajor 1 = true := by
   decide +kernel
+
+def rearticulated : Score := ⟨⟨[.note ⟨.C,0,5⟩ 1, .note ⟨.C,0,5⟩ 1,
+    .note ⟨.B,0,4⟩ 1, .note ⟨.C,0,5⟩ 1]⟩ :: fourThree.voices.tail⟩
+
+set_option maxHeartbeats 900000 in
+theorem rejects_reattack :
+    figuredScore chorale rearticulated (suspensionPlan cMajor 1) = true ∧
+    suspensionCadence chorale rearticulated cMajor 1 = false := by decide +kernel
 
 theorem rejects_reversed_figures : figuredScore chorale fourThree
     [(1,⟨cMajor,0,0,[third,fifth]⟩),(1,⟨cMajor,4,0,[third,fifth]⟩),
