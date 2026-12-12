@@ -139,5 +139,77 @@ theorem rejects_omitted_fifth_when_required :
     checks { chorale with allowOmittedFifth := false } authentic authenticPlan = false := by
   decide +kernel
 
+def fixed (s a t b : SpelledPitch) : Score :=
+  ⟨[⟨[.note s 1]⟩, ⟨[.note a 1]⟩, ⟨[.note t 1]⟩, ⟨[.note b 1]⟩]⟩
+
+theorem rejects_tonic_without_third : checks chorale
+    (fixed ⟨.C,0,5⟩ ⟨.G,0,4⟩ ⟨.C,0,4⟩ ⟨.C,0,3⟩) [(1,tonic)] = false := by decide +kernel
+
+theorem rejects_crossing : checks chorale
+    (fixed ⟨.E,0,4⟩ ⟨.G,0,4⟩ ⟨.C,0,4⟩ ⟨.C,0,3⟩) [(1,tonic)] = false := by decide +kernel
+
+theorem rejects_excessive_spacing : checks chorale
+    (fixed ⟨.G,0,5⟩ ⟨.E,0,4⟩ ⟨.C,0,4⟩ ⟨.C,0,3⟩) [(1,tonic)] = false := by decide +kernel
+
+theorem rejects_false_bass : checks chorale
+    (fixed ⟨.C,0,5⟩ ⟨.G,0,4⟩ ⟨.E,0,4⟩ ⟨.C,0,3⟩)
+    [(1,{ tonic with inversion := .first })] = false := by decide +kernel
+
+def deceptive : Score := ⟨[
+  pair ⟨.F,0,4⟩ ⟨.E,0,4⟩, pair ⟨.B,0,3⟩ ⟨.C,0,4⟩,
+  pair ⟨.D,0,3⟩ ⟨.C,0,3⟩, pair ⟨.G,0,2⟩ ⟨.A,0,2⟩]⟩
+
+theorem deceptive_doubles_third : cadentialScore chorale deceptive
+    [(1,dominantSeventh),(1,⟨cMajor,.natural 5 .triad,.root⟩)] .deceptive = true := by decide +kernel
+
+def plagal : Score := ⟨[
+  pair ⟨.F,0,4⟩ ⟨.E,0,4⟩, pair ⟨.C,0,4⟩ ⟨.C,0,4⟩,
+  pair ⟨.A,-1,3⟩ ⟨.G,0,3⟩, pair ⟨.F,0,3⟩ ⟨.C,0,3⟩]⟩
+
+theorem borrowed_plagal : cadentialScore chorale plagal
+    [(1,⟨cMajor,.borrowed 3 .triad,.root⟩),(1,tonic)] .plagal = true := by decide +kernel
+
+def tonicization : Score := ⟨[
+  pair ⟨.A,0,4⟩ ⟨.D,0,5⟩, pair ⟨.F,1,4⟩ ⟨.G,0,4⟩,
+  pair ⟨.C,0,4⟩ ⟨.B,0,3⟩, pair ⟨.D,0,3⟩ ⟨.G,0,2⟩]⟩
+
+theorem dominant_of_dominant : checks chorale tonicization
+    [(1,⟨cMajor,.applied 4 .V7,.root⟩),(1,⟨cMajor,.primary .V,.root⟩)] = true := by decide +kernel
+
+def neapolitan : Score := ⟨[
+  pair ⟨.F,0,4⟩ ⟨.D,0,4⟩, pair ⟨.D,-1,4⟩ ⟨.B,0,3⟩,
+  pair ⟨.A,-1,3⟩ ⟨.G,0,3⟩, pair ⟨.F,0,2⟩ ⟨.G,0,2⟩]⟩
+
+theorem neapolitan_half_cadence : cadentialScore chorale neapolitan
+    [(1,⟨cMinor,.neapolitan,.first⟩),(1,⟨cMinor,.primary .V,.root⟩)] .half = true := by
+  decide +kernel
+
+def italian : Score := ⟨[
+  pair ⟨.F,1,4⟩ ⟨.G,0,4⟩, pair ⟨.C,0,4⟩ ⟨.B,0,3⟩,
+  pair ⟨.C,0,3⟩ ⟨.D,0,3⟩, pair ⟨.A,-1,2⟩ ⟨.G,0,2⟩]⟩
+
+def french : Score := ⟨[
+  pair ⟨.D,0,4⟩ ⟨.D,0,4⟩, pair ⟨.C,0,4⟩ ⟨.B,0,3⟩,
+  pair ⟨.F,1,3⟩ ⟨.G,0,3⟩, pair ⟨.A,-1,2⟩ ⟨.G,0,2⟩]⟩
+
+def sixthPlan (f : Sixth) : List (Duration × Analysis) :=
+  [(1,⟨cMinor,.augmented f,.root⟩),(1,⟨cMinor,.primary .V,.root⟩)]
+
+theorem italian_resolution : checks chorale italian (sixthPlan .italian) = true := by
+  decide +kernel
+
+theorem french_resolution : checks chorale french (sixthPlan .french) = true := by
+  decide +kernel
+
+def germanCadence : Score := ⟨[
+  ⟨[.note ⟨.E,-1,4⟩ 2, .note ⟨.D,0,4⟩ 1]⟩,
+  ⟨[.note ⟨.C,0,4⟩ 2, .note ⟨.B,0,3⟩ 1]⟩,
+  ⟨[.note ⟨.F,1,3⟩ 1, .note ⟨.G,0,3⟩ 2]⟩,
+  ⟨[.note ⟨.A,-1,2⟩ 1, .note ⟨.G,0,2⟩ 2]⟩]⟩
+
+theorem german_to_cadential_six_four : checks chorale germanCadence
+    [(1,⟨cMinor,.augmented .german,.root⟩),(1,⟨cMinor,.natural 0 .triad,.second⟩),
+     (1,⟨cMinor,.primary .V,.root⟩)] = true := by decide +kernel
+
 end Examples
 end Musiclib.Syntax.Harmony
