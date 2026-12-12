@@ -23,6 +23,6 @@
 
 明尼苏达大学开放教材 [Composing Canons](https://open.lib.umn.edu/musiccomposition/chapter/composing-canons/) 讨论严格模仿。`Canon.lean` 检查给定完整主题的等时距进入。先行声部与每个追随声部必须互异，进入时距为正且小于主题长度，移调使用字母级数和半音数。`Canon.overlap` 证明相邻追随声部在时间上交叠。检验对象是指定主题的各次完整陈述，不限制其前后乐句。
 
-Percy Goetschius，*Applied Counterpoint*，[第十五章，第 161、165、167 节](https://playablebook.com/applied-counterpoint/sections/17-chapter-xv-the-double-fugue/) 讨论两主题结合、独立呈示及同时呈示。`DoubleFugue.lean` 取先后分别呈示、再同时结合的一种两声部形式。两主题均有主题与答题，沿用 [Fugue.lean](../Counterpoint/Fugue.lean) 的守音与守调规则。首音相对音程与时值序列须不同，排除单纯移调。结合段要求两声部同时起止，逐事件核对原谱并在抽出的两条声部上执行 `Free`。`jointMeter` 只描述结合段。呈示中的其他材料、全曲调性布局、插部、再现及同时呈示的另一类双重赋格均留给其他判据。
+Percy Goetschius 在 [The Double-Fugue，第十五章，第 161、165、167 节](https://playablebook.com/applied-counterpoint/sections/17-chapter-xv-the-double-fugue/) 讨论两主题结合、独立呈示及同时呈示。`DoubleFugue.lean` 取先后分别呈示、再同时结合的一种两声部形式。每次呈示均有主题与答题，沿用 [Fugue.lean](../Counterpoint/Fugue.lean) 的守音与守调规则。两个主题在相对首音的音程或音符时值上至少有一处差异，排除单纯移调。结合段要求两声部同时起止，逐事件核对原谱并在抽出的两条声部上执行 `Free`。`jointMeter` 只描述结合段。呈示中的其他材料、全曲调性布局、插部、再现及同时呈示的另一类双重赋格均留给其他判据。
 
 本目录的谱例是为比较正反条件编写的短谱。声部与事件序号从 0 开始，事件序号包含休止，时间单位为四分音符。

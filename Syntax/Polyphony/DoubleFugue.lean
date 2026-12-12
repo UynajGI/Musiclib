@@ -68,7 +68,8 @@ private theorem excerpt_duration {e : Entry} {s : Score} {i : Interval} {a : Sub
 
 theorem common_release {f : DoubleFugue} {s : Score} (h : f.Joint s) :
     f.upper.entry.onset s + Voice.elapsed (excerpt f.upper.entry s f.first.subject.length).events =
-    f.lower.entry.onset s + Voice.elapsed (excerpt f.lower.entry s f.second.subject.length).events := by
+      f.lower.entry.onset s +
+        Voice.elapsed (excerpt f.lower.entry s f.second.subject.length).events := by
   rw [h.2.1, excerpt_duration h.2.2.2.1, excerpt_duration h.2.2.2.2, h.2.2.1]
 
 namespace Example
