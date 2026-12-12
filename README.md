@@ -143,7 +143,7 @@ open Musiclib.Syntax.Harmony Musiclib.Syntax.Harmony.Examples
 | 乐器怎么演奏这段谱？ | 九类乐器的记谱与实音、特殊奏法、重奏和频带组合，主调与复调织体、分解和弦、持续低音和震音。检查钢琴双手与踏板、吉他弦品、弦乐运弓、管乐换气、人声换声与歌词重音、力度及微小时值偏移。 | [配器与演奏](Syntax/Instruments/Sources.md) |
 | 音色与房间会改变什么？ | 弦与气柱的振动模态、衰减、掩蔽与响度、缺失基频、频谱质心和包络、房间脉冲响应与混响、双耳定位。 | [声音与听觉](Math/Sound/Sources.md) |
 | 哪些特征能够从语料估计？ | Narmour 的音程预测、局部分段、按曲统计后继、期待延迟和反应、随机声群的起音密度。[探测音评分](Math/Expectation/Probes.lean)用大调剖面拟合层级强度，小调剖面留出误差约 0.463 分，常数预测约 1.177 分，均为音级汇总评分的均方根误差。风格特征可以同时取决于旋律、节奏、和声或织体。 | [期待与声群](Math/Expectation/Sources.md) · [跨曲统计](Syntax/StyleProfile.lean) |
-| 各地的谱怎样读？ | 昆曲与粤曲工尺、古琴减字谱和琴律、曲牌联套、板腔、润腔与支声。联合核对联套续字和历史异文。日本雅乐与尺八查异版译谱和演奏，韩国散调查长短、时值、调式与分段。 | [东亚谱例](Syntax/EastAsia/Sources.md) |
+| 各地的谱怎样读？ | [工尺谱定理](Syntax/EastAsia/Gongche.lean)比较昆曲、粤曲两张教学表都能译出的字串。若「上」取同一音高，两种译法的十二音级序列相同，绝对音高序列相同当且仅当字串中没有「乙」。[尺八与散调](Syntax/EastAsia/Editions.lean)分别核对两列谱字是否来自同一开孔数序列、展开后的各段来自哪一原段。另核古琴减字谱和琴律、曲牌联套、板腔、润腔与支声、日本雅乐的换调及韩国散调的长短与调式。 | [东亚谱例](Syntax/EastAsia/Sources.md) |
 | 一个循环中有哪些不同的组织方式？ | 波斯 Radif 的乐句路径、土耳其 Rast 与 Sofyan，西非钟型、跨节奏与应答，古巴 clave、桑巴、波萨诺瓦和探戈伴奏。 | [旋法与节奏传统](Syntax/Traditions/Sources.md) |
 | 风格和媒体怎样改变写作规则？ | 蓝调应答与和弦表、Bebop、行走低音、重配与即兴、流行歌曲的副歌与循环、金属吉他与鼓组的周期错位、底鼓控制的增益、电影主题片段与帧同步、交互配乐连续转场。 | [编配](Syntax/Styles/Arrangements.lean) · [媒体](Syntax/Styles/Media.lean) · [来源](Syntax/Styles/Sources.md) |
 
@@ -168,7 +168,8 @@ open Musiclib.Syntax.Harmony Musiclib.Syntax.Harmony.Examples
 | 抽查正格终止 | [按拼写与乐句边界筛查](Services/Corpus/audit/README.md#按拼写与乐句边界筛查正格终止)将 28,911 个源谱时刻按两套筛查结果分为四层，每层抽取 25 个时刻。盲审表待填，误检率和漏检率按已判时刻分别计算。 |
 | 逐声部回读全曲归约 | [BWV 436 全曲与末句](Syntax/Analysis/Sources.md#bwv-436-全曲与局部归约)将 75、64、51 帧逐层对应到原事件。末句两套低音读法首次在第 48 拍分歧。[GTTM 分析表](Syntax/Analysis/Sources.md#bwv-436-全曲独立分析的录入与比较)按全曲 75 帧比较分组、节拍、时间跨度树和延长树，独立分析待收。 |
 | 比较实奏节拍 | [WJD](Services/Corpus/audit/world/README.md#对齐方法)核对 456 条爵士独奏的起奏与和弦标签。另选[两段独奏](Services/Corpus/audit/world/README.md#节拍与段落回归)按十二拍滑窗核对速度和起奏，区分实测的 A1 间隔与周期外推。 |
-| 核对曲牌题签与谱本 | [三库审计](Services/Corpus/audit/world/README.md)保留《钦定曲谱》南曲引子 130 条。[逐行索引](Services/Corpus/audit/world/README.md#御定曲谱逐行句韵与题签)按卷记录电子本 3,207 个非空原行的句韵、题签和疑字。[昆曲工尺谱](Services/Corpus/audit/world/README.md#昆曲工尺谱的字框与音符)另核 41 个字框与 89 个音高标签。 |
+| 核对曲牌题签与谱本 | [三库审计](Services/Corpus/audit/world/README.md)保留《钦定曲谱》南曲引子 130 条。[逐行索引](Services/Corpus/audit/world/README.md#御定曲谱逐行句韵与题签)覆盖电子本 3,207 个非空原行。[文渊阁本对读](Services/Corpus/audit/world/README.md#文渊阁本的页标目录和句读)逐卷列出页标、异文和待校字。[昆曲工尺谱](Services/Corpus/audit/world/README.md#昆曲工尺谱的字框与音符)另核 41 个字框与 89 个音高标签。 |
+| 比较琴谱与演奏标注 | [GQ39](Services/Corpus/audit/world/README.md#古琴谱面和实演标注)对读 10 首古琴曲的 31 个谱段与 39 段实演标注，分列《憶故人》的两种调式与《玉樓春曉》的合段。原录音未公开。 |
 | 比较乐句和调律 | [Saraga](Services/Corpus/audit/world/README.md#saraga-的乐句与周期标注)从 359 条录音元数据定位已发布的南、北印度乐句与周期标注，按原始时间戳核对。另列[土耳其和阿拉伯旋法路径](Services/Corpus/audit/world/README.md#土耳其-seyir-与阿拉伯旋法路径)、[波斯 Shour 与甘美兰调律](Services/Corpus/audit/world/README.md#波斯-shour-的分句和音程)。 |
 | 核对互锁和应答 | [甘美兰两声部与古巴节奏型](Services/Corpus/audit/world/README.md#互锁声部古巴节奏型和鼓乐信号)按原谱逐格比较起音。[西非鼓谱](Services/Corpus/audit/world/README.md#八首-mandingue-鼓谱与-kuku-的两个版本)另核八首领奏与两个声部各自的回应。 |
 | 按谱行核对两部完整作品 | [四重奏与赋格](Services/Corpus/README.md#乐章与赋格)对照贝多芬 Op.18 No.1 第一乐章的 20 处句尾、展开部动机和两种再现边界。巴赫《平均律》第一卷第一首赋格有 20 个入口，逐一核对 60 个伴奏窗和 18 种交换的全部声部对。固定对题与插部功能待核。 |

@@ -118,6 +118,8 @@ python Services/Audio/directivity.py "$studies/1b_Directivities3rdOctave_SOFA.zi
 
 沿用 `work`。把 [Saraga 固定归档](Corpus/audit/world/README.md#saraga-的乐句与周期标注)保存为 `$studies/saraga.zip`。令 `sources` 指向外部原件目录，按[世界语料说明](Corpus/audit/world/README.md)中各节的文件名存放 SymbTr、DiArMaqAr、Shour、DaMuSc、甘美兰、古巴、西非、昆曲、尺八和韩国正乐原件。尺八纸谱另用 `pdftotext`。每项可独立复算。
 
+[文渊阁本对读](Corpus/audit/world/README.md#文渊阁本的页标目录和句读)沿用上节的 `$work/repos/qupu.git`，在 `$sources` 下另备 `wyg.zip`、`images.zip`，使用 Python 3.12 和 ICU 74.2 的 `uconv` 核对正文与图像目录。[古琴谱面和实演标注](Corpus/audit/world/README.md#古琴谱面和实演标注)读取 `$sources/GQ39.zip` 的曲目表、32 份琴谱和 39 份演奏标注。
+
 ```sh
 python Services/Corpus/saraga.py "$studies/saraga.zip" "$work/saraga"
 python Services/Corpus/test_saraga.py --archive "$studies/saraga.zip" -v
@@ -126,6 +128,10 @@ python Services/Corpus/shour_damusc.py "$sources" "$work/tunings"
 python Services/Corpus/rhythm_scores.py "$sources" "$work/rhythm.json"
 python Services/Corpus/cercle.py "$sources" "$work/cercle.json"
 python Services/Corpus/east_asia.py "$sources" "$work/east-asia.json"
+python Services/Corpus/qupu_pages.py "$work/repos" "$sources/wyg.zip" "$sources/images.zip" "$work/qupu-pages"
+python Services/Corpus/test_qupu_pages.py --root "$work/repos" --text "$sources/wyg.zip" --images "$sources/images.zip" -v
+python Services/Corpus/guqin.py "$sources/GQ39.zip" "$work/guqin.json"
+python Services/Corpus/test_guqin.py --archive "$sources/GQ39.zip" -v
 python Services/Corpus/jeongganbo.py "$sources" "$work/jeongganbo"
 for name in modal_paths shour_damusc rhythm_scores cercle east_asia jeongganbo
 do
