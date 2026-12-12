@@ -350,6 +350,7 @@ jobs:
           python Services/Corpus/details.py --corpus "$corpus" --raw "$raw" --fux "$fux" --out "$detail"
           python Services/Corpus/test_audit.py --corpus "$corpus" --raw "$raw" --detail "$detail" -v
           python Services/Corpus/boundaries.py "$detail/frames.db" --build "$corpus" "$detail"
+          python Services/Corpus/roman.py "$wheel" "$detail/frames.db" "$detail/marks.json"
           python Services/Corpus/reduction.py "$corpus" "$detail/reduction.json"
           python Services/Corpus/expectation.py "$corpus" "$detail/expectation"
           masses="$RUNNER_TEMP/masses"

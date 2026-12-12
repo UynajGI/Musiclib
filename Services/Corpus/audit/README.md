@@ -53,6 +53,19 @@ python Services/Corpus/boundaries.py "$detail/frames.db" --query hit hard 0
 
 人工回填时在每条 `member, beat` 后补 `reviewer`、`localKey`、`bassMotion`（低音进行）、`melodicGoal`（旋律去向）、`phraseEnd`（布尔值或 null）、`cadence`（`authentic`、`other`、`none`、`unknown`）和 `reason`。低音进行与旋律去向按原谱音名和音区填写，保留分析者的解释，与程序按相邻切片取得的 `frame.bassMotion` 和 `frame.sopranoMotion` 分列。未定文字项记 `unknown`。每人每位置一行，另选新库运行 `--build` 并加 `--reviews 标注.jsonl`。按源谱时刻计数，调性、低音进行、旋律去向、边界或类别有分歧时列出字段，原标注可用 `--query` 逐条取回。分歧、未知、未审各自计数，均排除于混淆矩阵。`confirmed` 取无分歧且信息齐全的正格终止，漏检分母为已判正格终止，误检分母为已判其他类别或无终止，分母为零时对应比例为 null。`test_audit.py` 的反例只在内存数据库和临时目录内运行。
 
+## 独立和声文本的乐句标记
+
+[对照程序](../roman.py)按只读方式打开原谱边界数据库。第一组取同版 wheel 的 `music21/corpus/bach/choraleAnalyses/riemenschneider001.rntxt` 至 `020`。按编号串联原字节的 SHA-256 为 `a42af755ed9afb872cb6041b1ac92bde43ce94d9e88e2989a3ebcf6db436076f`。第二组从 [When in Rome 固定提交的 ZIP](https://codeload.github.com/MarkGotham/When-in-Rome/zip/1c61fe41b8c2910296d7d2bcbf6476c7c1f2fe35) 取 001 至 371 的 `analysis.txt`、`remote.json`，两组文件各自按编号串联的摘要为 `06f8a90fde0c3b88ea46b2e41852fdfae53909b2dcb137190540aad73805fe9f`、`6821cc3967ed5b320b5c9cba9740282e9f7989326be8e608bbbcaf29ff88f596`。分析与许可见[末句举例](../../../Syntax/Harmony/Sources.md#bwv-436-末句)。仅在本地生成逐标记文件。两组文本有共同来源，分别统计。
+
+```sh
+python Services/Corpus/roman.py "$wheel" "$detail/frames.db" "$work/marks.json"
+python Services/Corpus/roman.py "$wheel" "$detail/frames.db" "$work/rome.json" --rome "$studies/source.zip"
+```
+
+`music21/romanText/rtObjects.py` 的 `RTPhraseBoundary` 用 `||` 表示乐句边界。[When in Rome 的语法](https://github.com/MarkGotham/When-in-Rome/blob/1c61fe41b8c2910296d7d2bcbf6476c7c1f2fe35/syntax.md#L95-L96)也允许同拍换调重释和弦。脚本按空白分词，独立记录 `:||`、`||:`、`:||:` 反复记号。单独的 `||` 取紧前的和声、局部调号和拍号，未标拍时取该小节首拍。保留原件路径、一基行号、零基词号、分析者和校对者，按变体、非小节行、同拍新调、文件不符、缺小节、小节号重复、拍号分母异于四、无事件边界的顺序分开记录。
+
+其余位置按原小节起点加拍号减 1 查源谱，核对女高音延长号、相邻边界的外声部进行及和弦成员。`counts` 中每组的两项依次为候选和非候选。`differingReadings` 列出同源同一时刻局部调号或和弦标法不同的编号。`remaining` 汇集没有通过上述定位条件的其余边界。乐句记号和延长号都没有给出完整的终止类别，`cadence` 留空。两组对照均不写入 `review`，误检与漏检仍按前述人工判定计算。
+
 ## 样本与分母
 
 同一份谱有几个编号，会影响「一共查了多少对声部」。输入是 music21 10.5.2 wheel 的 Riemenschneider 目录。370 个编号各有四个声部，每首取 6 对。R150 有女高音一、女高音二、女低音、男高音、男低音，取全 10 对。每对按原谱表位置，将较下方指定为 `cf`、较上方指定为 `cp`；局部唱到对方的音区时仍沿用这个分工。R011 保留兼标器乐齐奏的人声谱行，独立的器乐谱行不参加。反复段按书写顺序读一次。[全曲导入约定](../README.md)

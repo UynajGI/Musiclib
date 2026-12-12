@@ -57,6 +57,7 @@ lake env lean --run Services/Corpus/Audit.lean "$corpus/scores" "$raw" "$work/fu
 python Services/Corpus/details.py --corpus "$corpus" --raw "$raw" --fux "$work/fux.jsonl" --out "$detail"
 python Services/Corpus/test_audit.py --corpus "$corpus" --raw "$raw" --detail "$detail" -v
 python Services/Corpus/boundaries.py "$work/frames.db" --build "$corpus" "$detail"
+python Services/Corpus/roman.py "$wheel" "$work/frames.db" "$work/marks.json"
 python Services/Corpus/reduction.py "$corpus" "$work/reduction.json"
 python Services/Corpus/expectation.py "$corpus" "$work/expectation"
 count=$(python Services/Corpus/masses.py "$work/masses" --wheel "$wheel")
@@ -75,6 +76,7 @@ python Services/Corpus/qupu_index.py "$work/repos" "$work/qupu.json"
 
 ```bash
 lake env python Services/Corpus/check_bach.py "$wheel" --analysis "$studies/scores278"
+python Services/Corpus/roman.py "$wheel" "$work/frames.db" "$work/rome.json" --rome "$studies/source.zip"
 python Services/Corpus/works.py "$studies" "$work/structures"
 python Services/Corpus/guitarset.py "$studies/annotation.zip" "$work/guitar.jsonl"
 python Services/Corpus/gadc.py "$studies/GADC_Zenodo_v1.1.0.zip" "$work/sanjo.json"
