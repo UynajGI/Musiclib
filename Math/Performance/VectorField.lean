@@ -131,8 +131,7 @@ theorem articulation_score (t : ℝ) :
     perform (articulationFlow t) 0
       ⟨[⟨[.note ⟨.C,0,4⟩ 1, .rest 1, .note ⟨.E,0,4⟩ 1]⟩]⟩ =
       [[(60,0,Real.exp t,0), (64,2,Real.exp t,0)]] := by
-  change ([[((60 : ℤ), (0 : ℚ), ((1 : ℚ) : ℝ) * Real.exp t, 0),
-    ((64 : ℤ), (2 : ℚ), ((1 : ℚ) : ℝ) * Real.exp t, 0)]] : List (List EventSpace)) = _
-  norm_num
+  norm_num [perform, performEvents, articulationFlow, articulate, SpelledPitch.chromatic,
+    Letter.semitones]
 
 end Musiclib.Performance

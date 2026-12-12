@@ -71,7 +71,8 @@ structure Realization (sounds : List Sound) (warp : ℝ → ℝ) where
   sounds_eq : notes.map Note.sound = sounds
   warp_eq : clock.warp = warp
 
-def Realization.json {sounds : List Sound} {warp : ℝ → ℝ} (r : Realization sounds warp)
+@[macro_inline] def Realization.json {sounds : List Sound} {warp : ℝ → ℝ}
+    (r : Realization sounds warp)
     (rate : ℕ) (secondsPerBeat : Positive) := request rate secondsPerBeat r.clock r.notes
 
 theorem Realization.correct {sounds : List Sound} {warp : ℝ → ℝ} (r : Realization sounds warp)
@@ -98,7 +99,11 @@ theorem Clock.strict (c : Clock) : StrictMono c.warp := by
 
 def exampleClock : Clock := ⟨5/2, by norm_num, true⟩
 
-def examplePerformance : Realization (exampleNotes.map Note.sound) exampleClock.warp :=
+noncomputable def exampleSounds : List Sound := exampleNotes.map Note.sound
+
+noncomputable def exampleCurve : ℝ → ℝ := exampleClock.warp
+
+def examplePerformance : Realization exampleSounds exampleCurve :=
   ⟨exampleNotes, exampleClock, rfl, rfl⟩
 
 private def half : Positive := ⟨1/2, by norm_num⟩
