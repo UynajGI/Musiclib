@@ -4,7 +4,7 @@ import json
 from collections import Counter
 from copy import deepcopy
 from fractions import Fraction
-from itertools import groupby, pairwise
+from itertools import combinations, groupby, pairwise
 from pathlib import Path
 
 from audit_report import Piece, check, fraction, load
@@ -208,9 +208,142 @@ def hierarchy(rows, groups):
     return result
 
 
-def spelled_step(p, q):
+def interval(p, q):
     degree = 7 * (q['octave'] - p['octave']) + 'CDEFGAB'.index(q['letter']) - 'CDEFGAB'.index(p['letter'])
-    return degree == 1 and height(q) - height(p) in (1, 2)
+    return [degree, height(q) - height(p)]
+
+
+def spelled_step(p, q):
+    return interval(p, q) in ([1, 1], [1, 2])
+
+
+def passing(p, q, r):
+    return (spelled_step(p, q) and spelled_step(q, r)) or (spelled_step(r, q) and spelled_step(q, p))
+
+
+def projected_line(piece, voice, indices):
+    line = piece.score[voice]
+    pairs, triples, runs = [], [], []
+    for i, j in pairwise(indices):
+        p, q = line[i]['pitch'], line[j]['pitch']
+        if p is None or q is None:
+            pairs.append(dict(events=[i, j], rest=True, direction=0))
+            continue
+        distance = interval(p, q)
+        direction = int(spelled_step(p, q)) - int(spelled_step(q, p))
+        transfer = (p['letter'] == q['letter'] and p['alter'] == q['alter'] and
+                    p['octave'] != q['octave'])
+        pairs.append(dict(events=[i, j], rest=False, interval=distance, direction=direction,
+                          repeated=p == q, transfer=transfer))
+    for direction, group in groupby(pairs, key=lambda pair: pair['direction']):
+        steps = list(group)
+        if direction and len(steps) >= 2:
+            events = [steps[0]['events'][0]] + [step['events'][1] for step in steps]
+            runs.append(dict(direction=direction, events=events))
+    for i, j, k in zip(indices, indices[1:], indices[2:]):
+        p, q, r = (line[n]['pitch'] for n in (i, j, k))
+        if None in (p, q, r):
+            triples.append(dict(events=[i, j, k], rest=True))
+            continue
+        first, span = interval(p, q), interval(p, r)
+        triad = first in ([2, 3], [2, 4]) and span == [4, 7]
+        bass = voice == 3 and p == r and first in ([4, 7], [-3, -5])
+        triples.append(dict(events=[i, j, k], rest=False, first=first, second=interval(q, r), span=span,
+                            passing=passing(p, q, r), neighbor=p == r and (spelled_step(p, q) or spelled_step(q, p)),
+                            arpeggiation=triad, bassLine=bass, tonicCandidate=p if bass else None))
+    return dict(pairs=pairs, triples=triples, runs=runs)
+
+
+def project_voice(piece, voice, rows, decisions):
+    sources = {}
+    for row, decision in zip(rows, decisions, strict=True):
+        note = row['voices'][voice]
+        n = note['event']
+        check(row['beat'] == decision['beat'] and decision['input'][voice] == n, 'voice projection')
+        event = sources.setdefault(n, dict(event=n, start=note['start'], pitch=note['pitch'], frames=[]))
+        event['frames'].append(dict(beat=row['beat'], attack=note['attack'], keep=decision['keep'],
+                                    reason=decision['reason'], motions=note['motions']))
+    retained, removed, held = [], [], []
+    for n, event in sources.items():
+        kept = [frame for frame in event['frames'] if frame['keep']]
+        if not kept:
+            removed.append(n)
+            continue
+        retained.append(n)
+        if not kept[0]['attack']:
+            held.append(n)
+    return dict(voice=voice, input=list(sources), retained=retained, removed=removed,
+                retainedBySustain=held, sources=list(sources.values()),
+                line=projected_line(piece, voice, retained))
+
+
+def resolution(rows, part, voice):
+    a, b, c = rows
+    p, q, r = part
+    i, j, k = [row['voices'][voice]['event'] for row in rows]
+    figures = [row['aboveBass'][voice] for row in rows]
+    fixed = [v for v in range(4) if b['voices'][v]['event'] == c['voices'][v]['event']]
+    onset = b['voices'][voice]['attack']
+    criteria = dict(samePitch=p == q, preparation=figures[0] in (0, 3, 4, 7, 8, 9),
+                    dissonance=figures[1:] in ([5, 4], [5, 3], [2, 0], [10, 9], [11, 9]),
+                    descending=spelled_step(r, q), sameBass=3 in fixed)
+    repeated = onset and i + 1 == j
+    sustained = not onset and i == j
+    kind = None
+    if all(criteria.values()) and (repeated or sustained):
+        kind = 'repeated' if repeated else 'suspended'
+    fourth = (p == q and i + 1 == j and j + 1 == k and figures == [0, 5, 4] and
+              spelled_step(r, q) and all(v in fixed for v in range(4) if v != voice))
+    return dict(voice=voice, figures=figures, tests=criteria, sameEvent=i == j, attack=onset,
+                kind=kind, repeatedFourth=fourth)
+
+
+def satb_window(piece, rows):
+    beats = [r['beat'] for r in rows]
+    events = [[n['event'] for n in row['voices']] for row in rows]
+    rests = [r['beat'] for r in rows if None in r['pitches']]
+    if rests:
+        return dict(beats=beats, events=events, rests=rests)
+    parts = [[piece.score[v][frame[v]]['pitch'] for frame in events] for v in range(4)]
+    linear = [v for v, part in enumerate(parts) if passing(*part)]
+    held = [v for v, (a, b, c) in enumerate(parts) if a == b == c]
+    a, b, c = (r['pitches'] for r in rows)
+    bass = (b[3] - a[3]) % 12 == 7 and (c[3] - a[3]) % 12 == 0
+    exchanges = []
+    for i, j in combinations(range(4), 2):
+        criteria = dict(firstLinear=i in linear, secondLinear=j in linear,
+                        distinct=(a[i] - a[j]) % 12 != 0, firstCross=(a[i] - c[j]) % 12 == 0,
+                        secondCross=(a[j] - c[i]) % 12 == 0, opposite=(c[i] - a[i]) * (c[j] - a[j]) < 0)
+        blocked = [k for k in range(4) if k not in (i, j) and k not in held and k not in linear
+                   and not (k == 3 and bass)]
+        exchanges.append(dict(pair=[i, j], tests=criteria, exchange=all(criteria.values()),
+                              blocked=blocked, rewrite=all(criteria.values()) and not blocked))
+    line_moves = [v for v in linear if all(j in held for j in range(4) if j != v)]
+    bass_move = bass and all(v in held for v in range(3))
+    rewrite = bool(line_moves) or bass_move or any(swap['rewrite'] for swap in exchanges)
+    resolutions = [resolution(rows, parts[v], v) for v in range(3)]
+    return dict(beats=beats, events=events, rests=[], linear=linear, held=held, bass=bass,
+                exchanges=exchanges, lineMoves=line_moves, bassMove=bass_move, rewrite=rewrite,
+                resolutions=resolutions)
+
+
+def projected_layers(piece, rows, layers):
+    surface = [dict(beat=r['beat'], input=[n['event'] for n in r['voices']], keep=True, reason='source')
+               for r in rows]
+    result = []
+    current = rows
+    for layer in [dict(stage='foreground', decisions=surface), *layers]:
+        decisions = layer['decisions']
+        voices = [project_voice(piece, v, current, decisions) for v in range(4)]
+        current = [r for r, d in zip(current, decisions, strict=True) if d['keep']]
+        windows = [satb_window(piece, triple) for triple in zip(current, current[1:], current[2:])]
+        valid = [w for w in windows if not w['rests']]
+        totals = dict(frames=len(current), voices=[len(v['retained']) for v in voices], valid=len(valid),
+                      linear=sum(len(w['linear']) for w in valid), bass=sum(w['bass'] for w in valid),
+                      exchange=sum(s['exchange'] for w in valid for s in w['exchanges']),
+                      rewrite=sum(w['rewrite'] for w in valid))
+        result.append(dict(stage=layer['stage'], voices=voices, windows=windows, totals=totals))
+    return result
 
 
 def final_phrase(piece, rows):
@@ -262,8 +395,62 @@ def study(piece):
         notes = list(group)
         groups.append(dict(measure=measure, beats=[n['beat'] for n in notes],
                            timeSpan=tree(notes, meter), prolongation=tree(notes, harmonic)))
-    return dict(source=piece.entry['source']['member'], frames=rows, layers=chain(rows), groups=groups,
-                hierarchy=hierarchy(rows, groups), finalPhrase=final_phrase(piece, rows))
+    layers = chain(rows)
+    return dict(source=piece.entry['source']['member'], frames=rows, layers=layers, groups=groups,
+                projections=projected_layers(piece, rows, layers), hierarchy=hierarchy(rows, groups),
+                finalPhrase=final_phrase(piece, rows))
+
+
+def verify_projections(result):
+    levels = result['projections']
+    sizes = [(75, [49, 59, 58, 60], 70, 52, 3), (64, [49, 55, 51, 60], 59, 37, 3),
+             (51, [46, 50, 48, 49], 46, 22, 1)]
+    frames = {r['beat']: r for r in result['frames']}
+    before = [list(range(size)) for size in sizes[0][1]]
+    for level, (count, sizes_by_voice, valid, linear, swaps) in zip(levels, sizes, strict=True):
+        stage, totals = level['stage'], level['totals']
+        check(totals == dict(frames=count, voices=sizes_by_voice, valid=valid, linear=linear, bass=1,
+                             exchange=swaps, rewrite=0), f'{stage} totals {totals}')
+        for v, voice in enumerate(level['voices']):
+            label = f'{stage} {"SATB"[v]}'
+            check(voice['input'] == before[v] == [s['event'] for s in voice['sources']], f'{label} input')
+            check(voice['retained'] == [n for n in before[v] if n not in voice['removed']], f'{label} order')
+            held = []
+            for source in voice['sources']:
+                n = source['event']
+                for frame in source['frames']:
+                    note = frames[frame['beat']]['voices'][v]
+                    check((note['event'], note['attack']) == (n, frame['attack']), f'{label}{n} source')
+                kept = [f for f in source['frames'] if f['keep']]
+                check(bool(kept) == (n in voice['retained']), f'{label}{n} selection')
+                if kept and not kept[0]['attack']:
+                    held.append(n)
+            check(voice['retainedBySustain'] == held, f'{label} sustain')
+            before[v] = voice['retained']
+        windows = level['windows']
+        check([w['rests'] for w in windows if w['rests']] == [['24']] * 3, f'{stage} rest')
+        check([w['beats'] for w in windows if w.get('bass')] == [['27', '29', '31']], f'{stage} bass')
+        check(not any(w.get('rewrite') for w in windows), f'{stage} rewrite')
+    final = levels[-1]['voices']
+    check(39 in final[0]['retainedBySustain'] and 46 in final[3]['retainedBySustain'], 'retained attacks')
+    voices = levels[0]['voices']
+    transfers = [(v, p['events'][1]) for v, voice in enumerate(voices)
+                 for p in voice['line']['pairs'] if p.get('transfer')]
+    check(transfers == [(0, 41), (3, 16), (3, 40)], f'foreground transfers {transfers}')
+    bass = [t['events'] for t in voices[3]['line']['triples'] if t.get('bassLine')]
+    check(bass == [[23, 24, 25], [28, 29, 30]], f'foreground bass line {bass}')
+    check(not any(t.get('arpeggiation') for v in voices for t in v['line']['triples']), 'foreground triad')
+    windows = [w for w in levels[0]['windows'] if not w['rests']]
+    swaps = [(w['beats'], s['pair']) for w in windows for s in w['exchanges'] if s['exchange']]
+    check(swaps == [(['2', '5/2', '3'], [0, 2]), (['35/2', '18', '19'], [0, 3]),
+                    (['33', '34', '35'], [0, 3])], 'foreground exchange')
+    first = next(s for w in windows for s in w['exchanges'] if s['exchange'])
+    check(first['blocked'] == [1, 3] and not first['rewrite'], 'exchange other parts')
+    fourth = next(w for w in windows if w['beats'][1] == '21')
+    alto = fourth['resolutions'][1]
+    check(alto['kind'] == 'repeated' and alto['repeatedFourth'] and not alto['sameEvent'] and
+          fourth['events'][1][1] == 25 and fourth['events'][1][3] == fourth['events'][2][3] == 24,
+          'A25 repeated fourth')
 
 
 def replay(piece, result):
@@ -296,12 +483,52 @@ def replay(piece, result):
             check(kept == [n for n in previous if n != removed], f'{name} bass layer {j+1}')
     check([s['beat'] for s in phrase['localSupport']] == ['52', '54', '55'], 'local support coverage')
     check(phrase['localSupport'][1]['bass']['attack'], 'B58 onset')
+    verify_projections(result)
     reference = json.loads(json.dumps(study(piece)))
     for stage, expected in reference.items():
         check(result[stage] == expected, f'{stage} replay')
 
 
+def projection_controls(piece, result):
+    def reject(reason, target, field, value):
+        original = target[field]
+        target[field] = value
+        try:
+            replay(piece, result)
+        except ValueError as exc:
+            check(str(exc).startswith(reason), str(exc))
+            return
+        finally:
+            target[field] = original
+        raise ValueError(f'accepted {reason}')
+
+    levels = result['projections']
+    for v, n in [(0, 39), (3, 46)]:
+        source = next(s for s in levels[-1]['voices'][v]['sources'] if s['event'] == n)
+        held = next(f for f in source['frames'] if f['keep'])
+        reject(f'outer {"SATB"[v]}{n} source', held, 'attack', True)
+    windows = [w for w in levels[0]['windows'] if not w['rests']]
+    first = next(s for w in windows for s in w['exchanges'] if s['exchange'])
+    reject('foreground exchange', first, 'exchange', False)
+    reject('exchange other parts', first, 'rewrite', True)
+    fourth = next(w for w in windows if w['beats'][1] == '21')
+    reject('A25 repeated fourth', fourth['resolutions'][1], 'sameEvent', True)
+    lines = [v['line'] for v in levels[0]['voices']]
+    for kind, field, reason in [('pairs', 'transfer', 'foreground transfers'),
+                                ('triples', 'bassLine', 'foreground bass line'),
+                                ('triples', 'passing', 'projections replay'),
+                                ('triples', 'neighbor', 'projections replay'),
+                                ('pairs', 'repeated', 'projections replay')]:
+        item = next(p for line in lines for p in line[kind] if p.get(field))
+        reject(reason, item, field, False)
+    run = next(p for line in lines for p in line['runs'])
+    reject('projections replay', run, 'direction', -run['direction'])
+    first_triple = next(p for line in lines for p in line['triples'] if not p['rest'])
+    reject('foreground triad', first_triple, 'arpeggiation', True)
+
+
 def controls(piece, result):
+    projection_controls(piece, result)
     for reason in ('early bass layer 1', 'local support coverage', 'B58 onset'):
         changed = deepcopy(result)
         phrase = changed['finalPhrase']
