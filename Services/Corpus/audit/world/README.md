@@ -164,6 +164,21 @@ python Services/Corpus/test_rhythm_scores.py --sources "$sources" -v
 
 按 [dom.js 的节拍和调度参数](https://github.com/roelstappers/DjembeRhythms/blob/725aa44cfb9d09d5dc6ad74326465af4fac0e3c6/dom.js#L188-L202)，本次比较取每拍两格，每个非连字符记一次击点。以信号时长为半周期，后半段按 `loop` 重复鼓声，前后合计对应 [WestAfrica.echo](../../../../Syntax/Traditions/WestAfrica.lean#L53-L59) 的 12 个单位。前三份半周期各有 16、32、24 格，信号有 9、13、15 个击点。Kuku 两个声部的后半段各有 8、12 击，Sunu 有 22 击，Yankadi 有 14 击。四次比较均不满足严格的半周期平移。`missing` 和 `extra` 给出缺失和新增的绝对格号。材料记录入奏信号与伴奏谱式，未给出领唱、答句音高、演出录音或地域归属。
 
+## 八首 mandingue 鼓谱与 Kuku 的两个版本
+
+将 [cercle 的 lib/rhythms.lua](https://github.com/pinktentacle/cercle/blob/34c39d62e1b68c4ec7e6a8d16e741d4343dad4c7/lib/rhythms.lua#L4-L135) 存为 `$sources/rhythms.lua`。该库采用 MIT 许可，原件 SHA-256 为 `3932b9c7a40c9f0543781ff82a7e2c3421f424c31ffd655ea9a643f708233d88`。另用上一节的 `Kuku.html`。[程序](../../cercle.py)按原行读字符串，不执行 Lua。
+
+```sh
+python Services/Corpus/cercle.py "$sources" "$work/cercle.json"
+python Services/Corpus/test_cercle.py --sources "$sources" -v
+```
+
+[曲目表](https://github.com/pinktentacle/cercle/blob/34c39d62e1b68c4ec7e6a8d16e741d4343dad4c7/README.md#L227-L234)及[来源表](https://github.com/pinktentacle/cercle/blob/34c39d62e1b68c4ec7e6a8d16e741d4343dad4c7/README.md#L259-L264)将 S1–S4 对应到 Paul Nas、Michael Pluznick、Upbeat Studio、B. Michael Williams。`origin`、`src`、`conf` 取谱本自列的地域、参考编号和置信度。按[入奏和循环次序](https://github.com/pinktentacle/cercle/blob/34c39d62e1b68c4ec7e6a8d16e741d4343dad4c7/cercle.lua#L723-L731)比较 `call` 与随后同长的 `djembe1`、`djembe2`，排除中途的 `brk_call`。B、T、S 分别为低音、普通音和拍击音，`f` 保留为装饰性双击，按一个起音格计。4/4 每拍四格，12/8 每拍三格。Sorsonet 以两次 12 格循环对应 24 格领奏。
+
+按 Kuku、Kassa、Djole、Diansa、Soli rapide、Mendiani、Tiriba、Sorsonet 的顺序，后半周期各声部的起音集合与领奏平移后的对称差大小依次为 `(6,10)`、`(6,6)`、`(11,7)`、`(7,7)`、`(1,5)`、`(6,2)`、`(4,4)`、`(11,11)`。16 次均不满足严格模仿。各项缺击和新增击点在 `comparisons` 内。
+
+cercle 第 26 行将 Kuku 记为 Manian (Konianke)，地域为几内亚森林地区和科特迪瓦。第 28、30、31 行与另一版本 `Kuku.html` 第 37、39、40 行按 16 格对齐，只比较次序。统一大小写、空格和休止符后，两个伴奏声部的符号分别一致，入奏信号的起音集合仅在第 11 格不同，符号在第 0、10、11、12 格不同。地域记录仅属于 cercle 这一版，实时时值仍按各自谱本读取。
+
 ## 昆曲工尺谱的字框与音符
 
 [Jade Dragon Transcriber](https://github.com/Kellyyzy888/Jade_Dragon_Transcriber/tree/ff219df0244a2b0b8f79eebb23ef3ecb9a495842) 的 `lyric_dataset/images/val/107.jpg`、`demo_lyrics/107.json`、`outputs/dual_yolo/107/107.alignment.json` 和同目录 `107.musicxml` 依次存为 `$sources` 下的 `107.jpg`、`107_gold.json`、`107_alignment.json`、`107.musicxml`。下列命令还需要下一节的尺八文件及 Poppler 的 `pdftotext`。两库原谱的再分发许可未明，原件在外部提供，[程序](../../east_asia.py)列出 SHA-256 并导出核查结果。
