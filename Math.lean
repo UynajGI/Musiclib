@@ -12,3 +12,7 @@ import Math.Geometry.Basic
 import Math.Topos.Basic
 import Math.Acoustics.Sethares
 import Math.Acoustics.Spectralism
+import Math.Transformational.GIS
+import Math.Transformational.KNet
+import Math.Transformational.Messiaen
+import Math.Transformational.Serialism
