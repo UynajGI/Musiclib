@@ -41,3 +41,8 @@ Open Music Theory 的 [Galant Schemas](https://viva.pressbooks.pub/openmusictheo
 - `Form.Section` 从乐段上声部截取指定长度的开头作为主题。起调须有主和弦外声部，结束调须有完全正格终止。直接连接要求前段结束调与后段起调相同。有过渡段时检查前调的主和弦开头和后调的半终止。
 - `continuousBinary` 取大调连续二部曲式，第一段由主调到属调，第二段由属调返回主调。`Ternary.valid` 取三段各自调性闭合的 ABA，中段主题对比，末段主调和主题都返回。`Rondo.valid` 取五段 ABACA，两次插部主题相异。主题再现保留有向音程和节奏，允许移调。
 - `variations` 检查固定低音的一类主题与变奏。各段均在同一大调闭合，低音及其时值完全相同，至少两个变奏的上声部彼此不同。主题变形采用 `variationStep`。
+
+## 装饰音与演奏时值
+
+- Paul Badura-Skoda 的 [The Longer Trill](https://doi.org/10.1093/oso/9780198161554.003.0016)、[Pralltriller](https://doi.org/10.1093/oso/9780198161554.003.0014)、[Bach’s Mordent](https://doi.org/10.1093/oso/9780198161554.003.0017)，以及 Frederick Neumann 的 [The Turn](https://doi.org/10.1515/9780691213347-050) 提供术语和演奏背景。`Ornament.fits` 的颤音要求本音与同一上方辅助音至少交替四音，允许任一音起奏。上、下波音是本音、辅助音、本音。回音取上、本、下、本，逆回音取下、本、上、本。辅助音须为书写上的大二度或小二度。
+- Bernard Harrison 的 [Appoggiaturas: Notation and Interpretation](https://doi.org/10.1093/oso/9780198163251.003.0007) 讨论对半分、附点时值取三分之二等惯例及其历史局限。`appoggiatura` 和 `dottedAppoggiatura` 分别检查倚音与本音时值为 1 比 1 和 2 比 1。`shortGrace` 选取倚音短于本音的情形。三种情况都从本音借时，不覆盖提前借用前一音或连结线后的解决。所有演奏音时值都须为正，总和恰好等于书写时值。

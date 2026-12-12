@@ -20,6 +20,11 @@ theorem three_over_two :
 def parts (t : ℕ) : Bool × Bool × Bool :=
   (decide ((t : ZMod 12) ∈ bell), decide (t % 3 = 0), decide (t % 2 = 0))
 
+theorem cycle_roles : ∀ t : Fin 12,
+    parts t.val = (decide ((t.val : ZMod 12) ∈ bell),
+      decide ((t.val : ZMod 12) ∈ mainBeats), decide ((t.val : ZMod 12) ∈ crossBeats)) ∧
+    (parts t.val = (true, true, true) ↔ t.val = 0) := by decide +kernel
+
 theorem parts_repeat (t : ℕ) : parts (t + 12) = parts t := by
   have h : ((t + 12 : ℕ) : ZMod 12) = (t : ZMod 12) := by
     rw [Nat.cast_add, ZMod.natCast_self, add_zero]
