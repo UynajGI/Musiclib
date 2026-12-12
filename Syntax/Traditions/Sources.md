@@ -10,6 +10,12 @@
 - Bruno Nettl 的 [ČAHĀRGĀH](https://www.iranicaonline.org/articles/cahargah/) 记述第二、第六级各降四分之一音的音阶，开头动机为 6、5、6、5、6、5、6、1、6、1。文章还记述了 1960 至 1970 年代录音中常见的 Darāmad、Zābol 顺序和后续变化。此处取包含 Moḵālef 的一条短路径。`hasOpening` 在任意位置匹配连续的十个音级，忽略八度。
 - [波斯文《چهارگاه》条目关于各曲调中心的概述](https://fa.wikipedia.org/wiki/چهارگاه) 列出 Zābol 的第三级和 Moḵālef 的第六级。`Modal.focus` 用目标音在指定音区的累计时值严格大于每一个其他音来近似中心音。`Modal.Note` 记录带八度的整数格位和 `Core.Duration`，`Persian` 每八度 24 格，中心相对主音为 8 和 17。全程限制在一个理论音阶，覆盖静态音准练习，省略变音转调、装饰变奏和未分句的录音分析。
 
+## 土耳其 Rast 与 Sofyan
+
+- İsmail Hakkı Özkan 的 [RAST](https://islamansiklopedisi.org.tr/rast) 说明 Rast 的上行倾向、在 Nevâ 上的半终止及下降时改用 Acem 的变体。[Modeling and Measuring of the Oriental Musical Scale](https://www.chrysalis-foundation.org/wp-content/uploads/s17.pdf) 列出理论音程与实测差异。[World Scales Atlas 的 Rast 条目](https://worldscalesatlas.com/scales/makam-rast/) 列出 Rast 与 Bûselik 四音列的格距。
+- `Turkish.seyir` 采用每八度 53 格的近似。Rast 五音列步长为 9、8、5、9，Nevâ 上方四音列为 9、8、5，下行可换为 9、4、9。这里的第三级为 17 格，库中 `Musiclib.Global.Maqam.rast53` 的第三级为 16 格。谱例限于两段严格上行和一段严格下行，要求显出第三级、第七级和位于第 31 格的分句接点，省略实际旋律的折返及音准浮动。
+- Özkan 的 [SOFYAN](https://islamansiklopedisi.org.tr/sofyan) 给出四拍三击和力度次序。[Türk Mûsıkîsi Usûlleri](https://turkmuzigiusulleri.com/usul/sofyan.html) 给出 4/4 的 Düm、Tek、Kâ 基本型，依次占 2、1、1 拍。`DrumKeys` 让调用者指定三个区分击法的记谱键。`accompanied` 比较整周期的击法、时值和旋律总长，允许旋律自由细分。省略加花击法和力度曲线。
+
 ## 西非合奏与应答
 
 - [Cross-cultural studies of musical pitch and time](https://doi.org/10.1250/ast.25.433) 讨论三个埃维群体和约鲁巴音乐中的 `2212221` 时间线型。`WestAfrica.bell` 从该排列的第一击开始计数，十二格内的击奏落在 0、2、4、5、7、9、11。`bell_phase` 证明其与库中七击欧几里得节奏相差一个格点。
