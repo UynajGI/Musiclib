@@ -79,7 +79,9 @@ abbrev AAB (window : Duration) (a b c : Exchange) :=
 theorem response_fits {window : Duration} {e : Exchange} (h : Response window e) :
     Voice.elapsed ((realize e.call).events ++ (realize e.reply).events) ≤ window := by
   rw [Voice.elapsed_append]
-  exact le_trans (add_le_add h.2.2.2.1 le_rfl) h.2.2.2.2
+  refine le_trans ?_ h.2.2.2.2
+  rw [← NNRat.coe_le_coe, NNRat.coe_add, NNRat.coe_add, Rat.add_le_add_right, NNRat.coe_le_coe]
+  exact h.2.2.2.1
 
 private def trade : Exchange :=
   ⟨0, 1, [(⟨.E, -1, 4⟩, 4), (⟨.C, 0, 4⟩, 4)], [(⟨.G, 0, 3⟩, 2), (⟨.C, 0, 4⟩, 6)], 8⟩

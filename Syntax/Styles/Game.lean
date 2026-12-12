@@ -57,7 +57,7 @@ theorem more_layers {bar limit : ℕ} {a b : Segment} {extra : List Voice}
     (h : Layering bar limit a b extra) : a.score.voices.length < b.score.voices.length := by
   obtain ⟨_, _, _, _, ne, eq⟩ := h
   rw [eq, List.length_append]
-  have pos := List.length_pos_of_ne_nil ne
+  have pos := List.length_pos_iff.mpr ne
   omega
 
 structure Controls where

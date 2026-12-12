@@ -117,6 +117,14 @@ def fromUrsatz {s : Score} {k : Key} {base : Ursatz k} (h : ScoreReduction s bas
     exact base.bassbrechung
   aligned := h.simultaneous
 
+theorem Fundamental.locate {k l b u} (h : Fundamental k l b u) {i j : ℕ}
+    (hit : (i, j) ∈ h.bass.indices.zip (anchors l h.upper.indices)) :
+    ∃ s ∈ (CounterpointInput.ofVoices b u).slices, s.cf.index = i ∧ s.cp.index = j := by
+  have actual := h.aligned.subset hit
+  unfold alignedIndices at actual
+  obtain ⟨s, hs, eq⟩ := List.mem_map.mp actual
+  exact ⟨s, hs, congrArg Prod.fst eq, congrArg Prod.snd eq⟩
+
 theorem Fundamental.contacts {k l b u} (h : Fundamental k l b u) :
     (h.bass.indices.zip (anchors l h.upper.indices)).length = 3 := by
   have hu : h.upper.indices.length = l.size := by
@@ -167,8 +175,8 @@ theorem middle_retains_both_F : (upper.middle.map MusicTree.surface).map
 def late : Voice := ⟨[.note c 7, .note g (NNRat.divNat 1 2), .note c (NNRat.divNat 1 2)]⟩
 
 theorem disjoint_dominant : references bass = references late ∧
-    ¬ (fifth.bass.indices.zip (anchors .fifth upper.indices)).Sublist (alignedIndices late melody) :=
-  by decide +kernel
+    ¬ (fifth.bass.indices.zip (anchors .fifth upper.indices)).Sublist
+      (alignedIndices late melody) := by decide +kernel
 
 theorem descending_minor : degrees ⟨c, .minor⟩ .octave =
     [⟨.C, 0, 5⟩, ⟨.B, -1, 4⟩, ⟨.A, -1, 4⟩, g4, f4, ⟨.E, -1, 4⟩, d4, c4] ∧
