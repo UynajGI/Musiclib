@@ -1,0 +1,185 @@
+"""按原始行号建立四重奏和赋格的乐段、动机及声部对双向索引。"""
+import argparse
+import csv
+import hashlib
+import io
+import json
+from collections import Counter, defaultdict
+from fractions import Fraction
+from itertools import combinations, pairwise
+from pathlib import Path
+
+from audit_report import check
+from kern import parse
+
+
+ABC = {
+    'measures': 'dd60e48b50f1ca190a4ff296fb7dfe3629b459d84051cbe9ff352bc3814b078f',
+    'notes': '15aa6aee9ed0a86e19668cd24c198bd6ae2b8d440ac8e3cf3b4dcc14d2fb6e6d',
+    'harmonies': 'b7c17c63df65c0f7d53bfe93db4a04ece2b9e858ec39defe42fbc64b4a832361'}
+WTC = '182bfc7a05c759b4a327879a362672f9e4fb6b3128ba218ac5ea8d104c6e99ce'
+
+
+def original(path, digest):
+    raw = path.read_bytes()
+    check(hashlib.sha256(raw).hexdigest() == digest, f'{path} digest')
+    return raw.decode('utf-8-sig')
+
+
+def table(root, name):
+    path = root / name / f'n01op18-1_01.{name}.tsv'
+    text = original(path, ABC[name])
+    rows = list(csv.DictReader(io.StringIO(text), delimiter='\t', quoting=csv.QUOTE_NONE))
+    for i, row in enumerate(rows, 2):
+        row['line'] = i
+        row['measure'] = int(row['mc'])
+        row['t'] = Fraction(row['quarterbeats'])
+    return rows
+
+
+def index(events, spans):
+    reverse = defaultdict(list)
+    for i, row in enumerate(events):
+        row['sections'] = [name for name, a, b in spans if a <= row['t'] < b]
+        check(row['sections'], f"line {row['line']} uncovered")
+        for name in row['sections']:
+            reverse[name].append(i)
+    for name, _, _ in spans:
+        check(reverse[name] and all(name in events[i]['sections'] for i in reverse[name]), name)
+    check({i for indices in reverse.values() for i in indices} == set(range(len(events))), 'partition')
+    return reverse
+
+
+def mismatch(expected, actual):
+    return next((i for i, (a, b) in enumerate(zip(expected, actual)) if a != b),
+                None if len(expected) == len(actual) else min(len(expected), len(actual)))
+
+
+def quartet(root):
+    measures, notes, harmony = [table(root, name) for name in ABC]
+    check([len(measures), len(notes), len(harmony)] == [313, 4722, 405], 'ABC rows')
+    check(all(m['t'] == 3 * i and Fraction(m['duration_qb']) == 3 for i, m in enumerate(measures)),
+          'written order')
+    check(measures[113]['repeats'] == 'end', 'repeat at 114')
+    for event in notes:
+        check((event['measure'] - 1) * 3 <= event['t'] < event['measure'] * 3, f"note {event['line']}")
+    blocks = [('opening motif', 0, 6), ('continuation unresolved', 6, 117),
+              ('transition?', 117, Fraction(327, 2)), ('medial break?', Fraction(327, 2), 168),
+              ('secondary?', 168, 342), ('development?', 342, 498), ('tonic return?', 498, 546),
+              ('octave return', 546, 552), ('transition return?', 552, Fraction(1291, 2)),
+              ('break return?', Fraction(1291, 2), 648), ('secondary return?', 648, 936),
+              ('final tonic', 936, 939)]
+    forms = [('exposition?', 0, 342), ('middle?', 342, 498), ('return?', 498, 939)]
+    sections = index(notes, [*forms, *blocks])
+    annotated = index(harmony, forms)
+    first = [r for r in notes if int(r['staff']) == 1]
+    first.sort(key=lambda r: (r['t'], r['line']))
+    target = [(Fraction(t), p) for t, p in [('0', 0), ('1', 0), ('3/2', 2),
+                                             ('7/4', 0), ('2', -1), ('5/2', 0)]]
+    returns = []
+    for i, start in enumerate(first):
+        sample = first[i:i + len(target)]
+        relative = [(r['t'] - start['t'], int(r['midi']) - int(start['midi'])) for r in sample]
+        if relative == target:
+            returns.append(dict(measure=start['measure'], onset=start['t'], shift=int(start['midi']) - 65,
+                                lines=[r['line'] for r in sample], ties=[r['tied'] for r in sample]))
+    check({1, 3, 183} <= {r['measure'] for r in returns}, 'octave return of the opening')
+    anchors = [(r['t'], r['localkey']) for r in harmony if r['t'] in (Fraction('163.5'), Fraction('645.5'))]
+    signature = [(Fraction('163.5'), 'V'), (Fraction('645.5'), 'I')]
+    check(all(r in anchors for r in signature), f'key at parallel breaks {anchors}')
+    check(mismatch(signature, [signature[0], (signature[1][0], 'V')]) == 1, 'wrong return key')
+    check(mismatch(target, [(Fraction(1, 4), 0), *target[1:]]) == 0, 'wrong entry')
+    return dict(events=notes, harmony=harmony, measures=measures, sections=sections, labels=annotated,
+                motifs=returns, spans=blocks, summary=dict(events=len(notes), harmonies=len(harmony),
+                measures=len(measures), motifs=len(returns), cadences=sum(bool(r['cadence']) for r in harmony)))
+
+
+def exchanges(events):
+    active = defaultdict(list)
+    attacks = defaultdict(list)
+    for n in events:
+        attacks[n['t']].append(n)
+    outcomes = defaultdict(Counter)
+    failures = {}
+    for t, onset in sorted(attacks.items()):
+        for v in range(4):
+            active[v] = [x for x in active[v] if x['t'] + x['d'] > t]
+        for n in onset:
+            if n['pitch']:
+                active[n['track']].append(n)
+        for low, high in combinations(range(4), 2):
+            for a in active[low]:
+                for b in active[high]:
+                    def degree(x):
+                        return x['pitch']['octave'] * 7 + 'CDEFGAB'.index(x['pitch']['letter'])
+                    distance = degree(b) - degree(a)
+                    for span in (8, 10, 12):
+                        inverted = span - 1 - distance
+                        key = f'{low+1}/{high+1}@{span}'
+                        ok = (0 <= distance < span and distance % 7 in (0, 2, 4, 5) and
+                              inverted % 7 in (0, 2, 4, 5))
+                        outcomes[key]['tested'] += 1
+                        outcomes[key]['genericConsonant'] += int(ok)
+                        if not ok:
+                            failures.setdefault(key, [a['line'], b['line'], t, distance, inverted])
+    check(len(outcomes) == 18, 'all six pairs at three spans')
+    return dict(counts=outcomes, firstFailure=failures)
+
+
+def fugue(root):
+    text = original(root / 'kern/wtc1f01.krn', WTC)
+    events, bars, meta = parse(text)
+    check(meta['tracks'] == 4 and max(e['t'] + e['d'] for e in events) == 108, 'WTC length')
+    check(all(t == 4 * (m - 1) for m, (_, t) in bars.items() if 1 <= m <= 27), 'bar starts')
+    lines = [[e for e in events if e['track'] == v and e['pitch'] and not e['tied']] for v in range(4)]
+    seed = lines[2][:10]
+    check([r['midi'] % 12 for r in seed] == [0, 2, 4, 5, 7, 5, 4, 9, 2, 7], 'subject')
+    def signature(xs):
+        return [(x['t'] - xs[0]['t'], x['midi'] - xs[0]['midi']) for x in xs]
+    subject = signature(seed)
+    entries = []
+    for v, line in enumerate(lines):
+        for i in range(len(line) - len(seed) + 1):
+            xs = line[i:i + len(seed)]
+            sig = signature(xs)
+            if [p[0] for p in sig] != [p[0] for p in subject]:
+                continue
+            diffs = [b[1] - a[1] for a, b in zip(subject, sig, strict=True)]
+            if sum(d != 0 for d in diffs) > 2 or max(map(abs, diffs)) > 2:
+                continue
+            entries.append(dict(track=v + 1, onset=xs[0]['t'], end=xs[-1]['t'] + xs[-1]['d'],
+                                root=xs[0]['midi'] % 12, lines=[x['line'] for x in xs],
+                                kind='exact' if not any(diffs) else 'modified', differences=diffs))
+    entries.sort(key=lambda x: x['onset'])
+    check(len(entries) >= 2, 'missing answer')
+    initial = [(x['track'], x['onset'], x['root']) for x in entries[:2]]
+    check(initial == [(3, Fraction(1, 2), 0), (4, Fraction(11, 2), 7)], f'first answer {initial}')
+    check(mismatch(initial, [initial[0], (4, Fraction(11, 2), 6)]) == 1, 'answer interval')
+    check(mismatch(initial, [initial[0], (4, 6, 7)]) == 1, 'answer entry')
+    spans, cursor, overlaps = [], 0, []
+    for i, entry in enumerate(entries):
+        a, b = entry['onset'], entry['end']
+        if cursor < a:
+            spans.append((f'unresolved-{i}', cursor, a))
+        if cursor > a:
+            overlaps.append(i)
+        spans.append((f'entry-{i}', a, b))
+        cursor = max(cursor, b)
+    if cursor < 108:
+        spans.append(('unresolved-end', cursor, 108))
+    sections = index(events, spans)
+    return dict(events=events, entries=entries, sections=sections, bars=bars, spans=spans,
+                overlap=overlaps, exchanges=exchanges(events), summary=dict(**meta, entries=len(entries),
+                overlaps=len(overlaps), exact=sum(e['kind'] == 'exact' for e in entries)))
+
+
+if __name__ == '__main__':
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('root', type=Path)
+    cli.add_argument('output', type=Path)
+    args = cli.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+    for name, read in [('ABC', quartet), ('bach-wtc-fugues', fugue)]:
+        result = read(args.root / name)
+        print(name, result['summary'], flush=True)
+        (args.output / f'{name}.json').write_text(json.dumps(result, default=str) + '\n', encoding='utf-8')
