@@ -147,7 +147,7 @@ open Musiclib.Syntax.Harmony Musiclib.Syntax.Harmony.Examples
 
 [全参数序列](Math/Transformational/TotalSerialism.lean) 允许音高、时值、力度和音色分别重排。另一种研究方法是保留所有满足硬规则的候选，按代价赋予概率。[有限分布](Math/Cognition/Ensemble.lean) 给出温度与偏好、熵与自由能的关系。[最概然候选定理](Syntax/Conditional.lean) 把这套分布接到现有的有限模板，证明正温度下概率最大的候选恰好是可行候选中总罚分最低的。[假设、推导和来源](Syntax/TheorySources.md)
 
-[两三声部共同选谱](Syntax/Polyphony/JointChoice.lean)在各行独立候选的笛卡尔积中核对全部声部对与三音组合。[Infoview 乐谱](Services/IO/ScoreWidget.lean)按声部和时间显示 BWV 436 片段。
+[二声部与三声部共同选谱](Syntax/Polyphony/JointChoice.lean)从每个声部的候选旋律中各选一条，检查每一对声部之间的对位关系。三声部还要逐帧核对低、中、高三个音的顺序，以及它们是否构成[规则允许的三和弦](Syntax/Polyphony/Free.lean)。
 
 ## 六个可运行的服务
 
@@ -162,7 +162,9 @@ open Musiclib.Syntax.Harmony Musiclib.Syntax.Harmony.Examples
 | 重算爵士、印度与曲牌统计 | [Corpus 的三库审计](Services/Corpus/audit/world/README.md) 固定 Git 提交和字节摘要，核对 456 条爵士独奏、359 条 Saraga 录音元数据和《钦定曲谱》南曲引子 130 条。 |
 | 核对论文中的一个命题 | [Formalization](Services/Formalization/README.md)可从 PDF 文本层逐页提取带摘要的待审蓝图草稿。从四音集合到熵界共七例，各有原文定位、固定目标、候选和空白审阅表。用 `replay.py` 检查内核结果。人工审阅均为 `pending`。 |
 
-库目前提供这些谱面子集和命令行工具，规划中的 Lean Infoview 乐谱组件尚未交付。对位审计的计数只针对上述谱本、配对和规则。完整风格语法与 Mazzola 原著的全部形式系统也在当前范围之外。[各服务的命令](Services/README.md) · [研究计划](PLAN.md)
+在 Lean 编辑器中打开 [ScoreWidget.lean](Services/IO/ScoreWidget.lean)，把光标移到 `#html display Schenker.SATB.R278.score`。Infoview 会按声部显示 BWV 436 片段的四行时间线。将鼠标悬停在音符上，可以查看原谱事件号、音名和起始拍。
+
+对位审计的计数只针对上述谱本、配对和规则。完整风格语法与 Mazzola 原著的全部形式系统也在当前范围之外。[各服务的命令](Services/README.md) · [研究计划](PLAN.md)
 
 ## 构建和复验
 
