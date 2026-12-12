@@ -208,6 +208,51 @@ def hierarchy(rows, groups):
     return result
 
 
+def spelled_step(p, q):
+    degree = 7 * (q['octave'] - p['octave']) + 'CDEFGAB'.index(q['letter']) - 'CDEFGAB'.index(p['letter'])
+    return degree == 1 and height(q) - height(p) in (1, 2)
+
+
+def final_phrase(piece, rows):
+    frames = [row for row in rows if 47 <= Fraction(row['beat']) < 56]
+    attacks = [[r['voices'][v] for r in frames if r['voices'][v]['attack']] for v in range(4)]
+    check([xs[0]['event'] for xs in attacks] == [41, 49, 47, 49], 'final phrase origins')
+    upper = [n['event'] for n in attacks[0]]
+    foreground = [n['event'] for n in attacks[3]]
+    check(upper == list(range(41, 49)) and foreground == list(range(49, 60)), 'final phrase range')
+    check([n['pitch'] for n in attacks[0]] == ['E5', 'D#5', 'C#5', 'B4', 'A4', 'G#4', 'F#4', 'E4'],
+          'final phrase octave descent')
+    check([n['pitch'] for n in attacks[3]] ==
+          ['C#3', 'D#3', 'E#3', 'F##3', 'G#3', 'C#3', 'D#3', 'E3', 'A#2', 'B2', 'E3'],
+          'final phrase bass spelling')
+    readings = {}
+    for name, first in [('early', 50), ('late', 52)]:
+        levels, steps = [foreground], []
+        for removed in (first, 55):
+            previous = levels[-1]
+            i = previous.index(removed)
+            span = previous[i-1:i+2]
+            a, b, c = [piece.score[3][n]['pitch'] for n in span]
+            check(spelled_step(a, b) and spelled_step(b, c), f'passing motion B{removed}')
+            kept = previous[:i] + previous[i+1:]
+            steps.append(dict(input=previous, retained=kept, removed=removed, reason='ascending passing tone',
+                              span=span, beat=str(piece.starts[3][removed])))
+            levels.append(kept)
+        readings[name] = dict(bass=levels, soprano=[upper] * 3, steps=steps)
+    difference = next(n for n in foreground if (n in readings['early']['bass'][1]) !=
+                      (n in readings['late']['bass'][1]))
+    check(difference == 50 and piece.starts[3][difference] == 48, 'first hierarchy divergence')
+    anchors = [r for r in frames if r['beat'] in ('52', '54', '55')]
+    supports = [dict(beat=r['beat'], soprano=r['voices'][0], bass=r['voices'][3]) for r in anchors]
+    check([(s['soprano']['event'], s['bass']['event']) for s in supports] == [(46, 56), (47, 58), (48, 59)],
+          'local closing contacts')
+    check(not supports[1]['soprano']['attack'] and supports[1]['bass']['attack'], 'held soprano and new bass')
+    endpoints = [attacks[3][i]['pitch'] for i in (0, -1)]
+    return dict(start=47, stop=56, source=attacks, readings=readings, localSupport=supports,
+                firstDifference=dict(event=difference, beat=str(piece.starts[3][difference])),
+                bassEndpoints=endpoints, sameTonicPossible=endpoints[0] == endpoints[1])
+
+
 def study(piece):
     labels = [motions(piece, v) for v in range(4)]
     rows = [frame(piece, t, labels) for t in sorted(set().union(*piece.starts))]
@@ -218,7 +263,7 @@ def study(piece):
         groups.append(dict(measure=measure, beats=[n['beat'] for n in notes],
                            timeSpan=tree(notes, meter), prolongation=tree(notes, harmonic)))
     return dict(source=piece.entry['source']['member'], frames=rows, layers=chain(rows), groups=groups,
-                hierarchy=hierarchy(rows, groups))
+                hierarchy=hierarchy(rows, groups), finalPhrase=final_phrase(piece, rows))
 
 
 def replay(piece, result):
@@ -243,12 +288,35 @@ def replay(piece, result):
     for key, preference in [('timeSpan', meter), ('prolongation', harmonic)]:
         item = result['hierarchy'][key]
         check(inspect_tree(item['root'], rows, result['groups'], preference) == item, f'{key} branches')
+    phrase = result['finalPhrase']
+    for name, first in [('early', 50), ('late', 52)]:
+        reading = phrase['readings'][name]
+        for j, removed in enumerate((first, 55)):
+            previous, kept = reading['bass'][j:j+2]
+            check(kept == [n for n in previous if n != removed], f'{name} bass layer {j+1}')
+    check([s['beat'] for s in phrase['localSupport']] == ['52', '54', '55'], 'local support coverage')
+    check(phrase['localSupport'][1]['bass']['attack'], 'B58 onset')
     reference = json.loads(json.dumps(study(piece)))
     for stage, expected in reference.items():
         check(result[stage] == expected, f'{stage} replay')
 
 
 def controls(piece, result):
+    for reason in ('early bass layer 1', 'local support coverage', 'B58 onset'):
+        changed = deepcopy(result)
+        phrase = changed['finalPhrase']
+        if reason == 'early bass layer 1':
+            phrase['readings']['early']['bass'][1][1] = 50
+        elif reason == 'local support coverage':
+            phrase['localSupport'].pop(1)
+        else:
+            phrase['localSupport'][1]['bass']['attack'] = False
+        try:
+            replay(piece, changed)
+        except ValueError as exc:
+            check(str(exc) == reason, str(exc))
+            continue
+        raise ValueError(f'accepted {reason}')
     for t, voice, field, value in [('22', 1, 'event', 25), ('22', 3, 'attack', True),
                                   ('54', 3, 'attack', False), ('55', None, 'support', None)]:
         changed = deepcopy(result)
