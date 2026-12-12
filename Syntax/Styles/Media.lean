@@ -42,6 +42,30 @@ theorem excerpt_return :
     ¬ Placed clock ⟨1,2,3840⟩ firstCue { laterCue with referent := "来客" } v := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
+def playback (c : Clock) (offset tick : ℕ) := offset + frameAt c tick
+
+theorem playback_mono (c : Clock) (offset : ℕ) : Monotone (playback c offset) := by
+  intro a b h
+  exact Nat.add_le_add_left (Nat.div_le_div_right (Nat.add_le_add_right
+    (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right 60 h)) _)) offset
+
+theorem exact_order {c : Clock} {a b m n : ℕ} (h : a ≤ b)
+    (ha : Sync c 0 a m) (hb : Sync c 0 b n) : m ≤ n := by
+  have le := playback_mono c 0 h
+  unfold playback at le
+  unfold Sync at ha hb
+  omega
+
+def visible (first last : ℕ) (frames : List ℕ) :=
+  frames.filter fun f ↦ decide (first ≤ f ∧ f < last)
+
+theorem timing_controls :
+    let c : Clock := ⟨24,120,480⟩
+    playback c 0 0 = playback c 0 1 ∧ playback c 1 480 ≠ playback c 0 480 ∧
+    frameAt ⟨24,60,480⟩ 480 = 2 * frameAt c 480 ∧
+    visible 12 48 [0,12,12,48] = [12,12] ∧ ¬ Sync c 0 480 (playback c 1 480) := by
+  decide +kernel
+
 end Film
 
 namespace Game
@@ -94,6 +118,13 @@ theorem hysteresis : run band false [⟨50,2,soft⟩,⟨70,3,loud⟩,⟨50,2,lou
     run band false [⟨70,3,loud⟩,⟨50,2,soft⟩] = false ∧
     run band false [⟨70,5,loud⟩] = false ∧
     run { band with limit := 1 } false [⟨70,3,loud⟩] = false := by decide +kernel
+
+def recorded (b : Band) (active : Bool) (log : List Request) :=
+  !log.isEmpty && run b active log
+
+theorem recorded_controls : recorded band false [] = false ∧
+    recorded band false [⟨70,3,loud⟩,⟨50,2,loud⟩,⟨40,4,soft⟩] = true ∧
+    recorded band false [⟨70,3,loud⟩,⟨50,2,soft⟩,⟨40,4,soft⟩] = false := by decide +kernel
 
 end Game
 end Musiclib.Syntax.Styles

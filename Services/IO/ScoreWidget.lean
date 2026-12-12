@@ -14,15 +14,19 @@ def label (e : TimedEvent) := (e.pitch.map spelling).getD "休止"
 
 def pixel (t : Duration) := 100 * t.num / t.den
 
+def ratio (t : Duration) := s!"{t.num}/{t.den}"
+
+def title (e : TimedEvent) :=
+  s!"事件 {e.index} · {label e} · {ratio e.start} 拍起 · 时值 {ratio e.event.duration} 拍"
+
 private def box (i : ℕ) (e : TimedEvent) : Html :=
   let x := 40 + pixel e.start
   let height := ((e.pitch.map SpelledPitch.chromatic).getD 60).toNat
   let y := 90 * i + 77 - min 69 (height / 2)
   let w := max 1 (pixel e.stop - pixel e.start - 2)
   let color := if e.pitch.isSome then "#195988" else "#63666a"
-  let tooltip := s!"事件 {e.index} · {label e} · {e.start.num}/{e.start.den} 拍起"
-  .element "g" #[] #[
-    .element "title" #[] #[.text tooltip],
+  .element "g" #[("aria-label",.str (title e))] #[
+    .element "title" #[] #[.text (title e)],
     .element "rect" #[("x",Lean.toJson x),("y",Lean.toJson y),
       ("width",Lean.toJson w),("height",Lean.toJson 22),
       ("rx",Lean.toJson 3),("fill",.str color)] #[],
@@ -47,6 +51,24 @@ example : pixel (NNRat.divNat 1 2) = 50 ∧ pixel 1 = 100 ∧
     label ⟨0,0,.note ⟨.C,1,4⟩ 1⟩ ≠ label ⟨0,0,.note ⟨.D,-1,4⟩ 1⟩ ∧
     label ⟨0,0,.rest 1⟩ = "休止" := by decide +kernel
 
+def edgeCases : Score := ⟨[⟨[.rest (NNRat.divNat 1 3),
+  .note ⟨.C,1,4⟩ (NNRat.divNat 1 2), .note ⟨.C,1,4⟩ (NNRat.divNat 1 2),
+  .note ⟨.D,-1,4⟩ (NNRat.divNat 1 128)]⟩]⟩
+
+private def counts (h : Html) : List ℕ := Id.run do
+  let .element "div" _ children := h | return []
+  let some (.element "svg" _ rows) := children[0]? | return []
+  return rows.toList.map fun row ↦ match row with
+    | .element "g" _ events => events.size - 1
+    | _ => 0
+
+#guard counts (display Schenker.SATB.R278.score) == [3,5,4,3]
+#guard counts (display edgeCases) == [4]
+#guard (edgeCases.voices.flatMap timeline).map title ==
+  ["事件 0 · 休止 · 0/1 拍起 · 时值 1/3 拍", "事件 1 · C♯4 · 1/3 拍起 · 时值 1/2 拍",
+   "事件 2 · C♯4 · 5/6 拍起 · 时值 1/2 拍", "事件 3 · D♭4 · 4/3 拍起 · 时值 1/128 拍"]
+
 #html display Schenker.SATB.R278.score
+#html display edgeCases
 
 end Musiclib.ScoreWidget

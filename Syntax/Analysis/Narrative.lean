@@ -4,6 +4,27 @@ import Syntax.Analysis.Semiotics
 namespace Musiclib.Syntax.Analysis.Narrative
 open Musiclib.Core Musiclib.Syntax.Analysis.Semiotics Musiclib.Syntax.Analysis.MusicalTime
 
+structure Observation where
+  offset : ℕ
+  pulse : ℕ
+  fragment : Voice
+
+abbrev Observed (piece : Voice) (step : Duration) (o : Observation) :=
+  0 < step ∧ o.fragment.events ≠ [] ∧
+  (piece.events.drop o.offset).take o.fragment.events.length = o.fragment.events ∧
+  Voice.elapsed (piece.events.take o.offset) = o.pulse * step
+
+structure Reading where
+  referent : String
+  story : ℕ
+  sense : Sense
+  code : Convention
+
+abbrev Supported (o : Observation) (r : Option Reading) :=
+  match r with
+  | none => True
+  | some a => a.referent ≠ "" ∧ Interprets a.code o.fragment a.sense
+
 structure Episode where
   offset : ℕ
   pulse : ℕ
@@ -102,6 +123,16 @@ private def slow : Voice :=
 private def fast := MusicalTime.Example.two
 private def score : Score := ⟨[theme,fast,slow]⟩
 private def layers : List Layer := [⟨theme,1,4,8⟩,⟨fast,1,2,8⟩,⟨slow,2,2,4⟩]
+
+private def seen : Observation := ⟨3,4,call⟩
+
+theorem two_readings : Observed theme 1 seen ∧
+    Supported seen (some ⟨"队伍",2,.announcement,trumpet⟩) ∧
+    Supported seen (some ⟨"队伍",2,.procession,parade⟩) ∧ Supported seen none ∧
+    ¬ Observed theme 1 { seen with offset := 2 } ∧
+    ¬ Supported seen (some ⟨"队伍",2,.procession,trumpet⟩) := by
+  unfold Supported
+  refine ⟨?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel
 
 theorem three_layers : ReturnScene score theme 1 8 layers trumpet parade opening recall := by
   refine ⟨?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel

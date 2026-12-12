@@ -6,6 +6,10 @@
 
 [ScoreWidget.lean](ScoreWidget.lean) 通过锁定版本的 [ProofWidgets](https://github.com/leanprover-community/ProofWidgets4/tree/106ff4fafc74ef4ac99d81dbf3ab399118f497a5) 显示 `Core.Score`。打开该文件，把光标移到 `#html display Schenker.SATB.R278.score`。每行一个声部，横向每拍 100 像素。蓝色标音符，灰色标休止，悬停可查原事件号、音名与有理数起始拍。图中采用事件时间线，精确时值在 `timeline` 中保留。命令行用 `lake env lean --error=hasSorry Services/IO/ScoreWidget.lean` 核对组件类型和时值、拼写的谱例。
 
+Lean 4.34.0 配合上方锁定的 ProofWidgets 提交。两个 `#html` 命令分别检查四行（3、5、4、3 个事件）与一行（4 个事件）。后一行从 0 开始，依次为休止 1/3 拍、C♯4 1/2 拍、C♯4 1/2 拍、D♭4 1/128 拍。起点依次为 0、1/3、5/6、4/3。两次 C♯ 的事件号分别为 1、2。起点和终点各向下取整到像素，宽度取两端之差减 2 且至少 1 像素，窄于 30 像素隐藏框内文字。悬停提示保留原始有理时值。
+
+编辑器实测待记录。分别用明暗主题打开文件，将 Infoview 缩至 300 像素以下，滚动至末尾核对悬停文本。按四行、一行、四行的顺序切换，再关闭重开并记录编辑器版本、远端连接信息与截图。`#guard` 只检查实际生成的 SVG 行数与事件数。
+
 ## 运行示例
 
 先在仓库根构建 `ScoreIO` 并安装 Python 依赖。下面用 Python 3.12 或更新版本及仓库指定的 Lean 工具链。`example` 直接从 Lean 的 `exampleScore` 生成交换文件，每条转换命令最后一个参数都是写入路径。

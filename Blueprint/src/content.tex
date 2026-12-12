@@ -613,6 +613,11 @@ DaMuSc 的 M0404 与 M0408 分别给出一条 Slendro 和一条 Pelog 实测音�
 若两项合规的写作计划留下完全相同的声部，却各有不同的意图，就不存在只读取该声部、对所有合规计划都能还原意图的函数。这样的函数在同一输入上必须给出两个不同的值。谱例把写作计划、实际留下的音符和听者采用的解释约定分别列出。
 \end{theorem}
 
+\begin{theorem}[观测、解释与播放顺序]\label{thm:playback}
+\uses{thm:trace-ambiguity}\lean{Musiclib.Syntax.Analysis.Narrative.Example.two_readings, Musiclib.Syntax.Styles.Film.playback_mono, Musiclib.Syntax.Styles.Film.exact_order, Musiclib.Syntax.Styles.Film.timing_controls, Musiclib.Syntax.Styles.Game.recorded_controls}\leanok
+同一事件区间可依号角与进行曲规则给出不同解释，也可空缺。固定偏移与速度时取整到帧保持弱序，两个不同起点可能合并。半开窗口保留重复帧并排除右端点。双阈值的播放检查要求日志非空。
+\end{theorem}
+
 \begin{theorem}[倒叙和多层相位复归]\label{thm:narrative}
 \uses{thm:trace-ambiguity}\lean{Musiclib.Syntax.Analysis.Narrative.reversed_order, Musiclib.Syntax.Analysis.Narrative.dual_reading, Musiclib.Syntax.Analysis.Narrative.all_return_iff, Musiclib.Syntax.Analysis.Narrative.aligned_sample, Musiclib.Syntax.Analysis.Narrative.Example.three_layers}\leanok
 一段旋律在第 $0$ 拍和第 $4$ 拍两次出现，第二次出现从事件 $3$ 开始。故事时间标为 $10$ 和 $2$，故不存在与这两项标注相符的单调不减时间映射。合并两套惯例后，同一片段同时有两种解释。任意多层的采样步长按基准脉冲计量后，共同相位复归当且仅当位移被各层周期的最小公倍数整除。仍在取样窗口内的对应位置给出相同音高。

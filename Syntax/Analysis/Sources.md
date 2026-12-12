@@ -1,5 +1,9 @@
 # 层次分析与音乐符号学的文献和约定
 
+## 事件与播放
+
+[Narrative](Narrative.lean) 的 `Observation` 只包含起始事件、脉冲和片段。`Reading` 另附指涉、故事顺序、意义和规则。`none` 保留未判断的位置。[Media](../Styles/Media.lean) 沿用 `Film.frameAt` 的最近帧取整，按固定帧率、速度与偏移给出弱单调性。`Game.recorded` 排除空日志。两处正反例均为库内谱例，实际媒体与独立标注待接入。
+
 ## BWV 436 全曲与局部归约
 
 [原谱检查](../../Services/Corpus/check_bach.py)从锁定的 music21 版本重建时间格。对同一批导入结果运行 `python Services/Corpus/reduction.py "$corpus" "$detail/reduction.json"`。75 个事件边界各保留四部原事件号、起点、时值、当前小节与起奏状态。`aboveBass` 记录相对记谱低音的半音差模 12，`bassDegrees` 对照实际最低音和完整匹配的根音。两处 E 大调下行取第 20、22、23 和第 52、54、55 拍。`R278.both_descents` 连接 `Hierarchy.degrees`。第 22 拍的 A26 与第 54 拍新奏的低音分别由原时值回读，另以替换 A25、改变低音起奏和删支撑作负例。

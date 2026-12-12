@@ -164,7 +164,7 @@ open Musiclib.Syntax.Harmony Musiclib.Syntax.Harmony.Examples
 | 重算爵士、印度与曲牌统计 | [Corpus 的三库审计](Services/Corpus/audit/world/README.md) 固定 Git 提交和字节摘要，核对 456 条爵士独奏、359 条 Saraga 录音元数据和《钦定曲谱》南曲引子 130 条。 |
 | 核对论文中的一个命题 | [Formalization](Services/Formalization/README.md)可从 PDF 文本层逐页提取带摘要的待审蓝图草稿。从四音集合到熵界共七例，各有原文定位、固定目标、候选和空白审阅表。用 `replay.py` 检查内核结果。人工审阅均为 `pending`。 |
 
-在 Lean 编辑器中打开 [ScoreWidget.lean](Services/IO/ScoreWidget.lean)，把光标移到 `#html display Schenker.SATB.R278.score`。Infoview 会按声部显示 BWV 436 片段的四行时间线。将鼠标悬停在音符上，可以查看原谱事件号、音名和起始拍。
+在 Lean 编辑器中打开 [ScoreWidget.lean](Services/IO/ScoreWidget.lean)，把光标移到 `#html display Schenker.SATB.R278.score`。Infoview 会按声部显示 BWV 436 片段的四行时间线。悬停提示列出事件号、音名、有理起始拍和时值。`#html display edgeCases` 另列休止、同音重奏及 1/128 拍的异名同音。
 
 对位审计的计数只针对上述谱本、配对和规则。完整风格语法与 Mazzola 原著的全部形式系统也在当前范围之外。[各服务的命令](Services/README.md) · [研究计划](PLAN.md)
 
