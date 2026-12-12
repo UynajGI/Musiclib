@@ -1,0 +1,10 @@
+{
+  "case_sha256": "06f87b047f27c2d1f8b8c5ee626a19c4cb13200a4159027d5ae430e435b0a1df",
+  "model": "使用分段线性拍内时间映射，整拍端点固定。",
+  "quantifiers": "固定一拍、比值 2 和符号时间 1/2。",
+  "translation_notes": "这是长短比定义的算术推论。没有据此断言爵士演奏总取 2∶1，也没有复现论文的强拍延迟感知实验。",
+  "proof_sketch": "在分段函数的折点求值，代入 r=2 后 r/(r+1)=2/3。",
+  "proof": [
+    "exact triplet_offbeat"
+  ]
+}

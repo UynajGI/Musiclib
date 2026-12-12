@@ -1,0 +1,9 @@
+{
+  "citation": "Claude E. Shannon (1948). A Mathematical Theory of Communication. Bell System Technical Journal. DOI 10.1002/j.1538-7305.1948.tb01338.x",
+  "url": "https://doi.org/10.1002/j.1538-7305.1948.tb01338.x",
+  "source_copy": "https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf",
+  "locator": "§6，Fig. 7 后列出的第 1、2 条性质。",
+  "excerpt": "中文释义（非逐字引文）　有限非空字母表上，熵以比特计，介于零和 log₂ n 之间，均匀分布达到上界。",
+  "claim": "有限非空字母表上，熵以比特计，介于零和 log₂ n 之间，均匀分布达到上界。",
+  "environment": "lake"
+}

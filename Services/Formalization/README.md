@@ -1,4 +1,18 @@
-# 核对论文里的四音集合
+# 从论文子命题到可核验证书
+
+在仓库根先 `lake build`，再用 `python Services/Formalization/replay.py` 重放全部七例。也可在命令末尾写 `gis swing` 等名称只重放指定例子。每例单独调用工具链，输出内核判定、传递依赖公理和人工审阅状态。六个新增例子的 `excerpt` 是明确标出的中文释义。每个目录都附出处、固定 `Target.lean`、候选和留空的 `review.json`。当前七例均待人工审阅。
+
+| 例子 | 原文定位 | 人工对照时重点看什么 |
+| --- | --- | --- |
+| [tetrachords](examples/tetrachords) | Mandereau 等，§1 图 1 附近 | 起点到终点数有向差。0 计入四个自身配对，6 计两个方向。仅证两个实例的向量，尚未比较变换轨道。 |
+| [sethares](examples/sethares) | [Sethares](https://doi.org/10.1121/1.408175)，p. 1218 图 1 前 | 两个纯音同频时核为零。复合音的异频分音配对仍可能贡献粗糙度。 |
+| [gis](examples/gis) | [Fiore、Noll、Satyendra](https://doi.org/10.1080/17459737.2013.785724)，§2 定义 2.1 前 | 右作用先 i 后 j 得 ij。写成左作用时使用相反群。目标只比较结构的存在性。 |
+| [higgs](examples/higgs) | [Higgs](https://doi.org/10.1093/jrma/3.1.45)，p. 48 图 1–4 后 | 守音答题取上行纯五度，字母级距 4、半音差 7。只核对逐音变换。 |
+| [comma](examples/comma) | [Nyhoff、Aarskog、Holm](https://doi.org/10.1007/s00283-022-10260-4)，式 (3) | 十二个纯五度除以七个八度，所得比值大于 1。与三分损益管长倒数的比较是本库另加的命题。 |
+| [swing](examples/swing) | [Nelias 等](https://doi.org/10.1038/s42005-022-00995-z)，Introduction | 长短时值之比取 2∶1，可推出第二音在 2/3 拍处进入。强拍延迟与听感实验另需数据。 |
+| [shannon](examples/shannon) | [Shannon](https://doi.org/10.1002/j.1538-7305.1948.tb01338.x)，§6 图 7 后第 1、2 条 | 有限非空字母表上熵非负，均匀分布达到 log₂ n。零概率项贡献零。等号情形唯一性未列为目标。 |
+
+## 四音集合的审阅对照
 
 取 `{0,1,4,6}` 和 `{0,1,3,7}` 两组音级。从每个音出发向上走六个半音，有多少次还落在原集合？两组的答案都是 2，因为相隔三全音的两个音可以彼此作为起点。这个目录把同一个问题问遍 0 到 11 个半音，再用 Lean 检查论文例子给出的十二项答案。
 
@@ -10,7 +24,7 @@
 
 ```sh
 python workflow.py prepare examples/tetrachords -o request.json
-python workflow.py check examples/tetrachords examples/tetrachords/candidate.json
+python workflow.py check examples/tetrachords examples/tetrachords/candidate.json --review examples/tetrachords/review.json
 python -m unittest discover -s . -p 'test_workflow.py' -v
 ```
 

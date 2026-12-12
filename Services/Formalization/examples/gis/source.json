@@ -1,0 +1,9 @@
+{
+  "citation": "Thomas M. Fiore, Thomas Noll and Ramon Satyendra (2013). Morphisms of generalized interval systems and PR-groups. Journal of Mathematics and Music. DOI 10.1080/17459737.2013.785724",
+  "url": "https://doi.org/10.1080/17459737.2013.785724",
+  "source_copy": "https://doi.org/10.1080/17459737.2013.785724",
+  "locator": "§2，Definition 2.1 之前对 GIS 和单传递作用的说明。",
+  "excerpt": "中文释义（非逐字引文）　给定非空音空间和群，广义音程系统的存在等价于单传递右作用的存在。把右作用写成左作用时用相反群。",
+  "claim": "给定非空音空间和群，广义音程系统的存在等价于单传递右作用的存在。把右作用写成左作用时用相反群。",
+  "environment": "lake"
+}

@@ -1,0 +1,13 @@
+{
+  "case_sha256": "20a4a8c1ee37196151db931a8138428b40677534e681a60f827f96df6b93160a",
+  "model": "GIS 和 SimplyTransitive 两种结构内部都要求 S 非空。右乘次序为先 i 后 j，合成 i*j。",
+  "quantifiers": "任取集合类型 S 与群类型 G，比较两种结构的存在性。",
+  "translation_notes": "左作用约定对应相反群，op(i) 作用在 s 上定义为 act s i。未形式化论文关于态射和 PR 群的后续命题。",
+  "proof_sketch": "用目标点唯一性把音程变成作用，反过来用作用元唯一性恢复音程。库中 gisEquiv 还检查两次往返。",
+  "proof": [
+    "intro S",
+    "intro G",
+    "intro groupG",
+    "exact gis_iff_simply_transitive"
+  ]
+}

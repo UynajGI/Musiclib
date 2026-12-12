@@ -127,7 +127,7 @@ def check_lean(case, steps):
     for var in ("LEAN_PATH", "LEAN_SRC_PATH", "LEAN_SYSROOT", "LEAN", "LAKE", "LAKE_HOME"):
         env.pop(var, None)
     run = subprocess.run(command, cwd=ROOT, env=env, input=module, encoding="utf-8",
-                         capture_output=True, timeout=120)
+                         capture_output=True, timeout=600 if case['source']['environment'] == 'lake' else 120)
     diagnostics, audits = [], []
     for line in run.stdout.splitlines():
         try:

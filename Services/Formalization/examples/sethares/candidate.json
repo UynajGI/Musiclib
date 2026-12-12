@@ -1,0 +1,10 @@
+{
+  "case_sha256": "36fc1ff156864fbe4b51d4c94f7399ccfa3ab2d28607b3e155bc6d8937dd9f9c",
+  "model": "每个分音有严格正的频率与振幅。用模型给定的频带缩放与双指数差。",
+  "quantifiers": "任意合法频带 B 和分音 p、q，若频率相同，振幅可不同。",
+  "translation_notes": "只检查纯音对。复合音即使两基频相同也有异频配对。未把听觉实验等同于模型证明。",
+  "proof_sketch": "频差为零时两个指数项同为 1，用 roughness_unison 消去它们。",
+  "proof": [
+    "exact roughness_unison"
+  ]
+}

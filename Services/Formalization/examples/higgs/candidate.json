@@ -1,0 +1,10 @@
+{
+  "case_sha256": "656e63354f6819778daaec0923057338e8bdabe968620a7f1fee4c5334f2517e",
+  "model": "音高保留字母、变音和八度，用有向书写音程比较。",
+  "quantifiers": "任取主音音级与单个书写音高。",
+  "translation_notes": "把严格移调写成上行纯五度的逐音命题。未转写图中的整段音乐，未把全部答题都归为守音答题。",
+  "proof_sketch": "守音分支每次调用同一音程的 applyTo，使用 real_exact 取回书写音程。",
+  "proof": [
+    "exact real_exact"
+  ]
+}

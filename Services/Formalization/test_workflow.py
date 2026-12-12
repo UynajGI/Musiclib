@@ -5,8 +5,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
 
+import replay
 import workflow
 
 
@@ -26,12 +26,37 @@ class ExchangeTests(unittest.TestCase):
         self.case = self.tmp / "case"
         shutil.copytree(EXAMPLE, self.case)
         self.response = self.case / "candidate.json"
+        self.script = HERE / "workflow.py"
 
     def cli(self, action, *args, code=0):
-        run = subprocess.run([sys.executable, str(HERE / "workflow.py"), action, str(self.case),
+        run = subprocess.run([sys.executable, str(self.script), action, str(self.case),
                               *map(str, args)], cwd=self.tmp, encoding="utf-8", capture_output=True)
         self.assertEqual(run.returncode, code, run.stderr + run.stdout)
         return json.loads(run.stdout) if run.stdout else run.stderr
+
+    def test_bundled_candidates_and_review_bindings(self):
+        examples = HERE / "examples"
+        self.assertCountEqual(replay.CASES, [p.parent.name for p in examples.glob("*/source.json")])
+        for name in replay.CASES:
+            with self.subTest(name=name):
+                folder = examples / name
+                case = workflow.read_case(folder)
+                candidate, _ = workflow.read_candidate(folder / "candidate.json", case)
+                template = workflow.review_template(case, candidate)
+                record = workflow.review_status(folder / "review.json", template)
+                if record["status"] == "pending":
+                    self.assertEqual(record, template)
+                self.assertEqual(case["source"]["environment"],
+                                 "toolchain" if name == "tetrachords" else "lake")
+
+    def test_incomplete_review_rejected(self):
+        template = self.cli("review-template", self.response)
+        review = self.tmp / "review.json"
+        for change in ({"reviewer": "test fixture"}, {"status": "accepted"}, {"date": "2000-01-01"}):
+            with self.subTest(change=change):
+                save(review, {**template, **change})
+                with self.assertRaises(ValueError):
+                    workflow.review_status(review, template)
 
     def test_example_file_exchange_and_pending_review(self):
         prompt = self.tmp / "request.json"
@@ -110,15 +135,18 @@ end Helper
         save(source_path, {**workflow.load_json(source_path), "environment": "lake"})
         (self.case / "Target.lean").write_text("import Lean\nimport Helper\nabbrev PaperClaim := True\n",
                                               encoding="utf-8")
-        with patch.object(workflow, "ROOT", root):
-            case = workflow.read_case(self.case)
-            for name, forbidden in (("clean", []), ("usesExtra", ["Helper.extra"]),
-                                    ("usesAdmitted", ["sorryAx"])):
-                with self.subTest(name=name):
-                    step = workflow.render_step("exact Helper." + name)
-                    result = workflow.check_lean(case, [step])
-                    self.assertEqual(result["forbidden"], forbidden, result)
-                    self.assertEqual(result["status"], "rejected" if forbidden else "verified", result)
+        script_dir = root / "Services" / "Formalization"
+        script_dir.mkdir(parents=True)
+        self.script = shutil.copy(self.script, script_dir)
+        response = workflow.load_json(self.response)
+        response["case_sha256"] = self.cli("prepare")["response_shape"]["case_sha256"]
+        for name, forbidden in (("clean", []), ("usesExtra", ["Helper.extra"]),
+                                ("usesAdmitted", ["sorryAx"])):
+            with self.subTest(name=name):
+                save(self.response, {**response, "proof": ["exact Helper." + name]})
+                result = self.cli("check", self.response, code=int(bool(forbidden)))["kernel"]
+                self.assertEqual(result["forbidden"], forbidden, result)
+                self.assertEqual(result["status"], "rejected" if forbidden else "verified", result)
 
 
 if __name__ == "__main__":

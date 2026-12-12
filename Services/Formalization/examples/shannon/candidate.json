@@ -1,0 +1,16 @@
+{
+  "case_sha256": "9f0dc048931848d46c4a6991507a90e49e8a3f2ce64801ef6da1e49a0b69523c",
+  "model": "概率非负且总和为 1，约定零概率项对熵贡献零。",
+  "quantifiers": "先任取有限非空 α，再任取其上的概率分布 p。",
+  "translation_notes": "包括均匀分布取到上界，未主张上下界等号条件的唯一性。",
+  "proof_sketch": "非负性来自每项的符号，上界由与均匀分布比较得到，再对均匀分布的常数项求和。",
+  "proof": [
+    "intro A",
+    "intro finiteA",
+    "intro nonemptyA",
+    "intro p",
+    "constructor",
+    "apply entropy_nonneg_and_bounded",
+    "apply uniform_value"
+  ]
+}
