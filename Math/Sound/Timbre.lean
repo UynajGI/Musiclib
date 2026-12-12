@@ -153,8 +153,8 @@ def describe (S : Spectrum) (e : Envelope) (refHz : Frequency) (refTime : {t : �
 theorem pureTone_gain_invariant (f : Frequency) (a b : Amplitude) (e : Envelope)
     (r : Frequency) (τ : {t : ℝ // 0 < t}) (c : Frequency) (w : ℝ) :
     describe (pureTone (f, a)) e r τ c w = describe (pureTone (f, b)) e r τ c w := by
-  simp only [describe, centroid_pureTone, powerFraction, bandPower, power, pureTone,
-    Finset.sum_singleton, inBandPower]
+  simp only [describe, centroid_pureTone]
+  simp only [powerFraction, bandPower, power, pureTone, Finset.sum_singleton, inBandPower]
   split <;> simp [a.2.ne', b.2.ne']
 
 namespace Timbre
