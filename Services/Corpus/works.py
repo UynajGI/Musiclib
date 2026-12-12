@@ -552,6 +552,14 @@ def pair_profile(boundaries, frames, lo, hi, size):
         if not frame[lo] or not frame[hi]:
             counts['silent'] += 1
             continue
+        if max(len(frame[lo]), len(frame[hi])) > 1:
+            counts['divided'] += 1
+            if 'divided' not in first:
+                first['divided'] = dict(t=boundaries[j], origins=[
+                    [n['track'] + 1, n['line'], n['column'], n['event']]
+                    for k in (lo, hi) for n in frame[k]])
+        else:
+            counts['single'] += 1
         counts['sounding'] += 1
         for x in frame[lo]:
             for y in frame[hi]:
@@ -570,6 +578,7 @@ def pair_profile(boundaries, frames, lo, hi, size):
                     first[reason] = dict(t=boundaries[j], interval=d, pitches=[x['midi'], y['midi']],
                                          origins=[[n['track'] + 1, n['line'], n['column'], n['event']]
                                                   for n in (x, y)])
+    check(counts['single'] + counts['divided'] == counts['sounding'], 'divided frame coverage')
     check(counts['silent'] + counts['sounding'] == len(boundaries) - 1, 'sounding frame coverage')
     check(counts['tested'] == sum(counts[k] for k in ('crossing', 'wide', 'consonant', 'treated',
                                                        'untreated', 'missingOrDivided')), 'interval coverage')
@@ -584,12 +593,15 @@ def parallel_motion(a, b, lo, hi):
 
 
 def exchange_transitions(boundaries, original, changed, lo, hi):
-    counts, first = Counter(), {}
+    counts, first, excluded = Counter(), {}, Counter()
     for j in range(len(boundaries) - 2):
         before = parallel_motion(original[j], original[j + 1], lo, hi)
         after = parallel_motion(changed[j], changed[j + 1], lo, hi)
         if None in (before, after):
             kind = 'missingOrDivided'
+            silent = any(not frame[k] for frames in (original, changed)
+                         for frame in frames[j:j + 2] for k in (lo, hi))
+            excluded['silent' if silent else 'divided'] += 1
         else:
             kind = {(False, False): 'bothClear', (True, False): 'removed',
                     (True, True): 'retained', (False, True): 'created'}[before, after]
@@ -600,7 +612,27 @@ def exchange_transitions(boundaries, original, changed, lo, hi):
                         for f in frames[j:j + 2] for k in (lo, hi) for n in f[k]]
             first[kind] = dict(t=boundaries[j:j + 2], before=trace(original), after=trace(changed))
     check(sum(counts.values()) == len(boundaries) - 2, 'four-part transition coverage')
-    return dict(counts=counts, first=first)
+    check(sum(excluded.values()) == counts['missingOrDivided'], 'exclusion coverage')
+    return dict(counts=counts, first=first, excluded=excluded)
+
+
+def swap_frame(frame, lo, hi, size):
+    shifted = [dict(n, midi=n['midi'] + size) for n in frame[lo]]
+    return {**frame, lo: frame[hi], hi: shifted}
+
+
+def crossing_example():
+    pitches = [60, 64, 67, 76]
+    frame = {k: [dict(track=k, midi=p, line=None, column=None, event=None)] for k, p in enumerate(pitches)}
+    swapped = swap_frame(frame, 0, 1, 16)
+    result = [swapped[k][0]['midi'] for k in range(4)]
+    check(result == [64, 76, 67, 76], 'tenth exchange')
+    for state in (frame, swapped):
+        pair = pair_profile([0, 1], [state, {}], 0, 1, 16)
+        check(pair['counts']['consonant'] == 1, 'legal selected pair')
+    conflict = pair_profile([0, 1], [swapped, {}], 1, 2, 16)
+    check(conflict['counts']['crossing'] == 1, 'crossing with an unchanged voice')
+    return dict(original=pitches, exchanged=result, pair=[1, 2], crossing=[2, 3])
 
 
 def four_part_exchanges(events):
@@ -610,10 +642,7 @@ def four_part_exchanges(events):
     for size in (12, 16, 19):
         baseline = {(i, j): pair_profile(boundaries, original, i, j, size) for i, j in pairs}
         for lo, hi in pairs:
-            changed = []
-            for frame in original:
-                shifted = [dict(n, midi=n['midi'] + size) for n in frame[lo]]
-                changed.append({**frame, lo: frame[hi], hi: shifted})
+            changed = [swap_frame(frame, lo, hi, size) for frame in original]
             profiles = {}
             for i, j in pairs:
                 affected = len({lo, hi} & {i, j})
@@ -635,11 +664,13 @@ def four_part_exchanges(events):
         check(vertical['tested'] == 10116 and transitions['missingOrDivided'] == 5964,
               f'four-part denominators at {size}')
         totals[size] = dict(tested=vertical['tested'], crossings=vertical['crossing'],
+                            silent=vertical['silent'], divided=vertical['divided'], treated=vertical['treated'],
+                            untreated=vertical['untreated'], unknown=vertical['missingOrDivided'], wide=vertical['wide'],
                             transitions=sum(transitions.values()), excluded=transitions['missingOrDivided'],
                             created=transitions['created'], otherPairs=others)
     check([(r['crossings'], r['created'], r['otherPairs']) for r in totals.values()] ==
           [(2349, 11, 7), (2132, 34, 23), (2103, 9, 9)], 'four-part exchange counts')
-    return dict(versions=versions, totals=totals, frames=len(boundaries) - 1)
+    return dict(versions=versions, totals=totals, frames=len(boundaries) - 1, counterexample=crossing_example())
 
 
 def sustained(event, events):
@@ -670,6 +701,28 @@ def answer_types(seed, reply, events):
                 realAfterOctaveShift=mismatch(real, transposed), tonalAfterOctaveShift=mismatch(tonal, transposed))
 
 
+def held_across(line, events, t):
+    held = []
+    for note in line:
+        if note['t'] >= t:
+            break
+        end, sources = sustained(note, events)
+        if t < end:
+            held.append(dict(track=note['track'] + 1, event=note['event'], t=note['t'], end=end,
+                             midi=note['midi'], lines=sources, column=note['column']))
+    return held
+
+
+def recurrence(rows, field):
+    groups = defaultdict(list)
+    for row in rows:
+        pattern = tuple(row[field])
+        if len(pattern) >= 3:
+            groups[pattern].append([row['entry'], row['track']])
+    pairs = [pair for windows in groups.values() for pair in combinations(windows, 2)]
+    return dict(windows=sum(map(len, groups.values())), distinct=len(groups), pairs=pairs)
+
+
 def countersubjects(entries, lines, events):
     rows = []
     for i, entry in enumerate(entries):
@@ -682,8 +735,14 @@ def countersubjects(entries, lines, events):
                          for n, (end, _) in zip(notes, durations, strict=True)]
             overlaps = [j for j, other in enumerate(entries) if other['track'] == v and
                         other['onset'] < entry['end'] and entry['onset'] < other['end']]
+            covered = {event for j in overlaps for event in entries[j]['events']}
+            residual = [s for s, n in zip(signature, notes, strict=True) if n['event'] not in covered]
+            remaining = [(t, pitch - residual[0][1], d) for t, pitch, d in residual]
             rows.append(dict(entry=i, track=v, lines=[n['line'] for n in notes], signature=signature,
-                             overlaps=overlaps, events=[n['event'] for n in notes],
+                             heldIn=held_across(line, events, entry['onset']),
+                             heldOut=held_across(line, events, entry['end']),
+                             subjectEvents=[n['event'] for n in notes if n['event'] in covered],
+                             remaining=remaining, overlaps=overlaps, events=[n['event'] for n in notes],
                              tiedLines=[source for _, source in durations],
                              firstPitch=notes[0]['midi'] if notes else None))
     reference = next(r for r in rows if r['entry'] == 1 and r['track'] == 3)
@@ -699,13 +758,26 @@ def countersubjects(entries, lines, events):
             continue
         repeated.append(dict(length=len(pattern), windows=[[r['entry'], r['track']] for r in copies],
                              shifts=[r['firstPitch'] - copies[0]['firstPitch'] for r in copies],
-                             overlaps=[r['overlaps'] for r in copies]))
+                             overlaps=[r['overlaps'] for r in copies],
+                             covered=[len(r['subjectEvents']) for r in copies]))
     check(len(empty) == 14 and len(groups) == 41, 'nonempty accompaniment classes')
     check([(r['length'], r['windows']) for r in repeated] == [
         (9, [[4, 2], [7, 3], [10, 2]]), (12, [[5, 4], [8, 1], [11, 3], [14, 4]])], 'recurrences')
     check([r['overlaps'] for r in repeated] == [[[5], [8], [11]], [[4], [7], [10], [13]]],
           'recurrences overlapping subject entries')
-    return dict(reference=reference['lines'], comparisons=rows, empty=empty, distinct=len(groups),
+    check([r['covered'] for r in repeated] == [[9] * 3, [8] * 4], 'overlapping subject attacks')
+    short = [[r['entry'], r['track']] for r in rows if 0 < len(r['signature']) < 3]
+    check(short == [[10, 1]] and any(len(r['signature']) == 2 for r in rows), 'short accompaniment')
+    held = dict(left=sum(bool(r['heldIn']) for r in rows), right=sum(bool(r['heldOut']) for r in rows),
+                withoutAttacks=sum(bool(r['heldIn']) and not r['signature'] for r in rows))
+    check(held == dict(left=16, right=39, withoutAttacks=5), 'held accompaniment')
+    full = recurrence(rows, 'signature')
+    independent = recurrence([r for r in rows if not r['overlaps']], 'signature')
+    trimmed = recurrence(rows, 'remaining')
+    check([(r['windows'], r['distinct'], len(r['pairs'])) for r in (full, independent, trimmed)] ==
+          [(45, 40, 9), (28, 28, 0), (37, 34, 6)], 'accompaniment recurrence')
+    return dict(reference=reference['lines'], comparisons=rows, empty=empty, short=short, held=held,
+                distinct=len(groups), full=full, withoutOverlap=independent, withoutSubjectNotes=trimmed,
                 repeated=repeated, matches=[[r['entry'], r['track']] for r in rows if r['firstDifference'] is None])
 
 
@@ -732,7 +804,7 @@ def entry_roles(entries):
     return {k: groups[k] for k in ('subject', 'realAnswer', 'tonalAnswer', 'tonicReturn', 'transposedOrVaried')}
 
 
-def interludes(spans, seed, lines, events):
+def interludes(spans, seed, lines, events, entries):
     def fragment(notes):
         return [(n['t'] - notes[0]['t'], n['midi'] - notes[0]['midi'],
                  sustained(n, events)[0] - n['t']) for n in notes]
@@ -755,8 +827,17 @@ def interludes(spans, seed, lines, events):
                 matches.append(dict(track=v, onset=sample[0]['t'], seedIndices=patterns[motif],
                                     events=[n['event'] for n in sample], lines=[n['line'] for n in sample]))
         kind = 'edge' if start == 0 or stop == 108 else 'interludeCandidate'
+        previous = [i for i, e in enumerate(entries) if e['end'] == start]
+        following = [i for i, e in enumerate(entries) if e['onset'] == stop]
+        check((start == 0 or previous) and (stop == 108 or following), f'interlude bounds {name}')
+        sources = [[n['track'] + 1, n['event'], n['line'], n['column']] for n in events
+                   if n['t'] < stop and start < n['t'] + n['d']]
         rows.append(dict(section=name, start=start, stop=stop, kind=kind, attacks=attacks,
+                         previous=previous, following=following, sources=sources,
+                         heldIn=[n for line in lines for n in held_across(line, events, start)],
+                         heldOut=[n for line in lines for n in held_across(line, events, stop)],
                          subjectFragments=matches))
+    check(Counter(r['kind'] for r in rows) == {'edge': 2, 'interludeCandidate': 12}, 'interlude coverage')
     check(sum(len(r['attacks']) for r in rows) == sum(1 for line in lines for n in line
           if not any(a <= n['t'] < b for name, a, b in spans if name.startswith('entry-'))),
           'uncovered attacks')
@@ -788,6 +869,7 @@ def fugue(root):
             entries.append(dict(track=v + 1, onset=xs[0]['t'], end=end, tail=tied,
                                 comparison=answer_types(seed, xs, events),
                                 root=xs[0]['midi'] % 12, lines=[x['line'] for x in xs],
+                                events=[x['event'] for x in xs],
                                 kind='exact' if not any(diffs) else 'modified', differences=diffs))
     entries.sort(key=lambda x: x['onset'])
     check(len(entries) >= 2, 'missing answer')
@@ -821,14 +903,16 @@ def fugue(root):
                entries[i]['onset'] < entries[j]['onset'] < entries[i]['end']]
     check(len(entries) == 20 and len(counter['comparisons']) == 60, 'WTC occurrence count')
     roles = entry_roles(entries)
-    gaps = interludes(spans, seed, lines, events)
+    gaps = interludes(spans, seed, lines, events, entries)
     created = {size: sum(test['transitions']['counts']['created'] for key, test in tests.items()
                          if key.endswith(f'@{size}')) for size in (12, 16, 19)}
     return dict(tree=tree, texture=profile, events=events, entries=entries, sections=sections, bars=bars, spans=spans,
                 overlap=overlaps, stretto=stretto, countersubject=counter, exchanges=generic, semitones=tests,
                 interludes=gaps, roles=roles, fourPart=full,
                 summary=dict(**meta, entries=len(entries), overlaps=len(overlaps), strettoPairs=len(stretto),
-                             repeated=counter['repeated'], fourPart=full['totals'],
+                             repeated=counter['repeated'], held=counter['held'], fourPart=full['totals'],
+                             recurrencePairs={k: len(counter[k]['pairs'])
+                                              for k in ('full', 'withoutOverlap', 'withoutSubjectNotes')},
                              roles={k: len(v) for k, v in roles.items()}, newParallels=created,
                              interludes=sum(r['kind'] == 'interludeCandidate' for r in gaps),
                              fragments=sum(len(r['subjectFragments']) for r in gaps),
