@@ -576,6 +576,11 @@ DaMuSc 的 M0404 与 M0408 分别给出一条 Slendro 和一条 Pelog 实测音�
 BWV 436 第 20 至 24 拍逐列符合给定数字，女低音的四三解决以同音重奏进入。末两列的 B 七和弦至 E 大三和弦可按 E 大调的属到主或 A 大调的副属到属解释。把 B 七和弦改为三和弦会遗漏男高音 A。第 52 至 55 拍另按整数拍核对。第 53 拍升 A 低音支持升 F 属七和弦第一转位。按 B 大调，第 54 拍符合不完全正格终止的和声条件。按 E 大调，第 55 拍符合完全正格终止的和声条件。加入第 $109/2$ 拍男高音 A 形成末句的五列。七音下行解决，女低音升 D 下行至 B，严格导音规则拒绝。
 \end{theorem}
 
+\begin{theorem}[末句的两次共同和弦转换]\label{thm:bach-districts}
+\uses{thm:bach-figures}\lean{Musiclib.Syntax.Harmony.Bach.Closing.change_of_key}\leanok
+取 E、B、E 三个大调调区。第 52 拍 E 大三和弦兼作 B 大调的下属和弦，第 54 拍 B 大三和弦兼作 E 大调的属和弦。三个功能树及两处枢纽分别符合判据。首调区只有一列，未在片段内完成终止。末两列的导音也未按严格规则解决，整句不通过调区进行检查。
+\end{theorem}
+
 \begin{theorem}[延音和回归的条件]\label{thm:continuo}
 \uses{def:figures}\lean{Musiclib.Syntax.Harmony.held_event, Musiclib.Syntax.Harmony.Examples.rejects_reattack, Musiclib.Syntax.Harmony.route_confirmed, Musiclib.Syntax.Harmony.Partimento.melodic_difference}\leanok
 同一声部的一个原事件须覆盖准备与挂留。把两拍的 C5 拆成两个一拍的 C5，数字仍然吻合，挂留条件失败。旋律小调低音的上行与下行只在六、七级有变音差异。要求回归的转调方案须返回主调，每个大调区的功能树都有主功能派生。

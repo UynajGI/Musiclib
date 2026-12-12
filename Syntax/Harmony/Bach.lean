@@ -134,5 +134,36 @@ theorem five_columns : present Closing.score keyE (figures (.plain 7)) = true �
     Examples.extended.progression Closing.score (plan .V7) = false := by
   refine ⟨?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel
 
+def home : District :=
+  let c := diatonic keyE 0 .triad
+  ⟨keyE,[(1,⟨⟨keyE,.natural 0 .triad,.root⟩,.stay⟩)],.event ⟨c.root,c.third,c.fifth⟩⟩
+
+def away (pivotDegree : Degree) : District :=
+  let enter : Analysis := ⟨keyB,.natural pivotDegree .triad,.root⟩
+  ⟨keyB,[(1,⟨⟨keyB,.primary .V7,.first⟩,.common enter⟩),
+         (halfBeat,⟨⟨keyB,.natural 0 .triad,.root⟩,.stay⟩)],Examples.closingTree keyB⟩
+
+def back : District :=
+  let enter : Analysis := ⟨keyE,.natural 4 .triad,.root⟩
+  ⟨keyE,[(halfBeat,⟨⟨keyE,.primary .V7,.root⟩,.common enter⟩),
+         (1,⟨⟨keyE,.natural 0 .triad,.root⟩,.stay⟩)],Examples.closingTree keyE⟩
+
+def districtTransitions (d : Degree) : Bool :=
+  let itineraryPlan := [home,away d,back].flatMap District.plan
+  (readScore Closing.score itineraryPlan).any fun xs ↦
+    match xs with
+    | [a,b,c,e,f] =>
+        xs.all (fun m ↦ accountsFor m.label.harmony m.notes) &&
+        transition chorale a b && transition chorale b c && transition chorale c e &&
+        !transition chorale e f && confirmed b c && confirmed e f &&
+        !confirmations a false [b,c,e,f] && confirmations a true [b,c,e,f]
+    | _ => false
+
+set_option maxHeartbeats 4500000 in
+theorem change_of_key : relation keyE keyB = .near ∧ [home,away 3,back].all District.check = true ∧
+    districtTransitions 3 = true ∧ districtTransitions 0 = false ∧
+    route chorale Closing.score home [away 3,back] true = false := by
+  refine ⟨?_,?_,?_,?_,?_⟩ <;> decide +kernel
+
 end Closing
 end Musiclib.Syntax.Harmony.Bach

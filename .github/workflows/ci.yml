@@ -141,6 +141,7 @@ jobs:
           #check Musiclib.Syntax.Harmony.Bach.two_keys
           #check Musiclib.Syntax.Harmony.Bach.Closing.interpretations
           #check Musiclib.Syntax.Harmony.Bach.Closing.five_columns
+          #check Musiclib.Syntax.Harmony.Bach.Closing.change_of_key
           #check Musiclib.Syntax.Fugue.complementary_iff
           #check Musiclib.Syntax.Fugue.held_complements
           #check Musiclib.Syntax.Analysis.FullScore.R278.both_descents
