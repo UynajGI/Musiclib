@@ -297,8 +297,14 @@ jobs:
           lake env python Services/Corpus/check_probes.py "$wheel"
           python Services/Corpus/import_chorales.py --wheel "$wheel" --out "$corpus"
           lake env lean --run Services/Corpus/VerifyScores.lean "$corpus/scores"
-          lake env lean --run Services/Corpus/Audit.lean "$corpus/scores" "$raw"
-          python Services/Corpus/test_audit.py --corpus "$corpus" --raw "$raw" -v
+          fux="$RUNNER_TEMP/fux.jsonl"
+          detail="$RUNNER_TEMP/detail"
+          lake env lean --run Services/Corpus/Audit.lean "$corpus/scores" "$raw" "$fux"
+          python Services/Corpus/details.py --corpus "$corpus" --raw "$raw" --fux "$fux" --out "$detail"
+          python Services/Corpus/test_audit.py --corpus "$corpus" --raw "$raw" --detail "$detail" -v
+          lake env lean --run "$detail/R003.lean" "$corpus/scores/R003.json"
+          if lake env lean --run "$detail/R003.lean" "$corpus/scores/R001.json" > "$detail/control" 2>&1; then exit 1; fi
+          grep -F 'different score' "$detail/control"
 
       - name: Check both validator exit codes and reports on the R003 parallel fifth
         run: |

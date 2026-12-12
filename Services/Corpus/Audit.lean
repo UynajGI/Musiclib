@@ -17,7 +17,8 @@ private def exposure (cf cp : Voice) : Json := Id.run do
   return Json.mkObj [
     ("eventChecks", toJson (cf.events.length + cp.events.length)),
     ("slices", toJson slices.length), ("soundingSlices", toJson (slices.countP sounding)),
-    ("soundingTransitions", toJson soundingTransitions), ("upperTransitions", toJson upperTransitions)]
+    ("soundingTransitions", toJson soundingTransitions),
+    ("upperTransitions", toJson upperTransitions)]
 
 private def profile (rules : CounterpointRuleSet) (cf cp : Voice) : Json := Id.run do
   let findings := rules.inspect cf cp
@@ -33,16 +34,38 @@ private def decode (raw : String) : Except String Score := do
   let data : ScoreData ← fromJson? (← Json.parse raw)
   data.decode
 
+private def eligible (v : Voice) : Bool :=
+  match v.events with
+  | .note _ d :: es => decide (0 < d) && es.all fun e ↦ match e with
+    | .note _ x => x == d
+    | .rest _ => false
+  | _ => false
+
+private def fuxRow (n i j : ℕ) (cf cp : Voice) : Json :=
+  let kinds : List Species := [.first,.second,.third,.fourth,.fifth]
+  let runs := if eligible cf then kinds.map (fun k ↦ profile (speciesRules k) cf cp) else []
+  Json.mkObj [("number",toJson n),("cf",toJson i),("cp",toJson j),
+    ("eligible",toJson (eligible cf)),("runs",toJson runs)]
+
 def main (args : List String) : IO Unit := do
-  let [dir, output] := args | throw <| IO.userError "usage: Audit.lean <scores dir> <output.jsonl>"
+  let [dir,output] := args.take 2 | throw <| IO.userError "usage: Audit.lean scores out [fux]"
+  let fux : Option IO.FS.Handle ← match args.drop 2 with
+    | [] => pure none
+    | [path] => some <$> IO.FS.Handle.mk path .write
+    | _ => throw <| IO.userError "usage: Audit.lean scores out [fux]"
   let out ← IO.FS.Handle.mk output .write
   for n in [1:372] do
     let pad := if n < 10 then "00" else if n < 100 then "0" else ""
     let file := System.FilePath.mk dir / s!"R{pad}{n}.json"
-    let .ok score := decode (← IO.FS.readFile file) | throw <| IO.userError s!"invalid score: {file}"
+    let .ok score := decode (← IO.FS.readFile file)
+      | throw <| IO.userError s!"invalid score: {file}"
     let voices := score.voices.zipIdx
     unless voices.length == (if n == 150 then 5 else 4) do
       throw <| IO.userError s!"unexpected vocal layout: {file}"
+    if let some handle := fux then
+      for (cf,i) in voices do
+        for (cp,j) in voices do
+          if i != j then handle.putStrLn (fuxRow n i j cf cp).compress
     for (cp, upper) in voices do
       for (cf, lower) in voices.drop (upper+1) do
         let row := Json.mkObj [("number", toJson n), ("cf", toJson lower), ("cp", toJson upper),
@@ -50,3 +73,4 @@ def main (args : List String) : IO Unit := do
           ("palestrina", profile palestrina cf cp)]
         out.putStrLn row.compress
   out.flush
+  if let some handle := fux then handle.flush

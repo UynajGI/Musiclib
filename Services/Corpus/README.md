@@ -32,6 +32,18 @@ BWV 269（R001）的第 0 小节是弱起。女高音的第一个 G4 属于这�
 
 检查 `chorale` 和 `palestrina` 两套对位规则时，每个编号都取出所有人声配对，共 2,230 对。报告另列每个源文件只计一次的结果、各条规则的分母及原谱例子。[审计结果与复现命令](audit/README.md) · [逐编号统计](audit/by-number.csv)
 
+## 单曲 Lean 导出与原谱和声
+
+按[审计说明](audit/README.md)运行 `Audit.lean`，加第三个输出参数以保留 4460 种有向配对。`details.py` 的 `--out` 为新建目录。省略 `--number 3` 时导出全部 371 份 Lean 乐谱。
+
+```sh
+lake env lean --run Services/Corpus/Audit.lean "$corpus/scores" "$raw" "$fux"
+python Services/Corpus/details.py --corpus "$corpus" --raw "$raw" --fux "$fux" --out "$detail" --number 3
+lake env lean --run "$detail/R003.lean" "$corpus/scores/R003.json"
+```
+
+生成源码中的 `R003` 是 `Core.Score`，保留每个声部的音高拼写、休止与分数时值。生成的 `main` 将谱重新编码，与参数给定的原 JSON 比较。输出还含 `summary.json` 及逐项定位的 `hard-events.jsonl`。
+
 ## 获取和导入
 
 在仓库根运行以下命令。已有同版 wheel 时可直接填写它的路径。为 `--out` 选一个尚不存在的目录；成功后整批文件才会出现在那里。除了 `manifest.json`（全曲索引），每个编号都有 `scores/RNNN.json` 和 `locations/RNNN.json`，从 R001 到 R371。

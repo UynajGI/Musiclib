@@ -9,10 +9,12 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 import audit_report as audit
+import details
 
 
 CORPUS = os.environ.get('MUSICLIB_CHORALES')
 RAW = os.environ.get('MUSICLIB_AUDIT')
+DETAIL = os.environ.get('MUSICLIB_DETAIL')
 HERE = Path(__file__).resolve().parent
 
 
@@ -24,6 +26,44 @@ class AuditTests(unittest.TestCase):
         cls.corpus = Path(CORPUS)
         cls.raw = Path(RAW)
         cls.entries = audit.load(cls.corpus / 'manifest.json')['entries']
+
+    def test_detail_exports(self):
+        if not DETAIL:
+            self.skipTest('provide --detail for species results and single scores')
+        out = Path(DETAIL)
+        stats = audit.load(out / 'summary.json')
+        self.assertEqual((stats['directed'], stats['inapplicable'], stats['applicable']),
+                         (4460, 4451, 9))
+        self.assertEqual(len(stats['species']), 5)
+        for profile in stats['species']:
+            self.assertEqual(profile['accepted'] + profile['rejected'], 9)
+        self.assertEqual(len(list(out.glob('R???.lean'))), 371)
+        events = [audit.json.loads(s) for s in (out / 'hard-events.jsonl').read_text(
+            encoding='utf-8').splitlines()]
+        self.assertEqual(len(events), 59)
+        hit, = (e for e in events if (e['number'], e['cf'], e['cp'], e['time']) == (3, 3, 2, '24'))
+        self.assertEqual(hit['bass']['pitch'], 'E3')
+        self.assertEqual(hit['voices'][2]['pitch'], 'B3')
+        for e in events:
+            piece = audit.Piece(self.corpus, self.entries[e['number'] - 1])
+            t = audit.Fraction(e['time'])
+            self.assertEqual(e['voices'], [piece.describe(i, t) for i in range(len(piece.score))])
+            self.assertEqual(e['bass'], e['voices'][-1])
+            self.assertTrue(e['chords'])
+            self.assertTrue(e['cadence'])
+
+    def test_detail_controls(self):
+        line = [{'pitch': {'letter': 'C', 'octave': 3, 'alter': 0}, 'duration': [1, 1]}]
+        self.assertTrue(details.eligible(line))
+        self.assertFalse(details.eligible(line + [dict(line[0], pitch=None)]))
+        self.assertFalse(details.eligible(line + [dict(line[0], duration=[2, 1])]))
+        self.assertEqual(details.sonorities([60, 64, 67, 60]), [(0, 'major')])
+        self.assertEqual(details.sonorities([60, 67]), [])
+        self.assertEqual(details.cadence([71, 62, 55], [72, 67, 64, 48])['tonic'], 0)
+        self.assertEqual(details.cadence([71, 62, 55], [72, 67, 64, 52]), 'unknown')
+        self.assertEqual(details.cadence([], [60]), 'unknown')
+        with self.assertRaises(ValueError):
+            details.lean_event(dict(line[0], duration=[1, 0]))
 
     def test_every_published_row(self):
         with tempfile.TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()):
@@ -70,6 +110,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument('--corpus', default=CORPUS)
     parser.add_argument('--raw', default=RAW)
+    parser.add_argument('--detail', default=DETAIL)
     opts, rest = parser.parse_known_args()
-    CORPUS, RAW = opts.corpus, opts.raw
+    CORPUS, RAW, DETAIL = opts.corpus, opts.raw, opts.detail
     unittest.main(argv=[sys.argv[0], *rest])
