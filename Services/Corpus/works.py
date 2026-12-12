@@ -167,6 +167,84 @@ def exchanges(events):
     return dict(counts=outcomes, firstFailure=failures)
 
 
+def semitone_tests(events):
+    boundaries = sorted({e['t'] for e in events} | {e['t'] + e['d'] for e in events})
+    frames = [{v: [e for e in events if e['track'] == v and e['pitch'] and e['t'] <= t < e['t'] + e['d']]
+               for v in range(4)} for t in boundaries]
+    outcomes = {}
+    for lo, hi in combinations(range(4), 2):
+        for size in (12, 16, 19):
+            counts, failures = Counter(), {}
+            for j, frame in enumerate(frames):
+                if not frame[lo] or not frame[hi]:
+                    continue
+                for x in frame[lo]:
+                    for y in frame[hi]:
+                        d = y['midi'] - x['midi']
+                        counts['tested'] += 1
+                        reason = 'consonant'
+                        if not 0 <= d <= size:
+                            reason = 'range'
+                        elif {d % 12, (size - d) % 12} & {1, 2, 5, 6, 10, 11}:
+                            context = frames[j-1:j+2] if j else []
+                            if len(context) != 3 or any(len(f[v]) != 1 for f in context for v in (lo, hi)):
+                                reason = 'missingOrDivided'
+                            else:
+                                def motion(v):
+                                    a, b, c = [f[v][0]['midi'] for f in context]
+                                    return a == b == c, (b - a) * (c - b) > 0 and max(abs(b-a), abs(c-b)) <= 2
+                                left, right = motion(lo), motion(hi)
+                                passed = (left[0] and right[1]) or (right[0] and left[1])
+                                reason = 'treated' if boundaries[j].denominator > 1 and passed else 'untreated'
+                        counts[reason] += 1
+                        if reason not in ('consonant', 'treated'):
+                            failures.setdefault(reason, [boundaries[j], x['line'], y['line'], d, size - d])
+            outcomes[f'{lo+1}/{hi+1}@{size}'] = dict(counts=counts, first=failures)
+    return outcomes
+
+
+def sustained(event, events):
+    end = event['t'] + event['d']
+    lines = [event['line']]
+    while event['continues']:
+        following = [n for n in events if n['t'] == end and n['track'] == event['track'] and
+                     n['tied'] and n['pitch'] == event['pitch']]
+        check(len(following) == 1, f"tie at {event['line']}")
+        event, = following
+        end += event['d']
+        lines.append(event['line'])
+    return end, lines
+
+
+def answer_types(seed, reply, events):
+    def degree(n):
+        return 7 * n['pitch']['octave'] + 'CDEFGAB'.index(n['pitch']['letter'])
+    actual = [(degree(y) - degree(x), y['midi'] - x['midi']) for x, y in zip(seed, reply, strict=True)]
+    real = [(4, 7)] * len(seed)
+    tonal = [(3, 5) if x['midi'] % 12 == 7 else (4, 7) for x in seed]
+    lengths = [[sustained(n, events)[0] - n['t'] for n in theme] for theme in (seed, reply)]
+    return dict(intervals=actual, firstRealMismatch=mismatch(real, actual),
+                firstTonalMismatch=mismatch(tonal, actual), firstDurationMismatch=mismatch(*lengths))
+
+
+def countersubjects(entries, lines, events):
+    rows = []
+    for i, entry in enumerate(entries):
+        for v, line in enumerate(lines, 1):
+            if v == entry['track']:
+                continue
+            notes = [n for n in line if entry['onset'] <= n['t'] < entry['end']]
+            signature = [(n['t'] - entry['onset'], n['midi'] - notes[0]['midi'],
+                          sustained(n, events)[0] - n['t']) for n in notes]
+            rows.append(dict(entry=i, track=v, lines=[n['line'] for n in notes], signature=signature))
+    reference = next(r for r in rows if r['entry'] == 1 and r['track'] == 3)
+    check(len(reference['signature']) >= 3, 'answer accompaniment')
+    for r in rows:
+        r['firstDifference'] = mismatch(reference['signature'], r['signature'])
+    return dict(reference=reference['lines'], comparisons=rows,
+                matches=[[r['entry'], r['track']] for r in rows if r['firstDifference'] is None])
+
+
 def fugue(root):
     text = original(root / 'kern/wtc1f01.krn', WTC)
     events, bars, meta = parse(text)
@@ -188,7 +266,9 @@ def fugue(root):
             diffs = [b[1] - a[1] for a, b in zip(subject, sig, strict=True)]
             if sum(d != 0 for d in diffs) > 2 or max(map(abs, diffs)) > 2:
                 continue
-            entries.append(dict(track=v + 1, onset=xs[0]['t'], end=xs[-1]['t'] + xs[-1]['d'],
+            end, tied = sustained(xs[-1], events)
+            entries.append(dict(track=v + 1, onset=xs[0]['t'], end=end, tail=tied,
+                                comparison=answer_types(seed, xs, events),
                                 root=xs[0]['midi'] % 12, lines=[x['line'] for x in xs],
                                 kind='exact' if not any(diffs) else 'modified', differences=diffs))
     entries.sort(key=lambda x: x['onset'])
@@ -210,9 +290,22 @@ def fugue(root):
         spans.append(('unresolved-end', cursor, 108))
     sections = index(events, spans)
     tree, profile = derivation(events, spans, 4)
+    counter = countersubjects(entries, lines, events)
+    tests = semitone_tests(events)
+    generic = exchanges(events)
+    for key, result in generic['counts'].items():
+        pair, span = key.split('@')
+        size = {'8': 12, '10': 16, '12': 19}[span]
+        check(result['tested'] == tests[f'{pair}@{size}']['counts']['tested'], key)
+    stretto = [(i, j) for i, j in combinations(range(len(entries)), 2)
+               if entries[i]['track'] != entries[j]['track'] and
+               entries[i]['onset'] < entries[j]['onset'] < entries[i]['end']]
+    check(len(entries) == 20 and len(counter['comparisons']) == 60, 'WTC occurrence count')
     return dict(tree=tree, texture=profile, events=events, entries=entries, sections=sections, bars=bars, spans=spans,
-                overlap=overlaps, exchanges=exchanges(events), summary=dict(**meta, entries=len(entries),
-                overlaps=len(overlaps), exact=sum(e['kind'] == 'exact' for e in entries)))
+                overlap=overlaps, stretto=stretto, countersubject=counter, exchanges=generic, semitones=tests,
+                summary=dict(**meta, entries=len(entries), overlaps=len(overlaps), strettoPairs=len(stretto),
+                             counterMatches=counter['matches'], firstAnswer=entries[1]['comparison'],
+                             exact=sum(e['kind'] == 'exact' for e in entries)))
 
 
 if __name__ == '__main__':

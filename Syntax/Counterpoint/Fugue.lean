@@ -82,9 +82,35 @@ theorem octave_invertible_iff (R : InvertibleRuleSet) (xs : List Column)
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hD ⊢
       omega
 
+theorem complementary_iff (R : InvertibleRuleSet) (k : Inversion) (xs : List Column)
+    (h : Valid R k xs) : Invertible R k xs ↔
+    R.other (tau k xs) ∧ ∀ x ∈ xs, (k.size - span x) % 12 ∈ [1,2,5,6,10,11] → Treated x := by
+  constructor
+  · intro both
+    refine ⟨both.2.1, ?_⟩
+    intro x hx dissonant
+    have legal := both.2.2 (swap k x) (List.mem_map.mpr ⟨x,hx,rfl⟩)
+    rw [Legal, inverted_span, treated_swap] at legal
+    exact legal.2.2 dissonant
+  · rintro ⟨other, treatment⟩
+    refine ⟨h, other, ?_⟩
+    intro y hy
+    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp hy
+    obtain ⟨lo,hi,_⟩ := h.2 x hx
+    rw [Legal, inverted_span, treated_swap]
+    exact ⟨by omega, by omega, treatment x hx⟩
+
 def nonemptyRule : InvertibleRuleSet := ⟨fun xs ↦ xs.length > 0⟩
 
 private def fifth (weak : Bool) : Column := ⟨⟨60,60,60⟩,⟨65,67,69⟩,weak⟩
+
+private def held (n : ℤ) : Column := ⟨⟨60,60,60⟩,⟨n,n,n⟩,false⟩
+
+theorem held_complements :
+    Legal .tenth (held 63) ∧ ¬ Legal .tenth (swap .tenth (held 63)) ∧
+    Legal .twelfth (held 69) ∧ ¬ Legal .twelfth (swap .twelfth (held 69)) ∧
+    Legal .twelfth (swap .twelfth (held 63)) := by
+  refine ⟨?_,?_,?_,?_,?_⟩ <;> decide +kernel
 
 theorem fifth_examples : Invertible nonemptyRule .octave [fifth true] ∧
     Valid nonemptyRule .octave [fifth false] ∧ ¬ Invertible nonemptyRule .octave [fifth false] := by

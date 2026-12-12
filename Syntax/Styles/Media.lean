@@ -76,7 +76,7 @@ structure Appearance where
   second : ℚ
   frame : ℕ
 
-def voice (xs : Subject) : Voice := ⟨xs.map fun x ↦ .note x.1 x.2⟩
+abbrev voice := Musiclib.Syntax.Fugue.realize
 
 def seconds (c : Clock) (tick : ℕ) : ℚ :=
   ((tick * 60 : ℕ) : ℚ) / ((c.bpm * c.ticksPerBeat : ℕ) : ℚ)

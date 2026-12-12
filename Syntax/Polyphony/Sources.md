@@ -25,6 +25,8 @@
 
 [Combination.lean](Combination.lean) 沿用上下两节的对位与赋格术语。`multiple` 接受任意多个形状不同的主题，分别核对题答。插部在同声部连续移调一个不足全长的主题片段。各主题在不同声部同时再现。`episode_reprise` 的两个主题于第 16 拍起奏，提前一拍即失败。整谱须满足 `Free`，包括指定进入之外的所有声部对。`invertibleScore` 交换两声部并把原低声部升高八度、大十度或纯十二度，在原谱和新谱分别核对声部次序和全部对位条件。八度交换使三度转成六度，五度转成与低音构成的四度，两例判定不同。这些条件是本库选择的可执行子集。
 
+[Fugue.complementary_iff](../Counterpoint/Fugue.lean) 在原列已合规时，分别要求交换后的附加条件成立、所有互补为不协和类的列满足弱位经过处理。升高大十度时，小三度的互补为小九度。升高纯十二度时，大六度的互补为小七度。`held_complements` 核实两个保持音在强拍上的失败例。[WTC I 第 1 赋格](../../Services/Corpus/README.md#乐章与赋格)在全谱上分别报告自然音级距和半音跨度的检查，复声部同时发声导致上下文不唯一时单列。
+
 ## 卡农和双重赋格
 
 明尼苏达大学开放教材 [Composing Canons](https://open.lib.umn.edu/musiccomposition/chapter/composing-canons/) 讨论严格模仿。`Canon.lean` 检查给定完整主题的等时距进入。先行声部与每个追随声部必须互异，进入时距为正且小于主题长度，移调使用字母级数和半音数。`Canon.overlap` 证明相邻追随声部在时间上交叠。检验对象是指定主题的各次完整陈述，不限制其前后乐句。
