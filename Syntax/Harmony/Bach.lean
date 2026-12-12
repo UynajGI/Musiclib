@@ -93,5 +93,46 @@ theorem interpretations : matchesPlan inE = true ∧ matchesPlan inB = true ∧
     matchesPlan (inE.take 2 ++ inB.drop 2) = false := by
   refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel
 
+def origin : Fin 4 → ℕ := ![46,55,53,56]
+
+def score : Score := ⟨[
+  ⟨[.note ⟨.G,1,4⟩ 1,.note ⟨.F,1,4⟩ 2,.note ⟨.E,0,4⟩ 1]⟩,
+  ⟨[.note ⟨.E,0,4⟩ 1,.note ⟨.E,0,4⟩ 1,.note ⟨.D,1,4⟩ 1,.note ⟨.B,0,3⟩ 1]⟩,
+  ⟨[.note ⟨.B,0,3⟩ 1,.note ⟨.C,1,4⟩ 1,.note ⟨.B,0,3⟩ halfBeat,.note ⟨.A,0,3⟩ halfBeat,
+    .note ⟨.G,1,3⟩ 1]⟩,
+  ⟨[.note ⟨.E,0,3⟩ 1,.note ⟨.A,1,2⟩ 1,.note ⟨.B,0,2⟩ 1,.note ⟨.E,0,3⟩ 1]⟩]⟩
+
+def figures (penultimate : Numeral) : List Column :=
+  [⟨1,0,0,.plain 5⟩,⟨1,3,1,.stack [third,fifth,sixth]⟩,⟨halfBeat,4,0,.plain 5⟩,
+   ⟨halfBeat,4,0,penultimate⟩,⟨1,0,0,.plain 5⟩]
+
+def plan (penultimate : Dominant) : List (Duration × Analysis) :=
+  [(1,⟨keyE,.natural 0 .triad,.root⟩),(1,⟨keyE,.applied 4 .V7,.first⟩),
+   (halfBeat,⟨keyE,.natural 4 .triad,.root⟩),(halfBeat,⟨keyE,.primary penultimate,.root⟩),
+   (1,⟨keyE,.natural 0 .triad,.root⟩)]
+
+def functions (penultimate : Dominant) : Bool :=
+  (readScore Closing.score (plan penultimate)).any fun xs ↦
+    xs.all (fun m ↦ accountsFor m.label m.notes) &&
+    adjacent Examples.extended.link (xs.map Moment.label) && endsWithCadence .perfectAuthentic xs
+
+def finalMotion : Bool :=
+  (readScore Closing.score (plan .V7)).any fun xs ↦
+    match xs.reverse with
+    | y :: x :: _ =>
+      let a : Motion := ⟨x.notes.alto,y.notes.alto⟩
+      let t : Motion := ⟨x.notes.tenor,y.notes.tenor⟩
+      a == ⟨⟨.D,1,4⟩,⟨.B,0,3⟩⟩ && t == ⟨⟨.A,0,3⟩,⟨.G,1,3⟩⟩ &&
+        !leadingResolution x.label y.label a && seventhResolution x.label y.label t &&
+        !tendencies x.label y.label x.notes y.notes
+    | _ => false
+
+set_option maxHeartbeats 3800000 in
+theorem five_columns : present Closing.score keyE (figures (.plain 7)) = true ∧
+    present Closing.score keyE (figures (.plain 5)) = false ∧
+    functions .V7 = true ∧ functions .V = false ∧ finalMotion = true ∧
+    Examples.extended.progression Closing.score (plan .V7) = false := by
+  refine ⟨?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel
+
 end Closing
 end Musiclib.Syntax.Harmony.Bach

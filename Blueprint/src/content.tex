@@ -571,9 +571,9 @@ DaMuSc 的 M0404 与 M0408 分别给出一条 Slendro 和一条 Pelog 实测音�
 数字低音的 $4$ 和 $3$ 从低音往上数，挂留与解决要分开检查。八度规则还区分低音上行与下行。等音转调则要说明同一音高在两调中各用哪种拼写。\href{https://github.com/UynajGI/Musiclib/blob/main/Syntax/Harmony/Sources.md}{和声资料}列出所用的配置、进行和终止条件。
 \end{definition}
 
-\begin{theorem}[原谱六列数字低音与两种调性]\label{thm:bach-figures}
-\uses{def:figures}\lean{Musiclib.Syntax.Harmony.Bach.six_columns, Musiclib.Syntax.Harmony.Bach.two_keys, Musiclib.Syntax.Harmony.Bach.Closing.interpretations}\leanok
-BWV 436 第 20 至 24 拍逐列符合给定数字，女低音的四三解决以同音重奏进入。末两列的 B 七和弦至 E 大三和弦可按 E 大调的属到主或 A 大调的副属到属解释。把 B 七和弦改为三和弦会遗漏男高音 A。第 52 至 55 拍另按整数拍核对。第 53 拍升 A 低音支持升 F 属七和弦第一转位。按 B 大调，第 54 拍符合不完全正格终止的和声条件。按 E 大调，第 55 拍符合完全正格终止的和声条件。
+\begin{theorem}[两句数字低音与调性解释]\label{thm:bach-figures}
+\uses{def:figures}\lean{Musiclib.Syntax.Harmony.Bach.six_columns, Musiclib.Syntax.Harmony.Bach.two_keys, Musiclib.Syntax.Harmony.Bach.Closing.interpretations, Musiclib.Syntax.Harmony.Bach.Closing.five_columns}\leanok
+BWV 436 第 20 至 24 拍逐列符合给定数字，女低音的四三解决以同音重奏进入。末两列的 B 七和弦至 E 大三和弦可按 E 大调的属到主或 A 大调的副属到属解释。把 B 七和弦改为三和弦会遗漏男高音 A。第 52 至 55 拍另按整数拍核对。第 53 拍升 A 低音支持升 F 属七和弦第一转位。按 B 大调，第 54 拍符合不完全正格终止的和声条件。按 E 大调，第 55 拍符合完全正格终止的和声条件。加入第 $109/2$ 拍男高音 A 形成末句的五列。七音下行解决，女低音升 D 下行至 B，严格导音规则拒绝。
 \end{theorem}
 
 \begin{theorem}[延音和回归的条件]\label{thm:continuo}

@@ -1,4 +1,4 @@
-"""从固定 wheel 重建两处片段和 BWV 436 全曲的三层时间与事件索引。"""
+"""从固定 wheel 重建三处片段和 BWV 436 全曲的三层时间与事件索引。"""
 
 import argparse
 import hashlib
@@ -23,18 +23,19 @@ def lean_voice(events):
     return '⟨[' + ',\n'.join(notes) + ']⟩'
 
 
-def excerpt(wheel, row, start, stop):
+def excerpt(wheel, row, start, stop, name):
     root, _ = read_source(wheel, row)
     score, mapping = project_score(root)
     voices, indices = [], []
     for events, refs in zip(score['voices'], mapping['voices'], strict=True):
         onset = [Fraction(*ref['start']) for ref in refs['events']]
+        onset.append(onset[-1] + Fraction(*events[-1]['duration']))
         i, j = onset.index(start), onset.index(stop)
         indices.append(str(i))
         voices.append(lean_voice(events[i:j]))
-    name = f"R{row['number']:03}"
-    return (f"example : {name}.score = ⟨[{','.join(voices)}]⟩ := by decide +kernel\n"
-            f"example : List.ofFn {name}.origin = [{','.join(indices)}] := by decide +kernel\n")
+    lines = ',\n'.join(voices)
+    return (f'example : {name}.score =\n  ⟨[{lines}]⟩ := by decide +kernel\n'
+            f"example : List.ofFn {name}.origin =\n  [{','.join(indices)}] := by decide +kernel\n")
 
 
 def height(pitch):
@@ -98,9 +99,10 @@ def check(path):
         raise ValueError('wrong music21 wheel')
     with ZipFile(path) as wheel:
         rows = catalog(wheel)
-        text = 'import Syntax.Analysis.FullScore\nopen Musiclib.Syntax.Schenker.SATB\n'
-        text += excerpt(wheel, rows[10], 57, 60)
-        text += excerpt(wheel, rows[277], 20, 24)
+        text = 'import Syntax.Harmony.Bach\nopen Musiclib.Syntax.Schenker.SATB\n'
+        text += excerpt(wheel, rows[10], 57, 60, 'R011')
+        text += excerpt(wheel, rows[277], 20, 24, 'R278')
+        text += excerpt(wheel, rows[277], 52, 56, 'Musiclib.Syntax.Harmony.Bach.Closing')
         text += whole(wheel, rows[277])
     subprocess.run(['lean', '--error=hasSorry', '-DautoImplicit=false', '--stdin'],
                    input=text.encode(), check=True)

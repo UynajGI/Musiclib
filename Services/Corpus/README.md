@@ -81,10 +81,10 @@ lake env python Services/Corpus/check_probes.py Services/Corpus/data/music21-10.
 
 ## 巴赫众赞歌的四声部片段
 
-`Syntax.BachSATB` 中的 `R011.reduction` 取 BWV 41.6 第 15 小节内的片段，按全曲起点为零、四分音符为一拍计时，区间为 [57,60)。女高和男高声部反向交换，女低保持 G4，低音 C4–B3–A3 级进。拿下一次 G4 的事件索引替换当前音会使同步检查失败。`R278.foreground` 覆盖 BWV 436 的 [20,24) 六帧，取片段内 0、2、3 拍验出高声部级进与低音 E–B–E。[四部归约](../../Syntax/Analysis/Continuity.lean)另在六帧原谱核对女低音重复起奏与男高经过音。[全曲检查](../../Syntax/Analysis/FullScore.lean)比较全体事件边界、外声部起奏及两条外声部同时协和起奏的三组索引。
+`Syntax.BachSATB` 中的 `R011.reduction` 取 BWV 41.6 第 15 小节内的片段，按全曲起点为零、四分音符为一拍计时，区间为 [57,60)。女高和男高声部反向交换，女低保持 G4，低音 C4–B3–A3 级进。拿下一次 G4 的事件索引替换当前音会使同步检查失败。`R278.foreground` 覆盖 BWV 436 的 [20,24) 六帧，取片段内 0、2、3 拍验出高声部级进与低音 E–B–E。[四部归约](../../Syntax/Analysis/Continuity.lean)另在六帧原谱核对女低音重复起奏与男高经过音。[全曲检查](../../Syntax/Analysis/FullScore.lean)比较全体事件边界、外声部起奏及两条外声部同时协和起奏的三组索引。[末句](../../Syntax/Harmony/Bach.lean)另由第 52 拍取至全曲终点第 56 拍，逐声部还原五列音响所需的原始事件和起始事件号，核对第 109/2 拍加入的七音与导音去向。
 
 ```sh
-lake build Syntax.Analysis.FullScore
+lake build Syntax.Harmony.Bach
 lake env python Services/Corpus/check_bach.py Services/Corpus/data/music21-10.5.2-py3-none-any.whl
 ```
 

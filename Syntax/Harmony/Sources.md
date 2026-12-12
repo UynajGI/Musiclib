@@ -18,6 +18,8 @@ B7–E 在 E 大调是 V7–I，在 A 大调是 V7/V–V。`two_keys` 对两者�
 
 两套读法均逐拍核对和弦成员、低音、拼写和 `Idiom.link`。按 B 大调，第 54 拍高音 F♯4，前一和弦为第一转位，符合不完全正格终止的和声条件。按 E 大调，F♯7 指向属和弦，第 55 拍高音和低音同时到 E，符合完全正格终止的和声条件。若在第 54 拍直接拼接两种分析，沿用单调区的连接规则会失败。句界、是否转调和调区间的枢纽另需证据。
 
+`Closing.five_columns` 按 [52,56) 实际起奏读五列，四个声部的首事件号依次为 46、55、53、56。女高音第 53 拍的 F♯4 延到第 55 拍，女低音在第 52、53 拍分别起奏 E4。男高音在第 54 拍和第 109/2 拍分唱 B3、A3，第二个半拍的属和弦必须计入七度。按 E 大调，五列为 I、V⁶₅/V、V、V7、I。数字低音、成员与转位、功能连接和终止分别检查。末两列的 A3 下行至 G♯3 符合七音规则，女低音 D♯4 下行至 B3 违背严格导音规则，`Examples.extended.progression` 因而拒绝该句。各项沿用原规则。[原谱复验](../../Services/Corpus/check_bach.py)逐声部核对音高、事件号和时值。
+
 ## 音级、和弦与功能
 
 Robert Hutchinson 的开放教材 [Music Theory for the 21st-Century Classroom](https://musictheory.pugetsound.edu/mt21c/) 中关于音阶、三和弦、七和弦、转位、数字低音、和声进行和终止的章节提供了基础术语。Martin Rohrmeier 的 [Towards a generative syntax of tonal harmony](https://doi.org/10.1080/17459737.2011.573676)（2011，§§3.2.1、3.3.2）给出主、下属与属功能区域的句法关系。库内的 [`Syntax.Functional`](../Functional.lean) 保留了带中心和弦的派生树。
