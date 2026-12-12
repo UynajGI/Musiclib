@@ -23,7 +23,7 @@ SOURCES = [
      'e5da42c36d61b865b7fbc794a9c82f4a325560cf79773a1dc55c7db043613c1f')]
 VOICES = ('S1V1', 'S1V2', 'S2V1', 'S2V2')
 VOICE = re.compile(r'^\s*\[V:\s*(\w+)\]')
-NOTE = re.compile(r"([=_^]?)([A-Ga-gzx])([,']*)(\d*)(/\d*)?(-?)")
+NOTE = re.compile(r"([=_^]?)([A-Ga-gzx])([,']*)(\d*)(/\d+|/+)?(-?)")
 MARK = re.compile(r'\s+|[()]|!(?:sintro|eintro)!|\[Q:[^\]]+\]')
 
 
@@ -48,7 +48,8 @@ def voice(rows, key):
             token = NOTE.match(text, i)
             check(token is not None, f'ABC {line}:{i+1} {text[i:i+18]}')
             sign, name, octaves, num, den, tie = token.groups()
-            length = Fraction(int(num or 1), int(den[1:] or 2) if den else 1)
+            divisor = int(den[1:]) if den and den[-1].isdigit() else 2 ** len(den or '')
+            length = Fraction(int(num or 1), divisor)
             check(length > 0, 'nonpositive length')
             pitch = None
             if name not in ('z', 'x'):
@@ -105,6 +106,10 @@ def source(root, spec):
 
 def extract(root, folder):
     records = [source(root, spec) for spec in SOURCES]
+    expected = [(18, [64, 66, 64, 64]), (13, [51, 50, 48, 51]), (18, [60, 59, 60, 62])]
+    for (info, _), (measures, counts) in zip(records[1:], expected, strict=True):
+        check(len(info['bars']) == measures and info['bars'][-1] == str(4 * measures), 'ABC extent')
+        check([sum(map(len, v)) for v in info['segments']] == counts, 'ABC segment counts')
     folder.mkdir(parents=True, exist_ok=False)
     for i, (info, score) in enumerate(records):
         if score is None:

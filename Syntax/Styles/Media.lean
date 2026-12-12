@@ -82,7 +82,7 @@ def seconds (c : Clock) (tick : ℕ) : ℚ :=
   ((tick * 60 : ℕ) : ℚ) / ((c.bpm * c.ticksPerBeat : ℕ) : ℚ)
 
 abbrev Displayed (c : Clock) (warp : ℕ → ℕ) (piece : Voice) (a : Appearance) :=
-  Observed piece (1 / (c.ticksPerBeat : Duration)) a.observation ∧
+  Observed piece (NNRat.divNat 1 c.ticksPerBeat) a.observation ∧
   a.observation.fragment = voice a.theme ∧
   a.second = seconds c (warp a.observation.pulse) ∧
   Sync c 0 (warp a.observation.pulse) a.frame

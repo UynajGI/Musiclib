@@ -84,7 +84,7 @@ def room_rows(archive, room, levels):
 
 def summarize(rows):
     comparisons = [r['comparison'] for r in rows if r['comparison'] is not None]
-    check(len(rows) == 128 and comparisons, 'coverage')
+    check(len(rows) == 128 and len(comparisons) == 64, 'coverage')
     return dict(channels=len(rows), compared=len(comparisons),
                 delayMaeMs=fmean(abs(c['errorMs']) for c in comparisons),
                 bandMaeDb=[fmean(abs(c['errorDb'][i]) for c in comparisons) for i in range(len(BANDS))],

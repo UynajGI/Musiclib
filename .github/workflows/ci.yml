@@ -321,6 +321,11 @@ jobs:
           python Services/Corpus/boundaries.py "$detail/frames.db" --build "$corpus" "$detail"
           python Services/Corpus/reduction.py "$corpus" "$detail/reduction.json"
           python Services/Corpus/expectation.py "$corpus" "$detail/expectation"
+          masses="$RUNNER_TEMP/masses"
+          count=$(python Services/Corpus/masses.py "$masses" --wheel "$wheel")
+          test "$count" -eq 493
+          lake env lean --run Services/Corpus/Audit.lean "$masses" "$RUNNER_TEMP/masses.jsonl" --four "$count"
+          python Services/Corpus/masses.py "$masses" --compare "$corpus" "$raw" "$RUNNER_TEMP/masses.jsonl"
           lake env lean --run "$detail/R003.lean" "$corpus/scores/R003.json"
           if lake env lean --run "$detail/R003.lean" "$corpus/scores/R001.json" > "$detail/control" 2>&1; then exit 1; fi
           grep -F 'different score' "$detail/control"
