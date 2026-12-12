@@ -25,6 +25,13 @@ python Services/Audio/streaming.py "$studies/data.git" "$work/streaming.json"
 
 依次留出一名听者，将该听者各条件的观测比例与其余九人的总均值、相同起奏间隔均值、相同半音差均值和相同全部条件均值比较。每个听者和条件组合等权。改写留出听者的计数后，四组预测均须保持。D 列只与 E 至 N 列均值比较，容差为 10⁻⁹。实验 I 中 60 行有 59 行不一致，最大绝对差 0.418182，原因未明。实验 II 有效 48 行一致。两个实验的因变量分别报告，前向及后向掩蔽阈值另需测量。
 
+`bf4988f` 的四种预测以比例为单位计算均方根误差。实验 II 的 5、20、40 秒条件各有 160 个听者与条件组合，分别累计报告整合 565、628、737 次，每组共 800 次试验。
+
+| 观测 | 组合数 | 均值 | 常数 | 起奏间隔 | 半音差 | 全部条件 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| I 漏报率 | 200 | 0.222667 | 0.184653 | 0.170875 | 0.127345 | 0.104389 |
+| II 整合报告比例 | 480 | 0.804167 | 0.213454 | 0.199266 | 0.203274 | 0.164680 |
+
 ## 长笛与大提琴的方向响应
 
 Weinzierl 等的 [TU Berlin 第 3 版数据集](https://doi.org/10.14279/depositonce-19858)，[官方目录](https://depositonce.tu-berlin.de/items/b194da8b-e98c-4761-9100-2b0bb6ba93e8)收录 2024-02-02 版说明书，CC BY-NC-SA 4.0。使用 [1b_Directivities3rdOctave_SOFA.zip](https://api-depositonce.tu-berlin.de/server/api/core/bitstreams/11bc7c3e-1092-494c-8999-3595e05b207c/content)，SHA-256 为 `1e817125a488e16a0b136d1f1474e18ac343d2aad43757ec49eb5de8ccb86318`。`0_Documentation.pdf` 的 SHA-256 为 `f6bf92e4c06a0740790f088bf98532db71efc5b348d644a40dc7e54107169d45`，物理页 2、4、7 分列许可、校准和音域。压缩包有 42 份 SOFA，包含人声和不同版本。本例选现代长笛与现代大提琴。按下节先导出 `bands.json`，额外安装 h5py 3.13.0，执行以下命令。
@@ -33,7 +40,7 @@ Weinzierl 等的 [TU Berlin 第 3 版数据集](https://doi.org/10.14279/deposit
 python Services/Audio/directivity.py "$studies/1b_Directivities3rdOctave_SOFA.zip" "$work/bands.json" "$work/directions.json"
 ```
 
-每份包含 32 个方向，接收位置按方位角、仰角（度）和距离（2.06 m）读取。两份均以 443 Hz 调音，原件最高声压级分别为 88.5514、79.9075 dB SPL。说明书表 1 列长笛 pp 为 B3–A♯6、ff 为 B3–D7，大提琴 pp 与 ff 均为 C2–G6。`Data.Real` 给出 20 至 20,000 Hz 的 31 个三分之一倍频程的校准平均声压，`Data.Imag` 为零。长笛前 11 列和大提琴前 5 列全零，按缺测保留，其余分别有 640、832 个方向与频带组合。说明书第 5 页的 1 对应 1 Pa 适用于录音。此处只用同频带声压比。分音区、力度和奏法的独立方向测量待补。
+每份包含 32 个方向，接收位置按方位角、仰角（度）和距离（2.06 m）读取。两份均以 443 Hz 调音，原件最高声压级分别为 88.5514、79.9075 dB SPL。说明书表 1 列长笛 pp 为 B3–A♯6、ff 为 B3–D7，大提琴 pp 与 ff 均为 C2–G6。`Data.Real` 给出 20 至 20,000 Hz 的 31 个三分之一倍频程的校准平均声压，`Data.Imag` 为零。长笛前 11 列和大提琴前 5 列全零，按缺测保留，其余分别有 640、832 个方向与频带组合。说明书第 5 页的 1 对应 1 Pa 适用于录音。此处只用同频带声压比。1b 汇总数据保留各频带平均值。按具体音高分开的 ff 方向测量见下节的 1a。
 
 [复算程序](directivity.py)每次留出一个完整方向。每个有效频带分别取其余 31 个方向的声压平方均值，另取球面角距最小的 3 个方向按角距倒数加权平均声压平方。排序时将弧度值取到小数点后 12 位，等距方向按原接收位置的行序选取。第三、第四近邻等距时 `tiedThird` 记录留出方向。计算倒数权重时使用原角距。用预测与实测之比取十进对数乘 10 得误差（dB）。负例将留出行声压加倍，检查两种预测和近邻编号均保持。每带选用所有可用方向相同的中心频率，整列缺测不插值。
 
@@ -50,6 +57,14 @@ python Services/Audio/directivity.py "$studies/1b_Directivities3rdOctave_SOFA.zi
 | 预测平均高频功率占比 | 0.625000 | 0.625270 |
 | 高频功率占比平均绝对误差 | 0.075372 | 0.057924 |
 
+`a157782` 的联合结果按每室 4,096 个组合等权平均。末两列为逐组合相对实测出射方向输入的高频功率占比平均绝对误差。
+
+| 房间 | 各向同性 | 三近邻 | 实测方向 | 各向同性误差 | 三近邻误差 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| lab | 0.639700 | 0.639917 | 0.630973 | 0.070984 | 0.054576 |
+| reha | 0.741548 | 0.740830 | 0.731550 | 0.060677 | 0.046545 |
+| tvstudio | 0.637616 | 0.637878 | 0.629081 | 0.070433 | 0.054165 |
+
 ## 同音高力度与单音分音
 
 同一版本的 [3_Audio_Features.csv](https://api-depositonce.tu-berlin.de/server/api/core/bitstreams/51186d50-5128-43ec-a49a-4b555adf3206/content) 的 SHA-256 为 `6fc7085c5d2454f7a205329490c48b67b01e6d68fb0535ced158680c3edbb68b`。[脚本](tones.py)以第二行为字段名，取 3,305 条记录中 `Transverse flute modern` 和 `Cello modern` 的 `SoundPower in dB`，按同乐器、同音高配对，分别核对文件名中的力度和音高。`k` 表示升号。长笛 pp 有 39 条，ff 有 36 条，共同 35 个音高。只有 pp 出现 B6、C7、C♯7、D7，只有 ff 出现 B5。此处与说明书表 1 的音域有出入，保留文件原力度。大提琴两组各 56 个音高，全部配对。
@@ -58,7 +73,9 @@ python Services/Audio/directivity.py "$studies/1b_Directivities3rdOctave_SOFA.zi
 python Services/Audio/tones.py "$studies/3_Audio_Features.csv" "$work/tones.json"
 ```
 
-另可加 `--tones "$studies/1a_DirectivitiesSingleTones_SOFA.zip" "$tones_sha256"` 核对 [1a 原件](https://api-depositonce.tu-berlin.de/server/api/core/bitstreams/94c03246-dce3-4d50-8c14-70973d056e3d/content)。大提琴目录的 56 个单音均标 ff，MIDI 36–91。`N` 为频率（Hz），`Data.Real` 为基频及各分音的均方根声压（Pa），每个文件最后一个频率列全零，保留其频率并排除该列。32 个方向逐个留出，以分音均方声压之和比较其余方向均值和三近邻预测。演奏技法字段未取得，留空。
+`b28d405` 的同音高声功率级差用 ff 减 pp，长笛平均 6.926016 dB，中位数 6.081317 dB，范围 2.701996–16.106507 dB。大提琴平均 21.397147 dB，中位数 21.287912 dB，范围 15.039726–26.402136 dB。
+
+另可加 `--tones "$studies/1a_DirectivitiesSingleTones_SOFA.zip"` 核对 [1a 原件](https://api-depositonce.tu-berlin.de/server/api/core/bitstreams/94c03246-dce3-4d50-8c14-70973d056e3d/content)。SHA-256 为 `98525ac61faf13d57b4f4225d362851b50447e34fcb093aabd91cd1bee73a058`。42 个目录共 1,469 份 SOFA。长笛 36 个单音与大提琴 56 个单音均标 ff，调音 443 Hz，MIDI 范围依次为 59–94 与 36–91。`N` 为频率（Hz），`Data.Real` 为基频及各分音的均方根声压（Pa），每个文件最后一个频率列全零，保留其频率并排除该列。32 个方向逐个留出，以分音均方声压之和比较其余方向均值和三近邻预测。演奏技法字段未取得，留空。
 
 说明书第 5 页按 DIN EN ISO 3745 包络面法计算声功率级。按式 (2) 至 (4) 取参考声压 2×10⁻⁵ Pa、测量面 54.63 m²、参考面积 1 m²。假定稳态各分音交叉项的时间均值为零，在每个方向对分音声压平方求和，再对 32 个方向取算术平均。除以参考声压平方，乘以测量面和参考面积之比，取十进对数乘 10 得估计声功率级。`residualDb` 为该值减特征表的全带声功率级。未计入的噪音与分析窗差异也会影响残差。
 
