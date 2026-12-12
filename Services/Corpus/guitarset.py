@@ -1,9 +1,9 @@
 """在 GuitarSet 的逐弦转写上逐段核对谱面标签、演奏标签和每次发声音集。"""
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 from fractions import Fraction
 import hashlib
-from itertools import pairwise
+from itertools import combinations, pairwise
 import json
 from pathlib import Path
 import re
@@ -63,6 +63,83 @@ def inversion(offset, tones):
     return {3: 'first', 4: 'first', 6: 'second', 7: 'second', 10: 'third'}.get(offset, 'other')
 
 
+def vocabulary():
+    by_set = defaultdict(list)
+    for quality, members in {**QUALITIES, 'dim': '1 b3 b5'}.items():
+        if not quality:
+            continue
+        steps = [degree(d) for d in members.split()]
+        for root in range(12):
+            by_set[tuple(sorted((root + step) % 12 for step in steps))].append([root, quality])
+    return by_set
+
+
+HARMONIES = vocabulary()
+
+
+def prevailing(slices, start, stop, sheet, stats):
+    spans = Counter()
+    for row in slices:
+        tones = tuple(row.get('pitchClasses', []))
+        spans[tones] += row['stop'] - row['start']
+    check(sum(spans.values()) == stop - start, 'time not covered')
+    winner = next((tones for tones, duration in spans.items() if 2 * duration > stop - start), None)
+    readings = HARMONIES.get(winner, [])
+    if winner is None:
+        kind = 'noMajority'
+    elif not winner:
+        kind = 'silence'
+    elif set(winner) == sheet:
+        kind = 'unchanged'
+    elif set(winner) < sheet:
+        kind = 'omission'
+    elif set(winner) > sheet:
+        kind = 'addition'
+    else:
+        kind = 'replacement'
+    stats['duration/' + kind] += 1
+    if winner:
+        stats['roots/' + ('unique' if len(readings) == 1 else 'multiple' if readings else 'unknown')] += 1
+    return dict(kind=kind, pitchClasses=winner, readings=readings,
+                fraction=spans[winner] / (stop - start) if winner is not None else None)
+
+
+def compare_versions(group, jazz):
+    stats = Counter()
+    for piece, versions in group.items():
+        if jazz and not re.match(r'Jazz[123]-', piece):
+            continue
+        stats['pieces'] += 1
+        for (left, xs), (right, ys) in combinations(versions, 2):
+            check(left != right, f'duplicate performer {left}')
+            stats['pairs'] += 1
+            for a, b in zip(xs, ys, strict=True):
+                check(a['sheet'] == b['sheet'], f'sheet mismatch {left} {right}')
+                stats['segments'] += 1
+                x, y = a['majority'], b['majority']
+                u, v = x['pitchClasses'], y['pitchClasses']
+                if not u or not v:
+                    stats['unresolved'] += 1
+                    continue
+                if u == v:
+                    stats['same'] += 1
+                    continue
+                if set(u) < set(v) or set(v) < set(u):
+                    stats['inclusion'] += 1
+                    continue
+                stats['replacement'] += 1
+                p, q = x['readings'], y['readings']
+                if len(p) == len(q) == 1:
+                    stats['sameRoot' if p[0][0] == q[0][0] else 'differentRoot'] += 1
+                else:
+                    stats['unresolvedRoot'] += 1
+    check(sum(stats[k] for k in ('same', 'inclusion', 'replacement', 'unresolved')) == stats['segments'],
+          'comparison coverage')
+    check(sum(stats[k] for k in ('sameRoot', 'differentRoot', 'unresolvedRoot')) == stats['replacement'],
+          'root coverage')
+    return stats
+
+
 def segment(sheet, performance, notes, stats):
     root, expected, played, bass = labels(sheet, performance)
     start, stop = interval(sheet)
@@ -94,10 +171,14 @@ def segment(sheet, performance, notes, stats):
         kind = inversion(low, expected)
         stats.update(sounding=1, bassMatch=int(low == bass))
         stats['bass/' + kind] += 1
+        tones = tuple(sorted({r['midi'] % 12 for r in active}))
         slices.append(dict(start=a, stop=b, events=[r['id'] for r in active], bass=actual,
+                           pitchClasses=tones, readings=HARMONIES.get(tones, []),
                            inversionAgainstSheet=kind, bassMatch=low == bass,
                            missing=sorted(expected - present), extra=sorted(present - expected)))
+    majority = prevailing(slices, start, stop, {(root + d) % 12 for d in expected}, stats)
     return dict(start=start, stop=stop, sheet=sheet['value'], performance=performance['value'],
+                majority=majority,
                 root=root, slashBass=(root + bass) % 12, omitted=sorted(missing), extra=sorted(extra),
                 removedInAnnotation=sorted(expected - played), addedInAnnotation=sorted(played - expected),
                 events=selected, slices=slices)
@@ -136,12 +217,15 @@ def controls(data):
         raise ValueError('accepted changed chord time or root')
     check(chord('B:maj6(b5,*5)/1')[1] == {0, 4, 6, 9}, 'altered fifth')
     check(chord('D#:(1,5,b9,b7)/5')[1] == {0, 7, 1, 10}, 'explicit set')
+    check(HARMONIES[(0, 4, 7)] == [[0, 'maj']], 'C major triad')
+    check(sorted(HARMONIES[(0, 4, 7, 9)]) == [[0, 'maj6'], [9, 'min7']], 'ambiguous C6 or Am7')
+    check(not HARMONIES.get((0, 7)), 'bare fifth')
 
 
 def audit(path, output):
     with path.open('rb') as file:
         check(hashlib.file_digest(file, 'sha256').hexdigest() == SHA256, 'GuitarSet digest')
-    total, jazz = Counter(), Counter()
+    total, jazz, versions = Counter(), Counter(), defaultdict(list)
     with ZipFile(path) as archive, output.open('x', encoding='utf-8') as out:
         for name in sorted(n for n in archive.namelist() if n.endswith('_comp.jams')):
             source = json.loads(archive.read(name), parse_float=Fraction)
@@ -149,6 +233,10 @@ def audit(path, output):
                 controls(source)
             counts = Counter()
             result = recording(name, source, counts)
+            player, piece = Path(name).name.split('_', 1)
+            versions[piece].append((player, [dict(sheet=chord(s['sheet'])[:2], majority=s['majority'])
+                                             for s in result['segments']]))
+            result.update(player=player, piece=piece)
             total.update(counts)
             if result['jazz']:
                 jazz.update(counts)
@@ -158,7 +246,11 @@ def audit(path, output):
             'omitted', 'extra']
     check([total[k] for k in keys] == [180, 2160, 45615, 45615, 6510, 37179, 48351, 2736, 565, 1793],
           f'GuitarSet coverage {total}')
-    return dict(total=total, jazz=jazz)
+    check(len(versions) == 30 and all(len(group) == 6 for group in versions.values()), 'version coverage')
+    check(Counter(len(group[0][1]) for group in versions.values()) == {6: 10, 14: 10, 16: 10},
+          'score segment counts')
+    return dict(total=total, jazz=jazz, comparisons=compare_versions(versions, False),
+                jazzComparisons=compare_versions(versions, True))
 
 
 if __name__ == '__main__':
