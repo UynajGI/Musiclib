@@ -166,6 +166,17 @@ theorem alignment_minimum (S : Spectrum) {r : ℝ} (hr : 0 < r)
   exact ⟨left_up (velocity_deriv S hr hk false) (mul_neg_of_pos_of_neg hk h₂),
     right_up (velocity_deriv S hr hk true) (mul_pos hk h₁)⟩
 
+theorem harmonic_ratio_minimum {n : ℕ} (f : Frequency) (a : Fin (n+1) → Amplitude)
+    (i j : Fin (n+1)) :
+    ∀ᶠ k in atTop, StrictMinimum (curve (narrow k) (harmonicSpectrum f a))
+      (((i.val : ℝ)+1)/(j.val+1)) := by
+  apply alignment_minimum _ (by positivity)
+  unfold harmonicSpectrum stretchedSpectrum
+  exact ⟨_, Finset.mem_image.mpr ⟨i, Finset.mem_univ _, rfl⟩,
+    _, Finset.mem_image.mpr ⟨j, Finset.mem_univ _, rfl⟩, by
+      dsimp
+      rw [Real.rpow_one, Real.rpow_one, ← mul_assoc, div_mul_cancel₀ _ (by positivity)]⟩
+
 /-- 同一个五分音音色，同时在八度、纯五度、纯大三度处出现严格极小值。-/
 theorem harmonic_local_minima (f : Frequency) (a : Fin 5 → Amplitude) :
     ∀ᶠ k in atTop, let D := curve (narrow k) (harmonicSpectrum f a)

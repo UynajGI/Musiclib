@@ -84,6 +84,21 @@ theorem strong_equivalence : Equivalence (Strong (V := V)) where
   symm h := by intro x y e; simpa using related_symm h e
   trans h k := by intro x y e; simpa using related_trans h k e
 
+theorem positive_equivalence : Equivalence (Positive (V := V)) where
+  refl N := ⟨0, related_refl N⟩
+  symm := by
+    rintro N M ⟨a,h⟩
+    exact ⟨-a, related_symm h⟩
+  trans := by
+    rintro N M L ⟨a,h⟩ ⟨b,f⟩
+    exact ⟨b+a, related_trans h f⟩
+
+theorem negative_comp {N M L : KNet V} (h : Negative N M) (f : Negative M L) : Positive N L := by
+  obtain ⟨a,h⟩ := h
+  obtain ⟨b,f⟩ := f
+  have he : ∀ a b : PitchClass12, T (b-a) = I b * I a := by decide +kernel
+  exact ⟨b-a, by rw [he]; exact related_trans h f⟩
+
 theorem isography_equivalence : Equivalence (Isography (V := V)) where
   refl N := (signed_iff _ _).mpr ⟨1,related_refl N⟩
   symm h := by
