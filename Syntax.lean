@@ -32,6 +32,8 @@ import Syntax.Polyphony.Ornaments
 import Syntax.Polyphony.Free
 import Syntax.Polyphony.Canon
 import Syntax.Polyphony.DoubleFugue
+import Syntax.Polyphony.Combination
+import Syntax.Phrase.Development
 import Syntax.Instruments.Ensemble
 import Syntax.Instruments.Texture
 import Syntax.Instruments.Keyboard

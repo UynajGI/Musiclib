@@ -130,6 +130,12 @@ jobs:
           #check Musiclib.Syntax.Functional.recognize_iff
           #check Musiclib.Syntax.Harmony.Exercise.supported_completion
           #check Musiclib.Syntax.Polyphony.DoubleFugue.independent
+          #check Musiclib.Syntax.Polyphony.full_pair
+          #check Musiclib.Syntax.Polyphony.Combination.episode_reprise
+          #check Musiclib.Syntax.Phrase.gap_bound
+          #check Musiclib.Syntax.Phrase.Development.hybrid_closure
+          #check Musiclib.Syntax.Phrase.Schema.Division.duration
+          #check Musiclib.Syntax.Sonata.development_present
           #check Musiclib.Syntax.Analysis.GTTM.FourLayers
           #check Musiclib.Syntax.Styles.Game.threshold_crossed
           #check Musiclib.Syntax.StyleProfile.Profile.supported

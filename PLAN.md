@@ -36,6 +36,8 @@ Mazzola 的音乐拓扑斯原列为独立研究方向，希望定义有地址的
 
 ## 4　对位练习、结构分析与作曲
 
+[长程动机与曲式](Syntax/Phrase/Development.lean)按事件编号提取旋律，按有理时间核对相邻陈述的间隔。双轮转奏鸣曲检查展开有无和谱面材料，循环曲式检查跨乐章主题回归。[多主题赋格](Syntax/Polyphony/Combination.lean)在插部前后回查原谱，声部交换前后分别检查全谱对位。
+
 [调性布局](Syntax/Harmony/Routes.lean)把各大调区的三和弦功能派生与四部原谱核对，回到主调由分析方案另行指定。[数字低音](Syntax/Harmony/Continuo.lean)支持逐列转写、小调八度规则、低音序进与终止组合。小调变音与终止版本采用库内参数，历史谱本的逐条校勘仍待开展。
 
 原计划让同一份谱可以换规则检查。`CounterpointRuleSet` 定义什么情况算硬违规、什么情况只加软罚分；`ValidCounterpoint` 表示两声部通过全部硬规则。已有 Fux 五类练习、自由节奏的众赞歌和帕莱斯特里纳规则，也允许读者写自己的规则。独立校验器能指出哪一拍、哪两个原事件触发了哪条规则。[规则与校验](Services/Validation/README.md)

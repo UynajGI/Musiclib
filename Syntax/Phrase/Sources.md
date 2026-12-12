@@ -2,6 +2,12 @@
 
 下列谱例均为自拟。时值沿用 `Core.Duration`，以四分音符为 1。音高同时保留字母和半音位置。
 
+## 跨段分析
+
+[Development.lean](Development.lean) 延用下列动机、图式与乐句资料。`compound` 使用分析者给出的二分声部标签，要求音区分开、至少两次交替，每部都符合给定最大半音步长。`across` 用原谱事件下标取出三次以上发展变奏，间隔包含休止，按实际时长计算。`hybrid` 选择弱终止前句接继续部和完全正格终止。`revision` 连续应用插入和删减，每步的输出与下一步的输入逐音相同。
+
+图式另取 Do–Re–Mi 的 1–2–3 对 1–7–1 和 Quiescenza 的 ♭7–6–7–1 对持续主音。`decorated` 先检查组合后的骨架，再逐个核对实际发音与装饰时值。奏鸣曲分类参照 James Hepokoski 与 Warren Darcy 的 *Elements of Sonata Theory*（2006）。这里取第一型与第三型的两种简化方案，共用既有调性轮转和副题移调规则，前者省去独立展开，后者核对异调展开的主题变形。`cycle` 自定跨乐章条件，含调性与速度对比、各乐章终止及末乐章主题移调再现。
+
 ## 旋律
 
 - Open Music Theory 的 [Introduction to Species Counterpoint](https://viva.pressbooks.pub/openmusictheory/chapter/species-counterpoint/) 在 “Composing a Cantus Firmus” 中提出单一高点和四度及以上跳进后的反向级进。`singleClimax` 的实现位于 `Musiclib.Syntax.Phrase` 命名空间，按发音顺序从 0 计数，要求唯一最高音位于内部。`highPoints` 保留全部并列位置。轮廓与高点忽略休止。`compensated` 限于正时值、无休止的定旋律，末尾未补偿的大跳也不通过。大跳须同时跨至少三个字母步及同向至少三个半音，补偿为反向大小二度。

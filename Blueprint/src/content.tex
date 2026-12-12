@@ -565,6 +565,11 @@ DaMuSc 的 M0404 与 M0408 分别给出一条 Slendro 和一条 Pelog 实测音�
 
 \section{动机、节拍与复调}
 
+\begin{theorem}[动机间距与插部之后的结合]\label{thm:episode}
+\uses{def:score}\lean{Musiclib.Syntax.Phrase.gap_bound, Musiclib.Syntax.Phrase.Schema.Division.duration, Musiclib.Syntax.Polyphony.full_pair, Musiclib.Syntax.Sonata.development_present}\leanok
+发展变奏的间距从前一次结束时算起。谱例在两个动机之间插入六拍休止，要求七拍就无法通过。装饰前后的局部时长相等。赋格插部把主题开头两音移高大二度，两个主题随后同时再现。全谱的每对声部都要通过自由对位检查。奏鸣曲的展开材料按变形表逐音核对。
+\end{theorem}
+
 \begin{theorem}[动机在何处重现]\label{thm:motive-window}
 \uses{def:score}\lean{Musiclib.Syntax.Phrase.occurrence_iff, Musiclib.Syntax.Phrase.stretch_span, Musiclib.Syntax.Phrase.Schema.fit_elapsed, Musiclib.Syntax.Phrase.Passage.aligned_span, Musiclib.Syntax.Phrase.Form.Rondo.refrains}\leanok
 逐个试声部中的事件下标，取与动机等长的片段。命中的片段与原动机各有至少两个发音，时值为正且中间没有休止，有向记谱音程和时值逐项相同。相邻命中可以重叠。若另将时值放大 $k$ 倍，片段的总时值也乘以 $k$。
