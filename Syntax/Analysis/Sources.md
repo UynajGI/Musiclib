@@ -4,7 +4,7 @@
 
 Fred Lerdahl 与 Ray Jackendoff，[*A Generative Theory of Tonal Music*](https://direct.mit.edu/books/monograph/4673/A-Generative-Theory-of-Tonal-Music)，MIT Press，1983。规则编号按[原书索引](https://doi.org/10.7551/mitpress/12513.003.0016)。规则内容对照 Hirata、Tojo 与 Hamanaka 的 [ISMIR 2007 教程](https://gttm.jp/hamanaka/wp-content/uploads/2015/12/ISMIR2007Tutorial_Slide.pdf) 及 Nicola Kietz 所录[分组和节拍规则](https://www.epos.uni-osnabrueck.de/books/k/kien_00/pages/112.htm)。
 
-- `Grouping` 模块中的 `GTTM.Group` 把 GWFR 1–5 限于二分的底层分组。每个末端块至少有一个音，内部节点把两个相邻子组完整拼接。`Group.contiguous` 给出每个子组前后的谱面片段。未处理分组重叠和省略。
+- `Grouping` 模块中的 `GTTM.Group` 把 GWFR 1–5 限于二分的底层分组。每个末端块至少有一个音，内部节点把两个相邻子组完整拼接。`Group.contiguous` 给出每个子组前后的谱面片段。[Continuity.lean](Continuity.lean) 另查两组首尾共享连续起奏，省略取边界合并为一次根音低音起奏的情形。`preferred` 按给定非负整数权重相加休止、音区距离和右侧拍位强度，谱例改变休止与强拍权重后切点改变。权重与边界条件均为库内选择。
 - `Matches` 按四分音符的有理数倍指定最小脉冲。两个声部同起同止，允许在和弦之间休止。两条 `timeline` 分别核对起音、时值与拼写，根音取分析者提供的十二平均律音级。`BoundaryCue` 按四音窗口记录 GPR 2a、2b、3a、3d 的局部证据。谱例中第二、第三个和弦之间有一拍休止。
 - `Meter` 取零相位、固定层数、每层全段等距的二分或三分网格，覆盖 MWFR 1–4 的规则节拍情形。`strong_iff` 给出最高层拍点与步长整除的等价关系。`StressedLonger` 是 MPR 5a 的两音比较。分组和强拍偏好可相互冲突，模型保留各自的判断。
 
@@ -22,7 +22,9 @@ William Drabkin，[“Heinrich Schenker”](https://eprints.soton.ac.uk/37510/1/
 
 `Fundamental` 采用固定音区，终止在低音主音上方八度。小调下行取自然小调的第六、七级。模型选首音、二级音、终音三个位置与低音 I–V–I 的原事件索引配对，要求各对在原谱上有共同发声的正时长区间。五度和八度线的其他经过音允许不同和声支持。五度线例中，先消去 G–A–G 邻音，再合并两个 F。错开属音 G3 与 D4 的时值，保留相同的音高和下标，配对检验失败。
 
-`bach_outer_voices` 用 [BWV 436 第 5–6 小节的 R278 数据](../BachSATB.lean) 检查 G♯4–F♯4–E4 与 E3–B2–E3，并复核三个时点的四部原谱索引及发声区间。这里分析片段中的外声部音型，未推断整首作品的背景。
+`bach_outer_voices` 用 [BWV 436 第 5–6 小节的 R278 数据](../BachSATB.lean) 检查 G♯4–F♯4–E4 与 E3–B2–E3，并复核三个时点的四部原谱索引及发声区间。`Continuity.Bach.reduction` 由两条实际声部构造 `Fundamental`。外声部事件 0、1、2 在 0、1、3 拍起奏，`f3` 的第 2 拍仍属外声部事件 1，女低音已从 E4 转至 D♯4。把前帧内声部照搬至 `f3` 导致 `Sync` 失败。`Continuity.Layers` 另在自拟四部谱中核对同拼写八度转移、保持低音的邻音延长和一个声部先后奏出同一纵向音程两音的展开，保留的内声部事件逐一可查。
+
+[FullScore.lean](FullScore.lean) 与[语料检查器](../../Services/Corpus/check_bach.py) 使用固定版本 music21 的 R278 全曲。Python 按合并延音后的起点表二分查找每帧原事件，Lean 按各行时长逐格展开。网格分母为各时值分母的最小公倍数。两端比较全部事件边界、至少一条外声部起奏、两外声部同时起奏且半音差模十二属于 0、3、4、7、8、9 的三列索引。该全曲筛选只取时间和纵向音程证据。三度基本结构的分析范围为上述四拍片段。
 
 ## 音乐时间
 

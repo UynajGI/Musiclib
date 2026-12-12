@@ -603,6 +603,11 @@ DaMuSc 的 M0404 与 M0408 分别给出一条 Slendro 和一条 Pelog 实测音�
 若两项合规的写作计划留下完全相同的声部，却各有不同的意图，就不存在只读取该声部、对所有合规计划都能还原意图的函数。这样的函数在同一输入上必须给出两个不同的值。谱例把写作计划、实际留下的音符和听者采用的解释约定分别列出。
 \end{theorem}
 
+\begin{theorem}[BWV 436 的外声部起奏与内声部换音]\label{thm:bach-onsets}
+\uses{def:score}\lean{Musiclib.Syntax.Analysis.Continuity.Bach.reduction, Musiclib.Syntax.Analysis.Continuity.Bach.four_layers, Musiclib.Syntax.Analysis.Continuity.Bach.held_dominant, Musiclib.Syntax.Analysis.FullScore.checked_layers}\leanok
+第 5 小节末至第 6 小节末，外声部事件号 $0,1,2$ 对应局部起奏拍 $0,1,3$。第 2 拍女低音改为升 D，外声部仍在延续。两条外声部同时满足三度下行基本结构和四层分析。全曲另按全体事件起点、外声部起奏、外声部同时协和起奏逐层取子序列，保留每个时间点的四行原事件号。
+\end{theorem}
+
 \chapter{从总谱到听到的声音}
 
 \section{乐器和演奏者的条件}
