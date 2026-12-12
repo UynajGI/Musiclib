@@ -150,8 +150,9 @@ theorem sixths_to_fifths :
     let y := sixthAt 62
     Legal .tenth x ∧ Legal .tenth y ∧ Legal .tenth (swap .tenth x) ∧
     Legal .tenth (swap .tenth y) ∧ ¬ parallel x y ∧ parallel (swap .tenth x) (swap .tenth y) := by
+  dsimp only
   unfold parallel sameDirection
-  decide +kernel
+  refine ⟨?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel
 
 abbrev Subject := List (SpelledPitch × Duration)
 
