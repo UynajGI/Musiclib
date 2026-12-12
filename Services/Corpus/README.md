@@ -9,6 +9,8 @@
 - `ABC/` 取 [DCMLab/ABC](https://github.com/DCMLab/ABC/tree/b6b7d38500bacb30c81db7e09d8790df1a2edd46) 的 Op.18 No.1 第一乐章，CC BY-NC-SA 4.0。对照 `notes`、`harmonies` 与 `measures` 三张 TSV 的 `mc` 和 `quarterbeats`。114 小节反复记号保留，313 小节只遍历一遍。第一小提琴按节奏与相对半音差识别开头六个记谱事件，含延音段，183 小节高八度再现。合并首音延音后，第 179 小节还可按六次起音逐一核对高八度移调、起点与时值。55、216 小节的平行接缝分别位于属调与主调。带问号的是据调区拟定的段落，`cadence` 留空的地方保留原状。副部边界、结束部和中间休止需另核织体与终止。
 - `bach-wtc-fugues/` 取 [WTC I 第 1 赋格](https://github.com/humdrum-tools/bach-wtc-fugues/tree/5095752e0503c63663f28f4b8d21a5b6ea081a08) 的 `kern/wtc1f01.krn`。Huron 1994 保留再分发权。[解析器](kern.py)逐轨累加有理时间，核对分裂与合并，保留延音段。以第三轨前十次起音为模板，要求相对起点完全一致，半音差逐项记录，最多容许两处各差两个半音。记录守音型、变形候选和入口重叠。未覆盖处另记未解释，固定对题与守调功能待核。对每个全谱边界中发声的跨轨音对，八、十、十二度分别用自然音级距互补，原与互补均须非交叉且落入一、三、五、六度类。检查保留首个失败的行号与拍位。变音性质、平行进行及不协和解决仍需另查。
 
+按所有段落的共同边界细分，重叠处保留全部标签。相邻且标签相同的原事件归入一个非空叶段。程序沿时间和原行顺序展开每个叶段，检查原事件序列及重复次数。[覆盖定理](../../Syntax/Phrase/Coverage.lean)对任意二叉分段证明去标签与双向定位。四重奏中第 167 小节主调回归与第 179 小节主题再现相差 36 拍，`competingReturn` 保留各自边界与判断不同的事件。两谱按三拍与四拍网格对照每个起点参与的谱行数、非整数拍起点和共同十二拍周期上的起点，排除休止与续音。速度曲线缺测。
+
 ## 听者、刺激和作品留出
 
 运行 `python Services/Corpus/expectation.py "$corpus" "$work/expectation" --listeners "$repo"`，其中 `repo` 指向 [musical-expectation-data 固定版本](https://github.com/mtpearce/musical-expectation-data/tree/fec00dc0d3263029e2a72c7d70d0ad3231c25afd)。[脚本](expectation.py)在解析前核验两个文件各自的 SHA-256。逐听者记录仅在内存使用，许可未核，只导出分组汇总。无本地试次时省去 `--listeners`，仍重算作品预测和时间窗口。

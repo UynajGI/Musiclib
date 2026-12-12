@@ -50,6 +50,34 @@ def index(events, spans):
     return reverse
 
 
+def derivation(events, spans, meter):
+    order = sorted(range(len(events)), key=lambda i: (events[i]['t'], i))
+    leaves = []
+    for i in order:
+        r = events[i]
+        roles = [role for role, start, end in spans if start <= r['t'] < end]
+        check(roles, f'no leaf at {i}')
+        if not leaves or leaves[-1]['roles'] != roles:
+            leaves.append(dict(roles=roles, onset=r['t'], events=[]))
+        r['leaf'] = len(leaves) - 1
+        leaves[-1]['events'].append(i)
+    check([i for leaf in leaves for i in leaf['events']] == order, 'surface order')
+    def join(xs):
+        if len(xs) == 1:
+            return xs[0]
+        pivot = len(xs) // 2
+        return dict(children=[join(xs[:pivot]), join(xs[pivot:])])
+    positions = defaultdict(set)
+    for r in events:
+        if r.get('midi') is None or r.get('tied') in (True, '-1', '0'):
+            continue
+        positions[r['t']].add(r.get('staff', r.get('track')))
+    counts = Counter(len(tracks) for tracks in positions.values())
+    profile = dict(meter=meter, attacksByStaffCount=counts, commonDownbeats=sum(t % 12 == 0 for t in positions),
+                   offbeat=sum(t.denominator > 1 for t in positions), tempo=None)
+    return join(leaves), profile
+
+
 def mismatch(expected, actual):
     return next((i for i, (a, b) in enumerate(zip(expected, actual)) if a != b),
                 None if len(expected) == len(actual) else min(len(expected), len(actual)))
@@ -65,8 +93,8 @@ def quartet(root):
         check((event['measure'] - 1) * 3 <= event['t'] < event['measure'] * 3, f"note {event['line']}")
     blocks = [('opening motif', 0, 6), ('continuation unresolved', 6, 117),
               ('transition?', 117, Fraction(327, 2)), ('medial break?', Fraction(327, 2), 168),
-              ('secondary?', 168, 342), ('development?', 342, 498), ('tonic return?', 498, 546),
-              ('octave return', 546, 552), ('transition return?', 552, Fraction(1291, 2)),
+              ('secondary?', 168, 342), ('development?', 342, 498), ('tonic return?', 498, 534),
+              ('octave return', 534, 552), ('transition return?', 552, Fraction(1291, 2)),
               ('break return?', Fraction(1291, 2), 648), ('secondary return?', 648, 936),
               ('final tonic', 936, 939)]
     forms = [('exposition?', 0, 342), ('middle?', 342, 498), ('return?', 498, 939)]
@@ -98,7 +126,11 @@ def quartet(root):
     check(all(r in anchors for r in signature), f'key at parallel breaks {anchors}')
     check(mismatch(signature, [signature[0], (signature[1][0], 'V')]) == 1, 'wrong return key')
     check(mismatch(target, [(Fraction(1, 4), 0), *target[1:]]) == 0, 'wrong entry')
-    return dict(events=notes, harmony=harmony, measures=measures, sections=sections, labels=annotated,
+    tree, profile = derivation(notes, [*forms, *blocks], 3)
+    variants = [i for i, n in enumerate(notes) if 498 <= n['t'] < 534]
+    check(variants and all('return?' in notes[i]['sections'] for i in variants), 'boundary disagreement')
+    return dict(tree=tree, texture=profile, competingReturn=dict(key=498, motif=534, disagreement=variants),
+                events=notes, harmony=harmony, measures=measures, sections=sections, labels=annotated,
                 motifs=returns, spans=blocks, summary=dict(events=len(notes), harmonies=len(harmony),
                 measures=len(measures), motifs=len(returns), cadences=sum(bool(r['cadence']) for r in harmony)))
 
@@ -177,7 +209,8 @@ def fugue(root):
     if cursor < 108:
         spans.append(('unresolved-end', cursor, 108))
     sections = index(events, spans)
-    return dict(events=events, entries=entries, sections=sections, bars=bars, spans=spans,
+    tree, profile = derivation(events, spans, 4)
+    return dict(tree=tree, texture=profile, events=events, entries=entries, sections=sections, bars=bars, spans=spans,
                 overlap=overlaps, exchanges=exchanges(events), summary=dict(**meta, entries=len(entries),
                 overlaps=len(overlaps), exact=sum(e['kind'] == 'exact' for e in entries)))
 

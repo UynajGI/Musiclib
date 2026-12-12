@@ -22,6 +22,8 @@ import Syntax.Harmony.FiguredBass
 import Syntax.Harmony.Partimento
 import Syntax.Harmony.Routes
 import Syntax.Harmony.Continuo
+import Syntax.Harmony.Bach
+import Syntax.Phrase.Coverage
 import Syntax.Phrase.Melody
 import Syntax.Phrase.Motive
 import Syntax.Phrase.Schema

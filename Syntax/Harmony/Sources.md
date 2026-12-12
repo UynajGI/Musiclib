@@ -1,5 +1,11 @@
 # 调性和声的资料与适用范围
 
+## BWV 436 第 20 至 24 拍
+
+[Bach](Bach.lean) 使用 [R278 原谱片段](../BachSATB.lean)，由 [固定 wheel 复验](../../Services/Corpus/check_bach.py)。六列数字低音按原音符边界给出，逐声部检查拼写和低音。女低音的 E4 在 B2 低音进入时重奏，随后下行至 D♯4，因此音高型四三解决成立，严格延续不成立。第 45/2 拍的 B7 含男高音 A3，删去七度或改判第一转位都会失败。
+
+B7–E 在 E 大调是 V7–I，在 A 大调是 V7/V–V。`two_keys` 对两者逐音核对并分别检查功能连接，更换其中一个调号会失配。这里给出两种局部解释，独立调区仍需 `District.check` 的派生和边界证据。六列分析是本库据原音高推得，原谱没有提供这份数字低音标注。
+
 ## 音级、和弦与功能
 
 Robert Hutchinson 的开放教材 [Music Theory for the 21st-Century Classroom](https://musictheory.pugetsound.edu/mt21c/) 中关于音阶、三和弦、七和弦、转位、数字低音、和声进行和终止的章节提供了基础术语。Martin Rohrmeier 的 [Towards a generative syntax of tonal harmony](https://doi.org/10.1080/17459737.2011.573676)（2011，§§3.2.1、3.3.2）给出主、下属与属功能区域的句法关系。库内的 [`Syntax.Functional`](../Functional.lean) 保留了带中心和弦的派生树。
