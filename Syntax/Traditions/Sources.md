@@ -31,6 +31,6 @@
 
 `Accompaniment` 每格取十六分音符，巴西谱例为两个 2/4 小节，探戈谱例为一个 4/4 小节。吉他与钢琴练习用 `Core.Score` 的独立声部表示和弦，至少两个上声部同节奏发音。低音与各上声部按音区从低到高输入，全程音域互不交叠。和弦音选择留给调用者。
 
-- [Performing Rhythms of the Brazilian Bateria](https://doi.org/10.1177/1048371319867426) 描述 Samba 的 surdo de primeira 主击第二拍，较高的 surdo de segunda 应答。[关于桑巴低音鼓的研究](https://doi.org/10.5212/rif.v.21.i46.0005) 记述两种音高交替。`samba` 将低鼓固定在 4、12，高鼓在 0、8，省略第三面鼓和学校间的加花差异。
-- [关于欧几里得节奏的研究](https://arxiv.org/abs/0705.4085) 列出 Bossa Nova 循环间隔 `33334`，从第三击开始得到 `33433`。[Gigging on the World Stage](https://doi.org/10.1590/S0102-8529.2016380200001) 描述拇指弹低音、其他手指弹切分节奏的分工。`bossaNova` 选用每拍低音和 0、3、6、10、13 的和弦起点，限于这一种固定伴奏练习。
+- [Performing Rhythms of the Brazilian Bateria](https://doi.org/10.1177/1048371319867426) 描述 Samba 的 surdo de primeira 主击第二拍，较高的 surdo de segunda 应答。`samba` 选用两鼓交替的练习，低鼓固定在 4、12，高鼓在 0、8，省略第三面鼓和学校间的加花差异。桑巴在巴西的社会史背景见 [Samba: da margem social a identidade nacional](https://doi.org/10.5212/rif.v.21.i46.0005)。
+- Demaine 等的 [The distance geometry of music](https://doi.org/10.1016/j.comgeo.2008.04.005)（*Computational Geometry*，[开放稿](https://arxiv.org/abs/0705.4085)）列出 Bossa Nova 循环间隔 `33334`，从第三击开始得到 `33433`。[Gigging on the World Stage](https://doi.org/10.1590/S0102-8529.2016380200001) 描述拇指弹低音、其他手指弹切分节奏的分工。`bossaNova` 选用每拍低音和 0、3、6、10、13 的和弦起点，限于这一种固定伴奏练习。
 - Adam Tully 的 [Intro to Accompaniment – Rhythm](https://www.adamtully.com/single-post/2017/04/27/intro-to-accompaniment-rhythm) 介绍探戈伴奏的 marcato 与 síncopa。[关于 Pugliese 等人风格改编的研究](https://revistas.ucundinamarca.edu.co/index.php/arteycreacion/article/download/462/452) 讨论 marcato en cuatro 及突出第一、三拍的 yumba 变体。`tangoMarcato` 取基本四拍的齐奏练习，低音与和弦均在 0、4、8、12 起音，省略力度变化、拖拍及切分变体。

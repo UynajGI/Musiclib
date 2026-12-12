@@ -34,7 +34,7 @@ Jonathan D. Kramer，[*The Time of Music: New Meanings, New Temporalities, New L
 
 Jean-Jacques Nattiez，[*Music and Discourse: Toward a Semiology of Music*](https://press.princeton.edu/books/paperback/9780691027142/music-and-discourse)，Carolyn Abbate 英译，Princeton University Press，1990，[导论及第一章](https://archive.org/details/musicdiscourseto0000natt)。Nattiez 在介绍 Molino 的三分法时区分生成过程、其留下的痕迹与接受者的重构，指出生成和接受过程可以不同。
 
-V. Kofi Agawu，[*Playing with Signs*](https://doi.org/10.1515/9781400861835)，第 2 章 [“Extroversive Semiosis: Topics as Signs”](https://doi.org/10.1515/9781400861835.26) 讨论话题指涉，第 3 章讨论开端、中段与结尾的内部结构。军乐语境中进行曲与号音的区分另参 Raymond Monelle，*The Musical Topic: Hunt, Military, and Pastoral*，第三部分第 8–10 章（[书目与章节索引](https://doi.org/10.5860/choice.45-0774)）。
+V. Kofi Agawu，[*Playing with Signs*](https://doi.org/10.1515/9781400861835)，第 2 章 [“Extroversive Semiosis: Topics as Signs”](https://doi.org/10.1515/9781400861835.26) 讨论话题指涉，第 3 章讨论开端、中段与结尾的内部结构。军乐语境中进行曲与号音的区分另参 Raymond Monelle，[*The Musical Topic: Hunt, Military, and Pastoral*](https://doi.org/10.2979/4086.0)，Indiana University Press，2006，第三部分第 8–10 章。可在 [Choice 书评的目录](https://doi.org/10.5860/choice.45-0774) 核对章名。
 
 `Semiotics` 把可见痕迹限定为一个 `Voice` 的拼写、时值和次序。`Plan.signal` 从主音和音程写出号音，`Plan.parade` 按所给主三和弦依次写出三个音。两种过程都可写出 C4、E4、G4，时值为一拍、一拍、两拍。`obstructs_decoding` 证明只要两个获准的过程给出同一痕迹和不同意图，就不存在从痕迹对所有过程还原意图的单值函数。
 
