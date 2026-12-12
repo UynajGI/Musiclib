@@ -26,7 +26,9 @@ def note (k : ℕ) : Event := .note (pitch k) 1
 
 /-- 固定 C 大调三音主题，答题与对题由同一呈示规则核验。-/
 abbrev fugue (kind : Fugue.Answer) (counter : List ℕ) (s : Score) :=
-  (∀ k ∈ counter, 48 ≤ k ∧ k ≤ 72) ∧
+  (∀ k ∈ counter, 48 ≤ k ∧ k ≤ 72) ∧ counter.Nodup ∧
+  (∀ pair ∈ counter.zip (Fugue.answer 0 kind Fugue.theme),
+    (pitch pair.1).chromatic < pair.2.1.chromatic) ∧
   Fugue.Accepts Fugue.strict ⟨0,Fugue.theme,kind,counter.map fun k ↦ (pitch k,1)⟩ s
 
 /-- 三个两声部导音和弦，每声部每拍同时发音。-/
@@ -48,6 +50,7 @@ def tihaiScore (gap : ℕ) (phrase : List ℕ) : Score :=
 /-- 最后一音的起拍为第 N+1 拍。每音一拍，两次间隔相同，允许零间隔。-/
 abbrev tihai (period gap : ℕ) (phrase : List ℕ) (s : Score) :=
   0 < period ∧ NextSam period phrase.length gap ∧
-  (∀ k ∈ phrase, k ∈ [60,62,64,67]) ∧ s = tihaiScore gap phrase
+  (∀ k ∈ phrase, k ∈ [60,62,64,67]) ∧
+  (∀ pair ∈ phrase.zip phrase.tail, pair.1 ≠ pair.2) ∧ s = tihaiScore gap phrase
 
 end Musiclib.Synthesis.Templates

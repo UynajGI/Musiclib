@@ -47,6 +47,12 @@ class Templates(unittest.TestCase):
         p.material[0] = 66
         p.voices[0][3] = (66,1)  # 同时改定义和整谱，破坏对题协和音程
         reject(p)
+        for counter in ([60,64,60], [67,64,65], [70,64,65]):
+            # 三列都协和，分别只违反全句互异、严格低于答题的相等和越过两种边界。
+            p = t.fugue()
+            p.material = counter
+            p.voices[0][3:] = t.notes(counter)
+            reject(p)
         p = t.jazz()
         p.material[0] = (50,57)
         p.voices[0][0], p.voices[1][0] = (50,1),(57,1)
@@ -57,7 +63,15 @@ class Templates(unittest.TestCase):
         p = t.tihai()
         p.parameter = 8  # 落在更晚的 Sam
         reject(p)
-        for p in (t.fugue(False),t.tihai(8,0),t.tihai(10,1)):
+        for phrase in ([60,60,64,62,67], [60,62,64,67,67]):
+            p = t.tihai(16,1)
+            p.material = phrase
+            p.voices = [(t.notes(phrase) + [(None,1)]) * 2 + t.notes(phrase)]
+            reject(p)
+        repeated = t.tihai(8,0)
+        repeated.material = [60,62,60]
+        repeated.voices = [t.notes(repeated.material) * 3]
+        for p in (t.fugue(False),t.tihai(8,0),t.tihai(10,1),repeated):
             rule, score = t.claim(p)
             checks.append(f'example : {rule} {score} := by decide +kernel')
         t.check_lean(t.certificate(t.jazz()).replace('def submitted', '\n'.join(checks)+'\ndef submitted'))
