@@ -40,9 +40,11 @@ theorem harmonized {e : Exercise} {s : Score} (h : e.accepts s = true) :
   have hc : cadentialScore e.practice s e.plan e.ending = true := (Bool.and_eq_true_iff.mp h).2
   unfold checks
   unfold cadentialScore at hc
-  cases readScore s e.plan with
-  | none => simp_all
-  | some xs => simp_all
+  cases hr : readScore s e.plan with
+  | none => simp [hr] at hc
+  | some xs =>
+    rw [hr] at hc
+    exact (Bool.and_eq_true_iff.mp hc).1
 
 open Instruments in
 theorem written_span (e : Exercise) (parts : List Part)
