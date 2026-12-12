@@ -137,5 +137,38 @@ theorem different_entries : compareCadences first second = true ∧
       { z with bass := { z.bass with onset := false } }) = false := by
   refine ⟨?_,?_,?_,?_⟩ <;> decide +kernel
 
+def support (xs : List Slice) : Prop :=
+  xs.map (fun s ↦ s.soprano.pitch) =
+    (Hierarchy.degrees ⟨⟨.E,0,3⟩,.major⟩ .third).map some ∧
+  xs.map (fun s ↦ s.bass.pitch) = [some ⟨.E,0,3⟩,some ⟨.B,0,2⟩,some ⟨.E,0,3⟩]
+
+def contacts (xs : List Slice) := xs.take 1 ++ xs.drop 2
+
+theorem both_descents : support (contacts first) ∧ support (contacts second) ∧
+    ¬ support (contacts second).tail ∧ ¬ support (second.take 2 ++ second.drop 3) := by
+  unfold support
+  decide +kernel
+
 end R278
+
+structure Decisions where
+  keep : ℕ × Slice → Bool
+
+def Decisions.apply (d : Decisions) (xs : List (ℕ × Slice)) := xs.filter d.keep
+
+def trace (xs : List (ℕ × Slice)) : List Decisions → List (ℕ × Slice)
+  | [] => xs
+  | d :: ds => trace (d.apply xs) ds
+
+theorem trace_sublist (xs : List (ℕ × Slice)) (ds : List Decisions) :
+    (trace xs ds).Sublist xs := by
+  induction ds generalizing xs with
+  | nil => exact .refl _
+  | cons d ds ih => exact (ih (d.apply xs)).trans List.filter_sublist
+
+theorem trace_source (xs : List (ℕ × Slice)) (ds : List Decisions)
+    (h : xs.Pairwise (fun a b ↦ a.1 < b.1)) :
+    (trace xs ds).Pairwise (fun a b ↦ a.1 < b.1) ∧ ∀ x ∈ trace xs ds, x ∈ xs :=
+  ⟨h.sublist (trace_sublist xs ds), fun _ hx ↦ (trace_sublist xs ds).subset hx⟩
+
 end Musiclib.Syntax.Analysis.FullScore

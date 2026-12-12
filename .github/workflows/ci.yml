@@ -304,6 +304,7 @@ jobs:
           python Services/Corpus/details.py --corpus "$corpus" --raw "$raw" --fux "$fux" --out "$detail"
           python Services/Corpus/test_audit.py --corpus "$corpus" --raw "$raw" --detail "$detail" -v
           python Services/Corpus/boundaries.py "$detail/frames.db" --build "$corpus" "$detail"
+          python Services/Corpus/reduction.py "$corpus" "$detail/reduction.json"
           lake env lean --run "$detail/R003.lean" "$corpus/scores/R003.json"
           if lake env lean --run "$detail/R003.lean" "$corpus/scores/R001.json" > "$detail/control" 2>&1; then exit 1; fi
           grep -F 'different score' "$detail/control"

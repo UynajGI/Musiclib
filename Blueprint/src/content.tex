@@ -628,6 +628,11 @@ DaMuSc 的 M0404 与 M0408 分别给出一条 Slendro 和一条 Pelog 实测音�
 从全曲起点计，四声部在第 $20$ 至 $23$ 和第 $52$ 至 $55$ 拍各取四个样本。第一处女低从升 G 开始，第二处从 E 开始。第 $22$ 拍外声部都沿用前一事件，第 $54$ 拍女高延续而低音起奏 B。固定总谱与网格后，两段的索引、拼写和起奏标志唯一确定。
 \end{theorem}
 
+\begin{theorem}[归约的来源和低音支撑]\label{thm:trace-source}
+\uses{thm:bach-cadences}\lean{Musiclib.Syntax.Analysis.FullScore.trace_source, Musiclib.Syntax.Analysis.FullScore.R278.both_descents}\leanok
+对严格按时间排列的四声部切片，任意有限次选择都保持原切片及先后次序。上述两段取第一个、第三个和第四个切片，都得到 E 大调三级下行与 E、B、E 低音。第二段提前一拍取中间支撑会取到升 A。
+\end{theorem}
+
 \begin{theorem}[二、四、五型奏鸣曲的材料次序]\label{thm:sonata-designs}
 \uses{def:score}\lean{Musiclib.Syntax.Sonata.other_designs, Musiclib.Syntax.Sonata.refrain_closes}\leanok
 第二型的范例从变形的主部材料进入主调副题。第四型在展开前后和末尾回到主部，最后出现的主题等于开头的主调材料。第五型另查主调乐队呈示与独奏、合奏的交替。这里核对各型中选定的一种次序。

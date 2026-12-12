@@ -1,0 +1,193 @@
+"""BWV 436 的局部归约与全曲事件索引。"""
+import argparse
+import json
+from collections import Counter
+from copy import deepcopy
+from fractions import Fraction
+from itertools import groupby, pairwise
+from pathlib import Path
+
+from audit_report import Piece, check, fraction, load
+from details import height, sonorities, vertical
+
+
+SUPPORT = {'20': [21, 23, 23, 23], '22': [22, 26, 24, 24], '23': [23, 27, 26, 25],
+           '52': [46, 55, 53, 56], '54': [47, 57, 55, 58], '55': [48, 58, 57, 59]}
+
+
+def motions(piece, voice):
+    line = piece.score[voice]
+    notes = [height(e['pitch']) if e['pitch'] else None for e in line]
+    labels = [[] for _ in notes]
+    for i, (a, b) in enumerate(pairwise(notes), 1):
+        if a is None or b is None:
+            continue
+        if a == b:
+            labels[i].append('reattack')
+        if a != b and (a - b) % 12 == 0 and all(line[i]['pitch'][k] == line[i - 1]['pitch'][k]
+                                                 for k in ('letter', 'alter')):
+            labels[i].append('register')
+        if i + 1 == len(notes) or notes[i + 1] is None:
+            continue
+        c = notes[i + 1]
+        if 0 < abs(a - b) <= 2 and 0 < abs(b - c) <= 2:
+            if a == c:
+                labels[i].append('neighbor')
+            if (a - b) * (b - c) > 0:
+                labels[i].append('passing')
+                if i > 1 and 'passing' in labels[i - 1]:
+                    labels[i].append('linear')
+        if voice == 3 and a == c and (b - a) % 12 == 7:
+            labels[i].append('bass-I-V-I?')
+    return labels
+
+
+def frame(piece, t, labels):
+    voices = []
+    for v in range(4):
+        item = piece.describe(v, t)
+        index = item['event']
+        onset = piece.starts[v][index]
+        chord = piece.score[v][index]
+        item.update(attack=onset == t, start=str(onset), duration=str(fraction(chord['duration'])),
+                    motions=labels[v][index] if onset == t else ['held'])
+        voices.append(item)
+    pitches = vertical(piece, t)
+    low = min((p for p in pitches if p is not None), default=None)
+    chords = sonorities(pitches)
+    bass = pitches[3]
+    figures = [None if p is None or bass is None else (p - bass) % 12 for p in pitches[:3]]
+    offset = Fraction(voices[0]['offsetAtTime'])
+    return dict(beat=str(t), voices=voices, pitches=pitches, lowest=low, aboveBass=figures,
+                chords=chords, bassDegrees=[(low - r) % 12 for r, _ in chords],
+                meter=piece.measures[voices[0]['measureIndex']]['meter'],
+                strength=2 if offset == 0 else int(offset.denominator == 1),
+                support=SUPPORT.get(str(t)), exchange=[], resolutions=[])
+
+
+def evidence(rows):
+    for a, b in pairwise(rows):
+        p, q = a['pitches'], b['pitches']
+        for i in range(4):
+            for j in range(i):
+                if None not in (p[i], p[j]) and p[i] != p[j] and (p[i], p[j]) == (q[j], q[i]):
+                    b['exchange'].append([i, j])
+    for a, b, c in zip(rows, rows[1:], rows[2:]):
+        for i in range(3):
+            p, q, r = (x['pitches'][i] for x in (a, b, c))
+            if None in (p, q, r) or p != q or not 1 <= q - r <= 2:
+                continue
+            if (b['aboveBass'][i], c['aboveBass'][i]) not in ((5, 4), (5, 3), (2, 0), (10, 9), (11, 9)):
+                continue
+            if b['voices'][3]['event'] != c['voices'][3]['event'] or a['aboveBass'][i] not in (0, 3, 4, 7, 8, 9):
+                continue
+            b['resolutions'].append(dict(voice=i, at=c['beat'],
+                                         kind='repeated' if b['voices'][i]['attack'] else 'suspended'))
+
+
+def chain(rows):
+    current = rows
+    stages = []
+    for stage in ('inner', 'outer'):
+        decisions = []
+        keep = []
+        for j, row in enumerate(current):
+            attacks = [v for v, note in enumerate(row['voices']) if note['attack']]
+            reason = 'unresolved'
+            if row['support']:
+                reason = 'support'
+            elif j == 0 or j + 1 == len(current):
+                reason = 'endpoint'
+            elif row['exchange'] or row['resolutions']:
+                reason = 'contrapuntal evidence'
+            elif (stage == 'inner') == all(i in (1, 2) for i in attacks):
+                motions = [row['voices'][i]['motions'] for i in attacks]
+                if all({'passing', 'neighbor'} & set(tags) for tags in motions):
+                    reason = 'stepwise ornament'
+                elif all('reattack' in tags for tags in motions):
+                    reason = 'repeated attack'
+            kept = reason not in ('stepwise ornament', 'repeated attack')
+            if kept:
+                keep.append(row)
+            decisions.append(dict(beat=row['beat'], input=[v['event'] for v in row['voices']],
+                                  attacks=attacks, keep=kept, reason=reason))
+        current = keep
+        stages.append(dict(stage=stage, decisions=decisions, retained=[r['beat'] for r in keep]))
+    return stages
+
+
+def tree(items, preference):
+    if len(items) == 1:
+        return {'head': items[0]['beat']}
+    cut = len(items) // 2
+    left, right = tree(items[:cut], preference), tree(items[cut:], preference)
+    winner = max(items, key=preference)
+    return dict(head=winner['beat'], children=[left, right])
+
+
+def study(piece):
+    labels = [motions(piece, v) for v in range(4)]
+    rows = [frame(piece, t, labels) for t in sorted(set().union(*piece.starts))]
+    evidence(rows)
+    groups = []
+    for measure, group in groupby(rows, key=lambda r: r['voices'][0]['measureIndex']):
+        notes = list(group)
+        groups.append(dict(measure=measure, beats=[n['beat'] for n in notes],
+                           timeSpan=tree(notes, lambda r: r['strength']),
+                           prolongation=tree(notes, lambda r: (bool(r['support']), 0 in r['bassDegrees']))))
+    return dict(source=piece.entry['source']['member'], frames=rows, layers=chain(rows), groups=groups)
+
+
+def replay(piece, result):
+    rows = result['frames']
+    check(len(rows) == 75, 'R278 boundaries')
+    for voice, events in enumerate(piece.score):
+        i, start = 0, Fraction(0)
+        for row in rows:
+            t = Fraction(row['beat'])
+            while t >= start + fraction(events[i]['duration']):
+                start += fraction(events[i]['duration'])
+                i += 1
+            ref = row['voices'][voice]
+            check((i, t == start) == (ref['event'], ref['attack']), f'{t} voice {voice} identity')
+            check(row['support'] == SUPPORT.get(str(t)), f'{t} support')
+            if row['support']:
+                check(i == row['support'][voice], f'{t} support voice {voice}')
+    for n in (20, 52):
+        selected = [r for r in rows if r['beat'] in map(str, (n, n + 2, n + 3))]
+        check([[r['voices'][v]['pitch'] for r in selected] for v in (0, 3)] ==
+              [['G#4', 'F#4', 'E4'], ['E3', 'B2', 'E3']], f'{n} descent and bass')
+    reference = json.loads(json.dumps(study(piece)))
+    for stage, expected in reference.items():
+        check(result[stage] == expected, f'{stage} replay')
+
+
+def controls(piece, result):
+    for t, voice, field, value in [('22', 1, 'event', 25), ('22', 3, 'attack', True),
+                                  ('54', 3, 'attack', False), ('55', None, 'support', None)]:
+        changed = deepcopy(result)
+        row = next(r for r in changed['frames'] if r['beat'] == t)
+        obj = row if voice is None else row['voices'][voice]
+        obj[field] = value
+        try:
+            replay(piece, changed)
+        except ValueError as exc:
+            check(str(exc).startswith(t + ' '), str(exc))
+            continue
+        raise ValueError(f'accepted {t} {field}')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('corpus', type=Path)
+    parser.add_argument('output', type=Path)
+    opts = parser.parse_args()
+    score = Piece(opts.corpus, load(opts.corpus / 'manifest.json')['entries'][277])
+    data = study(score)
+    opts.output.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
+    restored = load(opts.output)
+    replay(score, restored)
+    controls(score, restored)
+    print([len(layer['retained']) for layer in data['layers']],
+          Counter(d['reason'] for layer in data['layers'] for d in layer['decisions']),
+          'groups', len(data['groups']))

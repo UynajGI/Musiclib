@@ -1,5 +1,11 @@
 # 层次分析与音乐符号学的文献和约定
 
+## BWV 436 全曲与局部归约
+
+[原谱检查](../../Services/Corpus/check_bach.py)从锁定的 music21 版本重建时间格。对同一批导入结果运行 `python Services/Corpus/reduction.py "$corpus" "$detail/reduction.json"`。75 个事件边界各保留四部原事件号、起点、时值、当前小节与起奏状态。`aboveBass` 记录相对记谱低音的半音差模 12，`bassDegrees` 对照实际最低音和完整匹配的根音。两处 E 大调下行取第 20、22、23 和第 52、54、55 拍。`R278.both_descents` 连接 `Hierarchy.degrees`。第 22 拍的 A26 与第 54 拍新奏的低音分别由原时值回读，另以替换 A25、改变低音起奏和删支撑作负例。
+
+逐步归约先处理内声部独奏的装饰，再处理含外声部的装饰。仅删除所有起奏均符合经过或邻音判据、或全部同音重奏的切片。判据据原声部相邻事件计算，保留端点、两处支撑、声部交换与解决证据，未解释处保留。`trace_source` 证明任意多层选择仍保留含原号的四部切片及顺序。音区转移、线性进行、低音琶音化只记候选。按原小节分组的两棵二叉树分别优先拍级与支撑后原位，平局取最早者。这些选择与 `Continuity.Bach` 的局部证明分列。全曲基本线、全曲 GTTM 结构约束及独立审阅待核。
+
 ## 调性音乐生成理论
 
 Fred Lerdahl 与 Ray Jackendoff，[*A Generative Theory of Tonal Music*](https://direct.mit.edu/books/monograph/4673/A-Generative-Theory-of-Tonal-Music)，MIT Press，1983。规则编号按[原书索引](https://doi.org/10.7551/mitpress/12513.003.0016)。规则内容对照 Hirata、Tojo 与 Hamanaka 的 [ISMIR 2007 教程](https://gttm.jp/hamanaka/wp-content/uploads/2015/12/ISMIR2007Tutorial_Slide.pdf) 及 Nicola Kietz 所录[分组和节拍规则](https://www.epos.uni-osnabrueck.de/books/k/kien_00/pages/112.htm)。
