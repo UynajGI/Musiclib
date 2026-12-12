@@ -1,5 +1,7 @@
 # Musiclib
 
+[第三版研究进度](PLAN3.md) · [跨编号查询原谱边界、规则命中与终止标注](Services/Corpus/audit/README.md#原谱边界索引)
+
 在钢琴上，C♯4 和 D♭4 是同一个键。在谱上，C 到 C♯ 是增一度，C 到 D♭ 是小二度。Musiclib 用 Lean 4 写乐理，把这两种读谱方式都保留下来。你可以取一个音的键号来生成 MIDI，也可以保留字母和升降号，拿它检查和弦拼写或两声部的进行。[音高与音程](Core/Pitch.lean) · [试奏这两个音](Services/IO/README.md)
 
 另一条读法是从乐谱往回找规则。巴赫众赞歌 R003 的男低音与男高音先唱 B2–F♯3，再一起上行到 E3–B3。两次都是纯五度。用库里的 `chorale` 规则检查，这处平行五度会被罚 3 分，整对声部仍通过。换成 `palestrina`，同一处平行五度就足以判为违规。两份报告都能指回原谱第 6 小节、距小节起点三个四分音符的位置。[运行校验器](Services/Validation/README.md) · [看原谱定位](Services/Corpus/audit/README.md)

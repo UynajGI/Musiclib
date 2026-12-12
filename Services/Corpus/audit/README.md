@@ -35,6 +35,20 @@
 | `chorale` | 1,621 | 1,739 | 266 | 0 |
 | `palestrina` | 35,440 | 69,994 | 13,893 | 883 |
 
+## 原谱边界索引
+
+在下方复现命令之后运行。数据库仅在本地建立，文件名须未占用。`number` 取十进制编号与有理拍，`source` 取 wheel 内路径与有理拍，`hit` 取 `hard` 或 `soft` 与从零开始的原行号。按源谱查询时包含该谱全部编号。程序遍历所有谱行的事件起点并集，保留同音重奏，排除终点。它先核对同源各编号的所有帧，随后按流与行号还原两份 JSONL，逐字节检查。
+
+```sh
+python Services/Corpus/boundaries.py "$detail/frames.db" --build "$corpus" "$detail"
+python Services/Corpus/boundaries.py "$detail/frames.db" --query number 3 24
+python Services/Corpus/boundaries.py "$detail/frames.db" --query hit hard 0
+```
+
+`hitCandidates` 统计旧命中，`numberCandidates` 和 `sourceCandidates` 分别按编号或源谱合并同一拍的命中。`candidates` 另计全部源谱边界的候选。`frames.sample.jsonl` 按候选与否、命中与否分层，按源路径和拍位字符串排序后各取至多 25 个未审位置。样本供复核，未作总体误差估计。
+
+人工回填时在每条 `member, beat` 后补 `reviewer`、`localKey`、`phraseEnd`（布尔值或 null）、`cadence`（`authentic`、`other`、`none`、`unknown`）和 `reason`。调性未定记 `unknown`。每人每位置一行，另选新库运行 `--build` 并加 `--reviews 标注.jsonl`。按源谱时刻计数，调性、边界或类别有分歧时列出字段。类别未知和未审的时刻分别列出。`confirmed` 取无分歧的正格终止，漏检分母为已判正格终止，误检分母为已判其他类别或无终止，分母为零时对应比例为 null。
+
 ## 样本与分母
 
 同一份谱有几个编号，会影响「一共查了多少对声部」。输入是 music21 10.5.2 wheel 的 Riemenschneider 目录。370 个编号各有四个声部，每首取 6 对。R150 有女高音一、女高音二、女低音、男高音、男低音，取全 10 对。每对按原谱表位置，将较下方指定为 `cf`、较上方指定为 `cp`；局部唱到对方的音区时仍沿用这个分工。R011 保留兼标器乐齐奏的人声谱行，独立的器乐谱行不参加。反复段按书写顺序读一次。[全曲导入约定](../README.md)
