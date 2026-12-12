@@ -6,3 +6,8 @@
 
 - Open Music Theory 的 [Introduction to Species Counterpoint](https://viva.pressbooks.pub/openmusictheory/chapter/species-counterpoint/) 在 “Composing a Cantus Firmus” 中提出单一高点和四度及以上跳进后的反向级进。`singleClimax` 的实现位于 `Musiclib.Syntax.Phrase` 命名空间，按发音顺序从 0 计数，要求唯一最高音位于内部。`highPoints` 保留全部并列位置。轮廓与高点忽略休止。`compensated` 限于正时值、无休止的定旋律，末尾未补偿的大跳也不通过。大跳须同时跨至少三个字母步及同向至少三个半音，补偿为反向大小二度。
 - [Harmonic Elision](https://viva.pressbooks.pub/openmusictheory/chapter/harmonic-elision/) 和 [Reinterpreting Augmented Sixth Chords](https://viva.pressbooks.pub/openmusictheory/chapter/reinterpreting-augmented-sixth-chords/) 讨论导音上行、属七和弦七音下行及其例外。`tendency` 和 `resolves` 在已知大调属七和声的前提下检查 7–1 和 4–3 的常规小二度解决。`tensionCurve` 是本库的简化指标。当前音属于上述倾向音和大跳到达音各计 1，范围为 0 至 2。指标不推断和声或听众的主观张力。
+
+## 动机
+
+- Robert Hutchinson, Music Theory for the 21st-Century Classroom 第 11 章的 [Motive](https://musictheory.pugetsound.edu/mt21c/MotiveSection.html)、[Melodic Alteration](https://musictheory.pugetsound.edu/mt21c/MelodicAlteration.html) 和 [Fragment](https://musictheory.pugetsound.edu/mt21c/FragmentSection.html) 提供动机分割、移调和节奏扩大缩小的实例。`sameMotive` 要求至少两音、正时值、无休止、有向书写音程与时值逐项相同。`occurrences` 遍历事件下标，允许重叠。`sequenceOf` 只判别每次按同一非零半音距离和同一字母距离移调的严格模进。`exchange` 交换切点两侧片段。`augmentation` 和 `diminution` 允许正有理倍数，同时允许移调。
+- J. Daniel Jenkins, [“Im Zusammenhang des Zwölftonwegs sprechen”](https://theory.esm.rochester.edu/integral/wp-content/uploads/2019/06/INTEGRAL_30_jenkins.pdf), Intégral 30 (2016), 99–116，讨论勋伯格对精确重复、修改和发展性变奏的区分。`developingVariation` 取可核对的局部关系，要求至少三次陈述。相邻陈述保留轮廓与时值而改变音程，或保留音程而改变时值。末次与初次需有移调以外的差异。作品整体的发展作用仍需分析者解释。
