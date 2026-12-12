@@ -1,5 +1,15 @@
 # 构建时用到的脚本
 
+## 按导入列表获取 Mathlib 缓存
+
+首次在 Git 工作树构建时，`mathlib_imports.py` 从 Git 跟踪的 Lean 文件提取直接引用的 Mathlib 模块，排序并去重。下面的命令适用于 Bash 4 或更新版本，下载对应版本的模块和传递依赖。缺失缓存的模块在构建时从源码编译。
+
+```bash
+mapfile -t modules < <(python3 scripts/mathlib_imports.py)
+lake exe cache get "${modules[@]}"
+lake build
+```
+
 ## 检查定理用了哪些公理
 
 在仓库根运行 `lake build` 后，可以用下面的命令检查一个或多个模块。参数是用空格隔开的 Lean 模块名。

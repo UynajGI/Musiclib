@@ -1,33 +1,58 @@
-# 拿一张谱来试
+# 六个服务的输入与验证
 
-巴赫 BWV 269 开头四个声部同唱一拍。想看看这拍在谱上怎样写，可以先用 IO 导入弱起，刻成 PDF。想检查两个声部的音程，可以从 Corpus 取全曲，选出声部交给 Validation。以下五个服务都能单独运行。命令从仓库根目录执行。[研究计划](../PLAN.md)
+所有命令都从仓库根目录执行。`import Musiclib` 提供乐谱、数学对象和风格规则。下列服务按需构建，输入文件、求解器和音频渲染器均在库外运行。
 
-| 入口 | 输入什么，能得到什么 |
-| --- | --- |
-| [IO · 读谱和刻谱](IO/README.md) | `ScoreData.encode` 和 `decode` 在 Lean 乐谱与 JSON 之间往返。MusicXML 保留支持子集的声部、拼写和时值；MIDI 回读只给键号与起止 tick；LilyPond 可刻谱，也能读回绝对音名、显式时值的子集。`check_render.py` 检查两份谱例的 PDF 和合成音频。 |
-| [Validation · 查两声部的进行](Validation/README.md) | 指定 ScoreData 中的两个声部和规则名，得到能否通过、违规时刻与软罚分。`accepted_iff` 和 `certify_iff` 说明报告与 Lean 命题 `ValidCounterpoint` 的关系。 |
-| [Synthesis · 配写声部](Synthesis/README.md) | `synthesize.py` 为第一类对位练习配写一个音域内的声部，Lean 检查硬规则与音域。`finite_search.py` 可以同时用多族乐段、节奏模板，输出给定有限域的最优谱和确切罚分，或一份覆盖全域的无解证明。两种证书都可单独交给 Lean。 |
-| [Corpus · 从命中位置找回原谱](Corpus/README.md) | 固定 music21 10.5.2 的 wheel 包，导入 R001–R371，保留逐音定位。Lean 读回每份谱并检查所有人声配对，Python 重算三张统计表并复核六处原谱。原谱、全曲 JSON 和逐条记录放在本地数据目录或临时目录。 |
-| [Formalization · 核对论文命题](Formalization/README.md) | 固定论文出处、Lean 目标 `PaperClaim` 和候选证明后，`workflow.py check` 重放证明并列出公理。人工对照论文的结论另行保存。四音集合例的人工记录仍为 `pending`。 |
+| 入口 | 输入和结果 | 验证范围 |
+| --- | --- | --- |
+| [IO](IO/README.md) | 在 `ScoreData`、MusicXML、MIDI 和 LilyPond 间转换，刻谱并合成音频。 | 保留指定 MusicXML 与 LilyPond 子集的拼写、时值和声部。MIDI 回读比较键号与起止 tick。 |
+| [Audio](Audio/README.md) | 用有理数给出显式频谱或拉伸谱，先做 Swing，再做 Rubato，输出单声道 PCM WAV。 | 检查帧数、静默段和频率分量。采样率为 8000–192000 Hz，所有分音须低于采样率的一半。Python 使用浮点近似。 |
+| [Validation](Validation/README.md) | 从谱中选择两个声部和一套规则，输出违规位置、软罚分及判定。 | `accepted_iff`、`certify_iff` 关联报告与 `ValidCounterpoint`。R003 的同一处平行五度在两套规则下分别触发软、硬违规。 |
+| [Synthesis](Synthesis/README.md) | 用 Z3 为第一类对位、两声部赋格呈示、爵士 ii–V–I 和 Tihai 找可行解，导出谱与 Lean 证书。 | `ScoreTemplates` 在整张谱上复算后三种规则。另有 `FiniteSynthesis` 在可枚举模板域中证明最优罚分或全域无解。 |
+| [Corpus](Corpus/README.md) | 从固定 music21 发行包导入巴赫 371 个编号，再从三个固定 Git 快照导入爵士独奏与和弦、Saraga 标签和南曲引子题名。 | 核对巴赫逐音定位、四声部片段和全部人声配对。[三库审计](Corpus/audit/world/README.md) 检查字节摘要并重算 CSV 和 JSON，Saraga 仅使用录音元数据。 |
+| [Formalization](Formalization/README.md) | 用 `workflow.py` 将文献出处、固定命题和候选步骤绑定，`replay.py` 重放七个子命题。 | 内核检查证明和传递公理。语义审阅另存 `review.json`，七份均为 `pending`。 |
 
-## 复验
+## 构建与集成测试
 
-先编译服务模块。`FiniteSynthesis` 包含多模板搜索所需的候选表和示例。下面的测试同时运行第一类搜索和多模板搜索，覆盖求到解、无解、输入出错、Lean 拒绝错误候选，以及返回域内最优和不可行证书的情形。
+使用 Git、Python 3.12 和仓库 `lean-toolchain` 指定的工具链。激活 Python 虚拟环境后执行下列命令。音频测试直接读取渲染的 WAV，作曲测试同时检查有效解、无解和被篡改的谱。
 
 ```sh
-lake build ScoreIO ScoreValidation FiniteSynthesis
+lake build
+lake build ScoreIO ScoreValidation FiniteSynthesis ScoreTemplates
+lake env lean --run scripts/audit_axioms.lean Services.Synthesis.Templates
 lake env lean --error=hasSorry Services/Validation/Examples.lean
+lake env lean --error=hasSorry Services/Validation/Main.lean
 lake env lean --error=hasSorry Services/Synthesis/FirstSpecies.lean
-python -m pip install -r Services/Synthesis/requirements.txt
+python -m pip install -r Services/Synthesis/requirements.txt -r Services/IO/requirements.txt
+python Services/IO/test_score_io.py
+lake env python -m unittest discover -s Services/Audio -p 'test_*.py' -v
 lake env python -m unittest discover -s Services/Synthesis -p 'test_*.py' -v
 python -m unittest discover -s Services/Formalization -p test_workflow.py -v
+python Services/Formalization/replay.py
 ```
 
-要亲自看求解结果，可运行这份多模板例子。`search.smt2` 是交给求解器的问题，`Optimal.lean` 是可复查的答案。
+要检查一份独立导出的最优性证书，可运行多模板例子。`search.smt2` 是求解器输入，`Optimal.lean` 中的证明由 Lean 复查。
 
 ```sh
 lake env python Services/Synthesis/finite_search.py --smt search.smt2 --certificate Optimal.lean
 lake env lean --error=hasSorry Optimal.lean
 ```
 
-全量语料测试另需固定 wheel。先导入并回读 371 份谱，再从 Lean 的逐条记录重算计数。CI 还在 R003 的同一处平行五度上，用两个规则名分别核对校验器的退出码和 JSON。[导入测试](Corpus/README.md#验证) · [审计重放](Corpus/audit/README.md#复现与核对) · [R003 校验命令](Validation/README.md#r003-的两个规则集) · [完整 CI 命令](../.github/workflows/ci.yml)
+## 固定语料与实谱复核
+
+以下 Bash 命令在新临时目录中生成数据。首次运行需要访问 PyPI 和 GitHub。已有离线快照时可直接指定原 wheel 与三个裸仓库的位置，并省去下载和 `--fetch`。WJD 读取使用支持 `sqlite3.Connection.deserialize` 的 Python 构建。
+
+```bash
+work=$(mktemp -d)
+python -m pip download --no-deps --only-binary=:all: music21==10.5.2 --dest "$work"
+wheel="$work/music21-10.5.2-py3-none-any.whl"
+python Services/Corpus/test_import_chorales.py --wheel "$wheel" -v
+lake env python Services/Corpus/check_bach.py "$wheel"
+python Services/Corpus/import_chorales.py --wheel "$wheel" --out "$work/chorales"
+lake env lean --run Services/Corpus/VerifyScores.lean "$work/chorales/scores"
+lake env lean --run Services/Corpus/Audit.lean "$work/chorales/scores" "$work/audit.jsonl"
+python Services/Corpus/test_audit.py --corpus "$work/chorales" --raw "$work/audit.jsonl" -v
+python Services/Corpus/world.py "$work/repos" --fetch --output "$work/world" --report "$work/report"
+python Services/Corpus/test_world.py --root "$work/repos" -v
+```
+
+[巴赫审计分母和原谱](Corpus/audit/README.md) · [R003 两套校验命令](Validation/README.md#r003-的两个规则集) · [实际刻谱与发声所需工具](IO/README.md) · [CI 全部命令](../.github/workflows/ci.yml)

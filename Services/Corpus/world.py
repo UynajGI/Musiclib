@@ -42,13 +42,17 @@ def acquire(root):
                            check=True)
 
 
+def checked_blob(git, object_name, name, digest):
+    blob = subprocess.check_output([*git, 'cat-file', 'blob', object_name])
+    require(hashlib.sha256(blob).hexdigest() == digest, f'{name} digest mismatch')
+    return blob
+
+
 def source(root, name):
     _, commit, path, digest = SOURCES[name]
     git = ['git', '--git-dir=' + str(root / (name + '.git'))]
     if name != 'saraga':
-        blob = subprocess.check_output([*git,'show',f'{commit}:{path}'])
-        require(hashlib.sha256(blob).hexdigest() == digest, f'{name} digest mismatch')
-        return blob
+        return checked_blob(git, f'{commit}:{path}', name, digest)
     names = subprocess.check_output([*git,'ls-tree','-rz','--name-only',commit,path]).decode().split('\0')
     names = sorted(n for n in names if n.endswith('.json'))
     ids = ''.join(f'{commit}:{n}\n' for n in names).encode()

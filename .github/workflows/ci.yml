@@ -37,7 +37,9 @@ jobs:
 
       - name: Fetch the required Mathlib modules and build the default library
         run: |
-          lake exe cache get Mathlib.Algebra.Order.Positive.Field Mathlib.Analysis.SpecialFunctions.Log.Base Mathlib.Data.ZMod.Basic Mathlib.Algebra.Order.Ring.NNRat Mathlib.Data.NNRat.BigOperators Mathlib.Basic.Real.Basic Mathlib.GroupTheory.SpecificGroups.Dihedral Mathlib.Algebra.Group.Action.Pointwise.Finset Mathlib.Data.Fintype.Powerset Mathlib.GroupTheory.GroupAction.Quotient Mathlib.GroupTheory.Subgroup.Centralizer Mathlib.AlgebraicTopology.SimplicialComplex.Basic Mathlib.Topology.Homeomorph.Quotient Mathlib.Analysis.SpecialFunctions.Complex.Circle Mathlib.NumberTheory.Padics.PadicVal.Basic Mathlib.NumberTheory.DiophantineApproximation.Basic Mathlib.Data.Nat.Periodic Mathlib.GroupTheory.Complement Mathlib.Algebra.MonoidAlgebra.Basic Mathlib.Algebra.CharP.Algebra Mathlib.Algebra.CharP.Lemmas Mathlib.Algebra.Field.ZMod Mathlib.Data.Nat.Factorization.Induction Mathlib.Data.ZMod.Units Mathlib.Analysis.Normed.Lp.PiLp Mathlib.Analysis.Normed.Group.AddCircle Mathlib.Data.Fintype.Perm Mathlib.CategoryTheory.Yoneda Mathlib.Topology.Sheaves.SheafOfFunctions Mathlib.Topology.Order Mathlib.CategoryTheory.Sites.LeftExact Mathlib.CategoryTheory.Sites.Limits Mathlib.CategoryTheory.Limits.Types.Products
+          python3 scripts/mathlib_imports.py > "$RUNNER_TEMP/mathlib-imports"
+          mapfile -t modules < "$RUNNER_TEMP/mathlib-imports"
+          lake exe cache get "${modules[@]}"
           lake build
 
       - name: Audit all stable declarations and exercise the negative control
@@ -95,7 +97,8 @@ jobs:
 
       - name: Check counterpoint validation and the independent composition certificate
         run: |
-          lake build ScoreIO ScoreValidation FiniteSynthesis
+          lake build ScoreIO ScoreValidation FiniteSynthesis ScoreTemplates
+          lake env lean --run scripts/audit_axioms.lean Services.Synthesis.Templates
           lake env lean --error=hasSorry Services/Validation/Examples.lean
           lake env lean --error=hasSorry Services/Validation/Main.lean
           lake env lean --error=hasSorry Services/Synthesis/FirstSpecies.lean
@@ -122,13 +125,36 @@ jobs:
           #check Musiclib.Syntax.Schenker.ScoreExample.rejects_repeated_pitch_substitution
           #check Musiclib.Syntax.FiniteSynthesis.Problem.optimal_embedding
           #check Musiclib.Syntax.FiniteSynthesis.Problem.certifyLegacy_score
+          #print axioms Musiclib.Acoustics.harmonic_ratio_minimum
+          #print axioms Musiclib.Acoustics.stretched_spectrum_non_octave
+          #print axioms Musiclib.Transformational.KNet.positive_equivalence
+          #print axioms Musiclib.Transformational.KNet.negative_comp
+          #print axioms Musiclib.Transformational.Messiaen.messiaen_modes_classification
+          #print axioms Musiclib.Syntax.Jazz.tritone_substitution
+          #print axioms Musiclib.Syntax.Fugue.octave_invertible_iff
+          #print axioms Musiclib.Syntax.Sonata.secondary_return
+          #check Musiclib.Syntax.Schenker.SATB.R011.reduction
+          #check Musiclib.Syntax.Schenker.SATB.R278.foreground
+          #print axioms Musiclib.Global.Indian.fixed_gap_mod
+          #print axioms Musiclib.Global.Gamelan.kotekan
+          #print axioms Musiclib.Performance.Tempo.rubato_sections
+          #print axioms Musiclib.Performance.swing_crescendo_noncommute
+          #print axioms Musiclib.Cognition.TPS.tps_triangle_inequality
+          #print axioms Musiclib.Cognition.InfoTheory.gibbs_inequality
           LEAN
 
-      - name: Test first-species synthesis and the paper formalization workflow
+      - name: Test audio, synthesis and paper certificates
         run: |
           python -m pip install -r Services/Synthesis/requirements.txt
+          lake env python -m unittest discover -s Services/Audio -p 'test_*.py' -v
           lake env python -m unittest discover -s Services/Synthesis -p 'test_*.py' -v
           python -m unittest discover -s Services/Formalization -p test_workflow.py -v
+          python Services/Formalization/replay.py
+
+      - name: Reproduce the WJD, Saraga and Qupu audits from pinned Git objects
+        run: |
+          python Services/Corpus/world.py "$RUNNER_TEMP/world" --fetch --output "$RUNNER_TEMP/projections" --report "$RUNNER_TEMP/report"
+          python Services/Corpus/test_world.py --root "$RUNNER_TEMP/world" -v
 
       - name: Reimport the pinned chorales and reproduce the published audit
         run: |
@@ -137,6 +163,7 @@ jobs:
           corpus="$RUNNER_TEMP/chorales"
           raw="$RUNNER_TEMP/audit.jsonl"
           python Services/Corpus/test_import_chorales.py --wheel "$wheel" -v
+          lake env python Services/Corpus/check_bach.py "$wheel"
           python Services/Corpus/import_chorales.py --wheel "$wheel" --out "$corpus"
           lake env lean --run Services/Corpus/VerifyScores.lean "$corpus/scores"
           lake env lean --run Services/Corpus/Audit.lean "$corpus/scores" "$raw"

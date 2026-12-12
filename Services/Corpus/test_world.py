@@ -2,20 +2,27 @@
 
 import argparse
 import csv
+import hashlib
 import json
 from pathlib import Path
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
 
 import world
 
 
 class SourceTests(unittest.TestCase):
     def test_digest_before_sql(self):
-        with patch('world.subprocess.check_output', return_value=b'unexpected'):
-            with self.assertRaisesRegex(ValueError,'digest mismatch'):
-                world.source(Path('.'),'weimar')
+        with TemporaryDirectory() as tmp:
+            subprocess.run(['git', 'init', '--quiet', '--bare', tmp], check=True)
+            git = ['git', '--git-dir=' + tmp]
+            raw = b'unexpected\x00\r\n'
+            oid = subprocess.check_output([*git, 'hash-object', '-w', '--stdin'], input=raw).decode().strip()
+            digest = hashlib.sha256(raw).hexdigest()
+            self.assertEqual(world.checked_blob(git, oid, 'weimar', digest), raw)
+            with self.assertRaisesRegex(ValueError, 'weimar digest mismatch'):
+                world.checked_blob(git, oid, 'weimar', world.SOURCES['weimar'][3])
 
     def test_nested_labels(self):
         raw = {'mbid':'m','raags':[],'taals':[{'name':'A'},{'name':'B'}]}

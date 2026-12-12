@@ -73,7 +73,7 @@ Lean 再从原题核对音域、硬规则和分数，并检查整个给定域，
 
 ## 独立检查与测试
 
-有自己的第二声部时，把音名放在 `--candidate` 后即可跳过搜索。第一条命令的 G4–F4–C5 能通过。第二条配的是 G4–A4–C5，开头两小节形成同向平行五度，Lean 拒绝并返回 `3`。第三条把音域缩到只能平行走八度，Z3 报告无解。最后两条分别运行第一类和多模板测试。
+有自己的第二声部时，把音名放在 `--candidate` 后即可跳过搜索。第一条命令的 G4–F4–C5 能通过。第二条配的是 G4–A4–C5，开头两小节形成同向平行五度，Lean 拒绝并返回 `3`。第三条把音域缩到只能平行走八度，Z3 报告无解。最后三条依次检查第一类、有限域最优、赋格与爵士及 Tihai 模板。先按上文构建 `ScoreIO`、`FiniteSynthesis` 和 `ScoreTemplates`。
 
 ```sh
 lake env python Services/Synthesis/synthesize.py C4 D4 C4 --candidate G4 F4 C5
@@ -81,4 +81,5 @@ lake env python Services/Synthesis/synthesize.py C4 D4 C4 --candidate G4 A4 C5
 lake env python Services/Synthesis/synthesize.py C4 D4 --low 72 --high 74
 lake env python -m unittest discover -s Services/Synthesis -p test_synthesize.py -v
 lake env python -m unittest discover -s Services/Synthesis -p test_finite_search.py -v
+lake env python -m unittest discover -s Services/Synthesis -p test_templates.py -v
 ```
