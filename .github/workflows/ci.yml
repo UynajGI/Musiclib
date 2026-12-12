@@ -125,6 +125,20 @@ jobs:
           #check Musiclib.Syntax.Schenker.ScoreExample.rejects_repeated_pitch_substitution
           #check Musiclib.Syntax.FiniteSynthesis.Problem.optimal_embedding
           #check Musiclib.Syntax.FiniteSynthesis.Problem.certifyLegacy_score
+          #check Musiclib.Syntax.FiniteSynthesis.Problem.mode_iff_optimal
+          #check Musiclib.Cognition.Ensemble.Model.free_energy_minimum
+          #check Musiclib.Syntax.Functional.recognize_iff
+          #check Musiclib.Syntax.Harmony.Exercise.supported_completion
+          #check Musiclib.Syntax.Polyphony.DoubleFugue.independent
+          #check Musiclib.Syntax.Analysis.GTTM.FourLayers
+          #check Musiclib.Syntax.Styles.Game.threshold_crossed
+          #check Musiclib.Syntax.StyleProfile.Profile.supported
+          #check Musiclib.Transformational.Serialism.Plan.duration_invariant
+          open Musiclib.Syntax.Harmony Musiclib.Syntax.Harmony.Examples
+          example : cadenceTask.accepts authentic = true := by decide +kernel
+          example : cadenceTask.accepts wrongSeventh = false := by decide +kernel
+          example : (Musiclib.ScoreIO.ScoreData.encode authentic).decode = .ok authentic :=
+            Musiclib.ScoreIO.ScoreData.decode_encode _
           #print axioms Musiclib.Acoustics.harmonic_ratio_minimum
           #print axioms Musiclib.Acoustics.stretched_spectrum_non_octave
           #print axioms Musiclib.Acoustics.stretched_octave_minimum
