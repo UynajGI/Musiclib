@@ -129,6 +129,30 @@ theorem fifth_examples : Invertible nonemptyRule .octave [fifth true] ∧
   subst c
   exact ⟨rfl,Or.inl ⟨⟨rfl,rfl⟩,Or.inl ⟨by decide,by decide⟩⟩⟩
 
+def sameDirection (x y : Column) : Prop :=
+  0 < (y.low.now - x.low.now) * (y.high.now - x.high.now)
+
+abbrev parallel (x y : Column) : Prop :=
+  sameDirection x y ∧ span x % 12 ∈ [0,7] ∧ span x % 12 = span y % 12
+
+theorem parallel_after (k : Inversion) (x y : Column) :
+    parallel (swap k x) (swap k y) ↔ sameDirection x y ∧
+    (k.size - span x) % 12 ∈ [0,7] ∧ (k.size - span x) % 12 = (k.size - span y) % 12 := by
+  have h : sameDirection (swap k x) (swap k y) ↔ sameDirection x y := by
+    simp only [sameDirection, swap, Motion.raise, add_sub_add_right_eq_sub]
+    rw [mul_comm]
+  rw [parallel, h, inverted_span, inverted_span]
+
+private def sixthAt (p : ℤ) : Column := ⟨⟨p,p,p⟩,⟨p+9,p+9,p+9⟩,false⟩
+
+theorem sixths_to_fifths :
+    let x := sixthAt 60
+    let y := sixthAt 62
+    Legal .tenth x ∧ Legal .tenth y ∧ Legal .tenth (swap .tenth x) ∧
+    Legal .tenth (swap .tenth y) ∧ ¬ parallel x y ∧ parallel (swap .tenth x) (swap .tenth y) := by
+  unfold parallel sameDirection
+  decide +kernel
+
 abbrev Subject := List (SpelledPitch × Duration)
 
 def realize (s : Subject) : Voice := ⟨s.map fun p ↦ .note p.1 p.2⟩

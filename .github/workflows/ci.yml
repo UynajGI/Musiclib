@@ -144,6 +144,8 @@ jobs:
           #check Musiclib.Syntax.Harmony.Bach.Closing.change_of_key
           #check Musiclib.Syntax.Fugue.complementary_iff
           #check Musiclib.Syntax.Fugue.held_complements
+          #check Musiclib.Syntax.Fugue.parallel_after
+          #check Musiclib.Syntax.Fugue.sixths_to_fifths
           #check Musiclib.Syntax.Analysis.FullScore.R278.both_descents
           #check Musiclib.Syntax.Analysis.Hierarchy.Reading.endpoints
           #check Musiclib.Syntax.Analysis.FullScore.R278.first_pitch_obstruction

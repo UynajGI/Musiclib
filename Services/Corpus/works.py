@@ -295,6 +295,31 @@ def exchanges(events):
     return dict(counts=outcomes, firstFailure=failures)
 
 
+def parallels(boundaries, frames, lo, hi, size):
+    counts = Counter(missingOrDivided=0, outOfRange=0, bothClear=0, created=0, removed=0, retained=0)
+    first = {}
+    for j, (a, b) in enumerate(pairwise(frames)):
+        if any(len(frame[v]) != 1 for frame in (a, b) for v in (lo, hi)):
+            counts['missingOrDivided'] += 1
+            continue
+        x, y, u, v = a[lo][0], a[hi][0], b[lo][0], b[hi][0]
+        d, e = y['midi'] - x['midi'], v['midi'] - u['midi']
+        if not (0 <= d <= size and 0 <= e <= size):
+            counts['outOfRange'] += 1
+            continue
+        similar = (u['midi'] - x['midi']) * (v['midi'] - y['midi']) > 0
+        before = similar and d % 12 == e % 12 and d % 12 in (0, 7)
+        after = similar and (size - d) % 12 == (size - e) % 12 and (size - d) % 12 in (0, 7)
+        kind = {(False, False): 'bothClear', (True, False): 'removed',
+                (True, True): 'retained', (False, True): 'created'}[before, after]
+        counts[kind] += 1
+        if kind != 'bothClear' and kind not in first:
+            first[kind] = dict(t=boundaries[j:j + 2], original=[d, e], inverted=[size - d, size - e],
+                               origins=[[n['line'], n['column'], n['event']] for n in (x, y, u, v)])
+    check(sum(counts.values()) == len(boundaries) - 1, 'transition coverage')
+    return dict(counts=counts, first=first)
+
+
 def semitone_tests(events):
     boundaries = sorted({e['t'] for e in events} | {e['t'] + e['d'] for e in events})
     frames = [{v: [e for e in events if e['track'] == v and e['pitch'] and e['t'] <= t < e['t'] + e['d']]
@@ -327,7 +352,8 @@ def semitone_tests(events):
                         counts[reason] += 1
                         if reason not in ('consonant', 'treated'):
                             failures.setdefault(reason, [boundaries[j], x['line'], y['line'], d, size - d])
-            outcomes[f'{lo+1}/{hi+1}@{size}'] = dict(counts=counts, first=failures)
+            transitions = parallels(boundaries[:-1], frames[:-1], lo, hi, size)
+            outcomes[f'{lo+1}/{hi+1}@{size}'] = dict(counts=counts, first=failures, transitions=transitions)
     return outcomes
 
 
@@ -351,8 +377,12 @@ def answer_types(seed, reply, events):
     real = [(4, 7)] * len(seed)
     tonal = [(3, 5) if x['midi'] % 12 == 7 else (4, 7) for x in seed]
     lengths = [[sustained(n, events)[0] - n['t'] for n in theme] for theme in (seed, reply)]
+    register = (actual[0][1] - 7) // 12
+    transposed = [(steps - 7 * register, change - 12 * register) for steps, change in actual]
     return dict(intervals=actual, firstRealMismatch=mismatch(real, actual),
-                firstTonalMismatch=mismatch(tonal, actual), firstDurationMismatch=mismatch(*lengths))
+                firstTonalMismatch=mismatch(tonal, actual), firstDurationMismatch=mismatch(*lengths),
+                register=register if actual[0][1] % 12 == 7 else None,
+                realAfterOctaveShift=mismatch(real, transposed), tonalAfterOctaveShift=mismatch(tonal, transposed))
 
 
 def countersubjects(entries, lines, events):
@@ -371,6 +401,60 @@ def countersubjects(entries, lines, events):
         r['firstDifference'] = mismatch(reference['signature'], r['signature'])
     return dict(reference=reference['lines'], comparisons=rows,
                 matches=[[r['entry'], r['track']] for r in rows if r['firstDifference'] is None])
+
+
+def entry_roles(entries):
+    seen, groups = set(), defaultdict(list)
+    for i, row in enumerate(entries):
+        comparison = row['comparison']
+        row['firstInTrack'] = row['track'] not in seen
+        seen.add(row['track'])
+        exact = comparison['firstDurationMismatch'] is None
+        if i == 0:
+            role = 'subject'
+        elif exact and comparison['realAfterOctaveShift'] is None:
+            role = 'realAnswer'
+        elif exact and comparison['tonalAfterOctaveShift'] is None:
+            role = 'tonalAnswer'
+        elif exact and row['kind'] == 'exact' and row['root'] == entries[0]['root']:
+            role = 'tonicReturn'
+        else:
+            role = 'transposedOrVaried'
+        row['role'] = role
+        groups[role].append(i)
+    check(1 in groups['realAnswer'], 'first answer after octave normalization')
+    return {k: groups[k] for k in ('subject', 'realAnswer', 'tonalAnswer', 'tonicReturn', 'transposedOrVaried')}
+
+
+def interludes(spans, seed, lines, events):
+    def fragment(notes):
+        return [(n['t'] - notes[0]['t'], n['midi'] - notes[0]['midi'],
+                 sustained(n, events)[0] - n['t']) for n in notes]
+    patterns = defaultdict(list)
+    for i in range(len(seed) - 2):
+        patterns[tuple(fragment(seed[i:i + 3]))].append(i)
+    rows = []
+    for name, start, stop in spans:
+        if not name.startswith('unresolved'):
+            continue
+        matches, attacks = [], []
+        for v, line in enumerate(lines, 1):
+            notes = [n for n in line if start <= n['t'] < stop]
+            attacks.extend((v, n['event']) for n in notes)
+            for j in range(len(notes) - 2):
+                sample = notes[j:j + 3]
+                motif = tuple(fragment(sample))
+                if motif not in patterns or sustained(sample[-1], events)[0] > stop:
+                    continue
+                matches.append(dict(track=v, onset=sample[0]['t'], seedIndices=patterns[motif],
+                                    events=[n['event'] for n in sample], lines=[n['line'] for n in sample]))
+        kind = 'edge' if start == 0 or stop == 108 else 'interludeCandidate'
+        rows.append(dict(section=name, start=start, stop=stop, kind=kind, attacks=attacks,
+                         subjectFragments=matches))
+    check(sum(len(r['attacks']) for r in rows) == sum(1 for line in lines for n in line
+          if not any(a <= n['t'] < b for name, a, b in spans if name.startswith('entry-'))),
+          'uncovered attacks')
+    return rows
 
 
 def fugue(root):
@@ -429,9 +513,17 @@ def fugue(root):
                if entries[i]['track'] != entries[j]['track'] and
                entries[i]['onset'] < entries[j]['onset'] < entries[i]['end']]
     check(len(entries) == 20 and len(counter['comparisons']) == 60, 'WTC occurrence count')
+    roles = entry_roles(entries)
+    gaps = interludes(spans, seed, lines, events)
+    created = {size: sum(test['transitions']['counts']['created'] for key, test in tests.items()
+                         if key.endswith(f'@{size}')) for size in (12, 16, 19)}
     return dict(tree=tree, texture=profile, events=events, entries=entries, sections=sections, bars=bars, spans=spans,
                 overlap=overlaps, stretto=stretto, countersubject=counter, exchanges=generic, semitones=tests,
+                interludes=gaps, roles=roles,
                 summary=dict(**meta, entries=len(entries), overlaps=len(overlaps), strettoPairs=len(stretto),
+                             roles={k: len(v) for k, v in roles.items()}, newParallels=created,
+                             interludes=sum(r['kind'] == 'interludeCandidate' for r in gaps),
+                             fragments=sum(len(r['subjectFragments']) for r in gaps),
                              counterMatches=counter['matches'], firstAnswer=entries[1]['comparison'],
                              exact=sum(e['kind'] == 'exact' for e in entries)))
 

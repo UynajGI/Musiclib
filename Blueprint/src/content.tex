@@ -407,7 +407,8 @@ Mandereau 等人在四音集合例中比较两组音的有向音程。库的固�
 \chapter{从赋格答题到四声部归约}
 \section{换位与答题}
 \begin{theorem}[八度可逆对位的五度条件]\label{thm:invertible}
-\uses{def:rules}\lean{Musiclib.Syntax.Fugue.tau, Musiclib.Syntax.Fugue.inverted_span, Musiclib.Syntax.Fugue.treated_swap, Musiclib.Syntax.Fugue.octave_invertible_iff, Musiclib.Syntax.Fugue.complementary_iff, Musiclib.Syntax.Fugue.held_complements, Musiclib.Syntax.Fugue.fifth_examples}\leanok
+\uses{def:rules}\lean{Musiclib.Syntax.Fugue.tau, Musiclib.Syntax.Fugue.inverted_span, Musiclib.Syntax.Fugue.treated_swap, Musiclib.Syntax.Fugue.octave_invertible_iff, Musiclib.Syntax.Fugue.complementary_iff, Musiclib.Syntax.Fugue.held_complements, Musiclib.Syntax.Fugue.fifth_examples, Musiclib.Syntax.Fugue.parallel_after, Musiclib.Syntax.Fugue.sixths_to_fifths}\leanok
+交换保持相邻两列的同向运动。两个互补跨度模十二相等且均为零或七时，同向运动产生平行纯音程。相邻大六度作大十度交换可以得到平行五度，交换前后逐列均协和。
 对三种换位，原列合规时还需核对换位后的附加规则，以及所有互补为不协和类的列是否作弱位经过处理。大十度换位中小三度变为小九度，纯十二度换位中大六度变为小七度。
 每列记录两个声部各自的前音、当前音与后音，以及当前是否弱拍。若原跨度为 $d$，交换两部并将原低声部升高 $k$ 个半音，跨度变为 $k-d$。八度、大十度、十二度分别取 $12,16,19$。在八度模型中，假定原列均合规，附加规则在交换后仍成立。此时可逆当且仅当每个跨度为 $7$ 的位置都按不协和音处理，即在弱拍上由一部经过、另一部保持。原因是原五度在交换后变为四度。
 \end{theorem}
