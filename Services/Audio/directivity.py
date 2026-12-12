@@ -9,7 +9,7 @@ from zipfile import ZipFile
 import h5py
 import numpy as np
 
-from brir import BANDS, check
+from brir import BANDS, DIGEST as BRIR_DIGEST, RATE, ROOMS, check
 
 
 DIGEST = '1e817125a488e16a0b136d1f1474e18ac343d2aad43757ec49eb5de8ccb86318'
@@ -112,13 +112,51 @@ def study(path, levels):
                 instruments=results, received=received.tolist(), blend=blend.tolist())
 
 
+def propagate(data, room):
+    check(room['sha256'] == BRIR_DIGEST and room['rate'] == RATE, 'BRIR version')
+    check(room['levels'] == data['levels'] and list(map(tuple, room['bandsHz'])) == BANDS,
+          'different orchestration or frequency bands')
+    source = np.asarray(data['received'])
+    check(source.shape == (32, 3, 2), 'directional power shape')
+    check(len(room['rows']) == 384, 'BRIR channels')
+    cases, summary = {}, {}
+    for name in ROOMS:
+        channels = [r for r in room['rows'] if r['room'] == name]
+        keys = {(r['sensor'], r['ear'], r['row']) for r in channels}
+        required = {(s, e, i) for s in ('inear', 'btear') for e in ('left', 'right') for i in range(1, 33)}
+        check(len(channels) == 128 and keys == required, f'{name} missing or repeated channel')
+        gain = np.asarray([r['gainSquared'] for r in channels])
+        check(gain.shape == (128, 2) and np.all(np.isfinite(gain) & (gain > 0)), f'{name} gains')
+        power = source[:, None, :, :] * gain[None, :, None, :]
+        blend = power[..., 1] / power.sum(axis=-1)
+        check(np.allclose(blend[:, :, 0], [r['blend'] for r in channels], rtol=0, atol=1e-12),
+              f'{name} isotropic baseline')
+        summary[name] = dict(pairs=blend.shape[0] * blend.shape[1], mean=blend.mean(axis=(0, 1)).tolist(),
+                             mae=np.abs(blend[:, :, :2] - blend[:, :, 2:3]).mean(axis=(0, 1)).tolist())
+        cases[name] = dict(channels=[{k: r[k] for k in ('row', 'sensor', 'ear', 'azimuth', 'distance')}
+                                    for r in channels], blend=blend.tolist())
+    return dict(brirSha256=BRIR_DIGEST, distanceUnitAssumption=room['distanceUnitAssumption'],
+                summary=summary, rooms=cases)
+
+
 if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('archive', type=Path)
     cli.add_argument('bands', type=Path)
     cli.add_argument('output', type=Path)
+    cli.add_argument('--room', type=Path)
     opts = cli.parse_args()
     data = study(opts.archive, json.loads(opts.bands.read_text(encoding='utf-8')))
+    if opts.room:
+        measured = json.loads(opts.room.read_text(encoding='utf-8'))
+        data['propagation'] = propagate(data, measured)
+        print(json.dumps(data['propagation']['summary']))
+        try:
+            propagate(data, {**measured, 'bandsHz': measured['bandsHz'][::-1]})
+        except ValueError:
+            pass
+        else:
+            raise ValueError('reversed BRIR bands accepted')
     with opts.output.open('x', encoding='utf-8') as output:
         json.dump(data, output, allow_nan=False, indent=2)
     print(json.dumps(data['summary']))

@@ -84,7 +84,7 @@ lake env lean --run Services/Corpus/Audit.lean "$work/hymns" "$work/hymns.jsonl"
 python Services/Corpus/praetorius.py "$work/hymns" --compare "$corpus" "$raw" "$work/hymns.jsonl"
 lake env lean --run Services/Audio/Bands.lean > "$work/bands.json"
 python Services/Audio/brir.py "$studies/TUI_InEar_BehindEar_BRIR_dataset.zip" "$work/bands.json" "$work/room.json"
-python Services/Audio/directivity.py "$studies/1b_Directivities3rdOctave_SOFA.zip" "$work/bands.json" "$work/directions.json"
+python Services/Audio/directivity.py "$studies/1b_Directivities3rdOctave_SOFA.zip" "$work/bands.json" "$work/directions.json" --room "$work/room.json"
 ```
 
 安装 Poppler 的 `pdftotext` 后，执行 `python -m unittest discover -s Services/Formalization -p 'test_*.py' -v` 检查原件摘要、命题变更、目标重放与审阅状态。已有论文原件时另按[逐项版本核对](Formalization/README.md#逐项版本核对)进行登记和比较。
