@@ -69,7 +69,9 @@ theorem scan_length (f : α → α → α → β) (prev : α) (xs : List α) :
 
 theorem windows_length (f : α → α → α → β) (xs : List α) :
     (windows f xs).length = xs.length := by
-  cases xs <;> simp only [windows, scan_length]
+  cases xs with
+  | nil => rfl
+  | cons x xs => exact scan_length f x (x :: xs)
 
 def localCues (a b c : Cues) : Cues :=
   ⟨strength a.pitch b.pitch c.pitch, strength a.ioi b.ioi c.ioi, strength a.rest b.rest c.rest⟩
