@@ -1,0 +1,265 @@
+import Math.Acoustics.Roughness
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.Calculus.Deriv.Inv
+
+/-! # 分音重合与局部极小值
+
+在带宽随频率变化的模型中令 `b₁ = 1, b₂ = 2, s₁ = s₂ = 1, d* = k`。
+将每个分音对的单侧导数除以 k 后取极限。重合处留下异号左右斜率，
+其余项指数衰减。借助有限求和可对同一音色同时给出多个严格极小值。
+-/
+
+noncomputable section
+open Musiclib.Core Filter Set Topology Real
+namespace Musiclib.Acoustics
+
+/-- 正参数 k 越大，峰附近的频带越窄。-/
+def narrow (k : ℝ) : Band :=
+  ⟨1, 2, 1, 1, if 0 < k then k else 1, by norm_num, by norm_num,
+   by norm_num, by norm_num, by split <;> first | assumption | norm_num⟩
+
+def StrictMinimum (f : ℝ → ℝ) (r : ℝ) := ∀ᶠ x in 𝓝[≠] r, f r < f x
+
+private def side (right : Bool) (r : ℝ) := if right then Ioi r else Iio r
+
+private def sep (p q : Partial) (r : ℝ) :=
+  |r * q.1.val - p.1.val| / (min p.1.val (r * q.1.val) + 1)
+
+private def rate (p q : Partial) (r : ℝ) (right : Bool) : ℝ :=
+  if p.1.val < r * q.1.val ∨ (p.1.val = r * q.1.val ∧ right = true) then
+    q.1.val / (p.1.val + 1)
+  else -q.1.val * (p.1.val + 1) / (r * q.1.val + 1)^2
+
+private theorem sep_deriv (p q : Partial) {r : ℝ} (hr : 0 < r) (d : Bool) :
+    HasDerivWithinAt (sep p q) (rate p q r d) (side d r) r := by
+  have hq := q.1.2
+  have hp := p.1.2
+  have H := (hasDerivAt_id' r).mul_const q.1.val
+  unfold rate
+  split
+  next h =>
+    have le := h.elim le_of_lt (fun h ↦ h.1.le)
+    have ev : ∀ᶠ x in 𝓝[side d r] r, p.1.val ≤ x * q.1.val := by
+      rcases h with h | ⟨h,rfl⟩
+      · exact eventually_nhdsWithin_of_eventually_nhds <|
+          (H.continuousAt.eventually (le_mem_nhds h))
+      · filter_upwards [self_mem_nhdsWithin] with x hx using
+          h.le.trans (mul_le_mul_of_nonneg_right (le_of_lt hx) hq.le)
+    have eq (x : ℝ) (hx : p.1.val ≤ x * q.1.val) :
+        sep p q x = (x * q.1.val - p.1.val) / (p.1.val + 1) := by
+      simp [sep, min_eq_left hx, abs_of_nonneg (sub_nonneg.mpr hx)]
+    apply HasDerivWithinAt.congr_of_eventuallyEq _ (ev.mono eq) (eq r le)
+    simpa using ((H.sub_const p.1.val).div_const (p.1.val + 1)).hasDerivWithinAt
+  next h =>
+    have le : r * q.1.val ≤ p.1.val := le_of_not_gt fun h' ↦ h (.inl h')
+    have ev : ∀ᶠ x in 𝓝[side d r] r, x * q.1.val ≤ p.1.val := by
+      rcases le.eq_or_lt with he | hl
+      · have hd : d = false := by cases d <;> simp_all
+        subst d
+        filter_upwards [self_mem_nhdsWithin] with x hx using
+          (mul_le_mul_of_nonneg_right (le_of_lt hx) hq.le).trans le
+      · exact eventually_nhdsWithin_of_eventually_nhds <|
+          (H.continuousAt.eventually (ge_mem_nhds hl))
+    have eq (x : ℝ) (hx : x * q.1.val ≤ p.1.val) :
+        sep p q x = (p.1.val - x * q.1.val) / (x * q.1.val + 1) := by
+      simp [sep, min_eq_right hx, abs_sub_comm (x * q.1.val),
+        abs_of_nonneg (sub_nonneg.mpr hx)]
+    apply HasDerivWithinAt.congr_of_eventuallyEq _ (ev.mono eq) (eq r le)
+    have hden : r * q.1.val + 1 ≠ 0 := by positivity
+    exact (((H.const_sub p.1.val).div (H.add_const 1) hden).hasDerivWithinAt).congr_deriv
+      (by ring)
+
+private def term (p q : Partial) (r : ℝ) (d : Bool) (k : ℝ) : ℝ :=
+  p.2.val * q.2.val * rate p q r d *
+    (2 * exp (-(2 * sep p q r) * k) - exp (-(sep p q r) * k))
+
+private def velocity (S : Spectrum) (r : ℝ) (d : Bool) (k : ℝ) : ℝ :=
+  ∑ p ∈ S.partials, ∑ q ∈ S.partials, term p q r d k
+
+private theorem velocity_deriv (S : Spectrum) {r k : ℝ} (hr : 0 < r) (hk : 0 < k) (d : Bool) :
+    HasDerivWithinAt (curve (narrow k) S) (k * velocity S r d k) (side d r) r := by
+  unfold curve velocity
+  simp only [Finset.mul_sum]
+  apply HasDerivWithinAt.fun_sum
+  intro p _
+  apply HasDerivWithinAt.fun_sum
+  intro q _
+  have hd := sep_deriv p q hr d
+  have eq (x : ℝ) : kernel (narrow k) p.1.val (x * q.1.val) p.2.val q.2.val =
+      p.2.val * q.2.val * (exp (-k * sep p q x) - exp (-(2*k) * sep p q x)) := by
+    simp only [kernel, gap, narrow, ite_eq_left hk, sep, one_mul]
+    congr 3 <;> ring
+  simp_rw [eq]
+  have H := (hd.const_mul (-k)).exp.sub (hd.const_mul (-(2*k))).exp
+  apply (H.const_mul (p.2.val * q.2.val)).congr_deriv
+  unfold term
+  ring_nf
+
+private theorem expVanish {a : ℝ} (ha : 0 < a) :
+    Tendsto (fun k : ℝ ↦ exp (-a * k)) atTop (𝓝 0) :=
+  Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg (neg_neg_of_pos ha))
+
+private def cusp (p q : Partial) (r : ℝ) : ℝ :=
+  if p.1.val = r * q.1.val then p.2.val * q.2.val * (q.1.val / (p.1.val + 1)) else 0
+
+private theorem term_limit (p q : Partial) {r : ℝ} (hr : 0 < r) (d : Bool) :
+    Tendsto (term p q r d) atTop (𝓝 ((if d then 1 else -1) * cusp p q r)) := by
+  have hp := p.1.2
+  have hq := q.1.2
+  by_cases h : p.1.val = r * q.1.val
+  · have hz : sep p q r = 0 := by simp [sep, h]
+    have he : term p q r d = fun _ ↦ (if d then 1 else -1) * cusp p q r := by
+      funext k
+      have hn : r * q.1.val + 1 ≠ 0 := by positivity
+      cases d <;> simp [term, hz, rate, cusp, h] <;> field_simp <;> ring
+    rw [he]
+    exact tendsto_const_nhds
+  · have hp' : 0 < sep p q r := by
+      unfold sep
+      exact div_pos (abs_pos.mpr (sub_ne_zero.mpr (Ne.symm h))) (by positivity)
+    have h' := (((expVanish (mul_pos (by norm_num : (0:ℝ) < 2) hp')).const_mul 2).sub
+      (expVanish hp')).const_mul (p.2.val * q.2.val * rate p q r d)
+    unfold term
+    simpa [cusp, h] using h'
+
+private theorem right_up {f : ℝ → ℝ} {r v : ℝ} (h : HasDerivWithinAt f v (Ioi r) r)
+    (hv : 0 < v) : ∀ᶠ x in 𝓝[>] r, f r < f x := by
+  have H := (hasDerivWithinAt_iff_tendsto_slope' (lt_irrefl r)).mp h
+  filter_upwards [H.eventually_const_lt hv, self_mem_nhdsWithin] with x hs hx
+  rw [slope_def_field] at hs
+  rw [lt_div_iff₀ (sub_pos.mpr hx), zero_mul] at hs
+  exact sub_pos.mp hs
+
+private theorem left_up {f : ℝ → ℝ} {r v : ℝ} (h : HasDerivWithinAt f v (Iio r) r)
+    (hv : v < 0) : ∀ᶠ x in 𝓝[<] r, f r < f x := by
+  have H := (hasDerivWithinAt_iff_tendsto_slope' (show r ∉ Iio r from lt_irrefl r)).mp h
+  filter_upwards [H.eventually_lt_const hv, self_mem_nhdsWithin] with x hs hx
+  rw [slope_def_field, div_lt_iff_of_neg (sub_neg.mpr hx), zero_mul] at hs
+  exact sub_pos.mp hs
+
+/-- 任一对重合的分音，足以保证在充分窄的频带上出现严格极小值。-/
+theorem alignment_minimum (S : Spectrum) {r : ℝ} (hr : 0 < r)
+    (h : ∃ p ∈ S.partials, ∃ q ∈ S.partials, p.1.val = r * q.1.val) :
+    ∀ᶠ k in atTop, StrictMinimum (curve (narrow k) S) r := by
+  obtain ⟨p,hp,q,hq,e⟩ := h
+  let C := ∑ a ∈ S.partials, ∑ b ∈ S.partials, cusp a b r
+  have nn (a b : Partial) : 0 ≤ cusp a b r := by
+    have := a.2.2
+    have := b.2.2
+    have := b.1.2
+    have := a.1.2
+    unfold cusp
+    split <;> positivity
+  have pos : 0 < C := by
+    apply Finset.sum_pos' (fun a _ ↦ Finset.sum_nonneg fun b _ ↦ nn a b)
+    refine ⟨p,hp, Finset.sum_pos' (fun b _ ↦ nn p b) ⟨q,hq,?_⟩⟩
+    rw [cusp, ite_eq_left e]
+    exact mul_pos (mul_pos p.2.2 q.2.2) (div_pos q.1.2 (add_pos p.1.2 one_pos))
+  have lim (d : Bool) : Tendsto (velocity S r d) atTop (𝓝 ((if d then 1 else -1) * C)) := by
+    unfold velocity C
+    simp only [Finset.mul_sum]
+    exact tendsto_finsetSum _ fun a _ ↦ tendsto_finsetSum _ fun b _ ↦ term_limit a b hr d
+  filter_upwards [eventually_gt_atTop (0:ℝ), (lim true).eventually_const_lt (by simpa),
+    (lim false).eventually_lt_const (show _ < (0:ℝ) by simpa)] with k hk h₁ h₂
+  rw [StrictMinimum, ← nhdsLT_sup_nhdsGT, eventually_sup]
+  exact ⟨left_up (velocity_deriv S hr hk false) (mul_neg_of_pos_of_neg hk h₂),
+    right_up (velocity_deriv S hr hk true) (mul_pos hk h₁)⟩
+
+/-- 同一个五分音音色，同时在八度、纯五度、纯大三度处出现严格极小值。-/
+theorem harmonic_local_minima (f : Frequency) (a : Fin 5 → Amplitude) :
+    ∀ᶠ k in atTop, let D := curve (narrow k) (harmonicSpectrum f a)
+      StrictMinimum D 2 ∧ StrictMinimum D (3/2) ∧ StrictMinimum D (5/4) := by
+  let S := harmonicSpectrum f a
+  have aux (i j : Fin 5) (r : ℝ) (hr : 0 < r) (e : (i.val : ℝ) + 1 = r * (j.val + 1)) :
+      ∀ᶠ k in atTop, StrictMinimum (curve (narrow k) S) r := by
+    apply alignment_minimum S hr
+    unfold S harmonicSpectrum stretchedSpectrum
+    exact ⟨_, Finset.mem_image.mpr ⟨i, Finset.mem_univ _, rfl⟩,
+      _, Finset.mem_image.mpr ⟨j, Finset.mem_univ _, rfl⟩, by
+        dsimp
+        rw [Real.rpow_one, Real.rpow_one, e, mul_assoc]⟩
+  exact (aux 1 0 2 (by norm_num) (by norm_num)).and <|
+    (aux 2 1 (3/2) (by norm_num) (by norm_num)).and (aux 4 3 (5/4) (by norm_num) (by norm_num))
+
+private def lead (p q : Partial) (m : ℝ) :=
+  if sep p q 2 = m then -(p.2.val * q.2.val * rate p q 2 true) else 0
+
+private theorem lead_limit (p q : Partial) {m : ℝ} (hm : 0 < m) (h : m ≤ sep p q 2) :
+    Tendsto (fun k ↦ exp (m*k) * term p q 2 true k) atTop (𝓝 (lead p q m)) := by
+  let x := sep p q 2
+  have h₁ := expVanish (show 0 < 2*x - m by unfold x; linarith)
+  have h₂ : Tendsto (fun k : ℝ ↦ exp (-(x-m)*k)) atTop (𝓝 (if x=m then 1 else 0)) := by
+    rcases h.eq_or_lt with he | hl
+    · simp [x, he]
+    · simpa [x, hl.ne'] using expVanish (sub_pos.mpr hl)
+  have H := ((h₁.const_mul 2).sub h₂).const_mul (p.2.val * q.2.val * rate p q 2 true)
+  have he (k : ℝ) : exp (m*k) * term p q 2 true k =
+      p.2.val * q.2.val * rate p q 2 true * (2 * exp (-(2*x-m)*k) - exp (-(x-m)*k)) := by
+    rw [show -(2*x-m)*k = m*k + -(2*x)*k by ring,
+        show -(x-m)*k = m*k + -x*k by ring, Real.exp_add, Real.exp_add]
+    unfold term x
+    ring
+  simp_rw [he]
+  unfold lead
+  by_cases he' : x = m <;> simpa [← show x = sep p q 2 from rfl, he'] using H
+
+private theorem octave_down (S : Spectrum) {m : ℝ} (hm : 0 < m)
+    (lower : ∀ p ∈ S.partials, ∀ q ∈ S.partials, m ≤ sep p q 2)
+    (sign : (∑ p ∈ S.partials, ∑ q ∈ S.partials, lead p q m) < 0) :
+    ∀ᶠ k in atTop, ¬ IsLocalMin (curve (narrow k) S) 2 := by
+  have lim : Tendsto (fun k ↦ exp (m*k) * velocity S 2 true k) atTop
+      (𝓝 (∑ p ∈ S.partials, ∑ q ∈ S.partials, lead p q m)) := by
+    simp only [velocity, Finset.mul_sum]
+    exact tendsto_finsetSum _ fun p hp ↦ tendsto_finsetSum _ fun q hq ↦
+      lead_limit p q hm (lower p hp q hq)
+  filter_upwards [eventually_gt_atTop (0:ℝ), lim.eventually_lt_const sign] with k hk hv
+  have hneg : velocity S 2 true k < 0 := by
+    by_contra! h
+    exact hv.not_ge (mul_nonneg (exp_pos _).le h)
+  have hd := velocity_deriv S (show (0:ℝ) < 2 by norm_num) hk true
+  have H := right_up hd.neg (neg_pos.mpr (mul_neg_of_pos_of_neg hk hneg))
+  intro hmin
+  obtain ⟨x,hx,hx'⟩ := (H.and (eventually_nhdsWithin_of_eventually_nhds hmin)).exists
+  exact (neg_lt_neg_iff.mp hx).not_ge hx'
+
+private def fundamental : Partial := (1,1)
+private def fourth : Partial := (⟨4, by norm_num⟩,1)
+
+/-- 一根分音的谐波谱给出反例。单有整数倍频率条件无法推出八度局部极小。-/
+theorem single_partial_counterexample :
+    ∀ᶠ k in atTop, ¬ IsLocalMin (curve (narrow k)
+      (harmonicSpectrum 1 (fun _ : Fin 1 ↦ 1))) 2 := by
+  have hs : (harmonicSpectrum 1 (fun _ : Fin 1 ↦ 1)).partials = {fundamental} := by
+    ext p
+    simp [harmonicSpectrum, stretchedSpectrum, fundamental]
+    rfl
+  apply octave_down _ (m := 1/2) (by norm_num)
+  · norm_num [hs, sep, fundamental]
+  · norm_num [hs, lead, sep, rate, fundamental]
+
+/-- `γ = log₂(4) = 2` 的二分音拉伸谱。伪八度为严格极小，普通八度右侧可下降。-/
+theorem stretched_spectrum_non_octave :
+    ∀ᶠ k in atTop,
+      let D := curve (narrow k) (stretchedSpectrum 1 (Real.logb 2 4) (fun _ : Fin 2 ↦ 1))
+      StrictMinimum D 4 ∧ ¬ IsLocalMin D 2 := by
+  let S := stretchedSpectrum 1 (Real.logb 2 4) (fun _ : Fin 2 ↦ 1)
+  have hg : Real.logb 2 4 = 2 := by
+    rw [show (4:ℝ) = 2 ^ (2:ℝ) by norm_num, Real.logb_rpow (by norm_num) (by norm_num)]
+  have hs : S.partials = {fundamental, fourth} := by
+    ext p
+    norm_num [S, hg, stretchedSpectrum, fundamental, fourth, Fin.exists_fin_succ,
+      Subtype.ext_iff, Prod.ext_iff, eq_comm, or_and_right]
+  apply Filter.Eventually.and
+  · apply alignment_minimum S (by norm_num : (0:ℝ) < 4)
+    exact ⟨fourth, by simp [hs], fundamental, by simp [hs], by norm_num [fundamental, fourth]⟩
+  · apply octave_down S (m := 1/2) (by norm_num)
+    · norm_num [hs, sep, fundamental, fourth]
+    · have hne : fundamental ≠ fourth := by
+        intro h
+        have he := congrArg (fun p : Partial ↦ p.1.val) h
+        norm_num [fundamental, fourth] at he
+      rw [hs, Finset.sum_pair hne, Finset.sum_pair hne, Finset.sum_pair hne]
+      norm_num [lead, sep, rate, fundamental, fourth]
+
+end Musiclib.Acoustics
