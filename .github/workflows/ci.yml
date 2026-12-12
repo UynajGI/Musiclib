@@ -268,6 +268,8 @@ jobs:
           lake env python -m unittest discover -s Services/Audio -p 'test_*.py' -v
           lake env python -m unittest discover -s Services/Synthesis -p 'test_*.py' -v
           python -m unittest discover -s Services/Formalization -p test_workflow.py -v
+          python Services/Formalization/replay.py --register "$RUNNER_TEMP/registry.json"
+          python Services/Formalization/replay.py --compare "$RUNNER_TEMP/registry.json"
           python Services/Formalization/replay.py
 
       - name: Reproduce the WJD, Saraga and Qupu audits from pinned Git objects

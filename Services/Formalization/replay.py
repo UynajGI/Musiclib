@@ -1,6 +1,7 @@
 """重放论文候选，分别报告内核判定和人工审阅状态。"""
 
 import argparse
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -10,8 +11,42 @@ import workflow
 CASES = ("tetrachords", "sethares", "gis", "higgs", "comma", "swing", "shannon")
 
 
+SCOPE = {
+    'tetrachords': ('图 1 的两组音级', 'iv(k)=4 (k=0), 2 (k=6), 1 (其他)', 'directed_tetrachords'),
+    'sethares': ('同频纯音，合法频带', 'f(p)=f(q) ⇒ roughness(p,q)=0', 'roughness_unison'),
+    'gis': ('集合和群，右作用', 'GIS 存在 ↔ 单传递作用存在', 'gis_iff_simply_transitive'),
+    'higgs': ('守音答题，逐音上行纯五度', '字母级距 4，半音差 7', 'real_exact'),
+    'comma': ('十二次纯五度与七个八度', '(3/2)^12 / 2^7 = 531441/524288 > 1', 'PaperClaim'),
+    'swing': ('时值比固定 2∶1，一拍内', '1/2 ↦ 2/3', 'triplet_offbeat'),
+    'shannon': ('有限非空字母表，概率和为一', '0 ≤ H(p) ≤ log₂ n = H(uniform)',
+                'entropy_nonneg_and_bounded, uniform_value'),
+}
+
+
+def entry(name, folder):
+    case = workflow.read_case(folder)
+    candidate = workflow.load_json(folder / 'candidate.json')
+    review = workflow.load_json(folder / 'review.json')
+    source = case['source']
+    assumption, formula, related = SCOPE[name]
+    record = dict(source=source, hypothesis=assumption, formula=formula,
+                  quantifiers=candidate['quantifiers'], scope=candidate['translation_notes'],
+                  target=case['target'], declaration=f'{name}/Target.lean#PaperClaim', related=related,
+                  subject=workflow.review_template(case, candidate)['subject_sha256'],
+                  review=review['status'])
+    record['fingerprints'] = {k: workflow.digest(v) for k, v in {
+        'source': {k: v for k, v in source.items() if k != 'claim'}, 'claim': source['claim'],
+        'target': case['target'], 'candidate': candidate, 'subject': record['subject']}.items()}
+    record['stale'] = review['subject_sha256'] != record['subject'] or candidate['case_sha256'] != workflow.digest(case)
+    return record
+
+
+def directory(name):
+    return Path(__file__).resolve().parent / 'examples' / name
+
+
 def replay(name):
-    folder = Path(__file__).resolve().parent / "examples" / name
+    folder = directory(name)
     case = workflow.read_case(folder)
     candidate, steps = workflow.read_candidate(folder / "candidate.json", case)
     review = workflow.review_status(folder / "review.json", workflow.review_template(case, candidate))
@@ -30,9 +65,30 @@ def replay(name):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("cases", nargs="*", help=", ".join(CASES))
-    names = cli.parse_args().cases or CASES
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument('--register', type=Path)
+    mode.add_argument('--compare', type=Path)
+    opts = cli.parse_args()
+    names = opts.cases or CASES
     if not set(names) <= set(CASES):
         cli.error("unknown case")
+    if opts.register or opts.compare:
+        records = {name: entry(name, directory(name)) for name in names}
+        if opts.register:
+            with opts.register.open('x', encoding='utf-8') as out:
+                json.dump(records, out, ensure_ascii=False, indent=2)
+                out.write('\n')
+        prior = workflow.load_json(opts.compare) if opts.compare else records
+        status = 0
+        for name, current in records.items():
+            before = prior.get(name, {}).get('fingerprints', {})
+            changed = [k for k, digest in current['fingerprints'].items() if digest != before.get(k)]
+            if current['stale'] or changed:
+                print(name, 'recheck', changed, 'stale', current['stale'])
+                status = 2
+            else:
+                print(name, 'subject', current['subject'], 'semantic_review', current['review'])
+        return status
     status = 0
     for name in names:
         try:

@@ -134,4 +134,11 @@ theorem ZRelationExists : ∃ a b : PcSet, intervalVector a = intervalVector b �
   · funext i; revert i; decide +kernel
   · decide +kernel
 
+theorem directed_tetrachords :
+    let a : PcSet := {0,1,4,6}
+    let b : PcSet := {0,1,3,7}
+    (∀ k : PitchClass12, directedCount a k = (if k = 0 then 4 else if k = 6 then 2 else 1) ∧
+      directedCount a k = directedCount b k) ∧ ∀ g : TI, g • a ≠ b := by
+  constructor <;> decide +kernel
+
 end Musiclib.Math.SetTheory

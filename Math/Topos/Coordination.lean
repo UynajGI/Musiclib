@@ -56,13 +56,15 @@ def restrict (s : Family D A) (f : B ⟶ A) : Family D B where
   rfl
 
 theorem restrict_id (s : Family D A) : s.restrict (𝟙 A) = s := by
-  apply ext rfl
+  apply Family.ext
+  · rfl
   intro j
   simp [restrict]
 
 theorem restrict_comp (s : Family D A) (f : B ⟶ A) (g : E ⟶ B) :
     (s.restrict f).restrict g = s.restrict (g ≫ f) := by
-  apply ext rfl
+  apply Family.ext
+  · rfl
   intro j
   simp [restrict]
 
@@ -114,8 +116,12 @@ theorem opening : (tones.value ∘ whole) ∘ (fun t : window false ↦ t.val) =
   apply sample
   funext t
   have ht : t.val.val ≤ 1 := t.property
-  have h : t.val.val = 0 ∨ t.val.val = 1 := by omega
-  rcases h with h | h <;> simp [whole, phrase, h, raiseTwo, Change.atPoint, identity]
+  change (if t.val.val = 0 then 0 else if t.val.val = 1 then 4 else 7) =
+    ((if t.val.val = 0 then 0 else 4) - 2 + 2 : PitchClass12)
+  rw [sub_add_cancel]
+  by_cases h : t.val.val = 0
+  · simp only [if_pos h]
+  · simp only [if_neg h, if_pos (show t.val.val = 1 by omega)]
 
 theorem overlap_conflict : ¬ ∃ m : Fin 3 → PitchClass12,
     (m 0, m 1) = (0, 4) ∧ (m 1, m 2) = (5, 7) := by

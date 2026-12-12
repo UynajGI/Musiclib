@@ -45,6 +45,8 @@ python Services/Corpus/boundaries.py "$detail/frames.db" --query number 3 24
 python Services/Corpus/boundaries.py "$detail/frames.db" --query hit hard 0
 ```
 
+在 218 复验 `084c94e` 时，28,911 个源谱时刻中有 8,645 处无命中。883 条候选命中合并为 879 个编号时刻、823 个源谱时刻。全谱独立扫描也有 823 个候选，候选中已审 0、未审 823，误检率和漏检率均为 null。R278 第 23 拍由前一边界 45/2 拍的 B7 转到 E 大三和弦。
+
 `hitCandidates` 统计旧命中，`numberCandidates` 和 `sourceCandidates` 分别按编号或源谱合并同一拍的命中。`candidates` 另计全部源谱边界的候选。`frames.sample.jsonl` 按候选与否、命中与否分层，按源路径和拍位字符串排序后各取至多 25 个未审位置。样本供复核，未作总体误差估计。
 
 人工回填时在每条 `member, beat` 后补 `reviewer`、`localKey`、`phraseEnd`（布尔值或 null）、`cadence`（`authentic`、`other`、`none`、`unknown`）和 `reason`。调性未定记 `unknown`。每人每位置一行，另选新库运行 `--build` 并加 `--reviews 标注.jsonl`。按源谱时刻计数，调性、边界或类别有分歧时列出字段。类别未知和未审的时刻分别列出。`confirmed` 取无分歧的正格终止，漏检分母为已判正格终止，误检分母为已判其他类别或无终止，分母为零时对应比例为 null。

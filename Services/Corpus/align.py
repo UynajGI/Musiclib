@@ -97,7 +97,8 @@ def audit(db, out):
     beats = groups(db, 'SELECT melid,beatid,onset,bar,beat,chord FROM beats ORDER BY melid,onset,beatid')
     sections = groups(db, "SELECT melid,start,end,value FROM sections WHERE type='CHORD' ORDER BY melid,start")
     require(len(melody) == 456 and melody.keys() == beats.keys() == sections.keys(), 'solo coverage')
-    total, giant = Counter(), Counter()
+    total = Counter(agree=0, unmatched=0, conflict=0)
+    giant = total.copy()
     with out.open('x', encoding='utf-8') as stream:
         for m, rows in melody.items():
             total.update(solos=1, beats=len(beats[m]), sections=len(sections[m]), adjacent=len(sections[m]) - 1)
@@ -121,6 +122,15 @@ def audit(db, out):
     labels = [(b, k, label) for _, _, b, k, label in beats[222] if 8 <= b <= 13 and (label or '').strip()]
     require(labels == [(8, 1, 'F-7'), (8, 3, 'Bb7'), (9, 1, 'Ebj7'), (10, 1, 'A-7'), (10, 3, 'D7'),
                        (11, 1, 'Gj7'), (12, 1, 'Db-7'), (12, 3, 'Gb7'), (13, 1, 'Cbj7')], 'Giant Steps')
+    def matches(rows, direction):
+        pos = [(8 + i * 2 + d, b) for i in range(3) for d, b in [(0, 1), (0, 3), (1, 1)]]
+        roots = [(3 + direction * 4 * i + step) % 12 for i in range(3) for step in (2, 7, 0)]
+        return ([(b, k) for b, k, _ in rows] == pos and
+                [decode(s)[1][0] for _, _, s in rows] == roots)
+    shifted = [(b, k + 1, s) for b, k, s in labels]
+    require(matches(labels, 1) and not matches(labels, -1) and not matches(shifted, 1), 'cycle')
+    require([total[k] for k in ('agree', 'crossing', 'changes', 'passing')] ==
+            [200809, 18149, 18325, 7587], 'alignment regression')
     return dict(total=total, melid222=giant)
 
 
