@@ -1,0 +1,133 @@
+"""按 WJD 的事件序号和独立拍点时间线对照每个旋律事件。"""
+import argparse
+import json
+import re
+from bisect import bisect_left, bisect_right
+from collections import Counter, defaultdict
+from contextlib import closing
+from fractions import Fraction
+from pathlib import Path
+
+from details import NATURAL
+from world import connect, require, source
+
+
+FORMS = {'': (0, 4, 7), '-': (0, 3, 7), '7': (0, 4, 7, 10), '-7': (0, 3, 7, 10),
+         'j7': (0, 4, 7, 11), '6': (0, 4, 7, 9), '-6': (0, 3, 7, 9), 'o7': (0, 3, 6, 9)}
+
+
+def decode(raw):
+    text = (raw or '').strip()
+    if not text:
+        return 'blank', None
+    if text == 'NC':
+        return 'NC', None
+    match = re.fullmatch(r'([A-G])([b#]?)(.*)', text)
+    if not match or match[3] not in FORMS:
+        return 'unknown', None
+    root = (NATURAL[match[1]] + {'b': -1, '#': 1, '': 0}[match[2]]) % 12
+    return 'parsed', (root, FORMS[match[3]])
+
+
+def role(raw, pitch):
+    kind, chord = decode(raw)
+    if chord is None or pitch is None or pitch != int(pitch):
+        return kind, None
+    degree = (int(pitch) - chord[0]) % 12
+    if degree in chord[1]:
+        return kind, 'member'
+    return kind, {2: '9?', 6: '#11?', 9: '13?'}.get(degree, 'other')
+
+
+def groups(db, query):
+    rows = defaultdict(list)
+    for melid, *data in db.execute(query):
+        rows[melid].append(data)
+    return rows
+
+
+def time(value):
+    return Fraction(str(value))
+
+
+def spans(rows, n, melid):
+    cursor = 0
+    for start, end, label in rows:
+        require(start == cursor and start <= end < n, f'{melid} section {start}..{end} after {cursor}')
+        cursor = end + 1
+    require(cursor == n, f'{melid} section coverage')
+
+
+def events(melid, melody, beats, sections):
+    spans(sections, len(melody), melid)
+    ends = [row[1] for row in sections]
+    beat_times = [time(row[1]) for row in beats]
+    changes = [row for row in beats if (row[4] or '').strip()]
+    times = [time(row[1]) for row in changes]
+    require(len({r[0] for r in melody}) == len(melody), f'{melid} duplicate eventid')
+    for i, (event_id, onset, duration, pitch, bar, beat) in enumerate(melody):
+        t = time(onset)
+        stop = t + time(duration)
+        require(stop >= t, f'{melid} event {event_id} negative duration')
+        section = sections[bisect_left(ends, i)]
+        j = bisect_right(beat_times, t)
+        k = bisect_right(times, t)
+        direct = beats[j - 1] if j else None
+        active = changes[k - 1] if k else None
+        label = active[4] if active else None
+        across = changes[k:bisect_left(times, stop)]
+        parsed, note = role(section[2], pitch)
+        inferred, beat_note = role(label, pitch)
+        passing = False
+        if 0 < i < len(melody) - 1 and section[0] < i < section[1] and note not in (None, 'member'):
+            a, b = melody[i - 1][3], melody[i + 1][3]
+            passing = (role(section[2], a)[1] == role(section[2], b)[1] == 'member' and
+                       0 < (a - pitch) * (pitch - b) and max(abs(a - pitch), abs(b - pitch)) <= 2)
+        yield dict(melid=melid, index=i, eventid=event_id, pitch=pitch, interval=[str(t), str(stop)],
+                   notated=[bar, beat], section=section, beat=direct, lastNonempty=active,
+                   sectionStatus=parsed, beatStatus=inferred, memberBySection=note,
+                   memberByBeat=beat_note, passingCandidate=passing, accompaniment=None,
+                   crossed=[dict(beat=row, role=role(row[4], pitch)) for row in across],
+                   uncovered=active is None, conflict=active is not None and
+                   parsed != 'blank' and section[2].strip() != label.strip())
+
+
+def audit(db, out):
+    melody = groups(db, 'SELECT melid,eventid,onset,duration,pitch,bar,beat FROM melody ORDER BY melid,eventid')
+    beats = groups(db, 'SELECT melid,beatid,onset,bar,beat,chord FROM beats ORDER BY melid,onset,beatid')
+    sections = groups(db, "SELECT melid,start,end,value FROM sections WHERE type='CHORD' ORDER BY melid,start")
+    require(len(melody) == 456 and melody.keys() == beats.keys() == sections.keys(), 'solo coverage')
+    total, giant = Counter(), Counter()
+    with out.open('x', encoding='utf-8') as stream:
+        for m, rows in melody.items():
+            total.update(solos=1, beats=len(beats[m]), sections=len(sections[m]), adjacent=len(sections[m]) - 1)
+            for event in events(m, rows, beats[m], sections[m]):
+                stream.write(json.dumps(event, separators=(',', ':')) + '\n')
+                bin_name = ('unmatched' if event['uncovered'] or event['sectionStatus'] == 'blank' else
+                            'conflict' if event['conflict'] else 'agree')
+                stats = Counter(events=1, crossing=int(bool(event['crossed'])),
+                                passing=int(event['passingCandidate']), changes=len(event['crossed']))
+                stats[bin_name] += 1
+                stats['section/' + event['sectionStatus']] += 1
+                stats['active/' + event['beatStatus']] += 1
+                stats['direct/' + (decode(event['beat'][4])[0] if event['beat'] else 'beforeFirst')] += 1
+                stats['note/' + (event['memberBySection'] or 'unknown')] += 1
+                total.update(stats)
+                if m == 222:
+                    giant.update(stats)
+    require([total[k] for k in ('events', 'beats', 'sections', 'adjacent')] ==
+            [200809, 132329, 27102, 26646], 'WJD denominator')
+    require(total['agree'] + total['unmatched'] + total['conflict'] == 200809, 'event partition')
+    labels = [(b, k, label) for _, _, b, k, label in beats[222] if 8 <= b <= 13 and (label or '').strip()]
+    require(labels == [(8, 1, 'F-7'), (8, 3, 'Bb7'), (9, 1, 'Ebj7'), (10, 1, 'A-7'), (10, 3, 'D7'),
+                       (11, 1, 'Gj7'), (12, 1, 'Db-7'), (12, 3, 'Gb7'), (13, 1, 'Cbj7')], 'Giant Steps')
+    return dict(total=total, melid222=giant)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('root', type=Path)
+    parser.add_argument('output', type=Path)
+    opts = parser.parse_args()
+    with closing(connect(source(opts.root, 'weimar'))) as database:
+        print(json.dumps(audit(database, opts.output)))

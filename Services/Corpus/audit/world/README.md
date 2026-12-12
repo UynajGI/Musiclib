@@ -19,6 +19,14 @@ python Services/Corpus/test_world.py --root Services/Corpus/data/repos -v
 
 《Giant Steps》的 `melid=222`，第 8–13 小节按拍点读出 `F-7 Bb7 Ebj7 | A-7 D7 Gj7 | Db-7 Gb7 Cbj7`。每组两小节，目标音级 E♭、G、C♭ 沿大三度上行。`Syntax.Jazz.giantSteps` 展开大三度下行循环。[ModernJazz.lean](../../../../Syntax/Styles/ModernJazz.lean) 按两个方向复用同一 `bridge`。CI 从重算的 `summary.json` 取 `weimar.giantSteps`，将九组小节号、拍位和和弦标签逐项与 `WJD.source` 核对。`melid222` 在解码后检验上行通过、下行与小节偏移失败。
 
+### 对齐方法
+
+`python Services/Corpus/align.py Services/Corpus/data/repos Services/Corpus/data/world/aligned.jsonl` 用新文件保存逐事件明细。每首按 `eventid` 排序后从零编号。`CHORD.start/end` 取两端均含的序号区间。程序逐首核对首段从零开始、全部 26,646 个接缝相邻、末段至最后一个事件。拍点按 `onset, beatid` 另排，原库浮点秒的十进制表示转成有理数后计算结束时刻。
+
+`beat` 保留起奏时或之前最近一拍的原标签，`lastNonempty` 是独立的延用假设，直到下一个非空标记出现。`NC` 参与更新。`crossed` 仅取严格位于起奏和结束之间的非空标记，含相同标签重标。每条都保留原始位置和音符身份。起奏前没有标签或段落为空计入 `unmatched`，两路原标签去首尾空白后不同计入 `conflict`，其余计入 `agree`。跨界另计。
+
+`sectionStatus` 与 `beatStatus` 分开报告空白、NC、未知、可解析。解析范围见 [FORMS](../../align.py)。9、♯11、13 仅按根音半音差提示。段内相邻两和弦音之间的同向级进给出经过音候选。跨界保留同一事件的前后身份。实奏伴奏、低音与转位在独奏库中记为未知。
+
 ## Saraga
 
 [MTG/Saraga](https://github.com/MTG/saraga/tree/bd103295689ad11a5ed19038b7469e91b5c3c124/dataset) 按 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 使用。只取元数据。按 POSIX 路径排序 `dataset` 下全部 JSON，对每个文件拼接 UTF-8 路径、一个零字节、原始 Git 字节的 SHA-256 二进制摘要，再对整个串做 SHA-256。文件换行转换会改变结果。
