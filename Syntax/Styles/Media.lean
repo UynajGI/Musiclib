@@ -1,0 +1,99 @@
+import Syntax.Styles.Film
+import Syntax.Styles.Game
+
+namespace Musiclib.Syntax.Styles
+open Musiclib.Core
+
+namespace Film
+open Musiclib.Syntax.Fugue
+
+structure Excerpt where
+  skip : ℕ
+  count : ℕ
+  tick : ℕ
+
+def Excerpt.clip (e : Excerpt) (a : Cue) : Cue :=
+  { a with theme := (a.theme.drop e.skip).take e.count }
+
+abbrev Placed (clock : Clock) (e : Excerpt) (a b : Cue) (v : Variation) :=
+  e.skip + e.count ≤ a.theme.length ∧ e.count < a.theme.length ∧
+  (∀ n ∈ a.theme, 0 < n.2) ∧ Recurrence v (e.clip a) b ∧ Sync clock 0 e.tick b.frame
+
+theorem fixed_return {clock : Clock} {e : Excerpt} {a b c : Cue} {v w : Variation}
+    (h : Placed clock e a b v) (k : Placed clock e a c w) :
+    b.frame = c.frame ∧ b.theme.length = e.count ∧ c.theme.length = e.count := by
+  have size : (e.clip a).theme.length = e.count := by
+    have bound := h.1
+    simp only [Excerpt.clip, List.length_take, List.length_drop]
+    omega
+  exact ⟨exact_frame h.2.2.2.2 k.2.2.2.2, (recurrence_size h.2.2.2.1).symm.trans size,
+    (recurrence_size k.2.2.2.1).symm.trans size⟩
+
+private def firstCue : Cue :=
+  ⟨"故乡",12,[(⟨.C,0,4⟩,1),(⟨.E,0,4⟩,1),(⟨.G,0,4⟩,2),(⟨.C,0,5⟩,2)]⟩
+private def laterCue : Cue := ⟨"故乡",96,[(⟨.F,1,4⟩,2),(⟨.A,0,4⟩,4)]⟩
+
+theorem excerpt_return :
+    let clock : Clock := ⟨24,120,480⟩
+    let v : Variation := ⟨false,2,2⟩
+    Placed clock ⟨1,2,3840⟩ firstCue laterCue v ∧
+    ¬ Placed clock ⟨0,2,3840⟩ firstCue laterCue v ∧
+    ¬ Placed clock ⟨1,2,3840⟩ firstCue { laterCue with frame := 95 } v ∧
+    ¬ Placed clock ⟨1,2,3840⟩ firstCue { laterCue with referent := "来客" } v := by
+  decide +kernel
+
+end Film
+
+namespace Game
+
+structure Band where
+  lower : ℕ
+  upper : ℕ
+  bar : ℕ
+  limit : ℕ
+  quiet : Segment
+  alert : Segment
+
+def Band.update (b : Band) (active : Bool) (level : ℕ) : Bool :=
+  if b.upper ≤ level then true else if level ≤ b.lower then false else active
+
+def Band.select (b : Band) (active : Bool) := if active then b.alert else b.quiet
+
+theorem hold {b : Band} {x : ℕ} (inside : b.lower < x ∧ x < b.upper) (active : Bool) :
+    b.update active x = active := by
+  simp [Band.update,not_le.mpr inside.1,not_le.mpr inside.2]
+
+structure Request where
+  level : ℕ
+  beat : ℕ
+  playback : Segment
+
+def run (b : Band) (active : Bool) : List Request → Bool
+  | [] => true
+  | r :: rs =>
+    let next := b.update active r.level
+    let a := b.select active
+    decide (b.lower < b.upper ∧ r.playback = b.select next ∧
+      NextBar b.bar r.beat a.bars) &&
+    (if active = next then decide (Loop b.bar b.limit a)
+     else decide (Transition b.bar b.limit r.beat a r.playback)) && run b next rs
+
+theorem fixed_playback {b : Band} {active : Bool} {r : Request} {rs : List Request}
+    (h : run b active (r :: rs) = true) (inside : b.lower < r.level ∧ r.level < b.upper) :
+    r.playback = b.select active ∧ run b active rs = true := by
+  rw [run] at h
+  obtain ⟨h₁,h₂⟩ := Bool.and_eq_true_iff.mp h
+  have hp := of_decide_eq_true (Bool.and_eq_true_iff.mp h₁).1
+  exact ⟨hp.2.1.trans (congrArg b.select (hold inside active)),by simpa [hold inside] using h₂⟩
+
+private def soft : Segment := ⟨100,1,⟨[⟨[.note ⟨.C,0,3⟩ 4]⟩]⟩⟩
+private def loud : Segment := ⟨100,1,⟨[⟨[.note ⟨.D,0,3⟩ 4]⟩]⟩⟩
+private def band : Band := ⟨40,70,4,2,soft,loud⟩
+
+theorem hysteresis : run band false [⟨50,2,soft⟩,⟨70,3,loud⟩,⟨50,2,loud⟩,⟨40,4,soft⟩] = true ∧
+    run band false [⟨70,3,loud⟩,⟨50,2,soft⟩] = false ∧
+    run band false [⟨70,5,loud⟩] = false ∧
+    run { band with limit := 1 } false [⟨70,3,loud⟩] = false := by decide +kernel
+
+end Game
+end Musiclib.Syntax.Styles

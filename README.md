@@ -143,7 +143,7 @@ open Musiclib.Syntax.Harmony Musiclib.Syntax.Harmony.Examples
 | 哪些特征能够从语料估计？ | Narmour 的音程预测、局部分段、按曲统计后继、期待延迟和反应、随机声群的起音密度。风格特征可以同时取决于旋律、节奏、和声或织体。 | [期待与声群](Math/Expectation/Sources.md) · [跨曲统计](Syntax/StyleProfile.lean) |
 | 各地的谱怎样读？ | 昆曲与粤曲工尺、古琴减字谱和琴律、曲牌联套、板腔、润腔与支声。联合核对联套续字和历史异文。日本雅乐与尺八查异版译谱和演奏，韩国散调查长短、时值、调式与分段。 | [东亚谱例](Syntax/EastAsia/Sources.md) |
 | 一个循环中有哪些不同的组织方式？ | 波斯 Radif 的乐句路径、土耳其 Rast 与 Sofyan，西非钟型、跨节奏与应答，古巴 clave、桑巴、波萨诺瓦和探戈伴奏。 | [旋法与节奏传统](Syntax/Traditions/Sources.md) |
-| 风格和媒体怎样改变写作规则？ | 蓝调十二小节与蓝调音、Bebop、行走低音、重配与即兴、流行歌曲段落、摇滚与金属的重复音型、电子音乐层次、电影主题和帧同步、交互配乐的循环与转场。 | [风格与媒体](Syntax/Styles/Sources.md) |
+| 风格和媒体怎样改变写作规则？ | 蓝调应答与和弦表、Bebop、行走低音、重配与即兴、流行歌曲的副歌与循环、金属吉他与鼓组的周期错位、底鼓控制的增益、电影主题片段与帧同步、交互配乐连续转场。 | [编配](Syntax/Styles/Arrangements.lean) · [媒体](Syntax/Styles/Media.lean) · [来源](Syntax/Styles/Sources.md) |
 
 [全参数序列](Math/Transformational/TotalSerialism.lean) 允许音高、时值、力度和音色分别重排。另一种研究方法是保留所有满足硬规则的候选，按代价赋予概率。[有限分布](Math/Cognition/Ensemble.lean) 给出温度与偏好、熵与自由能的关系。[最概然候选定理](Syntax/Conditional.lean) 把这套分布接到现有的有限模板，证明正温度下概率最大的候选恰好是可行候选中总罚分最低的。[假设、推导和来源](Syntax/TheorySources.md)
 

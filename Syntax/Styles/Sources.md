@@ -42,4 +42,15 @@
 ## 游戏与交互式音乐
 
 - Elizabeth Medina-Gray，[《Analyzing Modular Smoothness in Video Game Music》](https://doi.org/10.30535/mto.25.3.2)。文中研究游戏触发不同音乐模块时的衔接。`Game.OnGrid` 检查 `Core.Score` 每个声部的事件时值为正、总时值恰好占满给定小节。`Loop` 在谱面上再要求每声部尾音到首音的半音距离不超过阈值，排除边界休止。`loop_length` 证明两次循环后各声部仍然等长。音频采样点连续性、混响尾音和交叉淡化属于音频层。
-- Gómez-Zamalloa 等，[《Towards a Reaper/FMOD Framework for Seamless Horizontal Re-Sequencing in Game Music》](https://doi.org/10.1109/cog67430.2026.11778626)，摘要区分横向片段重排与纵向分层。`Transition` 在同速片段之间检查首声部衔接和请求后的第一个小节边界，允许正好在边界提出请求。`next_unique` 证明符合条件的边界唯一。`Layering` 要求保持原声部次序与内容、同速同长，并追加至少一层。`Interactive` 取单阈值双状态控制，`threshold_crossed` 证明换段必然经过阈值。滞回、多状态及自由节拍转场可另定控制条件。
+- Gómez-Zamalloa 等，[《Towards a Reaper/FMOD Framework for Seamless Horizontal Re-Sequencing in Game Music》](https://doi.org/10.1109/cog67430.2026.11778626)，摘要区分横向片段重排与纵向分层。`Transition` 在同速片段之间检查首声部衔接和请求后的第一个小节边界，允许正好在边界提出请求。`next_unique` 证明符合条件的边界唯一。`Layering` 要求保持原声部次序与内容、同速同长，并追加至少一层。`Interactive` 取单阈值双状态控制，`threshold_crossed` 证明换段必然经过阈值。多状态及自由节拍转场可另定控制条件。
+
+## 编配与同步的组合条件
+
+下列判据组合前述段落中的规则。附加的时点、旋律、控制曲线和阈值均为教学选择。
+
+- [Arrangements.lean](Arrangements.lean) 的 `Blues.Chorus` 把十二小节和弦表与三次 AAB 呼应联查。第一次呼句中要有蓝调音，三次应答在各自四小节窗口的第三小节开始，首音属于当时的属七和弦。反例将最后应答首音换为 C7 以外的 D，或将应答提前一拍。
+- `Pop.Accompanied` 把旋律按每小节四拍分组，要求与和弦表等长、首音是相应三和弦成员。各组拼回完整段落后再查给定旋律片段。例取 I–V–vi–IV 两轮，弱拍允许和弦外音。
+- `Rock.Displaced` 在统一的八分音符计时下，要求吉他重复音型跨过固定四拍鼓组的小节线，且两部同时结束。例中吉他按 3+3 重复四次，每小节首拍有底鼓、第二和第四拍有军鼓。改用 Drop D 调弦而保持原指型会破坏纯五度。`common_boundary` 证明总长被两周期的最小公倍数整除。
+- `Electronic.Duck` 按小节内最近一次底鼓计算另一声部的增益百分数，击点降至下限，此后每格增加固定量，饱和值为 100。首击之前取 100。例取下限 40、恢复量 25，得到 40、65、90、100。此处只给离散控制量。
+- [Media.lean](Media.lean) 的 `Film.Placed` 取原主题的连续真子段，在同一指涉下按 `Recurrence` 再现并对齐到指定刻度。例取中间两音，升全音且时值加倍，在每秒 24 帧、每分钟 120 拍下第 8 拍结束时到达第 96 帧。
+- `Game.run` 从给定初态处理一列请求。控制量达到上阈值进入警戒，回到下阈值退出，两界之间保留状态。每次请求的拍号从当前片段起点计算，下一小节边界须为片段末尾。同状态查 `Loop`，变状态查 `Transition`。示例中同一个 50 在越过 70 前后选择不同片段。

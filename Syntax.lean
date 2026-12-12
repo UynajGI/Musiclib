@@ -76,3 +76,5 @@ import Syntax.Styles.Rock
 import Syntax.Styles.Electronic
 import Syntax.Styles.Film
 import Syntax.Styles.Game
+import Syntax.Styles.Arrangements
+import Syntax.Styles.Media

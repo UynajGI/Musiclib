@@ -171,7 +171,19 @@ jobs:
           #check Musiclib.Syntax.Jazz.present
           #check Musiclib.Syntax.Jazz.common_melody
           #check Musiclib.Syntax.Jazz.extended_voices
+          #check Musiclib.Syntax.Styles.Blues.chorus_form
+          #check Musiclib.Syntax.Styles.Blues.third_bar_entry
+          #check Musiclib.Syntax.Styles.Pop.complete_bars
+          #check Musiclib.Syntax.Styles.Pop.downbeats
+          #check Musiclib.Syntax.Styles.Rock.common_boundary
+          #check Musiclib.Syntax.Styles.Rock.six_against_eight
+          #check Musiclib.Syntax.Styles.Electronic.ceiling
+          #check Musiclib.Syntax.Styles.Electronic.kick_and_release
+          #check Musiclib.Syntax.Styles.Film.fixed_return
+          #check Musiclib.Syntax.Styles.Film.excerpt_return
           #check Musiclib.Syntax.Styles.Game.threshold_crossed
+          #check Musiclib.Syntax.Styles.Game.fixed_playback
+          #check Musiclib.Syntax.Styles.Game.hysteresis
           #check Musiclib.Syntax.StyleProfile.Profile.supported
           #check Musiclib.Transformational.Serialism.Plan.duration_invariant
           open Musiclib.Syntax.Harmony Musiclib.Syntax.Harmony.Examples

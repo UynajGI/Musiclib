@@ -707,6 +707,11 @@ $D$ 单调不增。找到首个 $D(n)\le 10^{-6}$ 的采样，才能用它的时
 给定时钟映射，若同一音乐时刻与两个画面帧都同步，且各容许误差为 $r$ 帧，则两帧相距至多 $2r$ 帧。交互配乐例还要找准允许转场的边界，检查控制量是否从阈值一侧到了另一侧。\href{https://github.com/UynajGI/Musiclib/blob/main/Syntax/Styles/Sources.md}{风格与媒体资料}给出时间单位和每类谱例的具体条件。
 \end{theorem}
 
+\begin{theorem}[声部、鼓组和画面的时间对齐]\label{thm:arrangements}
+\uses{thm:style-phrases,thm:media-time}\lean{Musiclib.Syntax.Styles.Blues.chorus_form, Musiclib.Syntax.Styles.Pop.complete_bars, Musiclib.Syntax.Styles.Rock.common_boundary, Musiclib.Syntax.Styles.Electronic.ceiling, Musiclib.Syntax.Styles.Film.fixed_return, Musiclib.Syntax.Styles.Game.fixed_playback}\leanok
+十二小节蓝调的三次呼应各限于十六拍。副歌配上四和弦循环时，每小节旋律占四拍。吉他重复音型与鼓组同止时，总长是两个周期最小公倍数的整数倍。底鼓触发的增益按格恢复，最高为百分之百。给定电影主题的截取区间和再现刻度，精确同步的变奏具有相同起始帧与音符数。交互配乐的控制量在两阈值之间时保持前一片段。
+\end{theorem}
+
 \chapter{材料的排列、观察与选择}
 
 \begin{theorem}[两种周期和分段速度]\label{thm:periods}
