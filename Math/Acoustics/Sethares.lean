@@ -166,6 +166,32 @@ theorem alignment_minimum (S : Spectrum) {r : ℝ} (hr : 0 < r)
   exact ⟨left_up (velocity_deriv S hr hk false) (mul_neg_of_pos_of_neg hk h₂),
     right_up (velocity_deriv S hr hk true) (mul_pos hk h₁)⟩
 
+theorem stretched_partial_minimum {n : ℕ} (f : Frequency) (γ : ℝ) (a : Fin (n+1) → Amplitude)
+    (i : Fin (n+1)) :
+    ∀ᶠ k in atTop, StrictMinimum (curve (narrow k) (stretchedSpectrum f γ a))
+      (((i.val : ℝ) + 1) ^ γ) := by
+  apply alignment_minimum _ (Real.rpow_pos_of_pos (by positivity) _)
+  unfold stretchedSpectrum
+  exact ⟨_, Finset.mem_image.mpr ⟨i, Finset.mem_univ _, rfl⟩,
+    _, Finset.mem_image.mpr ⟨0, Finset.mem_univ _, rfl⟩, by simp⟩
+
+theorem stretched_octave_minimum {n : ℕ} (f : Frequency) (γ : ℝ) (a : Fin (n+2) → Amplitude) :
+    ∀ᶠ k in atTop, StrictMinimum (curve (narrow k) (stretchedSpectrum f γ a)) (2 ^ γ) := by
+  simpa [one_add_one_eq_two] using stretched_partial_minimum f γ a ⟨1, by omega⟩
+
+/-- 第四分音与基音的频比恰为 2，普通八度与伪八度可以同时极小。-/
+theorem stretched_both_octaves (f : Frequency) (a : Fin 4 → Amplitude) :
+    ∀ᶠ k in atTop, let D := curve (narrow k) (stretchedSpectrum f (1/2) a)
+      StrictMinimum D (Real.sqrt 2) ∧ StrictMinimum D 2 := by
+  have fourth := stretched_partial_minimum f (1/2) a ⟨3, by decide⟩
+  have h : (4 : ℝ) ^ (1/2 : ℝ) = 2 := by
+    rw [← Real.sqrt_eq_rpow, show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+  apply Filter.Eventually.and
+  · rw [Real.sqrt_eq_rpow]
+    exact stretched_octave_minimum f _ a
+  · norm_num [h] at fourth
+    exact fourth
+
 theorem harmonic_ratio_minimum {n : ℕ} (f : Frequency) (a : Fin (n+1) → Amplitude)
     (i j : Fin (n+1)) :
     ∀ᶠ k in atTop, StrictMinimum (curve (narrow k) (harmonicSpectrum f a))

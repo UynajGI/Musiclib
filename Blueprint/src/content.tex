@@ -345,13 +345,15 @@ Mandereau 等人在四音集合例中比较两组音的有向音程。库的固�
 \end{theorem}
 
 \begin{theorem}[单分音反例与拉伸谱]\label{thm:stretch}
-\uses{thm:alignment}\lean{Musiclib.Acoustics.single_partial_counterexample, Musiclib.Acoustics.stretched_spectrum_non_octave}\leanok
+\uses{thm:alignment}\lean{Musiclib.Acoustics.single_partial_counterexample, Musiclib.Acoustics.stretched_partial_minimum, Musiclib.Acoustics.stretched_octave_minimum, Musiclib.Acoustics.stretched_both_octaves, Musiclib.Acoustics.stretched_spectrum_non_octave}\leanok
+对任意正基频和正振幅，拉伸谱中的第 $j$ 分音与基音给出严格局部极小点 $j^\gamma$。含前两个分音即可取 $2^\gamma$。若 $\gamma=1/2$，取前四个分音，第二和第四分音分别给出 $\sqrt{2}$ 与 $2$，两处可同时成立。
+
 仍取充分大的 $k$。基频和振幅均为 $1$ 的单分音谱在八度处没有局部极小。改取两个振幅均为 $1$ 的分音，取 $\gamma=\log_2 4=2$，频率为 $1$ 与 $4$。此时 $4$ 是严格局部极小点，$2$ 处向右仍可下降。这给出一个指定参数的非八度实例。
 \end{theorem}
 
 \begin{theorem}[调制边带与格点误差]\label{thm:sidebands}
-\uses{def:cents}\lean{Musiclib.Acoustics.ringMod_mem_fm, Musiclib.Acoustics.quantize_error, Musiclib.Acoustics.quarterTone, Musiclib.Acoustics.sixthTone}\leanok
-至少取一阶时，有限 FM 边带 $|f+mg|$ 包含环形调制的和频与差频绝对值。每全音分成 $n>0$ 等份，取最近的格点，误差至多 $100/n$ 音分。四分之一音与六分之一音格点分别给出 $25$ 和 $50/3$ 音分。
+\uses{def:cents,def:spectrum}\lean{Musiclib.Acoustics.ringMod_mem_fm, Musiclib.Acoustics.quantize_error, Musiclib.Acoustics.Spectrum.inCents, Musiclib.Acoustics.Spectrum.quantized, Musiclib.Acoustics.Spectrum.quantized_error, Musiclib.Acoustics.quarterTone, Musiclib.Acoustics.sixthTone}\leanok
+至少取一阶时，有限 FM 边带 $|f+mg|$ 包含环形调制的和频与差频绝对值。取参考频率 $f_0$，将每个原分音 $(f,a)$ 写为 $(1200\log_2(f/f_0),a)$。每全音分成 $n>0$ 等份，逐项取最近的格点，保留振幅和原分音索引，误差至多 $100/n$ 音分。四分之一音与六分之一音格点分别给出 $25$ 和 $50/3$ 音分。
 \end{theorem}
 
 \chapter{音程、网络与对称变换}
@@ -359,6 +361,11 @@ Mandereau 等人在四音集合例中比较两组音的有向音程。库的固�
 \begin{theorem}[广义音程系统与单传递右作用]\label{thm:gis}
 \uses{def:pitch}\lean{Musiclib.Transformational.GIS, Musiclib.Transformational.SimplyTransitive, Musiclib.Transformational.gisEquiv, Musiclib.Transformational.gis_iff_simply_transitive, Musiclib.Transformational.pitchGIS, Musiclib.Transformational.triadGIS, Musiclib.Transformational.pulseGIS}\leanok
 在非空集合上，给定起点和群值音程能唯一确定终点，连续两个音程的积等于首尾音程。于是可以用音程移动起点。反向构造取把起点送到终点的唯一群元素，往返恢复原数据。音级、大小三和弦和循环中的单个拍位都有实例。先走 $i$ 再走 $j$ 合成 $ij$，改记为左作用时使用相反群。\href{https://doi.org/10.1080/17459737.2013.785724}{Fiore、Noll 和 Satyendra 的第 2 节定义 2.1 前}对应的候选比较两种结构的存在性。
+\end{theorem}
+
+\begin{theorem}[节奏型的逐拍音程]\label{thm:rhythm-gis}
+\uses{thm:gis}\lean{Musiclib.Transformational.rhythmCoordinates, Musiclib.Transformational.rhythmGIS, Musiclib.Transformational.rhythm_interval, Musiclib.Transformational.euclidean_interval}\leanok
+对 $n>0$，一个节奏型与它在 $n$ 个拍位上的模二指示函数一一对应。音程在两型恰有一个起音的拍位为 $1$，其余为 $0$。从静默到欧几里得节奏的音程恰好标出各次起音。逐拍翻转给出单传递作用，整体平移则可能保留周期节奏。
 \end{theorem}
 
 \begin{theorem}[同一有向图上的 K-net]\label{thm:knet}

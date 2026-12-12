@@ -34,6 +34,20 @@ theorem quantize_error {n : ℕ} (hn : 0 < n) (c : ℝ) :
   unfold quantize
   exact h'.trans_eq (by ring)
 
+/-- 用原分音作索引，落在同一格点的分音仍能分别追溯。-/
+def Spectrum.inCents (S : Spectrum) (ref : Frequency) (p : ↥S.partials) : ℝ × Amplitude :=
+  (Frequency.centsBetween ref p.val.1, p.val.2)
+
+def Spectrum.quantized (S : Spectrum) (ref : Frequency) (n : ℕ) (p : ↥S.partials) : ℝ × Amplitude :=
+  let x := S.inCents ref p
+  (quantize n x.1, x.2)
+
+theorem Spectrum.quantized_error (S : Spectrum) (ref : Frequency) {n : ℕ} (hn : 0 < n)
+    (p : ↥S.partials) :
+    (S.quantized ref n p).2 = p.val.2 ∧
+    |Frequency.centsBetween ref p.val.1 - (S.quantized ref n p).1| ≤ 100 / n :=
+  ⟨rfl, quantize_error hn _⟩
+
 theorem quarterTone (c : ℝ) : |c - quantize 4 c| ≤ 25 := by
   simpa using quantize_error (n := 4) (by decide) c |>.trans (by norm_num : (100 : ℝ) / ↑4 ≤ 25)
 

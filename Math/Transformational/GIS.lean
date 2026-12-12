@@ -101,4 +101,31 @@ instance triadGIS : GIS Triad TI := coordinateGIS Triad.coordinates
 @[instance_reducible] def pulseGIS (n : ℕ) : GIS (ZMod n) (Multiplicative (ZMod n)) :=
   coordinateGIS Multiplicative.ofAdd
 
+def rhythmCoordinates (n : ℕ) [NeZero n] : Finset (ZMod n) ≃ (ZMod n → ZMod 2) where
+  toFun s i := if i ∈ s then 1 else 0
+  invFun f := Finset.univ.filter fun i ↦ f i = 1
+  left_inv s := by
+    ext i
+    by_cases h : i ∈ s <;> simp [h]
+  right_inv f := by
+    funext i
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    exact (by decide : ∀ x : ZMod 2, (if x = 1 then 1 else 0 : ZMod 2) = x) (f i)
+
+instance rhythmGIS (n : ℕ) [NeZero n] :
+    GIS (Finset (ZMod n)) (Multiplicative (ZMod n → ZMod 2)) :=
+  coordinateGIS ((rhythmCoordinates n).trans Multiplicative.ofAdd)
+
+theorem rhythm_interval {n : ℕ} [NeZero n] (s t : Finset (ZMod n)) (i : ZMod n) :
+    ((rhythmGIS n).int s t).toAdd i = 1 ↔ (i ∈ s ∧ i ∉ t) ∨ (i ∉ s ∧ i ∈ t) := by
+  change -(if i ∈ s then (1 : ZMod 2) else 0) + (if i ∈ t then 1 else 0) = 1 ↔ _
+  by_cases hs : i ∈ s <;> by_cases ht : i ∈ t <;> simp [hs, ht] <;> decide
+
+open Musiclib.Math.Rhythm.Euclidean in
+theorem euclidean_interval {n : ℕ} [NeZero n] (k : ℕ) (i : ZMod n) :
+    ((rhythmGIS n).int (rhythm n 0) (rhythm n k)).toAdd i = 1 ↔
+      ∃ j < k, (onset n k j : ZMod n) = i := by
+  rw [rhythm_interval, empty_rhythm]
+  simp [rhythm]
+
 end Musiclib.Transformational
