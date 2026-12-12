@@ -117,4 +117,56 @@ theorem entropy_nonneg_and_bounded (p : Distribution α) :
     have H := cross_lower p (uniform α) h
     simpa [crossFinite, uniform, Real.log_inv, ← Finset.sum_mul, p.total, Real.logb] using H
 
+theorem entropy_pos_of_two {p : Distribution α} {x y : α} (hyx : y ≠ x)
+    (hx : 0 < p.prob x) (hy : 0 < p.prob y) : 0 < entropy p := by
+  classical
+  have hlt : p.prob x < 1 := by
+    rw [← p.total, ← Finset.add_sum_erase _ _ (Finset.mem_univ x)]
+    exact lt_add_of_pos_right _ (Finset.sum_pos' (fun z _ ↦ p.nonneg z)
+      ⟨y, Finset.mem_erase.mpr ⟨hyx, Finset.mem_univ y⟩, hy⟩)
+  have hsum := Finset.sum_lt_sum (s := Finset.univ)
+    (f := fun z ↦ p.prob z * log (p.prob z)) (g := fun _ ↦ (0 : ℝ))
+    (fun z _ ↦ mul_nonpos_of_nonneg_of_nonpos (p.nonneg z)
+      (Real.log_nonpos (p.nonneg z) (p.le_one z)))
+    ⟨x, Finset.mem_univ x, mul_neg_of_pos_of_neg hx (Real.log_neg hx hlt)⟩
+  rw [Finset.sum_const_zero] at hsum
+  exact div_pos (neg_pos.mpr hsum) (log_pos (by norm_num : (1 : ℝ) < 2))
+
+theorem entropy_eq_zero_iff (p : Distribution α) :
+    entropy p = 0 ↔ ∃ x, p.prob x = 1 ∧ ∀ y, y ≠ x → p.prob y = 0 := by
+  constructor
+  · intro h
+    obtain ⟨x, hx⟩ : ∃ x, 0 < p.prob x := by
+      by_contra! hnone
+      have ht := p.total
+      rw [Finset.sum_eq_zero (fun z _ ↦ le_antisymm (hnone z) (p.nonneg z))] at ht
+      exact zero_ne_one ht
+    have hrest (y : α) (hyx : y ≠ x) : p.prob y = 0 := by
+      apply le_antisymm _ (p.nonneg y)
+      exact le_of_not_gt fun hy ↦ (entropy_pos_of_two hyx hx hy).ne' h
+    refine ⟨x, ?_, hrest⟩
+    have ht := p.total
+    rw [Finset.sum_eq_single_of_mem x (Finset.mem_univ x) (fun y _ ↦ hrest y)] at ht
+    exact ht
+  · rintro ⟨x, hx, hrest⟩
+    have hz : (∑ y, p.prob y * log (p.prob y)) = 0 := by
+      apply Finset.sum_eq_zero
+      intro y _
+      by_cases heq : y = x
+      · simp [heq, hx]
+      · simp [hrest y heq]
+    simp [entropy, hz]
+
+example : entropy (uniform Unit) = 0 := by
+  apply (entropy_eq_zero_iff _).mpr
+  exact ⟨(), by simp [uniform], fun y hy ↦ (hy (Subsingleton.elim _ _)).elim⟩
+
+example : entropy (⟨fun b ↦ if b then 1 else 0, by intro b; cases b <;> simp,
+    by simp⟩ : Distribution Bool) = 0 := by
+  apply (entropy_eq_zero_iff _).mpr
+  exact ⟨true, rfl, by intro b hb; cases b <;> simp_all⟩
+
+example : 0 < entropy (uniform Bool) := by
+  apply entropy_pos_of_two (x := false) (y := true) (by decide) <;> norm_num [uniform]
+
 end Musiclib.Cognition.InfoTheory

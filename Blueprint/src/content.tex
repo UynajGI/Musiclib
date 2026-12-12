@@ -547,7 +547,14 @@ DaMuSc 的 M0404 与 M0408 分别给出一条 Slendro 和一条 Pelog 实测音�
 用模型 $q$ 预测真实分布 $p$ 时，如果 $q$ 覆盖 $p$ 的支撑，交叉熵至少为 $H(p)$，差即非负的 KL 散度。若存在 $p(x)>0$ 且 $q(x)=0$，交叉熵与 KL 散度都取正无穷。与均匀分布比较得到熵的上界。
 \end{theorem}
 
-\href{https://doi.org/10.1002/j.1538-7305.1948.tb01338.x}{Shannon（1948）第 6 节图 7 后第 1、2 条}对应的\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Formalization/examples/shannon}{固定目标}另将均匀分布代入，核对熵达到上界。候选只取非负性、上界及均匀分布取等，等号条件的唯一性留在该目标之外。
+\begin{theorem}[零熵的充要条件]\label{thm:entropy-zero}
+\uses{thm:entropy}\lean{Musiclib.Cognition.InfoTheory.entropy_pos_of_two, Musiclib.Cognition.InfoTheory.entropy_eq_zero_iff}\leanok
+有限分布的熵为零，当且仅当某个事件的概率为 $1$，其余概率全为零。
+
+概率之和为 $1$，故至少有一个事件 $x$ 满足 $p(x)>0$。若另有 $y\ne x$ 满足 $p(y)>0$，则 $p(x)<1$，因而 $p(x)\log p(x)<0$。其余项都非正，故熵严格为正。零熵时只有 $x$ 的概率为正，归一化给出 $p(x)=1$。反过来，$1\log 1=0$，其他项也都为零。字母表只有一个元素时同样成立。
+\end{theorem}
+
+\href{https://doi.org/10.1002/j.1538-7305.1948.tb01338.x}{Shannon（1948）}的\href{https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf}{订正重印本第 11 页}第 6 节图 7 后第 1 条给出零熵的充要条件，第 2 条给出均匀分布达到最大值 $\log_2 n$（以比特计）。原有\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Formalization/examples/shannon}{固定目标}只核对非负性、上界及均匀分布取等。零熵条件单独在库中证明。
 
 \chapter{同一个终止，四条声部}
 
