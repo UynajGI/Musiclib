@@ -79,6 +79,7 @@ structure Piece where
   exposition : Rotation
   development : List (Key × Change)
   recap : Rotation
+  returnBy : Interval
   deriving DecidableEq
 
 def Piece.developed (s : Piece) := s.development.map fun section' ↦
@@ -88,7 +89,18 @@ abbrev Valid (R : SonataRuleSet) (s : Piece) :=
   s.exposition.Valid R s.home (R.secondary s.home) ∧ R.secondary s.home ≠ s.home ∧
   s.development ≠ [] ∧ (∃ m ∈ s.development, m.1 ≠ s.home) ∧
   s.recap.Valid R s.home s.home ∧ s.recap.primary.motive = s.exposition.primary.motive ∧
-  s.recap.secondary.motive = s.exposition.secondary.motive
+  s.exposition.secondary.key + (s.returnBy.chromatic : Key) = s.recap.secondary.key ∧
+  s.recap.secondary.motive = remapPitch s.returnBy.applyTo s.exposition.secondary.motive
+
+/-- 逐音沿同一书写音程移动，时值逐项不变。-/
+theorem secondary_return {s : Piece} {R : SonataRuleSet} (h : Valid R s) :
+    s.recap.secondary.motive.map Prod.snd = s.exposition.secondary.motive.map Prod.snd ∧
+    ∀ x ∈ s.exposition.secondary.motive,
+      (s.returnBy.applyTo x.1, x.2) ∈ s.recap.secondary.motive ∧
+      Interval.between x.1 (s.returnBy.applyTo x.1) = s.returnBy := by
+  rw [h.2.2.2.2.2.2.2, remapPitch]
+  exact ⟨by simp [Function.comp_def], fun x hx ↦
+    ⟨List.mem_map.mpr ⟨x,hx,rfl⟩,Interval.between_applyTo _ _⟩⟩
 
 theorem sonata_principle {s : Piece} {R : SonataRuleSet} (h : Valid R s) :
     s.exposition.secondary.key ≠ s.home ∧ PAC (R.secondary s.home) s.exposition.closure ∧
@@ -101,7 +113,17 @@ theorem sonata_principle {s : Piece} {R : SonataRuleSet} (h : Valid R s) :
 def rotation (goal : Key) : Rotation :=
   ⟨⟨0,theme⟩,⟨0,goal,1,goal+7⟩,⟨goal,retrograde theme⟩,⟨goal+7,goal,goal+11,goal⟩,goal⟩
 
-def examplePiece : Piece := ⟨0,rotation 7,[(9,.diminution),(5,.retrograde)],rotation 0⟩
+/-- G 调副题上移纯四度，G4 E4 C4 变为 C5 A4 F4。-/
+def examplePiece : Piece :=
+  ⟨0,rotation 7,[(9,.diminution),(5,.retrograde)],
+    { rotation 0 with secondary := ⟨0,remapPitch (Interval.mk 3 5).applyTo (retrograde theme)⟩ },
+    ⟨3,5⟩⟩
+
+/-- 保留主调过渡和终止，仅将副题改标 C 调而沿用原音高，无法通过。-/
+theorem reject_relabel : ¬ Valid major { examplePiece with recap := rotation 0 } := by
+  intro h
+  exact (by decide +kernel : (rotation 0).secondary.motive ≠
+    remapPitch examplePiece.returnBy.applyTo (rotation 7).secondary.motive) h.2.2.2.2.2.2.2
 
 theorem example_valid : Valid major examplePiece ∧
     ¬ Valid major { examplePiece with recap := rotation 7 } ∧

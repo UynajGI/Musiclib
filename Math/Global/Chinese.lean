@@ -101,6 +101,25 @@ theorem rename_transpose {n : ℕ} (offset : Fin n → PitchClass12) (t : PitchC
 
 abbrev YanYue := Fin 7 × Fin 4
 
+/-- 《後漢書》卷九十一，六十律按相生次序列名。与 `jingfang` 共用从零起的索引。-/
+def jingfangName : Fin 60 → String :=
+  !["黄钟","林钟","太蔟","南吕","姑洗","应钟","蕤宾","大吕","夷则","夹钟","无射","中吕",
+    "执始","去灭","时息","结躬","变虞","迟内","盛变","分否","解形","开时","闭掩","南中",
+    "丙盛","安度","屈齐","归期","路时","未育","离宫","凌阴","去南","族嘉","邻齐","内负",
+    "分动","归嘉","随期","未卯","形始","迟时","制时","少出","分积","争南","期保","物应",
+    "质末","否与","形晋","夷汗","依行","色育","谦待","未知","白吕","南授","分乌","南事"]
+
+/-- 《新唐書》卷二十二。第二坐标依次列宮、商、角、羽，第一坐标为组内列次。-/
+def yanYueName (i : YanYue) : String :=
+  ![!["正宮","高宮","中呂宮","道調宮","南呂宮","仙呂宮","黃鍾宮"],
+    !["越調","大食調","高大食調","雙調","小食調","歇指調","林鍾商"],
+    !["大食角","高大食角","雙角","小食角","歇指角","林鍾角","越角"],
+    !["中呂調","正平調","高平調","仙呂調","黃鍾羽","般涉調","高般涉"]] i.2 i.1
+
+theorem name_tables_nodup : (List.ofFn jingfangName).Nodup ∧
+    ((List.finRange 4).flatMap fun j ↦ List.ofFn fun i ↦ yanYueName (i,j)).Nodup := by
+  decide +kernel
+
 theorem counts : Fintype.card (Mode 5) = 60 ∧ Fintype.card (Mode 7) = 84 ∧
     Fintype.card YanYue = 28 := by simp [Mode, YanYue, PitchClass12, PitchClass, ZMod.card]
 

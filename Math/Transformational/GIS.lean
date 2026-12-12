@@ -34,7 +34,7 @@ theorem GIS.step_iff (A : GIS S G) (s t : S) (i : G) : A.step s i = t ↔ A.int 
 def GIS.action (A : GIS S G) : SimplyTransitive S G where
   inhabited := A.inhabited
   act := A.step
-  unit s := (A.step_iff _ _ _).mpr <| 
+  unit s := (A.step_iff _ _ _).mpr <|
     mul_left_cancel (a := A.int s s) <| by rw [A.int_trans, mul_one]
   assoc s i j := by
     symm

@@ -1,6 +1,6 @@
 import Math.Tuning.Basic
 import Mathlib.Data.Fin.VecNotation
-import Mathlib.Data.Nat.ModEq
+import Mathlib.Data.Int.ModEq
 
 /-! # 一组 22 śruti 纯律格点和 tāla 的分段节拍
 
@@ -12,7 +12,7 @@ namespace Musiclib.Global.Indian
 open Musiclib.Math.Tuning
 
 def ratio : Fin 22 → ℚ := ![1,256/243,16/15,10/9,9/8,32/27,6/5,5/4,81/64,4/3,27/20,
-  45/32,729/512,3/2,128/81,8/5,5/3,27/16,16/9,9/5,15/8,243/128]
+  45/32,64/45,3/2,128/81,8/5,5/3,27/16,16/9,9/5,15/8,243/128]
 
 theorem shruti_grid : (∀ i, 0 < ratio i ∧ ratio i < 2) ∧
     (∀ i j, i < j → ratio i < ratio j) ∧ ratio 1 / ratio 0 ≠ ratio 2 / ratio 1 := by
@@ -62,6 +62,36 @@ theorem fixed_gap (N G : ℕ) : (∃ L, NextSam N L G) ↔
   constructor
   · rintro ⟨L,hL,e⟩; omega
   · intro h; exact ⟨(N+1-2*G)/3,by unfold NextSam; omega⟩
+
+/-- 固定空拍数时允许跨越若干轮。右端用整数，避免 `1 - 2*G` 被截成零。-/
+theorem fixed_gap_mod (N G : ℕ) (hN : 0 < N) : (∃ L, OnSam N L G) ↔
+    (Nat.gcd 3 N : ℤ) ∣ 1 - 2*(G : ℤ) := by
+  constructor
+  · rintro ⟨L,_,h⟩
+    have hd := Int.modEq_iff_dvd.mp (Int.natCast_modEq_iff.mpr h)
+    push_cast at hd
+    have d₃ : (Nat.gcd 3 N : ℤ) ∣ 3 := by exact_mod_cast Nat.gcd_dvd_left 3 N
+    have dN : (Nat.gcd 3 N : ℤ) ∣ N := by exact_mod_cast Nat.gcd_dvd_right 3 N
+    convert dvd_add (dN.trans hd) (dvd_mul_of_dvd_left d₃ (L : ℤ)) using 1
+    ring
+  · rintro ⟨k,hk⟩
+    rw [Nat.gcd_eq_gcd_ab] at hk
+    push_cast at hk
+    let x := Nat.gcdA 3 N * k
+    have h : 3*x + 2*(G:ℤ) ≡ 1 [ZMOD (N:ℤ)] := by
+      apply Int.modEq_iff_dvd.mpr
+      refine ⟨Nat.gcdB 3 N * k, ?_⟩
+      unfold x
+      calc
+        _ = 1 - 2*(G:ℤ) - 3*(Nat.gcdA 3 N * k) := by ring
+        _ = _ := by rw [hk]; ring
+    have pos : 0 < (N:ℤ) := by exact_mod_cast hN
+    have nn := Int.emod_nonneg x pos.ne'
+    refine ⟨(x % N).toNat + N, by omega, Int.natCast_modEq_iff.mp ?_⟩
+    push_cast
+    rw [Int.toNat_of_nonneg nn]
+    have r := Int.add_modEq_right.trans (Int.mod_modEq x N)
+    exact ((r.mul_left 3).add_right _).trans h
 
 theorem not_every_gap : (¬ ∃ L, NextSam 16 L 0) ∧ (¬ ∃ L, OnSam 12 L 0) ∧
     OnSam 16 11 0 ∧ ¬ NextSam 16 11 0 := by

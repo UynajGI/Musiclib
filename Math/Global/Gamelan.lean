@@ -15,8 +15,17 @@ structure Tuning (n : ℕ) where
   ordered : ∀ i j, i < j → cents i < cents j
   within : ∀ i, cents i < 1200
 
-def slendro : Tuning 5 := ⟨![0,235,480,712,966],by decide +kernel,by decide⟩
-def pelog : Tuning 7 := ⟨![0,135,283,525,680,815,957],by decide +kernel,by decide⟩
+/-- Ellis (1885)，DaMuSc M0404，累计相邻音分。-/
+def slendro : Tuning 5 := ⟨![0,228,484,728,960],by decide +kernel,by decide⟩
+/-- Ellis (1885)，DaMuSc M0408，累计相邻音分。-/
+def pelog : Tuning 7 := ⟨![0,137,446,575,687,820,1098],by decide +kernel,by decide⟩
+
+def gaps {n : ℕ} (s : Tuning n) :=
+  let xs := List.ofFn s.cents
+  List.zipWith (fun x y ↦ y - x) xs (xs.tail ++ [1200])
+
+theorem measured_steps : gaps slendro = [228,256,244,232,240] ∧
+    gaps pelog = [137,309,129,112,133,278,102] := by decide +kernel
 
 theorem unequal_steps : slendro.cents 1 * 2 ≠ slendro.cents 2 ∧
     pelog.cents 1 * 2 ≠ pelog.cents 2 := by decide

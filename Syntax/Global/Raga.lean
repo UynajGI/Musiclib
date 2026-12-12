@@ -40,6 +40,17 @@ theorem path_sound {R : RuleSet} {s : List Degree} (h : accepts R s = true) :
 def exampleRule : RuleSet :=
   ⟨[0,4,7,13,16,22],[22,16,13,9,7,4,0],7,13,[7,13,9,7],by decide⟩
 
+/-- Bhimpalasi 简化骨架，取 Sa g ma Pa n Sa 与 Sa n Dha Pa ma g Re Sa。
+`gmPnDP` 转折用 n→D，音级到纯律格点的对应为本例选择。-/
+def bhimpalasi : RuleSet :=
+  ⟨[0,6,9,13,18,22],[22,18,16,13,9,6,4,0],9,0,[6,9,13,18,16,13],by decide⟩
+
+theorem bhimpalasi_phrase :
+    (18,16) ∈ pairs bhimpalasi.avaroha ∧ (18,16) ∈ pairs bhimpalasi.pakad ∧
+    accepts bhimpalasi [0,6,9,13,18,16,13,9,6,4,0] = true ∧
+    legal bhimpalasi [0,4,6] = false ∧ legal bhimpalasi [6,4,0] = true ∧
+    accepts bhimpalasi [0,6,9,13,18,22] = false := by decide +kernel
+
 theorem asymmetry : accepts exampleRule [0,4,7,13,9,7,4,0] = true ∧
     legal exampleRule [7,9,13] = false ∧ legal exampleRule [13,9,7] = true ∧
     accepts exampleRule [0,4,7,13,16,22] = false := by decide +kernel

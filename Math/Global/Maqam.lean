@@ -23,10 +23,11 @@ def steps : Grid → Jins → List ℕ
   | .quarter, .bayati => [3,3,4]
   | .quarter, .hijaz => [2,6,2]
   | .quarter, .rastFive => [4,3,3,4]
-  | .comma, .rast => [9,8,5]
-  | .comma, .bayati => [8,5,9]
-  | .comma, .hijaz => [5,12,5]
-  | .comma, .rastFive => [9,8,5,9]
+  -- Alsiadi 53-EDO 升序步长。五音 Rast 在四音列上再接一个全音。
+  | .comma, .rast => [9,7,6]
+  | .comma, .bayati => [6,7,9]
+  | .comma, .hijaz => [5,13,4]
+  | .comma, .rastFive => [9,7,6,9]
 
 abbrev PC (g : Grid) := ZMod g.size
 
@@ -58,7 +59,7 @@ def hijaz53 : Mode .comma := ⟨0,.hijaz,.bayati,31,by decide⟩
 
 theorem glue_examples : rast24.join = .conjunct ∧ bayati24.join = .disjunct ∧
     overlap24.join = .overlapping ∧ rast53.join = .conjunct ∧
-    rast24.scale = {0,4,7,10,14,18,21} ∧ rast53.scale = {0,9,17,22,31,40,48} := by
+    rast24.scale = {0,4,7,10,14,18,21} ∧ rast53.scale = {0,9,16,22,31,40,47} := by
   decide +kernel
 
 end Musiclib.Global.Maqam
