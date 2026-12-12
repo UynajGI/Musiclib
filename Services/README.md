@@ -78,6 +78,7 @@ python Services/Corpus/works.py "$studies" "$work/structures"
 python Services/Corpus/guitarset.py "$studies/annotation.zip" "$work/guitar.jsonl"
 python Services/Corpus/gadc.py "$studies/GADC_Zenodo_v1.1.0.zip" "$work/sanjo.json"
 python Services/Audio/streaming.py "$studies/data.git" "$work/streaming.json"
+python Services/Audio/tones.py "$studies/3_Audio_Features.csv" "$work/tones.json"
 python Services/Corpus/expectation.py "$corpus" "$work/studies" --listeners "$studies/musical-expectation-data"
 python Services/Corpus/praetorius.py "$work/hymns" --source "$studies/openhymnal"
 lake env lean --run Services/Corpus/Audit.lean "$work/hymns" "$work/hymns.jsonl" --four 3

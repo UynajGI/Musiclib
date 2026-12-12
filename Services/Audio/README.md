@@ -50,6 +50,18 @@ python Services/Audio/directivity.py "$studies/1b_Directivities3rdOctave_SOFA.zi
 | 预测平均高频功率占比 | 0.625000 | 0.625270 |
 | 高频功率占比平均绝对误差 | 0.075372 | 0.057924 |
 
+## 同音高力度与单音分音
+
+同一版本的 [3_Audio_Features.csv](https://api-depositonce.tu-berlin.de/server/api/core/bitstreams/51186d50-5128-43ec-a49a-4b555adf3206/content) 的 SHA-256 为 `6fc7085c5d2454f7a205329490c48b67b01e6d68fb0535ced158680c3edbb68b`。[脚本](tones.py)以第二行为字段名，取 3,305 条记录中 `Transverse flute modern` 和 `Cello modern` 的 `SoundPower in dB`，按同乐器、同音高配对，分别核对文件名中的力度和音高。`k` 表示升号。长笛 pp 有 39 条，ff 有 36 条，共同 35 个音高。只有 pp 出现 B6、C7、C♯7、D7，只有 ff 出现 B5。此处与说明书表 1 的音域有出入，保留文件原力度。大提琴两组各 56 个音高，全部配对。
+
+```sh
+python Services/Audio/tones.py "$studies/3_Audio_Features.csv" "$work/tones.json"
+```
+
+另可加 `--tones "$studies/1a_DirectivitiesSingleTones_SOFA.zip" "$tones_sha256"` 核对 [1a 原件](https://api-depositonce.tu-berlin.de/server/api/core/bitstreams/94c03246-dce3-4d50-8c14-70973d056e3d/content)。大提琴目录的 56 个单音均标 ff，MIDI 36–91。`N` 为频率（Hz），`Data.Real` 为基频及各分音的均方根声压（Pa），每个文件最后一个频率列全零，保留其频率并排除该列。32 个方向逐个留出，以分音均方声压之和比较其余方向均值和三近邻预测。演奏技法字段未取得，留空。
+
+说明书第 5 页按 DIN EN ISO 3745 包络面法计算声功率级。按式 (2) 至 (4) 取参考声压 2×10⁻⁵ Pa、测量面 54.63 m²、参考面积 1 m²。假定稳态各分音交叉项的时间均值为零，在每个方向对分音声压平方求和，再对 32 个方向取算术平均。除以参考声压平方，乘以测量面和参考面积之比，取十进对数乘 10 得估计声功率级。`residualDb` 为该值减特征表的全带声功率级。未计入的噪音与分析窗差异也会影响残差。
+
 ## 三个房间的双耳脉冲响应
 
 [Klein、Werner、Chilian 与 Gadyuchko，AES 142，E-Brief 326，2017](https://github.com/pyBinSim/HeadRelatedDatabase/tree/a0b0cf43012570784ba3e565818be66e45eb0b1d) 的 `TUI_InEar_BehindEar_BRIR_dataset.zip` 采用 CC BY-NC 4.0。外部原件由调用者提供，[脚本](brir.py)核对 SHA-256，并在本地读入 `lab_brirs`、`reha_brirs`、`tvstudio_brirs`。使用 Python 3.11 以上、NumPy 2.2.6 与 SciPy 1.15.3。在仓库根运行以下命令。
