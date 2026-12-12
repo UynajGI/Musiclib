@@ -65,15 +65,18 @@ structure Sound where
 noncomputable def Note.sound (n : Note) : Sound := ⟨n.start, n.stop, n.tone.spectrum⟩
 
 /-- 编译时核对每个音的起止与频谱，以及整条时间曲线。运行时只保留有理参数。-/
-structure Realization (sounds : List Sound) (warp : ℝ → ℝ) where
+structure Certified (spectral : List Note → Prop) (temporal : Clock → Prop) where
   notes : List Note
   clock : Clock
-  sounds_eq : notes.map Note.sound = sounds
-  warp_eq : clock.warp = warp
+  sounds_eq : spectral notes
+  warp_eq : temporal clock
 
-@[macro_inline] def Realization.json {sounds : List Sound} {warp : ℝ → ℝ}
-    (r : Realization sounds warp)
-    (rate : ℕ) (secondsPerBeat : Positive) := request rate secondsPerBeat r.clock r.notes
+abbrev Realization (sounds : List Sound) (warp : ℝ → ℝ) :=
+  Certified (fun ns ↦ ns.map Note.sound = sounds) (fun c ↦ c.warp = warp)
+
+def Certified.json {spectral : List Note → Prop} {temporal : Clock → Prop}
+    (r : Certified spectral temporal) (rate : ℕ) (secondsPerBeat : Positive) :=
+  request rate secondsPerBeat r.clock r.notes
 
 theorem Realization.correct {sounds : List Sound} {warp : ℝ → ℝ} (r : Realization sounds warp)
     (rate : ℕ) (beat : Positive) :

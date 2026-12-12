@@ -11,7 +11,7 @@ lake env python -m unittest discover -s Services/Audio
 
 `--stretched` 渲染已有的 `sourceSpectrum` 和 `sourceCurve`。基频为 220 Hz，指数为 3/2，第二分音是 440√2 Hz，振幅为基音的一半。谱面从半拍奏到第 2 拍。二比一摇摆把起点移至 2/3 拍，`Tempo.periodic` 再将它提前 √3/(8π) 拍。测试读取 WAV 测量起音、总帧数和两个分音的振幅比。
 
-在 `Render.lean` 中用 `Realization sounds warp` 为已有对象提供可计算表示。`sounds` 顺序列出每个音的有理起止拍和 `Spectrum`，`warp` 是实数时间函数。`sounds_eq` 证明传给渲染器的 `Note` 逐项对应输入，`warp_eq` 证明 `Clock.warp` 与输入曲线处处相等。`Realization.json` 使用这组经过核对的参数。`reject_missing_partial` 与 `reject_straight_clock` 分别排除漏写第二分音和误用等分拍的绑定。实数频谱和函数需要调用者提供可表示性证明。
+在 `Render.lean` 中用 `Realization sounds warp` 为已有对象提供可计算表示。`sounds` 顺序列出每个音的有理起止拍和 `Spectrum`，`warp` 是实数时间函数。`sounds_eq` 证明传给渲染器的 `Note` 逐项对应输入，`warp_eq` 证明 `Clock.warp` 与输入曲线处处相等。`Realization` 把频谱和时间曲线放在两个证明条件里。编译时擦除证明，`Certified.json` 在运行时从同一份证书取出 `Note` 列表和 `Clock` 生成请求。`reject_missing_partial` 与 `reject_straight_clock` 分别排除漏写第二分音和误用等分拍的绑定。实数频谱和函数需要调用者提供可表示性证明。
 
 `Timbre.spectrum` 把同一份参数解释成 Stage 6 的 `Spectrum`。`.explicit` 给出非空的正频率、正振幅对，`.stretch` 对第 k 个分音计算 `f₀ k^γ`，从 k=1 算起。γ=1 得到谐波。频率和振幅都一样的重复项只保留一份。
 
