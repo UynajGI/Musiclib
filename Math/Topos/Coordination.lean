@@ -1,0 +1,127 @@
+import Math.Topos.Forms
+import Math.Topos.ModuleAddress
+
+namespace Musiclib.Math.Topos
+open CategoryTheory Opposite CategoryTheory.Limits
+open Musiclib.Core
+
+universe u
+variable {C : Type u} [SmallCategory C] {A B E : C}
+
+theorem restrict_naturality {F G : FormSpace C} (η : F ⟶ G) (f : B ⟶ A)
+    (x : Coordinate F A) : η.app (op B) (F.map f.op x) = G.map f.op (η.app (op A) x) :=
+  congrArg (fun k : F.obj (op A) ⟶ G.obj (op B) ↦ k x) (η.naturality f.op)
+
+structure Identifier (F G : FormSpace C) where
+  embed : F ⟶ G
+  faithful : ∀ A : C, Function.Injective (fun x : Coordinate F A ↦ embed.app (op A) x)
+
+variable {F G : FormSpace C}
+
+theorem Identifier.lift_iff (e : Identifier F G) (y : Coordinate G A) :
+    (∃! x : Coordinate F A, e.embed.app (op A) x = y) ↔
+      y ∈ Set.range (fun x : Coordinate F A ↦ e.embed.app (op A) x) := by
+  constructor
+  · rintro ⟨x, hx, _⟩
+    exact ⟨x, hx⟩
+  · rintro ⟨x, hx⟩
+    exact ⟨x, hx, fun z hz ↦ e.faithful A (hz.trans hx.symm)⟩
+
+theorem Identifier.restrict (e : Identifier F G) (f : B ⟶ A) {x : Coordinate F A}
+    {y : Coordinate G A} (h : e.embed.app (op A) x = y) :
+    e.embed.app (op B) (F.map f.op x) = G.map f.op y := by
+  rw [restrict_naturality, h]
+
+variable {J : Type u} [SmallCategory J]
+
+structure Family (D : J ⥤ FormSpace C) (A : C) where
+  name : String
+  coord : ∀ j, Coordinate (D.obj j) A
+  agrees : ∀ {j k} (e : j ⟶ k), (D.map e).app (op A) (coord j) = coord k
+
+namespace Family
+variable {D : J ⥤ FormSpace C}
+
+def restrict (s : Family D A) (f : B ⟶ A) : Family D B where
+  name := s.name
+  coord j := (D.obj j).map f.op (s.coord j)
+  agrees e := (restrict_naturality (D.map e) f _).trans (congrArg _ (s.agrees e))
+
+@[ext] theorem ext {s t : Family D A} (hn : s.name = t.name)
+    (hc : ∀ j, s.coord j = t.coord j) : s = t := by
+  cases s
+  cases t
+  cases hn
+  cases funext hc
+  rfl
+
+theorem restrict_id (s : Family D A) : s.restrict (𝟙 A) = s := by
+  apply ext rfl
+  intro j
+  simp [restrict]
+
+theorem restrict_comp (s : Family D A) (f : B ⟶ A) (g : E ⟶ B) :
+    (s.restrict f).restrict g = s.restrict (g ≫ f) := by
+  apply ext rfl
+  intro j
+  simp [restrict]
+
+end Family
+
+section Windows
+variable {X : TopCat.{0}} {U V : TimeWindow X}
+
+theorem project_left (P Q : TimeSheaf X) (f : V ⟶ U)
+    (x : Coordinate (P ⨯ Q).obj U) :
+    (prod.fst : P ⨯ Q ⟶ P).hom.app (op V) ((P ⨯ Q).obj.map f.op x) =
+      P.obj.map f.op ((prod.fst : P ⨯ Q ⟶ P).hom.app (op U) x) :=
+  restrict_naturality (prod.fst : P ⨯ Q ⟶ P).hom f x
+
+theorem inject_left (P Q : TimeSheaf X) (f : V ⟶ U) (x : Coordinate P.obj U) :
+    (coprod.inl : P ⟶ P ⨿ Q).hom.app (op V) (P.obj.map f.op x) =
+      (P ⨿ Q).obj.map f.op ((coprod.inl : P ⟶ P ⨿ Q).hom.app (op U) x) :=
+  restrict_naturality (coprod.inl : P ⟶ P ⨿ Q).hom f x
+
+noncomputable def choices (P : TimeSheaf X) :=
+  (sheafificationAdjunction (timeTopology X) (Type 0)).unit.app (rawPower P.obj)
+
+theorem restrict_choices (P : TimeSheaf X) (f : V ⟶ U) (s : Set (Coordinate P.obj U)) :
+    (choices P).app (op V) (P.obj.map f.op '' s) =
+      ((presheafToSheaf (timeTopology X) (Type 0)).obj (rawPower P.obj)).obj.map f.op
+        ((choices P).app (op U) s) :=
+  restrict_naturality (choices P) f s
+
+end Windows
+
+namespace ModuleAddress
+variable {R S M N : Type} [Ring R] [Ring S] [AddCommGroup M] [AddCommGroup N]
+  [Module R M] [Module S N]
+
+theorem sample {U V α : Type} (f : Change R S M N) (i : V → U) (u : U → N) (v : V → M)
+    (square : u ∘ i = f.atPoint ∘ v) (d : Named N α) :
+    (d.value ∘ u) ∘ i = (pull f d).value ∘ v := by
+  funext t
+  exact congrArg d.value (congrFun square t)
+
+open ThreeBeats
+
+def tones : Named PitchClass12 PitchClass12 := ⟨"C-E-G", id⟩
+
+def whole (t : time) : PitchClass12 := if t.val = 0 then 0 else if t.val = 1 then 4 else 7
+
+theorem opening : (tones.value ∘ whole) ∘ (fun t : window false ↦ t.val) =
+    (pull raiseTwo tones).value ∘ (fun t : window false ↦ phrase false t - 2) := by
+  apply sample
+  funext t
+  have ht : t.val.val ≤ 1 := t.property
+  have h : t.val.val = 0 ∨ t.val.val = 1 := by omega
+  rcases h with h | h <;> simp [whole, phrase, h, raiseTwo, Change.atPoint, identity]
+
+theorem overlap_conflict : ¬ ∃ m : Fin 3 → PitchClass12,
+    (m 0, m 1) = (0, 4) ∧ (m 1, m 2) = (5, 7) := by
+  rintro ⟨m, h, k⟩
+  have bad : (4 : PitchClass12) = 5 := (congrArg Prod.snd h).symm.trans (congrArg Prod.fst k)
+  exact (by decide +kernel : (4 : PitchClass12) ≠ 5) bad
+
+end ModuleAddress
+end Musiclib.Math.Topos

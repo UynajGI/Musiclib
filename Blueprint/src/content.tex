@@ -281,6 +281,11 @@ Mazzola 把从哪个对象观察音乐形式称作地址。这里取小范畴为
 单条音级赋值是简单形式，即时间窗上的函数层。要在同一拍同时记录两声部，可取层的积；要给各个选择保留标签，可取余积。还可以把截面集合按直接像得到的幂预层层化，以记录一组备选旋律，或给小图指定任意极限、余极限。为何在层范畴里取这些构造？若直接在每个窗口取余积，即使空窗也还能区分两个标签；直接取幂集，空窗也会区分空集合和单元素集合。两者都不满足空覆盖的唯一粘合。给作品一个固定名称后，相容的局部坐标在任意开覆盖上唯一粘合。三拍例子由此给出同度二重奏、带标签的变奏、备选旋律，以及由头尾片段共同确定的具名作品。
 \end{theorem}
 
+\begin{theorem}[坐标相容与变址]\label{thm:coordination}
+\uses{thm:forms}\lean{Musiclib.Math.Topos.Family.restrict_id, Musiclib.Math.Topos.Family.restrict_comp, Musiclib.Math.Topos.Identifier.lift_iff, Musiclib.Math.Topos.project_left, Musiclib.Math.Topos.inject_left, Musiclib.Math.Topos.restrict_choices, Musiclib.Math.Topos.ModuleAddress.sample, Musiclib.Math.Topos.ModuleAddress.opening, Musiclib.Math.Topos.ModuleAddress.overlap_conflict}\leanok
+逐边相容的坐标族限制后仍然相容，恒等与复合变址保持此结构。标识逐地址单射，故恰好在像中有唯一原像。积的投影、余积的注入和幂预层到层化的映射与限制交换。若时间采样与模地址变换构成交换方块，预合成得到同一旋律。C--E 与 F--G 在重叠拍给出不同音级，故无全局赋值。
+\end{theorem}
+
 \chapter{检查对位、分析声部与配写旋律}
 \section{规则、验证与合成}
 \begin{definition}[双声部的硬约束与软罚分]\label{def:rules}

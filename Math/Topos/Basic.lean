@@ -1,4 +1,4 @@
-import Math.Topos.Forms
+import Math.Topos.Coordination
 
 /-!
 # Mazzola 的有址坐标与时间片上的音级层
@@ -20,7 +20,11 @@ identifier 和 coordinator，并用 `fun(F)` 表示其预层空间。§2.4 将�
 `ModuleAddress.lean` 沿用上述模地址，取环同态、相应半线性部分和平移量。
 模上的具名函数按预合成变址，证明恒等律、复合律及平移量在差分中消去。
 整数到十二音级的例子先取模并移高两个半音，再按七半音的常数项作倒影。
-该接口专门处理函数坐标，形式标识与协调图仍按上文范围处理。
+`Coordination.lean` 将协调图解释为小范畴到预层范畴的函子。`Family` 在每个节点
+取坐标，要求每条边的自然变换把起点坐标送到终点。`Identifier` 采用逐地址单射
+的自然变换，`lift_iff` 刻画有唯一原像的条件。两者均可沿地址态射限制。
+积投影、余积注入与幂的层化单位分别由自然性保持。`ModuleAddress.sample`
+要求采样映射与地址变化构成交换方块，`opening` 在首两拍用移高两半音核对。
 
 ## 本库选择的 site
 
