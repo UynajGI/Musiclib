@@ -1,5 +1,6 @@
 """逐源谱建立事件边界与两份逐命中报告的可逆索引。"""
 import argparse
+import hashlib
 import json
 import sqlite3
 from collections import Counter, defaultdict
@@ -118,10 +119,33 @@ def judgments(db, path):
             rec = json.loads(line)
             check(type(rec['phraseEnd']) in (bool, type(None)), 'phraseEnd')
             check(rec['cadence'] in ('authentic', 'other', 'none', 'unknown'), 'cadence')
-            check(all(isinstance(rec[k], str) and rec[k].strip()
-                      for k in ('reviewer', 'localKey', 'reason', 'beat')), 'missing review field')
+            for key in ('member', 'beat', 'reviewer', 'localKey', 'bassMotion', 'melodicGoal', 'reason'):
+                check(isinstance(rec.get(key), str) and rec[key].strip(), f'missing review field {key}')
+            check(rec['reviewer'] == rec['reviewer'].strip(), 'reviewer whitespace')
             db.execute('INSERT INTO review VALUES (?,?,?,?)',
                        (rec['member'], str(Fraction(rec['beat'])), rec['reviewer'], line))
+
+
+def rank(*parts):
+    return hashlib.sha256('\0'.join(('musiclib-12.2', *parts)).encode()).digest()
+
+
+def select(pending, strata):
+    used, chosen = Counter(), []
+    for key in sorted(strata, key=lambda k: (len(pending[k]), k)):
+        by_source = defaultdict(list)
+        for member, beat in pending[key]:
+            by_source[member].append(beat)
+        candidates = [(i, used[m], rank(m), m, t) for m, times in by_source.items()
+                      for i, t in enumerate(sorted(times, key=lambda x: rank(m, x)))]
+        selected = [(m, t) for _, _, _, m, t in sorted(candidates)[:25]]
+        unique = len({m for m, _ in selected})
+        check(unique == min(25, len(by_source)), 'sample source coverage')
+        used.update(m for m, _ in selected)
+        strata[key].update(pendingSources=len(by_source), sampled=len(selected), sampledSources=unique)
+        chosen.extend(selected)
+    check(len(set(chosen)) == len(chosen), 'duplicate boundary')
+    return sorted(chosen, key=lambda row: rank('order', *row))
 
 
 def summary(db, sample):
@@ -129,40 +153,49 @@ def summary(db, sample):
     grouped = defaultdict(list)
     for m, t, data in db.execute('SELECT member,beat,data FROM review'):
         grouped[m, t].append(json.loads(data))
-    sampled = Counter()
-    disagreements = []
-    with sample.open('w', encoding='utf-8') as out:
-        for m, t, candidate, hits, numbers in db.execute('''
-            SELECT member,beat,candidate,count(raw),count(DISTINCT number)
-            FROM frame LEFT JOIN hit USING(member,beat) GROUP BY member,beat ORDER BY member,beat'''):
-            counts.update(boundaries=1, withoutHits=int(not hits), candidates=candidate,
-                          hitCandidates=candidate * hits, numberCandidates=candidate * numbers,
-                          sourceCandidates=candidate * bool(hits))
-            rows = grouped[m, t]
-            if not rows:
-                counts['unreviewed'] += 1
-                counts['unreviewedCandidates'] += candidate
-                stratum = (candidate, bool(hits))
-                if sampled[stratum] < 25:
-                    out.write(json.dumps(dict(member=m, beat=t)) + '\n')
-                    sampled[stratum] += 1
-                continue
-            diff = [k for k in ('phraseEnd', 'localKey', 'cadence') if len({r[k] for r in rows}) > 1]
+    fields = ('phraseEnd', 'localKey', 'bassMotion', 'melodicGoal', 'cadence')
+    pending, disagreements = defaultdict(list), []
+    strata = {(c, h): Counter(boundaries=0, unreviewed=0, disputed=0, indeterminate=0,
+                              tp=0, fp=0, tn=0, fn=0) for c in (0, 1) for h in (False, True)}
+    for m, t, candidate, hits, numbers in db.execute('''
+        SELECT member,beat,candidate,count(raw),count(DISTINCT number)
+        FROM frame LEFT JOIN hit USING(member,beat) GROUP BY member,beat ORDER BY member,beat'''):
+        counts.update(boundaries=1, withoutHits=int(not hits), candidates=candidate,
+                      hitCandidates=candidate * hits, numberCandidates=candidate * numbers,
+                      sourceCandidates=candidate * bool(hits))
+        key = candidate, bool(hits)
+        stats = strata[key]
+        stats['boundaries'] += 1
+        rows = grouped.get((m, t))
+        if not rows:
+            counts['unreviewedCandidates'] += candidate
+            pending[key].append((m, t))
+            result = 'unreviewed'
+        else:
+            diff = [k for k in fields if len({r[k] for r in rows}) > 1]
             if diff:
                 disagreements.append(dict(member=m, beat=t, fields=diff))
-                counts['disputed'] += 1
-                continue
-            if rows[0]['cadence'] == 'unknown':
-                counts['indeterminate'] += 1
-                continue
-            positive = rows[0]['cadence'] == 'authentic'
-            counts['confirmed'] += positive
-            counts[('t' if positive == candidate else 'f') + ('p' if candidate else 'n')] += 1
+                result = 'disputed'
+            elif any(rows[0][k] in (None, 'unknown') for k in fields):
+                result = 'indeterminate'
+            else:
+                positive = rows[0]['cadence'] == 'authentic'
+                counts['confirmed'] += positive
+                result = ('t' if positive == candidate else 'f') + ('p' if candidate else 'n')
+        counts[result] += 1
+        stats[result] += 1
+    sample_rows = select(pending, strata)
+    with sample.open('w', encoding='utf-8') as out:
+        for member, beat in sample_rows:
+            out.write(json.dumps(dict(member=member, beat=beat)) + '\n')
     check([counts[k] for k in ('boundaries', 'withoutHits', 'hitCandidates', 'numberCandidates',
                                'sourceCandidates', 'candidates')] == [28911, 8645, 883, 879, 823, 823],
           'source and catalog counts')
     counts.update(reviewedPositive=counts['tp'] + counts['fn'], reviewedNegative=counts['tn'] + counts['fp'])
-    return dict(counts=counts, disagreements=disagreements,
+    check(counts['boundaries'] == sum(counts[k] for k in
+          ('unreviewed', 'disputed', 'indeterminate', 'tp', 'fp', 'tn', 'fn')), 'review partition')
+    layers = [dict(candidate=bool(c), hasHit=h, **r) for (c, h), r in strata.items()]
+    return dict(counts=counts, strata=layers, disagreements=disagreements,
                 falsePositiveRate=counts['fp'] / counts['reviewedNegative'] if counts['reviewedNegative'] else None,
                 falseNegativeRate=counts['fn'] / counts['reviewedPositive'] if counts['reviewedPositive'] else None)
 

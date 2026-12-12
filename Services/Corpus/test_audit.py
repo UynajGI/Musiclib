@@ -3,6 +3,7 @@ import argparse
 import csv
 import io
 import os
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -11,6 +12,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 import audit_report as audit
+import boundaries
 import details
 
 
@@ -145,6 +147,52 @@ class AuditTests(unittest.TestCase):
                 if n == 3:
                     self.assertEqual(e['chords'], [[4, 'minor']])
         self.assertFalse(examples)
+
+    def test_review_queue_and_disagreement_controls(self):
+        if not DETAIL:
+            self.skipTest('provide --detail for the original hit streams')
+        db = sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        db.executescript(boundaries.SCHEMA)
+        boundaries.frames(db, self.corpus)
+        boundaries.index_hits(db, Path(DETAIL))
+        with tempfile.TemporaryDirectory() as folder:
+            sample = Path(folder) / 'sample.jsonl'
+            labels = Path(folder) / 'negative-controls.jsonl'
+            report = boundaries.summary(db, sample)
+            self.assertEqual([s['boundaries'] for s in report['strata']], [8645, 19443, 0, 823])
+            self.assertEqual([s['sampledSources'] for s in report['strata']], [25, 25, 0, 25])
+            before = sample.read_bytes()
+            rows = [audit.json.loads(s) for s in before.splitlines()]
+            self.assertEqual(len({r['member'] for r in rows}), 75)
+            self.assertTrue(all(set(r) == {'member', 'beat'} for r in rows))
+            self.assertIsNone(report['falsePositiveRate'])
+            self.assertIsNone(report['falseNegativeRate'])
+            boundaries.summary(db, sample)
+            self.assertEqual(sample.read_bytes(), before)
+            case = dict(member=self.entries[277]['source']['member'], beat='46/2', reviewer='TEST-1',
+                        phraseEnd=True, localKey='E', bassMotion='B2-E3', melodicGoal='E4',
+                        cadence='authentic', reason='test-only disagreement control')
+            for key in ('bassMotion', 'melodicGoal'):
+                labels.write_text(audit.json.dumps({**case, key: ''}), encoding='utf-8')
+                with self.assertRaisesRegex(ValueError, key):
+                    boundaries.judgments(db, labels)
+            member, beat = db.execute('''SELECT member, beat FROM frame WHERE candidate=1 AND member<>?
+                                         ORDER BY member, beat LIMIT 1''', (case['member'],)).fetchone()
+            controls = [case, dict(case, reviewer='TEST-2', bassMotion='B2-F3', melodicGoal='F4'),
+                        dict(case, member=self.entries[7]['source']['member'], beat='11/2'),
+                        dict(case, member=member, beat=beat, cadence='none', phraseEnd=False),
+                        dict(case, beat='22', localKey='unknown')]
+            labels.write_text('\n'.join(map(audit.json.dumps, controls)), encoding='utf-8')
+            boundaries.judgments(db, labels)
+            result = boundaries.summary(db, sample)
+            self.assertEqual(result['disagreements'], [dict(member=case['member'], beat='23',
+                             fields=['bassMotion', 'melodicGoal'])])
+            self.assertEqual(result['counts']['indeterminate'], 1)
+            self.assertEqual(result['falseNegativeRate'], 1)
+            self.assertEqual(result['falsePositiveRate'], 1)
+            with self.assertRaises(sqlite3.IntegrityError):
+                boundaries.judgments(db, labels)
 
     def test_detail_controls(self):
         line = [{'pitch': {'letter': 'C', 'octave': 3, 'alter': 0}, 'duration': [1, 1]}]
