@@ -92,7 +92,8 @@ def concertScore (ps : List Part) : Score :=
 abbrev Scored (s : Score) (ps : List Part) :=
   s = writtenScore ps ∧ ∀ p ∈ ps, p.instrument.inRange p.written
 
-theorem concert_duration (ps : List Part) : (concertScore ps).duration = (writtenScore ps).duration := by
+theorem concert_duration (ps : List Part) :
+    (concertScore ps).duration = (writtenScore ps).duration := by
   induction ps with
   | nil => rfl
   | cons p ps ih =>

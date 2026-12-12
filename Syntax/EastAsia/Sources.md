@@ -29,3 +29,13 @@
 - 日本艺术文化振兴会 [The six modes of tōgaku](https://www2.ntj.jac.go.jp/dglib/contents/learn/edc22/en/category/kangen/on1.html) 和[六调的律吕分类](https://www2.ntj.jac.go.jp/dglib/contents/learn/edc22/en/category/kangen/on4.html)。采用现行曲目中的吕类壹越调 D、双调 G、太食调 E 和律类平调 E、黄钟调 A、盘涉调 B。音名为近似对应，平调、太食调即使同以 E 为终止音也分属两类。
 - [The modes of tōgaku from Tang-period China to modern Japan](https://ses.library.usyd.edu.au/bitstream/handle/2123/8716/THE_MODES_OF_T%C3%94GAKU_FROM_TANG_PERIOD_CHINA_TO_MODERN_VOL_1.pdf) 所述理论音程序列为吕 TTSTTST、律 TSTTTST，T 为全音，S 为半音。`scale` 采用理论序列，实际管弦声部可有差异，例如壹越调。`watashimono` 依据[渡物](https://www2.ntj.jac.go.jp/dglib/contents/learn/edc22/en/category/kangen/on2.html)的同类条件换算相对音级，具体装饰与旋律走向另由各版决定。
 - [Etenraku: Nokorigaku sanben](https://www2.ntj.jac.go.jp/dglib/contents/learn/edc22/en/appreciate/kangen/s1.html)列出《越天乐》的三种律调版本。`extra` 的 0、1、2 分别对应一遍、二遍、三遍，每遍核心 AABB，遍间插入 CC。每段八小节，A、B 止于主音，C 止于上方四度。判据逐段核对次序、小节数与落音。
+
+## 尺八 `Shakuhachi`
+
+- Noguchi 等 [Research on an information processing system for shakuhachi tablatures](https://doi.org/10.1002/scj.20553) 的管音与谱字对照。五孔从下逐孔开启，依次取都山流 RO、TSU、RE、CHI、HA、HI 和竹保流 FU、HO、U、E、YA、I。跨流派转换范围限于这六个基本指法。
+- [Measuring and calculating methods of shakuhachi input admittance](https://doi.org/10.1250/ast.6.89) 图 5 附近列出的六个基本音为 D、F、G、A、C、D。按一尺八寸管的筒音 D4 计算相对音高，保留全开与全闭超吹的指法差别。`fits` 以半音坐标的百分之一为单位，按俯吹 meri 下降、仰吹 kari 上升检验相对中心的方向。示例的偏移量由测试指定。
+
+## 都节音阶与三味线 `Shamisen`
+
+- Burnett，[Analytical Approaches to World Music 1(2)](https://journal.iftawm.org/wp-content/uploads/2022/02/Burnett_AAWM_Vol_1_2.pdf) 讨论小泉文夫的都节四度音列。按 E–F–A 与 B–C–E 两个同形音列构造，`inMiyako` 检查任意八度的音级归属。
+- 吉川英史 [An Introductory Guidance to the Research of the Shamisen](https://doi.org/10.11446/toyoongakukenkyu1936.1958.en52)，第 61–62 页及第 VI 节图 4。取本调子、二上、三下的相对音程，依次升二弦、一弦、三弦各一全音，最后回到整体高一全音的本调子。`jiutaSlide` 取地歌中左手按弦后滑到目标位置的技法，检验两端按位不同、同弦且均有按弦，音程大小由输入给出。

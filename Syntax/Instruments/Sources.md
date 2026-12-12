@@ -1,0 +1,23 @@
+# 配器与演奏模型的来源和适用范围
+
+六个模块使用 `Musiclib.Syntax.Instruments` 命名空间。`line` 从 `Syntax.timeline` 取音符，保留原声部编号、含休止的事件编号和半开时间区间。`notes` 按原谱的声部顺序展开 `Core.Score`。谱时以四分音符为单位，音高沿用 `Core.SpelledPitch.chromatic` 的半音坐标，中央 C 为 60。除 `Instrument` 明确处理移调的场合外，输入均用实音。各例为自拟短谱，示例中的手指跨度、换把时间、音准容差、力度、气量、换声区及共鸣权重均为演示参数。判断针对给定的乐器、演奏者和执行方案，反例只排除该组条件。
+
+## 配器与织体
+
+- [MusicXML 4.0 的 transpose](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/transpose/) 把移调定义为从记谱音得到实音所加的音程。`Ensemble.lean` 中的 `Instrument.sound` 按 `Core.Interval` 同时移动字母级数和半音数。`Instrument.range_iff` 给出实音音域与谱面音域的等价判据。例中降 B 单簧管记谱 C4 发 B♭3。维也纳交响乐音源库 [Clarinet in B♭](https://www.vsl.co.at/academy/woodwinds/clarinet) 的 Notation、Range 和 Sound production 各节列出向下大二度移调、实音 D3 至 B♭6 及音区划分。例中采用收窄的实音区间 50–82。
+- Sandell（1995）研究同时发声的乐器组合与频谱因素对融合感的影响，见 [Music Perception](https://doi.org/10.2307/40285694)。`Part.power` 按实音和频带给定非负整数权重，`mix` 按线性增益相加。`Balanced` 在所有声部每次起音时检查正在发声的主声部在指定频带领先的最小差值。它假定音内权重恒定，未拟合感知响度、相位或掩蔽阈值。
+- Brady 与 Hamm 的 [Texture](https://viva.pressbooks.pub/openmusictheory/chapter/texture/) 讨论主调音乐的节奏协调和复调音乐的声部独立性。`Texture.Homorhythmic` 要求两声部音符的起止逐一对应。`Accompanied` 检查旋律变化、伴奏覆盖和频带平衡。`Polyphonic` 选取两声部均有音高变化、且各自在对方的长音中另起一音的情形。这些局部特征可同时出现。`BrokenChord` 检查单声部音级集合恰好覆盖所给和弦，`PedalBass` 要求一个较低长音覆盖变化的上声部。
+- [MusicXML 的 tremolo](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/tremolo/) 区分单音、双音及不定量震音。`Texture.Tremolo` 检查已经展开的等时值演奏音符，至少四次发音。两指定音相同表示反复单音，`strokes_elapsed` 给出总时值。
+
+## 钢琴与弦乐
+
+- Parncutt 等（1997）研究键盘指法的人体工学约束，见 [Music Perception](https://doi.org/10.2307/40285730)。[MusicXML 的 fingering](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/fingering/) 允许长音中途换指。`Keyboard.Finger` 用 0 至 4 对应拇指至小指。`Player.span` 按手和指对指定半音跨度。`holds` 将一次换指拆成两个连续的按键区间，`changeTime` 是换指点两侧需要的最短保留时间。同手同时按键须符合手指自然顺序。模型允许双手跨声部，未计黑白键几何及手掌碰撞。
+- Lehtonen 等（2007）的[钢琴延音踏板分析](https://doi.org/10.1121/1.2756172)讨论踏板对音衰减及琴弦共振的影响。`Keyboard.Pedal` 处理一次完整的[延音踏板](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/pedal/)踩下和抬起。松键落在踏板区间内时，模型把发声截止点延至抬起时刻。`resonance` 仅累计踏板打开制音器时其他键对目标键的耦合权重。示例取高八度耦合，忽略半踏、重复击键和衰减包络。
+- Radisavljevic 与 Driessen（2004）的 [Path Difference Learning for Guitar Fingering Problem](https://openalex.org/W2401547826) 讨论同一吉他谱面的不同指板位置。`Strings.Guitar` 接受任意弦数和调弦。示例从低至高编为 0–5，用 E2、A2、D3、G3、B3、E4，品号 0 为空弦。`reach` 指定手指相对把位可及的品距，`travel` 给出把位变化所需谱时。所有重叠音共用把位，空弦可不占手指，示例未纳入横按、推弦与滑音。
+- 维也纳交响乐音源库 [Violin](https://www.vsl.co.at/academy/strings/violin) 的 Change of string and change of position、Bowing 和 Double stops 各节说明把位、弓向及相邻弦双音。`Strings.Bowed` 把空弦音、按音偏移、把位和音准容差都换算为音分。弓位沿弓毛离散计量，`minStroke` 和 `maxStroke` 可随音符改变。相接音要求弓位连续，休止允许重新放弓。双音限于同时起止、相邻两弦、同一弓程，各音及其音程分别检验误差。`interval_error` 证明两音误差上界相加给出音程误差上界，示例另设更严格的音程容差。
+
+## 管乐、人声与乐句
+
+- Bouhuys（1964）的[管乐演奏者肺容量与呼吸模式研究](https://doi.org/10.1152/jappl.1964.19.5.967)比较不同乐器和演奏者。[MusicXML 的 breath-mark](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/breath-mark/) 标记换气位置。`Breath.run` 从满气开始，每音按单位谱时耗气量乘音长扣除气量。指定补气时，前音结束至本音开始的间隔必须达到 `inhale`，随后气量恢复到 `capacity`。`Wind` 按选定音区检查实音范围、力度和耗气率。示例仅选两个音区，未列出单簧管的全部音区。
+- [Miller 等（1994）](https://doi.org/10.1159/000266309)讨论西方歌剧男声的换声区。`Breath.Singing` 接受歌者分别设定的高低声区和换声区，连续换声时至少有一个相邻音处于换声区。Hayes（2009）的 [Textsetting as constraint conflict](https://doi.org/10.1075/lfab.2.02hay) 讨论歌词与节奏的约束。`Prosody` 采用一音一音节，同一词内的重读音节须有较高的节拍权重与演唱重音之和。词界、词重音和拍点权重由输入给定。
+- Cancino-Chacón 等（2018）的[演奏表现计算模型综述](https://doi.org/10.3389/fdigh.2018.00025)涉及速度、时值、力度、音准和运音。`Expression.play` 使用 `Math.Performance.VectorField` 中的 `perform` 逐声部累计时间。`shape` 先变换两端谱时，再平移起音、添加力度重音、用 `exp(logGate)` 缩放时长，并按实际起音计算线性渐强。`Phrased` 在演奏后的时间轴上检查所选乐句边界。`inhale` 要与变换后时间采用相同单位。示例中第二音起音为 9/4，第一音从一拍延至两拍后，原定的一拍换气时间缩至 1/4 拍。

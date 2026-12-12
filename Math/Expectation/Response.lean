@@ -86,7 +86,7 @@ theorem bit_threshold [Fintype α] (p : Distribution α) (x : α) (k : ℕ) :
   have hx : 0 < p.prob x := lt_of_le_of_ne (p.nonneg x) (Ne.symm h)
   have hd := Real.log_pos (show (1 : ℝ) < 2 by norm_num)
   have hpow : 0 < (2 : ℝ) ^ k := by positivity
-  rw [surprisal, if_neg h, WithTop.coe_le_coe, Real.logb, ← neg_div, le_div_iff₀ hd,
+  rw [surprisal, ite_eq_right h, WithTop.coe_le_coe, Real.logb, ← neg_div, le_div_iff₀ hd,
     ← Real.log_le_log_iff (mul_pos hx hpow) zero_lt_one, Real.log_mul h hpow.ne',
     Real.log_pow, Real.log_one]
   constructor <;> intro <;> linarith

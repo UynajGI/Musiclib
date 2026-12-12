@@ -33,3 +33,11 @@ Open Music Theory 的 [Galant Schemas](https://viva.pressbooks.pub/openmusictheo
 - `sentence` 检查呈示、继续与终止。呈示由两次轮廓和节奏相同的基本乐思组成，起于主和弦外声部，第二次末尾低音回到主音。继续选取开头两个单位缩短或等时单位内音符增多两种证据。分裂只比较时长。终止可位于继续部内。`parallelPeriod` 只覆盖同调平行乐段，前后句均为基本乐思加对比乐思，前句半终止或不完全正格终止，后句完全正格终止。
 - [Introduction to Harmony, Cadences, and Phrase Endings](https://viva.pressbooks.pub/openmusictheory/chapter/intro-to-harmony/) 说明正格终止及半终止。`Passage.cadence?` 取大调中同节奏外声部的缩谱，两个声部严格分离且每个音时值为正。半终止检查低音从非属音到属音、上方为属三和弦音。正格终止要求原位属三和弦到原位主三和弦的外声部，上声部末音为主音时判为完全正格。中声部和调性已由分析者确定。
 - [Expansion and Contraction at the Phrase Level](https://viva.pressbooks.pub/openmusictheory/chapter/expansion-and-contraction/) 区分内部扩展、终止后的外部扩展与缩减。`Insertion` 比较主体和终止段之间有无同一段正时值材料的两份谱，证明增加的时值恰好等于插入段时值。`postCadential` 另查终止之后从主和弦起始的附加段。
+
+## 多段曲式与调性衔接
+
+术语与曲式分类参考 Caplin 的 [Small Binary](https://doi.org/10.1093/oso/9780195104806.003.0008)、[Small Ternary](https://doi.org/10.1093/oso/9780195104806.003.0007)、[Slow-Movement Forms](https://doi.org/10.1093/oso/9780195104806.003.0015) 与 [Rondo Forms](https://doi.org/10.1093/oso/9780195104806.003.0017)。以下各项是本库选择的具体谱面条件。
+
+- `Form.Section` 从乐段上声部截取指定长度的开头作为主题。起调须有主和弦外声部，结束调须有完全正格终止。直接连接要求前段结束调与后段起调相同。有过渡段时检查前调的主和弦开头和后调的半终止。
+- `continuousBinary` 取大调连续二部曲式，第一段由主调到属调，第二段由属调返回主调。`Ternary.valid` 取三段各自调性闭合的 ABA，中段主题对比，末段主调和主题都返回。`Rondo.valid` 取五段 ABACA，两次插部主题相异。主题再现保留有向音程和节奏，允许移调。
+- `variations` 检查固定低音的一类主题与变奏。各段均在同一大调闭合，低音及其时值完全相同，至少两个变奏的上声部彼此不同。主题变形采用 `variationStep`。

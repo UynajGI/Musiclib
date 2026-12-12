@@ -21,3 +21,16 @@
 - [Cross-cultural studies of musical pitch and time](https://doi.org/10.1250/ast.25.433) 讨论三个埃维群体和约鲁巴音乐中的 `2212221` 时间线型。`WestAfrica.bell` 从该排列的第一击开始计数，十二格内的击奏落在 0、2、4、5、7、9、11。`bell_phase` 证明其与库中七击欧几里得节奏相差一个格点。
 - [Comparing Timeline Rhythms in Pygmy and Bushmen Music](https://doi.org/10.18061/emr.v12i3-4.5823) 讨论三对二交叉节奏、舞步与鼓的不同分工及标准时间线型。`ensemble` 将两个六格的三对二单元与十二格钟型叠置。每三格一次主拍，每两格一次交叉拍。这是对齐三层脉冲的练习，省略演奏中的微时差和音色变化。
 - [Music of the Tabom: An Emblem of Identity](https://doi.org/10.3390/h8020095) 描述加纳塔博姆人的 Agbe 领唱与合唱。`echo` 选用等长、节奏模仿的应答练习，要求非空领唱起点全在前六格，合唱逐个延后六格。半周期延迟是练习约束，允许尾音延续。应答和钟型分别判定，来源涉及不同音乐群体。
+
+## 古巴 clave
+
+- Godfried Toussaint 的 [The Rhythm that Conquered the World](https://cgm.cs.mcgill.ca/~godfried/publications/Percussive-Notes-Web.pdf) 给出 son 的起点 0、3、6、10、12。[Clave Rhythm](https://makeaudio.app/clave-rhythm) 将 rumba 的第三击从第四拍移至第四拍后半拍。[关于古巴 timba 的研究](https://doi.org/10.1017/S1478572220000614) 讨论把五击记作两个 4/4 小节时的两种方向。
+- `Clave.plays` 每格取八分音符，`son` 与 `rumba` 从三击小节开始，`swapBars` 将整小节顺序交换得到二击在先的方向。这里选定等分的二拍细分版本，省略三连音格的变体。
+
+## 巴西与阿根廷伴奏
+
+`Accompaniment` 每格取十六分音符，巴西谱例为两个 2/4 小节，探戈谱例为一个 4/4 小节。吉他与钢琴练习用 `Core.Score` 的独立声部表示和弦，至少两个上声部同节奏发音。低音与各上声部按音区从低到高输入，全程音域互不交叠。和弦音选择留给调用者。
+
+- [Performing Rhythms of the Brazilian Bateria](https://doi.org/10.1177/1048371319867426) 描述 Samba 的 surdo de primeira 主击第二拍，较高的 surdo de segunda 应答。[关于桑巴低音鼓的研究](https://doi.org/10.5212/rif.v.21.i46.0005) 记述两种音高交替。`samba` 将低鼓固定在 4、12，高鼓在 0、8，省略第三面鼓和学校间的加花差异。
+- [关于欧几里得节奏的研究](https://arxiv.org/abs/0705.4085) 列出 Bossa Nova 循环间隔 `33334`，从第三击开始得到 `33433`。[Gigging on the World Stage](https://doi.org/10.1590/S0102-8529.2016380200001) 描述拇指弹低音、其他手指弹切分节奏的分工。`bossaNova` 选用每拍低音和 0、3、6、10、13 的和弦起点，限于这一种固定伴奏练习。
+- Adam Tully 的 [Intro to Accompaniment – Rhythm](https://www.adamtully.com/single-post/2017/04/27/intro-to-accompaniment-rhythm) 介绍探戈伴奏的 marcato 与 síncopa。[关于 Pugliese 等人风格改编的研究](https://revistas.ucundinamarca.edu.co/index.php/arteycreacion/article/download/462/452) 讨论 marcato en cuatro 及突出第一、三拍的 yumba 变体。`tangoMarcato` 取基本四拍的齐奏练习，低音与和弦均在 0、4、8、12 起音，省略力度变化、拖拍及切分变体。

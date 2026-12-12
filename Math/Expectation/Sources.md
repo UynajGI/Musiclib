@@ -31,3 +31,11 @@ Leonard B. Meyer，[Emotion and Meaning in Music](https://press.uchicago.edu/ucp
 以下是本库为计算选取的心理假设。对非空后继样本，`respond` 以目标频率乘预想价值表示想象，以目标频率乘超时拍数表示紧张。预测命中取决于所闻事件是否为目标。即时反应由所闻事件的自信息达到给定比特阈值触发。评价由调用者提供，可以与即时反应独立。`fromContext` 在上下文无观测时返回 `none`。这些量的函数形式和阈值是建模选择，原著提供心理过程的区分。`tension_strict` 在超过预定时刻且目标频率为正时给出严格单调性，`reaction_iff` 证明有理数判定与 `InfoTheory.surprisal` 的阈值完全等价，涵盖零概率情形。
 
 乐例在 G 后比较预期的 C 和低频的 A。后继样本中 C 有三次、A 有一次，设阈值为两比特。推迟一拍的 C 增加紧张且预测仍命中，准时出现的 A 触发即时反应，例中调用者赋予 A 正面评价。
+
+## 随机音乐与声群
+
+Iannis Xenakis，[Formalized Music: Thought and Mathematics in Composition](https://monoskop.org/images/7/74/Xenakis_Iannis_Formalized_Music_Thought_and_Mathematics_in_Composition.pdf)，修订版，Pendragon Press，1992，第 1 章 *Free Stochastic Music*。参见 *Achorripsis* 的泊松计数示例，七种音色与二十八个时间单位组成 196 个单元，每单元预设平均事件数 0.6。
+
+`Xenakis.lean` 在左闭右开的有理时间窗内统计声群的起音点。音粒保留书写音高、音色、起音和持续时值。`cell` 按音色、音级或其组合统计，`cell_total` 证明有限分类的计数和等于起音总数。`density` 用于正长度窗口，单位为每四分音符的起音数。`weighted_density` 给出相邻时间窗合并的加权关系。`duet` 演示同一时刻的两个起音分别计数，窗前起音且持续到窗内的长音没有新增起音。
+
+`Clock` 采用齐次泊松过程假设。给定时长 `t`，每窗事件数服从参数为 `rate × t` 的泊松分布，相邻时段计数可加，不相交时间窗的计数相互独立。`increment_convolution` 给出独立时段计数相加的分布，`Clock.merge` 说明同窗两个独立声部的速率相加。`Clock.waiting_time` 将正速率下首次到达的指数分布函数与窗内零起音概率联系起来。`Clock.silence_product` 给出连续两个区间没有起音的概率。此处零起音允许旧音延续。概率过程描述选定的统计模型，演算无需随机抽样。
