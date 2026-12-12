@@ -1,6 +1,7 @@
 import Math.Transformational.Serialism
 import Core.Time
 import Mathlib.Data.NNRat.BigOperators
+import Mathlib.Algebra.Order.Ring.NNRat
 
 /-! # 四个独立序列的同步与投影 -/
 
@@ -37,6 +38,7 @@ structure Attack (Timbre : Type) where
   duration : Duration
   velocity : ℕ
   color : Timbre
+  deriving DecidableEq
 
 namespace Plan
 variable {Timbre : Type} (p : Plan Timbre)
@@ -81,7 +83,7 @@ theorem at_index (spell : PitchClass12 → SpelledPitch)
     ∃ x, (p.voice spell).events[i.val]? = some (.note x (p.event i).duration) ∧
       x.pitchClass = (p.event i).pc := by
   refine ⟨spell (p.pitch i), ?_, faithful _⟩
-  simp [voice, List.getElem?_ofFn, i.isLt, event]
+  simp only [voice, List.getElem?_ofFn, i.isLt, dite_true, Fin.eta, event]
 
 end Plan
 
@@ -91,7 +93,9 @@ def study : Plan (Fin 12) where
     intro i j h
     apply Fin.ext
     exact_mod_cast add_right_cancel h⟩, Equiv.refl _⟩
-  positive i := by simp; positivity
+  positive i := by
+    change (0 : Duration) < (i.val : Duration) + 1
+    exact add_pos_of_nonneg_of_pos (Nat.cast_nonneg _) zero_lt_one
   intensity := ⟨⟨fun i ↦ ⟨10 * i.val + 8, by omega⟩, by
     intro i j h
     have he : 10 * i.val + 8 = 10 * j.val + 8 := congrArg Fin.val h
@@ -101,10 +105,6 @@ def study : Plan (Fin 12) where
 theorem separate_retrogrades :
     (study.permute RI Fin.revPerm 1 1).event 0 = ⟨6, 12, 119, 0⟩ ∧
     (study.permute RI 1 1 1).event 0 ≠ (study.permute RI Fin.revPerm 1 1).event 0 := by
-  constructor
-  · rfl
-  · intro e
-    have hd : (1 : Duration) = 12 := congrArg Attack.duration e
-    norm_num at hd
+  decide +kernel
 
 end Musiclib.Transformational.Serialism
