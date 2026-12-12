@@ -7,24 +7,29 @@
 | [tetrachords](examples/tetrachords) | Mandereau 等，§1 图 1 附近 | 起点到终点数有向差。0 计入四个自身配对，6 计两个方向。仅证两个实例的向量，尚未比较变换轨道。 |
 | [sethares](examples/sethares) | [Sethares](https://doi.org/10.1121/1.408175)，p. 1218 图 1 前 | 两个纯音同频时核为零。复合音的异频分音配对仍可能贡献粗糙度。 |
 | [gis](examples/gis) | [Fiore、Noll、Satyendra](https://doi.org/10.1080/17459737.2013.785724)，§2 定义 2.1 前 | 右作用先 i 后 j 得 ij。写成左作用时使用相反群。目标只比较结构的存在性。 |
-| [higgs](examples/higgs) | [Higgs](https://doi.org/10.1093/jrma/3.1.45)，p. 48 图 1–4 后 | 守音答题取上行纯五度，字母级距 4、半音差 7。只核对逐音变换。 |
+| [higgs](examples/higgs) | [Higgs](https://doi.org/10.1093/jrma/3.1.45)，p. 49 图 4 后 | 守音答题取上行纯五度，字母级距 4、半音差 7。只核对逐音变换。原定位勘误见下表。 |
 | [comma](examples/comma) | [Nyhoff、Aarskog、Holm](https://doi.org/10.1007/s00283-022-10260-4)，式 (3) | 十二个纯五度除以七个八度，所得比值大于 1。与三分损益管长倒数的比较是本库另加的命题。 |
 | [swing](examples/swing) | [Nelias 等](https://doi.org/10.1038/s42005-022-00995-z)，Introduction | 长短时值之比取 2∶1，可推出第二音在 2/3 拍处进入。强拍延迟与听感实验另需数据。 |
 | [shannon](examples/shannon) | [Shannon](https://doi.org/10.1002/j.1538-7305.1948.tb01338.x)，§6 图 7 后第 1、2 条 | 有限非空字母表上熵非负，均匀分布达到 log₂ n。零概率项贡献零。等号情形唯一性未列为目标。 |
 
 ## 逐项版本核对
 
-用 `python Services/Formalization/replay.py --register 出处.json` 导出七例的文献版本、原页或节号、原文与命题、假设、公式、量词、完整目标、范围和审阅状态。用 `python Services/Formalization/replay.py --compare 出处.json` 比较已保存的登记表。出处、命题、目标、候选、审阅对象和库内对照说明分别计算摘要。`scope` 覆盖假设、公式、相关声明和目标位置。变化项输出 `recheck` 并以状态 2 退出。审阅对象或候选所指版本过期时单列 `stale`，其他记录按工作流校验候选和审阅字段。
+用 `python Services/Formalization/replay.py --register 出处.json` 导出七例的文献版本、原页或节号、原文与命题、假设、公式、量词、完整目标、范围和审阅状态。用 `python Services/Formalization/replay.py --compare 出处.json` 比较已保存的登记表。出处、命题、目标、候选、审阅对象和库内对照说明分别计算摘要。`fingerprints.scope` 覆盖假设、公式、相关声明、目标位置、量词 `quantifiers` 和范围说明 `scope`。旧版登记表缺少后两项的摘要，升级后须复查。变化项输出 `recheck` 并以状态 2 退出。审阅对象或候选所指版本过期时单列 `stale`，其他记录按工作流校验候选和审阅字段。
 
 原件可用时，登记与比较命令均加 `--papers 本地目录`。程序按例名读取对应的 `tetrachords.pdf` 等文件。可在命令开头的 `replay.py` 后指定已有原件的例名。保存 PDF 全件 SHA-256 与从 1 起的各物理页文本 SHA-256，比较时另列文本发生变化的页码。空白和无文本层的页占位为 `null`。更换扫描图像由全件摘要识别。丢失原件、移除已登记的原件选项或更换提取结果需要复查。物理页与印刷页的对应、跨页公式及无文本层内容需对照原件。
 
-`reference` 另列已逐页核过的原件，PDF 页序从 1 起。登记表保存此项的独立摘要。指定 `--papers` 时若与下表原件不同，即使首次登记也输出 `edition` 并返回 2。新表保留实际读入的摘要和待复核的版本。未指定 `--papers` 时只核对登记资料。其他四例暂沿用各目录的 `source.json` 原定位。
+`reference` 另列已逐页核过的原件，PDF 页序从 1 起。登记表保存此项的独立摘要。指定 `--papers` 时若与下表原件不同，即使首次登记也输出 `edition` 并返回 2。新表保留实际读入的摘要和待复核的版本。未指定 `--papers` 时只核对登记资料。`tetrachords` 暂沿用 `source.json` 原定位。
 
 | 案例 | 版本与原页 | 原件 SHA-256 |
 | --- | --- | --- |
+| `sethares` | [Wisconsin 馆藏本](https://minds.wisconsin.edu/bitstream/1793/9496/1/file_1.pdf)第 1 页（印刷 1218 页）从纯音同度开始解释零不协和度，第 2 页（印刷 1219 页）图 1 | `e087826a9daa9baedca01e89848e24c43500ecb9ae9ff50f360a0cbc1759a5cb` |
+| `gis` | [2013-02-15 作者版](https://arxiv.org/pdf/1204.5531v2)第 5 页末给出映射 `S × S → IVLS`，第 6 页 (i) 目标唯一，(ii) `int(s,t)int(t,u)=int(s,u)`，印刷页码相同 | `e8e70aa0226ac76236bad6c4ae221af908d08e140ca0498c0e928ae87ff6cc4c` |
+| `higgs` | [Routledge 扫描本](https://zenodo.org/records/1631005/files/article.pdf)，[OpenAlex W2060753091](https://openalex.org/W2060753091)。第 6 页（印刷 48 页）图 1–3，第 7 页（印刷 49 页）图 4 后为答题说明 | `c2bfc12543706d62163c271c70fc55a027be74119d9ff70df74686888f14e157` |
 | `comma` | 出版方 PDF 第 2 页（印刷 26 页）式 (3)，另核第 5 页（印刷 29 页） | `0618a3c8b8b4519a687f90c9e470e5cf274e748a2a8bfeb1eb7deb2945739f32` |
 | `swing` | 出版方 PDF 第 3 页图 1 和讨论，第 7 页式 (2)。2∶1 为库内给定的比值 | `248a479c203ba602083960b54d5c97f8882463d27b1c5e03a51be3703fee9113` |
 | `shannon` | [Harvard 订正重印本](https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf)第 11 页 §6 图 7 后第 1、2 条 | `6e4e3411984f3edf99dbfe8b941cb5e8a321379ff0cae6ae5c1f592ad8882ca8` |
+
+Higgs 原 `source.json` 将图 4 后的说明定位到第 48 页。重审时按 `reference.correction` 查第 49 页。原文写作 “usually its 5th above or 4th below”，图 2 为守调答题。守音答题采用精确移调，库内只处理上行纯五度。扫描件本地按 `higgs.pdf` 命名。GIS 第 6 页随后以左作用表述唯一的 `g` 满足 `gs=t`，库内将右作用改写为左作用时须取相反群。以上勘误与对照说明纳入独立的 `reference` 摘要。原待审对象和审阅状态保留。
 
 [四音集合证明](../../Math/SetTheory/Basic.lean)的 `directed_tetrachords` 将上述图 1 的十二个有向计数与不在同一移调、倒影轨道的判据合在同一命题。后者是库内补充。`comma` 的管长倒数也单独列为库内推论。`sethares` 的同频结论只涉及一对分音，局部极小值要另查频带和频谱条件。对称音集的覆盖按 [Messiaen](../../Math/Transformational/Messiaen.lean) 的有限分类核对，七种调式外的反例保留。七个审阅文件与论文目标均保持原版本。
 

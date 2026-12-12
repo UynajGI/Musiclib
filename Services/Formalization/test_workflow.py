@@ -70,7 +70,9 @@ class ExchangeTests(unittest.TestCase):
 
     def test_register_scope_and_invalid_review(self):
         current = replay.entry('tetrachords', self.case)
-        for key in ('hypothesis', 'formula', 'related', 'declaration'):
+        for key in ('hypothesis', 'formula', 'related', 'declaration', 'quantifiers', 'scope'):
+            incomplete = {k: v for k, v in current.items() if k != key}
+            self.assertEqual(replay.changes(incomplete, current), (['scope'], []))
             prior = {**current, key: current[key] + ' v2'}
             self.assertEqual(replay.changes(prior, current), (['scope'], []))
             prior['fingerprints'] = {**prior['fingerprints'], 'scope': replay.scope_digest(prior)}
@@ -86,6 +88,23 @@ class ExchangeTests(unittest.TestCase):
         prior = {**current, 'reference': {**current['reference'], 'pages': []}}
         self.assertEqual(replay.changes(prior, current), (['reference'], []))
         self.assertEqual(replay.changes(current, current), ([], []))
+
+    def test_edition_locators_and_correction(self):
+        for name, pages in [('sethares', [(1, 1218), (2, 1219)]),
+                            ('gis', [(5, 5), (6, 6)]), ('higgs', [(6, 48), (7, 49)])]:
+            with self.subTest(name=name):
+                current = replay.entry(name, replay.directory(name))
+                ref = current['reference']
+                self.assertEqual([(p['pdf'], p['printed']) for p in ref['pages']], pages)
+                self.assertRegex(ref['sha256'], r'^[0-9a-f]{64}$')
+                self.assertEqual(replay.changes(current, current), ([], []))
+                self.assertEqual(current['review'], 'pending')
+                if name == 'higgs':
+                    self.assertIn('p. 48', current['source']['locator'])
+                    self.assertIn('49', ref['correction'])
+                    self.assertIn('4th below', ref['comparison'])
+                    prior = {**current, 'reference': {**ref, 'correction': ''}}
+                    self.assertEqual(replay.changes(prior, current), (['reference'], []))
 
     def test_incomplete_review_rejected(self):
         template = self.cli("review-template", self.response)

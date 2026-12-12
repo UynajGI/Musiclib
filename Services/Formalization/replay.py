@@ -25,6 +25,25 @@ SCOPE = {
 
 
 REFERENCES = {
+    'sethares': dict(edition='Wisconsin 馆藏本',
+                     url='https://minds.wisconsin.edu/bitstream/1793/9496/1/file_1.pdf',
+                     sha256='e087826a9daa9baedca01e89848e24c43500ecb9ae9ff50f360a0cbc1759a5cb',
+                     pages=[dict(pdf=1, printed=1218, locator='纯音同度时不协和度为零'),
+                            dict(pdf=2, printed=1219, locator='图 1')],
+                     comparison='核对同频纯音。复合音的其余分音配对和局部极小需另外的条件。'),
+    'gis': dict(edition='arXiv:1204.5531v2 作者版 2013-02-15',
+                url='https://arxiv.org/pdf/1204.5531v2',
+                sha256='e8e70aa0226ac76236bad6c4ae221af908d08e140ca0498c0e928ae87ff6cc4c',
+                pages=[dict(pdf=5, printed=5, locator='页末引入 int : S × S → IVLS'),
+                       dict(pdf=6, printed=6, locator='(i) 目标 t 唯一，(ii) int(s,t)int(t,u)=int(s,u)')],
+                comparison='原文随后用左作用，给定 s、t 有唯一 g 使 gs=t。库内右作用转左作用时取相反群。'),
+    'higgs': dict(edition='Routledge 扫描版，OpenAlex W2060753091',
+                  url='https://zenodo.org/records/1631005/files/article.pdf',
+                  sha256='c2bfc12543706d62163c271c70fc55a027be74119d9ff70df74686888f14e157',
+                  pages=[dict(pdf=6, printed=48, locator='图 1–3，图 2 为守调答题'),
+                         dict(pdf=7, printed=49, locator='图 4 后的答题说明')],
+                  correction='source.json 的 p. 48 有误。按印刷第 49 页图 4 后的答题段重审。',
+                  comparison='原文 usually its 5th above or 4th below。守音答题精确移调，库内只取上五度。'),
     'comma': dict(edition='Springer 出版版',
                   sha256='0618a3c8b8b4519a687f90c9e470e5cf274e748a2a8bfeb1eb7deb2945739f32',
                   pages=[dict(pdf=2, printed=26, locator='式 (3)'), dict(pdf=5, printed=29)]),
@@ -45,7 +64,8 @@ def paper_fingerprint(path):
 
 
 def scope_digest(record):
-    return workflow.digest({k: record[k] for k in ('hypothesis', 'formula', 'related', 'declaration')})
+    fields = ('hypothesis', 'formula', 'related', 'declaration', 'quantifiers', 'scope')
+    return workflow.digest({k: record.get(k) for k in fields})
 
 
 def changes(old, current):
