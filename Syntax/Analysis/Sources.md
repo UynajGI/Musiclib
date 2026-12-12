@@ -2,7 +2,7 @@
 
 ## 事件与播放
 
-[Narrative](Narrative.lean) 的 `Observation` 只包含起始事件、脉冲和片段。`Reading` 另附指涉、故事顺序、意义和规则。`none` 保留未判断的位置。[Media](../Styles/Media.lean) 沿用 `Film.frameAt` 的最近帧取整，按固定帧率、速度与偏移给出弱单调性。`Game.recorded` 排除空日志。两处正反例均为库内谱例，实际媒体与独立标注待接入。
+[Narrative](Narrative.lean) 的 `Observation` 只包含起始事件、脉冲和片段。`Reading` 另附指涉、故事顺序、意义和规则。`none` 保留未判断的位置。[Media](../Styles/Media.lean) 沿用 `Film.frameAt` 的最近帧取整，按固定帧率、速度与偏移给出弱单调性。`Game.recorded` 排除空日志。两处正反例均为库内谱例。[浏览器实播](../Styles/Sources.md#浏览器实播)另列按这两份谱制作的片段、帧号误差与两次相同输入下的频峰。外部作品与独立标注待接入。
 
 ## BWV 436 全曲与局部归约
 

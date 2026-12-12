@@ -162,9 +162,13 @@ def audit(db, out):
     require(matches(labels, 1) and not matches(labels, -1) and not matches(shifted, 1), 'cycle')
     require([total[k] for k in ('agree', 'crossing', 'changes', 'passing')] ==
             [200809, 18149, 18325, 7587], 'alignment regression')
-    for counts in (total, giant):
-        require(sum(n for k, n in counts.items() if k.startswith('held/')) == counts['changes'],
-                'held note partition')
+    categories = ('stepDown', 'unresolved', 'unknownChord', 'other', 'nextLabel', 'noNextEvent',
+                  'overlap', 'unknownPitch')
+    for counts, expected in [(total, [974, 2156, 4865, 10168, 147, 14, 1, 0]),
+                             (giant, [28, 38, 1, 125, 3, 0, 0, 0])]:
+        observed = [counts.setdefault('held/' + key, 0) for key in categories]
+        require(sum(observed) == counts['changes'] and observed == expected,
+                f'held note partition {observed}')
     return dict(total=total, melid222=giant)
 
 
