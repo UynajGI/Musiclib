@@ -45,6 +45,45 @@ theorem reject_unknown (r : Reading) (s : ℤ) (xs ys : List Char) (c : Char)
   | nil => simp [readLine, h]
   | cons x xs ih => cases hx : offset r x <;> simp [readLine, hx, ih]
 
+private theorem shared_offset {c : Char} {k y : ℤ}
+    (hk : offset .kunqu c = some k) (hy : offset .yuequ c = some y) :
+    (k : PitchClass12) = (y : PitchClass12) ∧ (k = y ↔ '乙' ≠ c) := by
+  unfold offset at hk
+  split at hk <;> simp [offset] at hk hy <;> subst k <;> subst y <;> decide +kernel
+
+private theorem readLine_cons {r : Reading} {s : ℤ} {c : Char} {cs : List Char} {ps : List ℤ} :
+    readLine r s (c :: cs) = some ps ↔
+      ∃ d tail, offset r c = some d ∧ readLine r s cs = some tail ∧ (s + d) :: tail = ps := by
+  cases hd : offset r c <;> cases ht : readLine r s cs <;> simp [readLine, hd, ht]
+
+theorem shared_readings {s : ℤ} {xs : List Char} {k y : List ℤ}
+    (hk : readLine .kunqu s xs = some k) (hy : readLine .yuequ s xs = some y) :
+    k.map (fun p ↦ (p : PitchClass12)) = y.map (fun p ↦ (p : PitchClass12)) ∧
+      (k = y ↔ '乙' ∉ xs) := by
+  induction xs generalizing k y with
+  | nil =>
+    simp [readLine] at hk hy
+    subst k
+    subst y
+    simp
+  | cons c cs ih =>
+    obtain ⟨dk, tk, hdk, htk, rfl⟩ := readLine_cons.mp hk
+    obtain ⟨dy, ty, hdy, hty, rfl⟩ := readLine_cons.mp hy
+    obtain ⟨headClass, headEq⟩ := shared_offset hdk hdy
+    obtain ⟨tailClass, tailEq⟩ := ih htk hty
+    have same : s + dk = s + dy ↔ '乙' ≠ c :=
+      ⟨fun h ↦ headEq.mp (add_left_cancel h), fun h ↦ congrArg (s + ·) (headEq.mpr h)⟩
+    constructor
+    · simp only [List.map_cons, Int.cast_add, headClass, tailClass]
+    · simp only [List.cons.injEq, same, tailEq, List.mem_cons, not_or]
+
+theorem shared_classes {shang : SpelledPitch} {xs : List Char} {k y : List ℤ}
+    (hk : readLine .kunqu shang.chromatic xs = some k)
+    (hy : readLine .yuequ shang.chromatic xs = some y) :
+    classes .kunqu shang xs = classes .yuequ shang xs := by
+  rw [classes, classes, hk, hy]
+  exact congrArg some (shared_readings hk hy).1
+
 theorem zaoluopao :
     readLine .kunqu 62 ['工', '工'] = some [66, 66] ∧
     readLine .kunqu 62 ['合', '四'] = some [57, 59] ∧

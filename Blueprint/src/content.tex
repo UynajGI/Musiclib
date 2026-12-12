@@ -757,6 +757,14 @@ $D$ 单调不增。找到首个 $D(n)\le 10^{-6}$ 的采样，才能用它的时
 
 \section{谱字在什么条件下能确定音高}
 
+\begin{theorem}[昆曲与粤曲共用谱字的音级与音区]\label{thm:shared-gongche}
+\uses{def:pitch}\lean{Musiclib.Syntax.EastAsia.Gongche.shared_readings, Musiclib.Syntax.EastAsia.Gongche.shared_classes}\leanok
+以同一整数半音坐标作为「上」。对两份教学表均可逐字译出的任意有限字串，所得十二音级序列相同。两条绝对音高序列逐项相同，当且仅当字串中没有「乙」。
+\end{theorem}
+\begin{proof}\leanok
+逐项比较两表中都有定义的偏移量。只有「乙」在昆曲表取 $11$ 而在粤曲表取 $-1$，两数模 $12$ 同余。加上共同参照保持该同余，绝对音高相等时可以消去共同参照。对字串长度归纳，首字与余串分别应用上述结论。
+\end{proof}
+
 \begin{theorem}[工尺谱的乙与古琴的对称徽位]\label{thm:regional-pitch}
 \uses{def:pitch,def:frequency}\lean{Musiclib.Syntax.EastAsia.Gongche.regional_readings, Musiclib.Syntax.EastAsia.Qin.mirror_node, Musiclib.Syntax.EastAsia.Qin.mirror_harmonic, Musiclib.Syntax.EastAsia.Qin.pressed_length, Musiclib.Syntax.EastAsia.Qin.meian_example}\leanok
 以 $60$ 为参照读谱，在所取粤曲与昆曲字表中，乙分别落在 $59$ 与 $71$，相差一个八度。古琴还需区分散音、按音和泛音。对称两徽的弦长比例相加为一，约分后分母相同，因此在同弦轻触两徽所得泛音相同。按音则用有效弦长的倒数计算。正调例中，二弦九徽的按音与五弦散音同高，改为轻触，同一徽位的频率比从 $27/16$ 变为 $27/8$。
