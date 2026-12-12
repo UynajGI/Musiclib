@@ -547,8 +547,8 @@ DaMuSc 的 M0404 与 M0408 分别给出一条 Slendro 和一条 Pelog 实测音�
 \end{theorem}
 
 \begin{theorem}[外声部相同的两份答卷]\label{thm:inner-parts}
-\uses{thm:written-chords}\lean{Musiclib.Syntax.Harmony.Exercise.accepts, Musiclib.Syntax.Harmony.Exercise.fixed_voice, Musiclib.Syntax.Harmony.Exercise.harmonized, Musiclib.Syntax.Harmony.Examples.inner_parts_matter, Musiclib.Syntax.Harmony.Examples.same_chords_wrong_assignment, Musiclib.Syntax.Harmony.Examples.bare_fifths}\leanok
-题目要求女高音从 B4 到 C5，在两拍内写出从属七到主和弦的完全正格终止。两份答卷的男低音都从 G2 到 C3。第一份的女低音和男高音分别从 F4 到 E4、从 D4 到 C4，符合题意。第二份分别从 F4 到 G4、从 D4 到 E4，七音上行。两份答卷的外声部给出同样的终止判断，只有第一份通过四部检查。
+\uses{thm:written-chords}\lean{Musiclib.Syntax.Harmony.Exercise.accepts, Musiclib.Syntax.Harmony.Exercise.fixed_voice, Musiclib.Syntax.Harmony.Exercise.harmonized, Musiclib.Syntax.Harmony.Examples.inner_parts_matter, Musiclib.Syntax.Harmony.Examples.seventh_diagnosis, Musiclib.Syntax.Harmony.Examples.same_chords_wrong_assignment, Musiclib.Syntax.Harmony.Examples.bare_fifths}\leanok
+题目要求女高音从 B4 到 C5，在两拍内写出从属七到主和弦的完全正格终止。两份答卷的男低音都从 G2 到 C3。第一份的女低音和男高音分别从 F4 到 E4、从 D4 到 C4，符合题意。第二份分别从 F4 到 G4、从 D4 到 E4。两份答卷的外声部给出同样的终止判断，只有第一份通过四部检查。逐条核对第二份，两个和弦的配置、功能连接、声部间距和平行检查都通过，唯一违反七音解决要求的是女低音从 F4 到 G4。
 
 即使保留第一份的全部音符，改为指定男高音唱题给旋律，或把总时长改为三拍，答案也会改变。另一个例子只写 C 和 G，音域、次序和间距都合格，主和弦却缺了 E。
 \end{theorem}
@@ -731,8 +731,8 @@ $Z>0$ 当且仅当 $A$ 非空。此时对 $x\in A$ 取 $p_T(x)=\exp(-E(x)/T)/Z$�
 \end{theorem}
 
 \begin{theorem}[把分布用回四部和声题]\label{thm:conditional-score}
-\uses{thm:ensemble,thm:inner-parts,thm:corpus-share,thm:finite-synthesis}\lean{Musiclib.Syntax.Harmony.Exercise.supported_completion, Musiclib.Syntax.StyleProfile.Profile.supported, Musiclib.Syntax.FiniteSynthesis.Problem.impossible_iff, Musiclib.Syntax.FiniteSynthesis.Problem.mode_iff_optimal}\leanok
-有可行解时，以和声题作为硬规则，任何获得正概率的答卷都保留指定声部并通过和声检查。把整谱特征列为必需条件，所得分布恰在满足这些条件的项上取正值。
+\uses{thm:ensemble,thm:inner-parts,thm:corpus-share,thm:finite-synthesis}\lean{Musiclib.Syntax.Harmony.Exercise.supported_completion, Musiclib.Syntax.Harmony.Examples.cadence_probability, Musiclib.Syntax.StyleProfile.Profile.supported, Musiclib.Syntax.FiniteSynthesis.Problem.impossible_iff, Musiclib.Syntax.FiniteSynthesis.Problem.mode_iff_optimal}\leanok
+有可行解时，以和声题作为硬规则，任何获得正概率的答卷都保留指定声部并通过和声检查。若只比较前面两份外声部相同的答卷，无论怎样给它们指定实数代价，在任意正温度下，七音下行的版本概率为 $1$，上行的版本概率为 $0$。把整谱特征列为必需条件，所得分布恰在满足这些条件的项上取正值。
 
 回到有限模板，把有理罚分作为实数代价。每个正温度下，概率最大的候选恰好是可行候选中总罚分最低的候选。相同候选去重后计一次。若两种分段写出同一张谱，仍按两个不同的候选比较。\href{https://github.com/UynajGI/Musiclib/blob/main/Syntax/TheorySources.md}{模型和推导}说明了每一步的输入与适用范围。
 \end{theorem}

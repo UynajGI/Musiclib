@@ -135,6 +135,8 @@ jobs:
           #check Musiclib.Syntax.StyleProfile.Profile.supported
           #check Musiclib.Transformational.Serialism.Plan.duration_invariant
           open Musiclib.Syntax.Harmony Musiclib.Syntax.Harmony.Examples
+          #check seventh_diagnosis
+          #check cadence_probability
           example : cadenceTask.accepts authentic = true := by decide +kernel
           example : cadenceTask.accepts wrongSeventh = false := by decide +kernel
           example : (Musiclib.ScoreIO.ScoreData.encode authentic).decode = .ok authentic :=

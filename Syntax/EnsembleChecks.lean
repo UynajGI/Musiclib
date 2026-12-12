@@ -81,6 +81,38 @@ theorem inner_parts_matter :
     cadenceTask.accepts authentic = true ∧ cadenceTask.accepts wrongSeventh = false := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
+theorem seventh_diagnosis :
+    (match readScore wrongSeventh authenticPlan with
+    | some [x,y] =>
+      realization chorale x.label x.notes && realization chorale y.label y.notes &&
+      connects x.label y.label && voiceLeading chorale x.notes y.notes &&
+      endsWithCadence .perfectAuthentic [x,y] &&
+      (movements x.notes y.notes).all (fun m ↦
+        leadingResolution x.label y.label m && alteredResolution x.label m) &&
+      decide ((movements x.notes y.notes).filter
+        (fun m ↦ !seventhResolution x.label y.label m) = [⟨⟨.F,0,4⟩,⟨.G,0,4⟩⟩])
+    | _ => false) = true := by decide +kernel
+
+def twoAnswers : Bool → Score
+  | true => authentic
+  | false => wrongSeventh
+
+theorem cadence_probability (cost : Bool → ℝ) (t : Musiclib.Cognition.Ensemble.Temperature) :
+    ∃ h : ∃ i, (cadenceTask.conditional twoAnswers cost).allowed i,
+      let p := (cadenceTask.conditional twoAnswers cost).law t h
+      p.prob true = 1 ∧ p.prob false = 0 := by
+  have h : ∃ i, (cadenceTask.conditional twoAnswers cost).allowed i :=
+    ⟨true, inner_parts_matter.2.2.1⟩
+  refine ⟨h, ?_⟩
+  let p := (cadenceTask.conditional twoAnswers cost).law t h
+  have rejected : p.prob false = 0 := by
+    refine le_antisymm (le_of_not_gt ?_) (p.nonneg false)
+    intro hp
+    have ha : cadenceTask.accepts wrongSeventh = true :=
+      ((cadenceTask.conditional twoAnswers cost).support t h false).mp hp
+    exact Bool.false_ne_true (inner_parts_matter.2.2.2.symm.trans ha)
+  exact ⟨by simpa [Fintype.sum_bool, rejected] using p.total, rejected⟩
+
 theorem same_chords_wrong_assignment :
     { cadenceTask with bars := [⟨2,[1,1,1]⟩] }.accepts authentic = false ∧
     { cadenceTask with given := 2 }.accepts authentic = false := by
