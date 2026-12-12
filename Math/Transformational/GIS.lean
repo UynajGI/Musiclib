@@ -119,7 +119,7 @@ instance rhythmGIS (n : ℕ) [NeZero n] :
 theorem rhythm_interval {n : ℕ} [NeZero n] (s t : Finset (ZMod n)) (i : ZMod n) :
     ((rhythmGIS n).int s t).toAdd i = 1 ↔ (i ∈ s ∧ i ∉ t) ∨ (i ∉ s ∧ i ∈ t) := by
   change -(if i ∈ s then (1 : ZMod 2) else 0) + (if i ∈ t then 1 else 0) = 1 ↔ _
-  by_cases hs : i ∈ s <;> by_cases ht : i ∈ t <;> simp [hs, ht] <;> decide
+  by_cases hs : i ∈ s <;> by_cases ht : i ∈ t <;> simp [hs, ht]
 
 open Musiclib.Math.Rhythm.Euclidean in
 theorem euclidean_interval {n : ℕ} [NeZero n] (k : ℕ) (i : ZMod n) :

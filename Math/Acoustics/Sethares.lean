@@ -190,7 +190,7 @@ theorem stretched_both_octaves (f : Frequency) (a : Fin 4 → Amplitude) :
   · rw [Real.sqrt_eq_rpow]
     exact stretched_octave_minimum f _ a
   · norm_num [h] at fourth
-    exact fourth
+    exact Filter.eventually_atTop.2 fourth
 
 theorem harmonic_ratio_minimum {n : ℕ} (f : Frequency) (a : Fin (n+1) → Amplitude)
     (i j : Fin (n+1)) :
