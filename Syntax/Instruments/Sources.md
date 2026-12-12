@@ -1,6 +1,6 @@
 # 配器与演奏模型的来源和适用范围
 
-六个模块使用 `Musiclib.Syntax.Instruments` 命名空间。`line` 从 `Syntax.timeline` 取音符，保留原声部编号、含休止的事件编号和半开时间区间。`notes` 按原谱的声部顺序展开 `Core.Score`。谱时以四分音符为单位，音高沿用 `Core.SpelledPitch.chromatic` 的半音坐标，中央 C 为 60。除 `Instrument` 明确处理移调的场合外，输入均用实音。各例为自拟短谱，示例中的手指跨度、换把时间、音准容差、力度、气量、换声区及共鸣权重均为演示参数。判断针对给定的乐器、演奏者和执行方案，反例只排除该组条件。
+各模块使用 `Musiclib.Syntax.Instruments` 命名空间。`line` 从 `Syntax.timeline` 取音符，保留原声部编号、含休止的事件编号和半开时间区间。`notes` 按原谱的声部顺序展开 `Core.Score`。谱时以四分音符为单位，音高沿用 `Core.SpelledPitch.chromatic` 的半音坐标，中央 C 为 60。除 `Instrument` 明确处理移调的场合外，输入均用实音。各例为自拟短谱，示例中的手指跨度、换把时间、音准容差、力度、气量、换声区及共鸣权重均为演示参数。判断针对给定的乐器、演奏者和执行方案，反例只排除该组条件。
 
 ## 配器与织体
 
@@ -8,6 +8,10 @@
 - Sandell（1995）研究同时发声的乐器组合与频谱因素对融合感的影响，见 [Music Perception](https://doi.org/10.2307/40285694)。`Part.power` 按实音和频带给定非负整数权重，`mix` 按线性增益相加。`Balanced` 在所有声部每次起音时检查正在发声的主声部在指定频带领先的最小差值。它假定音内权重恒定，未拟合感知响度、相位或掩蔽阈值。
 - Brady 与 Hamm 的 [Texture](https://viva.pressbooks.pub/openmusictheory/chapter/texture/) 讨论主调音乐的节奏协调和复调音乐的声部独立性。`Texture.Homorhythmic` 要求两声部音符的起止逐一对应。`Accompanied` 检查旋律变化、伴奏覆盖和频带平衡。`Polyphonic` 选取两声部均有音高变化、且各自在对方的长音中另起一音的情形。这些局部特征可同时出现。`BrokenChord` 检查单声部音级集合恰好覆盖所给和弦，`PedalBass` 要求一个较低长音覆盖变化的上声部。
 - [MusicXML 的 tremolo](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/tremolo/) 区分单音、双音及不定量震音。`Texture.Tremolo` 检查已经展开的等时值演奏音符，至少四次发音。两指定音相同表示反复单音，`strokes_elapsed` 给出总时值。
+
+[Orchestration.lean](Orchestration.lean) 用实音半音坐标为长笛、短笛、降 B 单簧管、F 调圆号、降 B 小号、小提琴、中提琴、大提琴和低音提琴设置练习音域。奏法术语参照 Samuel Adler 的 *The Study of Orchestration*（第四版，2016）。音域端点、花舌至少一拍、拨弦至多两拍、泛音相对最低音的下限和可选乐器集合由本库设置。`doubles` 在移调后逐音逐时值比较，`tutti` 检查每个席位至少与另一席位同时发声一次。`blend` 只在两带合计非零时给出高频带份额。
+
+`Calibration` 把主声部等级对应到探测功率减去静听阈后再除以掩蔽系数的值，伴奏等级对应带内掩蔽功率。探测功率超过静听阈时，`masking_boundary` 由 `MaskingModel.masked_iff` 推得零余量平衡下仅在等级相等时被掩蔽。`strict_clear` 对至少一个单位的余量排除掩蔽。
 
 ## 钢琴与弦乐
 

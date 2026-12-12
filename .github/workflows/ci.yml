@@ -150,6 +150,12 @@ jobs:
           #check Musiclib.Transformational.Serialism.minimum
           #check Musiclib.Expectation.Views.full_support
           #check Musiclib.Expectation.Xenakis.superpose
+          #check Musiclib.Syntax.Instruments.Orchestra.doubling
+          #check Musiclib.Syntax.Instruments.masking_boundary
+          #check Musiclib.Syntax.Instruments.strict_clear
+          #check Musiclib.Sound.Scene.modes
+          #check Musiclib.Sound.Scene.propagation
+          #check Musiclib.Sound.Scene.asymmetry
           #check Musiclib.Syntax.Styles.Game.threshold_crossed
           #check Musiclib.Syntax.StyleProfile.Profile.supported
           #check Musiclib.Transformational.Serialism.Plan.duration_invariant

@@ -650,6 +650,11 @@ D(n)=\frac{\sum_{k=n}^{N-1}h(k)^2}{\sum_{k=0}^{N-1}h(k)^2}.
 $D$ 单调不增。找到首个 $D(n)\le 10^{-6}$ 的采样，才能用它的时刻估计衰减 $60$ dB 所需的时间。若直到空尾段 $n=N$ 才过阈，结果记为缺测。另在扩散声场的指数衰减模型中，固定体积、面积和声速，增大吸声系数会缩短混响时间。
 \end{theorem}
 
+\begin{theorem}[耦合振动与掩蔽的等号边界]\label{thm:acoustic-boundary}
+\uses{def:score}\lean{Musiclib.Sound.Scene.modes, Musiclib.Sound.Scene.propagation, Musiclib.Sound.Scene.coincident, Musiclib.Syntax.Instruments.masking_boundary, Musiclib.Syntax.Instruments.strict_clear}\leanok
+两个相同振子的同相模态保持原频率，反相模态的角频率平方增加两倍耦合系数。每条房间路径给接收信号增加一份延迟和缩放后的源信号。将频带等级校准为功率并假设探测音超过静听阈后，零余量平衡与掩蔽可在等号处同时成立。若主声部至少多一个单位，就超过该模型的掩蔽阈。
+\end{theorem}
+
 \chapter{谱字、节奏型与风格}
 
 \section{谱字在什么条件下能确定音高}

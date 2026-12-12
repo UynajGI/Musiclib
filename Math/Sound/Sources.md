@@ -6,6 +6,12 @@
 - [OpenStax，《College Physics》17.5，气柱驻波](https://phys.libretexts.org/Bookshelves/College_Physics/College_Physics_1e_(OpenStax)/17%3A_Physics_of_Hearing/17.05%3A_Sound_Interference_and_Resonance-_Standing_Waves_in_Air_Columns)。`Pipe` 采用等截面理想管，忽略端部修正。两端开口的基频为 `c/(2L)`，单端封闭的基频为 `c/(4L)`。后者只保留奇次谐波。两类模型的编号都从 0 开始。
 - [Julius O. Smith III，《Physical Audio Signal Processing》，Modal Expansion](https://www.dsprelated.com/freebooks/pasp/Modal_Expansion.html)。`Mode` 采用自由衰减解 `A exp(−dt) cos(2πft + φ)`，`d` 的单位为 s⁻¹，`t` 按秒计，物理区间为 `t ≥ 0`。每个分音可设独立衰减率，`d = 0` 对应无阻尼。`modalSpectrum` 在指定时刻取振幅包络，沿用 `Spectrum` 的集合语义，相同的频率与振幅对只保留一次。相位保留在 `displacement` 中。
 
+## 耦合、传播与时间掩蔽
+
+[Scene.lean](Scene.lean) 的双振子取相同的单位质量、相同的原有刚度和非负连接弹簧刚度。直接代入刚度矩阵求出同相与反相的角频率平方。各向同性自由场平均声强按功率除以球面积计算，物理取值为正半径。离散路径用正整数距离、每单位距离的采样数和绝对值至多为一的反射系数，压力按距离倒数衰减。各反射的延迟以采样格为单位，路径相加后使用 `Room` 的离散卷积。建模背景参照 Fletcher 与 Rossing 的 *The Physics of Musical Instruments*（第二版，1998）和下文房间声学资料。
+
+时间掩蔽沿用下节带内功率模型，用 `1/(1+|lag|·rate)` 缩放掩蔽声贡献。探测音较晚时取前向参数，较早时取后向参数，同时时刻严格还原 `Masked`。音流组织参照 Bregman 的 *Auditory Scene Analysis*（1990），模型取相邻起奏间隔及频差和音色距离的加权和，`grounded` 要求基频与音色描述来自相同的输入频谱。时间常数、权重和容差为本库试算参数。
+
 ## 听觉滤波、掩蔽与响度
 
 - `criticalWidth` 采用 [Zwicker 与 Terhardt（1980）](https://doi.org/10.1121/1.385079) 的临界带宽近似，系数见 [Völk（2015）式 (1)](https://pub.dega-akustik.de/DAGA_2015/data/articles/000054.pdf)。`erb` 采用 [Glasberg 与 Moore（1990）式 (3)](http://audres.org/stn/dlmsupp/DLM-refs/Glasberg1990HearRes47-103.pdf) 的等效矩形带宽，两式都将输入的 Hz 换为 kHz，输出 Hz。两种带宽可以分别传给 `bandPower`。
