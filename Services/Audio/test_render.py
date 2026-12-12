@@ -19,10 +19,10 @@ class TestAudio(unittest.TestCase):
         cls.data = json.loads(subprocess.check_output(command))
         cls.stretched = json.loads(subprocess.check_output([*command, '--stretched']))
 
-    def samples(self, data):
+    def samples(self, data, **controls):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'test.wav'
-            render.render(data, path)
+            render.render(data, path, **controls)
             with wave.open(str(path), 'rb') as stream:
                 self.assertEqual((stream.getnchannels(), stream.getsampwidth(), stream.getframerate()),
                                  (1, 2, data['rate']))
@@ -70,6 +70,30 @@ class TestAudio(unittest.TestCase):
         self.assertAlmostEqual(level(440 * math.sqrt(2)) / base, .5, places=4)
         self.assertLess(level(440), 1)
         self.assertLess(level(880), 1)
+
+    def test_measured_room_and_gain(self):
+        dry = self.samples(self.stretched)
+        half = self.samples(self.stretched, gain=.5)
+        wet = self.samples(self.stretched, paths=((480, .5), (1440, -.25)))
+        onset = next(i for i, v in enumerate(dry) if v)
+        self.assertEqual(next(i for i, v in enumerate(wet) if v), onset + 480)
+        self.assertEqual(len(wet), len(dry) + 1440)
+        def sample(i):
+            return dry[i] if 0 <= i < len(dry) else 0
+        residual = max(abs(v - .5 * sample(i - 480) + .25 * sample(i - 1440))
+                       for i, v in enumerate(wet))
+        self.assertLessEqual(residual, 1)
+        for start in (36000, 48000, 72000):
+            def energy(xs):
+                return sum((v / 32768) ** 2 for v in xs[start:start + 9600]) / 9600
+            self.assertAlmostEqual(energy(half) / energy(dry), .25, places=4)
+            self.assertNotAlmostEqual(energy(wet), energy(dry), places=4)
+        self.assertFalse(any(self.samples(self.data, gain=0)))
+        for bad in (dict(gain=-1), dict(gain=math.nan), dict(paths=()),
+                    dict(paths=((-1, .5),)), dict(paths=((0, 1), (1, -.5)))):
+            with self.assertRaises(ValueError):
+                self.samples(self.data, **bad)
+        print('48 kHz first nonzero samples', onset, onset + 480, 'max PCM error', residual)
 
     def test_timing(self):
         data = copy.deepcopy(self.data)

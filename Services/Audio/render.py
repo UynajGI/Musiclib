@@ -81,17 +81,30 @@ def schedule(data):
     return rate, scheduled
 
 
-def render(data, path):
+def render(data, path, *, gain=1.0, paths=((0, 1.0),)):
+    if type(gain) not in (float, int) or not 0 <= gain <= 1:
+        raise ValueError('gain outside [0,1]')
+    if not paths or any(type(d) is not int or not 0 <= d <= 192000 or
+                        type(a) not in (float, int) or not math.isfinite(a) for d, a in paths):
+        raise ValueError('invalid room response')
+    if sum(abs(a) for _, a in paths) > 1:
+        raise ValueError('room response may clip')
     rate, notes = schedule(data)
     buf = array('d', [0.]) * max(j for _, j, _ in notes)
     scale = max(a for _, _, parts in notes for _, a in parts)
     for start, stop, parts in notes:
         for f, a in parts:
             step = math.tau*f/rate
-            gain = a/scale
+            amplitude = a/scale
             for i in range(start, stop):
-                buf[i] += gain * math.sin(step*(i-start))
-    multiplier = 30000 / max(1., max(map(abs, buf)))
+                buf[i] += amplitude * math.sin(step*(i-start))
+    multiplier = gain * 30000 / max(1., max(map(abs, buf)))
+    if paths != ((0, 1.0),):
+        received = array('d', [0.]) * (len(buf) + max(d for d, _ in paths))
+        for delay, pressure in paths:
+            for i, x in enumerate(buf):
+                received[delay + i] += pressure * x
+        buf = received
     with wave.open(str(path), 'wb') as out:
         out.setparams((1, 2, rate, len(buf), 'NONE', 'not compressed'))
         for i in range(0, len(buf), 4096):

@@ -694,7 +694,7 @@ $D$ 单调不增。找到首个 $D(n)\le 10^{-6}$ 的采样，才能用它的时
 \end{theorem}
 
 \begin{theorem}[耦合振动与掩蔽的等号边界]\label{thm:acoustic-boundary}
-\uses{def:score}\lean{Musiclib.Sound.Scene.modes, Musiclib.Sound.Scene.propagation, Musiclib.Sound.Scene.coincident, Musiclib.Syntax.Instruments.masking_boundary, Musiclib.Syntax.Instruments.strict_clear}\leanok
+\uses{def:score}\lean{Musiclib.Sound.Scene.modes, Musiclib.Sound.Scene.propagation, Musiclib.Sound.Scene.Radiation.farther, Musiclib.Sound.Scene.isotropic, Musiclib.Sound.Scene.shadow, Musiclib.Sound.Scene.coincident, Musiclib.Syntax.Instruments.masking_boundary, Musiclib.Syntax.Instruments.strict_clear}\leanok
 两个相同振子的同相模态保持原频率，反相模态的角频率平方增加两倍耦合系数。每条房间路径给接收信号增加一份延迟和缩放后的源信号。将频带等级校准为功率并假设探测音超过静听阈后，零余量平衡与掩蔽可在等号处同时成立。若主声部至少多一个单位，就超过该模型的掩蔽阈。
 \end{theorem}
 

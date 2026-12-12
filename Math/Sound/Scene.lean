@@ -61,6 +61,37 @@ theorem delay :
   simp only [propagation,hz]
   norm_num [impulse,tap]
 
+structure Radiation where
+  pressureRatio : ℝ
+  positive : 0 ≤ pressureRatio
+
+def Radiation.atListener (d : Radiation) (watts radius : ℝ) :=
+  intensity watts radius * d.pressureRatio ^ 2
+
+theorem Radiation.farther (d : Radiation) (watts radius : ℝ) :
+    d.atListener watts (2 * radius) = d.atListener watts radius / 4 := by
+  rw [Radiation.atListener, spreading, Radiation.atListener]
+  ring
+
+def directedRoom (k : ℕ) (d : Radiation) (ps : List Path) : Signal :=
+  fun n ↦ d.pressureRatio * room k ps n
+
+theorem isotropic (k : ℕ) (ps : List Path) (w r : ℝ) :
+    let d : Radiation := ⟨1,by norm_num⟩
+    directedRoom k d ps = room k ps ∧ d.atListener w r = intensity w r := by
+  constructor
+  · funext n
+    simp [directedRoom]
+  · simp [Radiation.atListener]
+
+theorem shadow (k : ℕ) (ps : List Path) (w r : ℝ) :
+    let d : Radiation := ⟨0,le_rfl⟩
+    directedRoom k d ps = 0 ∧ d.atListener w r = 0 := by
+  constructor
+  · funext n
+    simp [directedRoom]
+  · simp [Radiation.atListener]
+
 structure Decay where
   forward : ℝ
   backward : ℝ
