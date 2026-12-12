@@ -145,6 +145,23 @@ python Services/Corpus/test_shour_damusc.py --sources "$sources" -v
 
 [库内调律](../../../../Math/Global/Gamelan.lean#L18-L27)的 M0404 和 M0408 均出自 `RefID=3`，Ellis（1885）*On the Musical Scales of Various Nations*。原表乐器分别拼作 `Gambang and Saron and Slentem`、`Gamband and Bonang and Saron`。[对照算例](../../../../Syntax/Traditions/Performance.lean#L144-L149)将末端之前的各累计值减去等距参照。M0404 按每格 240 音分得 `[0,−12,4,8,0]`，M0408 按每格 171 音分得 `[0,−34,104,62,3,−35,72]`。调律表不含互锁声部的起音信息。
 
+## 互锁声部、古巴节奏型和鼓乐信号
+
+将以下六份固定版本的原件按文件名放在 `$sources`。原件的再分发许可未取得，仓库仅提供[派生统计与解析程序](../../rhythm_scores.py)。程序校验六个 SHA-256 后读取指定行及活动标签，不运行来源程序。击点从 0 编号，行号从 1 编号。
+
+```sh
+python Services/Corpus/rhythm_scores.py "$sources" "$work/rhythm.json"
+python Services/Corpus/test_rhythm_scores.py --sources "$sources" -v
+```
+
+[kotekan_intro.ly](https://github.com/hsinhaoyu/kotekan/blob/278f398fd51372c362aaeeab0ec7767a7ab96d7e/kotekan_intro.ly#L200-L227)第 200–212、214–227 行的 `polos` 和 `sangsih` 两段分别保留原音名、撇号和时值。按十六分音符计，每部 32 格，起音分别有 22 和 23 个。延音仅计首格。两部没有同时缺少起音的格子，2、5、8、11、13、15、16、17、18、21、24、27、30 格同时起音，违反 [Complementary 的互斥条件](../../../../Math/Global/Gamelan.lean#L52-L57)。谱面未与 DaMuSc 的乐器测量关联。
+
+[site/js/patterns.js](https://github.com/rootsofsalsa/afrocuban-metronome/blob/720225f2e49c7616a96b58462160a61ff189f6e8/site/js/patterns.js#L11-L19)第 11–19 行给出九种节奏型，依次有 5、7、5、5、7、7、10、11、7 个击点，后三种另核对左右手和双击标记。`tresdos` 与 `dostres` 分别符合本库 [son、rumba](../../../../Syntax/Traditions/Clave.lean#L7-L19) 的起音集合，第三击分别在 6 和 7。把 `son` 在 16 格周期上移 8 格得到 `[2,4,8,11,14]`，与原标 `Clave Dos Tres` 的落点不同。保留教材名称。
+
+[DjembeRhythms](https://github.com/roelstappers/DjembeRhythms/tree/725aa44cfb9d09d5dc6ad74326465af4fac0e3c6) 根目录 `Kuku.html`、`Sunu.html`、`Yankadi.html`、`Macrou.html` 各有 3、2、2、1 条活动的 `djembe-rhythm`。前三份 `Signal` 从 `0m` 开始，循环鼓声分别在 `2m`、`4m`、`4m` 进入，`bpb` 依次为 4、4、3。Macrou 的信号在注释内，鼓声从 `0m` 开始。
+
+按 [dom.js 的节拍和调度参数](https://github.com/roelstappers/DjembeRhythms/blob/725aa44cfb9d09d5dc6ad74326465af4fac0e3c6/dom.js#L188-L202)，本次比较取每拍两格，每个非连字符记一次击点。以信号时长为半周期，后半段按 `loop` 重复鼓声，前后合计对应 [WestAfrica.echo](../../../../Syntax/Traditions/WestAfrica.lean#L53-L59) 的 12 个单位。前三份半周期各有 16、32、24 格，信号有 9、13、15 个击点。Kuku 两个声部的后半段各有 8、12 击，Sunu 有 22 击，Yankadi 有 14 击。四次比较均不满足严格的半周期平移。`missing` 和 `extra` 给出缺失和新增的绝对格号。材料记录入奏信号与伴奏谱式，未给出领唱、答句音高、演出录音或地域归属。
+
 ## 韩国正乐的井间谱与 MusicXML
 
 [Jeongganbo_dataset 固定版本](https://github.com/danbinaerinHan/Jeongganbo_dataset/tree/def967175be081b679a4c32307becf6a2dca92ce)的[使用说明](https://github.com/danbinaerinHan/Jeongganbo_dataset/blob/def967175be081b679a4c32307becf6a2dca92ce/index.html#L493-L501)允许研究使用并要求引用。Danbinaerin Han 等，[Six Dragons Fly Again: A Journey of Reviving 15th-Century Korean Court Music](https://doi.org/10.5334/tismir.286)，*Transactions of the International Society for Music Information Retrieval* 9(1)，2026。将原库根目录的 `jg_text.zip` 和 `musicxml.zip` 存入 `$sources`，SHA-256 分别为 `5e233a2cbc859cd8e5bca3fb4f7ff88ed8e756b9a2d3b987bd2ef3704a183338` 和 `7113fbe34dba631509601356606c05d18db21397fb288555d9c8906a3c27f2ff`。
