@@ -19,7 +19,7 @@
 | 17.1–17.3 | `cef496c` [逐听者和源谱留出](Services/Corpus/README.md#听者刺激和作品留出)两组实验各有 1,024 和 2,049 条有效试次。完整窗口 19,142 个。R024/R108 等三对同旋律跨组，改用 BWV 与旋律的连通分量划分后复算。 |
 | 21.1–21.3 | `6e9a85d` [逐例登记与重审检查](Services/Formalization/README.md#逐项版本核对)及有向计数已补。原页缺项待核，七例均 `pending`。 |
 | 20.1–20.3 | `137450e` [观测与解释](Syntax/Analysis/Narrative.lean)、[帧取整和双阈值](Syntax/Styles/Media.lean)新增形式检查。实际播放与独立标注待核。 |
-| 22.1–22.2 | [组件谱例和检查步骤](Services/IO/README.md)已补，待编辑器实测。 |
+| 22.1–22.2 | `2b2fc75` 在 218 使用 OpenVSCode 1.109.5 和 Firefox 141.0 核对两谱、悬停、明暗主题、横向滚动和重开。[步骤与证据摘要](Services/IO/README.md#编辑器核对记录)。 |
 | 16.1–16.3 | `217e0da` [协调图与采样](Math/Topos/Coordination.lean)已接入公共入口，待核原著定义和 218 编译。 |
 | 13.1–13.3 | `e2870f7` [全曲逐层回读与局部支撑](Syntax/Analysis/Sources.md)已接入 CI。保留未解释事件，待核全曲基本线与独立分析。 |
 | 14.1–14.3 | `7803854`、`6e9a85d` [WJD 对齐](Services/Corpus/audit/world/README.md#对齐方法)在 218 核对 200,809 个起奏标签，跨界 18,149 个，冲突和未匹配均为零。另有 [BWV 436 六列分析](Syntax/Harmony/Bach.lean)。独奏的实奏伴奏仍未知。 |
@@ -131,10 +131,10 @@
 
 ## Stage 22　Lean Infoview 实际读谱验收
 
-**已有。** [ScoreWidget.lean](Services/IO/ScoreWidget.lean)通过组件编译与 SVG 结构检查。BWV 436 片段四行分别有 3、5、4、3 个事件。实际编辑器显示与交互尚待检查。
+**已有。** [ScoreWidget.lean](Services/IO/ScoreWidget.lean)通过组件编译与 SVG 结构检查。BWV 436 片段四行分别有 3、5、4、3 个事件。[编辑器核对记录](Services/IO/README.md#编辑器核对记录)另列实测界面与截图摘要。
 
-- [ ] **22.1** 用连接远端 Lean 环境的编辑器打开组件，将光标放到 `#html display Schenker.SATB.R278.score`。逐行对照音名、起始拍、事件号和持续时长，检查悬停提示、缩窄窗口后的横向滚动及明暗主题。
-- [ ] **22.2** 另用含休止、同音重奏、异名同音和短时值的谱例核对显示。记录哪些量使用像素取整，保留原始有理时值供查询。检查重新打开文件和切换谱例后有无旧内容残留。
+- [x] **22.1** 用连接远端 Lean 环境的编辑器打开组件，将光标放到 `#html display Schenker.SATB.R278.score`。逐行对照音名、起始拍、事件号和持续时长，检查悬停提示、缩窄窗口后的横向滚动及明暗主题。
+- [x] **22.2** 另用含休止、同音重奏、异名同音和短时值的谱例核对显示。记录哪些量使用像素取整，保留原始有理时值供查询。检查重新打开文件和切换谱例后有无旧内容残留。
 
 **验收。** 记录编辑器、Lean 和 ProofWidgets 版本、操作步骤、预期及实测结果。对照 [IO 使用说明](Services/IO/README.md)保存可以复查的界面证据。命令行组件检查和实际编辑器检查分别列出结果。
 

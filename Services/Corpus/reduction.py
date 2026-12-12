@@ -120,9 +120,92 @@ def tree(items, preference):
     if len(items) == 1:
         return {'head': items[0]['beat']}
     cut = len(items) // 2
+    for width in (1, Fraction(1, 2), Fraction(1, 4)):
+        cuts = [i for i, (a, b) in enumerate(pairwise(items), 1)
+                if Fraction(a['beat']) // width != Fraction(b['beat']) // width]
+        if cuts:
+            cut = min(cuts, key=lambda i: abs(len(items) - 2*i))
+            break
     left, right = tree(items[:cut], preference), tree(items[cut:], preference)
     winner = max(items, key=preference)
     return dict(head=winner['beat'], children=[left, right])
+
+
+def meter(row):
+    return row['strength']
+
+
+def harmonic(row):
+    return bool(row['support']), 0 in row['bassDegrees']
+
+
+def combine(groups, key, preference, frames):
+    if len(groups) == 1:
+        return groups[0][key]
+    pivot = len(groups) // 2
+    children = [combine(items, key, preference, frames) for items in (groups[:pivot], groups[pivot:])]
+    winner = max((frames[c['head']] for c in children), key=preference)
+    return dict(head=winner['beat'], children=children)
+
+
+def relation(a, b):
+    roots = [{c[0] for c in row['chords']} for row in (a, b)]
+    if any(len(r) != 1 for r in roots):
+        return 'unknown'
+    if roots[0] != roots[1]:
+        return 'progression'
+    return 'strong' if all(a['voices'][i]['pitch'] == b['voices'][i]['pitch'] for i in (0, 3)) else 'weak'
+
+
+def inspect_tree(root, rows, groups, preference):
+    frames = {r['beat']: r for r in rows}
+    parents, spans, importance = {}, set(), Counter()
+    def inspect(node):
+        head = node['head']
+        importance[head] += 1
+        if 'children' not in node:
+            check(head in frames, f'{head} leaf')
+            spans.add((head,))
+            return [head]
+        left, right = node['children']
+        beats = inspect(left) + inspect(right)
+        heads = (left['head'], right['head'])
+        check(head in heads and head == max(beats, key=lambda t: preference(frames[t])), f'{head} head')
+        child = heads[1] if head == heads[0] else heads[0]
+        check(child not in parents, f'{child} multiple parents')
+        parents[child] = head
+        spans.add(tuple(beats))
+        return beats
+    times = inspect(root)
+    check(times == [r['beat'] for r in rows], 'leaf order')
+    check(parents.keys() == set(times) - {root['head']}, 'child coverage')
+    for group in groups:
+        check(tuple(group['beats']) in spans, 'group coverage')
+        for width in (1, Fraction(1, 2), Fraction(1, 4)):
+            for _, cell in groupby(group['beats'], key=lambda t: Fraction(t) // width):
+                check(tuple(cell) in spans, 'pulse coverage')
+    branches = []
+    for child, parent in parents.items():
+        lo, hi = sorted((times.index(child), times.index(parent)))
+        for t in times[lo+1:hi]:
+            check(t in parents and lo <= times.index(parents[t]) <= hi, f'{t} projectivity')
+        branches.append(dict(child=child, parent=parent, connection=relation(frames[parent], frames[child])))
+    return dict(root=root, importance=importance, branches=branches)
+
+
+def hierarchy(rows, groups):
+    frames = {r['beat']: r for r in rows}
+    result = {}
+    for key, preference in [('timeSpan', meter), ('prolongation', harmonic)]:
+        root = combine(groups, key, preference, frames)
+        result[key] = inspect_tree(root, rows, groups, preference)
+    importance = result['timeSpan']['importance']
+    result['preferenceConflicts'] = [b for b in result['prolongation']['branches']
+                                     if importance[b['child']] > importance[b['parent']]]
+    parents = [{b['child']: b['parent'] for b in result[k]['branches']} for k in ('timeSpan', 'prolongation')]
+    result['firstDifferentParent'] = next((dict(beat=t, timeSpan=parents[0].get(t), prolongation=parents[1].get(t))
+                                           for t in frames if parents[0].get(t) != parents[1].get(t)), None)
+    return result
 
 
 def study(piece):
@@ -133,9 +216,9 @@ def study(piece):
     for measure, group in groupby(rows, key=lambda r: r['voices'][0]['measureIndex']):
         notes = list(group)
         groups.append(dict(measure=measure, beats=[n['beat'] for n in notes],
-                           timeSpan=tree(notes, lambda r: r['strength']),
-                           prolongation=tree(notes, lambda r: (bool(r['support']), 0 in r['bassDegrees']))))
-    return dict(source=piece.entry['source']['member'], frames=rows, layers=chain(rows), groups=groups)
+                           timeSpan=tree(notes, meter), prolongation=tree(notes, harmonic)))
+    return dict(source=piece.entry['source']['member'], frames=rows, layers=chain(rows), groups=groups,
+                hierarchy=hierarchy(rows, groups))
 
 
 def replay(piece, result):
@@ -157,6 +240,9 @@ def replay(piece, result):
         selected = [r for r in rows if r['beat'] in map(str, (n, n + 2, n + 3))]
         check([[r['voices'][v]['pitch'] for r in selected] for v in (0, 3)] ==
               [['G#4', 'F#4', 'E4'], ['E3', 'B2', 'E3']], f'{n} descent and bass')
+    for key, preference in [('timeSpan', meter), ('prolongation', harmonic)]:
+        item = result['hierarchy'][key]
+        check(inspect_tree(item['root'], rows, result['groups'], preference) == item, f'{key} branches')
     reference = json.loads(json.dumps(study(piece)))
     for stage, expected in reference.items():
         check(result[stage] == expected, f'{stage} replay')
@@ -175,6 +261,15 @@ def controls(piece, result):
             check(str(exc).startswith(t + ' '), str(exc))
             continue
         raise ValueError(f'accepted {t} {field}')
+    for key in ('timeSpan', 'prolongation'):
+        changed = deepcopy(result)
+        changed['hierarchy'][key]['root']['head'] = '-1'
+        try:
+            replay(piece, changed)
+        except ValueError as exc:
+            check(str(exc) == '-1 head', str(exc))
+            continue
+        raise ValueError(f'accepted invalid {key} root')
 
 
 if __name__ == '__main__':
@@ -190,4 +285,6 @@ if __name__ == '__main__':
     controls(score, restored)
     print([len(layer['retained']) for layer in data['layers']],
           Counter(d['reason'] for layer in data['layers'] for d in layer['decisions']),
-          'groups', len(data['groups']))
+          'groups', len(data['groups']), 'first', data['hierarchy']['firstDifferentParent'],
+          'preferences', len(data['hierarchy']['preferenceConflicts']),
+          Counter(b['connection'] for b in data['hierarchy']['prolongation']['branches']))
