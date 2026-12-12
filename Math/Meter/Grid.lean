@@ -51,6 +51,14 @@ theorem regroup {a b : Signature} (h : a.denominatorPower = b.denominatorPower)
 
 end Signature
 
+private def insertOnce {α : Type} [LinearOrder α] (x : α) : List α → List α
+  | [] => [x]
+  | y :: ys =>
+    if x < y then x :: y :: ys else if y < x then y :: insertOnce x ys else y :: ys
+
+def orderedUnique {α : Type} [LinearOrder α] (xs : List α) : List α :=
+  xs.foldr insertOnce []
+
 def common : Signature := ⟨2, [1,1,1,1]⟩
 def triple : Signature := ⟨2, [1,1,1]⟩
 def sixEight : Signature := ⟨3, [3,3]⟩
