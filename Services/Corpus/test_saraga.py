@@ -21,6 +21,30 @@ class SaragaTests(unittest.TestCase):
         cls.rows, cls.summary = saraga.study(cls.files)
         cls.example, = (r for r in cls.rows if r['mbid'] == 'bcb1c58d-e3f1-4fb7-a026-7d5a56c59107')
 
+    def test_annotation_inventory(self):
+        expected = {'carnatic': {'nonempty/nonempty': 98, 'nonempty/empty': 2, 'empty/nonempty': 15,
+                                 'empty/empty': 2, 'missing/nonempty': 23, 'missing/empty': 1, 'missing/missing': 110},
+                    'hindustani': {'nonempty/nonempty': 53, 'missing/nonempty': 22, 'missing/missing': 33}}
+        for name, target in expected.items():
+            counts = {}
+            for path in self.files:
+                if not path.endswith('.json') or f'/{name}/' not in path:
+                    continue
+                states = []
+                for suffix in ('.mphrases-manual.txt', '.sama-manual.txt'):
+                    raw = self.files.get(path.removesuffix('.json') + suffix)
+                    if raw is None:
+                        states.append('missing')
+                    else:
+                        states.append('nonempty' if raw.decode('utf-8-sig').strip() else 'empty')
+                key = '/'.join(states)
+                counts[key] = counts.get(key, 0) + 1
+            self.assertEqual(counts, target)
+            info = self.summary['traditions'][name]
+            self.assertEqual(info['phraseSamaFiles'], counts)
+            self.assertEqual(info['withBoth'], sum(n for k, n in counts.items() if 'missing' not in k))
+            self.assertEqual(info['withBothNonempty'], counts['nonempty/nonempty'])
+
     def test_recording(self):
         row = self.example
         self.assertEqual(row['tradition'], 'hindustani')

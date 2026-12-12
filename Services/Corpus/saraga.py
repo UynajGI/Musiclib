@@ -110,6 +110,12 @@ def annotate(row, files):
                 sama=[dict(line=i, seconds=x) for i, x in marks] if paths['sama'] else None)
 
 
+def annotation_state(values):
+    if values is None:
+        return 'missing'
+    return 'nonempty' if values else 'empty'
+
+
 def summarize(rows):
     summary = world.tag_counts(rows)
     for tradition, info in summary.items():
@@ -117,7 +123,9 @@ def summarize(rows):
         phrases = [p for r in part for p in r['phrases'] or []]
         files = {k: sum(r['annotations'][k] is not None for r in part) for k in SUFFIXES}
         counts = Counter(p['status'] for p in phrases)
+        pairs = Counter('/'.join(annotation_state(r[k]) for k in ('phrases', 'sama')) for r in part)
         info.update(files=files, withBoth=sum(r['phrases'] is not None and r['sama'] is not None for r in part),
+                    withBothNonempty=pairs['nonempty/nonempty'], phraseSamaFiles=pairs,
                     emptyPhraseFiles=sum(r['phrases'] == [] for r in part),
                     markers=sum(len(r['sama'] or []) for r in part), phrases=len(phrases),
                     flags=Counter(p['flag'] for p in phrases), missingNotes=sum(p['notes'] is None for p in phrases),
@@ -126,12 +134,12 @@ def summarize(rows):
 
 
 def verify(summary):
-    expected = {'carnatic': (251, 117, 141, 197, 98, 16882, 1474, (633, 520, 286, 30, 5, 0)),
-                'hindustani': (108, 53, 75, 108, 53, 11263, 3100, (1982, 462, 608, 46, 0, 2))}
+    expected = {'carnatic': (251, 117, 141, 197, 117, 98, 16882, 1474, (633, 520, 286, 30, 5, 0)),
+                'hindustani': (108, 53, 75, 108, 53, 53, 11263, 3100, (1982, 462, 608, 46, 0, 2))}
     for name, values in expected.items():
         info = summary[name]
-        actual = (info['recordings'], *(info['files'][k] for k in SUFFIXES), info['withBoth'], info['markers'],
-                  info['phrases'], tuple(info['statuses'][k] for k in STATUSES))
+        actual = (info['recordings'], *(info['files'][k] for k in SUFFIXES), info['withBoth'],
+                  info['withBothNonempty'], info['markers'], info['phrases'], tuple(info['statuses'][k] for k in STATUSES))
         require(actual == values, f'{name} totals {actual}')
     require(sum(x['missingNotes'] for x in summary.values()) == 3, 'missing note strings')
     for flag, count in [('0.5', 8), ('1.05', 1)]:
