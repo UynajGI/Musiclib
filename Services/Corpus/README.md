@@ -2,6 +2,14 @@
 
 [爵士、印度与曲牌的快照、许可、导入和统计](audit/world/README.md) · [汇总结果](audit/world/summary.json)
 
+## 听者、刺激和作品留出
+
+运行 `python Services/Corpus/expectation.py "$corpus" "$work/expectation" --listeners "$repo"`，其中 `repo` 指向 [musical-expectation-data 固定版本](https://github.com/mtpearce/musical-expectation-data/tree/fec00dc0d3263029e2a72c7d70d0ad3231c25afd)。[脚本](expectation.py)在解析前核验两个文件各自的 SHA-256。逐听者记录仅在内存使用，许可未核，只导出分组汇总。无本地试次时省去 `--listeners`，仍重算作品预测和时间窗口。
+
+[Pearce 等（2010）](https://doi.org/10.1016/j.neuroimage.2009.12.019)与 [Omigie 等（2012）](https://doi.org/10.1016/j.neuropsychologia.2012.02.034)分别保留听者号、旋律号、音符号、起点、时值、`probe`、评分、文件行序和缺失项。第二份数据区分同名的两个 `pitch` 列。文件行序与实际呈现顺序分列。调性稳定度只在原表有值处读取。原始分数按研究分别统计，在各自样本上重复同一预测规则。五折按听者号或旋律号的字典序循环分配。训练集均值为基线，另用训练中同一旋律或同一听者均值，缺项回退至基线。每个留出组先求均方误差，再等权平均开方。区间用组均方误差的均值加减 1.96 倍标准误，截断负下界后开方。相关系数按有效试次描述，未做独立试次假设检验。
+
+巴赫的 350 份不同源谱各取最小编号，按 BWV 点号前字段的 SHA-256 整数模 5 留出余数 0。女高音音级预测比较加一平滑零阶、前一音级和后者与拍位的等权混合。休止重置上下文。逐音保存目标概率、惊奇度、熵及熵变化，听者反应留空。另按每首从零开始的完整四分拍半开窗统计起音数、左端点发声音数及其无序对数。排除不足一拍的尾窗，相关性只用同曲相邻窗。对照样本方差与均值、空窗率与拟合泊松空窗率。声部间独立性是应用独立泊松叠加定理的额外前提。
+
 ## 探测音评分
 
 [check_probes.py](check_probes.py) 核对下文相同的 wheel 摘要，再从 `music21/analysis/discrete.py` 中 `KrumhanslSchmuckler.getWeights` 的大调和小调分支按语法树读取各十二个数。脚本输出源码行号、百分之一单位的评分、所选截距和斜率，以及大调训练、小调留出和常数基线的平方误差和。数据是按音级汇总的剖面。分组、参数候选和误差定义见[资料与模型](../../Math/Expectation/Sources.md)。

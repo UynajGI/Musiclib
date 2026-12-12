@@ -1,0 +1,196 @@
+"""逐听者交叉验证、逐源谱预测、非重叠时间窗口的独立复算。"""
+import argparse
+import csv
+import hashlib
+import io
+import json
+import math
+import shlex
+from bisect import bisect_left, bisect_right
+from collections import Counter, defaultdict
+from fractions import Fraction
+from itertools import pairwise
+from pathlib import Path
+from statistics import correlation, fmean, stdev, pvariance
+
+from audit_report import Piece, check, fraction, load
+from details import height
+
+
+PEARCE = 'PearceEtAl' + '2010'
+EXPERIMENTS = [
+    (f'{PEARCE}/{PEARCE}.dat', 'c40b25349f847d0e33bd815231ba5bdf58ec8a8b6240e621a1c5cd8a370f3183'),
+    ('OmigieEtAl2012/expt2_explicit.dat', 'c14c485589a5db182f7190679b3d6d618d819b94accd817c9ecd13f3d82c5a68')]
+
+
+def trials(root, experiment):
+    name, digest = EXPERIMENTS[experiment]
+    raw = (root / 'data' / name).read_bytes()
+    check(hashlib.sha256(raw).hexdigest() == digest, name)
+    text = raw.decode('utf-8-sig')
+    if experiment == 0:
+        rows = list(csv.DictReader(io.StringIO(text)))
+    else:
+        lines = [shlex.split(s) for s in text.splitlines() if s.strip()]
+        header = ['row', *lines[0]]
+        check(header.count('pitch') == 2, 'duplicate pitch fields')
+        header[len(header) - 1 - header[::-1].index('pitch')] = 'stimulusPitch'
+        rows = [dict(zip(header, cells, strict=True)) for cells in lines[1:]]
+    for i, r in enumerate(rows, 1):
+        r['fileOrder'] = i
+        r['presentationOrder'] = None
+        r['tonalContext'] = r.get('tonal.stability')
+        r['missing'] = 'response NA' if r['response'] in ('NA', '') else None
+        if r.get('valid', '1') != '1':
+            r['missing'] = 'invalid'
+        if not r['missing']:
+            r['rating'] = float(r['response'])
+            check(math.isfinite(r['rating']), f'nonfinite trial {i}')
+    check((len(rows), len({r['subject'] for r in rows}), len({r['melody'] for r in rows})) ==
+          [(1040, 40, 26), (2049, 23, 30)][experiment], 'experiment coverage')
+    return rows
+
+
+def cluster_error(errors):
+    means = [fmean(v) for v in errors.values()]
+    mse = fmean(means)
+    half = 1.96 * stdev(means) / math.sqrt(len(means))
+    return dict(groups=len(means), trials=sum(map(len, errors.values())), rmse=math.sqrt(mse),
+                interval=[math.sqrt(max(0, mse - half)), math.sqrt(mse + half)])
+
+
+def holdout(rows, key):
+    errors = {name: defaultdict(list) for name in ('constant', 'conditional')}
+    other = 'melody' if key == 'subject' else 'subject'
+    split = {group: i % 5 for i, group in enumerate(sorted({r[key] for r in rows}))}
+    for fold in range(5):
+        train = [r for r in rows if split[r[key]] != fold]
+        test = [r for r in rows if split[r[key]] == fold]
+        check(not {r[key] for r in test} & {r[key] for r in train}, 'holdout leakage')
+        mean = fmean(r['rating'] for r in train)
+        bins = defaultdict(list)
+        for r in train:
+            bins[r[other]].append(r['rating'])
+        for r in test:
+            prediction = fmean(bins[r[other]]) if bins[r[other]] else mean
+            errors['constant'][r[key]].append((r['rating'] - mean) ** 2)
+            errors['conditional'][r[key]].append((r['rating'] - prediction) ** 2)
+    return {name: cluster_error(err) for name, err in errors.items()}
+
+
+def listeners(rows):
+    valid = [r for r in rows if not r['missing']]
+    subjects = defaultdict(list)
+    for r in valid:
+        subjects[r['subject']].append(r['rating'])
+    result = dict(rows=len(rows), missing=Counter(r['missing'] for r in rows if r['missing']),
+                  n=len(valid), mean=fmean(r['rating'] for r in valid),
+                  subjectSD=stdev(fmean(v) for v in subjects.values()),
+                  byListener=holdout(valid, 'subject'), byStimulus=holdout(valid, 'melody'))
+    for feature in ('information.content', 'entropy', 'probability'):
+        selected = [r for r in valid if r.get(feature) not in (None, 'NA', '')]
+        if selected:
+            x = [float(r[feature]) for r in selected]
+            result[feature] = dict(n=len(x), correlation=correlation(x, [r['rating'] for r in selected]))
+    return result
+
+
+def observations(piece):
+    prior = None
+    for i, event in enumerate(piece.score[0]):
+        if event['pitch'] is None:
+            prior = None
+            continue
+        pitch = height(event['pitch']) % 12
+        t = piece.starts[0][i]
+        offset = Fraction(piece.describe(0, t)['offsetAtTime'])
+        yield i, pitch, prior, (offset == 0, offset.denominator == 1)
+        prior = pitch
+
+
+def smooth(counts):
+    return [(counts[i] + 1) / (counts.total() + 12) for i in range(12)]
+
+
+def entropy(ps):
+    return -sum(p * math.log2(p) for p in ps)
+
+
+def forecast(corpus, entries, out):
+    train, test = [], []
+    for entry in entries:
+        group = str(entry['bwv']).split('.')[0]
+        (test if int(hashlib.sha256(group.encode()).hexdigest(), 16) % 5 == 0 else train).append(entry)
+    check(train and test and not {e['source']['member'] for e in train} &
+          {e['source']['member'] for e in test}, 'overlap')
+    prior, context, meter = Counter(), defaultdict(Counter), defaultdict(Counter)
+    for entry in train:
+        for _, x, previous, phase in observations(Piece(corpus, entry)):
+            prior[x] += 1
+            context[previous][x] += 1
+            meter[phase][x] += 1
+    loss = defaultdict(list)
+    for entry in test:
+        previous_h = {}
+        for i, x, previous, phase in observations(Piece(corpus, entry)):
+            single, rhythm = smooth(context[previous]), smooth(meter[phase])
+            multi = [(a + b) / 2 for a, b in zip(single, rhythm, strict=True)]
+            for name, ps in [('zero', smooth(prior)), ('previous', single), ('multi', multi)]:
+                check(math.isclose(sum(ps), 1), 'normalization')
+                h = entropy(ps)
+                delta = h - previous_h[name] if previous is not None else None
+                previous_h[name] = h
+                bits = -math.log2(ps[x])
+                loss[name].append(bits)
+                out.write(json.dumps(dict(member=entry['source']['member'], event=i, model=name,
+                                          p=ps[x], bits=bits, entropy=h, delta=delta, response=None)) + '\n')
+    return dict(training=len(train), testing=len(test), trainNotes=prior.total(),
+                heldOut=[e['number'] for e in test], predictions=len(loss['zero']),
+                meanBits={name: fmean(values) for name, values in loss.items()})
+
+
+def windows(corpus, entries, out):
+    counts, occupied, pairs, adjacent, partial = [], [], [], [], 0
+    for entry in entries:
+        p = Piece(corpus, entry)
+        intervals = [(t, t + fraction(event['duration'])) for starts, line in zip(p.starts, p.score, strict=True)
+                     for t, event in zip(starts, line, strict=True) if event['pitch'] is not None]
+        attacks, releases = (sorted(v) for v in zip(*intervals, strict=True))
+        local = []
+        partial += p.end.denominator != 1
+        for beat in range(int(p.end)):
+            n = bisect_left(attacks, beat + 1) - bisect_left(attacks, beat)
+            k = bisect_right(attacks, beat) - bisect_right(releases, beat)
+            local.append(n)
+            counts.append(n)
+            occupied.append(k)
+            pairs.append(math.comb(k, 2))
+            out.write(json.dumps([entry['number'], beat, n, k, pairs[-1]]) + '\n')
+        adjacent.extend(pairwise(local))
+    lag_a, lag_b = zip(*adjacent, strict=True)
+    mean = fmean(counts)
+    return dict(windows=len(counts), discardedPartial=partial, attacks=Counter(counts),
+                occupied=Counter(occupied), pairs=Counter(pairs), adjacent=len(adjacent),
+                lagOne=correlation(lag_a, lag_b), mean=mean, variance=pvariance(counts),
+                zeroObserved=counts.count(0) / len(counts), zeroPoisson=math.exp(-mean))
+
+
+if __name__ == '__main__':
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('corpus', type=Path)
+    cli.add_argument('output', type=Path)
+    cli.add_argument('--listeners', type=Path)
+    args = cli.parse_args()
+    args.output.mkdir(parents=True, exist_ok=False)
+    members = {}
+    for row in load(args.corpus / 'manifest.json')['entries']:
+        members.setdefault(row['source']['member'], row)
+    check(len(members) == 350, 'source deduplication')
+    with (args.output / 'probabilities.jsonl').open('w', encoding='utf-8') as stream:
+        result = dict(bach=forecast(args.corpus, members.values(), stream))
+    with (args.output / 'windows.jsonl').open('w', encoding='utf-8') as stream:
+        result['windows'] = windows(args.corpus, members.values(), stream)
+    if args.listeners:
+        result['listeners'] = {exp[0]: listeners(trials(args.listeners, i)) for i, exp in enumerate(EXPERIMENTS)}
+    (args.output / 'summary.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
+    print(json.dumps(result))
