@@ -599,6 +599,11 @@ BWV 436 第 20 至 24 拍逐列符合给定数字，女低音的四三解决以�
 原谱第 45 拍延长号所在音结束后，取第 47 拍至第 56 拍。女高音八度下行，首个低音为升 C，保留首尾的归约缺少起始主音 E。以 Tymoczko 的升 G 小调至 E 大调分析和本库备选读法逐一核对，十个和声起点均符合成员与转位条件，另外四个半拍起点有额外音或低音变化。十四列均满足所给数字低音。第 49 拍及后半拍的两个低音分别为升 E 和重升 F，任意一处少写一次升号均失败。
 \end{theorem}
 
+\begin{theorem}[末句低音的两套归约与首尾音限制]\label{thm:bach-bass-readings}
+\uses{thm:bach-final-phrase}\lean{Musiclib.Syntax.Harmony.Bach.FinalPhrase.BassReadings.three_layers, Musiclib.Syntax.Harmony.Bach.FinalPhrase.BassReadings.no_support, Musiclib.Syntax.Harmony.Bach.FinalPhrase.BassReadings.no_fundamental}\leanok
+从原低音事件 49 至 59 出发，两种分组先分别消去经过音 50 或 52，再共同消去经过音 55。前景、中景、背景分别保留 11、10、9 个事件。任意允许的归约都保留起点升 C 和终点 E，无法同时以同一主音开始和结束。因此这一整句低音在任意调性下均不满足所定义的主属主支撑条件。
+\end{theorem}
+
 \begin{theorem}[延音和回归的条件]\label{thm:continuo}
 \uses{def:figures}\lean{Musiclib.Syntax.Harmony.held_event, Musiclib.Syntax.Harmony.Examples.rejects_reattack, Musiclib.Syntax.Harmony.route_confirmed, Musiclib.Syntax.Harmony.Partimento.melodic_difference}\leanok
 同一声部的一个原事件须覆盖准备与挂留。把两拍的 C5 拆成两个一拍的 C5，数字仍然吻合，挂留条件失败。旋律小调低音的上行与下行只在六、七级有变音差异。要求回归的转调方案须返回主调，每个大调区的功能树都有主功能派生。

@@ -246,5 +246,62 @@ theorem fourteen_columns : present FinalPhrase.score keyE (figures 1 1) = true �
     comparison ((opening true).set 2 ⟨keyGs,.natural 3 .triad,.first⟩) false = false := by
   refine ⟨?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel
 
+namespace BassReadings
+open Musiclib.Syntax.Schenker
+
+private def tone (i : Fin 11) : NoteRef := (references bass).get i
+
+private def pair (a b : NoteRef) : IndexedMelody := .join .right (.event a) (.event b)
+
+private def closing : IndexedMelody := span .right (tone 8) (tone 9) (tone 10)
+
+private def tailBefore : IndexedMelody :=
+  .join .right (span .right (tone 5) (tone 6) (tone 7)) closing
+
+private def tailAfter : IndexedMelody := .join .right (pair (tone 5) (tone 7)) closing
+
+private def reading (a b : IndexedMelody) (first : IndexedStep a b)
+    (source : a.surface ++ tailBefore.surface = references bass) : Hierarchy.Reading bass where
+  foreground := .join .right a tailBefore
+  middle := [.join .right b tailBefore]
+  background := .join .right b tailAfter
+  source := source
+  stages := .via (.cons (.left .right tailBefore first) (.refl _))
+    (.finish (.cons (.right .right b (.left .right closing
+      (.passing .right (a := tone 5) (b := tone 6) (c := tone 7) (by decide +kernel)))) (.refl _)))
+
+def early : Hierarchy.Reading bass :=
+  reading (.join .right (span .right (tone 0) (tone 1) (tone 2)) (pair (tone 3) (tone 4)))
+    (.join .right (pair (tone 0) (tone 2)) (pair (tone 3) (tone 4)))
+    (.left .right _ (.passing .right (by decide +kernel))) rfl
+
+def late : Hierarchy.Reading bass :=
+  reading (.join .right (pair (tone 0) (tone 1)) (span .right (tone 2) (tone 3) (tone 4)))
+    (.join .right (pair (tone 0) (tone 1)) (pair (tone 2) (tone 4)))
+    (.right .right _ (.passing .right (by decide +kernel))) rfl
+
+def indices (r : Hierarchy.Reading bass) : List (List ℕ) :=
+  (r.foreground :: (r.middle ++ [r.background])).map fun t ↦
+    t.surface.map fun n ↦ origin 3 + n.index
+
+theorem three_layers :
+    indices early = [[49,50,51,52,53,54,55,56,57,58,59], [49,51,52,53,54,55,56,57,58,59],
+      [49,51,52,53,54,56,57,58,59]] ∧
+    indices late = [[49,50,51,52,53,54,55,56,57,58,59], [49,50,51,53,54,55,56,57,58,59],
+      [49,50,51,53,54,56,57,58,59]] := ⟨rfl, rfl⟩
+
+theorem no_support (k : Key) (r : Hierarchy.Reading bass) :
+    ¬ Hierarchy.BassLine k (erase r.background).surface := by
+  have different : ((references bass).map NoteRef.pitch).head? ≠
+      ((references bass).map NoteRef.pitch).getLast? := by decide +kernel
+  rw [r.endpoints.1, r.endpoints.2] at different
+  rintro (h | h) <;> apply different <;> rw [h] <;> rfl
+
+theorem no_fundamental (k : Key) (l : Hierarchy.Line) (upper : Voice) :
+    ¬ Nonempty (Hierarchy.Fundamental k l bass upper) := by
+  rintro ⟨d⟩
+  exact no_support k d.bass d.support
+
+end BassReadings
 end FinalPhrase
 end Musiclib.Syntax.Harmony.Bach

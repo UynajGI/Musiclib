@@ -14,6 +14,10 @@
 
 [末句的八度下行](../Harmony/Bach.lean)从第 47 拍开始。女高音原事件 41–48 依次为 E5、D♯5、C♯5、B4、A4、G♯4、F♯4、E4，与 `Hierarchy.degrees` 的八度序列相同。低音原事件 49 从 C♯3 起，第 52 拍才奏出三度下行所需的 E3。若仍以 E3 为主音，`Reading.endpoints` 要求背景低音从 C♯3 起，两个八度位置的属音方案都要求以 E3 开始。`octave_descent` 由此排除这对外声部在该句形成既有 `Fundamental`。原延长号、和声分析版本与备选调区见[末句对照](../Harmony/Sources.md#bwv-436-末句)。
 
+[末句低音的两套归约](../Harmony/Bach.lean#L249)取同一前景，即四分拍区间 [47,56) 内的原低音事件 49–59。`BassReadings.early` 把 C♯3–D♯3–E♯3 中的事件 50 视为经过音，`late` 改取 E♯3–F𝄪3–G♯3 中的事件 52。两种分组均按上行二度的拼写和半音数核对，首次取舍分歧在第 48 拍的事件 50。两者随后都删去 C♯3–D♯3–E3 中第 51½ 拍的事件 55。`three_layers` 逐层列出全曲事件号，前景、中景、背景分别为 11、10、9 音。以上为本库的局部经过音分析。
+
+`no_support` 适用于该低音的任意 `Hierarchy.Reading`。归约保留首音 C♯3 和尾音 E3，而两种 `BassLine` 都要求首尾是同一主音。因此 `no_fundamental` 对任意调性、三种基本线和任意上声部均成立。此结论依赖整句起止和现有归约规则。第 52 拍起的局部支撑另见[末尾四拍](../Harmony/Sources.md#末尾四拍)。
+
 ## 调性音乐生成理论
 
 Fred Lerdahl 与 Ray Jackendoff，[*A Generative Theory of Tonal Music*](https://direct.mit.edu/books/monograph/4673/A-Generative-Theory-of-Tonal-Music)，MIT Press，1983。规则编号按[原书索引](https://doi.org/10.7551/mitpress/12513.003.0016)。规则内容对照 Hirata、Tojo 与 Hamanaka 的 [ISMIR 2007 教程](https://gttm.jp/hamanaka/wp-content/uploads/2015/12/ISMIR2007Tutorial_Slide.pdf) 及 Nicola Kietz 所录[分组和节拍规则](https://www.epos.uni-osnabrueck.de/books/k/kien_00/pages/112.htm)。
