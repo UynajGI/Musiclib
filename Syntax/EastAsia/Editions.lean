@@ -136,6 +136,26 @@ theorem versions :
 def origins (parts : List Part) : List (ℕ × Part) :=
   parts.zipIdx.flatMap fun p ↦ (expand p.1).map fun item ↦ (p.2,item)
 
+theorem origins_iff (parts : List Part) (i : ℕ) (q : Part) :
+    (i, q) ∈ origins parts ↔ ∃ p, parts[i]? = some p ∧ q ∈ expand p := by
+  simp only [origins, List.mem_flatMap, List.mem_zipIdx_iff_getElem?, List.mem_map]
+  constructor
+  · rintro ⟨⟨p, j⟩, hp, t, ht, he⟩
+    cases he
+    exact ⟨p, hp, ht⟩
+  · rintro ⟨p, hp, hq⟩
+    exact ⟨(p, i), hp, q, hq, rfl⟩
+
+theorem origins_expand (parts : List Part) :
+    (origins parts).map Prod.snd = parts.flatMap expand := by
+  have h : parts.zipIdx.map Prod.fst = parts := by
+    apply List.ext_getElem <;> simp
+  calc
+    _ = (parts.zipIdx.map Prod.fst).flatMap expand := by
+      rw [List.flatMap_map]
+      simp [origins, List.map_flatMap, Function.comp_def]
+    _ = _ := by rw [h]
+
 theorem compare_outlines : (origins seven).map Prod.snd = (origins eight).map Prod.snd ∧
     (origins seven).map Prod.fst = [0,1,2,3,4,4,5,6] ∧
     (origins eight).map Prod.fst = [0,1,2,3,4,5,6,7] ∧
@@ -150,6 +170,51 @@ def alignment (a b : School) (xs ys : List String) :=
   (List.range (max xs.length ys.length)).map fun i ↦
     (i, xs[i]?, ys[i]?, (xs[i]?.bind fun s ↦ translate a b s).isSome &&
       (xs[i]?.bind fun s ↦ translate a b s) == ys[i]?)
+
+private theorem signs_iff (a b : School) (x y : Option String) :
+    ((x.bind (translate a b)).isSome && (x.bind (translate a b)) == y) = true ↔
+      ∃ i, x = some (syllable a i) ∧ y = some (syllable b i) := by
+  constructor
+  · intro h
+    cases x with
+    | none => simp at h
+    | some s =>
+      cases hf : fingering a s with
+      | none => simp [translate, hf] at h
+      | some i =>
+        unfold fingering at hf
+        have hs := List.find?_some hf
+        simp only [decide_eq_true_eq] at hs
+        subst s
+        simp [translate_reading] at h
+        exact ⟨i, rfl, h.symm⟩
+  · rintro ⟨i, rfl, rfl⟩
+    simp [translate_reading]
+
+theorem alignment_iff (a b : School) (xs ys : List String) :
+    (alignment a b xs ys).all (fun row ↦ row.2.2.2) = true ↔
+      ∃ holes : List OpenHoles, xs = holes.map (syllable a) ∧ ys = holes.map (syllable b) := by
+  simp only [alignment, List.all_map, List.all_eq_true, Function.comp_apply, List.mem_range,
+    signs_iff]
+  constructor
+  · intro h
+    induction xs generalizing ys with
+    | nil =>
+      cases ys with
+      | nil => exact ⟨[], rfl, rfl⟩
+      | cons y ys => obtain ⟨_, he, _⟩ := h 0 (by simp); simp at he
+    | cons x xs ih =>
+      cases ys with
+      | nil => obtain ⟨_, _, he⟩ := h 0 (by simp); simp at he
+      | cons y ys =>
+        obtain ⟨i, hx, hy⟩ := h 0 (by simp)
+        obtain ⟨is, hxs, hys⟩ := ih ys fun n hn ↦ by
+          simpa using h (n + 1) (by simp only [List.length_cons]; omega)
+        simp only [List.getElem?_cons_zero, Option.some.injEq] at hx hy
+        exact ⟨i :: is, by simp [hx, hxs], by simp [hy, hys]⟩
+  · rintro ⟨hs, rfl, rfl⟩ i hi
+    simp only [List.length_map, max_self] at hi
+    exact ⟨hs[i], by simp [hi], by simp [hi]⟩
 
 theorem aligned_signs :
     alignment .tozan .chikuho ["RO","TSU"] ["FU","HO"] =

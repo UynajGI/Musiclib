@@ -778,8 +778,12 @@ $D$ 单调不增。找到首个 $D(n)\le 10^{-6}$ 的采样，才能用它的时
 \href{https://github.com/UynajGI/Musiclib/blob/main/Syntax/EastAsia/Sources.md}{东亚谱例}按谱本和传承列出读谱约定。\href{https://github.com/UynajGI/Musiclib/blob/main/Syntax/Traditions/Sources.md}{旋法与节奏资料}分别标明音阶格点、节拍起点和谱例采用的变体。
 
 \begin{theorem}[谱字、段号和击点的逐项对照]\label{thm:witness-index}
-\uses{thm:regional-paths}\lean{Musiclib.Syntax.EastAsia.Sanjo.compare_outlines, Musiclib.Syntax.EastAsia.Shakuhachi.aligned_signs, Musiclib.Syntax.Traditions.Interlock.measured_offsets, Musiclib.Syntax.Traditions.Clave.changed_attacks}\leanok
-散调七段本的第五段对应八段本的第五和第六段。尺八谱字逐项核对时保留另一版本缺字的位置。两组甘美兰音分逐级减去等步长参照，记录每一级偏差。son 换为 rumba 时第六格的击点移至第七格，交换两小节后改在第十四和第十五格。
+\uses{thm:regional-paths}\lean{Musiclib.Syntax.EastAsia.Sanjo.origins_iff, Musiclib.Syntax.EastAsia.Sanjo.origins_expand, Musiclib.Syntax.EastAsia.Sanjo.compare_outlines, Musiclib.Syntax.EastAsia.Shakuhachi.alignment_iff, Musiclib.Syntax.EastAsia.Shakuhachi.aligned_signs, Musiclib.Syntax.Traditions.Interlock.measured_offsets, Musiclib.Syntax.Traditions.Clave.changed_attacks}\leanok
+对任意散调段落表，展开结果含有配对 $(i,q)$ 当且仅当下标 $i$ 处有原段且该段展开后含 $q$。删去段号，所得序列恰为依次展开各段再拼接的结果。七段本的第五段对应八段本的第五和第六段。
+
+尺八的两列谱字按位置核对，直到较长一列的末尾。全部位置通过当且仅当两列谱字分别由各自流派的字表从同一个开孔数序列读出，开孔数取 $0$ 至 $5$。两列皆空也通过，单侧缺字则记录失配位置。音色和口传装饰另需演奏记录。
+
+两组甘美兰音分逐级减去等步长参照，记录每一级偏差。son 换为 rumba 时第六格的击点移至第七格，交换两小节后改在第十四和第十五格。
 \end{theorem}
 
 \section{共同起音与节奏重音}
