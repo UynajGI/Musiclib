@@ -35,6 +35,7 @@ import Math.Expectation.Response
 import Math.Expectation.Xenakis
 import Math.Meter.Layers
 import Math.Expectation.Integration
+import Math.Expectation.Probes
 import Math.Sound.Modes
 import Math.Sound.Hearing
 import Math.Sound.VirtualPitch

@@ -28,7 +28,7 @@ Musiclib 最初想解决一个读谱时常遇到的问题。同一个 C♯，讨
 
 Vuza 卡农要求节奏 $A$ 与声部进入时刻 $B$ 使每个拍位唯一写成 $a+b$，即 $A\oplus B=\mathbb Z_n$。两个集合各至少有两个元素，且均无非零平移周期。计划以 Hajós、Sands 的群分解问题为背景，目标是找出最小的 $n$。库给出 72 阶谱例，并用有限证书排除 1–71 阶的 Vuza 卡农。完整分类覆盖每个 $n>1$。六个算术族中的阶数也能精确铺砌，但任何铺砌的两因子中至少有一个具有非零平移周期。其余各阶都能构造两个因子均无非零周期的铺砌。[最小阶](Math/Rhythm/Minimum.lean) · [全阶分类](Math/Rhythm/Classification.lean)
 
-逐声部拍号、相位、速度分段和不同长度音列的周期见[节拍层级](Math/Meter/Layers.lean)。[预测与声群](Math/Expectation/Integration.lean)覆盖两视角平滑、逐次惊奇度与熵变化、有限权重择优和联合独立条件下的时钟叠加。BWV 436 示例只把一个转移留作验证，听者行为数据拟合仍待开展。
+逐声部拍号、相位、速度分段和不同长度音列的周期见[节拍层级](Math/Meter/Layers.lean)。[预测与声群](Math/Expectation/Integration.lean)覆盖两视角平滑、逐次惊奇度与熵变化、有限权重择优和联合独立条件下的时钟叠加。BWV 436 示例把一个转移留作验证。[探测音评分](Math/Expectation/Probes.lean)另用 music21 所载大调剖面选参，留出小调剖面检验，详见[重算方法](Services/Corpus/README.md)。逐听者试次、个体差异和独立受试群体检验仍待开展。
 
 [耦合与听觉场景](Math/Sound/Scene.lean)覆盖双振子、球面扩散、离散反射路径、时间掩蔽与音流连续性。[配器校准](Syntax/Instruments/Orchestration.lean)把给定等级映射到指定频带功率，区分零余量与正余量。各乐器实测谱和听者阈值需要独立测量。
 

@@ -140,7 +140,7 @@ open Musiclib.Syntax.Harmony Musiclib.Syntax.Harmony.Examples
 | 怎样从表层音符得到不同的分析？ | 联合核对 GTTM 分组、节拍、时间跨度和延长树。申克分析包含三、五、八度基本线、中景与四部音区转移。BWV 436 片段核对女低重起的四度及其解决、男高经过音与三帧和声支持，全曲按起奏和协和条件逐层筛选。[叙事与时间层](Syntax/Analysis/Narrative.lean)区分事件编号、播放拍和故事时间，检查同一片段的两种解释与多声部相位复归。 | [层次与符号](Syntax/Analysis/Sources.md) |
 | 乐器怎么演奏这段谱？ | 九类乐器的记谱与实音、特殊奏法、重奏和频带组合，主调与复调织体、分解和弦、持续低音和震音。检查钢琴双手与踏板、吉他弦品、弦乐运弓、管乐换气、人声换声与歌词重音、力度及微小时值偏移。 | [配器与演奏](Syntax/Instruments/Sources.md) |
 | 音色与房间会改变什么？ | 弦与气柱的振动模态、衰减、掩蔽与响度、缺失基频、频谱质心和包络、房间脉冲响应与混响、双耳定位。 | [声音与听觉](Math/Sound/Sources.md) |
-| 哪些特征能够从语料估计？ | Narmour 的音程预测、局部分段、按曲统计后继、期待延迟和反应、随机声群的起音密度。风格特征可以同时取决于旋律、节奏、和声或织体。 | [期待与声群](Math/Expectation/Sources.md) · [跨曲统计](Syntax/StyleProfile.lean) |
+| 哪些特征能够从语料估计？ | Narmour 的音程预测、局部分段、按曲统计后继、期待延迟和反应、随机声群的起音密度。[探测音评分](Math/Expectation/Probes.lean)用大调剖面拟合层级强度，留出小调剖面与常数预测比较。风格特征可以同时取决于旋律、节奏、和声或织体。 | [期待与声群](Math/Expectation/Sources.md) · [跨曲统计](Syntax/StyleProfile.lean) |
 | 各地的谱怎样读？ | 昆曲与粤曲工尺、古琴减字谱和琴律、曲牌联套、板腔、润腔与支声。联合核对联套续字和历史异文。日本雅乐与尺八查异版译谱和演奏，韩国散调查长短、时值、调式与分段。 | [东亚谱例](Syntax/EastAsia/Sources.md) |
 | 一个循环中有哪些不同的组织方式？ | 波斯 Radif 的乐句路径、土耳其 Rast 与 Sofyan，西非钟型、跨节奏与应答，古巴 clave、桑巴、波萨诺瓦和探戈伴奏。 | [旋法与节奏传统](Syntax/Traditions/Sources.md) |
 | 风格和媒体怎样改变写作规则？ | 蓝调应答与和弦表、Bebop、行走低音、重配与即兴、流行歌曲的副歌与循环、金属吉他与鼓组的周期错位、底鼓控制的增益、电影主题片段与帧同步、交互配乐连续转场。 | [编配](Syntax/Styles/Arrangements.lean) · [媒体](Syntax/Styles/Media.lean) · [来源](Syntax/Styles/Sources.md) |

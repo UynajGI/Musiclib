@@ -734,6 +734,11 @@ $D$ 单调不增。找到首个 $D(n)\le 10^{-6}$ 的采样，才能用它的时
 在 BWV 436 的三个外声部起奏上，用首个转移选取和弦外音代价，用第二个转移检查众数。两种视角的预测加上正权均匀分布后总质量为一，各音概率严格为正。若同窗的两种计数独立且不交时间窗上的计数对联合独立，叠加后的计数仍满足时钟的全部条件。
 \end{theorem}
 
+\begin{theorem}[探测音评分的选参与留出检验]\label{thm:probes}
+\uses{thm:views}\lean{Musiclib.Expectation.Probes.major_tps, Musiclib.Expectation.Probes.optimum, Musiclib.Expectation.Probes.held_out, Musiclib.Expectation.Probes.modal}\leanok
+大调十二音级的预测值取调性层级强度的线性函数。通过检查的参数在给定候选中使大调评分的平方误差和最小，在小调剖面上的误差小于只用大调均值的常数预测。若取预测评分的相反数为能量，正温度下的众数恰为最高分的音级。两组评分从固定版本的 music21 源码读取。
+\end{theorem}
+
 \section{给定序列和随机声群}
 
 \begin{theorem}[四个参数分别重排]\label{thm:parameter-series}

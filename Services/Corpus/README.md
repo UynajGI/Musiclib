@@ -2,12 +2,23 @@
 
 [爵士、印度与曲牌的快照、许可、导入和统计](audit/world/README.md) · [汇总结果](audit/world/summary.json)
 
-## 巴赫众赞歌的四声部片段
+## 探测音评分
 
-`Syntax.BachSATB` 中的 `R011.reduction` 取 BWV 41.6 第 15 小节内的片段，按全曲起点为零、四分音符为一拍计时，区间为 [57,60)。女高和男高声部反向交换，女低保持 G4，低音 C4–B3–A3 级进。拿下一次 G4 的事件索引替换当前音会使同步检查失败。`R278.foreground` 覆盖 BWV 436 的 [20,24) 六帧，取片段内 0、2、3 拍验出高声部级进与低音 E–B–E。这里没有声称中间两个声部交换，也没有将三个时点当作全部前景。
+[check_probes.py](check_probes.py) 核对下文相同的 wheel 摘要，再从 `music21/analysis/discrete.py` 中 `KrumhanslSchmuckler.getWeights` 的大调和小调分支按语法树读取各十二个数。脚本输出源码行号、百分之一单位的评分、所选截距和斜率，以及大调训练、小调留出和常数基线的平方误差和。数据是按音级汇总的剖面。分组、参数候选和误差定义见[资料与模型](../../Math/Expectation/Sources.md)。
 
 ```sh
-lake build Syntax.BachSATB
+lake build Math.Expectation.Probes
+lake env python Services/Corpus/check_probes.py Services/Corpus/data/music21-10.5.2-py3-none-any.whl
+```
+
+脚本在大调上选择平方误差和最小的参数，再把两组评分、参数和误差送给 Lean 重算。改动留出误差一个单位，核验须失败。
+
+## 巴赫众赞歌的四声部片段
+
+`Syntax.BachSATB` 中的 `R011.reduction` 取 BWV 41.6 第 15 小节内的片段，按全曲起点为零、四分音符为一拍计时，区间为 [57,60)。女高和男高声部反向交换，女低保持 G4，低音 C4–B3–A3 级进。拿下一次 G4 的事件索引替换当前音会使同步检查失败。`R278.foreground` 覆盖 BWV 436 的 [20,24) 六帧，取片段内 0、2、3 拍验出高声部级进与低音 E–B–E。[四部归约](../../Syntax/Analysis/Continuity.lean)另在六帧原谱核对女低音重复起奏与男高经过音。[全曲检查](../../Syntax/Analysis/FullScore.lean)比较全体事件边界、外声部起奏及两条外声部同时协和起奏的三组索引。
+
+```sh
+lake build Syntax.Analysis.FullScore
 lake env python Services/Corpus/check_bach.py Services/Corpus/data/music21-10.5.2-py3-none-any.whl
 ```
 

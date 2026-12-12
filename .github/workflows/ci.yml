@@ -157,6 +157,11 @@ jobs:
           #check Musiclib.Meter.increasing
           #check Musiclib.Meter.total_time
           #check Musiclib.Transformational.Serialism.minimum
+          #check Musiclib.Expectation.Probes.major_tps
+          #check Musiclib.Expectation.Probes.optimum
+          #check Musiclib.Expectation.Probes.held_out
+          #check Musiclib.Expectation.Probes.modal
+          #check Musiclib.Expectation.Probes.exact_profile
           #check Musiclib.Expectation.Views.full_support
           #check Musiclib.Expectation.Xenakis.superpose
           #check Musiclib.Syntax.Instruments.Orchestra.doubling
@@ -272,6 +277,7 @@ jobs:
           raw="$RUNNER_TEMP/audit.jsonl"
           python Services/Corpus/test_import_chorales.py --wheel "$wheel" -v
           lake env python Services/Corpus/check_bach.py "$wheel"
+          lake env python Services/Corpus/check_probes.py "$wheel"
           python Services/Corpus/import_chorales.py --wheel "$wheel" --out "$corpus"
           lake env lean --run Services/Corpus/VerifyScores.lean "$corpus/scores"
           lake env lean --run Services/Corpus/Audit.lean "$corpus/scores" "$raw"
