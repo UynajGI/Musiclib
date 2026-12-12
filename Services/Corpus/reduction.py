@@ -157,40 +157,51 @@ def relation(a, b):
     return 'strong' if all(a['voices'][i]['pitch'] == b['voices'][i]['pitch'] for i in (0, 3)) else 'weak'
 
 
-def inspect_tree(root, rows, groups, preference):
+def inspect_structure(root, rows, required):
     frames = {r['beat']: r for r in rows}
-    parents, spans, importance = {}, set(), Counter()
+    parents, spans, importance = {}, {}, Counter()
     def inspect(node):
         head = node['head']
         importance[head] += 1
         if 'children' not in node:
             check(head in frames, f'{head} leaf')
-            spans.add((head,))
+            spans[head,] = head
             return [head]
         left, right = node['children']
         beats = inspect(left) + inspect(right)
         heads = (left['head'], right['head'])
-        check(head in heads and head == max(beats, key=lambda t: preference(frames[t])), f'{head} head')
+        check(head in heads, f'{head} head')
         child = heads[1] if head == heads[0] else heads[0]
         check(child not in parents, f'{child} multiple parents')
         parents[child] = head
-        spans.add(tuple(beats))
+        spans[tuple(beats)] = head
         return beats
     times = inspect(root)
     check(times == [r['beat'] for r in rows], 'leaf order')
     check(parents.keys() == set(times) - {root['head']}, 'child coverage')
-    for group in groups:
-        check(tuple(group['beats']) in spans, 'group coverage')
-        for width in (1, Fraction(1, 2), Fraction(1, 4)):
-            for _, cell in groupby(group['beats'], key=lambda t: Fraction(t) // width):
-                check(tuple(cell) in spans, 'pulse coverage')
+    for kind, beats in required:
+        check(beats in spans, f'{kind} coverage {beats[0]}–{beats[-1]}')
     branches = []
     for child, parent in parents.items():
         lo, hi = sorted((times.index(child), times.index(parent)))
         for t in times[lo+1:hi]:
             check(t in parents and lo <= times.index(parents[t]) <= hi, f'{t} projectivity')
         branches.append(dict(child=child, parent=parent, connection=relation(frames[parent], frames[child])))
-    return dict(root=root, importance=importance, branches=branches)
+    return dict(root=root, importance=importance, branches=branches), spans
+
+
+def inspect_tree(root, rows, groups, preference):
+    required = []
+    for group in groups:
+        required.append(('group', tuple(group['beats'])))
+        for width in (1, Fraction(1, 2), Fraction(1, 4)):
+            for _, cell in groupby(group['beats'], key=lambda t: Fraction(t) // width):
+                required.append(('pulse', tuple(cell)))
+    item, spans = inspect_structure(root, rows, required)
+    frames = {r['beat']: r for r in rows}
+    for beats, head in spans.items():
+        check(head == max(beats, key=lambda t: preference(frames[t])), f'{head} head')
+    return item
 
 
 def hierarchy(rows, groups):
