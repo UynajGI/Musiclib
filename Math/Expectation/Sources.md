@@ -28,7 +28,7 @@ Marcus T. Pearce 与 Geraint A. Wiggins，[Expectation in Melody: The Influence 
 
 ## 探测音评分与调性层级
 
-[Probes.lean](Probes.lean) 使用音级相对主音从 0 至 11 的剖面。[数据读取](../../Services/Corpus/check_probes.py) 取 [music21 10.5.2](https://pypi.org/project/music21/10.5.2/#files) 的 `analysis/discrete.py` 中 `KrumhanslSchmuckler.getWeights` 所列大调和小调评分。运算单位为原值的百分之一。数据为汇总表，原始听者编号、单次评分及方差需另取实验记录。
+Carol L. Krumhansl 与 Edward J. Kessler，[Tracing the dynamic changes in perceived tonal organization in a spatial representation of musical keys](https://doi.org/10.1037/0033-295X.89.4.334)，*Psychological Review* 89(4)，1982，334–368。实验背景为探测音判断。[Probes.lean](Probes.lean) 使用音级相对主音从 0 至 11 的剖面。[数据读取](../../Services/Corpus/check_probes.py) 取 [music21 10.5.2](https://pypi.org/project/music21/10.5.2/#files) 的 `analysis/discrete.py` 中 `KrumhanslSchmuckler.getWeights` 所列大调和小调评分。运算单位为原值的百分之一。数据为汇总表，原始听者编号、单次评分及方差需另取实验记录。
 
 大调各音级的等级取 `TPS.strength` 在 C 大调主和弦状态的值。小调模型把三、六、七级各降低半音，对应音级交换等级。默认测量是探测音与前文调性相符程度的汇总评分。这里自选线性关系和五组截距、斜率，按大调十二音级平方误差和最小取参。常数预测只用大调评分均值四舍五入到同一单位。`audit` 核对两组长度、所选参数、三种误差并要求小调留出误差低于常数模型。`modal` 用预测分的相反数作为能量，把最高分与正温度下的众数联系起来。`exact_profile` 用自拟整齐数据检查误差篡改和缺项。[重算命令](../../Services/Corpus/README.md)
 

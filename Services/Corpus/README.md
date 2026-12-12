@@ -11,7 +11,7 @@ lake build Math.Expectation.Probes
 lake env python Services/Corpus/check_probes.py Services/Corpus/data/music21-10.5.2-py3-none-any.whl
 ```
 
-脚本在大调上选择平方误差和最小的参数，再把两组评分、参数和误差送给 Lean 重算。改动留出误差一个单位，核验须失败。
+脚本从 `discrete.py` 第 764–767 行取得两组评分，逐项核对 `KK.majorScores`、`KK.minorScores`，在大调上选择平方误差和最小的参数，再把两组评分、参数和误差送给 Lean 重算。五组候选中选中截距 140、斜率 100。训练与留出平方误差和分别为 9279 和 25741，常数 348 在留出组的平方误差和为 166373。按原评分单位计算，留出均方根误差分别约为 0.463 与 1.177 分。改动留出误差一个单位，核验须失败。
 
 ## 巴赫众赞歌的四声部片段
 

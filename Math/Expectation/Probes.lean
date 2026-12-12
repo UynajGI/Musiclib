@@ -72,4 +72,22 @@ theorem exact_profile :
       audit train test.tail p 0 0 (loss minor test.tail (meanPredictor train)) = false := by
   decide +kernel
 
+namespace KK
+
+def majorScores : Profile := [635,223,348,233,438,409,252,519,239,366,229,288]
+def minorScores : Profile := [633,268,352,538,260,353,254,475,398,269,334,317]
+
+set_option maxHeartbeats 1500000 in
+theorem observed : fit major majorScores grid = [⟨140,100⟩] ∧
+    meanPredictor majorScores = ⟨348,0⟩ ∧
+    audit majorScores minorScores ⟨140,100⟩ 9279 25741 166373 = true ∧
+    audit majorScores minorScores ⟨140,100⟩ 9279 25742 166373 = false ∧
+    audit majorScores minorScores ⟨140,80⟩ 9279 25741 166373 = false := by
+  refine ⟨?_,?_,?_,?_,?_⟩ <;> decide +kernel
+
+theorem comparison : loss minor minorScores ⟨140,100⟩ <
+    loss minor minorScores (meanPredictor majorScores) :=
+  (held_out observed.2.2.1).2
+
+end KK
 end Musiclib.Expectation.Probes

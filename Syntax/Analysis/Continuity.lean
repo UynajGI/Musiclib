@@ -182,7 +182,8 @@ theorem inner_evidence : RepeatedFourth f1 f2 f3 1 ∧ DoubledRoot f0 f1 f3 1 �
     ¬ MajorSupport f2 ∧ ¬ MajorSupport f4 ∧
     (f1.part 1).index ≠ (f2.part 1).index ∧
     [f1,f2,f3,f4].map (original origin) =
-      [[21,24,23,23],[22,25,24,24],[22,26,24,24],[22,26,25,24]] := by decide +kernel
+      [[21,24,23,23],[22,25,24,24],[22,26,24,24],[22,26,25,24]] := by
+  refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel
 
 theorem inner_events (f : Frame) (hf : f ∈ [f0,f3,f5]) (i : Fin 4) :
     ∃ e ∈ line score i, e.index = (f.part i).index ∧ e.pitch = some (f.part i).pitch ∧

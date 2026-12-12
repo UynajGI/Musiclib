@@ -19,7 +19,9 @@ def normal (c : Coupling) (x y square : ℝ) :=
   (x ≠ 0 ∨ y ≠ 0) ∧ stiffness c x y = (square * x,square * y)
 
 theorem modes (c : Coupling) : normal c 1 1 c.own ∧ normal c 1 (-1) (c.own + 2 * c.spring) := by
-  simp [normal,stiffness] <;> ring_nf <;> simp
+  simp [normal,stiffness]
+  ring_nf
+  simp
 
 theorem split_iff (c : Coupling) : c.own < c.own + 2 * c.spring ↔ 0 < c.spring := by
   constructor <;> intro h <;> linarith

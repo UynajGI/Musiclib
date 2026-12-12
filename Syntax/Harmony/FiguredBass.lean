@@ -100,12 +100,25 @@ def heldFourth (s : Score) (k : Key) (p q t : Moment BassLine) : Bool :=
     heldAcross s i p.start q.stop (f p.notes)
   part 0 Voicing.soprano || part 1 Voicing.alto || part 2 Voicing.tenor
 
+def cadenceReading (r : Practice) (k : Key) (xs : List (Moment BassLine)) : Bool :=
+  figuredReading r xs && match xs with
+  | [p,q,t,u] => suspension k p.notes q.notes t.notes &&
+    tendencies ⟨k,.primary .V,.root⟩ ⟨k,.natural 0 .triad,.root⟩ t.notes u.notes
+  | _ => false
+
+def rearticulatedCadence (r : Practice) (s : Score) (k : Key) (unit : Duration) : Bool :=
+  (readScore s (suspensionPlan k unit)).any (cadenceReading r k)
+
 def suspensionCadence (r : Practice) (s : Score) (k : Key) (unit : Duration) : Bool :=
   (readScore s (suspensionPlan k unit)).any fun xs ↦
-    figuredReading r xs && match xs with
-    | [p,q,t,u] => suspension k p.notes q.notes t.notes && heldFourth s k p q t &&
-      tendencies ⟨k,.primary .V,.root⟩ ⟨k,.natural 0 .triad,.root⟩ t.notes u.notes
+    cadenceReading r k xs && match xs with
+    | [p,q,t,_] => heldFourth s k p q t
     | _ => false
+
+theorem strict_implies_pitch {r : Practice} {s : Score} {k : Key} {unit : Duration}
+    (h : suspensionCadence r s k unit = true) : rearticulatedCadence r s k unit = true := by
+  obtain ⟨xs,hx,check⟩ := List.any_eq_true.mp h
+  exact List.any_eq_true.mpr ⟨xs,hx,(Bool.and_eq_true_iff.mp check).1⟩
 
 namespace Examples
 
@@ -125,6 +138,11 @@ set_option maxHeartbeats 900000 in
 theorem rejects_reattack :
     figuredScore chorale rearticulated (suspensionPlan cMajor 1) = true ∧
     suspensionCadence chorale rearticulated cMajor 1 = false := by decide +kernel
+
+theorem weaker_fourth : rearticulatedCadence chorale fourThree cMajor 1 = true ∧
+    rearticulatedCadence chorale rearticulated cMajor 1 = true ∧
+    suspensionCadence chorale rearticulated cMajor 1 = false :=
+  ⟨strict_implies_pitch accepts_four_three,by decide +kernel,rejects_reattack.2⟩
 
 theorem rejects_reversed_figures : figuredScore chorale fourThree
     [(1,⟨cMajor,0,0,[third,fifth]⟩),(1,⟨cMajor,4,0,[third,fifth]⟩),

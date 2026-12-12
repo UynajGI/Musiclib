@@ -162,6 +162,8 @@ jobs:
           #check Musiclib.Expectation.Probes.held_out
           #check Musiclib.Expectation.Probes.modal
           #check Musiclib.Expectation.Probes.exact_profile
+          #check Musiclib.Expectation.Probes.KK.observed
+          #check Musiclib.Expectation.Probes.KK.comparison
           #check Musiclib.Expectation.Views.full_support
           #check Musiclib.Expectation.Xenakis.superpose
           #check Musiclib.Syntax.Instruments.Orchestra.doubling
@@ -205,6 +207,8 @@ jobs:
           #check open_route
           #check route_confirmed
           #check rejects_reattack
+          #check weaker_fourth
+          #check strict_implies_pitch
           #check Partimento.melodic_difference
           #check Partimento.Examples.continuous_figures
           #check seventh_diagnosis

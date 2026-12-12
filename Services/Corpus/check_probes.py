@@ -59,6 +59,8 @@ def check(path):
     print(f'parameters {p}, squared errors {training}/{held_out}/{baseline}', flush=True)
     inputs = (f'audit\n  {train}\n  {test}\n  ⟨{p[0]},{p[1]}⟩ {training}')
     text = ('import Math.Expectation.Probes\nopen Musiclib.Expectation.Probes\n'
+            f'example : KK.majorScores =\n  {train} := by decide +kernel\n'
+            f'example : KK.minorScores =\n  {test} := by decide +kernel\n'
             f'example : {inputs} {held_out} {baseline} = true := by decide +kernel\n'
             f'example : {inputs} {held_out + 1} {baseline} = false := by decide +kernel\n')
     subprocess.run(['lean', '--error=hasSorry', '-DautoImplicit=false', '--stdin'],
