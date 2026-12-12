@@ -25,6 +25,13 @@ SCOPE = {
 
 
 REFERENCES = {
+    'tetrachords': dict(edition='Journal of Mathematics and Music 5(2), 2011',
+                        url='https://doi.org/10.1080/17459737.2011.608819', sha256=None,
+                        pages=[dict(printed=83, locator='§1 有向音程计数'),
+                               dict(printed=84, locator='图 1 及两集合共有的十二项向量')],
+                        sciverse=dict(doc_id='a071d4efdb6ab5333b1fc34bdbb909eb86db41cee4da2537cb069fb672646aac',
+                                      page_no=3, captionOffset=5418, textOffset=6240),
+                        comparison='固定两组音级，十二项计数相同。库内另核对移调与倒影轨道。'),
     'sethares': dict(edition='Wisconsin 馆藏本',
                      url='https://minds.wisconsin.edu/bitstream/1793/9496/1/file_1.pdf',
                      sha256='e087826a9daa9baedca01e89848e24c43500ecb9ae9ff50f360a0cbc1759a5cb',
@@ -68,17 +75,26 @@ def scope_digest(record):
     return workflow.digest({k: record.get(k) for k in fields})
 
 
+def exported(record):
+    source = record.get('source', {})
+    fingerprints = {k: workflow.digest(record.get(k)) for k in ('target', 'subject', 'reference')}
+    fingerprints['claim'] = workflow.digest(source.get('claim'))
+    fingerprints['source'] = workflow.digest({k: v for k, v in source.items() if k != 'claim'})
+    fingerprints['scope'] = scope_digest(record)
+    if 'paper' in record:
+        fingerprints['paper'] = workflow.digest(record['paper'])
+    return fingerprints
+
+
 def changes(old, current):
     prior = old.get('fingerprints', {})
-    fields = sorted(k for k in set(prior) | set(current['fingerprints'])
-                    if prior.get(k) != current['fingerprints'].get(k))
-    if old and 'scope' not in fields and scope_digest(old) != prior.get('scope'):
-        fields.append('scope')
-    if old and 'reference' not in fields and workflow.digest(old.get('reference')) != prior.get('reference'):
-        fields.append('reference')
-    if current.get('reference') and 'paper' in current:
-        if current['paper']['pdf_sha256'] != current['reference']['sha256']:
-            fields.append('edition')
+    checked = exported(old) if old else {}
+    keys = set(prior) | set(current['fingerprints']) | set(checked)
+    fields = sorted(k for k in keys if prior.get(k) != current['fingerprints'].get(k)
+                    or (k != 'candidate' and checked.get(k) != prior.get(k)))
+    reference = current['reference']['sha256']
+    if reference and 'paper' in current and current['paper']['pdf_sha256'] != reference:
+        fields.append('edition')
     before = old.get('paper', {}).get('page_text_sha256', {})
     after = current.get('paper', {}).get('page_text_sha256', {})
     pages = [int(k) for k in set(before) | set(after)
@@ -97,12 +113,9 @@ def entry(name, folder):
                   target=case['target'], declaration=f'{name}/Target.lean#PaperClaim', related=related,
                   subject=workflow.review_template(case, candidate)['subject_sha256'],
                   review=review['status'])
-    record['fingerprints'] = {k: workflow.digest(v) for k, v in {
-        'source': {k: v for k, v in source.items() if k != 'claim'}, 'claim': source['claim'],
-        'target': case['target'], 'candidate': candidate, 'subject': record['subject']}.items()}
-    record['fingerprints']['scope'] = scope_digest(record)
-    record['reference'] = REFERENCES.get(name)
-    record['fingerprints']['reference'] = workflow.digest(record['reference'])
+    record['reference'] = REFERENCES[name]
+    record['fingerprints'] = exported(record)
+    record['fingerprints']['candidate'] = workflow.digest(candidate)
     record['stale'] = (review['subject_sha256'] != record['subject'] or
                        candidate['case_sha256'] != workflow.digest(case))
     if record['stale']:

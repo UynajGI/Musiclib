@@ -82,6 +82,22 @@ class ExchangeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             replay.entry('tetrachords', self.case)
 
+    def test_exported_fields_and_indexed_page(self):
+        self.assertCountEqual(replay.CASES, replay.REFERENCES)
+        current = replay.entry('tetrachords', self.case)
+        ref = current['reference']
+        self.assertIsNone(ref['sha256'])
+        self.assertEqual([r['printed'] for r in ref['pages']], [83, 84])
+        self.assertEqual(ref['sciverse']['page_no'], 3)
+        self.assertNotIn('pdf', ref['pages'][1])
+        prior = {**current, 'reference': {**ref, 'sciverse': {**ref['sciverse'], 'textOffset': 0}}}
+        self.assertEqual(replay.changes(prior, current), (['reference'], []))
+        for key in ('target', 'subject'):
+            self.assertEqual(replay.changes({**current, key: ''}, current), ([key], []))
+        for key, category in [('locator', 'source'), ('claim', 'claim')]:
+            prior = {**current, 'source': {**current['source'], key: ''}}
+            self.assertEqual(replay.changes(prior, current), ([category], []))
+
     def test_reference_page_change(self):
         current = replay.entry('comma', replay.directory('comma'))
         self.assertEqual(current['reference']['pages'][0]['printed'], 26)

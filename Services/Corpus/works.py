@@ -106,9 +106,10 @@ def secondary(notes, harmony):
     ends = [r for r in harmony if r['phraseend']]
     expected = [8, 20, 29, 55, 64, 68, 72, 84, 92, 114, 186, 191, 216, 225, 233, 245, 253, 262, 302, 313]
     check([r['measure'] for r in ends] == expected, 'phrase markers')
-    check(len(gaps) == 14 and ends[-1]['t'] == 937, 'all-part rests or final phrase marker')
+    check(len(gaps) == 15 and gaps[-1] == (938, 939), 'internal and terminal rests')
+    check(ends[-1]['t'] == 937 and ends[-1]['localkey'] == 'I', 'final phrase marker')
     passages = []
-    for mc, local, target, shift in [(55, 'V', 'V', 0), (216, 'I', 'ii', 5)]:
+    for mc, local, target, shift in [(55, 'v', 'V', 0), (216, 'i', 'I', 5)]:
         fill = mc * 3
         start = fill + 3
         boundary = next(r for r in ends if r['measure'] == mc)
@@ -117,7 +118,7 @@ def secondary(notes, harmony):
         labels = [h for h in harmony if fill <= h['t'] <= start]
         check(any(r['t'] == fill and '@none' in r['label'] for r in labels), f'unlabelled fill {fill}')
         goal = next(r for r in labels if r['t'] == start)
-        check(goal['localkey'] == target, f'secondary key at {start}')
+        check(goal['localkey'] == target and goal['label'] == 'ii', f'secondary harmony at {start}')
         excerpt = sorted((n for n in notes if fill <= n['t'] < start + 3), key=lambda n: n['t'])
         check(all(int(n['staff']) == 1 for n in excerpt), f'other staves at {fill}')
         pattern = [(n['t'] - fill, Fraction(n['duration_qb']), int(n['midi'])) for n in excerpt]
@@ -127,7 +128,8 @@ def secondary(notes, harmony):
         expectedNotes += [(3 + i * half, half, p + shift) for i, p in enumerate([81, 81, 77, 77, 74, 74])]
         check(pattern == expectedNotes, f'wrong event at {fill}, index {mismatch(expectedNotes, pattern)}')
         passages.append(dict(phraseLine=boundary['line'], fill=fill, start=start, key=goal['localkey'],
-                             goalLine=goal['line'], lines=[r['line'] for r in excerpt], notes=pattern))
+                             label=goal['label'], goalLine=goal['line'], lines=[r['line'] for r in excerpt],
+                             notes=pattern))
     before, after = passages
     transposed = [(t, d, p + 5) for t, d, p in before['notes']]
     check(mismatch(transposed, after['notes']) is None, 'paired windows')
