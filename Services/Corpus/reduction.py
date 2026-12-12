@@ -485,6 +485,20 @@ def replay(piece, result):
     check(phrase['localSupport'][1]['bass']['attack'], 'B58 onset')
     verify_projections(result)
     reference = json.loads(json.dumps(study(piece)))
+    for level, expected in zip(result['projections'], reference['projections'], strict=True):
+        stage = level['stage']
+        for voice, ref in zip(level['voices'], expected['voices'], strict=True):
+            label = f'{stage} {"SATB"[ref["voice"]]}'
+            for key, group in ref['line'].items():
+                actual = voice['line'][key]
+                check(len(group) == len(actual), f'{label} {key} count')
+                for item, original in zip(actual, group, strict=True):
+                    if item == original:
+                        continue
+                    fields = [k for k, value in original.items() if item.get(k) != value]
+                    raise ValueError(f'{label} {key} {original["events"]} {fields}')
+        for window, original in zip(level['windows'], expected['windows'], strict=True):
+            check(window == original, f'{stage} window {original["beats"]}')
     for stage, expected in reference.items():
         check(result[stage] == expected, f'{stage} replay')
 
@@ -514,15 +528,12 @@ def projection_controls(piece, result):
     fourth = next(w for w in windows if w['beats'][1] == '21')
     reject('A25 repeated fourth', fourth['resolutions'][1], 'sameEvent', True)
     lines = [v['line'] for v in levels[0]['voices']]
-    for kind, field, reason in [('pairs', 'transfer', 'foreground transfers'),
-                                ('triples', 'bassLine', 'foreground bass line'),
-                                ('triples', 'passing', 'projections replay'),
-                                ('triples', 'neighbor', 'projections replay'),
-                                ('pairs', 'repeated', 'projections replay')]:
-        item = next(p for line in lines for p in line[kind] if p.get(field))
-        reject(reason, item, field, False)
-    run = next(p for line in lines for p in line['runs'])
-    reject('projections replay', run, 'direction', -run['direction'])
+    for kind, field in [('pairs', 'transfer'), ('triples', 'bassLine'), ('triples', 'passing'),
+                        ('triples', 'neighbor'), ('pairs', 'repeated'), ('runs', 'direction')]:
+        v, item = next((v, p) for v, line in enumerate(lines) for p in line[kind] if p.get(field))
+        position = f'foreground {"SATB"[v]} {kind} {item["events"]} {[field]}'
+        reason = {'transfer': 'foreground transfers', 'bassLine': 'foreground bass line'}.get(field, position)
+        reject(reason, item, field, -item[field] if field == 'direction' else False)
     first_triple = next(p for line in lines for p in line['triples'] if not p['rest'])
     reject('foreground triad', first_triple, 'arpeggiation', True)
 
