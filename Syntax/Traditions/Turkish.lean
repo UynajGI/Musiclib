@@ -87,7 +87,8 @@ theorem seyir_examples :
 theorem sofyan_examples :
     accompanied keys 3 ⟨cycles keys 3⟩ (lowerPhrase ++ second ++ last) = true ∧
     accompanied keys 1 ⟨[.note keys.dum 1, .note keys.tek 2, .note keys.ka 1]⟩ lowerPhrase = false ∧
-    accompanied keys 1 ⟨[.note keys.dum 2, .note keys.ka 1, .note keys.tek 1]⟩ lowerPhrase = false := by
+    accompanied keys 1 ⟨[.note keys.dum 2, .note keys.ka 1, .note keys.tek 1]⟩ lowerPhrase =
+      false := by
   decide +kernel
 
 end Musiclib.Syntax.Traditions.Turkish
