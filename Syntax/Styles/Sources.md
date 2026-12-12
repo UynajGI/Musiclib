@@ -13,3 +13,18 @@
 - Eric O’Donnell，[《Master the Bebop Scale in Jazz Improvisation》](https://www.jazzadvice.com/lessons/mastering-the-bebop-scale-and-jazz-improvisation/)，The basic Bebop Scale 与 Getting started 两节。`Bebop.Beat` 以两个八分音符组成一拍，拍头为和弦音，后半拍用和弦音阶或半音趋近下一拍。G7 例从 G 经 F♯ 到 F，再向 Cmaj7 解决。`Rules` 参数化音阶、最大跳进和半音趋近许可。`Solo` 逐拍对齐和弦表，`Alternate` 要求落音相同且乐句不同。切分、跨拍延留以及故意偏离和声的独奏另需规则。
 - Hamilton Pinheiro，[《Jazz bass method books versus actual performance: the case study of Charlie Haden》](https://ir.library.louisville.edu/cgi/viewcontent.cgi?article=4099&context=etd)，图 16 前关于强拍与连接音的比较。`Walking` 采用 4/4 每拍一个四分音符，第一拍可要求根音或放宽至转位，第三拍为和弦音，第四拍级进至下一和弦音。`walk_bound` 给出首音到下一小节首音的最大位移。文献另讨论第二至第四拍均用连接音的情形。
 - Megan Lavengood，[《Substitutions》](https://viva.pressbooks.pub/openmusictheory/chapter/substitutions/)，Tritone Substitutions 节、例 4。`substitute_iff` 复用 `Jazz.tritone_substitution`，证明旋律的每个音都属于原属七和弦和替代属七和弦，当且仅当旋律只用三音与七音。此处取重配时要求旋律逐音属于和弦的严格版本，扩展音和经过音可放宽限制。
+
+## 流行歌曲
+
+- Hughes 与 Lavengood，[《Verse-Chorus Form》](https://viva.pressbooks.pub/openmusictheory/chapter/verse-chorus-form/)。`Pop.Song` 依次读取两轮主歌、可选的共同预副歌、副歌，继以可选桥段和副歌再现。`VerseChorus` 选用主歌同曲异词、副歌同曲同词、桥段另换旋律的版本。`Hook` 在指定音符偏移处核对含时值的连续旋律片段，`hook_returns` 证明后两次副歌均保留此片段。歌词钩句、器乐音色标志和记忆程度可独立变化。预副歌的能量增长取同时发声层数递增这一种代理指标，音区、响度也可产生相似效果。
+- 同作者，[《Four-Chord Schemas》](https://viva.pressbooks.pub/openmusictheory/chapter/4-chord-schemas/)。`Axis` 保留大、小三和弦属性，取 I–V–vi–IV 与 vi–IV–I–V 两种起点。`Loop` 规定每小节一个和弦。`Pattern.lean` 的 `Repeats` 统一表示至少两次完整重复，`repeated_length` 计算和弦、鼓组或吉他击弦的总数。
+
+## 摇滚与金属
+
+- Fender，[《Standard Tuning》](https://www.fender.com/articles/setup/standard-tuning-how-eadgbe-came-to-be)、[《How to Play Some Notes on Your Guitar》](https://www.fender.com/articles/techniques/how-top-play-notes-on-guitar)、[《What Is a Power Chord?》](https://www.fender.com/articles/chords/what-is-a-power-chord)。`Guitar` 从低到高为弦编号 0–5，空弦半音数加品号得实音。`Power` 选取原位根音与上方纯五度，可加根音八度。按弦跨度和最高品由乐器参数给定，空弦免计手指跨度。`fifth_shape` 和 `drop_shape` 分别证明空弦相差 5 与 7 半音时的指型。标准调弦最低两弦相差 5 半音，最低弦降全音至 D 后相差 7 半音。倒置五和弦与跨八度配置另有指型。
+- [《Compound Meter and Time Signatures》](https://viva.pressbooks.pub/openmusictheory/chapter/compound-meters-and-time-signatures/)、[《Twentieth-Century Rhythmic Techniques》](https://viva.pressbooks.pub/openmusictheory/chapter/twentieth-century-rhythmic-techniques/) 及 Gregory R. McCandless，[《Metal as a Gradual Process》](https://mtosmt.org/issues/mto.13.19.2/mto.13.19.2.mccandless.html) 第 7 段起。`Rock.Stroke` 令每次击弦保持到组末，组长以八分音符计。`MeterChange` 从每拍三分的复拍子转到含二分与三分的非对称节拍，并要求小节总长变化。谱例为 3+3 接 2+2+3。`Riff` 同时检查指型、时值与反复，`riff_duration` 将反复次数换算成八分音符总数。跨固定鼓拍错位的 riff 还需区分底层节拍与吉他周期。
+
+## 电子舞曲
+
+- Ableton Learning Music，[《Backbeats》](https://learningmusic.ableton.com/make-beats/backbeats.html) 与 [《Single Ladies》](https://learningmusic.ableton.com/make-beats/single-ladies.html)。`Electronic.Drums` 用从 0 开始的 16 格表示一小节 4/4。`Floor` 要求底鼓每拍一次，军鼓或拍手在第二、四拍。踩镲节型单独指定，例中落于各拍后半。`Breakdown` 保留部分打击乐，抽去底鼓。
+- [Smith，《Continuous Processes in Contemporary Electronic Dance Music》](https://mtosmt.org/issues/mto.21.27.2/mto.21.27.2.smith.html) 第 1.3、3.7 段及[例 19](https://mtosmt.org/issues/mto.21.27.2/smith_examples.pdf)。`Opening` 用每拍边界的低通截止频率检验单调上扫与最小变化量，频率单位为 Hz。`BreakDrop` 取 Break 后段上扫、Drop 首拍恢复底鼓的版本，`kick_returns` 证明两段起始小节的底鼓位置。高通扫频、仅低频声部恢复及反向 Drop 需要其他条件。
