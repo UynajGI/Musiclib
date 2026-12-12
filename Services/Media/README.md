@@ -18,4 +18,14 @@ python Services/Media/test_film.py --source "$clip" --run "$work/film" -v
 python Services/Media/film.py "$clip" "$work/replay" --log "$work/film/playback.json" --sha256 "$logSha"
 ```
 
+218 上三次播放同一原片，每次核对 36 个事件。每次均有 35 处帧差为零、1 处晚一帧。下表按事件编号（从 0 起）分列帧差和音高，回读同一日志时逐字节比较报告。
+
+| 提交 | 晚一帧的事件 | 音高命中 | 未命中事件 | `playback.json` SHA-256 |
+| --- | --- | --- | --- | --- |
+| `ce0716f` | 24 | 35/36 | 21 | `c9df8b5920086fa9a26beb63b20695c337c5b590e35d0ef8ecb9a3a3c178c644` |
+| `e9c1a1b` | 0 | 36/36 | 无 | `442c9e991c778ee95ed13d588c4dd53a5d3ae466da22c6324fe43638a0921b59` |
+| `f78715d` | 0 | 35/36 | 17 | `5cb9a648bd5336adb2e19670e48e387c28f9f07b4a4ff00a0f39bc780bf67ba2` |
+
+`f78715d` 的事件 17 对应第 158 帧，帧差为零。原片分析得到 MIDI 69。自 6.57 秒起的 130 ms 内，两次回调的频峰为 527.34375 和 878.90625 Hz，分别取整为 MIDI 72 和 81。按此判据，该窗的音高未命中。
+
 `template.json` 按 36 处观测定位，独立标注者填写 `annotator`、`independent`、`source` 与 `locator`，在 `event`、`referent`、`rule` 分别记录事件判断、指涉和解释规则，未定留 `null`。将真实文件以 `--annotations` 接在命令后，`comparison.json` 保留各自来源，并按人对、位置、字段逐项比较原文。仅当至少两人在同一位置的同一字段都给出判断时，`pending` 才变为假。无人提交、仅一份提交、两份全空或判断位置与字段互不重合均保留待审。测试中的临时差异只用于核对比较逻辑。

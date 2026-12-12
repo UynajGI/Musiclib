@@ -68,10 +68,23 @@ python -m unittest discover -s Services/Formalization -p test_reviews.py -v
 | 本轮数学 · 15、16、18 | 节拍回归、协调图、方向辐射均按库内模型推导。 | [`joint_advance`](../../Math/Meter/Layers.lean#L50) 从共同拍点推算回归。[`Family.limitEquiv`](../../Math/Topos/Coordination.lean#L83) 对照 Mazzola 与 Andreatta（2007）第 40 页的固定地址图极限。[`Presentation.existsUnique_iff`](../../Math/Topos/Coordination.lean#L156) 要求投影联合区分坐标，标识态射方向与原著定义页码待核。[`Radiation.farther`](../../Math/Sound/Scene.lean#L71) 固定方向响应，距离加倍时声强减至四分之一。 |
 | 本轮乐理 · 13–15 | BWV 436 归约、末句低音支撑及曲式树的原谱索引。 | [`reduction_endpoints`](../../Syntax/Analysis/Hierarchy.lean#L108) 保留首尾音高，[`first_pitch_obstruction`](../../Syntax/Analysis/FullScore.lean#L153) 排除 E3 为主音时以 E4 起唱的三种基本线。[`octave_descent`](../../Syntax/Harmony/Bach.lean#L193) 的末句虽下行八度，首低音缺主音支撑。[`Tree.locate`](../../Syntax/Phrase/Coverage.lean#L28) 要求树展开后与原谱一致。 |
 | 本轮乐理 · 19 | 工尺谱读法、散调段号和尺八谱字。 | [`shared_readings`](../../Syntax/EastAsia/Gongche.lean) 在「上」相同且昆曲和粤曲两表都能译出字串时证明音级序列相同，音高序列相同恰好要求没有「乙」。[`origins_iff`](../../Syntax/EastAsia/Editions.lean#L139) 刻画任意散调段落表中展开段与原段号的对应。[`origins_expand`](../../Syntax/EastAsia/Editions.lean#L149) 证明删去段号得到逐段展开再拼接的序列。[`compare_outlines`](../../Syntax/EastAsia/Editions.lean#L159) 比较所列两种划段。[`alignment_iff`](../../Syntax/EastAsia/Editions.lean#L194) 证明尺八谱字逐位核对全部通过当且仅当两列谱字来自同一开孔数序列，含两列皆空的情形。音色与口传装饰待核。 |
-| 本轮乐理 · 19、20 | 击点变化和音画同步。 | [`changed_attacks`](../../Syntax/Traditions/Performance.lean#L157) 只比较所列实例。[`two_readings`](../../Syntax/Analysis/Narrative.lean#L129) 保留两种解释。[`displayed_order`](../../Syntax/Styles/Media.lean#L95) 在时间变换单调时保留播放与画面顺序。 |
+| 本轮乐理 · 19、20 | 击点变化和音画同步。 | [`changed_attacks`](../../Syntax/Traditions/Performance.lean#L157) 只比较所列实例。[`two_readings`](../../Syntax/Analysis/Narrative.lean#L129) 保留两种解释。[`displayed_order`](../../Syntax/Styles/Media.lean#L95) 要求两次出现都满足 `Displayed` 且时间变换单调。按原刻度排序时，秒数和帧号均不递减。[实际回调和频峰](../Media/README.md)逐次测量。 |
 | 本轮语料与实测 · 12–20 | [原谱边界](../Corpus/audit/README.md#原谱边界索引)、[爵士与各地曲谱](../Corpus/audit/world/README.md)、[听者与作品留出](../Corpus/README.md#听者刺激和作品留出)、[房间响应](../Audio/README.md)、[浏览器实播](../../Syntax/Styles/Sources.md#浏览器实播)。 | [Berg 第 402 页表 2、3](../Audio/README.md#前向后向和联合掩蔽)的前向、后向及联合掩蔽阈值按两位听者交替留出复算。终止人工抽查、听者实际呈现顺序、流派传本及独立音画标注待补。 |
 
 本轮按 [Shannon 订正本第 11 页](https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf#page=11)第 1 条补证 [`entropy_eq_zero_iff`](../../Math/Cognition/InfoTheory.lean#L135)。`H = 0` 当且仅当一项概率为 1，其余全为 0。[`entropy_pos_of_two`](../../Math/Cognition/InfoTheory.lean#L120) 证明两个不同结果的概率均为正时 `H > 0`。[三个实例](../../Math/Cognition/InfoTheory.lean#L160-L170)分别核对 `Unit` 上的均匀分布、`Bool` 上一项为零的分布和 `Bool` 上两项均为正的均匀分布，前两例熵为零，第三例熵为正。
+
+### 音乐拓扑斯的定义与证明
+
+[文献定位](../../Math/Topos/Basic.lean#L8-L23)沿用 Mazzola 2001 年 10 月 15 日稿 §2.2、§2.4 的术语。固定地址上的求值图另据 Mazzola 与 Andreatta（2007）[第 40 页 Fact 7.5 及前一段](https://doi.org/10.1080/17459730601137716)。下表中的箭头均按 Lean 声明书写。2001 年稿和 2002 年[专著第 6 章](https://doi.org/10.1007/978-3-0348-8141-8_6)的定义页码、标识方向和各类形式的完整定义仍待原页核对。
+
+| 对象 | Lean 中的类型或映射 | 已证性质与适用条件 |
+| --- | --- | --- |
+| 模地址 | [`Change`](../../Math/Topos/ModuleAddress.lean#L10) 给出环同态 `R →+* S`、半线性映射 `M → N` 和平移量。 | [变址](../../Math/Topos/ModuleAddress.lean#L53-L62)把 `N → α` 预合成为 `M → α`，保持恒等和复合。 |
+| 形式空间与具名对象 | [`FormSpace`](../../Math/Topos/Denotator.lean#L18) 为预层 `Cᵒᵖ ⥤ Type u`。`Denotator F A` 包含名称和 `F(A)` 中的坐标。 | [`coordinateEquiv`](../../Math/Topos/Denotator.lean#L31) 给出自然变换 `yoneda.obj A ⟶ F` 与坐标之间的双射。沿 `B ⟶ A` 变址时名称不变，坐标按 `F(A) → F(B)` 限制。 |
+| 标识 | [`Identifier`](../../Math/Topos/Coordination.lean#L17) 取逐地址单射的自然变换 `F ⟶ G`。 | [`Identifier.lift_iff`](../../Math/Topos/Coordination.lean#L23) 给出唯一原像的条件，即给定坐标属于该地址上标识映射的像。 |
+| 协调图 | `D : J ⥤ FormSpace C`。[`Family.limitEquiv`](../../Math/Topos/Coordination.lean#L83) 将固定地址上的具名相容族对应到名称和集合图的极限元素。 | [投影](../../Math/Topos/Coordination.lean#L88-L96)还原各节点坐标，并与变址相容。这里允许任意预层图，原文所引段落处理可表函子。 |
+| 从坐标族恢复对象 | [`Presentation`](../../Math/Topos/Coordination.lean#L100) 先用标识 `F ⟶ G`，再沿各投影 `G ⟶ D.obj j` 取坐标。 | [存在性](../../Math/Topos/Coordination.lean#L142-L149)要求标识的像中有一个坐标能产生给定族。若各投影联合区分坐标，则存在时[唯一](../../Math/Topos/Coordination.lean#L156)。 |
+| 时间窗口 | 库内特例以开集为地址，以包含为态射，坐标为 `U → PitchClass12`。 | [唯一粘合](../../Math/Topos/TimeSite.lean#L40)要求窗口覆盖全域，局部音级在所有交叠处一致。[空窗口反例](../../Math/Topos/Forms.lean#L34-L48)说明直接逐窗取和类型或幂集可能破坏层条件。 |
 
 ## 从 PDF 准备待审蓝图草稿
 
