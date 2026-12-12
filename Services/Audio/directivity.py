@@ -47,7 +47,8 @@ def angular_separation(positions):
 
 def prediction(squared, distances, i):
     train = np.flatnonzero(np.arange(len(squared)) != i)
-    neighbors = train[np.argsort(distances[train], kind='stable')[:3]]
+    order = np.argsort(np.round(distances[train], 12), kind='stable')
+    neighbors = train[order[:3]]
     check(i not in neighbors and len(train) == 31, 'test direction in training')
     baseline = squared[train].mean(axis=0)
     estimate = np.average(squared[neighbors], axis=0, weights=1 / distances[neighbors])
@@ -61,6 +62,8 @@ def evaluate(positions, centers, measured, missing, report):
     check(all(np.any(cell) for cell in cells), 'empty orchestral band')
     report['bandsHz'] = [freq[cell].tolist() for cell in cells]
     angles = angular_separation(positions)
+    ranked = np.sort(np.round(angles, 12), axis=1)
+    report['tiedThird'] = np.flatnonzero(ranked[:, 2] == ranked[:, 3]).tolist()
     rows, gains, errors = [], [], []
     for i, position in enumerate(positions):
         near, mean, estimate = prediction(squared, angles[i], i)

@@ -83,6 +83,63 @@ def mismatch(expected, actual):
                 None if len(expected) == len(actual) else min(len(expected), len(actual)))
 
 
+def silences(notes, end):
+    occupied = []
+    for note in notes:
+        length = Fraction(note['duration_qb'])
+        check(length >= 0 and 0 <= note['t'] <= end - length, f"note span {note['line']}")
+        if length:
+            occupied.append((note['t'], note['t'] + length))
+    gaps = []
+    cursor = 0
+    for start, stop in sorted(occupied):
+        if start > cursor:
+            gaps.append((cursor, start))
+        cursor = max(cursor, stop)
+    if cursor < end:
+        gaps.append((cursor, end))
+    return gaps
+
+
+def secondary(notes, harmony):
+    gaps = silences(notes, 939)
+    ends = [r for r in harmony if r['phraseend']]
+    expected = [8, 20, 29, 55, 64, 68, 72, 84, 92, 114, 186, 191, 216, 225, 233, 245, 253, 262, 302, 313]
+    check([r['measure'] for r in ends] == expected, 'phrase markers')
+    check(len(gaps) == 14 and ends[-1]['t'] == 937, 'all-part rests or final phrase marker')
+    passages = []
+    for mc, local, target, shift in [(55, 'V', 'V', 0), (216, 'I', 'ii', 5)]:
+        fill = mc * 3
+        start = fill + 3
+        boundary = next(r for r in ends if r['measure'] == mc)
+        check(boundary['localkey'] == local, f'phrase ending {mc}')
+        check(not any(a < start and fill < b for a, b in gaps), f'silent fill {mc + 1}')
+        labels = [h for h in harmony if fill <= h['t'] <= start]
+        check(any(r['t'] == fill and '@none' in r['label'] for r in labels), f'unlabelled fill {fill}')
+        goal = next(r for r in labels if r['t'] == start)
+        check(goal['localkey'] == target, f'secondary key at {start}')
+        excerpt = sorted((n for n in notes if fill <= n['t'] < start + 3), key=lambda n: n['t'])
+        check(all(int(n['staff']) == 1 for n in excerpt), f'other staves at {fill}')
+        pattern = [(n['t'] - fill, Fraction(n['duration_qb']), int(n['midi'])) for n in excerpt]
+        half = Fraction(1, 2)
+        expectedNotes = [(t, d, 80 + shift) for t, d in zip((0, half, 1 + half, 2 + half),
+                                                             (half, 1, 1, half), strict=True)]
+        expectedNotes += [(3 + i * half, half, p + shift) for i, p in enumerate([81, 81, 77, 77, 74, 74])]
+        check(pattern == expectedNotes, f'wrong event at {fill}, index {mismatch(expectedNotes, pattern)}')
+        passages.append(dict(phraseLine=boundary['line'], fill=fill, start=start, key=goal['localkey'],
+                             goalLine=goal['line'], lines=[r['line'] for r in excerpt], notes=pattern))
+    before, after = passages
+    transposed = [(t, d, p + 5) for t, d, p in before['notes']]
+    check(mismatch(transposed, after['notes']) is None, 'paired windows')
+    wrongKey = [(t, d, p + (5 if t < 3 else 0)) for t, d, p in before['notes']]
+    wrong = mismatch(transposed, wrongKey)
+    check(wrong == 4, 'wrong secondary transposition')
+    return dict(phrases=[dict(line=r['line'], onset=r['t'], measure=r['measure'], label=r['label'],
+                              marker=r['phraseend'], localKey=r['localkey']) for r in ends],
+                silences=gaps, passages=passages, firstMismatch=dict(index=wrong, at=after['start'],
+                                                                  line=after['lines'][wrong]))
+
+
 def quartet(root):
     measures, notes, harmony = [table(root, name) for name in ABC]
     check([len(measures), len(notes), len(harmony)] == [313, 4722, 405], 'ABC rows')
@@ -91,12 +148,13 @@ def quartet(root):
     check(measures[113]['repeats'] == 'end', 'repeat at 114')
     for event in notes:
         check((event['measure'] - 1) * 3 <= event['t'] < event['measure'] * 3, f"note {event['line']}")
+    evidence = secondary(notes, harmony)
     blocks = [('opening motif', 0, 6), ('continuation unresolved', 6, 117),
-              ('transition?', 117, Fraction(327, 2)), ('medial break?', Fraction(327, 2), 168),
-              ('secondary?', 168, 342), ('development?', 342, 498), ('tonic return?', 498, 534),
-              ('octave return', 534, 552), ('transition return?', 552, Fraction(1291, 2)),
-              ('break return?', Fraction(1291, 2), 648), ('secondary return?', 648, 936),
-              ('final tonic', 936, 939)]
+              ('transition?', 117, Fraction(327, 2)), ('transition ending', Fraction(327, 2), 165),
+              ('violin fill', 165, 168), ('secondary?', 168, 342), ('development?', 342, 498),
+              ('tonic return?', 498, 534), ('octave return', 534, 552),
+              ('transition return?', 552, Fraction(1291, 2)), ('transition ending return', Fraction(1291, 2), 648),
+              ('violin fill return', 648, 651), ('secondary return?', 651, 937), ('final tonic', 937, 939)]
     forms = [('exposition?', 0, 342), ('middle?', 342, 498), ('return?', 498, 939)]
     sections = index(notes, [*forms, *blocks])
     annotated = index(harmony, forms)
@@ -131,8 +189,11 @@ def quartet(root):
     check(variants and all('return?' in notes[i]['sections'] for i in variants), 'boundary disagreement')
     return dict(tree=tree, texture=profile, competingReturn=dict(key=498, motif=534, disagreement=variants),
                 events=notes, harmony=harmony, measures=measures, sections=sections, labels=annotated,
-                motifs=returns, spans=blocks, summary=dict(events=len(notes), harmonies=len(harmony),
-                measures=len(measures), motifs=len(returns), cadences=sum(bool(r['cadence']) for r in harmony)))
+                motifs=returns, spans=blocks, secondary=evidence,
+                summary=dict(events=len(notes), harmonies=len(harmony), measures=len(measures),
+                             motifs=len(returns), cadences=sum(bool(r['cadence']) for r in harmony),
+                             phrases=len(evidence['phrases']), silences=len(evidence['silences']),
+                             firstMismatch=evidence['firstMismatch']))
 
 
 def exchanges(events):
