@@ -1,42 +1,70 @@
 \begin{theorem}[序列重排与相位首返]\label{thm:modernrows}
 \uses{thm:serial}
-\lean{Musiclib.Modern.marginal, Musiclib.Modern.pairing, Musiclib.Modern.crossed,
-Musiclib.Modern.blocks, Musiclib.Modern.compose, Musiclib.Modern.reflect,
-Musiclib.Modern.returns, Musiclib.Modern.first, Musiclib.Modern.sync, Musiclib.Modern.clapping}
-各参数独立置换位置保持边缘计数。两列均单射时，保持联合配对当且仅当两列采用同一置换。
-保持同块关系的置换组成子群，反射共轭将循环步长取负。
-长度 $n>0$ 的位置序列每轮移动 $d$ 格，首次回归为 $n/\gcd(n,d)$ 轮。
-两层同时回归的轮数恰为两个首返周期的公倍数。
+\lean{Musiclib.Modern.marginal, Musiclib.Modern.marginal_iff, Musiclib.Modern.pairing,
+Musiclib.Modern.crossed, Musiclib.Modern.blocks, Musiclib.Modern.reblock,
+Musiclib.Modern.blockAction, Musiclib.Modern.same_block, Musiclib.Modern.two_blocks,
+Musiclib.Modern.compose, Musiclib.Modern.rotationAction, Musiclib.Modern.reflect,
+Musiclib.Modern.returns, Musiclib.Modern.first, Musiclib.Modern.sync, Musiclib.Modern.first_sync,
+Musiclib.Modern.clapping, Musiclib.Modern.interlock}
+对有限参数位置作置换保持每种取值的边缘计数；当原列单射时，边缘计数对每个值均保持也蕴含位置映射双射。
+两列均单射时，逐项保持联合配对当且仅当两列采用同一置换。保持给定分块等价关系的置换组成子群，
+其作用保持块关系；四项分两块的例子中，整体反转保块，交换中间两项不保块。
+循环群上的平移构成加法作用，反射共轭将步长取负。每轮移动 $d$ 格的长度 $n>0$ 序列首返轮数为
+$n/\gcd(n,d)$；两层同时回归的最小正轮数为首返周期的最小公倍数。12 位移 2 与 8 位移 1
+的同步例首次在第 24 轮回归。例子对应 Babbitt 的十二音序列语境及 Reich《Clapping Music》的相位过程；
+有限置换和整数周期是本库的抽象模型。
 \end{theorem}
 
 \begin{theorem}[分音合并与采样混叠]\label{thm:modernspectral}
-\lean{Musiclib.Modern.partial_error, Musiclib.Modern.merge, Musiclib.Modern.ordered,
-Musiclib.Modern.separated, Musiclib.Modern.pitch_order, Musiclib.Modern.alias_iff,
-Musiclib.Modern.in_band, Musiclib.Modern.sidebands}
+\lean{Musiclib.Modern.partial_error, Musiclib.Modern.partial_order, Musiclib.Modern.merge,
+Musiclib.Modern.ordered, Musiclib.Modern.separated, Musiclib.Modern.pitch_order,
+Musiclib.Modern.pitch_strict_iff, Musiclib.Modern.quarter_grid, Musiclib.Modern.alias_iff,
+Musiclib.Modern.in_band, Musiclib.Modern.sidebands, Musiclib.Modern.fm_sampling}
 固定正参考频率，每全音分为 $n>0$ 格。最近格点量化非降，半格取上，
 合并恰发生在同一左闭右开格内。相距至少 $200/n$ 音分则严格保序。
+已排序音高的量化严格递增当且仅当两音不在同格；相邻理想分音的失谐误差各不超过 $\epsilon$，
+且基频大于 $2\epsilon$ 时仍严格有序。每全音四格的例子中 0 与 24 音分合并，25 音分取 50 音分格点。
 正采样率 $r$ 下，两个复指数的样本相同当且仅当频差属于 $r\mathbb Z$。
 宽度为 $r$ 的左闭右开频带内可唯一辨识；载频 $f$、调制频率 $g$ 满足
-$f+Ng<r$ 时，此结论适用于至多 $N$ 阶的候选边带频率集合。
+$f+Ng<r$ 时，此结论适用于至多 $N$ 阶的候选边带频率集合。FM 例以 440 Hz 载频和 110 Hz 调制频率，
+比较 8,000 Hz 下的唯一辨识与 220 Hz 下 330/550 Hz 边带混叠。来源包括 Chowning 的 FM 合成研究与
+Puckette 的电子音乐及采样教材；此处边带阶数、等分格和带宽条件均为形式化模型假设。
 \end{theorem}
 
 \begin{theorem}[有限曲式的终止与声群方差]\label{thm:modernchance}
-\lean{Musiclib.Modern.Form.support, Musiclib.Modern.Form.bounded, Musiclib.Modern.Form.loses,
-Musiclib.Modern.Form.blocks, Musiclib.Modern.Form.termination, Musiclib.Modern.Form.unbounded,
-Musiclib.Modern.correlated, Musiclib.Modern.independent}
+\lean{Musiclib.Modern.Form.route, Musiclib.Modern.Form.route_mono, Musiclib.Modern.Form.reach,
+Musiclib.Modern.Form.reach_nonneg, Musiclib.Modern.Form.reachable, Musiclib.Modern.Form.legal_route,
+Musiclib.Modern.Form.rule_iff, Musiclib.Modern.Form.support, Musiclib.Modern.Form.bounded,
+Musiclib.Modern.Form.loses, Musiclib.Modern.Form.blocks, Musiclib.Modern.Form.termination,
+Musiclib.Modern.Form.stopAt, Musiclib.Modern.Form.stop_nonneg, Musiclib.Modern.Form.stopped,
+Musiclib.Modern.Form.total_probability, Musiclib.Modern.Form.refrain_coda,
+Musiclib.Modern.Form.unbounded, Musiclib.Modern.correlated, Musiclib.Modern.independent,
+Musiclib.Modern.two_clouds}
 有限状态的非负次随机矩阵以行和缺额表示终止概率。第 $n$ 步后仍继续的概率为正，
 当且仅当存在长 $n$ 的正权路径。所有初态的存活概率趋于零，当且仅当每点能沿正权路径
 到达行和小于一的状态。单状态以概率 $1/2$ 继续时，终止步数无统一上界。
-有限个平方可积起音数之和的方差为协方差矩阵各项之和，两两独立时化为方差之和。
+指定终点的 $n$ 步到达概率为正，当且仅当存在对应的正权路径；许可规则与正概率路径等价时，
+还要求每条许可边都赋予正权。各步终止概率累加至 $n$ 等于 1 减第 $n$ 步存活概率。
+两状态尾声例令第一状态以概率 $1/2$ 转入终止状态，其余概率当步终止；与单状态反复概率 $1/2$ 的
+例子相对照，后者存活概率趋零但没有统一有限步上界。有限个平方可积声群计数的总方差为协方差和；
+两群独立且方差同为 $v$ 时总方差为 $2v$，同一计数复制两次时为 $4v$。
+Xenakis 的随机作曲与声群计数、Last–Penrose 的泊松过程和 Norris 的有限 Markov 链提供理论背景；
+矩阵权重及独立性均按定理列明的假设解释。
 \end{theorem}
 
 \begin{theorem}[磁带卷积与反馈稳定性]\label{thm:moderntape}
-\lean{Musiclib.Modern.Tape.outside, Musiclib.Modern.Tape.rewind, Musiclib.Modern.Tape.scaled,
-Musiclib.Modern.Tape.shift_fir, Musiclib.Modern.Tape.stretch_fir, Musiclib.Modern.Tape.causal_fir,
-Musiclib.Modern.Tape.causal, Musiclib.Modern.Tape.linear, Musiclib.Modern.Tape.stable,
-Musiclib.Modern.Tape.singular, Musiclib.Modern.Tape.nonlinear}
-加窗颗粒在窗外为零，同轴倒放两次恢复原信号。有限卷积与时移交换，
-按正整数倍插零伸缩时须同步伸缩各抽头延迟。所有延迟非负时卷积具有因果性。
+\lean{Musiclib.Modern.Tape.outside, Musiclib.Modern.Tape.splice_assoc, Musiclib.Modern.Tape.rewind,
+Musiclib.Modern.Tape.scaled, Musiclib.Modern.Tape.impulse, Musiclib.Modern.Tape.grain_window,
+Musiclib.Modern.Tape.stretch_impulse, Musiclib.Modern.Tape.commute_iff, Musiclib.Modern.Tape.shift_fir, Musiclib.Modern.Tape.stretch_fir,
+Musiclib.Modern.Tape.stretch_loop, Musiclib.Modern.Tape.two_takes, Musiclib.Modern.Tape.causal_fir,
+Musiclib.Modern.Tape.gain_linear, Musiclib.Modern.Tape.causal, Musiclib.Modern.Tape.linear,
+Musiclib.Modern.Tape.stable, Musiclib.Modern.Tape.singular, Musiclib.Modern.Tape.nonlinear,
+Musiclib.Modern.Tape.signal_nonlinear}
+加窗颗粒在窗外为零，同轴倒放两次恢复原信号，固定拼接段满足结合律。有限卷积与时移交换；
+按正整数倍插零伸缩时须同步伸缩各抽头延迟。全称地交换原时移 $d$ 与倍数 $m$ 的伸缩恰当且仅当
+$md=d$。有限脉冲例以间隔三回放，原信号在第 0、3 点非零，伸缩后的回放间隔变为 6。
+所有抽头延迟非负时卷积具有因果性，预先给定的增益信号保持线性，按信号幅值动态改变增益则不保持叠加。
 正延迟反馈线性且因果。若输入绝对值至多为 $M$ 且反馈系数 $|a|<1$，
 输出绝对值至多为 $M/(1-|a|)$。零延迟单位反馈可无解，增益 $|x|$ 破坏叠加性。
+背景参照 Puckette 的电子音乐教材和 Smith 的数字音频信号处理教材；本节只覆盖整数时轴上的线性有限抽头及给定递归。
 \end{theorem}

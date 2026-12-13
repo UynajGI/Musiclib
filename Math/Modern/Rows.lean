@@ -9,6 +9,25 @@ theorem marginal [Fintype ι] [DecidableEq α] (x : ι → α) (π : Equiv.Perm 
     (∑ i, if x (π i) = a then 1 else 0 : ℕ) = ∑ i, if x i = a then 1 else 0 :=
   Equiv.sum_comp π (fun i ↦ if x i = a then (1 : ℕ) else 0)
 
+theorem marginal_iff [Fintype ι] [DecidableEq α] (x : ι → α) (hx : Function.Injective x)
+    (f : ι → ι) :
+    (∀ a, (∑ i, if x (f i) = a then 1 else 0 : ℕ) = ∑ i, if x i = a then 1 else 0) ↔
+      Function.Bijective f := by
+  constructor
+  · intro h
+    refine (Fintype.bijective_iff_surjective_and_card f).mpr ⟨?_, rfl⟩
+    intro j
+    by_contra! he
+    have zero : (∑ i, if x (f i) = x j then 1 else 0 : ℕ) = 0 :=
+      Finset.sum_eq_zero fun i _ ↦ if_neg (hx.ne (he i))
+    rw [h (x j)] at zero
+    have bound := Finset.single_le_sum (f := fun i ↦ if x i = x j then (1 : ℕ) else 0)
+      (fun i _ ↦ Nat.zero_le _) (Finset.mem_univ j)
+    rw [zero, if_pos rfl] at bound
+    omega
+  · intro h
+    exact marginal x (Equiv.ofBijective f h)
+
 theorem pairing {x : ι → α} {y : ι → β} (hx : Function.Injective x)
     (hy : Function.Injective y) (π ρ : Equiv.Perm ι) :
     (∀ i, ∃ j, x (π i) = x j ∧ y (ρ i) = y j) ↔ π = ρ := by
@@ -33,6 +52,28 @@ def blocks (b : ι → α) : Subgroup (Equiv.Perm ι) where
     intro π h i j
     simpa using (h (π.symm i) (π.symm j)).symm
 
+def reblock (b : ι → α) (π : blocks b) (x : ι → β) (i : ι) := x (π.val.symm i)
+
+@[instance_reducible] def blockAction (b : ι → α) : MulAction (blocks b) (ι → β) where
+  smul := reblock b
+  one_smul x := by funext i; simp [reblock]
+  mul_smul π ρ x := by funext i; simp [reblock]
+
+theorem same_block (b : ι → α) (π : blocks b) (i j : ι) :
+    reblock b π b i = reblock b π b j ↔ b i = b j :=
+  (π⁻¹ : blocks b).property i j
+
+theorem two_blocks :
+    Fin.revPerm ∈ blocks (fun i : Fin 4 ↦ i.val / 2) ∧
+    Equiv.swap (1 : Fin 4) 2 ∉ blocks (fun i : Fin 4 ↦ i.val / 2) := by
+  refine ⟨?_, ?_⟩
+  · change ∀ i j : Fin 4,
+      (Fin.revPerm i).val / 2 = (Fin.revPerm j).val / 2 ↔ i.val / 2 = j.val / 2
+    decide +kernel
+  · change ¬ ∀ i j : Fin 4,
+      (Equiv.swap (1 : Fin 4) 2 i).val / 2 = (Equiv.swap 1 2 j).val / 2 ↔ i.val / 2 = j.val / 2
+    decide +kernel
+
 variable {n m : ℕ}
 
 def rotate (a : ZMod n) (x : ZMod n → α) (i : ZMod n) := x (i + a)
@@ -41,6 +82,11 @@ theorem compose (a b : ZMod n) (x : ZMod n → α) :
     rotate a (rotate b x) = rotate (a + b) x := by
   funext i
   simp only [rotate, add_assoc]
+
+@[instance_reducible] def rotationAction (n : ℕ) : AddAction (ZMod n) (ZMod n → α) where
+  vadd := rotate
+  zero_vadd x := by change rotate 0 x = x; funext i; simp [rotate]
+  add_vadd a b x := (compose a b x).symm
 
 theorem reflect (a c : ZMod n) (x : ZMod n → α) (i : ZMod n) :
     rotate a (fun j ↦ x (c - j)) (c - i) = rotate (-a) x i := by
@@ -70,6 +116,18 @@ theorem sync [NeZero n] [NeZero m] (d e k : ℕ) :
   exact ⟨fun h ↦ Nat.lcm_dvd h.1 h.2,
     fun h ↦ ⟨dvd_trans (Nat.dvd_lcm_left _ _) h, dvd_trans (Nat.dvd_lcm_right _ _) h⟩⟩
 
+theorem first_sync [NeZero n] [NeZero m] (d e : ℕ) :
+    IsLeast {k : ℕ | 0 < k ∧ k • (d : ZMod n) = 0 ∧ k • (e : ZMod m) = 0}
+      (Nat.lcm (period n d) (period m e)) := by
+  have pos := Nat.lcm_pos (first (n := n) d).1.1 (first (n := m) e).1.1
+  exact ⟨⟨pos, (sync d e _).mpr dvd_rfl⟩, fun k h ↦ Nat.le_of_dvd h.1 ((sync d e k).mp h.2)⟩
+
 theorem clapping : period 12 1 = 12 ∧ period 12 0 = 1 := by decide
+
+theorem interlock : IsLeast {k : ℕ | 0 < k ∧ k • (2 : ZMod 12) = 0 ∧ k • (1 : ZMod 8) = 0}
+    24 := by
+  have h : Nat.lcm (period 12 2) (period 8 1) = 24 := by decide +kernel
+  rw [← h]
+  exact first_sync (n := 12) (m := 8) 2 1
 
 end Musiclib.Modern

@@ -43,10 +43,34 @@ theorem pitch_order (hn : 0 < n) (base f g : Frequency) (h : f.val ≤ g.val) :
   apply div_le_div_of_nonneg_right _ (Real.log_pos (by norm_num : (1 : ℝ) < 2)).le
   exact Real.log_le_log (div_pos f.2 base.2) (div_le_div_of_nonneg_right h base.2.le)
 
+theorem pitch_strict_iff (hn : 0 < n) (base f g : Frequency) (h : f.val ≤ g.val) :
+    quantize n (Frequency.centsBetween base f) < quantize n (Frequency.centsBetween base g) ↔
+    ¬ ∃ k, cell n k (Frequency.centsBetween base f) ∧ cell n k (Frequency.centsBetween base g) := by
+  constructor
+  · intro hlt he
+    exact (ne_of_lt hlt) ((merge hn).mpr he)
+  · intro h
+    exact lt_of_le_of_ne (pitch_order hn base f g h) (fun he ↦ h ((merge hn).mp he))
+
+theorem quarter_grid : quantize 4 0 = quantize 4 24 ∧ quantize 4 25 = 50 := by
+  refine ⟨(merge (by decide : 0 < 4)).mpr ⟨0, ?_⟩, ?_⟩
+  · norm_num [cell, Set.mem_Ico]
+  · have h : round ((25 : ℝ) / (200 / (↑(4 : ℕ) : ℝ))) = 1 := by
+      rw [round_eq_iff]
+      norm_num [Set.mem_Ico]
+    rw [quantize, h]
+    norm_num
+
 def partialHz (f : Frequency) (k : ℕ) (detune : ℝ) := (k + 1 : ℝ) * f.val + detune
 
 theorem partial_error (f : Frequency) (k : ℕ) (ε : ℝ) (h : |x| ≤ ε) :
     |partialHz f k x - partialHz f k 0| ≤ ε := by simpa [partialHz] using h
+
+theorem partial_order (f : Frequency) (k : ℕ) (ε : ℝ) (hx : |x| ≤ ε) (hy : |y| ≤ ε)
+    (h : 2 * ε < f.val) : partialHz f k x < partialHz f (k + 1) y := by
+  unfold partialHz
+  push_cast
+  linarith [(abs_le.mp hx).2, (abs_le.mp hy).1]
 
 def samples (r f : ℝ) (k : ℕ) := Circle.exp (f / r * (2 * Real.pi)) ^ k
 
@@ -87,5 +111,20 @@ theorem sidebands (f g : Frequency) (hr : 0 < r) (h : f.val + n * g.val < r) :
   refine ⟨abs_nonneg _, abs_lt.mpr ⟨?_, ?_⟩⟩
   · linarith [f.2, mul_le_mul_of_nonneg_right l g.2.le]
   · linarith [mul_le_mul_of_nonneg_right u g.2.le]
+
+theorem fm_sampling :
+    let f : Frequency := ⟨440, by norm_num⟩
+    let g : Frequency := ⟨110, by norm_num⟩
+    Set.InjOn (samples 8000) (↑(fm f g 1) : Set ℝ) ∧
+      ¬ Set.InjOn (samples 220) (↑(fm f g 1) : Set ℝ) := by
+  intro f g
+  refine ⟨sidebands f g (by norm_num) (by norm_num [f, g]), ?_⟩
+  intro h
+  have pair := ringMod_mem_fm f g 1 (by decide)
+  have a : (550 : ℝ) ∈ fm f g 1 := by norm_num [ringMod, f, g] at pair ⊢; exact pair.1
+  have b : (330 : ℝ) ∈ fm f g 1 := by norm_num [ringMod, f, g] at pair ⊢; exact pair.2
+  have e : samples 220 550 = samples 220 330 :=
+    (alias_iff (by norm_num : (0 : ℝ) < 220)).mpr ⟨1, by norm_num⟩
+  exact (by norm_num : (550 : ℝ) ≠ 330) (h a b e)
 
 end Musiclib.Modern

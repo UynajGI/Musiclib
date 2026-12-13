@@ -17,6 +17,58 @@ structure Form (S : Type*) [Fintype S] where
 namespace Form
 variable (p : Form S)
 
+def route (R : S → S → Prop) : ℕ → S → S → Prop
+  | 0, i, j => i = j
+  | n + 1, i, j => ∃ k, R i k ∧ route R n k j
+
+theorem route_mono {R T : S → S → Prop} (h : ∀ i j, R i j → T i j) (n : ℕ) (i j : S) :
+    route R n i j → route T n i j := by
+  induction n generalizing i with
+  | zero => exact id
+  | succ n ih =>
+    rintro ⟨k, e, r⟩
+    exact ⟨k, h i k e, ih k r⟩
+
+section
+variable [DecidableEq S]
+
+def reach : ℕ → S → S → ℝ
+  | 0, i, j => if i = j then 1 else 0
+  | n + 1, i, j => ∑ k, p.q i k * reach n k j
+
+theorem reach_nonneg (n : ℕ) (i j : S) : 0 ≤ p.reach n i j := by
+  induction n generalizing i with
+  | zero => rw [reach]; split <;> norm_num
+  | succ n ih => exact Finset.sum_nonneg fun k _ ↦ mul_nonneg (p.nn i k) (ih k)
+
+theorem reachable (n : ℕ) (i j : S) :
+    0 < p.reach n i j ↔ route (fun u v ↦ 0 < p.q u v) n i j := by
+  induction n generalizing i with
+  | zero => by_cases h : i = j <;> simp [reach, route, h]
+  | succ n ih =>
+    rw [reach, route]
+    constructor
+    · intro h
+      by_contra! he
+      apply h.not_ge
+      apply Finset.sum_nonpos
+      intro k _
+      rcases (p.nn i k).eq_or_lt with e | e
+      · simp [← e]
+      exact mul_nonpos_of_nonneg_of_nonpos e.le (not_lt.mp (mt (ih k).mp (he k e)))
+    · rintro ⟨k, a, b⟩
+      exact Finset.sum_pos' (fun u _ ↦ mul_nonneg (p.nn i u) (p.reach_nonneg n u j))
+        ⟨k, Finset.mem_univ _, mul_pos a ((ih k).mpr b)⟩
+
+theorem legal_route (n : ℕ) (i j : S) (h : 0 < p.reach n i j) : route p.allowed n i j :=
+  route_mono p.legal n i j ((p.reachable n i j).mp h)
+
+theorem rule_iff (full : ∀ i j, p.allowed i j → 0 < p.q i j) (n : ℕ) (i j : S) :
+    0 < p.reach n i j ↔ route p.allowed n i j :=
+  ⟨p.legal_route n i j, fun h ↦ (p.reachable n i j).mpr (route_mono full n i j h)⟩
+
+end
+
 def tail : ℕ → S → ℝ
   | 0, _ => 1
   | n + 1, i => ∑ j, p.q i j * tail n j
@@ -132,6 +184,48 @@ theorem termination : (∀ i, p.Exit i) ↔ ∀ i, Tendsto (fun n ↦ p.tail n i
   · intro h i
     exact (p.loses i).mpr ((h i).eventually (gt_mem_nhds zero_lt_one)).exists
 
+def stopAt (n : ℕ) (i : S) := p.tail n i - p.tail (n + 1) i
+
+theorem stop_nonneg (n : ℕ) (i : S) : 0 ≤ p.stopAt n i :=
+  sub_nonneg.mpr (p.decreasing i (Nat.le_succ n))
+
+theorem stopped (n : ℕ) (i : S) :
+    ∑ k ∈ Finset.range n, p.stopAt k i = 1 - p.tail n i := by
+  induction n with
+  | zero => simp [tail]
+  | succ n ih => rw [Finset.sum_range_succ, ih, stopAt]; ring
+
+theorem total_probability : (∀ i, p.Exit i) ↔
+    ∀ i, Tendsto (fun n ↦ ∑ k ∈ Finset.range n, p.stopAt k i) atTop (𝓝 1) := by
+  rw [p.termination]
+  have c : Tendsto (fun _ : ℕ ↦ (1 : ℝ)) atTop (𝓝 1) := tendsto_const_nhds
+  constructor
+  · intro h i
+    simpa only [p.stopped, sub_zero] using c.sub (h i)
+  · intro h i
+    have hlim : Tendsto (fun n ↦ 1 - ∑ k ∈ Finset.range n, p.stopAt k i) atTop (𝓝 0) := by
+      simpa using c.sub (h i)
+    have he : (fun n ↦ p.tail n i) =
+        (fun n ↦ 1 - ∑ k ∈ Finset.range n, p.stopAt k i) := by
+      funext n
+      rw [p.stopped]
+      ring
+    rw [he]
+    exact hlim
+
+def refrain : Form Bool where
+  allowed i j := i = false ∧ j = true
+  q i j := if i = false ∧ j = true then 1 / 2 else 0
+  legal i _ h := by cases i <;> norm_num at *
+  nn i _ := by cases i <;> norm_num
+  row i := by cases i <;> norm_num [Fintype.sum_bool]
+
+theorem refrain_coda :
+    refrain.reach 1 false false = 0 ∧ refrain.reach 1 false true = 1 / 2 ∧
+    refrain.reach 1 true false = 0 ∧ refrain.stopAt 0 false = 1 / 2 ∧
+    refrain.stopAt 1 false = 1 / 2 := by
+  norm_num [reach, refrain, stopAt, tail, Fintype.sum_bool]
+
 def coin : Form Unit where
   allowed _ _ := True
   q _ _ := 1 / 2
@@ -162,5 +256,13 @@ theorem independent (h : ∀ i, MemLp (X i) 2 μ)
     (hi : Pairwise fun i j ↦ IndepFun (X i) (X j) μ) :
     variance (∑ i, X i) μ = ∑ i, variance (X i) μ :=
   IndepFun.variance_sum (fun i _ ↦ h i) (fun _ _ _ _ e ↦ hi e)
+
+theorem two_clouds {x y : Ω → ℝ} (hx : MemLp x 2 μ) (hy : MemLp y 2 μ)
+    (h : IndepFun x y μ) (equal : variance y μ = variance x μ) :
+    variance (x + y) μ = 2 * variance x μ ∧ variance (x + x) μ = 4 * variance x μ := by
+  constructor
+  · rw [IndepFun.variance_add hx hy h, equal, two_mul]
+  · rw [variance_add hx hx, covariance_self hx.aemeasurable]
+    ring
 
 end Musiclib.Modern
