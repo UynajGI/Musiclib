@@ -6,6 +6,30 @@
 
 [ProlongationalRoles](Syntax/Analysis/ProlongationalRoles.lean) 按教学页第 IV 节分设四角色、五角色和任选一种的 PRPR 6 读法。`Roles.mem_reachable` 给有限边集上的可达性，`check_iff` 将检查与角色存在条件互推。`preferred_iff` 对同一有终止组的任意有限候选列保留所有满足者，若无人满足则全列保留。`tie` 处理并列。`direct_of_strict` 在沿每条边重要性严格降低时把 6e 的最重要展开收紧到直接子端，`Example.indirect` 给同级反例。第 6c 项的类别与第 6e 项的下属功能由分析者给定。`Example.alternatives` 和 `comparison` 在同一列七个和弦上分离两种读法，详见[蓝图](Blueprint/src/p4roles.tex)。
 
+## 四类规则的编号与条件
+
+按[分册中的转引版本](PLAN4-Chapters30-38.md#36-申克分析与生成理论)列出编号。每组规则内的数字均沿用左栏的前缀。良构条件限定输入，偏好比较候选；两种归约分别取树 `t`、`p`，共享分组 `g` 的表层。各版差异见[分支来源](Syntax/Analysis/Sources.md)与下文。
+
+| 类别与编号 | 条件与比较对象 | 对应定义和证明 |
+| --- | --- | --- |
+| 分组 GWFR 1–5 | 1 连续；2 全曲成组；3 可含子组；4 相交则嵌套；5 子组穷尽划分。叶块非空，内部只取二分。 | [Group](Syntax/Analysis/Grouping.lean) 的 `contiguous`、`whole`、`split`；[出现位置](Syntax/Analysis/GroupIntervals.lean) 的 `nested`、`partition` 用半开区间区分同内容的不同出现。 |
+| GPR 1–4 | 1 避免单音组；2a 休止或连线间隔，2b 起音间隔；3a 音区、3b 力度、3c 奏法、3d 时值的变化；4 比较上下级边界。 | [Group.NoSingleton](Syntax/Analysis/Preferences.lean)；[MarkedCues](Syntax/Analysis/MarkedCues.lean) 的 `count_pos`、`salient_descendant`，2a 的两个条件同时成立只计一次。 |
+| GPR 5–7 | 5 兄弟组等长；6 时值序列平行；7 比较两种归约的稳定性。 | `Group.agree` 分别取事件数和时值列，`parallel_symmetric` 由 6 推出 5；[GroupContext](Syntax/Analysis/GroupContext.lean) 的 `grouping_iff` 取至少一项冲突权最小者。 |
+| 节拍 MWFR 1–4 | 1 起音在最细拍格；2 上层拍点属于下层；3 二分或三分；4 层内等距。 | [Meter](Syntax/Analysis/Grouping.lean) 以自然数记格号，零相位，`nesting`、`strong_iff`。全段固定步长排除了分段变速。 |
+| MPR 1–5 | 1 时值列相同则拍强轮廓相同；2 组首、3 起音、4 重音取强拍；5a–f 分别比较音、力度、连线、奏法、归约音、归约和声的持续时间。 | [MPR1 至 MPR5](Syntax/Analysis/RuleCriteria.lean)、`mpr5a`；5b–e 见 `GroupContext.marked_iff`，5f 的两种读法见[分组与节拍偏好](#分组与节拍偏好)。 |
+| MPR 6–10 | 6 低音进入；7 终止末音；8 挂留强于解决；9 与时间跨度归约的冲突最小；10 各层二分。 | `MPR6`、`MPR7` 需要低音进入和终止标记；`suspension_conflict`、`least_conflict`、`binary_stride`。9 只在给定拍格列内比较。 |
+| 时间跨度 TSSR 1–2 | 1 保留组；2 按拍格划分，2b 确定常规右界，2c 另取前拍与本拍之间的组界。 | [segments、TimeSpan](Syntax/Analysis/Reduction.lean) 对常规非空片段要求子树；[AugmentedSpan](Syntax/Analysis/AugmentedSpan.lean) 单列增广候选及其检查。 |
+| TSRWFR 1–4 | 1 每跨度有中心；2 末端取段内事件；3a 普通继承，3b 融合，3c 变换，3d 保留终止；4 两事件终止的直接从属。 | `segment_head`、`inherited_head`；[形成许可](Syntax/Analysis/HeadFormation.lean) 与[直接边](Syntax/Analysis/LocalReduction.lean) 分开检查。山川表 2.5 的 4 另按双叶取末音。 |
+| TSRPR 1–5 | 1 强拍中心；2a 协和、2b 接近局部主音；3a 旋律最高、3b 低音最低；4 平行跨度的中心位置一致；5 主支拍强不低于次支。 | `PrefersMeter`；[SpanContext](Syntax/Analysis/SpanContext.lean) 的 `common_iff`；`TSRPR3a`、`TSRPR3b`、`TSRPR4`、`metrical_stability`。两项和声评分外给。 |
+| TSRPR 6–9 | 6 延长稳定；7 终止偏好；8 较大组的结构开端；9 全曲结构结尾优先于开端。 | [SpanPreference](Syntax/Analysis/SpanPreference.lean) 的 `six_iff`、`seven_iff`、`order_iff`；[RegionCandidates](Syntax/Analysis/RegionCandidates.lean) 的 `beginning_iff` 与 `SpanContext.nine_iff`。6b 和声进行另用 `TSRPR6b`。 |
+| 延长 PRWFR 1–4 | 1 根中心；2 直接连接分强延长、弱延长、进行；3 连通；4 分支内部事件的依附限制。 | [branches](Syntax/Analysis/Reduction.lean) 的父端在前；`head_and_children`、`connection`、`connected` 和[投射性](Syntax/Analysis/Projectivity.lean)。 |
+| PRPR 1–5 | 1 时间跨度重要性；2 同跨度；3.1–3.4 分支型、共同音、旋律与和声关系；4 父端稳定；5 平行归约。 | `PrefersSpan`、`prefersSpan_paths`；`RegionCandidates.checkTree_iff` 检查全部并列最高内点；`Whitehorne.PRPR3`、`stable_local`、`parallel_positions`。 |
+| PRPR 6 与交互原则 | 6a–e 取四或五个结构角色。交互原则另检验区域内最高两层。 | [Roles.check_iff](Syntax/Analysis/ProlongationalRoles.lean)、`Interaction.shortlist_iff`；`Interaction.all_weights` 另判所有正整数权重下的共同最优。 |
+
+`four_layers_iff` 把四层良构化为 `Matches`、`TimeSpan` 和 `p.surface = g.events`。这里 `Matches` 已要求两声部共享正时间单位、各事件正时长、起音严格递增且投影还原两声部。`joint_stability` 再把两项偏好化为拍强比较满分与 `BestHeads (importance t) p`。
+
+只问 `Projective` 时，`projective_of_ordered` 和 `projective_of_weak` 分别处理起音严格递增与非降，后者允许同刻。若要求每次出现都有不同序号，`numbered_projective` 对任意树、任意起始序号按叶序编号。`Example.tied_order` 中四音同刻时投射性成立，按叶序得到 `0,1,2,3`；交换中间两项为 `0,2,1,3` 时失败。
+
 ## 版本与页码
 
 Fred Lerdahl、Ray Jackendoff 的 [*A Generative Theory of Tonal Music*](https://doi.org/10.7551/mitpress/12513.001.0001) 初版于 1983 年。[全书著录](https://openalex.org/W4300914774)及下列三个电子版分项标年 1996。这里只核到分项书目和整章页码，未取得原书各条正文。文中更细的原书页码均随转引来源列出。
