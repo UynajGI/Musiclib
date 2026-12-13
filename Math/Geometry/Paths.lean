@@ -34,7 +34,8 @@ def finish (a : Order n) (xs : Steps n) : Order n := xs.foldl (fun b ye ↦ b.tr
 theorem extend (a b : Order n) : ∃! e : Order n, a.trans e = b := by
   refine ⟨a.symm.trans b,by ext i; simp,?_⟩
   intro e he
-  ext i
+  apply Equiv.ext
+  intro i
   obtain ⟨j,rfl⟩ := a.surjective i
   simpa using congrArg (fun t : Order n ↦ t j) he
 
@@ -116,7 +117,8 @@ theorem mem_endings (r : Rules n) (x : Frame n) (a b : Order n) (ys : List (Fram
       optimal p x xs ∧ finish a xs = b := by
   induction ys generalizing x a with
   | nil =>
-    by_cases h : r.permits x a <;> simp [endings,legal,optimal,finish,h,eq_comm]
+    by_cases h : r.permits x a <;> simp [endings,legal,optimal,finish,h]
+    exact eq_comm
   | cons y ys ih =>
     rw [endings]
     constructor

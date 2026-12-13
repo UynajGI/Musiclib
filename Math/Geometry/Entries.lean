@@ -5,7 +5,8 @@ open scoped ENNReal NNReal
 noncomputable section
 
 abbrev Pairing (n m : ℕ) := {s : Finset (Fin n × Fin m) //
-  Set.InjOn Prod.fst (↑s) ∧ Set.InjOn Prod.snd (↑s)}
+  Set.InjOn Prod.fst (↑s : Set (Fin n × Fin m)) ∧
+  Set.InjOn Prod.snd (↑s : Set (Fin n × Fin m))}
 
 variable {n m : ℕ}
 

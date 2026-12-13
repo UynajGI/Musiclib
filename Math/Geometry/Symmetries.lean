@@ -57,10 +57,10 @@ theorem anchored (x : Voicing n p) (m : Mode n b) (a : Fin n) :
   constructor
   · rintro ⟨t,h,_⟩ i
     have eq := (fixing_iff x m t).mp h
-    exact sub_eq_sub_comm.mp ((eq i).trans (eq a).symm)
+    exact sub_eq_sub_iff_sub_eq_sub.mp ((eq i).trans (eq a).symm)
   intro h
   refine ⟨x a - orient m.2.val (x (m.1 a)), (fixing_iff ..).mpr ?_, ?_⟩
-  · exact fun i ↦ sub_eq_sub_comm.mp (h i)
+  · exact fun i ↦ sub_eq_sub_iff_sub_eq_sub.mp (h i)
   exact fun t ht ↦ ((fixing_iff x m t).mp ht a).symm
 
 def pair (a : PC) : Voicing 2 ∞ := WithLp.toLp ∞ ![0,a]
