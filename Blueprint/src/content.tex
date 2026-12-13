@@ -1809,7 +1809,7 @@ Musiclib.Syntax.Instruments.Keyboard.pedal_path, Musiclib.Syntax.Instruments.Str
 Musiclib.Syntax.Instruments.Strings.Bowed.bow_path, Musiclib.Syntax.Instruments.Percussion.hand_path,
 Musiclib.Syntax.Instruments.Percussion.alternating, Musiclib.Syntax.Instruments.Breath.breathing_iff,
 Musiclib.Syntax.Instruments.Breath.Wind.wind_path, Musiclib.Syntax.Instruments.Breath.Singing.bridge_iff,
-Musiclib.Syntax.Instruments.Breath.Singing.route_iff, Musiclib.Syntax.Instruments.Breath.Singing.vocal_path}
+Musiclib.Syntax.Instruments.Breath.Singing.route_iff, Musiclib.Syntax.Instruments.Breath.Singing.vocal_path}\leanok
 声部号与含休止的事件编号区分各音。按谱中音符顺序分层，每条边选取一个动作，检查当前状态，
 按所选动作更新状态并记录动作序列。动作类型非空时，有完整路径到达接受的序列当且仅当
 存在逐音赋值满足全部演奏条件。可把检查组合在同一动作上，并对每个音产生的一组事件检查冲突。
@@ -1824,7 +1824,7 @@ Musiclib.Syntax.Instruments.Breath.Singing.route_iff, Musiclib.Syntax.Instrument
 Musiclib.Syntax.Instruments.Breath.Air.more_air, Musiclib.Syntax.Instruments.Breath.Air.full_iff,
 Musiclib.Syntax.Instruments.Breath.Air.negative_cost,
 Musiclib.Syntax.Instruments.Breath.Schedule.run_iff, Musiclib.Syntax.Instruments.Breath.refill_iff,
-Musiclib.Syntax.Instruments.Breath.Wind.Example.two_segments}
+Musiclib.Syntax.Instruments.Breath.Wind.Example.two_segments}\leanok
 容量非负，初始满气，逐音耗气量非负，各允许位置均可在发音前补满。
 存在一组可行换气点当且仅当按全部允许位置切分后每段总耗气量不超过容量。
 对实际管乐计划还要满足音符顺序、正时长、正速率和换气所需的间隔。
@@ -1838,7 +1838,7 @@ Musiclib.Syntax.Instruments.Breath.Wind.Example.two_segments}
 Musiclib.Syntax.Instruments.Keyboard.Melodic.nodup,
 Musiclib.Syntax.Instruments.Keyboard.Melodic.path,
 Musiclib.Syntax.Instruments.Keyboard.Melodic.unrestricted,
-Musiclib.Syntax.Instruments.Keyboard.Melodic.major_triad}
+Musiclib.Syntax.Instruments.Keyboard.Melodic.major_triad}\leanok
 给定有向半音差列和逐步的指对许可规则，枚举恰好生成全部许可指序且无重复。
 从指定手指出发存在指序当且仅当相应分层图有完整路径。对 $n\ge1$ 个音，
 只排除相邻同指时共有 $5\cdot4^{n-1}$ 种指法。C4、E4、G4 有八十种候选，
@@ -1893,7 +1893,7 @@ Musiclib.Syntax.Instruments.Texture.Example.different_entries}
 \begin{theorem}[单折点的拍内复合]\label{thm:warp-composition}
 \lean{Musiclib.Performance.Groove.phase_comp, Musiclib.Performance.Groove.warp_comp,
 Musiclib.Performance.Groove.warp_inverse, Musiclib.Performance.Groove.warp_strict,
-Musiclib.Performance.Transform.ratio, Musiclib.Performance.Transform.ticks}
+Musiclib.Performance.Transform.ratio, Musiclib.Performance.Transform.ticks}\leanok
 三个折点均在单位拍内部时，先把 $a$ 映至 $b$ 再把 $b$ 映至 $c$ 等于直接把 $a$ 映至 $c$。
 同一整数拍格上此复合律对所有实数时刻成立。每拍取 960 个计时单位，
 离拍位置 $x=(p\bmod 960)/960$ 的摇摆比为 $x/(1-x)$。
@@ -1906,7 +1906,7 @@ Musiclib.Performance.Transform.ratio, Musiclib.Performance.Transform.ticks}
 Musiclib.Performance.Groove.Grid.map_marks, Musiclib.Performance.Groove.Grid.single,
 Musiclib.Performance.Groove.Grid.comp, Musiclib.Performance.Groove.Grid.warp_comp,
 Musiclib.Performance.Groove.Grid.warp_inverse, Musiclib.Performance.Groove.Grid.warp_strict,
-Musiclib.Performance.Groove.Grid.beat, Musiclib.Performance.Transform.two_marks}
+Musiclib.Performance.Groove.Grid.beat, Musiclib.Performance.Transform.two_marks}\leanok
 每次在剩余区间归一化后选取下一个内部折点，恰好表示开单位区间内的有限严格递增列。
 三组等长折点列 $A,B,C$ 之间的逐段仿射变换严格递增，逐一对应折点，保持整数拍，
 满足 $W_{BC}\circ W_{AB}=W_{AC}$，交换源与目标即得逆变换。
@@ -1922,7 +1922,7 @@ Musiclib.Performance.Transform.timing_comp, Musiclib.Performance.Transform.timin
 Musiclib.Performance.Transform.gate_order, Musiclib.Performance.Transform.affine_gate,
 Musiclib.Performance.independent_commute, Musiclib.Performance.Transform.crescendo_order,
 Musiclib.Performance.Transform.end_beat, Musiclib.Performance.Transform.short_triplet,
-Musiclib.Performance.Transform.rubato_swing}
+Musiclib.Performance.Transform.rubato_swing}\leanok
 把起音 $a$ 与止音 $a+d$ 都经 $w$ 变换。句尾保持当且仅当它是 $w$ 的不动点。
 单射双向保持起音同步和同音重奏的边界。对原本相接且前音时长为正的同音，
 另将两音各自缩放时长，仍相接当且仅当前音的倍率为一。
