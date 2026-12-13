@@ -977,6 +977,21 @@ Musiclib.Core.Interval.same_class, Musiclib.Core.Interval.written_examples}\lean
 半音差均为 1，字母级数差分别为 0 和 1。负八度和重升重降也在定义域内。
 \end{theorem}
 
+\begin{theorem}[连音、重奏与反复段的原位置]\label{thm:ties-repeats}
+\lean{Musiclib.Core.Ties.terminating, Musiclib.Core.Ties.normal_form,
+Musiclib.Core.Ties.unique_normal, Musiclib.Core.Ties.sound_preserved,
+Musiclib.Core.Ties.reattack, Musiclib.Core.Ties.middle_c,
+Musiclib.Core.Repeats.Passage.expand_length, Musiclib.Core.Repeats.Passage.read_position,
+Musiclib.Core.Repeats.Passage.body_twice, Musiclib.Core.Repeats.Passage.tied_play,
+Musiclib.Core.Repeats.Passage.first_second, Musiclib.Syntax.Phrase.Ornament.short_grace_iff,
+Musiclib.Syntax.Phrase.Ornament.borrowed_boundary, Musiclib.Syntax.Phrase.Ornament.grace_example}
+反复段由有限嵌套的顺序段、共同段和一二房组成。共同段长 $b$，两个房尾分别长 $a,c$ 时，
+按事件数计展开长度为 $2b+a+c$，每次访问均可按原位置读出同一事件，另存外至内的轮次。
+展开后指定正时值、同拼写的连续连音链。任意链内合并次序均终止于逐链相加的唯一结果，
+保持每个时刻的发声音高。连续同音分奏在第二个起点多一次起音，音符多重集也不同。
+短倚音从随后主音借时，音高相邻且份额满足 $0<r<s$、$r+s=1$ 时，总长保持。
+\end{theorem}
+
 \begin{theorem}[整数调律与音差]\label{thm:integer-tuning}
 \lean{Musiclib.Math.Tuning.steps_image, Musiclib.Math.Tuning.kernel_saturated,
 Musiclib.Math.Tuning.syntonic_steps, Musiclib.Math.Tuning.syntonic_comparison}\leanok
@@ -1241,6 +1256,22 @@ Musiclib.Syntax.Sonata.secondary_transposition}
 得到全体共享正时长区间的充要条件 $nd<L$。
 \end{theorem}
 
+\begin{theorem}[数字低音的有限配置与跨拍延留]\label{thm:figured-settings}
+\uses{def:figures}
+\lean{Musiclib.Syntax.Harmony.Figured.altered_interval,
+Musiclib.Syntax.Harmony.Figured.existing_iff, Musiclib.Syntax.Harmony.Figured.mem_columns,
+Musiclib.Syntax.Harmony.Figured.mem_settings, Musiclib.Syntax.Harmony.Figured.prepared_iff,
+Musiclib.Syntax.Harmony.Figured.sustained_iff, Musiclib.Syntax.Harmony.Figured.held_resolution,
+Musiclib.Syntax.Harmony.Figured.Example.omission_and_doubling,
+Musiclib.Syntax.Harmony.Figured.Example.one_event,
+Musiclib.Syntax.Harmony.Figured.Example.impossible_preparation}
+输入展开后的数字及变音、固定低音和 $n$ 个上声部各自的有限候选集。单列配置恰好满足
+低音拼写、必需数字覆盖、上声部许可、含低音的重数界和由低到高的非降次序。
+逐列取积再过滤，得到全部通过跨列检验的配置。对四三延留，另给上声部到四部谱的映射，
+在指定区间检查见证声部的一个连续事件。重新起音可以通过同高检查而未通过持续检查。
+当低音为 C、G、G，唯一的上声部逐列限于 E4、C5、B4 时，每列都可配，准备条件却无解。
+\end{theorem}
+
 \begin{theorem}[声部交换与移调的逐步判据]\label{thm:repeated-exchange}
 \lean{Musiclib.Syntax.Fugue.Exchange.standard, Musiclib.Syntax.Fugue.Exchange.complementary,
 Musiclib.Syntax.Fugue.Exchange.crosses, Musiclib.Syntax.Fugue.Exchange.twice,
@@ -1267,6 +1298,22 @@ Musiclib.Syntax.Polyphony.Canon.Example.meeting, Musiclib.Syntax.Polyphony.Canon
 两次倒影产生两倍轴差的移调。对首音时长为正的主题，有限移调和时值缩放的复合
 保持书写序列当且仅当总比例为一、两坐标净位移为零。只比较音级和时长时，
 位移条件放宽为半音数被十二整除。时间相位另要求延迟之和为周期的自然数倍。
+\end{theorem}
+
+\begin{theorem}[赋格入口与多主题再现]\label{thm:fugue-entries}
+\uses{thm:fugue, thm:theme-transfer}
+\lean{Musiclib.Syntax.Polyphony.Entries.mem_positions,
+Musiclib.Syntax.Polyphony.Entries.mem_occurrences, Musiclib.Syntax.Polyphony.Entries.at_split,
+Musiclib.Syntax.Polyphony.Entries.mem_placements,
+Musiclib.Syntax.Polyphony.Entries.exposition_entries, Musiclib.Syntax.Polyphony.Entries.stretto_iff,
+Musiclib.Syntax.Polyphony.Entries.presentation_iff, Musiclib.Syntax.Polyphony.Entries.episode_iff,
+Musiclib.Syntax.Polyphony.Entries.multiple_iff, Musiclib.Syntax.Polyphony.Entries.solo_conflict}
+枚举各声部内的事件位置，逐事件核对拼写和时值。各主题的入口候选取笛卡尔积并按全局条件
+过滤，所得列表包含且只包含逐项匹配并通过全局检查的组合。呈示模板中对题与答题同步。
+密接要求异声部的答题在主题起止之间严格进入。插部取某主题至少两音的真前缀，
+在同声部相接作两次不同的移调。多重赋格要求至少两个形状互异的主题依次呈示，随后插部，
+最后各主题在不同声部同刻再现，且全谱通过自由对位检查。单声部谱上同一主题
+可各自匹配两次请求，加上异声部条件后无解。
 \end{theorem}
 
 \begin{theorem}[有限森林的双向弧一致性]\label{thm:forest-ac}
@@ -1314,6 +1361,22 @@ Musiclib.Syntax.Phrase.Ornament.passing_fork}
 在任一三音局部规则下，删去中间音使长度减一，每一列均可归约到不可再删的骨干。
 互不相接的两处可交换。至多三音时，一步输出唯一。取连续同向大小二度为经过音的条件，
 C--D--E--F 可分别删为 C--E--F 和 C--D--F，两者都不能再删。
+\end{theorem}
+
+\begin{theorem}[装饰展开的收缩与复调切片的删除]\label{thm:ornament-slices}
+\uses{thm:ornament-cut}
+\lean{Musiclib.Syntax.Phrase.Ornament.contract_sound,
+Musiclib.Syntax.Phrase.Ornament.contract_terminating,
+Musiclib.Syntax.Phrase.Ornament.turn_and_appoggiatura,
+Musiclib.Syntax.Polyphony.Reduction.flanks, Musiclib.Syntax.Polyphony.Reduction.Drop.invariant,
+Musiclib.Syntax.Polyphony.Reduction.terminating, Musiclib.Syntax.Polyphony.Reduction.normal_form,
+Musiclib.Syntax.Polyphony.Reduction.unique_normal,
+Musiclib.Syntax.Polyphony.Reduction.Example.suspension}
+任何通过书写装饰模式及时值检验的展开都至少含两个事件。在任意上下文中收缩为原音，
+总长保持，事件数严格减少。复调分析另取经过、邻接、倚音、延留四类中间不协和切片。
+两端必须稳定，稳定切片始终保留。删去一片不改变从原序列一次扫描得到的骨干，
+故各条完整删除路径达到同一正规形。C5 持续到 G4 低音上再向下解决到 B4 时可删去
+延留分析切片。同高重奏在此处重新起音，保留该片。两种分析均保留原谱音符的时值。
 \end{theorem}
 
 \begin{theorem}[音节与音符位置]\label{thm:lyric-underlay}
