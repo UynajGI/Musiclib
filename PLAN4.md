@@ -8,7 +8,7 @@
 
 本版以 2026-12-13 的提交 [`86c9d15`](https://github.com/UynajGI/Musiclib/commit/86c9d1570fa280f39ed66492c24452087b6a148f) 为基线，该提交的 [CI 构建与部署](https://github.com/UynajGI/Musiclib/actions/runs/49055133312)均已通过。其父提交 `ddfc1b0` 在 218 通过 181 个正式模块、15,701 条声明的公理审计及 753 处蓝图引用检查。两版只在 PLAN3 第 9 行有差异。声明数包括定义、实例和辅助引理。PLAN3 已验收 25/32 项，其中另行约定的理论部分完成 13/13。
 
-**本版共 30 个阶段、130 项新增研究任务，已验收 123/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
+**本版共 30 个阶段、130 项新增研究任务，已验收 130/130。** 其中第 23–50 阶段 121 项，第 51 阶段 5 项，第 52 阶段 4 项。验收按本版任务计数。原著未核章节、模型限制与下一版问题见[本版清单](PLAN4-Sources.md#本版清单)。下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
 
 | 统计对象 | 分母 | 分子与报告方式 |
 | --- | --- | --- |
@@ -272,6 +272,20 @@
 | 39.2 | [Chinese](Math/Global/Chinese.lean)、[Lu](Math/Global/Lu.lean)、[ZhuMeasure](Math/Global/ZhuMeasure.lean)、[ZhuCents](Math/Global/ZhuCents.lean) | `jingfang_octaves`、`twelve_step`、`fifths_open`、`root_octave` 比较十二律、六十律相生与等比十二步。`successive_roots`、`zhu25_digits`、`historical_gap` 区分精确根式和原书截位。`exact_floor`、`total_error` 给逐次截位误差。`zhu_cents` 在精度单位数、步数、初始和截位后管长均为正时给出音分界。`collapsed` 检验长度归零的边界。 |
 | 39.3 | [Lu](Math/Global/Lu.lean)、[Zheng](Math/Global/Zheng.lean) | `change_mode`、`shift_roles`、`orbit_iff` 刻画同宫换调、移调和旋宫。`Repertory.different_tonic` 比较五声、清乐、雅乐、燕乐四表。依 Wang 等（2022）的五正音限制，`valid_iff`、`valid_count`、`same_set_other_tonic` 给每表 60 个位置及同集异主音的充要条件。`common_example` 对照雅乐与燕乐，`run_excluded` 排除以闰作主音。 |
 
+第二十五批七项采用正式源码与蓝图 [`0a37669`](https://github.com/UynajGI/Musiclib/commit/0a37669a2435375c8aee29b89a1aa3cbad9a38e7)。218 增量构建 2,438 项、整库构建 4,335 项，公理审计通过 362 个模块、28,797 条声明。负对照检出 `hiddenDependency` 对 `foreignAssumption` 的间接依赖。Vuza 最小阶 72 的公理核对、蓝图渲染和 3,099 处声明引用检查通过。[GitHub Actions 49175904097](https://github.com/UynajGI/Musiclib/actions/runs/49175904097) 在同一提交完成，构建成功，部署跳过。
+
+来源清单初次冻结于 `42f5244`，截至 [`105ac39`](https://github.com/UynajGI/Musiclib/commit/105ac39d9948316f6af95fc4732a73e91a92276f) 的后续校订仅涉及 Markdown。第 52 阶段验收本版选用章节和规则的登记工作，表中所引声明是核对对象。未获原页、仅有摘要、版次或年代未明的资料按各册所记范围使用。
+
+| 验收项 | 模块与依据 | 主要声明与适用范围 |
+| --- | --- | --- |
+| 36.2 | [四类规则编号](PLAN4-GTTM.md#四类规则的编号与条件)、[GroupIntervals](Syntax/Analysis/GroupIntervals.lean)、[Projectivity](Syntax/Analysis/Projectivity.lean)、[RuleCriteria](Syntax/Analysis/RuleCriteria.lean)、[RegionCandidates](Syntax/Analysis/RegionCandidates.lean) | `four_layers_iff`、`joint_stability` 区分四层良构与联合偏好。`projective_of_ordered`、`projective_of_weak` 证明严格递增、非降起音均满足严格内点投射性。逐次出现需不同序号时可按叶序编号，`numbered_projective`、`tied_order` 对照同刻四音与交换中间编号的失败例。`checkTree_iff` 检查全部并列最高内点。特殊归约许可与部分结构角色外给，编号及读法依所列转引版本。 |
+| 43.4 | [RoutesWest](Syntax/Traditions/RoutesWest.lean)、[MuqamTransfer](Syntax/Traditions/MuqamTransfer.lean)、[Dastan](Syntax/Traditions/Dastan.lean)、[Segah](Syntax/Traditions/Segah.lean)、[版本与拍号](PLAN4-Muqam-Check.md) | `ordered`、`Suite.finish`、`accepted_iff`、`accepted_end` 给展开顺序、唯一解码及末曲条件。`transfer_iff` 在两套正周期下刻画木卡姆到 Shashmaqom 的普遍替换：按段位改名且目标周期逐段整除来源周期。`terminal`、`finish_iff` 分别核末支 mergul 和 Ufari。`incompatible` 在保留两首歌曲邻接时排除把布哈拉选段嵌入达斯坦交替式。[喀什 Segah](PLAN4-Muqam-Names.md) 只核曲名。 |
+| 44.4 | [Oral](Syntax/Traditions/Oral.lean)、[Singing](Syntax/Traditions/Singing.lean)、[WaiataBreaks](Syntax/Traditions/WaiataBreaks.lean)、[WaiataDavies](Syntax/Traditions/WaiataDavies.lean) | Katajjait 的 `duet_iff` 按个人发声序号判偶周期和一格延迟，`duo_iff` 按共同时间格判偶周期及初相相容。固定半拍、严格反转和闭圈是模型条件。Waiata 的 `shared_iff`、`unique_iff` 判两节共用停顿及其唯一性；`score_iff` 要求展平音列同移、逐音时值相等、各音节音符数相等。[Davies 第 329 页](PLAN4-Waiata.md#第一例的逐音配词)前两小节见 `opening`，`cut_matters`、`duration_matters` 分别给改分界、改时值的反例。 |
+| 52.1 | [首批六项](PLAN4-Sources.md#首批六项)、[23–29](PLAN4-Chapters23-29.md)、[30–38](PLAN4-Chapters30-38.md)、[39–44](PLAN4-Chapters39-44.md)、[45–50](PLAN4-Chapters45-50.md) | 四册正文按原编号分别登记 28、38、26、29 项。区分底本、电子转录、卷期和录音年代。例：[Chinese](Math/Global/Chinese.lean) 的 `octave_equiv_iff` 采用自然步递推；`jingfang_octaves` 限六十律。唐宋七商表的越调首末异读见 39.4。 |
+| 52.2 | [逐号索引](PLAN4-Index.md)、[Language](Syntax/Language.lean)、[Myhill](Math/Tuning/Myhill.lean) | 按采用的章节拆分对象、条件、方向和反例。32.1 的 `tonic_iff`、`mem_analyses`、`parses_iff` 分判词形、单树与存在性。25.1 的 `wellFormed_of_myhill` 与 `noncoprime_myhill` 分开登记良构结论和原周期互素反例。各册末表列未得正文与仅据转引的范围。 |
+| 52.3 | [公共入口](Musiclib.lean)、[证明范围与开放问题](PLAN4-Sources.md#证明范围与开放问题)、[VoiceCycles](Syntax/Traditions/VoiceCycles.lean)、[SharedScore](Syntax/Bridges/SharedScore.lean) | 126 个理论编号逐项对应导入模块和蓝图声明，另列最小待证陈述与依赖。44.2 的 `Response.unique` 要求能单独观察回答，仅见并集时的延迟唯一性另列待证。51.5 的 `reversal` 给合并同谱读法后众数改变的实例。 |
+| 52.4 | [目录与来源范围](PLAN4-Sources.md#目录与来源范围)、[新增方向](PLAN4-Sources.md#新增方向)、[Observation](Math/Observation.lean)、[Transmission](Syntax/EastAsia/Transmission.lean) | 对照课程、历史理论、研究组和各传统资料。`unique_factor_iff` 给观察恢复的条件；`relay_feasible`、`separate_pairs` 区分逐对与整体可行。52.4a–d 分列低视力读谱、交互音乐、巴厘合奏和教学先修次序的拟议命题，保留下版编号，未计入本版证明。 |
+
 | 提交 | 源码范围 |
 | --- | --- |
 | `f1d79d7`、`b391bf2` | 23.1 书写坐标与移调、39.1 三分损益与八度等价 |
@@ -438,7 +452,7 @@
 已有[申克层级](Syntax/Analysis/Hierarchy.lean)的 `Reading.endpoints`、[全曲归约](Syntax/Analysis/FullScore.lean)和 [GTTM](Syntax/Analysis/Reduction.lean) 的 `connected`。以 *Der freie Satz* 和 *A Generative Theory of Tonal Music* 的指定版本为目录，沿用[现有来源](Syntax/Analysis/Sources.md)。
 
 - [x] **36.1** 从基本线、低音琶音化、分解与线性进行出发，逐条表达音区转移、耦合、展开、中断和延长。证明任意合法归约链保留哪些起源、先后与支撑关系。分开证明固定音区下的唯一性和允许音区转移后的歧义。
-- [ ] **36.2** 将 GTTM 的分组、节拍、时间跨度、延长四类规则按原编号列出。分别形式化良构条件、偏好与相互依赖。先对叶时刻严格递增的二叉树证明 `branches` 满足现有 `Projective`，再找出同时起音需要的额外次序。
+- [x] **36.2** 将 GTTM 的分组、节拍、时间跨度、延长四类规则按原编号列出。分别形式化良构条件、偏好与相互依赖。先对叶时刻严格递增的二叉树证明 `branches` 满足现有 `Projective`，再找出同时起音需要的额外次序。
 - [x] **36.3** 在有限读法集合上区分硬约束、偏好序、词典序和加权评分。证明严格改善关系无环时存在极大读法，给出并列与偏好冲突的见证。推导权重改变而最优读法集合不变的条件。
 - [x] **36.4** 固定同一批起音和声部，比较申克保留音与 GTTM 中心的对应。证明哪些额外假设能使两种层级投影交换，给出只满足其中一套规则的最小反例。将跨传统使用 GTTM 的假设另列，参照 [Clarke 对 ālāp 的分析](https://mtosmt.org/issues/mto.17.23.3/mto.17.23.3.clarke.html)。
 
@@ -505,7 +519,7 @@
 - [x] **43.1** 给每个 jins 指定音级、中心和可连接位置。证明合法转接必有相应枢纽音，给出共同音存在而走向或终止约束失败的反例。比较 24 格、53 格和直接比值模型，求能保留合法路径的映射条件。
 - [x] **43.2** 分开处理土耳其 makam 的 seyir 与 usul。由 `rast_pitches` 和首段必经音推出，现有相同主音的 53 格模型中，土耳其 Rast 首段必经 17，而阿拉伯 `rast53` 不含 17。求允许改变音级映射后的共同路径，限定结论适用的两张音表。
 - [x] **43.3** 对波斯 dastgāh、radif、guše 与 forud，区分音级走向、停驻和回归。证明主音及音列同移、时值不变时指定返回规则保持。用相同音集、不同回归路径研究读法何时可区分。
-- [ ] **43.4** 从中亚 Shashmaqom、维吾尔木卡姆等各自的公开理论中选定套曲层次、段间转接与节奏型规则。分别证明段落展开保持顺序及终止条件，给出同名术语在两套规则下无法直接替换的具体条件。
+- [x] **43.4** 从中亚 Shashmaqom、维吾尔木卡姆等各自的公开理论中选定套曲层次、段间转接与节奏型规则。分别证明段落展开保持顺序及终止条件，给出同名术语在两套规则下无法直接替换的具体条件。
 
 ## Stage 44　东南亚、非洲、美洲与大洋洲的合奏和歌唱结构
 
@@ -514,7 +528,7 @@
 - [x] **44.1** 对既有巴厘互锁模型，证明每个互补分声均由布尔掩码生成，掩码在发声格唯一，在休止格任取。若有 `s` 个休止格，求固定分声的原像数。另对爪哇甘美兰的调律、pathet 与锣周期建立独立关系，比较骨干层和细分层的边界。
 - [x] **44.2** 对西非指定钟型和领答分别处理时间线、交叉节奏与回答的来源。复用 30.1 处理多层击点，再证明固定领句与轮换规则下答句分解何时唯一。为中非交织复调、埃塞俄比亚调式和南部非洲循环另立理论条目，逐项检验移位与声部交换。
 - [x] **44.3** 对指定 son、rumba、samba、bossa nova 与探戈型分别求循环轨道和稳定子，区分保留段首与允许任意旋转。构造相邻间隔多重集相同但循环词不等价的例子。另按[安第斯乐器资料](https://guides.loc.gov/indigenous-andes-folklife/music)选定排箫分声规则，检验可演奏音域怎样限制互锁分配。
-- [ ] **44.4** 分别以 [Inuit katajjait 的结构研究](https://www.cambridge.org/core/journals/canadian-journal-of-linguistics-revue-canadienne-de-linguistique/article/abs/morphology-and-phonology-of-katajjait-inuit-throat-games/C5ACC4D4136999DE159B3020B1138AF4)和 [Māori waiata 的文献入口](https://teara.govt.nz/en/1966/maori-music/page-4)扩展歌唱理论。选取公开的呼吸交替和音节配旋律规则，分别证明交替关系可满足的条件、分节变体保持共同旋律的条件。各自保留当地术语和分析单位。
+- [x] **44.4** 分别以 [Inuit katajjait 的结构研究](https://www.cambridge.org/core/journals/canadian-journal-of-linguistics-revue-canadienne-de-linguistique/article/abs/morphology-and-phonology-of-katajjait-inuit-throat-games/C5ACC4D4136999DE159B3020B1138AF4)和 [Māori waiata 的文献入口](https://teara.govt.nz/en/1966/maori-music/page-4)扩展歌唱理论。选取公开的呼吸交替和音节配旋律规则，分别证明交替关系可满足的条件、分节变体保持共同旋律的条件。各自保留当地术语和分析单位。
 - [x] **44.5** 为本阶段其余分支建立独立清单，优先补大陆东南亚乐队的时值层、太平洋多声歌唱、澳大利亚原住民公开歌种分析与美洲原住民的节奏分组。每个分支至少提出一对可区分的结构解释并形式化其成立条件。只用公开可引用的理论描述，未经来源支持的假设标为库内模型。
 
 ## Stage 45　音乐声学、共振与音色
@@ -592,10 +606,10 @@
 
 按原编号查阅[第 23–29 阶段](PLAN4-Chapters23-29.md)、[第 30–38 阶段](PLAN4-Chapters30-38.md)、[第 39–44 阶段](PLAN4-Chapters39-44.md)、[第 45–50 阶段](PLAN4-Chapters45-50.md)。各册末尾单列未核正文、最小待证陈述及依赖。[本版清单](PLAN4-Sources.md#本版清单)记录冲突条件、跨理论比较和新增方向。
 
-- [ ] **52.1** 给 23–50 各阶段列出来源目录，标记版本、学派、年代、原文术语和章节边界。优先清点六个首批命题的依据。凡属库内推广，列出原定义及新增假设。对于史料中不同的读法，分别列明所用版本。
-- [ ] **52.2** 对每部纳入本版的著作按章节拆分对象、定义、规则、命题和反例。为每条理论判断登记原量词、参数、假设、结论及其 Lean 对应。拆分复合命题的各个方向。尚未取得正文的章节单列，目录页只作定位。
-- [ ] **52.3** 对照已经导入的正式模块，逐条确定已有证明能覆盖的范围。对尚未解决的命题给出最小待证陈述和依赖。对解释性、历史性或经验性论述，提取其中可检验的逻辑关系并列出所需前提，保留原论述与模型的区别。
-- [ ] **52.4** 对照本版领域目录、独立传统的理论著作和当期研究方向查漏。对发现的新领域按相同规则增加编号、代表问题与证明目标。每次结项冻结当次清单，列出仍未覆盖的来源、冲突假设和开放问题，沿用原编号追踪下一次修订。
+- [x] **52.1** 给 23–50 各阶段列出来源目录，标记版本、学派、年代、原文术语和章节边界。优先清点六个首批命题的依据。凡属库内推广，列出原定义及新增假设。对于史料中不同的读法，分别列明所用版本。
+- [x] **52.2** 对每部纳入本版的著作按章节拆分对象、定义、规则、命题和反例。为每条理论判断登记原量词、参数、假设、结论及其 Lean 对应。拆分复合命题的各个方向。尚未取得正文的章节单列，目录页只作定位。
+- [x] **52.3** 对照已经导入的正式模块，逐条确定已有证明能覆盖的范围。对尚未解决的命题给出最小待证陈述和依赖。对解释性、历史性或经验性论述，提取其中可检验的逻辑关系并列出所需前提，保留原论述与模型的区别。
+- [x] **52.4** 对照本版领域目录、独立传统的理论著作和当期研究方向查漏。对发现的新领域按相同规则增加编号、代表问题与证明目标。每次结项冻结当次清单，列出仍未覆盖的来源、冲突假设和开放问题，沿用原编号追踪下一次修订。
 
 ## 执行顺序与依赖
 
