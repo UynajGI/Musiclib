@@ -15,6 +15,7 @@ import Math.SetTheory.Orders
 import Math.SetTheory.Numbering
 import Math.SetTheory.HexachordalCombinatoriality
 import Math.NeoRiemannian.Duality
+import Math.NeoRiemannian.CommonTones
 import Math.NeoRiemannian.Lattice
 import Math.Tuning.WeightedRanges
 import Math.Tuning.JustScale
