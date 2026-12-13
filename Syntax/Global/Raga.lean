@@ -79,7 +79,7 @@ theorem route_iff (R : RuleSet) (s : RouteState) (xs : List Degree) :
     route R s xs = true ↔ Walk R s xs := by
   induction xs generalizing s with
   | nil =>
-    simp only [route, Bool.and_eq_true, decide_eq_true_eq]
+    simp only [route, Bool.and_eq_true, decide_eq_true_eq, and_assoc]
     constructor
     · rintro ⟨h1,h2,h3,h4⟩; exact .done h1 h2 h3 h4
     · intro h; cases h with | done h1 h2 h3 h4 => exact ⟨h1,h2,h3,h4⟩

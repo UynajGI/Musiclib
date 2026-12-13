@@ -25,7 +25,7 @@ theorem phase (p : Pattern n) (a b : ZMod n) :
   · intro h
     have e := congrArg (rotate b) h
     rw [rotate_add, sub_add_cancel] at e
-    exact e.symm
+    exact e
 
 theorem unique_answer (p : Pattern n) (allowed : Set (ZMod n)) :
     Set.InjOn (fun d ↦ rotate d p) allowed ↔
@@ -90,7 +90,7 @@ theorem alternatingHands (x y : ℤ) (hxy : x ≠ y) (notes : List ℤ) :
     handNotes x y true notes = true ↔ handNotes y x false notes = true := by
   simp only [handNotes, List.all_eq_true, decide_eq_true_eq]
   constructor <;> intro h n hn <;> specialize h n hn <;>
-    by_cases hp : position true n.toNat <;> simp [position, hp] at h ⊢ <;> tauto
+    by_cases hp : n.toNat % 2 = 0 <;> simpa [position, hp] using h
 
 inductive Pathet where | lima | nem | barang deriving DecidableEq
 
@@ -126,7 +126,7 @@ theorem aka (a b : Set ℤ) :
   rw [Set.disjoint_left]
   constructor
   · intro h x hx hy
-    exact Bool.true_ne_false (h x true false hx hy)
+    exact (by decide : true ≠ false) (h x true false hx hy)
   · intro h x i j hi hj
     cases i <;> cases j
     · rfl

@@ -36,13 +36,13 @@ theorem differences (e : ZMod n ≃+ ZMod m) (A : Finset (ZMod n)) (t : ZMod n) 
   intro x
   change _ = pulse _ (e x) * pulse _ (e x + e t)
   rw [← map_add]
-  simp only [pulse, Finset.mem_image]
-  constructor
-  · rintro ⟨ha, hb⟩
-    exact ⟨ha, ⟨x + t, hb, by simp⟩⟩
-  · rintro ⟨ha, z, hz, heq⟩
-    have hz' : z = x + t := e.injective (by simpa using heq)
-    exact ⟨ha, by simpa [hz'] using hz⟩
+  have mem (y : ZMod n) : e y ∈ A.image e ↔ y ∈ A := by
+    rw [Finset.mem_image]
+    constructor
+    · rintro ⟨z, hz, he⟩
+      exact e.injective he ▸ hz
+    · exact fun hy ↦ ⟨y, hy, rfl⟩
+  simp only [pulse, mem]
 
 theorem spectrum (e : ZMod n ≃+ ZMod m) (A : Finset (ZMod n)) (χ : ZMod m → ℂ) :
     ‖∑ y ∈ A.image e, χ y‖ = ‖∑ x ∈ A, χ (e x)‖ := by

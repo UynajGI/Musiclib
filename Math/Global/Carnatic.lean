@@ -91,9 +91,8 @@ theorem return_iff (before after : List ℕ) (k t : ℕ) :
   change a + t ≡ a [MOD m] ↔ m ∣ t
   constructor
   · intro h
-    have h' : t + a ≡ 0 + a [MOD m] := by simpa [Nat.add_comm] using h
-    have ht : t ≡ 0 [MOD m] := Nat.ModEq.add_left_cancel h'
-    exact Nat.modEq_zero_iff_dvd.mp ht
+    have ht : a + t ≡ a + 0 [MOD m] := by simpa using h
+    exact Nat.modEq_zero_iff_dvd.mp (Nat.ModEq.add_left_cancel' a ht)
   · intro h
     have ht : t ≡ 0 [MOD m] := Nat.modEq_zero_iff_dvd.mpr h
     have h' : t + a ≡ 0 + a [MOD m] := ht.add_right a
