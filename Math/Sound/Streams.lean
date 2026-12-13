@@ -89,7 +89,7 @@ theorem crossing :
     assignments (within 2) x (frame y) = {voices x y} := by
   dsimp only
   refine ⟨?_, ⟨_, rfl, ?_, rfl⟩, ⟨_, frame_swap _, ?_, rfl⟩, (unique_iff _ _ _ ?_).mpr ?_⟩
-  · rw [crossed_iff]
+  · rw [Ne, crossed_iff]
     decide
   all_goals
     unfold Follows within
