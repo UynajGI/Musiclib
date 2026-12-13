@@ -31,6 +31,7 @@ import Syntax.Harmony.Extensions
 import Syntax.Harmony.PartWriting
 import Syntax.Harmony.Score
 import Syntax.Harmony.Cadences
+import Syntax.Harmony.Reflection
 import Syntax.Harmony.Modulation
 import Syntax.Harmony.Resolutions
 import Syntax.Harmony.FiguredBass
