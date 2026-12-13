@@ -70,7 +70,9 @@ theorem Derives.length {book : Book} {p : Plan} {xs : List Occurrence}
 theorem Derives.cover {book : Book} {p : Plan} {xs : List Occurrence}
     (h : Derives book p xs) : covers book p xs = true := by
   induction h with
-  | leaf ha he hm => simp [covers, ha, hm, he]
+  | leaf ha he hm =>
+    simp [covers, ha, hm]
+    exact he
   | @join l r a shared b k hl hr hk h₁ h₂ ih₁ ih₂ =>
     have len := (Derives.join hl hr hk h₁ h₂).length
     have la : a.length = l.width - k := by
