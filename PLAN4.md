@@ -8,7 +8,7 @@
 
 本版以 2026-12-13 的提交 [`86c9d15`](https://github.com/UynajGI/Musiclib/commit/86c9d1570fa280f39ed66492c24452087b6a148f) 为基线，该提交的 [CI 构建与部署](https://github.com/UynajGI/Musiclib/actions/runs/49055133312)均已通过。其父提交 `ddfc1b0` 在 218 通过 181 个正式模块、15,701 条声明的公理审计及 753 处蓝图引用检查。两版只在 PLAN3 第 9 行有差异。声明数包括定义、实例和辅助引理。PLAN3 已验收 25/32 项，其中另行约定的理论部分完成 13/13。
 
-**本版共 30 个阶段、130 项新增研究任务，已验收 115/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
+**本版共 30 个阶段、130 项新增研究任务，已验收 121/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
 
 | 统计对象 | 分母 | 分子与报告方式 |
 | --- | --- | --- |
@@ -254,6 +254,17 @@
 | 48.6 | [Xenakis](Math/Expectation/Xenakis.lean)、[MarkedClock](Math/Expectation/MarkedClock.lean)、[Integration](Math/Expectation/Integration.lean) | `enumerate`、`expectations` 取本窗起音、独立同分布时长，窗尾存活积分乘强度为 m，三期望为 λT、m、m²/2。`superpose` 要求同窗两声部独立、互不相交窗之间的计数对独立。`texture`、`boundary`、`copy_event`、`fixed_total` 给离散谱例、零边界与两种依赖。 |
 | 51.5 | [Projection](Math/Cognition/Projection.lean)、[Inference](Math/Expectation/Inference.lean)、[SharedScore](Syntax/Bridges/SharedScore.lean) | `project` 在有限像上给总质量、条件熵损失与无损条件。`mode_iff`、`mode_image_iff` 允许并列，`common_fibres`、`same_statistics` 比较七种观察。`reversal` 中质量 4/12 与 3/12 的两种解释合并后超过 5/12。 |
 
+第二十三批六项采用 [`528affc`](https://github.com/UynajGI/Musiclib/commit/528affc3e39f9ae5ec45e300a05973d9c86bffaa)。218 增量 2,646 项、整库 4,312 项，公理审计 339 个模块、26,802 条声明。去除验证脚本读取 CI 文件时的回车符后，在同一目录续验，负对照检出 `foreignAssumption`，Vuza、蓝图渲染和 2,636 处引用通过。[GitHub Actions 49158228345](https://github.com/UynajGI/Musiclib/actions/runs/49158228345) 同一提交成功。各版本分别见[合奏来源](Syntax/Traditions/Sources.md)与[形式语义来源](Math/Topos/Sources.md)。
+
+| 验收项 | 模块 | 主要声明与适用范围 |
+| --- | --- | --- |
+| 44.1 | [Gamelan](Math/Global/Gamelan.lean)、[Ensembles](Syntax/Traditions/Ensembles.lean)、[JavaCycle](Syntax/Traditions/JavaCycle.lean) | `complementary_iff`、`splits_iff`、`split_count` 给发声格唯一与 s 个休止格的 2^s 种掩码。`instrument`、`indistinguishable` 分离调律与 pathet，lima 与 nem 共用键位。`skeleton`、`kenong_origin`、`extra` 证明正整数细分后段界可还原，新增格可在骨干层之外。 |
+| 44.2 | [WestAfrica](Syntax/Traditions/WestAfrica.lean)、[Ensembles](Syntax/Traditions/Ensembles.lean)、[VoiceCycles](Syntax/Traditions/VoiceCycles.lean) | `Timeline.coincidence` 判三层同击。`Response.unique` 要求许可移位族中逐声部之差属领句稳定子的两向量必相同，`attack`、`ambiguous` 检验来源与歧义。`Aka.labels`、`Bagana.distinction`、`strings`、`Shumba.recover` 比较交换、同音弦与加声部后相位恢复。未录入的 kiñit 音表外给。 |
+| 49.2 | [ModuleAddress](Math/Topos/ModuleAddress.lean)、[EmptyAddress](Math/Topos/EmptyAddress.lean) | `same_points_distinct_scalars`、`named_pull_yoneda` 比较点函数与具名变址。`Indexed.fromEmpty`、`no_incoming`、`scalar_comp`、`named_pull` 按环区分空地址并确定箭头和复合，`distinct`、`zeroEquiv`、`enharmonic` 比较两个投影、零模取点和异名同音。 |
+| 49.3 | [Diagram](Math/Topos/Diagram.lean)、[Forms](Math/Topos/Forms.lean) | `Body.frame`、`identifier_iff`、`singleIso`、`Entry.recover` 比较五类框架与后记的单点图改名。`Program.existsUnique`、`independent`、`revise_resolves` 对有限无环依赖及全定义构造给解释与排序无关性。`PitchExample.swapped`、`self_reference`、`missing_coordinate` 检验顺序、自环和缺项。时间窗四构造另列。 |
+| 49.5 | [Recursion](Math/Topos/Recursion.lean) | `Program.wellFounded_unique`、`Named.wellFounded_unique` 处理良基方程。`initialAlgebra`、`terminalCoalgebra`、`initialIso`、`terminalIso` 取相应链的余极限或极限及函子保持条件，`Named.initial`、`Named.terminal` 逐名组装。`Sequence.terminal`、`Duet.period` 给预层族流和两声部例，`no_solution`、`multiple_solutions` 给两种自指。 |
+| 49.6 | [Descent](Math/Topos/Descent.lean) | `Transition.cocycle_iff`、`localEquiv`、`global_iff` 给三重交与重叠读数判据。`realize` 在覆盖和公共坐标下回到原层，`exact_names`、`distinct_names`、`unique_class` 区分三种名称条件。`ThreeBeatExample.corrected` 与 `wrong_key` 比较三拍作品校正前后的可粘合性。 |
+
 | 提交 | 源码范围 |
 | --- | --- |
 | `f1d79d7`、`b391bf2` | 23.1 书写坐标与移调、39.1 三分损益与八度等价 |
@@ -493,8 +504,8 @@
 
 已有[甘美兰](Math/Global/Gamelan.lean)的 `kotekan` 与 `pulse_iff`、[西非应答](Syntax/Traditions/WestAfrica.lean)、[古巴 clave](Syntax/Traditions/Clave.lean)和[南美伴奏](Syntax/Traditions/Accompaniment.lean)。新增传统先选具体曲种和理论来源，再写数学条件。下列各地的子问题分别记进度。
 
-- [ ] **44.1** 对既有巴厘互锁模型，证明每个互补分声均由布尔掩码生成，掩码在发声格唯一，在休止格任取。若有 `s` 个休止格，求固定分声的原像数。另对爪哇甘美兰的调律、pathet 与锣周期建立独立关系，比较骨干层和细分层的边界。
-- [ ] **44.2** 对西非指定钟型和领答分别处理时间线、交叉节奏与回答的来源。复用 30.1 处理多层击点，再证明固定领句与轮换规则下答句分解何时唯一。为中非交织复调、埃塞俄比亚调式和南部非洲循环另立理论条目，逐项检验移位与声部交换。
+- [x] **44.1** 对既有巴厘互锁模型，证明每个互补分声均由布尔掩码生成，掩码在发声格唯一，在休止格任取。若有 `s` 个休止格，求固定分声的原像数。另对爪哇甘美兰的调律、pathet 与锣周期建立独立关系，比较骨干层和细分层的边界。
+- [x] **44.2** 对西非指定钟型和领答分别处理时间线、交叉节奏与回答的来源。复用 30.1 处理多层击点，再证明固定领句与轮换规则下答句分解何时唯一。为中非交织复调、埃塞俄比亚调式和南部非洲循环另立理论条目，逐项检验移位与声部交换。
 - [x] **44.3** 对指定 son、rumba、samba、bossa nova 与探戈型分别求循环轨道和稳定子，区分保留段首与允许任意旋转。构造相邻间隔多重集相同但循环词不等价的例子。另按[安第斯乐器资料](https://guides.loc.gov/indigenous-andes-folklife/music)选定排箫分声规则，检验可演奏音域怎样限制互锁分配。
 - [ ] **44.4** 分别以 [Inuit katajjait 的结构研究](https://www.cambridge.org/core/journals/canadian-journal-of-linguistics-revue-canadienne-de-linguistique/article/abs/morphology-and-phonology-of-katajjait-inuit-throat-games/C5ACC4D4136999DE159B3020B1138AF4)和 [Māori waiata 的文献入口](https://teara.govt.nz/en/1966/maori-music/page-4)扩展歌唱理论。选取公开的呼吸交替和音节配旋律规则，分别证明交替关系可满足的条件、分节变体保持共同旋律的条件。各自保留当地术语和分析单位。
 - [x] **44.5** 为本阶段其余分支建立独立清单，优先补大陆东南亚乐队的时值层、太平洋多声歌唱、澳大利亚原住民公开歌种分析与美洲原住民的节奏分组。每个分支至少提出一对可区分的结构解释并形式化其成立条件。只用公开可引用的理论描述，未经来源支持的假设标为库内模型。
@@ -543,11 +554,11 @@
 [PLAN3 的定义对照](Services/Formalization/README.md#音乐拓扑斯的定义与证明)已核对作者稿和正式发表同文。[标识与协调图](Math/Topos/Coordination.lean)的 `Identifier.mono_iff`、`Family.limitEquiv`、`Presentation.existsUnique_iff` 分别处理单态射、求值图极限和给定族的唯一恢复。[2002 年专著第 6 章](https://doi.org/10.1007/978-3-0348-8141-8_6)已核 §6.2.1–2 第 62–64 页、§6.5 第 86 页，另核附录 E.3 第 1090–1091 页。各版差异及库内推广见[来源对照](Math/Topos/Sources.md)，其余章节仅作目录定位。
 
 - [x] **49.1** 对固定地址 `A` 和给定 `Presentation`，证明 `observe` 单射当且仅当各锥腿在标识像上联合单射。现有在整个框架上联合单射的假设可作推论。以框架 `{0,1,2}`、标识像 `{0,1}`、单腿取值 `(0,1,1)` 证明新条件严格较弱。再刻画全部相容族都能恢复的满射条件。
-- [ ] **49.2** 把[模地址映射](Math/Topos/ModuleAddress.lean)组成范畴，明确相同点函数与相同态射数据的区别。证明[具名坐标](Math/Topos/Denotator.lean)的 Yoneda 对应和变址在此范畴上的特化。原著特设的空模另作对象，逐项核实允许的箭头与复合。
-- [ ] **49.3** 按有版本标记的形式语义组织非空名、类型、标识和协调图。先处理有限无环依赖，证明解释与拓扑排序无关。分别给出 Simple、Syn、Power、Limit、Colimit 的框架及标识条件。说明单点图如何表达改名，区分原有五类、后记四类与[本库时间窗四种构造](Math/Topos/Forms.lean)。
+- [x] **49.2** 把[模地址映射](Math/Topos/ModuleAddress.lean)组成范畴，明确相同点函数与相同态射数据的区别。证明[具名坐标](Math/Topos/Denotator.lean)的 Yoneda 对应和变址在此范畴上的特化。原著特设的空模另作对象，逐项核实允许的箭头与复合。
+- [x] **49.3** 按有版本标记的形式语义组织非空名、类型、标识和协调图。先处理有限无环依赖，证明解释与拓扑排序无关。分别给出 Simple、Syn、Power、Limit、Colimit 的框架及标识条件。说明单点图如何表达改名，区分原有五类、后记四类与[本库时间窗四种构造](Math/Topos/Forms.lean)。
 - [x] **49.4** 构造预层的内部幂对象并证明 `Hom(H, Ω^F) ≃ Sub(H × F)` 关于 `H` 自然。另在层范畴比较内部幂对象与 `rawPower` 的层化。取开集为 `∅、{1}、X` 的两点空间和终对象层，检验前者的整体截面有 3 个、后者有 2 个。证明离散底空间上的对应条件。
-- [ ] **49.5** 对可递归的形式与具名对象，分别研究良基递归、递归方程的初代数与余递归的终余代数。限定函子范畴、大小及保持性假设后证明存在与唯一到同构。用无解或多解的自指方程检验所列条件。
-- [ ] **49.6** 将局部作品、覆盖限制和坐标变换组成相容图。研究重叠上的过渡映射与三重交集的复合条件，证明何时可下降成整体对象。逐项说明固定名称、逐窗改名和只取同构类时唯一性的区别。
+- [x] **49.5** 对可递归的形式与具名对象，分别研究良基递归、递归方程的初代数与余递归的终余代数。限定函子范畴、大小及保持性假设后证明存在与唯一到同构。用无解或多解的自指方程检验所列条件。
+- [x] **49.6** 将局部作品、覆盖限制和坐标变换组成相容图。研究重叠上的过渡映射与三重交集的复合条件，证明何时可下降成整体对象。逐项说明固定名称、逐窗改名和只取同构类时唯一性的区别。
 
 ## Stage 50　音乐符号学、叙事、手势与多媒体时间
 
