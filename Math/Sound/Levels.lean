@@ -75,7 +75,9 @@ theorem additive_iff (w : PressureWindow) (p q : Signal) :
 
 theorem cancellation (w : PressureWindow) (p : Signal) (hp : 0 < w.intensity p) :
     w.intensity (p + -p) = 0 ∧ w.intensity (p + -p) < w.intensity p + w.intensity (-p) := by
-  have h : w.intensity (-p) = w.intensity p := by simpa using w.gain p (-1)
+  have h : w.intensity (-p) = w.intensity p := by
+    change w.intensity (fun i ↦ -p i) = _
+    simpa using w.gain p (-1)
   have hz : w.intensity (p + -p) = 0 := by simp [mean_square]
   rw [h, hz]
   exact ⟨rfl, add_pos hp hp⟩

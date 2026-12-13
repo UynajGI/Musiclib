@@ -8,8 +8,9 @@ def amplify (g : Amplitude) : Partial ↪ Partial where
   toFun p := (p.1, ⟨g.val * p.2.val, mul_pos g.2 p.2.2⟩)
   inj' := by
     intro p q h
-    refine Prod.ext (congrArg Prod.fst h) (Subtype.ext ?_)
-    exact mul_left_cancel₀ g.2.ne' (congrArg (fun x : Partial ↦ x.2.val) h)
+    have he := congrArg (fun x : Partial ↦ x.1) h
+    have ha := congrArg (fun x : Partial ↦ x.2.val) h
+    exact Prod.ext he (Subtype.ext (mul_left_cancel₀ g.2.ne' ha))
 
 def gain (g : Amplitude) (s : Spectrum) : Spectrum :=
   ⟨s.partials.map (amplify g), s.nonempty.map⟩
@@ -23,7 +24,8 @@ theorem bandPower_gain (g : Amplitude) (s : Spectrum) (f : Frequency) (w : ℝ) 
   simp only [bandPower, gain, Finset.sum_map, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro p _
-  simp [inBandPower, amplify, mul_pow, mul_ite]
+  change (if |p.1.val - f.val| ≤ w / 2 then (g.val * p.2.val) ^ 2 else 0) = _
+  simp [inBandPower, mul_pow, mul_ite]
 
 theorem fraction_gain (g : Amplitude) (s : Spectrum) (f : Frequency) (w : ℝ) :
     powerFraction (gain g s) f w = powerFraction s f w := by
