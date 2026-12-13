@@ -122,7 +122,7 @@ theorem multiple_iff (m : Plan) (s : Score) (k : PitchClass12) (rs : List Return
       r.reprise.entry ∈ occurrences s (transpose r.reprise.interval r.presentation.subject)) ∧
     Free m s := by
   simp only [multiple, Bool.and_eq_true, decide_eq_true_eq, List.any_eq_true, List.all_eq_true,
-    beq_iff_eq, episode_iff, presentation_iff, mem_occurrences, and_assoc]
+    beq_iff_eq, episode_iff, mem_occurrences, and_assoc]
 
 def distinctVoices (es : List Entry) : Bool := decide (es.map Entry.voice).Nodup
 
