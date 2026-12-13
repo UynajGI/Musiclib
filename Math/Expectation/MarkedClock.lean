@@ -1,6 +1,7 @@
 import Math.Expectation.Xenakis
 import Mathlib.Probability.HasLaw
 import Mathlib.Probability.Independence.Basic
+import Mathlib.Probability.Independence.Integration
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Data.Nat.Choose.Basic
@@ -193,5 +194,90 @@ theorem Clock.marked_means {Ξ : ℕ → Type*} [∀ n, MeasurableSpace (Ξ n)] 
     HasSum (fun n ↦ P.real {ω | u.arrivals a t ω = n} * ∫ z, (x n).dyads z ∂Q n) (m^2 / 2) := by
   simp_rw [u.count_probability, fun n ↦ ((x n).means ht).1, fun n ↦ ((x n).means ht).2]
   exact marked_pairs u.rate t ht (fun y ↦ D.real (Set.Ioi y))
+
+namespace Clock
+
+variable (u : Clock P)
+
+private theorem poisson_integral (a t : ℝ≥0) (f : ℕ → ℝ) (hf : ∀ n, 0 ≤ f n) (m : ℝ)
+    (hs : HasSum (fun n ↦ mass (u.rate * (t : ℝ)) n * f n) m) :
+    Integrable (fun ω ↦ f (u.arrivals a t ω)) P ∧ (∫ ω, f (u.arrivals a t ω) ∂P) = m := by
+  have hi : Integrable f (poissonMeasure (u.rate * t)) := by
+    rw [integrable_poissonMeasure_iff]
+    simp only [Real.norm_eq_abs, fun n ↦ abs_of_nonneg (hf n), NNReal.coe_mul]
+    exact hs.summable
+  refine ⟨(u.stationary a t).integrable_comp hi, ?_⟩
+  have h := (u.stationary a t).integral_comp (f := f) hi.aestronglyMeasurable
+  rw [countLaw, integral_poissonMeasure] at h
+  simp only [smul_eq_mul, NNReal.coe_mul, Function.comp_apply] at h
+  exact h.trans hs.tsum_eq
+
+def total (a t : ℝ≥0) (ω : Ω) : ℝ := u.arrivals a t ω
+
+theorem first_moment (a t : ℝ≥0) :
+    Integrable (u.total a t) P ∧ (∫ ω, u.total a t ω ∂P) = (u.rate : ℝ) * t :=
+  u.poisson_integral a t (fun n ↦ n) (fun _ ↦ Nat.cast_nonneg _) _ (attacks _)
+
+theorem second_moment (a t : ℝ≥0) :
+    Integrable (fun ω ↦ u.total a t ω * (u.total a t ω - 1)) P ∧
+    (∫ ω, u.total a t ω * (u.total a t ω - 1) ∂P) = ((u.rate : ℝ) * t)^2 := by
+  have h := (sounding ((u.rate : ℝ) * t) 1).2.mul_right 2
+  refine u.poisson_integral a t (fun n ↦ (n : ℝ) * (n - (1 : ℝ))) ?_ _ ?_
+  · rintro (_ | n)
+    · simp
+    · simp only [Nat.cast_succ, add_sub_cancel_right]
+      positivity
+  · convert h using 1
+    · funext n
+      ring
+    · ring
+
+theorem nested (a s t : ℝ≥0) :
+    (∫ ω, u.total a (s + t) ω * u.total (a + s) t ω - u.total (a + s) t ω ∂P) =
+      ((u.rate : ℝ) * (s + (t : ℝ))) * (u.rate * (t : ℝ)) := by
+  have h : IndepFun (u.total a s) (u.total (a + s) t) P :=
+    (u.adjacent_indep a s t).comp (measurable_of_countable (fun n : ℕ ↦ (n : ℝ)))
+      (measurable_of_countable (fun n : ℕ ↦ (n : ℝ)))
+  obtain ⟨hs, es⟩ := u.first_moment a s
+  obtain ⟨ht, et⟩ := u.first_moment (a + s) t
+  obtain ⟨hp, ep⟩ := u.second_moment (a + s) t
+  have cross := h.integral_mul_eq_mul_integral hs.aestronglyMeasurable ht.aestronglyMeasurable
+  have e (ω : Ω) : u.total a (s + t) ω * u.total (a + s) t ω - u.total (a + s) t ω =
+      (u.total a s * u.total (a + s) t) ω + u.total (a + s) t ω * (u.total (a + s) t ω - 1) := by
+    simp only [total, u.additive, Nat.cast_add, Pi.mul_apply]
+    ring
+  simp_rw [e]
+  rw [integral_add (h.integrable_mul hs ht) hp, cross, es, et, ep]
+  ring
+
+def recent (a T s : ℝ≥0) : Ω → ℝ := u.total (a + (T - s)) s
+
+def distinct (a T s t : ℝ≥0) (ω : Ω) : ℝ :=
+  u.recent a T s ω * u.recent a T t ω - u.recent a T (min s t) ω
+
+private theorem distinct_of_le (a T s t : ℝ≥0) (ht : t ≤ s) (hs : s ≤ T) :
+    (∫ ω, u.distinct a T s t ω ∂P) = ((u.rate : ℝ) * s) * (u.rate * (t : ℝ)) := by
+  have end_eq : a + (T - s) + (s - t) = a + (T - t) := by
+    have e : a + (T - s) + (s - t) + t = a + (T - t) + t := by
+      rw [add_assoc, tsub_add_cancel_of_le ht, add_assoc, tsub_add_cancel_of_le hs,
+        add_assoc, tsub_add_cancel_of_le (ht.trans hs)]
+    exact add_right_cancel e
+  have len : ((s - t : ℝ≥0) : ℝ) + t = s := by
+    rw [← NNReal.coe_add, tsub_add_cancel_of_le ht]
+  have e := u.nested (a + (T - s)) (s - t) t
+  rw [end_eq, tsub_add_cancel_of_le ht, len] at e
+  simpa only [distinct, recent, min_eq_right ht] using e
+
+theorem distinct_mean (a T s t : ℝ≥0) (hs : s ≤ T) (ht : t ≤ T) :
+    (∫ ω, u.distinct a T s t ω ∂P) = ((u.rate : ℝ) * s) * (u.rate * (t : ℝ)) := by
+  rcases le_total t s with h | h
+  · exact u.distinct_of_le a T s t h hs
+  · have e : u.distinct a T s t = u.distinct a T t s := by
+      funext ω
+      unfold distinct
+      rw [mul_comm, min_comm]
+    rw [e, u.distinct_of_le a T t s h ht, mul_comm]
+
+end Clock
 
 end Musiclib.Expectation.Xenakis
