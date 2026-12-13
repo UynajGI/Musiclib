@@ -92,10 +92,10 @@ theorem joint_covers (p : Distribution α) (f : α → β) (g : α → γ) :
   obtain ⟨x, rfl, hx⟩ := (p.push_pos (fun x ↦ (f x, g x)) y).mp hy
   exact mul_pos (hx.trans_le (p.le_push f x)) (hx.trans_le (p.le_push g x))
 
-def mutual (p : Distribution α) (f : α → β) (g : α → γ) :=
+def mutualInfo (p : Distribution α) (f : α → β) (g : α → γ) :=
   divergence (joint p f g) (independent (p.push f) (p.push g))
 
-theorem mutual_nonneg (p : Distribution α) (f : α → β) (g : α → γ) : 0 ≤ mutual p f g :=
+theorem mutual_nonneg (p : Distribution α) (f : α → β) (g : α → γ) : 0 ≤ mutualInfo p f g :=
   sub_nonneg.mpr (cross_lower _ _ (joint_covers p f g))
 
 theorem independent_map (p : Distribution β) (q : Distribution γ) (t : β → δ) :
@@ -108,7 +108,7 @@ theorem independent_map (p : Distribution β) (q : Distribution γ) (t : β → 
   by_cases hi : t i = u <;> simp [hi]
 
 theorem mutual_processing (p : Distribution α) (f : α → β) (g : α → γ) (t : β → δ) :
-    mutual p (t ∘ f) g ≤ mutual p f g := by
+    mutualInfo p (t ∘ f) g ≤ mutualInfo p f g := by
   have h := data_processing _ _ (fun y : β × γ ↦ (t y.1, y.2)) (joint_covers p f g)
   rw [independent_map, Distribution.ext (p.push_comp f t)] at h
   unfold joint at h
