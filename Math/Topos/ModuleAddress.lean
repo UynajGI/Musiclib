@@ -134,19 +134,22 @@ instance : SmallCategory Address.{u} where
   comp f g := ⟨f.down.thenMap g.down⟩
   id_comp f := by
     apply congrArg ULift.up
-    apply Change.ext rfl
+    apply Change.ext
+    · rfl
     funext x
     rw [composition]
     simp [identity, Change.atPoint]
   comp_id f := by
     apply congrArg ULift.up
-    apply Change.ext rfl
+    apply Change.ext
+    · rfl
     funext x
     rw [composition]
     simp [identity, Change.atPoint]
   assoc f g h := by
     apply congrArg ULift.up
-    apply Change.ext rfl
+    apply Change.ext
+    · rfl
     funext x
     simp only [composition]
 
