@@ -622,4 +622,59 @@ theorem tied_order :
   exact ⟨by decide, by decide, projective_of_weak _ (by decide), rfl, by decide +kernel⟩
 
 end Example
+
+namespace Interaction
+
+def links (t : Tree) (l r : Attack) : List Branch :=
+  (t.surface.filter fun a ↦ decide (l.tick < a.tick ∧ a.tick < r.tick)).flatMap
+    fun a ↦ [⟨l, a⟩, ⟨r, a⟩]
+
+theorem mem_links (t : Tree) (l r : Attack) (e : Branch) :
+    e ∈ links t l r ↔ e.child ∈ t.surface ∧ l.tick < e.child.tick ∧
+      e.child.tick < r.tick ∧ (e.parent = l ∨ e.parent = r) := by
+  cases e
+  simp [links]
+  grind
+
+def preferred (t : Tree) (l r : Attack) (u v : ℕ) :=
+  maxima (links t l r) fun b ↦ u * importance t b.child + v * b.stability
+
+private theorem dominant {a b c d : ℕ} (h : (d+1)*a + b ≤ (d+1)*c + d) : a ≤ c := by
+  by_contra! lt
+  have bound := Nat.mul_le_mul_left (d+1) (show c+1 ≤ a from lt)
+  rw [Nat.mul_succ] at bound
+  omega
+
+theorem all_weights (t : Tree) (l r : Attack) (e : Branch) :
+    (∀ u v : ℕ, 0 < u → 0 < v → e ∈ preferred t l r u v) ↔
+      e ∈ maxima (links t l r) (fun b ↦ importance t b.child) ∧
+      e ∈ maxima (links t l r) Branch.stability := by
+  simp only [preferred, mem_maxima]
+  constructor
+  · intro h
+    have he := (h 1 1 (by decide) (by decide)).1
+    refine ⟨⟨he, fun b hb ↦ ?_⟩, he, fun b hb ↦ ?_⟩
+    · have le := (h (e.stability+1) 1 (Nat.succ_pos _) (by decide)).2 b hb
+      simp only [one_mul] at le
+      exact dominant le
+    · have le := (h 1 (importance t e.child+1) (by decide) (Nat.succ_pos _)).2 b hb
+      rw [one_mul, one_mul, add_comm (importance t b.child) (_ * b.stability),
+        add_comm (importance t e.child) (_ * e.stability)] at le
+      exact dominant le
+  rintro ⟨⟨he, hi⟩, _, hs⟩ u v _ _
+  exact ⟨he, fun b hb ↦ Nat.add_le_add (Nat.mul_le_mul_left u (hi b hb))
+    (Nat.mul_le_mul_left v (hs b hb))⟩
+
+open Whitehorne.Figures
+
+theorem competing :
+    let a := tonic 0
+    let b := tonic 1
+    let c := firstInversion 2
+    let d := firstInversion 3
+    preferred chosen a d 1 2 = [⟨a,b⟩] ∧ preferred chosen a d 2 1 = [⟨a,c⟩] ∧
+    preferred chosen a d 1 1 = [⟨a,b⟩,⟨a,c⟩] ∧ links chosen a b = [] := by
+  decide +kernel
+
+end Interaction
 end Musiclib.Syntax.Analysis.GTTM

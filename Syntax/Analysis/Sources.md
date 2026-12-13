@@ -105,6 +105,8 @@ Fred Lerdahl 与 Ray Jackendoff，[*A Generative Theory of Tonal Music*](https:/
 - 第 47 页实验例限四和弦、第一和弦作延长中心、忽略展开类型，称有十二种结构。`Whitehorne.mem_rooted` 对任意给定表层和中心证明二叉树枚举的充要条件。`Figures.twelve` 用图 13 的四个不同起音，计得有中心方向的二叉树 13 棵，按有向父子位置对的集合去重得 12 种。`same_hierarchy` 给出二叉树次序不同而父子对相同的情形。第 48–49 页图 14 的 45 个实验刺激另含展开类型与配平变体。
 - `numbered_locations`、`numbered_projective` 以叶序号区分同时起音的每次出现，`tied_order` 给次序改变破坏投射性的反例。按物理时刻检查分支的严格内点时，原有 `projective_of_weak` 只要求非降。
 
+`Interaction.mem_links` 依上述 Deligne 转述选两端点与严格内点，枚举所有候选连接。`Interaction.all_weights` 只用 `importance` 和 `Branch.stability` 两个整数指标，比较所有正整数权重下的共同最优解。`Interaction.competing` 沿用 Whitehorne 图 13 的时间跨度树，比较三种权重。这里的加权族及最优性判据是库内推论，PRPR 3 的其他子项仍按 `Whitehorne.PRPR3` 分列。蓝图 `thm:grammar3-interaction`。
+
 ## 申克分析
 
 William Drabkin，[“Heinrich Schenker”](https://eprints.soton.ac.uk/37510/1/Cambridge_Drabkin_HeinrichSchenker.pdf)，收于 *The Cambridge History of Western Music Theory*，2002，812–843 页。Mart Humal，[“The Voice-Leading Matrix as an Archetype of Tonal Counterpoint”](https://zurnalai.lmta.lt/wp-content/uploads/2022/12/MKP-VIII_Mart-Humal.pdf)，谱例 6 列出三度、五度与八度下行基本线。背景的两条外声部分别取基本线与低音分解。

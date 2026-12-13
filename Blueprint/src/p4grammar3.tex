@@ -208,3 +208,22 @@ Musiclib.Syntax.Analysis.GTTM.Example.tied_order}
 若改把四叶依次标为 $0,2,1,3$，分支 $1\to3$ 的内点 $2$ 依赖区间外的 $0$，
 投射性失败。这里的序号只用于出现位置；原有谱面匹配仍要求实际时刻严格递增。
 \end{theorem}
+
+\begin{theorem}[延长区域内两项偏好的共同最优解]\label{thm:grammar3-interaction}
+\uses{thm:grammar3-figures}
+\lean{Musiclib.Syntax.Analysis.GTTM.Interaction.links,
+Musiclib.Syntax.Analysis.GTTM.Interaction.mem_links,
+Musiclib.Syntax.Analysis.GTTM.Interaction.preferred,
+Musiclib.Syntax.Analysis.GTTM.Interaction.all_weights,
+Musiclib.Syntax.Analysis.GTTM.Interaction.competing}
+按 Deligne（1983，第 170 页）所述的两个比较对象，取给定时间跨度树表层中时刻严格位于
+两端点之间的每个事件，分别连向左、右端点。以子事件的中心次数 $I$ 和分支稳定度 $S$
+为两项自然数评分。本库比较 $uI+vS$ 并保留全部并列解。某分支对任意正整数 $u,v$
+均最优，当且仅当它分别使 $I$ 和 $S$ 最大。
+若某候选的重要性更高，取该分支自身稳定度加一作为 $u$，取 $v=1$，则该候选胜出；
+对稳定度同理。反向把两项不等式分别乘以权重后相加。
+
+用图 13 的左图作时间跨度树，取首尾和弦为端点。前端连接第二、第三和弦的两项评分
+分别是 $(1,2)$ 和 $(2,1)$。权重 $(1,2)$ 选第二和弦，$(2,1)$ 选第三和弦，
+$(1,1)$ 时两者并列。相邻端点的候选表为空。加权规则为库内比较方法。
+\end{theorem}
