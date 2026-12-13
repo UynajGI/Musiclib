@@ -117,9 +117,11 @@ theorem tritone_arcs :
         chordDist (.inl rfl) (γ s) (γ t) = 6 * |s-t| ∧
         chordDist (.inl rfl) (δ s) (δ t) = 6 * |s-t| := by
   refine ⟨fun t ↦ single (6*t), fun t ↦ single (-6*t), by simp, by simp, by simp, ?_, ?_, ?_⟩
-  · rw [mul_one, show (-6 : ℝ) = 6 + 12 * ((-1 : ℤ) : ℝ) by norm_num]
+  · change single (-6*1) = single 6
+    rw [mul_one, show (-6 : ℝ) = 6 + 12 * ((-1 : ℤ) : ℝ) by norm_num]
     simp only [single, pitchClasses, octave_class]
-  · have mid := single_dist (a := 6*(1/2)) (b := -6*(1/2)) (by norm_num)
+  · change single (6*(1/2)) ≠ single (-6*(1/2))
+    have mid := single_dist (a := 6*(1/2)) (b := -6*(1/2)) (by norm_num)
     intro h
     rw [h] at mid
     have z : chordDist (.inl rfl) (single (-6*(1/2))) (single (-6*(1/2))) = 0 :=
@@ -153,7 +155,7 @@ private theorem dyad_cost (a : ℝ) (lo : 2 ≤ a) (hi : a ≤ 3) (p : ℝ≥0�
     rw [dist_eq_norm_sub, ← AddCircle.coe_sub]
     exact (AddCircle.norm_coe_eq_abs_iff 12 (by norm_num)).mpr (by norm_num; exact h)
   rcases cases' e with ⟨h,k⟩ | ⟨h,k⟩
-  · rw [if_pos h, if_pos h]
+  · rw [ite_eq_left h, ite_eq_left h]
     change dist ((0:ℝ) : AddCircle (12:ℝ)) (dyad p (a+5) (e 0)) = 0 ∧
       dist (a : AddCircle (12:ℝ)) (dyad p (a+5) (e 1)) = 5
     rw [h,k]
@@ -163,7 +165,7 @@ private theorem dyad_cost (a : ℝ) (lo : 2 ≤ a) (hi : a ≤ 3) (p : ℝ≥0�
     rw [show a-(a+5) = -5 by ring]
     norm_num
   · have ne : e 0 ≠ 0 := by rw [h]; decide
-    rw [if_neg ne, if_neg ne]
+    rw [ite_eq_right ne, ite_eq_right ne]
     change dist ((0:ℝ) : AddCircle (12:ℝ)) (dyad p (a+5) (e 0)) = 7-a ∧
       dist (a : AddCircle (12:ℝ)) (dyad p (a+5) (e 1)) = a
     rw [h,k]
@@ -181,7 +183,7 @@ private theorem min_dyad (x y : Voicing 2 p) (u v : ℝ)
     minDist x y = min u v := by
   apply le_antisymm
   · refine le_min ?_ ?_
-    · simpa only [cost, Equiv.refl_apply, if_true] using minDist_le x y (Equiv.refl _)
+    · simpa only [cost, Equiv.refl_apply, ite_true] using minDist_le x y (Equiv.refl _)
     · simpa [cost] using minDist_le x y (Equiv.swap 0 1)
   · rw [minDist, cost]
     split
