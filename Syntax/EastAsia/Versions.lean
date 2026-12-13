@@ -86,6 +86,16 @@ theorem internal_attack (t a b : ℚ) (ha : 0 < a) (hb : 0 < b) :
   simp only [attacks, List.mem_singleton]
   exact ⟨by linarith, by linarith, by linarith⟩
 
+def readPair (t d : ℚ) (x y : Char) := [(x,t),(y,t+d)]
+
+theorem order_iff (t d : ℚ) (x y : Char) :
+    List.Perm [x,y] [y,x] ∧ (readPair t d x y = readPair t d y x ↔ x = y) := by
+  refine ⟨List.Perm.swap _ _ _, ?_⟩
+  constructor
+  · intro h
+    exact congrArg Prod.fst (List.cons.inj h).1
+  · rintro rfl; rfl
+
 theorem layout_erased : List.Perm ['黃','太'] ['太','黃'] ∧
     [('黃',(0 : ℚ)),('太',1/2)] ≠ [('太',0),('黃',1/2)] := by
   exact ⟨List.Perm.swap _ _ _, by decide⟩
