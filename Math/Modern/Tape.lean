@@ -106,7 +106,8 @@ theorem two_takes :
     loop 2 3 impulse 0 = 1 ∧ loop 2 3 impulse 3 = 1 ∧ loop 2 3 impulse 2 = 0 ∧
     ¬ ∀ x, stretch 2 (shift 3 x) = shift 3 (stretch 2 x) := by
   rw [commute_iff (by decide : (0 : ℤ) < 2)]
-  norm_num [loop, fir, shift, impulse, Fin.sum_univ_two]
+  simp only [loop, fir, Fin.sum_univ_two]
+  norm_num [shift, impulse]
 
 theorem old_delay_fails :
     stretch 2 (shift 3 impulse) 6 = 1 ∧

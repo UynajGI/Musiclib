@@ -49,8 +49,8 @@ theorem pitch_strict_iff (hn : 0 < n) (base f g : Frequency) (h : f.val ≤ g.va
   constructor
   · intro hlt he
     exact (ne_of_lt hlt) ((merge hn).mpr he)
-  · intro h
-    exact lt_of_le_of_ne (pitch_order hn base f g h) (fun he ↦ h ((merge hn).mp he))
+  · intro distinct
+    exact lt_of_le_of_ne (pitch_order hn base f g h) (fun he ↦ distinct ((merge hn).mp he))
 
 theorem quarter_grid : quantize 4 0 = quantize 4 24 ∧ quantize 4 25 = 50 := by
   refine ⟨(merge (by decide : 0 < 4)).mpr ⟨0, ?_⟩, ?_⟩

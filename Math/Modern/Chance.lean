@@ -92,7 +92,7 @@ theorem decreasing (i : S) : Antitone (fun n ↦ p.tail n i) := by
   induction n generalizing i with
   | zero => simpa [tail] using p.row i
   | succ n ih =>
-    rw [tail, tail p (n + 1) i]
+    change (∑ j, p.q i j * p.tail (n + 1) j) ≤ ∑ j, p.q i j * p.tail n j
     exact Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left (ih j) (p.nn i j)
 
 theorem support (n : ℕ) (i : S) : 0 < p.tail n i ↔ p.path n i := by
@@ -154,8 +154,8 @@ theorem blocks {N : ℕ} {r : ℝ} (hr : 0 ≤ r) (h : ∀ i, p.tail N i ≤ r)
       induction n generalizing j with
       | zero => simpa [tail] using ih j
       | succ n step =>
-        change p.tail (k * N + n + 1) j ≤ p.tail (n + 1) j * r ^ k
-        rw [tail, tail p (n + 1) j, Finset.sum_mul]
+        change (∑ u, p.q j u * p.tail (k * N + n) u) ≤ (∑ u, p.q j u * p.tail n u) * r ^ k
+        rw [Finset.sum_mul]
         apply Finset.sum_le_sum
         intro u _
         rw [mul_assoc]
