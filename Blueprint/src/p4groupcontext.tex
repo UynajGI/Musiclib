@@ -1,0 +1,82 @@
+\begin{theorem}[分组候选的两种归约稳定性]\label{thm:group-context}
+\uses{thm:grammar3-stability,thm:grammar3-meter}
+\lean{Musiclib.Syntax.Analysis.GTTM.GroupContext.Candidate,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.Candidate.timeLoss,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.Candidate.prolongLoss,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.time_zero,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.prolong_zero,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.Joint,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.joint_iff,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.joint_group,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.GPR7,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.conflict_iff,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.tie_iff,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.preferred,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.mem_preferred,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.grouping_iff,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.preferred_nonempty,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.preferred_iff,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.unbeaten_iff,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.ExamplePair.reading,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.ExamplePair.opposite,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.ExamplePair.strict_extension}
+\href{https://doi.org/10.1007/978-3-319-25931-4_9}{Hamanaka、Hirata 与 Tojo，第 9.6 节}
+转引 Lerdahl 与 Jackendoff（1983）第 52 页的 GPR 7，允许时间跨度归约、延长归约
+任一更稳定或两者都更稳定。以下权重和候选筛选方式为库内约定。
+
+固定起音列和拍格。每个候选给出该表层的一种分组、一棵符合该分组和拍格的时间跨度树
+以及一棵符合该分组的延长树。同一分组可有多个读法。每次二叉连接的权重取该子树叶数的平方。
+时间跨度树中，次支中心拍强高于主支中心时计入冲突权重 $T$；延长树中，子端在时间跨度树内
+担任中心的次数多于父端时计入冲突权重 $P$。两者均取违规分支的权重和。
+分别有 $T=0$ 等价于原节拍偏好，$P=0$ 等价于原延长树重要性偏好。
+两项同时为零时，原联合判据给出每个组的最强拍中心，并保证其重要性不超过延长树根。
+
+候选 $r$ 相对 $s$ 获得支持，当且仅当 $T_r<T_s$ 或 $P_r<P_s$。
+双向均获支持恰好对应两项严格反向排序，双向均无支持恰好对应两项分别相等。
+在有限列上，保留 $T$ 或 $P$ 在全列取最小值的所有候选，原列非空当且仅当结果非空。
+一个分组出现在结果中，当且仅当原列中该分组的某个读法在至少一项上达到全列最小值。
+若原列含一项满足旧联合判据的读法，则入选恰要求在原列中且至少符合一项旧偏好；
+此时没有任何候选能在任一项上胜过给定读法，恰好等价于该读法符合两项旧偏好。
+
+取四拍格中第 3、4 格的属、主两次起音，格号从零算起。分别将两音视作一个不再细分的组
+或拆为两个单音子组。按时间跨度树、延长树的顺序给出根中心，左、右分别代表前音和后音。
+依次比较不细分的（右，左）、拆分的（左，左）、拆分的（右，右）和不细分的（左，右）。
+四个候选的 $(T,P)$ 依次为 $(0,4),(4,0),(0,0),(4,4)$。
+前二者各占一项优势，第三个同时优于第四个。筛选保留前三个，旧联合判据只接受第三个。
+此例只检验 GPR 7，未叠加避免单音组的 GPR 1。
+\end{theorem}
+
+\begin{theorem}[力度、连线、奏法与归约音的持续时间]\label{thm:group-context-mpr5}
+\uses{thm:grammar3-meter,thm:group-preferences}
+\lean{Musiclib.Syntax.Analysis.GTTM.GroupContext.Marks,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.Durations,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.inceptions,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.Marked,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.MPR5b,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.MPR5c,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.MPR5d,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.MPR5e,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.marked_iff,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.complete_marks,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.marked_longest,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.incompatible,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.ExampleMarks.notes,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.ExampleMarks.marks,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.ExampleMarks.separate,
+Musiclib.Syntax.Analysis.GTTM.GroupContext.ExampleMarks.distinguish}
+\href{https://doi.org/10.30535/mto.8.1.1}{Dodson（2002）第 6 节附录 1，PDF 第 15 至 16 页、注 89}
+转引原书第 347 至 348 页。MPR 5b、5c、5d、5e 依次比较力度、连线、奏法和归约音
+的持续时间起点。音长沿用 5a，归约和声另由 5f 处理。Dodson 增补的 5.5 单列。
+
+每类标记由分析者独立给定，每次起音可缺标或记录一个自然数时长，零时长也算有标记。
+只在该类有标记的起点上应用已有 MPR 5 严格比较：任意两个有标记的起点，
+较长时值的起点须有严格较高的拍强。等长不约束拍强；全部有标记时还原原判据。
+在满足强拍中心偏好的时间跨度树上，若根中心有该类标记且该偏好成立，
+则根的标记时长不小于其他有标记起点的时长。两类标记若对同一对起点给出相反的严格次序，
+就没有能同时满足这两条偏好的拍格。
+
+取格号 3、8 的两个起音，四拍格上的拍强为 $0,2$，三拍格上为 $1,0$。
+力度时长 $1,4$ 只通过四拍格，连线时长 $3,1$ 只通过三拍格。奏法时长同为 2，
+归约音只在首处标 3，两项各通过两种拍格。若将缺失的归约音标为零，四拍格便不通过。
+再把奏法时长改为 $3,1$、归约音时长改为 $1,4$，前者只通过三拍格，后者只通过四拍格。
+\end{theorem}
