@@ -10,6 +10,19 @@ open CategoryTheory CategoryTheory.Limits Opposite
 
 universe u v
 
+private theorem uniqueFix {I : Type} (V : I → Type u) {r : I → I → Prop} (w : WellFounded r)
+    (step : ∀ i, (∀ j, r j i → V j) → V i) :
+    ∃! x : ∀ i, V i, ∀ i, x i = step i (fun j _ ↦ x j) := by
+  refine ⟨w.fix (C := V) step, fun i ↦ WellFounded.fix_eq w step i, ?_⟩
+  intro y hy
+  funext i
+  induction i using w.induction with
+  | h i ih =>
+    rw [hy i, WellFounded.fix_eq]
+    apply congrArg (step i)
+    funext j e
+    exact ih j e
+
 namespace Diagram.Program
 variable {C : Type u} [SmallCategory C] {I : Type} {e : Edition} (p : Program e C I)
 
@@ -21,16 +34,16 @@ theorem solves (w : WellFounded p.needs) : p.Solution (p.solve w) := by
   unfold solve
   rw [WellFounded.fix_eq]
 
-theorem wellFounded_unique (w : WellFounded p.needs) : ∃! x, p.Solution x := by
-  refine ⟨p.solve w, p.solves w, ?_⟩
-  intro x hx
-  funext i
-  induction i using w.induction with
-  | h i ih =>
-    rw [hx i, p.solves w i]
-    apply congrArg (p.build i)
-    funext j e
-    exact ih j e
+theorem wellFounded_unique (w : WellFounded p.needs) : ∃! x, p.Solution x :=
+  uniqueFix p.Value w p.build
+
+abbrev ObjectAt (w : WellFounded p.needs) (A : C) (i : I) :=
+  Denotator (p.solve w i).val.space A
+
+theorem objects_unique (w : WellFounded p.needs) (A : C)
+    (make : ∀ i, (∀ j, p.needs j i → p.ObjectAt w A j) → p.ObjectAt w A i) :
+    ∃! d : ∀ i, p.ObjectAt w A i, ∀ i, d i = make i (fun j _ ↦ d j) :=
+  uniqueFix (p.ObjectAt w A) w make
 
 theorem solve_resolves (w : WellFounded p.needs) (i : I) :
     Matches (p.solve w i).val.body
@@ -169,16 +182,38 @@ abbrev Value (S : String → FormSpace D) (A : String → D) (s : String) :=
 theorem wellFounded_unique (S : String → FormSpace D) (A : String → D)
     {r : String → String → Prop} (w : WellFounded r)
     (build : ∀ s, (∀ t, r t s → Value S A t) → Value S A s) :
-    ∃! x : ∀ s, Value S A s, ∀ s, x s = build s (fun t _ ↦ x t) := by
-  refine ⟨w.fix (C := Value S A) build, fun s ↦ WellFounded.fix_eq w build s, ?_⟩
-  intro y hy
-  funext s
-  induction s using w.induction with
-  | h s ih =>
-    rw [hy s, WellFounded.fix_eq]
-    apply congrArg (build s)
-    funext t e
-    exact ih t e
+    ∃! x : ∀ s, Value S A s, ∀ s, x s = build s (fun t _ ↦ x t) :=
+  uniqueFix (Value S A) w build
+
+abbrev Element (S : String → FormSpace D) (A : D) := Σ s, Coordinate (S s) A
+
+variable {S T : String → FormSpace D} {A B : D}
+
+def readdress (x : Element S A) (f : B ⟶ A) : Element S B :=
+  ⟨x.1, (S x.1).map f.op x.2⟩
+
+def transport (η : S ⟶ T) (x : Element S A) : Element T A :=
+  ⟨x.1, (η x.1).app (op A) x.2⟩
+
+theorem transport_name (η : S ⟶ T) (x : Element S A) : (transport η x).1 = x.1 := rfl
+
+theorem transport_natural (η : S ⟶ T) (x : Element S A) (f : B ⟶ A) :
+    transport η (readdress x f) = readdress (transport η x) f :=
+  congrArg (fun y : Coordinate (T x.1) B ↦ (⟨x.1, y⟩ : Element T B))
+    (restrict_naturality (η x.1) f x.2)
+
+def constantEquiv (P : FormSpace D) (A : D) :
+    Element (fun _ ↦ P) A ≃ Denotator P A where
+  toFun x := ⟨x.1, x.2⟩
+  invFun d := ⟨d.name, d.coordinate⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+theorem constant_name (P : FormSpace D) (x : Element (fun _ ↦ P) A) :
+    (constantEquiv P A x).name = x.1 := rfl
+
+theorem constant_readdress (P : FormSpace D) (x : Element (fun _ ↦ P) A) (f : B ⟶ A) :
+    constantEquiv P B (readdress x f) = (constantEquiv P A x).readdress f := rfl
 
 variable (G : String → FormSpace D ⥤ FormSpace D)
 
