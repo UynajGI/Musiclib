@@ -133,5 +133,94 @@ theorem tritone_arcs :
     · rw [single_dist (a := -6*s) (b := -6*t) (abs_le.mpr ⟨by linarith, by linarith⟩),
         ← mul_sub, abs_mul, abs_neg, abs_of_pos (by norm_num : (0:ℝ) < 6)]
 
+section Dyads
+
+omit [Fact (1 ≤ p)]
+
+def dyad (p : ℝ≥0∞) (a : ℝ) : Voicing 2 p :=
+  pitchClasses p fun i ↦ if i = 0 then 0 else a
+
+private theorem dyad_cost (a : ℝ) (lo : 2 ≤ a) (hi : a ≤ 3) (p : ℝ≥0∞)
+    (e : Equiv.Perm (Fin 2)) :
+    let x := dyad p a
+    let y := reorder e (dyad p (a+5))
+    dist (x 0) (y 0) = (if e 0 = 0 then 0 else 7-a) ∧
+    dist (x 1) (y 1) = (if e 0 = 0 then 5 else a) := by
+  intro x y
+  have cases' : ∀ g : Equiv.Perm (Fin 2), (g 0=0 ∧ g 1=1) ∨ (g 0=1 ∧ g 1=0) := by
+    decide +kernel
+  have short (u v : ℝ) (h : |u-v| ≤ 6) : dist (u : AddCircle (12 : ℝ)) v = |u-v| := by
+    rw [dist_eq_norm_sub, ← AddCircle.coe_sub]
+    exact (AddCircle.norm_coe_eq_abs_iff 12 (by norm_num)).mpr (by norm_num; exact h)
+  rcases cases' e with ⟨h,k⟩ | ⟨h,k⟩
+  · rw [if_pos h, if_pos h]
+    change dist ((0:ℝ) : AddCircle (12:ℝ)) (dyad p (a+5) (e 0)) = 0 ∧
+      dist (a : AddCircle (12:ℝ)) (dyad p (a+5) (e 1)) = 5
+    rw [h,k]
+    refine ⟨dist_self _, ?_⟩
+    change dist (a : AddCircle (12:ℝ)) (a+5 : ℝ) = 5
+    rw [short a (a+5) (abs_le.mpr ⟨by linarith, by linarith⟩)]
+    rw [show a-(a+5) = -5 by ring]
+    norm_num
+  · have ne : e 0 ≠ 0 := by rw [h]; decide
+    rw [if_neg ne, if_neg ne]
+    change dist ((0:ℝ) : AddCircle (12:ℝ)) (dyad p (a+5) (e 0)) = 7-a ∧
+      dist (a : AddCircle (12:ℝ)) (dyad p (a+5) (e 1)) = a
+    rw [h,k]
+    change dist ((0:ℝ) : AddCircle (12:ℝ)) (a+5 : ℝ) = 7-a ∧
+      dist (a : AddCircle (12:ℝ)) (0 : ℝ) = a
+    have wrap : ((a+5 : ℝ) : AddCircle (12:ℝ)) = ((a-7 : ℝ) : AddCircle (12:ℝ)) := by
+      rw [show a+5 = a-7+12*((1:ℤ):ℝ) by norm_num; ring, octave_class]
+    rw [wrap, short 0 (a-7) (abs_le.mpr ⟨by linarith, by linarith⟩),
+      short a 0 (abs_le.mpr ⟨by linarith, by linarith⟩), abs_of_nonneg (by linarith : 0 ≤ 0-(a-7)),
+      abs_of_nonneg (by linarith : 0 ≤ a-0)]
+    constructor <;> ring
+
+private theorem min_dyad (x y : Voicing 2 p) (u v : ℝ)
+    (cost : ∀ e : Equiv.Perm (Fin 2), dist x (reorder e y) = if e 0 = 0 then u else v) :
+    minDist x y = min u v := by
+  apply le_antisymm
+  · refine le_min ?_ ?_
+    · simpa only [cost, Equiv.refl_apply, if_true] using minDist_le x y (Equiv.refl _)
+    · simpa [cost] using minDist_le x y (Equiv.swap 0 1)
+  · rw [minDist, cost]
+    split
+    · exact min_le_left _ _
+    · exact min_le_right _ _
+
+theorem dyad_optima (a : ℝ) (lo : 2 ≤ a) (hi : a ≤ 3) (e : Equiv.Perm (Fin 2)) :
+    (minDist (dyad 1 a) (dyad 1 (a+5)) = dist (dyad 1 a) (reorder e (dyad 1 (a+5))) ↔
+      e 0 = 0) ∧
+    (minDist (dyad ∞ a) (dyad ∞ (a+5)) = dist (dyad ∞ a) (reorder e (dyad ∞ (a+5))) ↔
+      e 0 ≠ 0 ∨ a = 2) := by
+  have sum (g : Equiv.Perm (Fin 2)) : dist (dyad 1 a) (reorder g (dyad 1 (a+5))) =
+      if g 0 = 0 then 5 else 7 := by
+    obtain ⟨u,v⟩ := dyad_cost a lo hi 1 g
+    rw [sum_dist, Fin.sum_univ_two, u, v]
+    split <;> ring
+  have sup (x y : Voicing 2 ∞) : dist x y = max (dist (x 0) (y 0)) (dist (x 1) (y 1)) := by
+    apply le_antisymm
+    · rw [PiLp.dist_eq_iSup]
+      apply ciSup_le
+      intro i
+      fin_cases i
+      · exact le_max_left _ _
+      · exact le_max_right _ _
+    · exact max_le (PiLp.dist_apply_le x y 0) (PiLp.dist_apply_le x y 1)
+  have peak (g : Equiv.Perm (Fin 2)) : dist (dyad ∞ a) (reorder g (dyad ∞ (a+5))) =
+      if g 0 = 0 then 5 else 7-a := by
+    obtain ⟨u,v⟩ := dyad_cost a lo hi ∞ g
+    rw [sup, u, v]
+    split
+    · exact max_eq_right (by norm_num)
+    · exact max_eq_left (by linarith)
+  rw [min_dyad _ _ 5 7 sum, min_dyad _ _ 5 (7-a) peak, sum e, peak e,
+    min_eq_left (by norm_num : (5:ℝ) ≤ 7), min_eq_right (by linarith : 7-a ≤ 5)]
+  by_cases h : e 0 = 0
+  · simp [h]
+    constructor <;> intro he <;> linarith
+  · norm_num [h]
+
+end Dyads
 end
 end Musiclib.Math.Geometry.VoiceLeading
