@@ -22,6 +22,7 @@ import Syntax.Global.Raga
 import Syntax.Global.Grama
 import Syntax.EastAsia.Practice
 import Syntax.EastAsia.Versions
+import Syntax.EastAsia.Transmission
 import Syntax.Bridges.Time
 import Syntax.Bridges.Readings
 import Syntax.Bridges.SharedScore

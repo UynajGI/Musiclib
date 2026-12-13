@@ -8,6 +8,8 @@
 
 [Lu.lean](Lu.lean) 的 `root_octave` 以正实十二次方根表示等分半音。`zhu25` 取十进制数 1.059463094359295264561825，`zhu25_bound` 证明它在精确值下方且差小于十的负二十四次方；`truncation`、`historical_gap` 和 `cent_drift` 分别给出幂差界、十二步误差区间和音分漂移。该数与《律吕精义》具体版本、原书位数和页码的对应待核。
 
+按[新法密率的计算](../../Syntax/EastAsia/Sources.md#新法密率的计算)列出的逐次开方与现代应钟数表，`successive_roots` 核对平方根、平方根、立方根三步和正十二次方根的等价。`zhu25_digits` 验证小数点后 24 位向下截断，`semitone_cents`、`cent_truncation`、`zhu25_cents` 分别计算精确音分、正截位值的累积上界和数表实例。蓝图 `thm:east3-cents`。
+
 本库以宫为零，五声取 0、2、4、7、9，清乐增 5、11，雅乐增 6、11，燕乐增 5、10。`change_mode`、`shift_roles`、`tables` 比较固定表内的主音、音集和职能；表名的不同历史用法待分版本核对。`counts`、`orbit_iff`、`representatives` 计算具名位置和忘去绝对宫位的轨道。燕乐名表另用 `anchored` 和 `name_ambiguity` 比较给定绝对参照和仅给相对差的两种假设。`distinguish` 把骨干音、终止音和偏音许可作为输入，`shared_evidence` 给出共同许可例。这些判据是库内推论。
 
 ## 印度音级与走向

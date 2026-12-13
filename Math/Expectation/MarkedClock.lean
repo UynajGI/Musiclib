@@ -982,7 +982,7 @@ theorem suffix_shift {s : ℝ≥0} (hs : s ≤ T) (f : ℕ → ℝ) :
     (u.stationary a (T - s)).aemeasurable (u.adjacent_indep a (T - s) s).symm
     (fun i j ↦ f (j + i))
   have e (ω : Ω) : u.arrivals a T ω = u.arrivals a (T - s) ω + u.suffix a T s ω := by
-    simpa only [tsub_add_cancel_of_le hs] using u.additive a (T - s) s ω
+    simpa only [suffix, tsub_add_cancel_of_le hs] using u.additive a (T - s) s ω
   simp_rw [e]
   simpa only [recent, total, suffix, NNReal.coe_mul, add_assoc] using h
 
@@ -1027,7 +1027,8 @@ private theorem distinct_shift_le {s t : ℝ≥0} (ht : t ≤ s) (hs : s ≤ T) 
     _ = ∫ ω, (Z ω : ℝ) * (((Y ω : ℝ) + Z ω - 1) * f (X ω + (Y ω + Z ω))) ∂P := by
       apply integral_congr_ae
       refine Filter.Eventually.of_forall fun ω ↦ ?_
-      rw [distinct, min_eq_right ht, hN, hR]
+      change u.distinct a T s t ω * f (u.arrivals a T ω) = _
+      simp only [distinct, min_eq_right ht, hN, hR]
       change (((Y ω : ℝ) + Z ω) * Z ω - Z ω) * _ = _
       ring
     _ = (u.rate : ℝ) * t * (∫ ω, u.recent a T s ω * f (u.arrivals a T ω + 1) ∂P) := by
@@ -1064,11 +1065,15 @@ private theorem weighted_atom (n : ℕ) (f : Ω → ℝ) :
   have h : x.size ω = u.arrivals a T ω := Nat.cast_injective (R := ℝ) he
   simp [Set.indicator, level, atom, h]
 
-theorem given_size (n : ℕ) : ∀ᵐ ω ∂x.given n, x.size ω = n := by
-  exact ae_smul_measure (ae_restrict_mem (μ := P) (x.measurable_level n)) (P (x.level n))⁻¹
+private theorem given_of_restrict (n : ℕ) {p : Ω → Prop}
+    (hp : ∀ᵐ ω ∂P.restrict (x.level n), p ω) : ∀ᵐ ω ∂x.given n, p ω := by
+  rw [given, ProbabilityTheory.cond, ae_iff, Measure.smul_apply, ae_iff.mp hp, smul_zero]
 
-theorem given_ae (n : ℕ) {p : Ω → Prop} (hp : ∀ᵐ ω ∂P, p ω) : ∀ᵐ ω ∂x.given n, p ω := by
-  exact ae_smul_measure (ae_restrict_of_ae (s := x.level n) hp) (P (x.level n))⁻¹
+theorem given_size (n : ℕ) : ∀ᵐ ω ∂x.given n, x.size ω = n :=
+  x.given_of_restrict n (ae_restrict_mem (μ := P) (x.measurable_level n))
+
+theorem given_ae (n : ℕ) {p : Ω → Prop} (hp : ∀ᵐ ω ∂P, p ω) : ∀ᵐ ω ∂x.given n, p ω :=
+  x.given_of_restrict n (ae_restrict_of_ae hp)
 
 private theorem given_full (n : ℕ) : ∀ᵐ ω ∂x.given n, u.recent a T T ω = n := by
   filter_upwards [x.given_size n, x.given_ae n x.size_eq] with ω hn he
