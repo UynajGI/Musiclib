@@ -1,0 +1,42 @@
+\section{从应钟长度换算音分}
+
+\begin{theorem}[两组应钟表值的音分误差]\label{thm:zhu-table-cents}
+\lean{Musiclib.Global.Chinese.ZhuCents.frequency_ratio,
+Musiclib.Global.Chinese.ZhuCents.exact_register, Musiclib.Global.Chinese.ZhuCents.table_cents}
+另设有效长度 $x>0$ 对应的频率为 $f(x)=c/x$，其中 $c>0$ 固定。
+对 $y>0$ 有 $f(y)/f(x)=x/y$。以下音分均按现代公式
+$C(z)=1200\log(z)/\log 2$ 换算。
+
+取四库本《樂律全書》卷二十六 38a 至 42b 积算或卷三 26a 至 28b 通长，
+令 $u$ 分别为 $10^{24}$ 或 $10^{17}$。对倍律、正律、半律依次取
+$j=0,1,2$。记 $r=2^{1/12}$，以黄钟正律一尺为单位，
+相应的精确长度为 $b=r/2^j$，表中整数 $m$ 给出长度 $a=m/u$。
+由 $C(b)=100-1200j$，精确频率相对黄钟正律依次为 $-100,1100,2300$ 音分。
+表值满足 $0<b-a<1/u$，故对任意正整数 $n$，
+\[
+  0<C((a^{-1})^n)-n(1200j-100)\le\frac{1200n}{m\log 2}.
+\]
+左侧差为 $n(C(b)-C(a))$，右界用 $\log(b/a)\le(b-a)/a$。
+这里的幂表示重复同一频率比；$n=1$ 对应原表的单个读数。
+\end{theorem}
+
+\begin{theorem}[逐律求长后的音分界]\label{thm:zhu-successive-cents}
+\lean{Musiclib.Global.Chinese.ZhuCents.positive, Musiclib.Global.Chinese.ZhuCents.step_cents,
+Musiclib.Global.Chinese.ZhuCents.zhu_cents, Musiclib.Global.Chinese.ZhuCents.collapsed}
+卷一 6b 至 7a 用应钟倍律作除数。另设每一步都向下截到 $1/u$ 尺，
+其中 $u$ 为正整数。对 $q,x>0$ 令 $L_0=x$、$L_{n+1}=\lfloor u L_n/q\rfloor/u$，
+$F_n=x/q^n$、$G_n=u^{-1}\sum_{i=0}^{n-1}q^{-i}$。
+对任意自然数 $n$，由 $0\le F_n-L_n\le G_n$ 知 $G_n<F_n$ 足以推出 $L_n>0$。
+当 $L_n>0$ 时，逐步截位使频率比由 $q^n$ 增至 $x/L_n$，允许两者相等，且
+\[
+  0\le C(x/L_n)-C(q^n)=C(F_n)-C(L_n)\le\frac{1200G_n}{L_n\log 2}.
+\]
+再取卷一 10a 所录应钟倍律数 $q=1059463094359295264561825/10^{24}$。
+当 $n>0$ 且 $L_n>0$，由 $0<r-q<10^{-24}$ 得到
+\[
+  -\frac{1200n}{10^{24}q\log 2}\le C(x/L_n)-100n
+  <\frac{1200G_n}{L_n\log 2}.
+\]
+下界来自固定除数近似，严格上界用 $C(q^n)<100n$。
+正长度条件关系到频率换算的定义域：例如取 $x=u=1$，用该 $q$ 求一次即有 $L_1=0$。
+\end{theorem}
