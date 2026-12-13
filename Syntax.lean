@@ -22,6 +22,7 @@ import Syntax.StyleProfile
 import Syntax.EnsembleChecks
 import Syntax.Harmony.Diatonic
 import Syntax.Harmony.Chromatic
+import Syntax.Harmony.Extensions
 import Syntax.Harmony.PartWriting
 import Syntax.Harmony.Score
 import Syntax.Harmony.Modulation
