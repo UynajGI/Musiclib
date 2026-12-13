@@ -8,7 +8,7 @@
 
 本版以 2026-12-13 的提交 [`86c9d15`](https://github.com/UynajGI/Musiclib/commit/86c9d1570fa280f39ed66492c24452087b6a148f) 为基线，该提交的 [CI 构建与部署](https://github.com/UynajGI/Musiclib/actions/runs/49055133312)均已通过。其父提交 `ddfc1b0` 在 218 通过 181 个正式模块、15,701 条声明的公理审计及 753 处蓝图引用检查。两版只在 PLAN3 第 9 行有差异。声明数包括定义、实例和辅助引理。PLAN3 已验收 25/32 项，其中另行约定的理论部分完成 13/13。
 
-**本版共 30 个阶段、130 项新增研究任务，已验收 49/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
+**本版共 30 个阶段、130 项新增研究任务，已验收 52/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
 
 | 统计对象 | 分母 | 分子与报告方式 |
 | --- | --- | --- |
@@ -118,6 +118,16 @@
 | 47.1 | [Instruments.Paths](Syntax/Instruments/Paths.lean)、[Playing](Syntax/Instruments/Playing.lean)、[Vocal](Syntax/Instruments/Vocal.lean)、[Air](Syntax/Instruments/Air.lean) 与 [Fingerings](Syntax/Instruments/Fingerings.lean) | `line_nodup`、`notes_nodup`、`Machine.trace_iff`、`Machine.complete_iff`、`Machine.both_iff`、`Machine.blocks_iff`、`Machine.single_iff`、`Keyboard.keys_iff`、`Keyboard.pedal_path`、`Guitar.fret_path`、`Bowed.bow_path`、`Percussion.hand_path`、`Percussion.alternating`、`Breath.breathing_iff`、`Wind.wind_path`、`Singing.bridge_iff`、`Singing.route_iff`、`Singing.vocal_path`、`Air.segments_iff`、`Air.more_air`、`Air.full_iff`、`Air.negative_cost`、`Schedule.run_iff`、`Breath.refill_iff`、`Wind.Example.two_segments`、`Melodic.mem_rows`、`Melodic.nodup`、`Melodic.path`、`Melodic.unrestricted`、`Melodic.major_triad` |
 | 47.4 | [Performance.Groove](Math/Performance/Groove.lean)、[Breakpoints](Math/Performance/Breakpoints.lean)、[VectorField](Math/Performance/VectorField.lean) 与 [Transform](Math/Performance/Transform.lean) | `Groove.phase_comp`、`Groove.warp_comp`、`Groove.warp_inverse`、`Groove.warp_strict`、`Transform.ratio`、`Transform.ticks`、`Grid.ordered`、`Grid.realizes`、`Grid.map_marks`、`Grid.single`、`Grid.comp`、`Grid.warp_comp`、`Grid.warp_inverse`、`Grid.warp_strict`、`Grid.beat`、`Transform.two_marks`、`Transform.mapped_stop`、`Transform.phrase_end`、`Transform.simultaneous`、`Transform.reattack_iff`、`Transform.gate_reattack`、`Transform.gate_end`、`Transform.timing_comp`、`Transform.timing_commute_iff`、`Transform.gate_order`、`Transform.affine_gate`、`independent_commute`、`Transform.crescendo_order`、`Transform.end_beat`、`Transform.short_triplet`、`Transform.rubato_swing` |
 
+第十一批三项采用源码 [`529c194`](https://github.com/UynajGI/Musiclib/commit/529c19431b68925a7ebae70cf0b7b4ba0ad36583)，218 整库审计通过，共 4,060 个构建任务、19,450 条声明、255 个模块、1,395 处蓝图引用。负对照、Vuza、25 个模板和两组 API 检查通过。[GitHub Actions 49090133970](https://github.com/UynajGI/Musiclib/actions/runs/49090133970) 在同一提交上构建与部署成功。
+
+26.2 依据 Nuño 的论述区分两种规范排列，另与 music21 v9.7.1 的 223 个非空音级集类别逐项核对，Forte 原书附表未取得。47.5 区分固定向量场和自由连续轨迹。对状态统一 Lipschitz 的同一场，两条全时解在一个时刻相同即处处相同。自由连续轨迹出现同采样异解的充要条件是采样集不稠密。
+
+| 验收项 | 模块 | 主要声明 |
+| --- | --- | --- |
+| 26.2 | [SetTheory.Orbits](Math/SetTheory/Orbits.lean)、[Orders](Math/SetTheory/Orders.lean)、[Cardinality](Math/SetTheory/Cardinality.lean) 与 [Numbering](Math/SetTheory/Numbering.lean) | `affineRel`、`inversion_affine`、`inversion_homometric`、`canonical_iff`、`classification_complete`、`classification_count`、`orbit_examples`、`affine_not_homometric`、`PrimeForm.mem_ascending`、`PrimeForm.unique`、`PrimeForm.equal_iff`、`PrimeForm.same_orbit`、`PrimeForm.complement_iff`、`PrimeForm.five_twenty`、`PrimeForm.six_partners`、`Cardinality.subset_sum`、`Cardinality.ways_card`、`Cardinality.expand_card`、`Cardinality.fixedEquiv`、`Cardinality.fixed_count`、`Cardinality.burnside`、`Cardinality.all_sizes`、`Cardinality.catalog`、`Cardinality.classification_card`、`Numbering.earlier`、`Numbering.serial_iff`、`Numbering.serial_inj_iff`、`Numbering.consecutive`、`Numbering.four_note_order`、`Numbering.z_pair` |
+| 47.2 | [Instruments.Transposition](Syntax/Instruments/Transposition.lean) 与 [Allocation](Syntax/Instruments/Allocation.lean) | `Instrument.sound_iff`、`Instrument.rangeEquiv`、`Instrument.in_compass_iff`、`Instrument.concert_iff`、`Instrument.octave_change`、`Instrument.octave_sound`、`Instrument.doubles_iff`、`Instrument.octave_double`、`Instrument.piccolo`、`Instrument.decode_iff`、`Instrument.enharmonic`、`Instrument.unequal_thirds`、`Texture.forget`、`Texture.reassemble`、`Texture.multiplicity`、`Texture.sections_iff`、`Texture.elapsed`、`Texture.split_ensemble`、`Texture.sustained_frame`、`Texture.Example.same_frames`、`Texture.Example.different_entries` |
+| 47.5 | [Performance.Trajectories](Math/Performance/Trajectories.lean) 与 [Sampling](Math/Performance/Sampling.lean) | `positive_local`、`global_solution`、`same_sample`、`commute_iff`、`crescendo_shift`、`ambiguous_iff`、`pulse_smooth`、`pulse_zero`、`smooth_alternative`、`score_map`、`score_iff`、`same_score`、`two_notes` |
+
 | 提交 | 源码范围 |
 | --- | --- |
 | `f1d79d7`、`b391bf2` | 23.1 书写坐标与移调、39.1 三分损益与八度等价 |
@@ -193,7 +203,7 @@
 已有 [Mandereau 等的四音集合例](Math/SetTheory/Basic.lean) `directed_tetrachords`、[Forte 分类](Math/SetTheory/Forte.lean)及[六音组合性](Math/SetTheory/HexachordalCombinatoriality.lean)。
 
 - [x] **26.1** 对 `n > 0`、`A ⊆ ℤ/nℤ`，定义 `r_A(t) = ∑ₓ 1_A(x)1_A(x+t)`。用未归一化的离散傅里叶变换证明 `r_A` 的变换是 `1_A` 的变换模平方。由反演证明两集合逐差计数相同当且仅当逐频率等模。专门证明 `n = 12` 时与 `directedCount` 一致。
-- [ ] **26.2** 区分移调轨道、移调与倒影轨道、仿射轨道和同音程关系。证明规范代表相等的充要条件，分别处理空集、全集、对称集和互补集。用轨道计数重建指定基数的分类，另核对 Forte 编号的排列约定。
+- [x] **26.2** 区分移调轨道、移调与倒影轨道、仿射轨道和同音程关系。证明规范代表相等的充要条件，分别处理空集、全集、对称集和互补集。用轨道计数重建指定基数的分类，另核对 Forte 编号的排列约定。
 - [x] **26.3** 推出补集公式 `r_{Aᶜ}(t) = n − 2·|A| + r_A(t)`，在整数中计算。区分半数基数时的同音程现象和实际可由变换送到补集的组合性。推广到含重音或重复音的加权自相关。
 - [x] **26.4** 研究由二阶、三阶相关重构音集。先在有限循环群且所有傅里叶系数非零时证明三阶相关确定平移轨道，再分析谱零点如何影响相位恢复。用已有四音集验证二阶信息的局限。
 
@@ -386,10 +396,10 @@
 已有[呼吸](Syntax/Instruments/Breath.lean)、[配器与掩蔽](Syntax/Instruments/Orchestration.lean)、[节奏变形](Math/Performance/Groove.lean)的 `warp_inverse` 与 `warp_strict`，以及[演奏向量场](Math/Performance/VectorField.lean)的 `crescendoFlow`。参照 [Adler 及分乐器依据](Syntax/Instruments/Sources.md)。
 
 - [x] **47.1** 对键盘指序和踏板、弦乐把位与弓向、管乐换气、打击乐换手、人声换声区分别定义状态和过渡。证明给定谱存在合法演奏当且仅当对应分层图有完整路径。以初始满气、允许间隔补满、耗气非负为例，证明按全部允许换气点切分后各段不超容量的充分必要性。
-- [ ] **47.2** 证明移调乐器的记谱与实音往返条件，处理八度记谱、倍奏、音域限制与非十二平均律调弦。对织体拆分与合并同时追踪主旋律、低音、配器和音符重数。给出相同和声、不同声部独立性的实例。
+- [x] **47.2** 证明移调乐器的记谱与实音往返条件，处理八度记谱、倍奏、音域限制与非十二平均律调弦。对织体拆分与合并同时追踪主旋律、低音、配器和音符重数。给出相同和声、不同声部独立性的实例。
 - [x] **47.3** 在主音单段持续、音内权重恒定、伴奏贡献非负的模型下，证明检验主音起点与期间全部伴奏起音即可覆盖全时段的最小余量。再逐时加上校准假设推导掩蔽结论。允许音内渐强后给出只查起音会漏判的例子。
 - [x] **47.4** 对同一整数拍格上的 `a,b,c ∈ (0,1)`，证明 `W(b,c) ∘ W(a,b) = W(a,c)`，推广到有限有序折点。研究 rubato、swing、发音时长与力度变换的复合次序，判定何时保留句末、同时起音与重奏边界。
-- [ ] **47.5** 将渐强流扩至具有明确光滑性和定义域的演奏向量场。分别证明局部解、全局存在的充分条件和不同控制量的流可交换条件。把离散事件变换与连续轨迹的采样联系起来，刻画同一演奏采样对应多条轨迹的情形。
+- [x] **47.5** 将渐强流扩至具有明确光滑性和定义域的演奏向量场。分别证明局部解、全局存在的充分条件和不同控制量的流可交换条件。把离散事件变换与连续轨迹的采样联系起来，刻画同一演奏采样对应多条轨迹的情形。
 
 ## Stage 48　调性认知、期待、概率语法与信息论
 

@@ -1111,6 +1111,7 @@ $\widehat{1_A}(k)\widehat{1_B}(k)=0$。
 Musiclib.Math.SetTheory.inversion_homometric, Musiclib.Math.SetTheory.canonical_iff,
 Musiclib.Math.SetTheory.classification_complete, Musiclib.Math.SetTheory.classification_count,
 Musiclib.Math.SetTheory.orbit_examples, Musiclib.Math.SetTheory.affine_not_homometric}
+\leanok
 给十二音级的全部子集指定双射编号。对移调、移调倒影、可逆仿射或逐差计数相同的关系，
 取同类中编号最小的子集。代表相等当且仅当原集合等价。固定基数枚举后，每类恰有一个
 代表，类数与编号无关。空集、全集的轨道各只有一点。增三和弦的移调轨道有四点。
@@ -1123,6 +1124,7 @@ Musiclib.Math.SetTheory.orbit_examples, Musiclib.Math.SetTheory.affine_not_homom
 Musiclib.Math.SetTheory.PrimeForm.equal_iff, Musiclib.Math.SetTheory.PrimeForm.same_orbit,
 Musiclib.Math.SetTheory.PrimeForm.complement_iff, Musiclib.Math.SetTheory.PrimeForm.five_twenty,
 Musiclib.Math.SetTheory.PrimeForm.six_partners}
+\leanok
 在移调倒影像中优先选含零者，最小化最大音级，再对升序音级列从左或从右作字典序比较。
 两法各有唯一代表，固定比较方向时代表相等当且仅当原集合等价。两法所得的代表在同一轨道，
 例如 5-20 的 $01378$ 和 $01568$。取补双向保持轨道等价，5-20 的补集属于 7-20。
@@ -1136,6 +1138,7 @@ Musiclib.Math.SetTheory.Cardinality.expand_card, Musiclib.Math.SetTheory.Cardina
 Musiclib.Math.SetTheory.Cardinality.fixed_count, Musiclib.Math.SetTheory.Cardinality.burnside,
 Musiclib.Math.SetTheory.Cardinality.all_sizes, Musiclib.Math.SetTheory.Cardinality.catalog,
 Musiclib.Math.SetTheory.Cardinality.classification_card}
+\leanok
 固定集是完整循环之并，基数为所选循环长度之和。增加长度为 $d$ 的循环后，
 基数 $k$ 的固定集数由原来基数 $k$ 和 $k-d$ 的两项相加得到，负下标取零。
 对二十四个移调倒影变换求和再除以二十四，即为相应基数的轨道数。
@@ -1148,6 +1151,7 @@ $1,1,6,12,29,38,50,38,29,12,6,1,1$。
 \lean{Musiclib.Math.SetTheory.Numbering.earlier, Musiclib.Math.SetTheory.Numbering.serial_iff,
 Musiclib.Math.SetTheory.Numbering.serial_inj_iff, Musiclib.Math.SetTheory.Numbering.consecutive,
 Musiclib.Math.SetTheory.Numbering.four_note_order, Musiclib.Math.SetTheory.Numbering.z_pair}
+\leanok
 给定同基数代表表和每项的后置标志，先排主组，再排后置组，组内按六项音程向量递减。
 序号取排在前面的项数加一。编号单射当且仅当不同的同向量项分在两组，
 此时序号从一连续到表长。4-10 的升序元组 $0235$ 大于 4-11 的 $0135$，
@@ -1933,6 +1937,7 @@ Musiclib.Syntax.Instruments.Instrument.octave_sound,
 Musiclib.Syntax.Instruments.Instrument.doubles_iff,
 Musiclib.Syntax.Instruments.Instrument.octave_double,
 Musiclib.Syntax.Instruments.Instrument.piccolo}
+\leanok
 书面级数与半音分别加 $d+7o,c+12o$，其中 $o$ 为另计的八度数。
 减去同一音程给出书面音域与实音音域间的逆映射，并逐事件恢复整个声部。
 给定两席和倍奏音程，倍奏成立当且仅当两席均有效，且第二席的谱写声部恰为
@@ -1945,6 +1950,7 @@ Musiclib.Syntax.Instruments.Instrument.piccolo}
 \lean{Musiclib.Syntax.Instruments.Instrument.decode_iff,
 Musiclib.Syntax.Instruments.Instrument.enharmonic,
 Musiclib.Syntax.Instruments.Instrument.unequal_thirds}
+\leanok
 调弦表将域内实音拼写映到正频率。可实现频率上存在唯一的谱写音解码器，
 当且仅当调弦表单射。只依赖半音坐标的表会合并长笛的升 C4 与降 D4。
 把 C4 至 E4 和 G4 至 B4 分别调成频率比 $5/4$ 与 $81/64$，
@@ -1959,6 +1965,7 @@ Musiclib.Syntax.Instruments.Texture.elapsed, Musiclib.Syntax.Instruments.Texture
 Musiclib.Syntax.Instruments.Texture.sustained_frame,
 Musiclib.Syntax.Instruments.Texture.Example.same_frames,
 Musiclib.Syntax.Instruments.Texture.Example.different_entries}
+\leanok
 给主旋律、低音和内声部各记乐器与奏法，逐个实音保留起点、时长、音高和重数。
 同席按书面音高拆成互补两组，各用等长休止补齐，再并入原有编制，标记音符多重集保持。
 去掉标记即得实音总谱的音符多重集。
@@ -2015,6 +2022,7 @@ $w(a+cd)-w(a)=c(w(a+d)-w(a))$。三个时刻共用同一仿射公式时条件成
 \lean{Musiclib.Performance.Trajectories.positive_local,
 Musiclib.Performance.Trajectories.global_solution, Musiclib.Performance.Trajectories.same_sample,
 Musiclib.Performance.Trajectories.commute_iff, Musiclib.Performance.Trajectories.crescendo_shift}
+\leanok
 在四维事件空间，自治向量场在正时长初值点为 $C^1$ 时，初值时刻附近存在正时长解。
 若时变场对时间连续，对状态有统一 Lipschitz 常数且范数全局不超过 $L$，
 则给定零时初值有唯一全时解。对每个 $r\ge0$，在初值中心半径 $Lr$ 内建立
@@ -2031,6 +2039,7 @@ Musiclib.Performance.Trajectories.pulse_smooth, Musiclib.Performance.Trajectorie
 Musiclib.Performance.Trajectories.smooth_alternative,
 Musiclib.Performance.Trajectories.score_map, Musiclib.Performance.Trajectories.score_iff,
 Musiclib.Performance.Trajectories.same_score, Musiclib.Performance.Trajectories.two_notes}
+\leanok
 固定对状态统一 Lipschitz 的向量场，两条全时解在任一时刻相同就处处相同。
 对任一自由连续轨迹，存在保持时长、在 $S$ 上取值相同的另一连续轨迹，
 当且仅当 $S$ 在实轴上不稠密。若 $S$ 有限，可沿力度坐标加
