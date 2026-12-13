@@ -15,7 +15,7 @@ inductive Species where
   | first | second | third | fourth | fifth
   deriving DecidableEq, Repr
 
-private def selected (xs : List Slice) (test : Slice → Bool) :=
+def Species.selected (xs : List Slice) (test : Slice → Bool) :=
   (xs.filter test).map Slice.location
 
 def contextChecks (xs : List Slice) (test : Window.Test) : List Finding :=
@@ -43,55 +43,63 @@ theorem contextChecks_iff (xs : List Slice) (test : Window.Test) :
     ∀ l c r, xs = l ++ c :: r → test l.getLast? c r.head? = false := by
   rw [contextChecks_eq, List.map_eq_nil_iff, Window.no_faults]
 
-private def pitches (s : Slice) : Option (SpelledPitch × SpelledPitch) := do
+namespace Species
+
+def pitches (s : Slice) : Option (SpelledPitch × SpelledPitch) := do
   return (← s.cf.pitch, ← s.cp.pitch)
 
 /-- Classify a written harmonic interval from its registrally lower endpoint. -/
-private def quality (a b : SpelledPitch) : Nat × Nat :=
+def quality (a b : SpelledPitch) : Nat × Nat :=
   let i := if a.chromatic ≤ b.chromatic then Interval.between a b else Interval.between b a
   ((i.diatonic % 7).toNat, (i.chromatic % 12).toNat)
 
-private def perfect (a b : SpelledPitch) := [(0,0),(4,7)].contains (quality a b)
+def perfect (a b : SpelledPitch) := [(0,0),(4,7)].contains (quality a b)
 
-private def consonant (a b : SpelledPitch) :=
+def consonant (a b : SpelledPitch) :=
   [(0,0),(2,3),(2,4),(4,7),(5,8),(5,9)].contains (quality a b)
 
-private def step (a b : SpelledPitch) : Bool :=
+def step (a b : SpelledPitch) : Bool :=
   let i := Interval.between a b
   i.diatonic.natAbs == 1 && (i.chromatic.natAbs == 1 || i.chromatic.natAbs == 2) &&
     i.diatonic.sign == i.chromatic.sign
 
-private def motion (a b : SpelledPitch) := (b.chromatic - a.chromatic).sign
+def motion (a b : SpelledPitch) := (b.chromatic - a.chromatic).sign
 
-private def parallels (x : CounterpointInput) := contextChecks x.slices fun previous s _ => Id.run do
-  let some prev := previous | return false
-  let some (a,b) := pitches prev | return false
-  let some (c,d) := pitches s | return false
-  return perfect a b && quality a b == quality c d && motion a c != 0 && motion a c == motion b d
+def parallelTest (p : Option Slice) (s : Slice) (_ : Option Slice) :=
+  match p.bind pitches, pitches s with
+  | some (a, b), some (c, d) =>
+    perfect a b && quality a b == quality c d && motion a c != 0 && motion a c == motion b d
+  | _, _ => false
 
-private def leaps (x : CounterpointInput) := contextChecks x.slices fun previous s _ => Id.run do
-  let some prev := previous | return false
-  let some a := prev.cp.pitch | return false
-  let some b := s.cp.pitch | return false
-  return (b.chromatic - a.chromatic).natAbs > 7
+def leapTest (p : Option Slice) (s : Slice) (_ : Option Slice) :=
+  match p.bind (fun l ↦ l.cp.pitch), s.cp.pitch with
+  | some a, some b => decide ((b.chromatic - a.chromatic).natAbs > 7)
+  | _, _ => false
 
-private def durationErrors (x : CounterpointInput) : List Finding := Id.run do
-  let a := x.cantus.getLast?
-  let b := x.counterpoint.getLast?
-  let ta := (a.map TimedEvent.stop).getD 0
-  let tb := (b.map TimedEvent.stop).getD 0
-  let zeroA := (x.cantus.filter (fun e => e.event.duration == 0)).map fun e => ⟨e.start,some e.index,none⟩
-  let zeroB := (x.counterpoint.filter (fun e => e.event.duration == 0)).map fun e => ⟨e.start,none,some e.index⟩
-  let ends := if ta != tb || ta == 0 then [⟨min ta tb,a.map TimedEvent.index,b.map TimedEvent.index⟩] else []
-  return zeroA ++ zeroB ++ ends
+def parallels (x : CounterpointInput) := contextChecks x.slices parallelTest
 
-private def cantusErrors (x : CounterpointInput) : List Finding :=
+def leaps (x : CounterpointInput) := contextChecks x.slices leapTest
+
+def finish (es : List TimedEvent) := (es.getLast?.map TimedEvent.stop).getD 0
+
+def durationErrors (x : CounterpointInput) : List Finding :=
+  let ta := finish x.cantus
+  let tb := finish x.counterpoint
+  let zeroA := (x.cantus.filter (fun e ↦ e.event.duration == 0)).map fun e ↦
+    Finding.mk e.start (some e.index) none
+  let zeroB := (x.counterpoint.filter (fun e ↦ e.event.duration == 0)).map fun e ↦
+    Finding.mk e.start none (some e.index)
+  let ends := if ta != tb || ta == 0 then
+    [Finding.mk (min ta tb) (x.cantus.getLast?.map TimedEvent.index)
+      (x.counterpoint.getLast?.map TimedEvent.index)] else []
+  zeroA ++ zeroB ++ ends
+
+def cantusErrors (x : CounterpointInput) : List Finding :=
   match x.cantus with
   | [] => []
-  | bar :: _ => (x.cantus.filter fun e => e.pitch.isNone || e.event.duration != bar.event.duration).map
-      fun e => ⟨e.start,some e.index,none⟩
-
-namespace Species
+  | bar :: _ =>
+    (x.cantus.filter fun e ↦ e.pitch.isNone || e.event.duration != bar.event.duration).map
+      fun e ↦ ⟨e.start, some e.index, none⟩
 
 def group (x : CounterpointInput) (bar : TimedEvent) :=
   x.slices.filter fun s ↦ s.cf.index == bar.index
@@ -192,39 +200,53 @@ theorem rhythm_iff (k : Species) (x : CounterpointInput) : rhythmErrors k x = []
     ∀ bar ∈ x.cantus, Rhythm k x.cantus.length bar (group x bar) := by
   simp [rhythmErrors, bar_iff]
 
+def treatment (k : Species) (l s r : Slice) (a b c d e : SpelledPitch) : Bool :=
+  let weakStep := s.start > s.cf.start && s.cp.start == s.start &&
+    consonant a b && consonant d e && step b c && step c e
+  let passing := weakStep && motion b c == motion c e
+  let neighbor := weakStep && e == b
+  let prepared := l.cp.index == s.cp.index && s.start == s.cf.start && r.cf.index == s.cf.index &&
+    consonant a b && consonant d e && step c e && motion c e == -1
+  match k with
+  | .first => false
+  | .second => passing
+  | .third => passing || neighbor
+  | .fourth => prepared
+  | .fifth => passing || neighbor || prepared
+
+def exceptionTest (k : Species) (p : Option Slice) (s : Slice) (n : Option Slice)
+    (c : SpelledPitch) :=
+  match p, n with
+  | some l, some r => match pitches l, pitches r with
+    | some (a, b), some (d, e) => treatment k l s r a b c d e
+    | _, _ => false
+  | _, _ => false
+
+def dissonanceTest (k : Species) (p : Option Slice) (s : Slice) (n : Option Slice) :=
+  match pitches s with
+  | none => false
+  | some (a, b) => !(consonant a b || exceptionTest k p s n b)
+
+def dissonances (k : Species) (x : CounterpointInput) :=
+  contextChecks x.slices (dissonanceTest k)
+
+def sounding (x : CounterpointInput) := x.slices.filter fun s ↦ (pitches s).isSome
+
+def badOpening (s : Slice) := match pitches s with
+  | some (a,b) => !perfect a b
+  | none => false
+
+def badClosing (s : Slice) := match pitches s with
+  | some (a,b) => quality a b != (0,0)
+  | none => false
+
+def endpoints (x : CounterpointInput) : List Finding :=
+  (selected (sounding x).head?.toList badOpening ++
+    selected (sounding x).getLast?.toList badClosing).eraseDups
+
 end Species
 
-private def dissonances (kind : Species) (x : CounterpointInput) :=
-  contextChecks x.slices fun previous s following => Id.run do
-    let some (a,b) := pitches s | return false
-    if consonant a b then return false
-    let some prev := previous | return true
-    let some next := following | return true
-    let some (lcf,lcp) := pitches prev | return true
-    let some (rcf,rcp) := pitches next | return true
-    let weak := s.start > s.cf.start
-    let weakStep := weak && s.cp.start == s.start && consonant lcf lcp && consonant rcf rcp &&
-      step lcp b && step b rcp
-    let passing := weakStep && motion lcp b == motion b rcp
-    let neighbor := weakStep && rcp == lcp
-    let prepared := prev.cp.index == s.cp.index && s.start == s.cf.start && next.cf.index == s.cf.index &&
-      consonant lcf lcp && consonant rcf rcp && step b rcp && motion b rcp == -1
-    return !(match kind with
-      | .first => false
-      | .second => passing
-      | .third => passing || neighbor
-      | .fourth => prepared
-      | .fifth => passing || neighbor || prepared)
-
-private def endpoints (x : CounterpointInput) : List Finding :=
-  let sounding := x.slices.filter fun s => (pitches s).isSome
-  let opening := selected sounding.head?.toList fun s => match pitches s with
-    | some (a,b) => !perfect a b
-    | none => false
-  let closing := selected sounding.getLast?.toList fun s => match pitches s with
-    | some (a,b) => quality a b != (0,0)
-    | none => false
-  (opening ++ closing).eraseDups
+open Species
 
 private def crossing (x : CounterpointInput) := selected x.slices fun s => match pitches s with
   | some (a,b) => a.chromatic > b.chromatic
