@@ -98,6 +98,22 @@ def mutualInfo (p : Distribution α) (f : α → β) (g : α → γ) :=
 theorem mutual_nonneg (p : Distribution α) (f : α → β) (g : α → γ) : 0 ≤ mutualInfo p f g :=
   sub_nonneg.mpr (cross_lower _ _ (joint_covers p f g))
 
+theorem mutualInfo_eq_zero_iff (p : Distribution α) (f : α → β) (g : α → γ) :
+    mutualInfo p f g = 0 ↔ joint p f g = independent (p.push f) (p.push g) := by
+  rw [mutualInfo, divergence]
+  constructor
+  · intro h
+    apply Distribution.ext
+    funext y
+    by_contra ne
+    have hcover := joint_covers p f g
+    have strict := cross_strict (joint p f g) (independent (p.push f) (p.push g))
+      hcover y ne
+    exact strict.ne (sub_eq_zero.mp h).symm
+  · intro h
+    rw [h]
+    exact sub_self _
+
 theorem independent_map (p : Distribution β) (q : Distribution γ) (t : β → δ) :
     (independent p q).push (fun y ↦ (t y.1, y.2)) = independent (p.push t) q := by
   apply Distribution.ext
@@ -114,5 +130,25 @@ theorem mutual_processing (p : Distribution α) (f : α → β) (g : α → γ) 
   unfold joint at h
   rw [Distribution.ext (p.push_comp _ _)] at h
   exact h
+
+theorem mutual_processing_eq (p : Distribution α) (f : α → β) (g : α → γ) (t : β → δ) :
+    mutualInfo p (t ∘ f) g = mutualInfo p f g ↔
+    ∀ y : β × γ, (joint p f g).prob y = (independent (p.push f) (p.push g)).prob y *
+      ((joint p (t ∘ f) g).prob (t y.1, y.2) /
+        (independent (p.push (t ∘ f)) (p.push g)).prob (t y.1, y.2)) := by
+  have h := data_processing_eq _ _ (fun y : β × γ ↦ (t y.1, y.2)) (joint_covers p f g)
+  rw [independent_map, Distribution.ext (p.push_comp f t)] at h
+  unfold joint at h
+  rw [Distribution.ext (p.push_comp _ _)] at h
+  exact h
+
+open Listening in
+theorem Listening.interval_information (g : Fin 3 → γ) :
+    mutualInfo readings distance g = mutualInfo readings id g := by
+  have inj : Function.Injective distance := by intro i j; revert i j; decide +kernel
+  have e : Function.invFun distance ∘ distance = id := funext (Function.leftInverse_invFun inj)
+  refine le_antisymm (mutual_processing readings id g distance) ?_
+  have h := mutual_processing readings distance g (Function.invFun distance)
+  rwa [e] at h
 
 end Musiclib.Cognition.InfoTheory
