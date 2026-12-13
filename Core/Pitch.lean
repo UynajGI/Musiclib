@@ -130,7 +130,9 @@ def SpelledPitch.coordinates : SpelledPitch ≃ ℤ × ℤ where
 @[simp] theorem Interval.applyTo_between (p q : SpelledPitch) : (between p q).applyTo p = q := by
   apply SpelledPitch.ext_coordinates
   · rw [applyTo, SpelledPitch.diatonic_ofCoordinates]
-    simp only [between, SpelledPitch.diatonic]
+    change (7 * p.octave + p.letter.degree) +
+      (7 * (q.octave - p.octave) + q.letter.degree - p.letter.degree) =
+      7 * q.octave + q.letter.degree
     omega
   · rw [applyTo, SpelledPitch.chromatic_ofCoordinates]
     change p.chromatic + (q.chromatic - p.chromatic) = q.chromatic
