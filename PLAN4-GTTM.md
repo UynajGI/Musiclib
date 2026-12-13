@@ -1,6 +1,6 @@
 # PLAN4 36.2　GTTM 特殊归约与延长偏好
 
-[第 36 阶段](PLAN4-Chapters30-38.md)的公开教学页可定位 **TSRWFR 3b 融合、3c 变换、3d 保留终止、4 两事件终止的直接从属关系，以及 PRPR 6 的四项或五项结构偏好**。下列编号按教学页记录。1983 年原书与 MIT Press 电子版的逐字校勘仍缺原页。名称空间为 `Musiclib.Syntax.Analysis.GTTM`。
+[第 36 阶段](PLAN4-Chapters30-38.md#36-申克分析与生成理论)的公开教学页可定位 **TSRWFR 3b 融合、3c 变换、3d 保留终止、4 两事件终止的直接从属关系，以及 PRPR 6 的四项或五项结构偏好**。下列编号按教学页记录。1983 年原书与 MIT Press 电子版的逐字校勘仍缺原页。名称空间为 `Musiclib.Syntax.Analysis.GTTM`。
 
 后续 [LocalReduction](Syntax/Analysis/LocalReduction.lean) 依据第 III、IV 节分别补上直接从属边和最高两层筛选。`Retention.checkDirect_iff` 检验全部给定终止标注，`different_rules` 与 `unconstrained_pair` 区分山川的两音判据。`Interaction.shortlist_iff` 把区域内严格内点按给定层级分组，取最高两个不同层级并保留同级全部候选。`maximal_survives` 给最高层必入选，`tied_levels` 比较以中心次数分级时的并列与排除。
 
@@ -52,7 +52,7 @@ Fred Lerdahl、Ray Jackendoff 的 [*A Generative Theory of Tonal Music*](https:/
 |---|---|---|
 | TSRWFR 1、2 | 每一跨度 `T` 有中心，可为单事件或事件序列 `e₁–e₂`。若 `T` 不再包含下级跨度，中心取其中发生的事件。 | [segment_head](Syntax/Analysis/RuleCriteria.lean#L268-L272) 在 `TimeSpan` 假设下为每一已划分片段给出子树、单中心及其出现位置。双事件表示另见下文。 |
 | TSRWFR 3 | 若 `T` 含下级跨度，取其全部直接下级常规或增广跨度 `T₁,…,Tₙ` 和相应中心 `e₁,…,eₙ`。教学页未将 `n` 限为二。 | [segments、TimeSpan](Syntax/Analysis/Reduction.lean#L9-L44) 取常规片段和二叉细分。教学页分段规则 2c 另列增广跨度，组界若在同层前一拍与本拍之间，增广跨度自该组界延至本拍常规跨度的终点。 |
-| 3a *ordinary reduction* | 普通归约。[分册](PLAN4-Chapters30-38.md)据 Kietz 第 113–116 页采用从直接子树继承单中心的情形。 | [inherited_head](Syntax/Analysis/RuleCriteria.lean#L264-L266) 对任意二叉连接证明父中心等于左或右子树中心。 |
+| 3a *ordinary reduction* | 普通归约。[分册的 TSSR、TSRWFR 行](https://github.com/UynajGI/Musiclib/blob/cb44bc4c02c298fdaf4e8bba989ef8af2149fa7b/PLAN4-Chapters30-38.md#L92)据 Kietz 第 113–116 页采用从直接子树继承单中心的情形。 | [inherited_head](Syntax/Analysis/RuleCriteria.lean#L264-L266) 对任意二叉连接证明父中心等于左或右子树中心。 |
 | 3b *fusion* | 融合。 | `fusion_sources` 取至少两个不同来源位置。原书输入选择、输出组合和依附关系待核。 |
 | 3c *transformation* | 变换。 | `Forms.transformation` 取操作与非空来源列，`Policy.act` 给出允许的变换、作用对象与结果。原书具体限制待核。 |
 | 3d *cadential retention* | 保留终止。 | 有两事件合为一个单位的图示依据。选取哪两个事件、何时允许保留、向上继承和与其他归约的取舍待核。 |

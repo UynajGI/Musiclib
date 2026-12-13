@@ -17,7 +17,7 @@
 
 ## 31 动机、装饰与歌词
 
-参见[动机和演奏版本](Syntax/Phrase/Sources.md)、[词曲约束](Syntax/Instruments/Sources.md)、[Zhang 与 Cross 的比较单位](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L138)及[归约对照](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L242)。
+参见[动机和演奏版本](Syntax/Phrase/Sources.md)、[词曲约束](Syntax/Instruments/Sources.md)、[Zhang 与 Cross 的比较单位](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L138)及[归约对照](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L244)。
 
 | 编号 | 来源、原定义或规则 | 证明、量词与条件 | 边界或反例 |
 | --- | --- | --- | --- |
@@ -29,7 +29,7 @@
 
 ## 32 功能语法、半音和声与调区
 
-参见[功能语法的分向证明](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L69)、[扩展和声](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L246)、[和弦、声部与调区](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Syntax/Harmony/Sources.md#L44)。
+参见[功能语法的分向证明](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L69)、[扩展和声](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L247)、[和弦、声部与调区](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Syntax/Harmony/Sources.md#L44)。
 
 | 编号 | 来源、原定义或规则 | 证明、量词与条件 | 边界或反例 |
 | --- | --- | --- | --- |
@@ -106,7 +106,7 @@
 
 ## 37 爵士、蓝调与流行音乐
 
-参见[爵士与流行音乐书目](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Syntax/Styles/Sources.md#L11)、[实测区间、表格与谱例](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L283)。
+参见[爵士](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Syntax/Styles/Sources.md#L17)、[流行歌曲](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Syntax/Styles/Sources.md#L27)及[实测区间、表格与谱例](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L283)。
 
 | 编号 | 来源、原定义或规则 | 证明、量词与条件 | 边界或反例 |
 | --- | --- | --- | --- |
