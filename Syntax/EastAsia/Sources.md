@@ -2,6 +2,10 @@
 
 本目录的音级整数采用十二平均律近似，音高差以半音计。乐器原有的音律由各节另列。`Fin` 的下标从零起，谱面上的弦序与徽序从一起。除下列标明出处的字谱、曲序与节奏型外，正反例均为检验判据而构造的短句。
 
+## 新法密率的计算
+
+[《律學》「新法密率」节](https://github.com/kujihhoe/qinzang/blob/4945b21c1fa0fea9d34f458afb99de50544fc804/content/key/1-律曆初階/01-律學.md#L483)叙述先求蕤宾、再求南吕、再求应钟的算法。[Lu.lean](../../Math/Global/Lu.lean) 的 `successive_roots` 以黄钟正律为 1，把依次开平方、开平方、开立方的每步写成非负根方程。`zhu25_digits` 验证精确根乘以十的二十四次方后向下取整所得的整数。[现代数表第 129、140 行](https://github.com/juv4uk/natural-tuner/blob/f28f5cc09be7738b1af7644eaddda4bef9bf5be6/docs/CHINESE-TUNING.md#L129-L140)的应钟行也列 1.059463094359295264561825。该表仅用于对照现代转写，朱载堉《律吕精义》原书版本、页码和记数法待核。六十律的律名及相生次序见[原有资料](../../Math/Global/Sources.md)。
+
 ## 版本与演奏的联合条件
 
 [Editions.lean](Editions.lean) 以各节注明的史料和谱例为输入。`Opera.verified` 对非空套曲同时检查曲序、首字和逐字可译性。`evidence` 比较【皂罗袍】头两字，《粟庐曲谱》节选的「合四」与另见的「工工」可分辨。`modalRoute` 用各段五声调式、末音与下段共同音连接，`silkBamboo` 同时检查加花后的骨干落音和支声对齐。这里把宫音及调式主音作为两个独立变量。
@@ -40,6 +44,10 @@
 
 `Opera.bars` 将周期、起止和指定句界相位同时乘任意正整数，`collapse` 检查零倍率。`strip_embellish` 把加花定义为每个原字后插入任意标记字列，`unmarked_loss` 比较「上」后添「尺」与原有「上尺」。`cut_restore` 和 `cut_loss` 对前缀减字分别给精确复原条件及无标记损失例。上述加减规则为库内模型。
 
+[Transmission.lean](Transmission.lean) 的 `underlay` 核对曲牌名、分句唱词、每字非空的谱字组与连读结果。【皂羅袍】的「原來」「合四上」沿用上列《粟廬曲譜》节录。「合／四上」和「合四／上」是仅保留两列顺序后可能的两种配法。无谱字的第二字会被拒绝。
+
+春醪〈梅訊（六）〉，《申报》「劇談」栏《嫦娥奔月·採花》，[转录第 14 页第 440 行](https://github.com/moss-on-stone/shenbao-txt/blob/14793149029cbfe1058ec86800794dd61e34e406/txt/1920-103-4916940.txt#L440)载「（西皮慢板）……携籃獨出採奇花（西皮原板）捲長袖把花鐮輕輕舉起」。`xipi_gap` 用上述板眼常格求可行间隔。`caHua` 取这两句的板式、句序和唱词，另设逐字拍点 2 至 8 与 9 至 18。每字一拍、间隔一拍为检验用的设定。`turn` 处理两句周期改变、起止有指定间隔的转板，`turn_expand` 同时变换周期、拍点、相位和间隔。
+
 ## 旋法、润腔与支声复调 `Melody`
 
 - [《多版本民歌〈茉莉花〉的艺术特色分析》](https://www.fx361.com/page/2022/1124/11518062.shtml)讨论的江苏版本以 D 为宫、A 为徵，以级进为主。`cadence` 检验五声音列与末音，`stepwiseZhi` 把「级进为主」具体化为五声音列相邻音级之间的进行严格超过全部进行的一半。该阈值由模型选定，按音级类计算，忽略八度。
@@ -51,6 +59,10 @@
 ## 侗族大歌 `Dong`
 
 [来源登记](../../PLAN4-Sources.md) 的 40.5 条列出 Ingram 对常见持续低声部的描述。`Entries` 分列领唱、众和与低声部的起点，`feasible` 取三个相邻起点差及低声部覆盖众和的条件，`short_bass` 给出覆盖失败例。整段覆盖是库内假设，所对应的演唱版本与谱段待核。
+
+[从江县国家名录Ⅱ-28](https://www.ihchina.cn/project_details/12467.html)的[公开转录](https://github.com/jialewang17/international-agent/blob/ab9a3354254e7cfdc1a832fe85e4ca43806417b9/obsidian-vault/10%20国家级名录/传统音乐/第二批（2008）/国家名录·侗族大歌（贵州省从江县）.md)称高、低声部为「雄音」「雌音」，句、段称「角」「省」。王婷等[《侗歌经验对侗族中学生执行功能的影响》](https://doi.org/10.3724/SP.J.1041.2019.01040)引言（ChinaXiv 201905.00061v1）载「众低独高」。2025 年贵州省中考理综物理第 3 题[题干转录](https://github.com/122-syf-wcy/PhysicsOS/blob/2004befab364dfc392973cfba750e51055335e8e/scripts/ingest-gz-2025-physics.mjs#L312)有「多人演唱低声部，一至三人轮换领唱高声部」。持续低音取自本库上列 Ingram 文献记录。
+
+[Transmission.lean](Transmission.lean) 的 `Window` 分列高部领唱者、相对进入时间、时长与低部时窗、音高、是否延续前音。`together` 以领唱、众和、众人开始持续低音三个事件为时间参照。演唱声部取高低两部，众和与持续低音可以同起。`relay` 选取每次交接换领唱者、上下声部各自无缝衔接、低部同音即延续的情形。每窗低部覆盖高部、众和不晚于持续低音等约束与 `held_then_changed`、`separate_pairs` 的相对时刻和音高均为模型设定。具体演唱版本与时码待核。
 
 ## 日本雅乐 `Gagaku`
 
@@ -74,6 +86,12 @@
 
 - S. Yi，[Analysis of Geomungo Sanhyeong in Akhakgwebeom](https://doi.org/10.35983/sikm.2020.67.157)，摘要所列玄琴俗乐七指中的六指，清黄钟为宫。取平调「潢、汰、仲、林、南」和界面调「潢、浹、仲、林、無」五声骨干，省略括号内的两音。以清黄钟为相对零点得到 `[0,2,5,7,9]` 与 `[0,3,5,7,10]`。`degree` 执行逆查，`recast` 保持音级序号换调，`common_degrees` 确认两列固定同宫时的共同位置。
 - 以上取《乐学轨范》的特定玄琴谱表。界面调在后世发生变化，参见[《灵山会相》的调式变迁研究](https://doi.org/10.29028/jngc.2019.39.177)。
+
+[Transmission.lean](Transmission.lean) 按 Yi（2020）韩文摘要末段，取 `Wire` 的次序为 무현、기괘청、대현、문현、괘상청、유현。`palpal` 六指（팔팔조）宫潢，散弦依次为黃、黃、黃、黃、林、林。作者据七指的宫汰、定弦太推定六指定弦黃。四指（횡지）的 `naksi` 与 `ujo` 同以夷为宫，散弦分别取夷、夷、大、夾、夷、夷和夷、夷、夷、夷、夾、夾。`Name` 保留音名，用 `pc` 折入十二音级类。六指为谱表名称，品位由 `Place.stopped` 的弦与品号给出。作者指出谱图与实际品位音高有差异，故按音表为独立输入，缺项读为 `none`。`palpal_reading` 中游弦按得汰为条件例，具体品号待原谱核对。
+
+## 井间谱 `Gugak`
+
+Han [Umulsai](https://doi.org/10.48550/arXiv.2607.24230) 摘要以格内位置和所占份额表示时值。Moon [The Interpretation of the Time-Value of Jeongganbo Revisited](https://doi.org/10.35983/sikm.2009.45.89) 比较一格一拍与依据长鼓点及音的位置读谱的解释。`cell` 把一格的长度归一为 1，每个正有理细分各有一次起音。`merge_cell` 取连续若干细分合为一音，删除除首音外的组内起音。`split_beat` 所用分数及 `Versions.lean` 的黃、太次序为模型例。
 
 ## 长短周期与散调 `Sanjo`
 

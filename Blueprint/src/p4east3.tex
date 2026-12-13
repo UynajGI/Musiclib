@@ -1,0 +1,76 @@
+\section{东亚律制的数值误差与谱面时间}
+
+\begin{theorem}[密率的逐次开方与音分误差]\label{thm:east3-cents}
+\lean{Musiclib.Global.Chinese.successive_roots, Musiclib.Global.Chinese.zhu25_digits,
+Musiclib.Global.Chinese.semitone_cents, Musiclib.Global.Chinese.cent_truncation,
+Musiclib.Global.Chinese.zhu25_cents}
+以黄钟正律为一。非负数 $x,y,r$ 满足 $x^2=2$、$y^2=x$、$r^3=y$ 时，
+$r$ 恰为 $2^{1/12}$。反向取 $x=r^6$、$y=r^3$。由 $r^{12}=2$，
+按 $C(z)=1200\log(z)/\log(2)$ 计算有 $C(r)=100$。
+对任意 $0<q<s$、$s-q\le\varepsilon$ 与正整数 $n$，由
+$\log(s/q)\le(s-q)/q$ 得
+\[
+  0<C(s^n)-C(q^n)\le \frac{1200n\varepsilon}{q\log 2}.
+\]
+取 $s=r$，$q=\lfloor 10^{24}r\rfloor/10^{24}=1.059463094359295264561825$，
+即可取 $\varepsilon=10^{-24}$。现代数表的应钟行列此数。《律吕精义》原书的版本和页码待核。
+\end{theorem}
+
+\begin{theorem}[曲牌分句与字音归属]\label{thm:east3-lyric}
+\lean{Musiclib.Syntax.EastAsia.Opera.two_syllables, Musiclib.Syntax.EastAsia.Opera.robe_grouping}
+按曲牌名和逐句唱词配谱，每句非空，每字至少有一个谱字。对单句二字，
+合格恰须两组各非空且依次拼回原谱。《粟廬曲譜》【皂羅袍】节录的「原來」和「合四上」
+若只保存两列，既可分作「合／四上」，也可分作「合四／上」。这两种分组用于检验读法歧义。
+\end{theorem}
+
+\begin{theorem}[逐字扩拍与西皮转板]\label{thm:east3-turn}
+\lean{Musiclib.Syntax.EastAsia.Opera.sings_expand, Musiclib.Syntax.EastAsia.Opera.turn_expand,
+Musiclib.Syntax.EastAsia.Opera.xipi_gap, Musiclib.Syntax.EastAsia.Opera.caHua_iff,
+Musiclib.Syntax.EastAsia.Opera.caHua_displaced}
+若将周期、起相、逐字时刻及其指定相位、句首句末和句间间隔同乘任意正整数，
+唱词、严格时序、起止、落板及两句变换周期的转板条件同时保持且可反推。
+按西皮慢板中眼起板落、原板眼起板落的常格，两句能以间隔 $g$ 衔接恰须 $g$ 为奇数。
+慢板取 $2$ 至 $4$，原板取 $4+g$ 至 $5+g$ 即得见证。
+春醪《梅訊（六）》所录《嫦娥奔月·採花》以慢板「携籃獨出採奇花」接原板
+「捲長袖把花鐮輕輕舉起」。另设七字占拍点 $2$ 至 $8$，十字占 $9$ 至 $18$，
+间隔恰为一。保留句首而把「捲」移至第十拍，则任意间隔均不合格。
+\end{theorem}
+
+\begin{theorem}[侗族大歌低声部的共同起点]\label{thm:east3-relay}
+\lean{Musiclib.Syntax.EastAsia.Dong.start_le, Musiclib.Syntax.EastAsia.Dong.together_iff,
+Musiclib.Syntax.EastAsia.Dong.relay_feasible, Musiclib.Syntax.EastAsia.Dong.held_then_changed,
+Musiclib.Syntax.EastAsia.Dong.separate_pairs}
+依从江名录的雄音、雌音和「众低独高」的描述，分列领唱、众和与众人持续低音的起点。
+取轮换领唱的情形。每次交接时高低两部各自首尾相接，低部同音延续、异音换音。
+设相对领唱的众和延迟为 $d\ge0$，持续低音延迟为 $z\ge d$。
+第 $i$ 窗高部相对领唱起于 $u_i$、时长 $a_i$，低部相对持续低音起于 $v_i$、时长 $b_i$。
+对于满足交接条件、相对起点非负且时长为正的任意非空窗列，逐窗低部覆盖高部当且仅当
+\[
+  \max\bigl(d,\max_i(u_i+a_i-v_i-b_i)\bigr)\le z\le\min_j(u_j-v_j).
+\]
+故任一下界不大于任一上界恰是可行条件，取最大下界即可构造共同时间轴。
+构造例取 $d=1$，高部从 $3,5,7$ 起，各长二，低部音高为 $5,5,4$。
+低部从 $0,3,5$ 起且时长为 $3,2,3$ 时，唯一延迟为二。
+改为从 $0,3,6$ 起且各长三，则前两窗要求延迟二，后两窗要求延迟一，整段不可行。
+覆盖关系和数值是模型假设，特定演唱版本的时码待核。
+\end{theorem}
+
+\begin{theorem}[玄琴弦位与调式逆查]\label{thm:east3-wire}
+\lean{Musiclib.Syntax.EastAsia.Gugak.tuning_ambiguity, Musiclib.Syntax.EastAsia.Gugak.degree_iff,
+Musiclib.Syntax.EastAsia.Gugak.readDegree_iff, Musiclib.Syntax.EastAsia.Gugak.palpal_names,
+Musiclib.Syntax.EastAsia.Gugak.palpal_reading}
+依 Yi（2020）对《乐学轨范》玄琴散形的分析，六指以潢为宫，散弦用黃、林，
+其中黃为作者推定。四指同以夷为宫的两种定弦，大弦分别读大与夷。
+任一散弦或按弦位置读成指定音级，恰须相应表项有音名，且折算的音级类等于
+该调式以所给宫音生成的指定音级类。六指的游弦散音林在两调都为第四级。
+若给定按位的表项为汰，则平调读第二级，界面调五声骨干中无此音。
+\end{theorem}
+
+\begin{theorem}[井间谱连续细分的合并]\label{thm:east3-cell}
+\lean{Musiclib.Syntax.EastAsia.Gugak.attacks_append, Musiclib.Syntax.EastAsia.Gugak.attack_bounds,
+Musiclib.Syntax.EastAsia.Gugak.merge_cell, Musiclib.Syntax.EastAsia.Gugak.split_beat}
+将格长归一，细分均取正有理时值，各自起音。任意前后缀之间合并非空连续音组，
+格长、组首和组外起音均保留，恰好删去该组首音以后的组内起音。
+这是因为前缀起音严格早于组首，后缀起音不早于组末，而合并保持后缀的起点。
+如将 $1/4,1/6,1/3,1/4$ 的中间两项合并，起音集合仅失去 $5/12$。
+\end{theorem}

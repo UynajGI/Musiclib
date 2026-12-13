@@ -38,6 +38,61 @@ theorem cent_drift (x y : ℝ) (n : ℕ) :
   simp only [centValue, Real.log_pow]
   ring
 
+theorem successive_roots (r : ℝ) (hr : 0 ≤ r) :
+    (∃ x y : ℝ, 0 ≤ x ∧ 0 ≤ y ∧ x ^ 2 = 2 ∧ y ^ 2 = x ∧ r ^ 3 = y) ↔
+      r = semitone := by
+  have hs : 0 ≤ semitone := Real.rpow_nonneg (by norm_num) _
+  constructor
+  · rintro ⟨x, y, _, _, hx, hy, hz⟩
+    apply (pow_left_inj₀ hr hs (by decide : (12 : ℕ) ≠ 0)).mp
+    calc
+      r ^ 12 = ((r ^ 3) ^ 2) ^ 2 := by ring
+      _ = semitone ^ 12 := by rw [hz, hy, hx, root_octave]
+  · intro h
+    refine ⟨r ^ 6, r ^ 3, by positivity, by positivity, ?_, by ring, rfl⟩
+    rw [h, ← pow_mul, show 6 * 2 = 12 by decide, root_octave]
+
+theorem zhu25_digits : ⌊semitone * 10 ^ 24⌋₊ = 1059463094359295264561825 := by
+  have h := zhu25_bound
+  have hs : 0 ≤ semitone := Real.rpow_nonneg (by norm_num) _
+  rw [Nat.floor_eq_iff (by positivity)]
+  norm_num [zhu25] at h ⊢
+  constructor <;> linarith
+
+theorem semitone_cents : centValue semitone = 100 := by
+  have h := congrArg Real.log root_octave
+  rw [Real.log_pow] at h
+  norm_num at h
+  unfold centValue
+  rw [div_eq_iff (Real.log_pos (by norm_num : (1 : ℝ) < 2)).ne']
+  linarith
+
+theorem cent_truncation {q r ε : ℝ} (hq : 0 < q) (hr : q < r) (he : r - q ≤ ε)
+    (n : ℕ) (hn : 0 < n) :
+    0 < centValue (r ^ n) - centValue (q ^ n) ∧
+    centValue (r ^ n) - centValue (q ^ n) ≤ n * (1200 * (ε / q) / Real.log 2) := by
+  have h₂ : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  have h := Real.log_le_sub_one_of_pos (div_pos (hq.trans hr) hq)
+  have diff : r / q - 1 = (r - q) / q := by rw [sub_div, div_self hq.ne']
+  rw [Real.log_div (hq.trans hr).ne' hq.ne', diff] at h
+  have bound := h.trans (div_le_div_of_nonneg_right he hq.le)
+  rw [cent_drift, centValue, centValue, ← sub_div, ← mul_sub]
+  exact ⟨mul_pos (by exact_mod_cast hn) (div_pos (mul_pos (by norm_num)
+    (sub_pos.mpr (Real.log_lt_log hq hr))) h₂),
+    mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right
+      (mul_le_mul_of_nonneg_left bound (by norm_num)) h₂.le) (Nat.cast_nonneg n)⟩
+
+theorem zhu25_cents (n : ℕ) (hn : 0 < n) :
+    0 < n * (100 : ℝ) - centValue ((zhu25 : ℝ) ^ n) ∧
+    n * (100 : ℝ) - centValue ((zhu25 : ℝ) ^ n) ≤
+      n * (1200 * (1 / 10 ^ 24 / zhu25) / Real.log 2) := by
+  have h := cent_truncation (by norm_num [zhu25] : 0 < (zhu25 : ℝ))
+    (sub_pos.mp zhu25_bound.1) zhu25_bound.2.le n hn
+  have step : centValue (semitone ^ n) = n * (100 : ℝ) := by
+    rw [← semitone_cents, centValue, centValue, Real.log_pow]
+    ring
+  rwa [step] at h
+
 abbrev Lu := PitchClass12
 
 def ya : Fin 7 → Lu := ![0,2,4,6,7,9,11]
