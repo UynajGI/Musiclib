@@ -40,6 +40,7 @@ import Math.Acoustics.Spectralism
 import Math.Transformational.GIS
 import Math.Transformational.KNet
 import Math.Transformational.Holonomy
+import Math.Transformational.Spanning
 import Math.Transformational.Messiaen
 import Math.Transformational.Serialism
 import Math.Transformational.AllIntervals
