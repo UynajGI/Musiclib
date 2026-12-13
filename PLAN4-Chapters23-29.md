@@ -73,7 +73,20 @@
 
 ### 25.1　生成、均匀、良构和 Myhill 条件
 
-[Harasim、Schmidt、Rohrmeier，*Axiomatic scale theory*，2020 在线稿](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L208)，公理化音阶理论。记录定位到定义 2.3、5.1、5.3、5.5、5.7，§7 定义 7.2、引理 7.3、7.5 和定理 7.6。该稿引理 7.1 原句为 “A scale that has Myhill's property fulfills gcd(c,d)=1.” 下列比较显式区分原周期与归约周期。
+[Harasim、Schmidt、Rohrmeier，*Axiomatic scale theory*，2020 在线稿](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L208)，公理化音阶理论。以下依据 [2020 年 1 月 10 日在线稿](https://doi.org/10.1080/17459737.2019.1696899) §§2、5、7。用 `s+i` 表示在相应循环有序集上前进 `i` 步，`δ` 为顺向音程。库内取 `k=d`、原周期 `n=c`，归约后的周期另记 `m`。
+
+| 在线稿条目 | 原定义或命题 | 库内对应及限制 |
+| --- | --- | --- |
+| 定义 2.2、2.3 | 音阶为有限循环有序集间的 *cyclic embedding* `σ:D→C`，要求单射且对每个三元组保持并反映循环序。`d`、`c` 分别为 `D`、`C` 的基数。 | [Scale.Cyclic](Math/Tuning/Scale.lean) 取 `k>0` 和严格递增整数列 `p`，对所有自然数 `i` 有 `p(i+k)=p(i)+n`。从循环嵌入选起点并提升为此列的对应待证。 |
+| 定义 5.1 | 对每个 `i∈ℤ/dℤ`，*spectrum* `spec(i)={δ(σ(s),σ(s+i)) ∣ s∈D}`。 | `span` 取 `p(j+i)−p(j)`，逐个起点 `j` 比较。`i=0` 时只有零值。 |
+| 定义 5.3、5.4 | *maximally even* 要求每个级距的谱为单值或两个连续整数。另加 `gcd(c,d)=d` 得 *totally even*，另加 `gcd(c,d)=1` 得 *non-degenerate maximally even*。 | `MaximallyEven` 对 `0<i<k` 比较任意两起点。互素条件另列为 `k.Coprime n`。 |
+| 定义 5.5 | *Myhill's property* 要求每个非零级距的谱恰有两个不同值。 | `Myhill` 要求两个值都出现且无第三值。 |
+| 定义 5.7 | *generated* 要求存在 `s∈D`、`g∈ℤ/cℤ` 使像集为 `{σ(s)+tg ∣ 0≤t<d}`。*well-formed* 另要求存在 `q∈ℤ/dℤ`，对所有上述 `t` 有 `σ(s+tq)=σ(s)+tg`。非退化良构另加 `gcd(c,d)=1`。 | `generated_injective` 判生成列是否互异。`WellFormed` 显式要求 `q` 与 `k` 互素，原文由遍历推出这一点。`q` 与 `k` 互素和 `c` 与 `d` 互素是两个条件。 |
+| 引理 7.1 | “A scale that has Myhill's property fulfills gcd(c,d)=1.” 这里 `c,d` 沿用定义 2.3，陈述未加最大均匀条件。 | `myhill_iff_coprime` 加入最大均匀和 `k≥2`。`noncoprime_myhill` 排除库内原周期的无条件推论。 |
+| 定义 7.2 | 有 Myhill 性质且 `spec(1)={1,2}` 的音阶称为 *reduced*。 | [reduce_steps](Math/Tuning/Myhill.lean) 将所有相邻步长 `a<b` 分别替换成 1、2。`Rescaled.myhill` 在比例差 `b−a>0` 时把原音阶的 Myhill 性质传给归约音阶。 |
+| 引理 7.3 | 每个归约的 Myhill 音阶均为非退化最大均匀音阶。 | `myhill_reduced_even` 推出最大均匀。`k≥2` 时再由 `myhill_iff_coprime` 推出 `gcd(k,m)=1`。 |
+| 定义 7.4、引理 7.5 | 依升序给相邻步长编号，自某起点逐步记录编号构成 *interval word*。定义域相同的两个音阶若有共同的词，则 Myhill 性质和良构性各自在两者间双向保持。 | `Rescaled.myhill` 处理正比例差下的单向传递。`Rescaled.wellFormed` 要求 `k≥2`、归约列有 Myhill 性质且最大均匀，由此还原原列良构性。一般词关系的两个等价待核。 |
+| 定理 7.6 | 在线稿引 Carey、Clampitt（1996），陈述 Myhill 性质 ⇔ 非退化良构。 | `wellFormed_of_myhill` 在 `k≥2` 时给出良构。原周期互素部分有下述反例。反向从良构及原周期互素推出 Myhill 性质的对应待证。 |
 
 - 任取正模数 `n`、起点 `a`、步长 `s`、自然数 `k`。[generated_injective](Math/Tuning/FiveLimit.lean) 对 `a+is` 的前 `k` 项：互异要求 `k≤n/gcd(s,n)`，反向此界内无重复。模十二步长 7 可遍历，步长 4 到第四项重复。至少两项且互异时，[forward_eq、cyclic_neighbor](Math/Tuning/Comparison.lean) 以最小正向距离唯一确定后继，距离与起点无关。
 - [Scale](Math/Tuning/Scale.lean) 的 `MaximallyEven`（E）要求每个 `0<r<k` 的跨度彼此相差至多一；`Myhill`（M）要求每个此类级距恰有两种大小；`WellFormed`（W）要求存在起点、与 `k` 互素的固定级距和固定半音步长，沿链走遍全部音。
@@ -138,10 +151,15 @@ Mandereau、Ghisi、Amiot、Andreatta、Agon，*Z-relation and homometry in musi
 
 ### 26.4　三阶相关与谱零点
 
-[Kakarala，2012 期刊版，定理编号据作者稿 0902.0196 定理 2](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L221)，紧群调和分析。记录中的原命题以紧群上的可积函数为对象，傅里叶矩阵均可逆时三阶相关确定左平移轨道。库内取有限循环群、实值集合指示函数和计数测度，矩阵可逆化为标量非零。
+[Kakarala，2012 期刊版，定理编号据作者稿 0902.0196 定理 2](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L221)，紧群调和分析。[作者稿](https://arxiv.org/pdf/0902.0196) §1 式 (5)、(6) 取紧群 `G`、Haar 测度 `dg`，对 `f∈L¹(G)` 写三阶相关 `a₃,f(u,v)=∫_G conj(f(g)) f(gu) f(gv) dg`，每个不可约酉表示等价类 `α` 选代表 `Dα`，取 `F(α)=∫_G f(g)Dα(g)† dg`。§4 定理 2 对 `r,s∈L¹(G)`，只要求 `r` 的每个 `R(α)` 可逆。由 `a₃,s=a₃,r` 推出存在 `x∈G` 使 `s(g)=r(xg)`，原文写 “for all g”；反向以 `g↦xg` 换元，无需可逆。原文未另注明相关函数等号采用逐点或几乎处处相等，末表区分代表元和等价类。
 
-- [triple、bispectrum](Math/SetTheory/Triple.lean)：`C_f(s,t)=∑ₓf(x)f(x+s)f(x+t)`，双变换为 `F(−j−k)F(j)F(k)`。`triple_iff_translate` 仅要求首集合的谱处处非零；相关相同则由谱比值恢复加性特征，从而相差平移，反向按平移量换元。
-- `triple_norm` 给逐频等模。`zero_ambiguity`：在两谱同为零处，任意复数都满足比值方程。`phase_extension_iff`：有平移则有全群函数 `q` 满足 `G=qF`、`q(0)=1` 且对所有 `j,k` 有 `q(−j−k)q(j)q(k)=1`；反向由这三式恢复平移。`tiling_zeros` 另依赖 29.2。
+库内对任意 `n>0`、`A,B⊆ℤ/nℤ` 取实值指示函数和计数测度，记 `F_A(k)=dft (pulse A) k`，`F_B` 同理。相关相等指每个偏移对上的值都相等；平移指 `∃ a, ∀ x, x∈B ↔ x+a∈A`。
+
+- [triple、bispectrum](Math/SetTheory/Triple.lean)：`C_f(s,t)=∑ₓf(x)f(x+s)f(x+t)`，双变换为 `F(−j−k)F(j)F(k)`。`triple_iff_translate` 假设 `∀ k, F_A(k)≠0`；相关相同则由谱比值恢复加性特征，从而相差平移，反向按平移量换元。
+- `triple_norm`：若 `triple A = triple B`，则每个 `k` 上两谱的模相等。
+- `zero_ambiguity`：在同一相关相等前提下，对每个 `k`，`F_A(k)=0 ⇔ ∀ z:ℂ, F_B(k)=z F_A(k)`。正向用等模，反向分别取 `z=1,0`。
+- `phase_extension_iff` 对任意 `A,B`，无需假设相关相等。平移等价于存在 `q:ℤ/nℤ→ℂ` 满足 `q(0)=1`、`∀ j k, q(−j−k)q(j)q(k)=1`、`∀ k, F_B(k)=q(k)F_A(k)`。正向取平移特征，反向由特征及反演恢复平移。
+- `tiling_zeros`：若 `Tiling A B`、`k≠0` 且 `∀ x∈B, xk=0`，则 `F_B(k)=F_B(0)≠0`，由 29.2 的 `spectral_tiling` 得 `F_A(k)=0`。
 - `same_triple`、`missing_phases`：模十二 `{0,1,3,4,5,8}` 与 `{0,3,4,5,7,8}` 的 144 项三阶计数相同，非零偶频消失，两者由 `I₈` 相连而无平移。`third_distinguishes` 在 `(1,3)` 给 26.1 两组四音集计数 0、1。[蓝图](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L982)
 
 ## 27　广义音程系统、变换网络与新里曼理论
@@ -244,12 +262,15 @@ Mandereau、Ghisi、Amiot、Andreatta、Agon，*Z-relation and homometry in musi
 | 编号 | 作品、版本和理论传统 | 缺项及当前采用范围 |
 | --- | --- | --- |
 | 23.1、23.3、23.4 | [Meredith 2006](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L13)、[Hudak 等 1996](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Index.md#L11)、[Harrison](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Syntax/Phrase/Sources.md#L66) | Meredith 的章页及 ps13 算法细则未登记；Hudak 等仅取 §§2–4 所列接续规则；Harrison 未记刊年与具体页段。短倚音份额取库内条件。 |
-| 24.4 | [Nyhoff 等](Services/Formalization/examples/comma/source.json)、[Farup 2014](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L206) | 前者核对记录未列刊年；Neidhardt 配置采用 Farup 的转述，未登记 Neidhardt 原典版本和页码。 |
-| 25.1 | [Carey、Clampitt 1989 良构音阶研究及勘误；Clough、Douthett 1991 最大均匀集研究](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Index.md#L17) | 两文与勘误仅有书目。Harasim 等 2020 在线稿有定义和命题编号，除引理 7.1 所引原句，尚缺逐条原量词及版本间异文。 |
+| 24.4 | [Nyhoff 等](Services/Formalization/examples/comma/source.json) | 核对记录未列刊年。 |
+| 24.4 | [Farup 2014](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L206) 转述 Neidhardt 一号良律 | Neidhardt 原典版本、页码、起算音、五度顺序、偏差方向和单位待核。 |
+| 25.1 | [Carey、Clampitt 1989 良构音阶研究及勘误；Clough、Douthett 1991 最大均匀集研究](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Index.md#L17) | 两文仅有书目，正文未得。[Carey、Clampitt 勘误](https://doi.org/10.2307/746152) 亦仅书目，所改条文及其适用条件待核。 |
+| 25.1 | Harasim 等 2020 在线稿 §§2、5、7 | 上表核对所列原定义与命题；版本间异文、定理 7.6 引用的 Carey、Clampitt（1996）原文待核。 |
 | 25.2、25.3 | [梅西安《我的音乐语言技法》、Euclid 传统《正典分割》、Guido《Micrologus》](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4.md#L295) | 原著版次、年代、章页与原条文待核。七种调式依库内掩码；四音列据 Macran 校本及 Williams；圣咏据 Parncutt、Cornelissen 等。后三项现代研究中 Williams、Parncutt、Cornelissen 等的刊年未列。 |
 | 25.4 | [Sultanova、Bariseri 2012；Ijzerman 2024](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L215)，唱名史与教学 | 前者只定位 Guido 和赞美诗行首唱名，后者仅摘要提及音域、六声音阶、圭多手与唱名。MEI 版本按提交固定，未逐时代拆出全部适用层级。 |
 | 26.2 | [Forte 1973 原书附表、Nuño 的集合类研究](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L218) | 原书附表未取得；Nuño 刊年未列。两种规范排列、音程向量次序和后置标志分别依据 Nuño 与软件表，不把软件逐行复核归入原书核对。 |
-| 26.4 | [Keleti、Kolountzakis 2006](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Index.md#L24)，集合重构 | 仅书目，未登记所用章节、原定理及假设。Kakarala 定理号取作者稿，已核范围限前述概述。 |
+| 26.4 | [Keleti、Kolountzakis 2006](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Index.md#L24)，集合重构 | 仅书目，未登记所用章节、原定理及假设。 |
+| 26.4 | Kakarala [2012 期刊版](https://doi.org/10.1007/s10851-012-0330-6) | 公式与定理编号据作者稿 §1、§4，期刊版异文及 `L¹` 代表元的逐点约定待核。 |
 | 27.1、27.2 | [Lewin，*Generalized Musical Intervals and Transformations*；Buchler 2007](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L223) | Lewin 仅书目，版本、年代、章节待核；Buchler 仅核摘要，正文对双重变换、感知和递归层级的判断待逐条定位。 |
 | 28.1–28.4 | [Tymoczko，*A Geometry of Music*；Genuys 2019](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L228) | 前者仅书目，版次、年代、章节待核。后者 §§2–4 已定位主题，尚缺逐条原量词及 `ω` 伪距离的定义对照。 |
 | 29.1–29.3 | [Morrill；Gómez 等；Kolountzakis、Matolcsi 2009；Jedrzejewski](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L233) | Morrill、Gómez 等、Jedrzejewski 未记刊年。主型、尾型与正逆序的逐项关系，以及可逆仿射变换的原参数范围待核。29.2 的有限交换群原式与循环群特例分列。 |
@@ -261,12 +282,15 @@ Mandereau、Ghisi、Amiot、Andreatta、Agon，*Z-relation and homometry in musi
 | 编号 | 最小待证陈述或待核判断 | 前提与依赖 |
 | --- | --- | --- |
 | 23.4 | 若扩展到任意回跳，给定初始状态后，证明每条合法展开轨迹有限，并能取回每个输出的原位置。 | 先给回跳状态、轮次更新、出口与严格下降的良基量；现有 `Passage.read_position` 只覆盖有限嵌套。 |
-| 24.4 | 如需对应 Neidhardt 原典，逐个五度核对原表与 `neidhardt_amounts` 的偏差是否相同。 | 原表、起算音、顺序、偏差方向及单位换算；已证 `neidhardt_closes` 可复用。 |
-| 25.1 | 对指定版本的每个音阶定义，先检验其参数域是否对应 `Scale.Cyclic` 和 `Myhill`，再逐方向比较互素结论。 | 需引理 7.1 中 `c,d` 的定义及前置限制、勘误正文。原周期无条件互素在库内已有 `noncoprime_myhill` 反例，归约周期结论已有证明。 |
+| 24.4 | 逐个五度核对 Neidhardt 原表与 `neidhardt_amounts` 的偏差是否相同。 | 需原典版本、页码、起算音、顺序、偏差方向及单位换算。`neidhardt_closes` 证明 Farup 所列配置的闭合，原表同值后可复用。 |
+| 25.1 引理 7.1 | 对 `d≥2` 的循环嵌入，验证选起点提升后 `spec(i)` 与 `span` 的取值集相同，再比较 `c=n,d=k` 下的互素条件。 | 依定义 2.3、5.1、5.5。`noncoprime_myhill` 给原周期无条件推论的库内反例。归约后的 `gcd(k,m)=1` 依赖引理 7.3 对应的最大均匀性。 |
+| 25.1 良构 | 按定义 5.7 判定 `k≥2`、良构且 `gcd(k,n)=1` 是否推出 `Myhill`。另核 Carey、Clampitt（1989）原条文与勘误改动。 | 前项依 `WellFormed` 的生成链和逐级距谱；后项需原文与勘误正文，分别定位修改前后的假设和方向。 |
 | 25.2–25.3 | 原著七种音阶逐一归一化后是否与 `historical` 同轨；给定原典两列是否满足 `Greek.bridge` 的接续；每条指定圣咏及调式是否同时满足该版终止音、音域、吟诵音、变音规则。 | 分别需梅西安谱表、对应版本的四音列关系和 Guido 的规则表。七种调式使用 [Messiaen.SameOrbit](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Math/Transformational/Messiaen.lean#L46) 的移调等价；圣咏复用 `Chant.both`。 |
 | 25.4 | 给定时代与记谱上下文，逐个读法核对其许可层级、比例及分割点是否产生规定的时值序列。 | 需 MEI 各时代的规则及上下文到 `Mensural.Reading` 的映射；`total`、`replace` 已处理选定读法后的时长。 |
 | 26.2 | 对原书附表的每个条目，核对代表所属 T/I 轨道、同基数序号及 Z 伙伴是否与模型一致。 | 需原书表项、规范比较方向和每对主项选择；依赖 `equal_iff`、`serial_inj_iff`、`consecutive`。 |
-| 26.4、29.2 | 若恢复文献的一般群范围，分别对所取紧群函数验证三阶相关等值推出左平移关系，对有限交换群验证唯一覆盖与基数及非平凡特征处零乘积的双向关系。 | 前者需明确积分、等值含义和可逆矩阵条件；后者需对偶群、计数测度和反演。现有 `triple_iff_translate`、`spectral_tiling` 取有限循环群。 |
+| 26.4 重构 | 对紧群 `G` 及 `r,s∈L¹(G)`，若每个不可约酉表示的 `R(α)` 可逆，且 `a₃,s=a₃,r` 在 `G×G` 上几乎处处成立，验证存在 `x∈G` 使 `s(g)=r(xg)` 在 `G` 上几乎处处成立。 | 此处按 Haar 测度及其积测度取等价类，需积分可积性、双谱变换和表示重构。若要求原文逐点结论，另需控制代表元，例如两函数连续。`triple_iff_translate` 限有限循环群的指示函数。 |
+| 26.4 平移 | 对上述 `G,r,s`，若存在 `x∈G` 使 `s(g)=r(xg)` 几乎处处成立，验证两三阶相关在积测度下几乎处处相等。 | 依 Haar 测度的左不变性及换元，不用可逆性。 |
+| 29.2 | 对有限交换群 `G` 的任意子集 `A,B`，验证每个元素有唯一和表示 ⇔ 两集基数积为群阶且对偶群中每个非平凡特征 `χ` 满足 `F_A(χ)F_B(χ)=0`。 | 取计数测度，正向由卷积恒一分平凡和非平凡特征求值，反向由对偶群上的傅里叶反演恢复卷积。现有 `spectral_tiling` 限正阶循环群。 |
 | 27.1–27.2 | 核对 Lewin 所用乘法次序换成库内次序后是否给同一保音程条件。若考察感知判断，须为每个已定位判断列出刺激、被试任务及判定指标。 | 需 Lewin 原定义和 Buchler 正文。`equivariant_iff`、`weak_iff` 只涉及结构与赋音，感知部分待有明确观察量后再定命题。 |
 | 28.1、28.4 | 逐项比较给定原定义与 `Shapes` 的轨道关系；对不同基数和弦，先确定两种模型是否保留重数、允许空集、如何收费，再比较指定实例的距离。 | 需 Tymoczko 章节与 Genuys §§3–4 的精确定义。现有 `Entries.single` 给单声部对照值 `min(d,a+b)`，`empty_source`、`empty_target` 给边界值。 |
 | 29.1、29.3 | 在原文参数域内，分别检验主型与尾型是否可转成库内支集的旋转，原仿射等价与 `related_equivalence` 是否双向相容。 | 需两种词的起点、方向和仿射参数约束。已证 `bjorklund_rotations`、`canonical_iff` 使用本节明确的约定。 |
