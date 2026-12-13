@@ -129,7 +129,7 @@ def internalThree : Coordinate (openTruth sierpinski).obj ⊤ ≃ Fin 3 :=
 
 private def setUnitBool : Set PUnit.{1} ≃ Bool := by
   classical
-  refine ⟨fun s ↦ decide (PUnit.unit ∈ s), fun b ↦ { _ | b = true }, ?_, ?_⟩
+  refine ⟨fun s ↦ decide (PUnit.unit ∈ s), fun b ↦ {_x | b = true}, ?_, ?_⟩
   · intro s
     ext x
     cases x
@@ -168,7 +168,7 @@ private theorem compatible_atoms (F : TimeSheaf X) (U : TimeWindow X)
       exact (h (Subtype.ext (a.symm.trans b))).elim
     have empty (V : TimeWindow X) (e : V = ⊥) : Subsingleton (Coordinate F.obj V) := by
       subst V
-      letI : Unique (F.obj.obj (op ⊥)) :=
+      let : Unique (F.obj.obj (op ⊥)) :=
         Types.isTerminalEquivUnique _ (TopCat.Sheaf.isTerminalOfEmpty F)
       infer_instance
     exact (empty _ dis).elim _ _
@@ -183,11 +183,12 @@ def discreteSections (F : TimeSheaf X) (U : TimeWindow X) :
   let restrict (s : Coordinate F.obj U) (x : U) := F.obj.map (incl x).op s
   refine Equiv.ofBijective restrict ⟨?_, ?_⟩
   · intro a b he
-    obtain ⟨s, _, uniq⟩ := F.existsUnique_gluing' single U incl cover (restrict b)
+    obtain ⟨s, _, uniq⟩ := TopCat.Sheaf.existsUnique_gluing' F single U incl cover (restrict b)
       (compatible_atoms F U (restrict b))
     exact (uniq a (congrFun he)).trans (uniq b (fun _ ↦ rfl)).symm
   · intro sf
-    obtain ⟨s, hs, _⟩ := F.existsUnique_gluing' single U incl cover sf (compatible_atoms F U sf)
+    obtain ⟨s, hs, _⟩ := TopCat.Sheaf.existsUnique_gluing' F single U incl cover sf
+      (compatible_atoms F U sf)
     exact ⟨s, funext hs⟩
 
 def discreteRaw (F : FormSpace (TimeWindow X)) (U : TimeWindow X) :
@@ -207,8 +208,8 @@ private def opensBool (X : TopCat.{0}) [DiscreteTopology X] :
     exact decide_eq_true_iff
   · intro f
     funext x
-    change decide (f x = true) = f x
-    cases f x <;> simp
+    apply Bool.eq_iff_iff.mpr
+    exact decide_eq_true_iff
 
 def discreteTruth (X : TopCat.{0}) [DiscreteTopology X] :
     Coordinate (openTruth X).obj ⊤ ≃ Coordinate (rawTruth X).obj ⊤ :=
