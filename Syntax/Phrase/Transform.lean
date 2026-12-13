@@ -76,7 +76,11 @@ theorem composition (g h : Transform) (s : Subject) :
 def identity : Transform := ⟨false,false,⟨0,0⟩,1,by decide⟩
 
 theorem act_identity (s : Subject) : act identity s = s := by
-  simp [act,identity,order,atNote,mirror,sign,Interval.applyTo]
+  have h : atNote identity = id := by
+    funext x
+    simp [atNote,identity,mirror,sign,Interval.applyTo]
+  rw [act,h,List.map_id]
+  rfl
 
 theorem inverse (g : Transform) (s : Subject) :
     act (undo g) (act g s) = s ∧ act g (act (undo g) s) = s := by

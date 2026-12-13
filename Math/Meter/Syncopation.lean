@@ -86,7 +86,8 @@ omit hk
 theorem tied (m : Plan) (q : SpelledPitch) (s : Duration) (d e : Ties.Length)
     (a : ℕ) (ha : m.strength s < a) :
     let b := s + d.val
-    (∀ t, Sounds q t s [.note q (d.val + e.val)] ↔ Sounds q t s [.note q d.val,.note q e.val]) ∧
+    (∀ t, Ties.Sounds q t s [.note q (d.val + e.val)] ↔
+      Ties.Sounds q t s [.note q d.val,.note q e.val]) ∧
     Crosses m ⟨0,s,.note q (d.val + e.val)⟩ ⟨b,a⟩ ∧
     ¬ Crosses m ⟨0,s,.note q d.val⟩ ⟨b,a⟩ ∧ ¬ Crosses m ⟨1,b,.note q e.val⟩ ⟨b,a⟩ := by
   intro b
@@ -126,14 +127,17 @@ theorem valid_scale : (enlarge m a).Valid := by
 include ha hb
 
 theorem grouping_scale : Grouping (enlarge m a) (enlarge m b) ↔ Grouping a b := by
-  simp only [Grouping,valid_scale hm ha,valid_scale hm hb,ha,hb,true_and]
-  exact and_congr (not_congr (scaled_dvd hm _ _)) (not_congr (scaled_dvd hm _ _))
+  refine and_congr (iff_of_true (valid_scale hm ha) ha)
+    (and_congr (iff_of_true (valid_scale hm hb) hb) ?_)
+  exact and_congr (not_congr (scaled_dvd hm a.period b.period))
+    (not_congr (scaled_dvd hm b.period a.period))
 
 theorem displacement_scale :
     Displacement (enlarge m a) (enlarge m b) ↔ Displacement a b := by
-  simp only [Displacement,valid_scale hm ha,valid_scale hm hb,ha,hb,true_and]
+  refine and_congr (iff_of_true (valid_scale hm ha) ha)
+    (and_congr (iff_of_true (valid_scale hm hb) hb) ?_)
   have eq (x y : ℕ) : m * x = m * y ↔ x = y :=
     ⟨fun h ↦ mul_left_cancel₀ hm.ne' h,fun h ↦ congrArg (m * ·) h⟩
-  exact and_congr (eq _ _) (not_congr (eq _ _))
+  exact and_congr (eq a.period b.period) (not_congr (eq a.phase b.phase))
 
 end Musiclib.Meter.Accent
