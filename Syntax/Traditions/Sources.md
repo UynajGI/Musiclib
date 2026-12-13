@@ -26,11 +26,24 @@
 - `Turkish.seyir` 采用每八度 53 格的近似。Rast 五音列步长为 9、8、5、9，Nevâ 上方四音列为 9、8、5，下行可换为 9、4、9。这里的第三级为 17 格，库中 `Musiclib.Global.Maqam.rast53` 的第三级为 16 格。谱例限于两段严格上行和一段严格下行，要求显出第三级、第七级和位于第 31 格的分句接点，省略实际旋律的折返及音准浮动。
 - Özkan 的 [SOFYAN](https://islamansiklopedisi.org.tr/sofyan) 给出四拍三击和力度次序。[Türk Mûsıkîsi Usûlleri](https://turkmuzigiusulleri.com/usul/sofyan.html) 给出 4/4 的 Düm、Tek、Kâ 基本型，依次占 2、1、1 拍。`DrumKeys` 让调用者指定三个区分击法的记谱键。`accompanied` 比较整周期的击法、时值和旋律总长，允许旋律自由细分。省略加花击法和力度曲线。
 
+## 中亚器乐段与中非声部
+
+[Arabov，2024，第 201–203 页](https://doi.org/10.5281/zenodo.12609991) 分 Mushkilot 和 Nasr。Tasnif 开始器乐部，传统 Iroq 缺 Gardun；作者另有补入版本。按 2/4 小节计，Muxammas 与 Saqil 的 do(y)ra usul 分别为 16、24 小节。一次或多次 xona 后回 bozguy，所列两种曲式中二者等长。此处为器乐段内部的回返，另见 [套曲层次](../../PLAN4-Sources.md#传统音乐的文献和模型)。
+
+[Fürniss 2006，第 177–182 页，图 5.3–5.6](https://doi.org/10.1093/acprof:oso/9780195177893.003.0006) 采用相对 D、E、G、A、C 五音和十二拍。主声部 mòtángòlè 首词定第 1 拍，低声部 ngúé wà lémbò 的记谱周期由主声部第 6 拍起。按图示拍号相减得偏移 5；低声部变体 a 的发声段为第 7–12 拍。主声部七个变体的第 12 拍都休止。下列西非应答模型另有独立来源。
+
 ## 西非合奏与应答
 
 - [Cross-cultural studies of musical pitch and time](https://doi.org/10.1250/ast.25.433) 讨论三个埃维群体和约鲁巴音乐中的 `2212221` 时间线型。`WestAfrica.bell` 从该排列的第一击开始计数，十二格内的击奏落在 0、2、4、5、7、9、11。`bell_phase` 证明其与库中七击欧几里得节奏相差一个格点。
 - [Comparing Timeline Rhythms in Pygmy and Bushmen Music](https://doi.org/10.18061/emr.v12i3-4.5823) 讨论三对二交叉节奏、舞步与鼓的不同分工及标准时间线型。`ensemble` 将两个六格的三对二单元与十二格钟型叠置。每三格一次主拍，每两格一次交叉拍。这是对齐三层脉冲的练习，省略演奏中的微时差和音色变化。
 - [Music of the Tabom: An Emblem of Identity](https://doi.org/10.3390/h8020095) 描述加纳塔博姆人的 Agbe 领唱与合唱。`echo` 选用等长、节奏模仿的应答练习，要求非空领唱起点全在前六格，合唱逐个延后六格。半周期延迟是练习约束，允许尾音延续。应答和钟型分别判定，来源涉及不同音乐群体。
+
+## 四种分组比较（44.5）
+
+- [Phaksuchon 与 Rungrueang，§4.2 第 67 页](https://doi.org/10.1163/26659077-02002003) 的 Yodaya 第二张 Plengching / Plengcha 伴奏表。四栏各解释为四个等长位置，忽略击音大小写。Chau Loung Pat 取 4、7、12、15，Sa Khun 取 1、3、6、9、11、14。`Oral.yodaya` 比较按一栏与两栏平移。
+- [Goldsworthy 2008，公开摘要](https://openalex.org/W2285233461) 将库克群岛的 ʽimene tuki 描述为有节奏性喉音的多声赞美诗。`tuki` 比较新增节奏层前后合并的起音集，`hidden` 用合成谱区分起音集相同与声部标签相同。取同一周期和只观察起音属库内约定。
+- [Turpin 与 Laughren 2013，§1](https://doi.org/10.1080/07268602.2013.857569) 中 Warlpiri yawulyu 的每个音节对应一个节奏音，韵律短语边界落在节奏单元边界。`yawulyu` 以序号配对。`added_edges` 比较要求音步边界也对齐的附加规则；`feet` 的六音和边界序号为库内例。
+- [Hofmann 1997，第 262 页](https://doi.org/10.2307/40240274) 述 honor beats 可标记多轮交接。[Goertzen 2001，第 74 页例 1](https://doi.org/10.2307/852634) 讨论重音位置、加速与偏离鼓拍的起音。`honor` 在等长轮次上比较按轮次分组与按全部重音分组；`extra_mark` 的四格两重音为库内例。
 
 ## 古巴 clave
 

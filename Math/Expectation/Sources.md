@@ -10,6 +10,8 @@ Eugene Narmour，*The Analysis and Cognition of Basic Melodic Structures: The Im
 
 ## 旋律分段
 
+`Narmour.preferences` 允许任意有限列自然数评分，在非空的有限候选集上比较总分。`FourNotes.local_failure` 取音高 60、62、63、65，第一项加总所选边界的相邻半音距离，第二项给中间切点加两分。禁止相邻切点同时选取；一次操作至多增加和删除各一个切点。该邻域、加分及四音例均由库内指定，与上文实验表的五项预测分开。
+
 Emilios Cambouropoulos，[The Local Boundary Detection Model (LBDM) and its Application in the Study of Expressive Timing](https://www.ofai.at/papers/oefai-tr-2001-11.pdf)，2001，第 2.1 节、图 1。`Segmentation.lean` 按半音数、起音间隔、前音结束至后音开始的休止时值分别计算强度，三项的上限依次为十二个半音、四拍、四拍。这里一拍取四分音符。连续休止累加，附在随后发声的音上，末尾休止不参与计算。
 
 相邻间隔的变化率为 `|x − y| / (x + y)`，二者均为零时取零。区间强度为本区间长度乘以左右变化率之和。每条曲线除以自身最大值，全零曲线保持为零。沿用图 1 的实验权重 1/4、1/2、1/4。实现选取严格局部极大值，端点复制自身作为缺失的邻居，因此端点与等高平台不切分。`isolated_peak` 证明平稳背景上单个增大的间隔产生强度峰值。`flatten_phrases` 证明按次序拼合分段可还原带前置休止的发声音列。`wholeToneLine` 的两个算例仅改变中间休止，分段分别为四音一组和两音一组。
@@ -27,6 +29,8 @@ Marcus T. Pearce 与 Geraint A. Wiggins，[Expectation in Melody: The Influence 
 `variation` 计算两组非空观测频率间的总变差距离。`style_support_gap` 给出第二组遗漏第一组某个事件时交叉熵和 KL 散度的值。两个音级序列 G–C–G–C–A、G–A–G–C–C 的主音频率均为 2/5，在 G 后的主音频率分别为 1 和 1/2。风格比较由选定的事件编码、语料和上下文决定。
 
 ## 探测音评分与调性层级
+
+[TPS](../Cognition/TPS.lean) 的 `mixed` 在大调、自然小调和和声小调上固定可见层，保留五度与和弦级数坐标。各完整层的基数依次为 1、2、3、7、12；删层对所有标签同时生效。`Observation.separates_iff` 把标签的零距离分离条件化为记录单射。`omitted_scale` 中两种小调在原点主和弦的距离由一降至零。这是对所选调性记录的数学推论，听者评分另见下列实验。
 
 Carol L. Krumhansl 与 Edward J. Kessler，[Tracing the dynamic changes in perceived tonal organization in a spatial representation of musical keys](https://doi.org/10.1037/0033-295X.89.4.334)，*Psychological Review* 89(4)，1982，334–368。实验从半音阶的十二个音中选取单个探测音，让听者评价它与此前音阶、和弦或终止式的契合程度。[Probes.lean](Probes.lean) 使用音级相对主音从 0 至 11 的剖面。[数据读取](../../Services/Corpus/check_probes.py) 取 [music21 10.5.2](https://pypi.org/project/music21/10.5.2/#files) 的 `analysis/discrete.py` 中 `KrumhanslSchmuckler.getWeights` 所列大调和小调评分。运算单位为原值的百分之一。数据为汇总表，原始听者编号、单次评分及方差需另取实验记录。
 

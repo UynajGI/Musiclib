@@ -1,6 +1,10 @@
 \section{印度的音级、行进与回归}
 \begin{theorem}[两种起算位置与变格]\label{thm:regions-grama}
 \lean{Musiclib.Syntax.Global.Raga.grama_counts, Musiclib.Syntax.Global.Raga.pa_change, Musiclib.Syntax.Global.Raga.index_order, Musiclib.Syntax.Global.Raga.intervals}
+\lean{Musiclib.Syntax.Global.Raga.frequency_pos, Musiclib.Syntax.Global.Raga.glide_endpoints,
+Musiclib.Syntax.Global.Raga.glide_increasing, Musiclib.Syntax.Global.Raga.pa_slide}
+任给两位置，在归一化时段 $[0,1]$ 上线性插值对数频率，得到通过两个端点的正连续滑音。
+若末频率高于首频率，轨迹严格递增。例如从 $64/45$ 到 $3/2$ 的 Pa 滑音。
 从 Sa 起的七段为 $3,2,4,4,3,2,4$。从 Ni 起便把末段移到开头。将 Pa 前的一份移至后一段，Pa 的累计位置由 $13$ 改为 $12$，总数仍为 $22$。接入所选现代比值表，Pa 从 $3/2$ 改为 $64/45$。两张严格递增表保序；两张正值表的所有区间比相同当且仅当相差一个正倍数。
 \end{theorem}
 \begin{theorem}[有向乐句的判定]\label{thm:regions-raga}
@@ -9,11 +13,20 @@
 \end{theorem}
 \begin{theorem}[母音阶与滑音骨干]\label{thm:regions-mother}
 \lean{Musiclib.Global.Carnatic.exhaustive, Musiclib.Global.Carnatic.distinct, Musiclib.Global.Carnatic.count, Musiclib.Global.Carnatic.fibers, Musiclib.Global.Carnatic.omission, Musiclib.Global.Carnatic.skeleton, Musiclib.Global.Carnatic.slide}
-固定 $0,7$，在 $1$ 至 $4$ 和 $8$ 至 $11$ 各升序取二，在 $5,6$ 中取一，恰有 $72$ 个互异音列。单音名投影在 $2,3,9,10$ 各有两种写法。省略中间选择后，短句可有两个母音阶。正连续轨迹在指定时刻集上相同构成等价关系；仅取 $0,1$ 两时刻时，轨迹可在时刻 $2$ 不同。
+\lean{Musiclib.Global.Carnatic.mothers_iff, Musiclib.Global.Carnatic.missing_ma,
+Musiclib.Global.Carnatic.adorn_iff, Musiclib.Global.Carnatic.adorn_twice, Musiclib.Global.Carnatic.interior}
+固定 $0,7$，在 $1$ 至 $4$ 和 $8$ 至 $11$ 各升序取二，在 $5,6$ 中取一，恰有 $72$ 个互异音列。单音名投影在 $2,3,9,10$ 各有两种写法。取上行始于 Sa、下行终于 Sa 且两列均取自母表的派生模型，枚举恰好给出所有母表。只走 $0,7,0$ 时每张表都能解释，加入 $5$ 排除选 $6$ 的表。
+正连续轨迹在指定采样集上相等构成等价关系。乘以 $\exp(u(t))$ 保持骨干恰当连续偏移 $u$ 在采样集上为零，复合对应偏移相加。取 $u(t)=t(1-t)$，两端保持而中点严格升高。
 \end{theorem}
 \begin{theorem}[末击与组首]\label{thm:regions-return}
 \lean{Musiclib.Global.Indian.repeated_return, Musiclib.Global.Indian.fixed_gap_mod, Musiclib.Global.Carnatic.subdivision, Musiclib.Global.Carnatic.return_iff, Musiclib.Global.Carnatic.last_attack}
-北印度例以末击计一，正周期 $N$ 下存在正句长的条件为 $\gcd(r,N)\mid 1-(r-1)G$。南印度例以等时格记录各组，每单位细分成 $k$ 格。从任一组首回到同一相位当且仅当经过的格数为总格数的倍数。分组 $4,2,2$ 且 $k=4$ 时，第 $32$ 格回归，第 $31$ 格尚未回归。
+\lean{Musiclib.Global.Carnatic.Grouping.size_pos, Musiclib.Global.Carnatic.Grouping.uniform,
+Musiclib.Global.Carnatic.Grouping.lands_iff, Musiclib.Global.Carnatic.Grouping.reaches,
+Musiclib.Global.Carnatic.offset_example}
+北印度例以末击计一，正周期 $N$ 下存在正句长的条件为 $\gcd(r,N)\mid 1-(r-1)G$。
+南印度分组模型的每组长度和细分数均为正，周期 $P$ 为各组两数之积的和。起点 $a$、指定击偏移 $d$、
+目标 $b$ 对齐恰当 $P\mid b-(a+d)$。对每个目标都能取 $0\le d<P$。统一细分时，
+分组 $4,2,2$ 且每单位四格需经过 $32$ 格回到组首；细分取 $4,3,4$ 时从相位二经过 $28$ 格回归零。
 \end{theorem}
 \section{西亚旋法与中亚套曲}
 \begin{theorem}[枢纽音与路径映射]\label{thm:regions-sayr}

@@ -325,6 +325,16 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | 51.1 | 观察函数的像与纤维，库内一般命题，复用 23.1 的等音拼写、和声终止与 50.1 的意图模型 | [unique_factor_iff、refine_observation、enharmonic_loss](Math/Observation.lean) 不要求定义域非空，像上唯一分解等价于在每条纤维上常值。[cadence、sets、intention、spectrum](Syntax/Bridges/Recovery.lean) 逐项给出能恢复的属性和同一观察下取值不同的属性 | 外声部可判定外声部终止，内声部解决会改变全谱许可；移调轨道保留基数，指定音级的成员关系可变；相同谱面线索可对应不同意图；同一分音集允许相差八度的基频。蓝图 `thm:p4cross-recovery` |
 | 51.2 | 复用 24–26、29、39 的调律、支集与循环差分，库内比较同构和一般加法同态的推论 | [translate、stabilizer、differences、spectrum](Syntax/Bridges/Cycles.lean) 对任意正阶循环群同构证明平移、稳定子和差分换元；复值函数求和取模的等式可特化为字符。`pairs` 对任意交换群的有限子集和到循环群的加法同态按纤维重数计有序音对 | `comma` 把同度、纯律大三度和五度相生大三度投至十二等分，两种三度均为第 4 步，零差按重数为 5、按支集为 2；五十三等分分到第 17、18 步。蓝图 `thm:p4cross-cycles` |
 
+### 版本、偏好与跨理论关系
+
+| 编号 | 版本与范围 | 形式化及附加条件 |
+| --- | --- | --- |
+| 36.2 | [Clarke 2017](https://doi.org/10.30535/mto.23.3.3) §2.4 转引 GWFR1，§5.2 引 GPR2a，§6.3 引 GPR6 与 TSRPR4，§5.4 列 TSRPR1、2、3b、5、6b，§7.3–4、7.8 引 7–9，§8.8 引 PRPR1。第 28 页注 24 引 TSRPR2b | TSRPR5 在该文写 metrical stability，上表 Hamanaka 转述为结构稳定，原书正文待核。第 7 条在 ālāp 中经过改写。[FourLayers](Syntax/Analysis/Reduction.lean) 不含另给的 `PrefersSpan`。`Projective` 可用非降时刻，[Matches](Syntax/Analysis/Grouping.lean) 仍要求严格递增。Clarke §7.4–5 的 Ga–Re–Sa 与库内 `Alap.Example.close` 分列 |
+| 48.1 | [TPS](Math/Cognition/TPS.lean)，十二个五度位置及七级，按固定可见层观察大调与两种小调 | `delta_shift`、`attraction_shift`、`tension_shift` 要求同步平移全部相关状态。`Observation.separates_iff` 在对应层等势时以单射刻画度量，删掉七音层使原点两小调主和弦距离由一降为零。蓝图 `thm:p4prob-tps` |
+| 48.2 | [Schellenberg 等 2002 表 1、2 的五项量化](Math/Expectation/Sources.md)，Narmour 1990 为理论来源 | [profile_neg、profile_scale、preferences、FourNotes.local_failure](Math/Expectation/Implication.lean) 分别比较反号、正整数伸缩、有限偏好和局部最优。四音例的切点约束和额外两分为库内选择。蓝图 `thm:p4prob-cuts` |
+| 51.3 | [四声部的配对与许可](Syntax/Bridges/Sources.md)，复用 27、28、31–36 的定义。两列共用一个目标置换 | [Motion](Syntax/Bridges/Motion.lean) 取外部两声部查种类对位、前三部查大调功能。`permitted_path_iff`、`restricted_iff` 比较许可与几何最短的交集；`parallel_forbidden`、`inner_resolution`、`tonic_centers` 分别检验平行、内声部及同表层的中心歧义 |
+| 51.4 | [周期标记、细分与反复](Syntax/Bridges/Sources.md)，把西皮板眼、tāla 末击和互锁原格解释到有理时间 | [Time](Syntax/Bridges/Time.lean) 的 `origin_commute`、`record_recovery` 在给定周期与原点下检查分点和原标签。`xipi_cycles`、`tihai_marked`、`alternating_marked` 使用二倍细分例。保留任意重音比保留指定重音要求更强 |
+
 ## 传统音乐的文献和模型
 
 下表区分文献中的演奏或分析规则、库内选定的参数和待核的谱例。
@@ -336,6 +346,12 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | 43.4 | [UNESCO 的 Shashmaqom 条目](https://ich.unesco.org/en/RL/shashmaqom-music-00089)描述器乐引子及 nasr 的两组歌曲。[十二木卡姆](https://www.ihchina.cn/project_details/12595/)按穹乃额曼、达斯坦、麦西热甫分段，每套 20–30 首 | 分别指定套曲和乐曲层级，在各自段落顺序下检查子曲数与分组 |
 | 44.3 | [谱型来源](Syntax/Traditions/Sources.md)逐项列出古巴 son 与 rumba、巴西两鼓 samba 与吉他 bossa nova、阿根廷探戈 marcato。安第斯乐器参见[美国国会图书馆目录](https://guides.loc.gov/indigenous-andes-folklife/music)，两器逐音交替采用 [Horniman 馆藏 M25-1990](https://www.horniman.ac.uk/object/M25-1990/) 的说明 | [Ensembles](Syntax/Traditions/Ensembles.lean) 以十六格同步旋转，五例轨长为 16、16、8、16、4。son 与 rumba 的间隔词分别为 `[3,3,4,2,4]` 和 `[3,4,3,2,4]`。排箫按音符序号奇偶轮奏，两支可奏音集由调用者给出。`pipes_example` 取单音集 {1} 与 {2} 示范起奏限制，音集为库内构造。蓝图 `thm:regions-latin` |
 | 44.4 | [Inuit Vocal Games](https://thecanadianencyclopedia.ca/en/article/inuit-vocal-games-emc)的半拍模仿与吸呼交替。[Te Ara 的毛利音乐条目](https://teara.govt.nz/en/1966/maori-music/page-4)描述吟诵音及上下辅助音 | 前者检查时差和呼吸次序，后者检查相对吟诵音的音级序列 |
+| 41.2 | [尺八指法与 Burnett 的都节四度音列](Syntax/EastAsia/Sources.md) | [different、compensation、retuned、nucleus_iff](Syntax/EastAsia/Versions.lean) 对同开孔数序列比较音分轨迹；都节以逐音模十二归属和另一表的反例音判别两种核音。空列双拒绝 |
+| 41.4 | Choi [摘要](https://doi.org/10.46247/nf.41.6) 的七、八段读法。原段号与展开段名分开 | [Setting.converted、timing、Program.equal_sound_iff、split_trace](Syntax/EastAsia/Versions.lean) 取正时值、周期等长、可分析且终止于宫的六段，指定目标调与反复次数。七段版第 5 段含八段版第 5、6 段；同一方案去段号时逐音相等 |
+| 42.1 | [《舞论》28.21–26、Nānyadeva 14.36 与 14.60–62、Komaragiri 2010 第 8 页](Math/Global/Sources.md) | [grama_counts、pa_change、index_order、intervals、pa_slide](Syntax/Global/Grama.lean) 先按古籍计数，再接现代比值。Pa 从位置 13 到 12；严格递增表保序，全部音程相同还须正比例。对数频率插值是库内选取 |
+| 42.3 | [Imai §1、Koduri 等 2014 §1.1 图 1](Math/Global/Sources.md) | [count、fibers、mothers_iff、adorn_iff、interior](Math/Global/Carnatic.lean) 区分母表、音名、给定两向音列的候选母表和连续装饰。派生判据不含流派特定禁行；采样集上的对数偏移为零恰好保持骨干 |
+| 42.4 | [Clarke 2017 §7.2](https://doi.org/10.30535/mto.23.3.3) 的末次结束与 sam，[Kuriakose 等 2015 §I](https://doi.org/10.1109/NCC.2015.7084906) 的分组层级 | 北印度[整除判据](Math/Global/Indian.lean)从 sam 起、末击计一。南印度[分组](Math/Global/Carnatic.lean)另给偏移 d，周期取正组长与对应细分数的乘积之和，`lands_iff` 要求周期整除目标减起点再减 d |
+| 44.5 | [四类原文范围](Syntax/Traditions/Sources.md#四种分组比较445)：Phaksuchon 与 Rungrueang 第 67 页表，Goldsworthy 摘要，Turpin 与 Laughren §1，Hofmann 第 262 页和 Goertzen 第 74 页例 1 | [Oral](Syntax/Traditions/Oral.lean) 的 `yodaya` 对照平移 4 与 8，`tuki` 检查新增层击点包含，`added_edges` 比较音步和短语边界，`honor` 检查轮内标记集恰为单点零。十六等格、固定轮长及合成数例为库内假设 |
 
 ## 后续清点
 

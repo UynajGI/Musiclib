@@ -78,6 +78,74 @@ theorem tables : collection ya 5 = collection heptatonic 0 ∧
     collection ya 0 ≠ collection heptatonic 0 ∧ collection yan 0 ≠ collection heptatonic 0 ∧
     tonic pentatonic (0,0) ≠ tonic pentatonic (0,1) := by decide +kernel
 
+inductive Repertory where
+  | five | qing | yayue | yanyue
+  deriving DecidableEq
+
+namespace Repertory
+
+def size : Repertory → ℕ
+  | .five => 5
+  | _ => 7
+
+def notes : (r : Repertory) → Fin r.size → Lu
+  | .five => pentatonic
+  | .qing => heptatonic
+  | .yayue => ya
+  | .yanyue => yan
+
+def offset : Repertory → Lu
+  | .five | .qing => 0
+  | .yayue => 5
+  | .yanyue => 7
+
+private theorem normalized (a : Fin n → Lu) {k : ℕ} (b : Fin k → Lu) (g h : Lu) :
+    collection a g = collection b h ↔ collection a (g-h) = collection b 0 := by
+  have shift (x : Lu) : x ∈ collection a (g-h) ↔ h+x ∈ collection a g := by
+    simp only [collection, Finset.mem_image]
+    apply exists_congr
+    intro i
+    rw [← add_left_cancel_iff (a := h), ← add_assoc, add_sub_cancel]
+  have base (x : Lu) : x ∈ collection b 0 ↔ h+x ∈ collection b h := by
+    simp [collection]
+  constructor
+  · intro e; ext x; rw [shift, base, e]
+  · intro e; ext x
+    have hx := (shift (x-h)).symm.trans ((Finset.ext_iff.mp e _).trans (base (x-h)))
+    simpa using hx
+
+set_option maxHeartbeats 4000000 in
+private theorem offsets (r s : Repertory) : ∀ d : Lu,
+    collection r.notes d = collection s.notes 0 ↔
+      r.size = s.size ∧ d = r.offset - s.offset := by
+  cases r <;> cases s <;> decide +kernel
+
+theorem same_collection (r s : Repertory) (g h : Lu) :
+    collection r.notes g = collection s.notes h ↔
+      r.size = s.size ∧ g - h = r.offset - s.offset := by
+  rw [normalized, offsets]
+
+theorem different_tonic (r s : Repertory) (m : Mode r.size) (p : Mode s.size) :
+    (collection r.notes m.1 = collection s.notes p.1 ∧ tonic r.notes m ≠ tonic s.notes p) ↔
+      r.size = s.size ∧ m.1 - p.1 = r.offset - s.offset ∧
+      r.offset + r.notes m.2 ≠ s.offset + s.notes p.2 := by
+  rw [same_collection, and_assoc]
+  refine and_congr_right fun _ ↦ and_congr_right fun eq ↦ ?_
+  have h : m.1 - r.offset = p.1 - s.offset := by
+    have e := congrArg (fun z ↦ z + p.1 - r.offset) eq
+    simpa only [sub_add_cancel, sub_eq_add_neg, add_assoc, add_comm, add_left_comm,
+      add_neg_cancel_left, add_neg_cancel, add_zero] using e
+  have a : m.1 = (m.1 - r.offset) + r.offset := (sub_add_cancel _ _).symm
+  have b : p.1 = (p.1 - s.offset) + s.offset := (sub_add_cancel _ _).symm
+  unfold tonic
+  rw [a, b, h, add_assoc, add_assoc, ne_eq, ne_eq, add_right_inj]
+
+theorem common_example :
+    collection ya 5 = collection yan 7 ∧ tonic ya (5,0) ≠ tonic yan (7,0) ∧
+    tonic ya (5,1) = tonic yan (7,0) := by decide +kernel
+
+end Repertory
+
 def relative (f : YanYue → Lu) (i j : YanYue) := f i - f j
 
 theorem anchored (f g : YanYue → Lu) (i : YanYue) (h : ∀ j, relative f j i = relative g j i) :

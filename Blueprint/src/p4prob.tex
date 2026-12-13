@@ -11,9 +11,13 @@
 \lean{Musiclib.Cognition.TPS.gap_zero}
 \lean{Musiclib.Cognition.TPS.minor_card}
 \lean{Musiclib.Cognition.TPS.hidden_mode}
+\lean{Musiclib.Cognition.TPS.Observation.pseudo, Musiclib.Cognition.TPS.Observation.zero_iff,
+Musiclib.Cognition.TPS.Observation.separates_iff, Musiclib.Cognition.TPS.Observation.metric}
+\lean{Musiclib.Cognition.TPS.mixed_card, Musiclib.Cognition.TPS.omitted_scale}
 混合调式的距离取两项圆周距离加各层新增音级数。三角不等式总成立；对应层等势时距离对称，
 零距恰好表示坐标及各层相同。自然小调与和声小调的主和弦相距一；删去全调音集层后，
-这两个标签的其余记录相同。保留标签时，删层所得距离只能区分记录，构成伪度量。
+这两个标签的其余记录相同。任取固定的可见层，对应层等势的观察在标签上给出伪度量。
+零距离蕴含标签相等当且仅当观察映射单射，此时得到度量。
 \end{theorem}
 
 \begin{theorem}[旋律倒影与分段]\label{thm:p4prob-cuts}
@@ -23,10 +27,12 @@
 \lean{Musiclib.Expectation.Narmour.best_exists}
 \lean{Musiclib.Expectation.Narmour.tied}
 \lean{Musiclib.Expectation.Narmour.greedy_fails}
+\lean{Musiclib.Expectation.Narmour.preferences, Musiclib.Expectation.Narmour.FourNotes.local_failure}
 两个音程同时反号保持五项评分。正整数倍扩大保留方向关系，大小阈值仍以半音计。
 例如 $(-3,1)$ 扩大为 $(-6,2)$，前两项均变为未定，后三项由 $(1,5,1)$ 变为 $(0,4,2)$。
-非空有限分段集有最高分；合法方案与最优方案并列恰当两者同分。三个相邻边界依次得 $2,3,2$ 分时，
-禁止同时取相邻边界，取两端比只取中间多一分。
+任意有限列非负整数偏好的总分在非空有限候选集上达到最大值，并列恰当同分。
+四音 $60,62,63,65$ 的相邻音程分为 $2,1,2$，另给中间切点两分。禁止相邻切点共存时，
+只取中间得三分，单次增删或移动切点均无法提高分数；同时取两端得四分。
 \end{theorem}
 
 \begin{theorem}[观察保留的信息]\label{thm:p4prob-information}

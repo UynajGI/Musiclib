@@ -1,4 +1,5 @@
 import Syntax.Global.Raga
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Tactic.FieldSimp
 
 namespace Musiclib.Syntax.Global.Raga
@@ -32,6 +33,40 @@ theorem intervals {f g : Degree → ℚ} (hf : ∀ i, 0 < f i) (hg : ∀ i, 0 < 
     exact ((div_eq_div_iff (hf 0).ne' (hg 0).ne').mp (h i 0)).symm
   · rintro ⟨c, hc, e⟩ i j
     rw [e i, e j, mul_div_mul_left _ _ hc.ne']
+
+theorem frequency_pos (i : Degree) : 0 < frequency i := by
+  unfold frequency
+  split
+  · exact (Musiclib.Global.Indian.shruti_grid.1 _).1
+  · norm_num
+
+noncomputable def glide (i j : Degree) (t : ℝ) :=
+  Real.exp ((1 - t) * Real.log (frequency i) + t * Real.log (frequency j))
+
+theorem glide_endpoints (i j : Degree) :
+    Continuous (glide i j) ∧ (∀ t, 0 < glide i j t) ∧
+    glide i j 0 = frequency i ∧ glide i j 1 = frequency j := by
+  have hi : 0 < (frequency i : ℝ) := by exact_mod_cast frequency_pos i
+  have hj : 0 < (frequency j : ℝ) := by exact_mod_cast frequency_pos j
+  refine ⟨?_, fun t ↦ Real.exp_pos _, ?_, ?_⟩
+  · unfold glide; fun_prop
+  · simp [glide, Real.exp_log hi]
+  · simp [glide, Real.exp_log hj]
+
+theorem glide_increasing {i j : Degree} (h : frequency i < frequency j) :
+    StrictMono (glide i j) := by
+  have hi : 0 < (frequency i : ℝ) := by exact_mod_cast frequency_pos i
+  have hl := Real.log_lt_log hi (show (frequency i : ℝ) < frequency j by exact_mod_cast h)
+  intro x y hxy
+  apply Real.exp_lt_exp.mpr
+  nlinarith [mul_pos (sub_pos.mpr hxy) (sub_pos.mpr hl)]
+
+theorem pa_slide : StrictMono (glide (positions true 4) (positions false 4)) ∧
+    glide (positions true 4) (positions false 4) 0 = 64/45 ∧
+    glide (positions true 4) (positions false 4) 1 = 3/2 := by
+  obtain ⟨_, _, a, b⟩ := glide_endpoints (positions true 4) (positions false 4)
+  rw [a, b, pa_change.2.2.1, pa_change.2.1]
+  exact ⟨glide_increasing (by decide +kernel), by norm_num, by norm_num⟩
 
 structure Grammar (Q : Type) where
   start : Q

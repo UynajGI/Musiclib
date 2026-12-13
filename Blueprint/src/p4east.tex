@@ -14,9 +14,14 @@ $q=1.059463094359295264561825$（《律吕精义》原书页码与写法待核�
 \lean{Musiclib.Global.Chinese.change_mode, Musiclib.Global.Chinese.shift_roles,
 Musiclib.Global.Chinese.tables, Musiclib.Global.Chinese.orbit_iff,
 Musiclib.Global.Chinese.representatives, Musiclib.Global.Chinese.counts}
+\lean{Musiclib.Global.Chinese.Repertory.same_collection,
+Musiclib.Global.Chinese.Repertory.different_tonic, Musiclib.Global.Chinese.Repertory.common_example}
 音级表单射时，同宫不同级的主音不同，音集只依赖宫和表。整体移调保留相对职能。
 按所选半音表，雅乐移五、燕乐移七与清乐同集。带名位置按宫位平移，每轨唯一以零为宫，
 五声与七声各由六十和八十四个位置归为五和七轨。
+依五声、清乐、雅乐、燕乐次序取偏移 $0,0,5,7$。两表同集恰须音数相同且宫位差等于
+偏移差；此时主音不同恰须各表相对音级加自身偏移后不同。雅乐宫位五的第二级与
+燕乐宫位七的第一级同高，二者均选第一级时主音不同。
 \end{theorem}
 \begin{theorem}[燕乐律位与犯调判别]\label{thm:east-reading}
 \lean{Musiclib.Global.Chinese.anchored, Musiclib.Global.Chinese.name_ambiguity,
@@ -66,10 +71,12 @@ Musiclib.Syntax.EastAsia.Melody.optional_pair, Musiclib.Syntax.EastAsia.Melody.d
 \lean{Musiclib.Syntax.EastAsia.Gagaku.repeat_transfer, Musiclib.Syntax.EastAsia.Gagaku.per_visit,
 Musiclib.Syntax.EastAsia.Gagaku.silent_visit, Musiclib.Syntax.EastAsia.Shakuhachi.different,
 Musiclib.Syntax.EastAsia.Shakuhachi.compensation, Musiclib.Syntax.EastAsia.Shamisen.retuned,
-Musiclib.Syntax.EastAsia.Shamisen.nucleus}
+Musiclib.Syntax.EastAsia.Shamisen.nucleus_iff, Musiclib.Syntax.EastAsia.Shamisen.nucleus}
 同一换调与依次反复交换。保留段界，两种逐次移调得同一结果恰须在每个非空段位移相等。
 同孔序列消去开孔项，管基音、音区和修饰的合量在某处不同即得不同轨迹。
-三味线第二弦升调两半音须用两百音分补偿。都节以零或七为核，同含零音，对零、一、五的判定不同。
+三味线第二弦升调两半音须用两百音分补偿。都节的第一种核音读法成立而第二种失败，
+恰须每个音均落在第一张表内，且至少一个音落在第二张表外。空列无见证。
+以零或七为核，两表同含零音，对零、一、五的判定不同。
 \end{theorem}
 \begin{theorem}[井间与散调段界]\label{thm:east-grid}
 \lean{Musiclib.Syntax.EastAsia.Gugak.merge_grid, Musiclib.Syntax.EastAsia.Gugak.internal_attack,
@@ -79,6 +86,22 @@ Musiclib.Syntax.EastAsia.Sanjo.lost_boundary}
 合并相邻正有理细分保留左端及后续起音，删除内部起音。抹去格内位置后，黄太与太黄同多重集。
 散调按七段或八段规范展开，施以各段移调和整周期反复后，逐位带越界标记的音高时值相同
 恰好判定演奏相同。七段第五段合并八段第五、六段，后继段号相差一。
+\end{theorem}
+\begin{theorem}[长短校验与原段号]\label{thm:east-sanjo}
+\lean{Musiclib.Syntax.EastAsia.Sanjo.Setting.constraints,
+Musiclib.Syntax.EastAsia.Sanjo.Setting.converted,
+Musiclib.Syntax.EastAsia.Sanjo.Setting.cycle_data,
+Musiclib.Syntax.EastAsia.Sanjo.Setting.play_ne_nil,
+Musiclib.Syntax.EastAsia.Sanjo.Setting.timing}
+每个有拍段给定相符的长短、正时值、同总长的音列、原调式和终止音。按原调式的音级换调，
+逆转换还原原音列。一个周期的时值逐音保持，反复 $r$ 次后总时长为原长的 $r+1$ 倍。
+\lean{Musiclib.Syntax.EastAsia.Sanjo.Program.erase,
+Musiclib.Syntax.EastAsia.Sanjo.Program.atNote_eq,
+Musiclib.Syntax.EastAsia.Sanjo.Program.equal_sound_iff,
+Musiclib.Syntax.EastAsia.Sanjo.Program.split_trace}
+对两套独立方案，去段号后的演奏相同，当且仅当规范八段中逐段扣除已过音符数的查询
+对每个下标均给出同一音高与时值，或同时越界。同一方案的两种分段在快段第一音处
+标出不同的段号；该段至少演奏一个周期，终止音条件排除空列。
 \end{theorem}
 \begin{theorem}[京房异文与燕乐分布]\label{thm:east-collation}
 \lean{Musiclib.Global.Chinese.zhi_variant, Musiclib.Global.Chinese.tang_song_order,

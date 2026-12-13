@@ -12,6 +12,16 @@
 
 ## 印度音级与走向
 
+[《舞论》28.21–26，Haresh Bakshi 转写本](https://github.com/lalitaalaalitah/sanskrit-documents-dump/blob/d9eb44f9a48d2c40aa994479e00689d5b7476c07/sanskritdocuments.org/doc_z_misc_major_works/natya28.html#L117-L135) 第 21 颂列七个 svara，22–23 颂区分音间关系及 grāma。第 24 颂从 Sa 向上计 śruti 为 3、2、4、4、3、2、4；25–26 颂把 Ni 到 Sa 的四份移到首项。[Nānyadeva《Bharatabhāṣyam》Part I，Desāī 编，1961，14.36](https://github.com/vishvAsa/kAvyam/blob/ddad637ef8c8a6df3bd3f9041d048bef19f8e394/laxaNam/kalAvisheShaH/sangItam/nAnyadevaH_bharatabhAShyam/sarva-prastutiH/02.md#L1509-L1521) 另列三类 grāma；同篇第 1703–1746 行 14.60–62 将 Pa 所辖一份移至 Dha。`grama_counts` 以 Sa 为零，两表仅 Pa 从 13 变 12。下文现代比值与 `glide` 对数线性插值由库内另选，计数本身不指定频率。
+
+## 卡纳提克音阶、装饰与分组
+
+[Imai 作者稿 §1](https://arxiv.org/abs/2109.12475) 固定 C、G，在 F 与 F♯ 中取一，另两个四音区各取二。[Koduri 等 2014，§1.1 图 1 邻段](https://doi.org/10.1080/09298215.2013.866145) 区分十二个位置与十六个音名；同一组 svara 可因 gamaka 区分 rāga。`Carnatic.fibers` 在位置 2、3、9、10 各有两个音名。`Daughter` 只定义借母表音、两向都出现 Sa 的派生条件，保留音列顺序和重复。`mothers_iff` 判定全部许可母表，未在此模型设定具体流派的禁行与曲折规则。`adorn_iff` 和 `interior` 以任意连续的对数频率偏移刻画指定骨干采样和音间变化。
+
+[Clarke 2017，§7.2](https://doi.org/10.30535/mto.23.3.3) 描述北印度三叠句末次结束通常与 sam 重合。`Indian.repeated_return` 另约定自 sam 起、末击计一。[Kuriakose 等 2015，§I](https://doi.org/10.1109/NCC.2015.7084906) 采用 mrudangam 击、mātra、tāla 周期层级。南印度 `Grouping` 另取非空正整数分组和各组等时细格数，偏移显式给出，不预设末击与句长的换算。`offset_example` 的混合细分和 `last_attack` 的统一四分均为库内算例。
+
+## 现代频率比与北印度例句
+
 `Indian.ratio` 采用 Komaragiri（2010）[论文第 8 页](http://www.madhumohan.com/Articles/Music%20Academy%202010%20Paper.pdf) 的 Modern Values 一列。用低音 1 代替上方八度 2，第 13 个位置为 64/45。`Raga.frequency` 另外保留八度 2。
 
 [Bhimpalasi](https://ragajunglism.org/ragas/bhimpalasi/) 示例将上行简化为 Sa g ma Pa n Sa，下行为 Sa n Dha Pa ma g Re Sa。ma 为主音，Sa 为次主音，检验的特征片段是 gmPnDP，其中 n→D 是转折。上行跳过 Re、Dha。音高表中的格点选取只为演示有向规则，未模拟滑音、语境音准和更多乐汇。

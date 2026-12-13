@@ -65,6 +65,8 @@
 
 ## 都节音阶与三味线 `Shamisen`
 
+`Versions.lean` 的 `nucleus_iff` 固定下列两组四度音列的构造，对任意两核音分别减核音并模十二。仅第一种分析成立，当且仅当全列均属于第一张表且有一音落在第二张表外。交换两核音得到反向判据。`nucleus` 中核音 0、7 和列 `[0,1,5]`、`[0]` 为库内对照；空列按 `inMiyako` 的非空条件排除。
+
 - Burnett，[Analytical Approaches to World Music 1(2)](https://journal.iftawm.org/wp-content/uploads/2022/02/Burnett_AAWM_Vol_1_2.pdf) 讨论小泉文夫的都节四度音列。按 E–F–A 与 B–C–E 两个同形音列构造，`inMiyako` 检查任意八度的音级归属。
 - 吉川英史 [An Introductory Guidance to the Research of the Shamisen](https://doi.org/10.11446/toyoongakukenkyu1936.1958.en52)，第 61–62 页及第 VI 节图 4。取本调子、二上、三下的相对音程，依次升二弦、一弦、三弦各一全音，最后回到整体高一全音的本调子。`jiutaSlide` 取地歌中左手按弦后滑到目标位置的技法，检验两端按位不同、同弦且均有按弦，音程大小由输入给出。
 
@@ -74,6 +76,8 @@
 - 以上取《乐学轨范》的特定玄琴谱表。界面调在后世发生变化，参见[《灵山会相》的调式变迁研究](https://doi.org/10.29028/jngc.2019.39.177)。
 
 ## 长短周期与散调 `Sanjo`
+
+[Versions.lean](Versions.lean) 的 `Setting` 将 `Performance.check` 已通过的音列与指定长短配对。`constraints` 分解检查；`converted` 在两张五声表间保持音级，`cycle_data` 逐音保留时值，`timing` 取初次演奏加指定次数的完整反复。序奏与终段的音列另给。`Program.equal_sound_iff` 对两套方案逐位置比较，`split_trace` 证明同一方案的两次展开在 자진굿거리 首音处分属原段号 4 和 5（从零计）。下文文献提供分段依据；换调、反复次数、相对音高与时值的比较均为库内规则。
 
 [GADC 1.1.0 散调片段](../../Services/Corpus/audit/world/README.md#韩国散调片段)按原相对路径对照乐器、推断长短和声学特征。原分类来自规则提取，缺少与下文崔玉三流特定演奏的逐句对应。长短标签与段内的弄弦、装饰分别记录。
 
