@@ -29,8 +29,9 @@ private theorem length_extend (is : List Finger) (f : Finger → List (List Fing
   unfold extend
   induction is with
   | nil => simp
-  | cons i is ih => simp only [List.flatMap_cons, List.length_append, List.length_map, h, ih,
-      List.length_cons, Nat.succ_mul, Nat.add_comm]
+  | cons i is ih =>
+    simp only [List.flatMap_cons, List.length_append, List.length_map, h, ih, List.length_cons]
+    rw [Nat.add_mul, Nat.one_mul, Nat.add_comm]
 
 def suffix (test : Test) : List ℤ → Finger → List (List Finger)
   | [], _ => [[]]
