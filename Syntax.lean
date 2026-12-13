@@ -2,6 +2,7 @@ import Syntax.RuleSet
 import Syntax.Alignment
 import Syntax.Species
 import Syntax.Counterpoint.SpeciesEvidence
+import Syntax.Counterpoint.Conflicts
 import Syntax.Functional
 import Syntax.TonalReduction
 import Syntax.FiniteSynthesis

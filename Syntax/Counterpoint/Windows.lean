@@ -123,21 +123,27 @@ def span (voice : Slice → TimedEvent) (w : Window) :=
 
 def size (w : Window) := span Slice.cf w + span Slice.cp w
 
-def shortest (x : Window) : List Window → Window
+def minimize {α : Type} (cost : α → ℕ) (x : α) : List α → α
   | [] => x
-  | y :: ys => shortest (if x.size ≤ y.size then x else y) ys
+  | y :: ys => minimize cost (if cost x ≤ cost y then x else y) ys
 
-theorem shortest_spec (x : Window) (xs : List Window) :
-    shortest x xs ∈ x :: xs ∧ ∀ y ∈ x :: xs, (shortest x xs).size ≤ y.size := by
+theorem minimize_spec {α : Type} (cost : α → ℕ) (x : α) (xs : List α) :
+    minimize cost x xs ∈ x :: xs ∧ ∀ y ∈ x :: xs, cost (minimize cost x xs) ≤ cost y := by
   induction xs generalizing x with
-  | nil => simp [shortest]
+  | nil => simp [minimize]
   | cons y ys ih =>
-    rw [shortest]
+    rw [minimize]
     simp only [List.mem_cons, List.forall_mem_cons] at ih ⊢
     split
     next le => exact ⟨(ih x).1.imp_right Or.inr, (ih x).2.1, (ih x).2.1.trans le, (ih x).2.2⟩
     next lt =>
       exact ⟨Or.inr (ih y).1, (ih y).2.1.trans (le_of_not_ge lt), (ih y).2⟩
+
+def shortest := minimize size
+
+theorem shortest_spec (x : Window) (xs : List Window) :
+    shortest x xs ∈ x :: xs ∧ ∀ y ∈ x :: xs, (shortest x xs).size ≤ y.size :=
+  minimize_spec size x xs
 
 end Window
 end Musiclib.Syntax.Counterpoint
