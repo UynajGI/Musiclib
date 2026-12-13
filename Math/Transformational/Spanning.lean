@@ -39,9 +39,7 @@ theorem incoming (v : V) (ne : v ≠ r) :
     have lo := min h r u p
     obtain ⟨q,hq⟩ : ∃ q : Walk r u, q.length = depth h r u := Nat.find_spec (available h r u)
     have hi := min h r v (q.cons e)
-    change p.length + 1 = depth h r v at hp
-    change depth h r v ≤ q.length + 1 at hi
-    omega
+    exact le_antisymm ((Nat.succ_le_succ lo).trans hp.le) (hi.trans (Nat.succ_le_succ hq.le))
 
 end Shortest
 
