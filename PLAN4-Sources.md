@@ -316,17 +316,19 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | 51.5 | 有限源和有限输出的库内模型，按单一确定性映射合并质量 | [Distribution.push、entropy_chain、entropy_projection_eq、projected_mode、merged_readings、reading_costs](Math/Cognition/Projection.lean) 无损时，正概率处的众数判定保持。提交 `971682c` | 反例的三项质量依次为 5/12、4/12、3/12，代价取概率的负自然对数 |
 | 49.4 | Mathlib [子对象分类子](https://github.com/leanprover-community/mathlib4/blob/v4.34.0/Mathlib/CategoryTheory/Topos/Sheaf.lean)及 [预层指数伴随](https://github.com/leanprover-community/mathlib4/blob/v4.34.0/Mathlib/CategoryTheory/Monoidal/Closed/FunctorToTypes.lean) | [powerSubobject、power_natural、powerSections](Math/Topos/Power.lean) 用笛卡尔积、交换同构与拉回表述自然性。[truthOpens、internalThree、rawTwo、discreteRaw、discreteTruth](Math/Topos/TerminalPower.lean) 分别处理闭筛、逐窗直接像及层化 | 谢尔宾斯基空间的三对二及离散底空间的整体截面等价针对终对象。任意预层在离散底空间上逐窗取幂再层化，截面为逐点子集族 |
 | 50.1 | [Walton、Richardson、Chemero 2014 图 1 附近](https://doi.org/10.4018/ijsss.2014070102) 分列生成过程留下痕迹和接受者回应痕迹。号角与进行曲采用[库内规则](Syntax/Analysis/Sources.md) | [possible_refinement、allows_iff、reception_iff](Math/Observation.lean) 表述语境缩小和解释包含条件。[decoder_iff、context_iff、context_resolves、Example.strict_refinement、Example.receiver_disagrees](Syntax/Analysis/Semiotics.lean) 证明同一痕迹可有不同意图，语境可消歧，解释集与意图像也可相互不包含 | 只在可实现痕迹上要求唯一正确解码。`empty_convention` 给空解释反例，逐个解释正确仍需非空才能解码 |
-| 51.1 | 观察函数的像与纤维，库内一般命题 | [unique_factor_iff、refine_observation、enharmonic_loss](Math/Observation.lean) 无非空假设，像上函数唯一等价于纤维常值。50.1 为另一个应用 | 终止、轨道、听觉的正反例 |
+| 51.1 | 观察函数的像与纤维，库内一般命题，复用 23.1 的等音拼写、和声终止与 50.1 的意图模型 | [unique_factor_iff、refine_observation、enharmonic_loss](Math/Observation.lean) 不要求定义域非空，像上唯一分解等价于在每条纤维上常值。[cadence、sets、intention、spectrum](Syntax/Bridges/Recovery.lean) 逐项给出能恢复的属性和同一观察下取值不同的属性 | 外声部可判定外声部终止，内声部解决会改变全谱许可；移调轨道保留基数，指定音级的成员关系可变；相同谱面线索可对应不同意图；同一分音集允许相差八度的基频。蓝图 `thm:p4cross-recovery` |
+| 51.2 | 复用 24–26、29、39 的调律、支集与循环差分，库内比较同构和一般加法同态的推论 | [translate、stabilizer、differences、spectrum](Syntax/Bridges/Cycles.lean) 对任意正阶循环群同构证明平移、稳定子和差分换元；复值函数求和取模的等式可特化为字符。`pairs` 对任意交换群的有限子集和到循环群的加法同态按纤维重数计有序音对 | `comma` 把同度、纯律大三度和五度相生大三度投至十二等分，两种三度均为第 4 步，零差按重数为 5、按支集为 2；五十三等分分到第 17、18 步。蓝图 `thm:p4cross-cycles` |
 
-## 传统音乐的待证范围
+## 传统音乐的文献和模型
 
-下表分开登记文献描述与拟建模型。相应条目尚待定义并联系谱例。
+下表区分文献中的演奏或分析规则、库内选定的参数和待核的谱例。
 
-| 编号 | 文献描述 | 需明确的假设与分析单位 |
+| 编号 | 文献描述 | 模型假设、分析单位与结论 |
 | --- | --- | --- |
 | 40.5 | [C. Ingram，脚注 11 后](https://cpb-ap-se2.wpmucdn.com/blogs.unimelb.edu.au/dist/6/184/files/2016/09/32_Ingram-2f39awp.pdf)提及常见的双声部和持续低声部 | 选定侗族大歌的片段和时窗，分别记录低部保持与换音、上部进入与交接 |
+| 42.2 | [Komaragiri 2010，第 8 页及 Bhimpalasi 例](Math/Global/Sources.md)分别提供现代比值表和上下行骨架。`bhimpalasi_phrase` 中 n→D 属下行，直上八度遗漏特征句 | [有向语法](Syntax/Global/Grama.lean)另选有限边、禁边、vadi 停驻与终止、连续特征句作库内规则。`check_iff` 假设枚举覆盖所有状态，`run_iff` 在任意具体状态上按有限输入归纳。`turn`、`direction_loss` 分别检测禁边和无向化丢失的信息。蓝图 `thm:regions-raga` |
 | 43.4 | [UNESCO 的 Shashmaqom 条目](https://ich.unesco.org/en/RL/shashmaqom-music-00089)描述器乐引子及 nasr 的两组歌曲。[十二木卡姆](https://www.ihchina.cn/project_details/12595/)按穹乃额曼、达斯坦、麦西热甫分段，每套 20–30 首 | 分别指定套曲和乐曲层级，在各自段落顺序下检查子曲数与分组 |
-| 44.3 | [Horniman 馆藏 M25-1990](https://www.horniman.ac.uk/object/M25-1990/)说明两器逐音轮奏 | 选定排箫的管序、音域分配和交替次序，比较划分前后的旋律 |
+| 44.3 | [谱型来源](Syntax/Traditions/Sources.md)逐项列出古巴 son 与 rumba、巴西两鼓 samba 与吉他 bossa nova、阿根廷探戈 marcato。安第斯乐器参见[美国国会图书馆目录](https://guides.loc.gov/indigenous-andes-folklife/music)，两器逐音交替采用 [Horniman 馆藏 M25-1990](https://www.horniman.ac.uk/object/M25-1990/) 的说明 | [Ensembles](Syntax/Traditions/Ensembles.lean) 以十六格同步旋转，五例轨长为 16、16、8、16、4。son 与 rumba 的间隔词分别为 `[3,3,4,2,4]` 和 `[3,4,3,2,4]`。排箫按音符序号奇偶轮奏，两支可奏音集由调用者给出。`pipes_example` 取单音集 {1} 与 {2} 示范起奏限制，音集为库内构造。蓝图 `thm:regions-latin` |
 | 44.4 | [Inuit Vocal Games](https://thecanadianencyclopedia.ca/en/article/inuit-vocal-games-emc)的半拍模仿与吸呼交替。[Te Ara 的毛利音乐条目](https://teara.govt.nz/en/1966/maori-music/page-4)描述吟诵音及上下辅助音 | 前者检查时差和呼吸次序，后者检查相对吟诵音的音级序列 |
 
 ## 后续清点
