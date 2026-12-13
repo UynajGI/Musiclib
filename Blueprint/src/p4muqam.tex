@@ -48,3 +48,30 @@ $a=\min(15,n-4)$、$d=\min(10,n-a-1)$、$m=n-a-d$。
 \href{https://doi.org/10.2991/icassee-19.2019.35}{Tursun、Tudaji 与 Juma（2019，第 180 至 181 页）}
 登记了 1960 年维文两册本、1993 年新疆人民出版社维汉文十二卷本、1997 年中国大百科全书出版社维汉文十三卷本。
 上述证明依据论文中的段序、速度和计数。各谱本中的具体鼓点、各曲拍号与终止音仍待逐页核对。
+
+\begin{theorem}[拍号的时值与可辨性]\label{thm:p4muqam-metre}
+\lean{Musiclib.Syntax.Traditions.Muqam2018.Metre.grid, Musiclib.Syntax.Traditions.Muqam2018.Metre.same_width,
+Musiclib.Syntax.Traditions.Muqam2018.Metre.recover, Musiclib.Syntax.Traditions.Muqam2018.Metre.between_orders,
+Musiclib.Syntax.Traditions.Muqam2018.Metre.candidates_iff, Musiclib.Syntax.Traditions.Muqam2018.Metre.ambiguous}
+Yimamu 与 Aimaiti 第 578 页左栏按顺序列出
+$4/2,4/3,4/4,8/3,8/5,8/6,8/7,8/9,4/5,4/6$。按原刊从零编号，前三项称为 regular，余项称为 complexed。
+给定印刷记号 $a/b$，本库分别假设拍数与单位音符的分母为 $(a,b)$ 或 $(b,a)$。
+一全音符取 $2520$ 格。两种假设下每一分母都整除格数，单位长 $p$ 与小节长 $w$ 均为正整数。
+固定读法及任意时值，过滤十项恰得所有等长候选。异号等长仅有 $4/3$ 与 $8/6$，
+这两项分属原刊两类，前者的 $p$ 为后者两倍；故 $(w,p)$ 唯一确定编号。
+分别按两种假设任取一项比较，等长恰须双方均为 $4/4$。
+\end{theorem}
+
+\begin{theorem}[共同小节线与整周期替换]\label{thm:p4muqam-usul}
+\uses{thm:regions-suite, thm:p4muqam-metre}
+\lean{Musiclib.Syntax.Traditions.Muqam2018.Metre.transition, Musiclib.Syntax.Traditions.Muqam2018.Metre.substitute,
+Musiclib.Syntax.Traditions.Muqam2018.Metre.grouped, Musiclib.Syntax.Traditions.Muqam2018.Metre.compatible_iff,
+Musiclib.Syntax.Traditions.Muqam2018.Metre.one_bar}
+同一起点下，时刻 $t$ 同为两个拍号的小节线恰须两小节长的最小公倍数整除 $t$。
+任意时值列若满 $w_i$ 的整周期就满 $w_j$ 的整周期，恰须 $w_j$ 整除 $w_i$。双向成立恰为上文等长分类。
+另假设两传统全音符等长。按 Arabov 第 201 至 203 页的 $2/4$ 小节换算，
+Muxammas 与 Saqil 的周期分别为 $16\cdot1260$ 和 $24\cdot1260$ 格。
+使每个整周期片段都能按该木卡姆拍号划成整小节的编号，按拍数在前读，分别为全表和 $\{0,1,2,5,8,9\}$；
+按单位在前读，分别为 $\{0,2\}$ 和 $\{0,1,2,3,5,9\}$。
+反向各取一个该拍号的小节，均不足任一器乐周期。此处只比较记谱时值，未给曲名指定拍号。
+\end{theorem}
