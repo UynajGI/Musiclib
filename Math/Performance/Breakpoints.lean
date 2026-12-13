@@ -82,6 +82,10 @@ def phase {k : ℕ} : Grid k → Grid k → ℝ → ℝ
   | .cut a g, .cut b h, x => if x ≤ a.val then Groove.phase a b x
     else place b (phase g h (localTime a x))
 
+theorem phase_cut (a b : Point) (g h : Grid n) (x : ℝ) :
+    phase (.cut a g) (.cut b h) x = if x ≤ a.val then Groove.phase a b x
+      else place b (phase g h (localTime a x)) := by rw [phase]
+
 @[simp] theorem zero (g h : Grid n) : phase g h 0 = 0 := by
   cases g with
   | nil => cases h; rfl
@@ -106,7 +110,7 @@ theorem strict (g h : Grid n) : StrictMono (phase g h) := by
       by_cases hy : y ≤ a.val
       · rw [phase, ite_eq_left (hxy.le.trans hy), phase, ite_eq_left hy]
         exact phase_strict a b hxy
-      rw [phase (.cut a g) (.cut b h) y, ite_eq_right hy]
+      rw [phase_cut a b g h y, ite_eq_right hy]
       by_cases hx : x ≤ a.val
       · rw [phase, ite_eq_left hx]
         apply (phase_le a b hx).trans_lt
@@ -124,13 +128,13 @@ theorem comp (g h k : Grid n) (x : ℝ) : phase h k (phase g h x) = phase g k x 
       cases k with
       | cut c k =>
         by_cases hx : x ≤ a.val
-        · rw [phase (.cut a g) (.cut b h) x, ite_eq_left hx, phase,
+        · rw [phase_cut a b g h x, ite_eq_left hx, phase,
             ite_eq_left (phase_le a b hx), phase, ite_eq_left hx, phase_comp]
         have pos := strict g h (local_strict a (lt_of_not_ge hx))
         have gt : b.val < place b (phase g h (localTime a x)) := by
           simpa using place_strict b pos
-        rw [phase (.cut a g) (.cut b h) x, ite_eq_right hx, phase, ite_eq_right gt.not_ge,
-          local_place, ih, phase (.cut a g) (.cut c k) x, ite_eq_right hx]
+        rw [phase_cut a b g h x, ite_eq_right hx, phase, ite_eq_right gt.not_ge,
+          local_place, ih, phase_cut a c g k x, ite_eq_right hx]
 
 theorem self (g : Grid n) (x : ℝ) : phase g g x = x := by
   induction g generalizing x with
