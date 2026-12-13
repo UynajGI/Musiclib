@@ -32,8 +32,8 @@
 | 28.4 | 多和弦路径，固定声部、音域、交叉与增减员代价须分别标明 | `minDist_le` 给单段最优。待证无记忆拼接条件及有跨段约束的失败例 |
 | 29.1 | [Bjorklund](Math/Rhythm/Bjorklund.lean)，正周期、击点数在一与周期之间 | `phaseCut_spec` 给旋转，`word_maximallyEven` 给最大均匀性。[euclidean_periods、boundary_periods、rhythm_eight](Math/Rhythm/MetricalPeriods.lean) 给两种支集最小正周期及稳定子阶，另列全休止与全击点。文献见 [Morrill 推论 4.2](https://doi.org/10.1017/S0004972722000909) |
 | 29.2 | [Vuza](Math/Rhythm/Vuza.lean) 两个子集，任意正阶与自然数覆盖重数 | `tiling_iff_convolution`、`spectral_tiling`、`spectral_cover` 连接唯一表示、零频基数与其余频率乘积。模四见 `tiling_examples` |
-| 29.3 | 独立平移、同一单位倍乘与交换两因子，保留非周期条件 | `tiling_iff_unique` 和 `aperiodic_iff` 是判据。待证操作不变、字典序规范化及等大小异轨例 |
-| 29.4 | 循环群铺砌、局部替换及多因子复合 | `spectral_cover` 处理两因子计数。待比较替换前后唯一覆盖与周期性，给多因子整体重叠例 |
+| 29.3 | [铺砌对轨道](Math/Rhythm/TilingOrbits.lean)，正模数、独立平移、同一单位倍乘与交换因子 | `related_equivalence`、`invariants` 证明等价关系和铺砌、两因子非周期性及 Vuza 条件保持。`unique_least`、`canonical_iff` 按两个升序列表的字典序取唯一代表。`different_orbits` 为模 16 等基数异轨例 |
+| 29.4 | [循环群铺砌](Math/Rhythm/Replacement.lean)，替换前已有唯一覆盖，固定第二因子 | `replacement_iff`、`replacement_spectrum` 比较新增与删去部分的卷积、固定因子非零谱支集上的变换。`composite_iff` 先合并两个因子。`replacement_period` 及 `pairwise_not_enough` 给模 6 的周期改变、模 8 的三因子整体重叠例 |
 
 ## 30–38　时间与乐理语法
 

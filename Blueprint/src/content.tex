@@ -1153,6 +1153,30 @@ $\{0,2\}$ 可铺砌，与全集二重覆盖，与自身有遗漏。对非负阈�
 不超过阈值等价于 Hall 条件。从两个同音 0 到音级 0、6 的最小可行阈值是 6。
 \end{theorem}
 
+\begin{theorem}[节奏铺砌对的规范代表]\label{thm:tiling-orbits}
+\uses{thm:rank-tiling-matching}
+\lean{Musiclib.Math.Rhythm.Vuza.Orbit.related_equivalence,
+Musiclib.Math.Rhythm.Vuza.Orbit.invariants, Musiclib.Math.Rhythm.Vuza.Orbit.unique_least,
+Musiclib.Math.Rhythm.Vuza.Orbit.canonical_iff, Musiclib.Math.Rhythm.Vuza.Orbit.affine_correlation,
+Musiclib.Math.Rhythm.Vuza.Orbit.different_orbits}
+模 $n>0$ 的两个因子可独立平移、同时乘以同一单位并互换次序。铺砌性与两因子均非周期
+在此等价关系下保持。按两组升序剩余类列表的字典序，每条轨道有唯一最小代表。
+模 16 时，$\{0,1,2,3\}$ 与 $\{0,1,2,7\}$ 均能和 $\{0,4,8,12\}$ 铺满。
+仅第一组有差计数为三的因子，故两组分属不同轨道。
+\end{theorem}
+
+\begin{theorem}[节奏因子的替换与复合]\label{thm:tiling-replacement}
+\uses{thm:rank-tiling-matching}
+\lean{Musiclib.Math.Rhythm.Vuza.remove_common, Musiclib.Math.Rhythm.Vuza.replacement_iff,
+Musiclib.Math.Rhythm.Vuza.replacement_spectrum, Musiclib.Math.Rhythm.Vuza.composite_iff,
+Musiclib.Math.Rhythm.Vuza.replacement_period, Musiclib.Math.Rhythm.Vuza.pairwise_not_enough}
+设 $A,B$ 在有限循环群中给出唯一和表示。以 $D$ 替换 $A$ 保持唯一覆盖，当且仅当
+$D\setminus A$ 与 $A\setminus D$ 分别和 $B$ 的卷积相同，等价于 $A,D$ 的指示函数
+在 $B$ 的指示函数的非零谱支集上有相同的傅里叶变换。模 6 的替换可以改变因子周期性。
+三因子唯一覆盖恰需前两因子的和表示无重叠且其和集与第三因子铺满。模 8 的
+$\{0,1\},\{0,2\},\{0,3\}$ 两两无重叠，三者相加时 3 重复、7 缺失。
+\end{theorem}
+
 \section{主题、调性与层级}
 
 \begin{theorem}[主题移调、答题和卡农]\label{thm:theme-transfer}
