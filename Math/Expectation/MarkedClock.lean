@@ -1047,4 +1047,71 @@ theorem distinct_shift {s t : ℝ≥0} (hs : s ≤ T) (ht : t ≤ T) (f : ℕ �
 
 end Clock
 
+namespace Enumeration
+
+variable {u : Clock P} {a T : ℝ≥0} (x : Enumeration u a T)
+
+private def atom (n k : ℕ) : ℝ := if k = n then 1 else 0
+
+private theorem weighted_atom (n : ℕ) (f : Ω → ℝ) :
+    P.real (x.level n) * (∫ ω, f ω ∂x.given n) =
+      ∫ ω, f ω * atom n (u.arrivals a T ω) ∂P := by
+  rw [x.weighted, ← integral_indicator (x.measurable_level n)]
+  apply integral_congr_ae
+  filter_upwards [x.size_eq] with ω he
+  have h : x.size ω = u.arrivals a T ω := Nat.cast_injective (R := ℝ) he
+  simp [Set.indicator, level, atom, h]
+
+theorem given_size (n : ℕ) : ∀ᵐ ω ∂x.given n, x.size ω = n := by
+  exact ae_smul_measure (ae_restrict_mem (μ := P) (x.measurable_level n)) (P (x.level n))⁻¹
+
+theorem given_ae (n : ℕ) {p : Ω → Prop} (hp : ∀ᵐ ω ∂P, p ω) : ∀ᵐ ω ∂x.given n, p ω := by
+  exact ae_smul_measure (ae_restrict_of_ae (s := x.level n) hp) (P (x.level n))⁻¹
+
+private theorem given_full (n : ℕ) : ∀ᵐ ω ∂x.given n, u.recent a T T ω = n := by
+  filter_upwards [x.given_size n, x.given_ae n x.size_eq] with ω hn he
+  simpa [Clock.recent, hn] using he.symm
+
+theorem given_suffix {n : ℕ} (hn : 0 < P.real (x.level n)) (hT : 0 < (T : ℝ))
+    {s : ℝ≥0} (hs : s ≤ T) :
+    (∫ ω, u.recent a T s ω ∂x.given n) = (n : ℝ) * ((s : ℝ) / T) := by
+  letI := x.given_probability hn
+  have full : (∫ ω, u.recent a T T ω ∂x.given n) = (n : ℝ) := by
+    rw [integral_congr_ae (g := fun _ ↦ (n : ℝ)) (x.given_full n)]
+    simp
+  apply mul_left_cancel₀ hn.ne'
+  rw [x.weighted_atom, ← full, ← mul_assoc, x.weighted_atom,
+    u.suffix_shift a T hs, u.suffix_shift a T le_rfl]
+  field_simp
+
+theorem given_distinct {n : ℕ} (hn : 0 < P.real (x.level n)) (hT : 0 < (T : ℝ))
+    {s t : ℝ≥0} (hs : s ≤ T) (ht : t ≤ T) :
+    (∫ ω, u.distinct a T s t ω ∂x.given n) =
+      ((n : ℝ) * (n - (1 : ℝ))) * (((s : ℝ) / T) * ((t : ℝ) / T)) := by
+  letI := x.given_probability hn
+  have full : (∫ ω, u.distinct a T T T ω ∂x.given n) = (n : ℝ) * (n - (1 : ℝ)) := by
+    have h : u.distinct a T T T =ᵐ[x.given n] fun _ ↦ (n : ℝ) * (n - (1 : ℝ)) := by
+      filter_upwards [x.given_full n] with ω e
+      rw [Clock.distinct, min_self, e]
+      ring
+    rw [integral_congr_ae h]
+    simp
+  apply mul_left_cancel₀ hn.ne'
+  rw [x.weighted_atom, ← full, ← mul_assoc, x.weighted_atom,
+    u.distinct_shift a T hs ht, u.distinct_shift a T le_rfl le_rfl]
+  field_simp
+
+theorem given_counts {n : ℕ} (hn : 0 < P.real (x.level n)) (hT : 0 < (T : ℝ))
+    (d e : ℝ) :
+    (∫ ω, x.one ω d ∂x.given n) = (n : ℝ) * ((Clock.span T d : ℝ) / T) ∧
+    (∫ ω, x.two ω (d,e) ∂x.given n) = ((n : ℝ) * (n - (1 : ℝ))) *
+      (((Clock.span T d : ℝ) / T) * ((Clock.span T e : ℝ) / T)) := by
+  refine ⟨?_, ?_⟩
+  · exact (integral_congr_ae (x.given_ae n (x.one_eq d))).trans
+      (x.given_suffix hn hT (Clock.span_le T d))
+  · exact (integral_congr_ae (x.given_ae n (x.two_count (d,e)))).trans
+      (x.given_distinct hn hT (Clock.span_le T d) (Clock.span_le T e))
+
+end Enumeration
+
 end Musiclib.Expectation.Xenakis
