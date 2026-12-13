@@ -41,6 +41,7 @@ import Syntax.Phrase.Melody
 import Syntax.Phrase.Motive
 import Syntax.Phrase.Proportions
 import Syntax.Phrase.Schema
+import Syntax.Phrase.Elaboration
 import Syntax.Phrase.Classical
 import Syntax.Phrase.Forms
 import Syntax.Phrase.Ornament
