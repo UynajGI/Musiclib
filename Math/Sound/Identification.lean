@@ -87,7 +87,7 @@ theorem left_right (r : ReceiverPair) (b : Binaural) :
     unsigned r (-(Real.pi / 2)) b.swap = unsigned r (Real.pi / 2) b ∧
       r.itd (-(Real.pi / 2)) ≠ r.itd (Real.pi / 2) := by
   simp only [unsigned, r.itd_mirror, Binaural.ild_swap, abs_neg, r.itd_side]
-  exact ⟨rfl, ne_of_lt (by linarith [r.maxDelay_pos])⟩
+  exact ⟨trivial, ne_of_lt (by linarith [r.maxDelay_pos])⟩
 
 def simultaneous {α : Type} (onset : α → ℝ) (i j : α) := onset i = onset j
 
