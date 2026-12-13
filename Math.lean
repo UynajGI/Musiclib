@@ -10,6 +10,7 @@ import Math.Tuning.Modes
 import Math.Geometry.Matching
 import Math.SetTheory.Forte
 import Math.SetTheory.Orbits
+import Math.SetTheory.Orders
 import Math.SetTheory.HexachordalCombinatoriality
 import Math.NeoRiemannian.Duality
 import Math.NeoRiemannian.Lattice
