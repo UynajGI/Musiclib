@@ -60,8 +60,9 @@ theorem tutti_contour {a solo last s t : Section} {inner : List (Section × Sect
   simp only [leg, Bool.and_eq_true] at hl
   have eq := hl.2
   simp only [sameMotive, Bool.and_eq_true, beq_iff_eq] at eq
-  exact ⟨congrArg (fun xs : List Interval ↦ xs.map fun i ↦ i.chromatic.sign) eq.1.2,
-    by simpa using hl.1.1.2⟩
+  refine ⟨?_, by simpa using hl.1.1.2⟩
+  unfold contour
+  rw [eq.1.2]
 
 inductive Design where
   | binary (a b : Section) (repeatA repeatB : Bool)

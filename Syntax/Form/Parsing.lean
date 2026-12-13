@@ -40,11 +40,11 @@ def Ranking.height (r : Ranking g) (q : Q) (n : ℕ) := n * r.bound + r.rank q +
 theorem Ranking.decreases (r : Ranking g) (q a : Q) {m n : ℕ} (le : m ≤ n)
     (same : m = n → r.rank a < r.rank q) : r.height a m < r.height q n := by
   unfold height
-  rcases le.eq_or_lt with eq | lt
+  by_cases eq : m = n
   · subst m
     have := same rfl
     omega
-  have step := Nat.mul_le_mul_right r.bound (show m + 1 ≤ n from lt)
+  have step := Nat.mul_le_mul_right r.bound (show m + 1 ≤ n by omega)
   rw [Nat.add_mul, Nat.one_mul] at step
   have := r.lt a
   omega
@@ -83,7 +83,7 @@ theorem complete (r : Ranking g) {q : Q} {t : Tree Q A} (h : Derives g q t)
     | zero => simp [Ranking.height] at enough
     | succ n => simp [search, Tree.surface, ht]
   | @unary q a t ha _ ih =>
-    have short := r.decreases q a (m := t.surface.length) le_rfl (fun _ ↦ r.unary q a ha)
+    have short := r.decreases q a (m := t.surface.length) (Nat.le_refl _) (fun _ ↦ r.unary q a ha)
     rw [Tree.surface] at enough
     cases n with
     | zero => omega
@@ -118,7 +118,7 @@ theorem mem_parses (r : Ranking g) (q : Q) (xs : List A) (t : Tree Q A) :
     t ∈ parses r q xs ↔ Derives g q t ∧ t.surface = xs := by
   refine ⟨sound, ?_⟩
   rintro ⟨h, rfl⟩
-  exact complete r h le_rfl
+  exact complete r h (Nat.le_refl _)
 
 theorem no_loss (r : Ranking g) (q : Q) (xs : List A) (n : ℕ)
     (enough : r.height q xs.length ≤ n) (t : Tree Q A) :
