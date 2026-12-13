@@ -8,7 +8,7 @@
 
 本版以 2026-12-13 的提交 [`86c9d15`](https://github.com/UynajGI/Musiclib/commit/86c9d1570fa280f39ed66492c24452087b6a148f) 为基线，该提交的 [CI 构建与部署](https://github.com/UynajGI/Musiclib/actions/runs/49055133312)均已通过。其父提交 `ddfc1b0` 在 218 通过 181 个正式模块、15,701 条声明的公理审计及 753 处蓝图引用检查。两版只在 PLAN3 第 9 行有差异。声明数包括定义、实例和辅助引理。PLAN3 已验收 25/32 项，其中另行约定的理论部分完成 13/13。
 
-**本版共 30 个阶段、130 项新增研究任务，已验收 62/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
+**本版共 30 个阶段、130 项新增研究任务，已验收 65/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
 
 | 统计对象 | 分母 | 分子与报告方式 |
 | --- | --- | --- |
@@ -151,6 +151,16 @@
 | 35.2 | [Phrase.Forms](Syntax/Phrase/Forms.lean)、[Coverage](Syntax/Phrase/Coverage.lean)、[Form.Derivation](Syntax/Form/Derivation.lean) 与 [Sections](Syntax/Form/Sections.lean) | `Rondo.refrains`、`Tree.forget`、`Tree.locate`、`Tree.same_origins`、`Derives.length`、`Derives.cover`、`Form.of_cover`、`Form.coverage_iff`、`Form.repeated_source`、`Form.Example.overlap_and_repeat`、`Ternary.bridge`、`Form.no_return`、`Form.tutti_contour`、`Form.turns_roles`、`Design.check_iff`、`Form.Example.forms`、`Form.Example.nested`、`Form.Example.torelli_bars` |
 | 35.3 | [Form.Sonata](Syntax/Form/Sonata.lean)、[Phrase.Development](Syntax/Phrase/Development.lean)、[Polyphony.Thematic](Syntax/Polyphony/Thematic.lean) 与 [Form.Rotations](Syntax/Form/Rotations.lean) | `Rotation.trace`、`readRegions`、`Sonata.trace_iff`、`rotation_valid_iff`、`valid_traces`、`accepted_trace`、`accepted_recap`、`trace_examples`、`Piece.developed`、`Sonata.Valid`、`sonata_principle`、`secondary_return`、`Sonata.example_valid`、`Sonata.reject_relabel`、`Sonata.development_present`、`Sonata.other_designs`、`Sonata.refrain_closes`、`secondary_transposition`、`Sonata.degrees_shift`、`Sonata.secondary_iff`、`Sonata.unique_recap`、`Kind.exposition`、`Sonata.opening_trace`、`two_boundaries`、`Sonata.all_five`、`Sonata.missing_pause` |
 | 35.4 | [Form.Parsing](Syntax/Form/Parsing.lean) 与 [Readings](Syntax/Form/Readings.lean) | `Ranking.decreases`、`Parsing.sound`、`Parsing.complete`、`Parsing.mem_parses`、`Parsing.no_loss`、`Parsing.translates_iff`、`Cycle.arbitrary`、`Cycle.no_finite_list`、`Readings.boundary_iff`、`Readings.common_iff`、`Readings.equivalent_iff`、`Readings.Example.divergence`、`Readings.Example.multiple` |
+
+第十四批三项采用源码 [`0fc6dc6`](https://github.com/UynajGI/Musiclib/commit/0fc6dc60631aeb695f495525180feccaf84cba77)，218 整库审计通过，共 4,077 个构建任务、21,064 条声明、272 个模块、1,543 处蓝图引用。负对照、Vuza、25 个模板和两组 API 检查通过。[GitHub Actions 49098249123](https://github.com/UynajGI/Musiclib/actions/runs/49098249123) 在同一提交上构建与部署成功。
+
+36.1 在同步四声部前景中，音区转移只改变同一非低音声部的八度，耦合要求该声部往返。唯一性针对从字母和变音恢复带八度音高。36.3 在非空有限可行集上取无环改善关系，权重和两项评分均为有理数。36.4 固定同一跨度、起音、低音与上声部，原号逐音对应上声部。两种头音常值投影交换当且仅当带原号头音相同。保持同一棵带原号前景树，或时间跨度归约遵守节拍偏好且保留音独占最强拍，均足以交换。另对 ālāp 取同一声部的候选音，实奏与听感时长均须为正，旋律终止要求同声部起音严格递增。
+
+| 验收项 | 模块 | 主要声明 |
+| --- | --- | --- |
+| 36.1 | [SATB](Syntax/SATB.lean)、[Analysis.Hierarchy](Syntax/Analysis/Hierarchy.lean)、[Continuity](Syntax/Analysis/Continuity.lean)、[FullScore](Syntax/Analysis/FullScore.lean) 与 [Register](Syntax/Analysis/Register.lean) | `SATB.Frame`、`SATB.Foreground`、`SATB.Rewrite`、`SATB.Reduces.sublist`、`SATB.Reduction.retained`、`Hierarchy.Reading.endpoints`、`Hierarchy.Example.bach_outer_voices`、`Continuity.Bach.reduction`、`Continuity.Bach.held_dominant`、`Continuity.Bach.inner_steps`、`Continuity.Bach.inner_evidence`、`Continuity.Bach.inner_events`、`FullScore.checked_layers`、`FullScore.trace_source`、`FullScore.R278.both_descents`、`FullScore.R278.first_pitch_obstruction`、`Register.Contract.retained`、`Register.retained`、`Register.support_order`、`Register.origin`、`Register.structural_support`、`Register.decode_iff`、`Register.fixed`、`Register.transfer_loss`、`Register.Example.two_registers`、`Register.Example.paired`、`Register.Example.interrupted` |
+| 36.3 | [Analysis.Optimal](Syntax/Analysis/Optimal.lean) | `Optimal.feasible_iff`、`Optimal.maximal_exists`、`Optimal.best_iff`、`Optimal.best_nonempty`、`Optimal.lex_iff`、`Optimal.unchanged`、`Optimal.interval`、`Optimal.Example.threshold`、`Optimal.Example.tie` |
+| 36.4 | [IndexedReduction](Syntax/IndexedReduction.lean)、[Analysis.Reduction](Syntax/Analysis/Reduction.lean)、[Continuity](Syntax/Analysis/Continuity.lean)、[Comparison](Syntax/Analysis/Comparison.lean) 与 [Alap](Syntax/Analysis/Alap.lean) | `IndexedReduces.erase_steps`、`GTTM.head_and_children`、`Continuity.Bach.four_layers`、`Comparison.commute_iff`、`Comparison.marked_head`、`Comparison.marked_surface`、`Comparison.projects_iff`、`Comparison.same_tree`、`Comparison.retained_attack`、`Comparison.unique_beat`、`Comparison.singleton`、`Comparison.pair_rigid`、`Comparison.Example.two_attacks`、`Comparison.Example.two_pitches`、`Alap.longest`、`Alap.has_sa`、`Alap.no_sa`、`Alap.final_tone`、`Alap.Example.conflict`、`Alap.Example.melodic` |
 
 | 提交 | 源码范围 |
 | --- | --- |
@@ -317,10 +327,10 @@
 
 已有[申克层级](Syntax/Analysis/Hierarchy.lean)的 `Reading.endpoints`、[全曲归约](Syntax/Analysis/FullScore.lean)和 [GTTM](Syntax/Analysis/Reduction.lean) 的 `connected`。以 *Der freie Satz* 和 *A Generative Theory of Tonal Music* 的指定版本为目录，沿用[现有来源](Syntax/Analysis/Sources.md)。
 
-- [ ] **36.1** 从基本线、低音琶音化、分解与线性进行出发，逐条表达音区转移、耦合、展开、中断和延长。证明任意合法归约链保留哪些起源、先后与支撑关系。分开证明固定音区下的唯一性和允许音区转移后的歧义。
+- [x] **36.1** 从基本线、低音琶音化、分解与线性进行出发，逐条表达音区转移、耦合、展开、中断和延长。证明任意合法归约链保留哪些起源、先后与支撑关系。分开证明固定音区下的唯一性和允许音区转移后的歧义。
 - [ ] **36.2** 将 GTTM 的分组、节拍、时间跨度、延长四类规则按原编号列出。分别形式化良构条件、偏好与相互依赖。先对叶时刻严格递增的二叉树证明 `branches` 满足现有 `Projective`，再找出同时起音需要的额外次序。
-- [ ] **36.3** 在有限读法集合上区分硬约束、偏好序、词典序和加权评分。证明严格改善关系无环时存在极大读法，给出并列与偏好冲突的见证。推导权重改变而最优读法集合不变的条件。
-- [ ] **36.4** 固定同一批起音和声部，比较申克保留音与 GTTM 中心的对应。证明哪些额外假设能使两种层级投影交换，给出只满足其中一套规则的最小反例。将跨传统使用 GTTM 的假设另列，参照 [Clarke 对 ālāp 的分析](https://mtosmt.org/issues/mto.17.23.3/mto.17.23.3.clarke.html)。
+- [x] **36.3** 在有限读法集合上区分硬约束、偏好序、词典序和加权评分。证明严格改善关系无环时存在极大读法，给出并列与偏好冲突的见证。推导权重改变而最优读法集合不变的条件。
+- [x] **36.4** 固定同一批起音和声部，比较申克保留音与 GTTM 中心的对应。证明哪些额外假设能使两种层级投影交换，给出只满足其中一套规则的最小反例。将跨传统使用 GTTM 的假设另列，参照 [Clarke 对 ālāp 的分析](https://mtosmt.org/issues/mto.17.23.3/mto.17.23.3.clarke.html)。
 
 ## Stage 37　爵士、即兴、蓝调与流行音乐
 

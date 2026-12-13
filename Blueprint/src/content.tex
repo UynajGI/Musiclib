@@ -1923,9 +1923,9 @@ Musiclib.Syntax.Analysis.Register.decode_iff, Musiclib.Syntax.Analysis.Register.
 Musiclib.Syntax.Analysis.Register.transfer_loss,
 Musiclib.Syntax.Analysis.Register.Example.two_registers,
 Musiclib.Syntax.Analysis.Register.Example.paired,
-Musiclib.Syntax.Analysis.Register.Example.interrupted}
-在同步的四声部前景中，允许音区转移时保留任一端、耦合、展开、延长、中断、
-分解及既有进行规则。在任意上下文中收缩并接入分层归约，所得帧组成原帧列的子列。
+Musiclib.Syntax.Analysis.Register.Example.interrupted}\leanok
+在同步的四声部前景中，音区转移取同一非低音声部，保持字母、变音及其他声部的音高，
+允许保留任一端。耦合要求该声部往返。另有展开、延长、中断、分解及既有进行规则。在任意上下文中收缩并接入分层归约，所得帧组成原帧列的子列。
 各声部的原号及同时低音成对保留，帧的起止次序不变。归约后若有属和声支撑的
 三度基本线，其三个同步帧及低音 I--V--I 在前景中已有对应。
 从字母与变音唯一恢复音高，当且仅当相同拼写的八度相同。转移允许保留
@@ -1938,7 +1938,7 @@ E4 或 E3，二者原号不同。中断例把第一次属和弦中的导音改�
 Musiclib.Syntax.Analysis.Optimal.best_iff, Musiclib.Syntax.Analysis.Optimal.best_nonempty,
 Musiclib.Syntax.Analysis.Optimal.lex_iff, Musiclib.Syntax.Analysis.Optimal.unchanged,
 Musiclib.Syntax.Analysis.Optimal.interval, Musiclib.Syntax.Analysis.Optimal.Example.threshold,
-Musiclib.Syntax.Analysis.Optimal.Example.tie}
+Musiclib.Syntax.Analysis.Optimal.Example.tie}\leanok
 有限候选表经硬约束筛选后，若非空且严格改善关系无环，则存在极大读法。
 沿严格改善边，可由非空路径到达当前读法的前驱数严格增加。
 两项有理评分的词典序极大元恰为先按第一项取最优、再按第二项取最优的读法。
@@ -1954,11 +1954,12 @@ Musiclib.Syntax.Analysis.Comparison.same_tree, Musiclib.Syntax.Analysis.Comparis
 Musiclib.Syntax.Analysis.Comparison.unique_beat, Musiclib.Syntax.Analysis.Comparison.singleton,
 Musiclib.Syntax.Analysis.Comparison.pair_rigid,
 Musiclib.Syntax.Analysis.Comparison.Example.two_attacks,
-Musiclib.Syntax.Analysis.Comparison.Example.two_pitches}
+Musiclib.Syntax.Analysis.Comparison.Example.two_pitches}\leanok
 若 $s$ 幂等，$s$ 与 $g$ 交换当且仅当 $g$ 保持 $s$ 的纤维等价关系并把不动点映到不动点。
 固定同一列起音、低音与上声部，并在上声部逐音标明原号。把两种读法在整个跨度上
 各自选定的头音作为常值投影，两投影交换当且仅当两个带原号头音相同。
-两者使用相同的带原号前景树即可。另一充分条件为保留音独占最强拍且遵守节拍偏好。
+两者使用相同的带原号前景树即可。另一充分条件为时间跨度归约遵守节拍偏好，
+且申克归约保留音对应的起音比同一跨度内其余起音的拍位都强。
 至多一次起音时两头音相同。E4 连奏两次可保留第二次，二分拍偏好第一次。
 E4 接 F4 可取强拍作中心，带原号的归约规则无法将此双音缩成单音。
 \end{theorem}
@@ -1967,7 +1968,7 @@ E4 接 F4 可取强拍作中心，带原号的归约规则无法将此双音缩�
 \uses{thm:optimal-readings}
 \lean{Musiclib.Syntax.Analysis.Alap.longest, Musiclib.Syntax.Analysis.Alap.has_sa,
 Musiclib.Syntax.Analysis.Alap.no_sa, Musiclib.Syntax.Analysis.Alap.final_tone,
-Musiclib.Syntax.Analysis.Alap.Example.conflict, Musiclib.Syntax.Analysis.Alap.Example.melodic}
+Musiclib.Syntax.Analysis.Alap.Example.conflict, Musiclib.Syntax.Analysis.Alap.Example.melodic}\leanok
 参照 Clarke 对北印度古典声乐的分析，在同声部取实奏和听感时长均为正的候选音。
 分别按可感知时长、主音 Sa 和非主音间的调式功能秩求最优集。若候选中有 Sa，
 三集之交恰为全体听感时长最长的音中的 Sa。若无 Sa，则取全体中
