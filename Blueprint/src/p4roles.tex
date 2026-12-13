@@ -1,0 +1,86 @@
+\begin{theorem}[有终止组的四角色与五角色偏好]\label{thm:prolongational-roles}
+\uses{thm:grammar3-rules}
+\lean{Musiclib.Syntax.Analysis.GTTM.Roles.Cadence,
+Musiclib.Syntax.Analysis.GTTM.Roles.Cadence.surface,
+Musiclib.Syntax.Analysis.GTTM.Roles.Cadence.cadenced,
+Musiclib.Syntax.Analysis.GTTM.Roles.Reading,
+Musiclib.Syntax.Analysis.GTTM.Roles.Reading.prolongation,
+Musiclib.Syntax.Analysis.GTTM.Roles.Criteria,
+Musiclib.Syntax.Analysis.GTTM.Roles.Form,
+Musiclib.Syntax.Analysis.GTTM.Roles.Top,
+Musiclib.Syntax.Analysis.GTTM.Roles.Next,
+Musiclib.Syntax.Analysis.GTTM.Roles.next_iff,
+Musiclib.Syntax.Analysis.GTTM.Roles.Right,
+Musiclib.Syntax.Analysis.GTTM.Roles.Four,
+Musiclib.Syntax.Analysis.GTTM.Roles.Five,
+Musiclib.Syntax.Analysis.GTTM.Roles.Opening,
+Musiclib.Syntax.Analysis.GTTM.Roles.Ending,
+Musiclib.Syntax.Analysis.GTTM.Roles.Left,
+Musiclib.Syntax.Analysis.GTTM.Roles.Elaboration,
+Musiclib.Syntax.Analysis.GTTM.Roles.Realizes,
+Musiclib.Syntax.Analysis.GTTM.Roles.reachable,
+Musiclib.Syntax.Analysis.GTTM.Roles.mem_reachable,
+Musiclib.Syntax.Analysis.GTTM.Roles.direct_of_strict,
+Musiclib.Syntax.Analysis.GTTM.Roles.check,
+Musiclib.Syntax.Analysis.GTTM.Roles.check_iff,
+Musiclib.Syntax.Analysis.GTTM.Roles.either_iff,
+Musiclib.Syntax.Analysis.GTTM.Roles.PRPR6,
+Musiclib.Syntax.Analysis.GTTM.Roles.preferred_iff,
+Musiclib.Syntax.Analysis.GTTM.Roles.nonempty_iff,
+Musiclib.Syntax.Analysis.GTTM.Roles.tie}
+Chromatone 教学页 \emph{Generative theory of tonal music}（页面日期 2021-11-13，
+仓库 \texttt{chromatone/chromatone.center} 提交 \texttt{e7a14e1}，
+\texttt{content/theory/composition/generative/index.md} 第 152 行）列 PRPR 6
+\emph{Normative prolongational structure}。以下依该页的四项与五项读法。
+Clarke（2017，DOI 10.30535/mto.23.3.3）第 7.3 节讨论有终止组，第 10.6 节注 36
+将 PRPR 6 的评论定位到原书第 248 页。1983 年原书条文与教学页第 6c 项的转录尚待校勘。
+
+固定一个有终止组，以非空前缀和至少两事件的终止后缀表示，终止进行与结束功能由分析者指定。
+所有候选延长树具有同一表层，起音时刻严格递增，因而满足本库的投射条件。
+第 6a 项在全组中选一个标明的延长开端，第 6b 项从终止各成分中选一个标明的延长结尾。
+角色计数不另加事件两两相异的要求。右分支的子端晚于父端，左分支的子端早于父端。
+进行要求根音不同。每棵树上各事件的重要性取外给自然数，数值越大越重要，同级允许并列。
+
+四角色读法要求第 6d 项为开端的右分支进行，在开端的全部直接展开中最重要。
+五角色读法增加第 6c 项，要求最重要的直接展开向右分支且满足另给的类别判据，
+第 6d 项在低于该最高级的全部直接展开中最重要。后一条件等价于两项严格分级且
+中间没有其他直接展开的重要性等级。两种读法都要求第 6e 项为终止第一成分的左向
+下属进行，下属功能另给。它在该成分的全部真后代中最重要，路径可以经过中间事件。
+若每条边都从较重要的父端指向较不重要的子端，则满足第 6e 项的事件必为直接子端。
+
+从指定事件出发，依次加入已达事件的直接子端，每次未稳定时已达集合的基数严格增加。
+以起点和所有子端的并集基数为步数上界，搜索所得成员恰为沿依附边可达的事件。
+据此逐项检查角色的结果与存在相应角色的命题等价。允许两种读法时，满足其中任一即可。
+对任意有限候选列，候选入选当且仅当它在原列中，且只要有候选满足所选读法，它也满足。
+全体未满足时保留原列，同等满足或同等未满足的候选同进同出，非空候选列必有入选者。
+\end{theorem}
+
+\begin{theorem}[同一和弦序列的两种展开]\label{thm:prolongational-roles-example}
+\uses{thm:prolongational-roles}
+\lean{Musiclib.Syntax.Analysis.GTTM.Roles.Example.submediant,
+Musiclib.Syntax.Analysis.GTTM.Roles.Example.fourth,
+Musiclib.Syntax.Analysis.GTTM.Roles.Example.second,
+Musiclib.Syntax.Analysis.GTTM.Roles.Example.penult,
+Musiclib.Syntax.Analysis.GTTM.Roles.Example.finalChord,
+Musiclib.Syntax.Analysis.GTTM.Roles.Example.passage,
+Musiclib.Syntax.Analysis.GTTM.Roles.Example.cadenceTree,
+Musiclib.Syntax.Analysis.GTTM.Roles.Example.short,
+Musiclib.Syntax.Analysis.GTTM.Roles.Example.long,
+Musiclib.Syntax.Analysis.GTTM.Roles.Example.criteria,
+Musiclib.Syntax.Analysis.GTTM.Roles.Example.alternatives,
+Musiclib.Syntax.Analysis.GTTM.Roles.Example.comparison,
+Musiclib.Syntax.Analysis.GTTM.Roles.Example.indirect,
+Musiclib.Syntax.Analysis.GTTM.Roles.Example.strong_only,
+Musiclib.Syntax.Analysis.GTTM.Roles.Example.tied_ranks}
+自拟 C 大调和弦列 $\mathrm{I, I^{6}, vi, IV, ii, V, I}$，首尾为开端和结尾，
+末两和弦为终止，第 6c 项取弱延长，第 6e 项要求子端根音为 F。
+令 $\mathrm{vi}$ 的重要性为 1，其余为 2。第一棵树的开端直接展开至 $\mathrm{vi}$，
+再由它展开至 $\mathrm{I^{6}}$，只满足四角色读法。第二棵树将 $\mathrm{I^{6}}$ 与
+$\mathrm{vi}$ 都直接接到开端，只满足五角色读法。允许两种读法时两树并列。
+单独提交第二棵树作四角色比较时，仍保留这棵树。
+
+从终止的 $\mathrm{V}$ 经 $\mathrm{ii}$ 到 $\mathrm{IV}$，两个后代同级，
+$\mathrm{IV}$ 满足第 6e 项，直接子端中没有符合条件的下属进行。
+只把第 6c 项改成强延长，第二棵树两种读法都不满足。
+沿用弱延长而把所有事件改成同级，第二棵树满足四角色读法，五角色所需的次级消失。
+\end{theorem}
