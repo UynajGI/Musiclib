@@ -75,6 +75,7 @@ import Math.Meter.Subdivision
 import Math.Meter.Grouping
 import Math.Meter.Analysis
 import Math.Meter.Dissonance
+import Math.Meter.Syncopation
 import Math.Expectation.Implication
 import Math.Expectation.Segmentation
 import Math.Expectation.Corpus
