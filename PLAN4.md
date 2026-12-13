@@ -8,7 +8,7 @@
 
 本版以 2026-12-13 的提交 [`86c9d15`](https://github.com/UynajGI/Musiclib/commit/86c9d1570fa280f39ed66492c24452087b6a148f) 为基线，该提交的 [CI 构建与部署](https://github.com/UynajGI/Musiclib/actions/runs/49055133312)均已通过。其父提交 `ddfc1b0` 在 218 通过 181 个正式模块、15,701 条声明的公理审计及 753 处蓝图引用检查。两版只在 PLAN3 第 9 行有差异。声明数包括定义、实例和辅助引理。PLAN3 已验收 25/32 项，其中另行约定的理论部分完成 13/13。
 
-**本版共 30 个阶段、130 项新增研究任务，已验收 86/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
+**本版共 30 个阶段、130 项新增研究任务，已验收 90/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
 
 | 统计对象 | 分母 | 分子与报告方式 |
 | --- | --- | --- |
@@ -199,6 +199,15 @@
 | 44.3 | [Clave](Syntax/Traditions/Clave.lean)、[Accompaniment](Syntax/Traditions/Accompaniment.lean)、[Ensembles](Syntax/Traditions/Ensembles.lean) | `fixed_origin`、`latin` 给 son、rumba、samba、bossa nova 和探戈所选谱型的稳定子及 16、16、8、16、4 个旋转位置。`same_gaps` 给同间隔多重集的不同循环词。`playable`、`pipes_example` 检验排箫两种起手和音域限制。 |
 | 51.1 | [Observation](Math/Observation.lean)、[Recovery](Syntax/Bridges/Recovery.lean) | `unique_factor_iff` 以纤维常值刻画像上唯一分解。`enharmonic_loss`、`cadence`、`sets`、`intention`、`spectrum` 对照观察保留的属性及同一观察下的不同取值。 |
 | 51.2 | [Cycles](Syntax/Bridges/Cycles.lean) | `translate`、`stabilizer`、`differences`、`spectrum` 给循环群同构下的变换律。`pairs`、`comma` 比较一般同态的重数投影与支集投影，十二等分例中的零差计数分别为 5 和 2。 |
+
+第十八批四项沿用 [`aa8dc73`](https://github.com/UynajGI/Musiclib/commit/aa8dc7324c3444919f225be120fe5f4886d4bd8a) 的东亚模块和蓝图。218 整库 4,289 个任务通过，公理审计覆盖 318 个模块、24,023 条声明，蓝图渲染后核对 2,069 处声明引用，负对照与公共接口检查通过。[GitHub Actions 49131615313](https://github.com/UynajGI/Musiclib/actions/runs/49131615313) 同一提交构建成功，部署跳过。
+
+| 验收项 | 模块 | 主要声明与适用范围 |
+| --- | --- | --- |
+| 40.1 | [Gongche](Syntax/EastAsia/Gongche.lean)、[Practice](Syntax/EastAsia/Practice.lean) | `table_shift`、`unique_shift`、`empty_shift` 刻画逐字恒差和移调量唯一性。`shared_shift`、`uniform_iff` 给同定「上」时全乙下移十二、无乙原位的判据。`candidate_iff`、`variants`、`independent`、`inconsistent_loan` 区分逐位选读与同字一致性。 |
+| 40.2 | [Qin](Syntax/EastAsia/Qin.lean)、[Practice](Syntax/EastAsia/Practice.lean) | `mirror_harmonic`、`pressed` 比较同弦镜像泛音与按音，后者仅七徽同高。`unison_iff`、`fingerings_iff`、`possible_iff` 按候选指法和相邻约束判定路径。`two_positions`、`disconnected` 给同音异位及按滑不可接散音的例子。 |
+| 40.4 | [Melody](Syntax/EastAsia/Melody.lean)、[Editions](Syntax/EastAsia/Editions.lean)、[Practice](Syntax/EastAsia/Practice.lean) | `phrase`、`unmarked`、`unique_iff` 区分逐组归约、固定两音一组和允许单音成组。`optional_pair` 给南音上倚音去标记后的歧义。`displaced` 给丝竹支声同骨干、同总长而本音起点不同的例子。 |
+| 41.1 | [Gagaku](Syntax/EastAsia/Gagaku.lean)、[Versions](Syntax/EastAsia/Versions.lean)、[Editions](Syntax/EastAsia/Editions.lean) | `repeat_transfer`、`per_visit`、`silent_visit` 在保留段界时只要求实际访问的非空段位移一致。`edition_unique`、`transfer_phrases` 检验《越天乐》一至三遍的唯一目标与仅合调的反例。 |
 
 | 提交 | 源码范围 |
 | --- | --- |
@@ -402,17 +411,17 @@
 
 已有[工尺谱](Syntax/EastAsia/Gongche.lean)的 `shared_readings`、[琴律](Syntax/EastAsia/Qin.lean)的 `mirror_harmonic`、`pressed_length` 和[戏曲](Syntax/EastAsia/Opera.lean)的 `stretch_xipi`。依据[《梅庵琴谱》、曲谱和分支读法](Syntax/EastAsia/Sources.md)分别限定规则。
 
-- [ ] **40.1** 给定两张谱字表，证明两份逐字译谱相差一次整体移调的充要条件是所用谱字的译音差恒定。固定相同的「上」字音高，对昆曲和粤曲两表都能译的非空工尺字串，证明能将昆曲译谱整体移到粤曲译谱当且仅当全为「乙」或不含「乙」，移调量分别为 −12 和 0 个半音。空串的移调量不唯一。再处理借字、异体字和有歧义的指法。
-- [ ] **40.2** 在同弦、理想弦长倒数和十三正徽条件下，证明镜像按音同高当且仅当位于七徽，与镜像泛音比较。对散、按、泛、调弦、滑移和减字谱指法建立多值关系，判定同音异位和给定音列可否由一条合法指法路径实现。
+- [x] **40.1** 给定两张谱字表，证明两份逐字译谱相差一次整体移调的充要条件是所用谱字的译音差恒定。固定相同的「上」字音高，对昆曲和粤曲两表都能译的非空工尺字串，证明能将昆曲译谱整体移到粤曲译谱当且仅当全为「乙」或不含「乙」，移调量分别为 −12 和 0 个半音。空串的移调量不唯一。再处理借字、异体字和有歧义的指法。
+- [x] **40.2** 在同弦、理想弦长倒数和十三正徽条件下，证明镜像按音同高当且仅当位于七徽，与镜像泛音比较。对散、按、泛、调弦、滑移和减字谱指法建立多值关系，判定同音异位和给定音列可否由一条合法指法路径实现。
 - [ ] **40.3** 按指定曲种分别定义曲牌联套、句格、字位、板眼、板腔和转板。把二倍扩拍推广到任意正整数，证明相位、起止、句界和落板条件何时共同保持。对加花和减字分别检验可逆性。
-- [ ] **40.4** 从[单音加饰](Syntax/EastAsia/Melody.lean)的 `reduce_grace` 推广到整句。保留各组边界和本音标记，每组加一个时值严格介于零和原时值之间的上倚音，证明逐组归约恢复骨干音序与原时值。去掉标记后另求唯一恢复的条件。对南音润腔和丝竹支声分别规定加饰规则，构造骨干一致、总长相等而骨干起音错位的两条支声。
+- [x] **40.4** 从[单音加饰](Syntax/EastAsia/Melody.lean)的 `reduce_grace` 推广到整句。保留各组边界和本音标记，每组加一个时值严格介于零和原时值之间的上倚音，证明逐组归约恢复骨干音序与原时值。去掉标记后另求唯一恢复的条件。对南音润腔和丝竹支声分别规定加饰规则，构造骨干一致、总长相等而骨干起音错位的两条支声。
 - [ ] **40.5** 为[侗族大歌](https://ich.unesco.org/en/RL/grand-song-of-the-dong-ethnic-group-00202)等多声部传统分别查找公开的本地理论与分析。选定一套有明文依据的声部进入和持续关系，证明声部相互衔接能否由共同时间线实现。将领唱、众和与持续声部的区别保留在对象中。
 
 ## Stage 41　日本与韩国的谱字、调弦与段落结构
 
 已有[版本关系](Syntax/EastAsia/Editions.lean)的 `transfer_phrases`、`origins_iff`、`origins_expand` 和 `alignment_iff`。参照[各流派的记谱与调式依据](Syntax/EastAsia/Sources.md)，区别同一音、同一指法、同一段落和同一流派版本。
 
-- [ ] **41.1** 对[雅乐](Syntax/EastAsia/Gagaku.lean)的指定换调规则，证明逐段移调与反复展开何时交换。以《越天乐》为特例，固定律类、目标调和遍数，分析目标版本的存在与唯一条件。
+- [x] **41.1** 对[雅乐](Syntax/EastAsia/Gagaku.lean)的指定换调规则，证明逐段移调与反复展开何时交换。以《越天乐》为特例，固定律类、目标调和遍数，分析目标版本的存在与唯一条件。
 - [ ] **41.2** 对[尺八](Syntax/EastAsia/Shakuhachi.lean)与[三味线](Syntax/EastAsia/Shamisen.lean)分别引入指法、调弦和音高修饰。证明同一开孔序列可对应不同音高轨迹的条件。对都节类音阶求不同核音或分组选择导致的分析差异。
 - [ ] **41.3** 依据《乐学轨范》及[玄琴模型](Syntax/EastAsia/Gugak.lean)区分弦、徽位、音名与调式。对井间谱建立格内细分的有理时值解释，证明细分合并保持哪些拍点与起音，同格并记时给出次序歧义。
 - [ ] **41.4** 对[散调](Syntax/EastAsia/Sanjo.lean)的长短周期、调式转换与反复规定，求两种划段展开为相同演奏序列的充要条件。比较七段、八段读法中可恢复的段号和被合并的边界，区分逐音相等与段落来源相同。
