@@ -67,7 +67,8 @@ theorem unison_tritone (r : ℝ) :
   · intro h
     exact d.symm.le.trans (h 1)
   · intro h j
-    change dist (0 : AddCircle (12 : ℝ)) (if j = 0 then 0 else ((6 : ℝ) : AddCircle 12)) ≤ r
+    change dist (0 : AddCircle (12 : ℝ))
+      (if j = 0 then 0 else ((6 : ℝ) : AddCircle (12 : ℝ))) ≤ r
     split
     · rw [dist_self]
       exact le_trans (by norm_num) h
