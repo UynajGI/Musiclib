@@ -30,6 +30,7 @@ import Syntax.Harmony.Modulation
 import Syntax.Harmony.Resolutions
 import Syntax.Harmony.FiguredBass
 import Syntax.Harmony.Realizations
+import Syntax.Harmony.Labels
 import Syntax.Harmony.Partimento
 import Syntax.Harmony.Routes
 import Syntax.Harmony.Partitions
