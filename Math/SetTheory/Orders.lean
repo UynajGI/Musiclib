@@ -5,7 +5,8 @@ namespace Musiclib.Math.SetTheory.PrimeForm
 open Musiclib.Core Musiclib.Math.Tuning.Scale
 open scoped Pointwise
 
-def ascending (A : PcSet) := (List.range 12).filter fun n ↦ decide ((n : PitchClass12) ∈ A)
+def ascending (A : PcSet) : List ℕ :=
+  (List.range 12).filter fun n : ℕ ↦ decide ((n : PitchClass12) ∈ A)
 
 theorem mem_ascending (A : PcSet) (x : PitchClass12) : x.val ∈ ascending A ↔ x ∈ A := by
   rw [ascending, List.mem_filter, List.mem_range, decide_eq_true_eq, ZMod.natCast_zmod_val]

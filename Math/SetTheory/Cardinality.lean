@@ -13,6 +13,7 @@ def ways : List ℕ → ℕ → ℕ
 
 variable {α : Type*} [DecidableEq α]
 
+omit [DecidableEq α] in
 private theorem fresh {a : α} {s : Finset α} (ha : a ∉ s) {u : Finset α}
     (hu : u ∈ s.powerset) : a ∉ u := fun e ↦ ha (mem_powerset.mp hu e)
 
@@ -20,7 +21,7 @@ theorem subset_sum (w : α → ℕ) (xs : List α) (hx : xs.Nodup) (k : ℕ) :
     ways (xs.map w) k =
       ∑ u ∈ xs.toFinset.powerset, if (∑ x ∈ u, w x) = k then 1 else 0 := by
   induction xs generalizing k with
-  | nil => cases k <;> simp [ways]
+  | nil => cases k <;> simp [ways, -Finset.sum_boole]
   | cons a xs ih =>
     obtain ⟨ha, hd⟩ := List.nodup_cons.mp hx
     have hn : a ∉ xs.toFinset := by simpa using ha
@@ -41,8 +42,8 @@ theorem subset_sum (w : α → ℕ) (xs : List α) (hx : xs.Nodup) (k : ℕ) :
       rw [ih hd]
       apply sum_congr rfl
       intro u hu
-      rw [sum_insert (fresh hn hu), show (∑ x ∈ u, w x) = k - w a ↔
-        w a + (∑ x ∈ u, w x) = k by omega]
+      rw [sum_insert (fresh hn hu)]
+      split_ifs <;> omega
     · rename_i h
       symm
       apply sum_eq_zero
