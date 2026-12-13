@@ -515,7 +515,7 @@
 
 ## Stage 49　音乐拓扑斯、形式语义与局部作品
 
-[PLAN3 的定义对照](Services/Formalization/README.md#音乐拓扑斯的定义与证明)已核对作者稿和正式发表同文。[标识与协调图](Math/Topos/Coordination.lean)的 `Identifier.mono_iff`、`Family.limitEquiv`、`Presentation.existsUnique_iff` 分别处理单态射、求值图极限和给定族的唯一恢复。[2002 年专著第 6 章](https://doi.org/10.1007/978-3-0348-8141-8_6)现有记录为目录定位，后续引用该版具体命题时须核相应正文。
+[PLAN3 的定义对照](Services/Formalization/README.md#音乐拓扑斯的定义与证明)已核对作者稿和正式发表同文。[标识与协调图](Math/Topos/Coordination.lean)的 `Identifier.mono_iff`、`Family.limitEquiv`、`Presentation.existsUnique_iff` 分别处理单态射、求值图极限和给定族的唯一恢复。[2002 年专著第 6 章](https://doi.org/10.1007/978-3-0348-8141-8_6)已核 §6.2.1–2 第 62–64 页、§6.5 第 86 页，另核附录 E.3 第 1090–1091 页。各版差异及库内推广见[来源对照](Math/Topos/Sources.md)，其余章节仅作目录定位。
 
 - [x] **49.1** 对固定地址 `A` 和给定 `Presentation`，证明 `observe` 单射当且仅当各锥腿在标识像上联合单射。现有在整个框架上联合单射的假设可作推论。以框架 `{0,1,2}`、标识像 `{0,1}`、单腿取值 `(0,1,1)` 证明新条件严格较弱。再刻画全部相容族都能恢复的满射条件。
 - [ ] **49.2** 把[模地址映射](Math/Topos/ModuleAddress.lean)组成范畴，明确相同点函数与相同态射数据的区别。证明[具名坐标](Math/Topos/Denotator.lean)的 Yoneda 对应和变址在此范畴上的特化。原著特设的空模另作对象，逐项核实允许的箭头与复合。
