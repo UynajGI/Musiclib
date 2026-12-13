@@ -1,6 +1,6 @@
 # PLAN4 第 45–50 阶段：文献章节与证明范围
 
-按集成提交 `c543f94` 核对 [52.1–3 的要求](PLAN4.md)、[来源对照](PLAN4-Sources.md)和[逐号索引](PLAN4-Index.md)，共 29 项。泊松计数按 `799e101`、形式语义按 `528affc` 补核。正式声明按 [Musiclib](Musiclib.lean) 经 [Math](Math.lean)、[Syntax](Syntax.lean) 导入的模块定位。此处按命题登记覆盖范围，计划勾选和构建验收另计。
+按集成提交 `c543f94` 核对 [52.1–3 的要求](PLAN4.md)、[来源对照](PLAN4-Sources.md)和[逐号索引](PLAN4-Index.md)，共 29 项。泊松计数按 `799e101`、形式语义按 `528affc` 补核；本次按 `1ab71c8` 复核声明与依赖。正式声明按 [Musiclib](Musiclib.lean) 经 [Math](Math.lean)、[Syntax](Syntax.lean) 导入的模块定位。此处按命题登记覆盖范围，计划勾选和构建验收另计。
 
 各项的「来源」只复述库内记录已定位的定义、公式或经验论述。题名、原术语、版次、年代、页码和学派归属仅列有记录者，省略的字段均为未载。阶段下列出所用理论或研究传统；未见独立学派记载的教材、标准和论文按研究对象分类。正文以外的摘要、书目、目录及二手引文分别标明。原文只给定义或实验描述时，以下量词、双向判据及反例均属库内推导，例中参数仅适用于该例。文末分列正文缺项与待证条件。
 
@@ -24,7 +24,7 @@
 
 **方向与反例。** [Resonance](Math/Sound/Resonance.lean) `gcd_fundamental`、`order_fundamental`：任取正 $f$、非空有限正整数阶集 $N$ 和正振幅，$g=\gcd(N)f$ 使所有 $nf$ 为其整数倍，每个其他正公约频率都不超过 $g$。`missing_iff`：$g$ 缺失恰当 $\gcd(N)\notin N$。`order_examples` 中 `{2,3}`、`{2,4}`、`{6,10,15}` 的公因数最大值为 1、2、1；末组每对均有非平凡因子，也无相邻阶。
 
-`exact_compatibility`：容差零与精确拟合等价。`bounded_compatibility`：固定 $g\ge l>0$，相容恰当每个分音 $x$ 都有 $1\le n\le\lfloor(x+\varepsilon)/l\rfloor$ 满足 $|x-ng|\le\varepsilon$。`small_compatible`：$0<g\le\varepsilon$ 均相容。`mistuned_100Hz`：对 200、300 Hz，101 Hz 在 3 Hz 容差下入选，在零容差下排除。
+`exact_compatibility`：容差零与精确拟合等价。[tolerance_interval](Math/Sound/Resonance.lean#L137) 对正整数阶 $n$ 将绝对误差界化成 $g$ 属于闭区间 $[(x-\varepsilon)/n,(x+\varepsilon)/n]$ 的等价条件。`bounded_compatibility`：固定 $g\ge l>0$，相容恰当每个分音 $x$ 都有 $1\le n\le\lfloor(x+\varepsilon)/l\rfloor$ 满足 $|x-ng|\le\varepsilon$。`small_compatible`：$0<g\le\varepsilon$ 均相容。`mistuned_100Hz`：对 200、300 Hz，101 Hz 在 3 Hz 容差下入选，在零容差下排除。
 
 ### 45.3　声压、强度和音色描述量
 
@@ -52,7 +52,7 @@
 
 **方向。** [Sethares](Math/Acoustics/Sethares.lean) `crossCurve` 把第二谱的频率统一乘 $r$。对任意两个正频正幅有限谱和 $r>0$，若至少一对满足 $f=rg$，取 `narrow` 族 $b_1=1,b_2=2,s_1=s_2=1,d=k>0$。记所有重合对的 $abg/(f+1)$ 之和为 $W$。`cross_derivatives` 给对所有充分大的 $k$，左右导数满足 $D_-<-kW/2<0<kW/2<D_+$；`cross_alignment_minimum` 推出该点严格局部极小。此为逐谱逐比率的充分条件。
 
-**反例。** `wide_band_counterexample` 取频率、振幅对 `(1,1),(3,2)` 与 `(1,1)`，$r=1,k=\log(4/3)$，有重合但右导数为负。`unaligned_counterexample` 取两个 `(1,1)`，$r=3$ 无重合，所有 $k>\log 2$ 右导数为负。
+**反例。** `wide_band_counterexample` 取频率、振幅对 `(1,1),(3,2)` 与 `(1,1)`，$r=1,k=\log(4/3)$，有重合仍非严格局部极小。`unaligned_counterexample` 取两个 `(1,1)`，$r=3$ 无重合，所有 $k>\log 2$ 均非严格局部极小。两例的证明均用右导数为负排除严格局部极小。
 
 ### 46.2　四种音程判据
 
@@ -77,7 +77,7 @@
 1. [Identification](Math/Sound/Identification.lean) `greatest_decodes`：限最大公约基频的源，可在实际频率支集上唯一解码。`octave_ambiguity`：只要求整数倍拟合时，任一源都可改为低八度；200、300 Hz 也符合 50 Hz。
 2. `directions_iff`：水平远场两接收器时差 $d\sin\theta/c$ 与外给双耳级差的联合观察在方向域上单射，恰需所有同正弦异角对具有不同级差。`frontal` 给前方区间特例；`front_back` 取等响应的 0 和 $\pi$，`left_right` 在交换双耳且舍弃符号时混淆左右。
 3. `onset_partition`：假定每个源有单一起音时刻，共起音划分与同源关系相同，当且仅当起音时间在实际源集上单射。`onset_collision` 给不同源同时进入的反例。
-4. [Streams](Math/Sound/Streams.lean) `solutions`、`unique_iff`、`coherent_iff`：两声部两帧保留重数，任给连接条件且已有一种可行连接，轨迹多重集唯一恰需另一连接不可行或一帧两音相同。`crossing` 中 C4、G4 至 D4、F4 以每步五半音为限有两解，改为两半音时唯一。
+4. [Streams](Math/Sound/Streams.lean) `solutions`、`unique_iff`：两声部两帧保留重数，任给连接条件且已有一种可行连接，轨迹多重集唯一恰需另一连接不可行或一帧两音相同。[coherent_iff](Math/Sound/Streams.lean#L73) 另取 `Scene.coherent` 作为连接条件，假设两条原连接均可行且每帧两项观察不同，此时唯一恰需两条交叉连接中至少一条不可行。`crossing` 中 C4、G4 至 D4、F4 以每步五半音为限有两解，改为两半音时唯一。
 
 ## 47　乐器、配器、织体与演奏解释
 
@@ -91,10 +91,10 @@
 | --- | --- |
 | Parncutt 等（1997）*An Ergonomic Model of Keyboard Fingering for Melodic Fragments*，Enumeration of all possible fingerings 及表 1，右手相邻指对 `MinPrac`、`MaxPrac`；倒序变换半音差符号。Spans Between Next-to-Consecutive Notes 的规则 4 涉及三音。 | [Fingerings](Syntax/Instruments/Fingerings.lean) `mem_rows`、`nodup`、`path` 给相邻可行指序的穷举和无重复。`unrestricted` 对 $n\ge1$ 个音仅禁相邻同指计 $5\cdot4^{n-1}$；`major_triad` 核对原例 C4、E4、G4，跨度 4、3，按十组指对从 80 种筛至 24 种；指号 1–5 映为 0–4，`[4,0,1]` 淘汰。 |
 | MusicXML 4.0 `fingering` 允许长音中换指，`pedal` 标记踏板；Lehtonen 等（2007）讨论踏板对衰减与共振的影响。 | [Keyboard](Syntax/Instruments/Keyboard.lean) `Compatible` 对同手同时持键检查次序、跨度，换指拆成两段。[Playing](Syntax/Instruments/Playing.lean) `pedal_path` 在单次正长踩踏区间内把松键延至抬起，以给定截止作检验。 |
-| Radisavljevic、Driessen（2004）*Path Difference Learning for Guitar Fingering Problem* 的多指板位置；维也纳交响乐音源库 *Violin* 的 Change of string and change of position、Bowing、Double stops。 | [Strings](Syntax/Instruments/Strings.lean) 取正弦数、外给调弦和换把时间，重叠音共用把位。弓弦按音分计误差，相接弓位连续，休止可重放弓。`fret_path`、`bow_path` 分别等价于有合法方案。`hand_path` 另取打击乐每手音域和恢复时间，用三次击奏比较同手与交替。 |
+| Radisavljevic、Driessen（2004）*Path Difference Learning for Guitar Fingering Problem* 的多指板位置；维也纳交响乐音源库 *Violin* 的 Change of string and change of position、Bowing、Double stops。 | [Strings](Syntax/Instruments/Strings.lean) 要求乐器弦数为正，调弦和换把时间由外部给定，重叠音共用把位。弓弦按音分计误差，相接弓位连续，休止可重放弓。[Playing](Syntax/Instruments/Playing.lean#L53) 的 `fret_path`、`bow_path` 分别证明存在合法方案与对应状态机有完整路径等价。该模块的 `hand_path` 另取打击乐每手音域和恢复时间，用三次击奏比较同手与交替。 |
 | Bouhuys（1964）比较管乐演奏者肺容量与呼吸模式；MusicXML 4.0 `breath-mark` 标记换气。Miller 等（1994）为西方歌剧男声换声区书目；Hayes（2009）*Textsetting as constraint conflict* 讨论歌词与节奏。 | [Vocal](Syntax/Instruments/Vocal.lean) `wind_path`、`vocal_path` 把音区、耗气、换声及末端歌词条件接入路径判据。库内连续换声须有一相邻音在换声区；一音一音节，同词重读音节有更高节拍与演唱重音和。 |
 
-**补气的两个方向。** [Air](Syntax/Instruments/Air.lean) `full_iff` 取非负有理容量、初始满气、逐音耗气非负。任一可行选择下，在全部允许点补满只会增加余气，故据此切出的每段耗气不超容量；反之各段合格便按全部允许点补满。[Breath](Syntax/Instruments/Breath.lean) `run` 与 `refill_iff` 另要求合法时间安排、正耗气率及补气间隔。C4、C5 间休止一拍各段耗气 2，略去补气则共 4。容量 1、代价 3 与 −2 时段总和合格，首音已超支。
+**补气的两个方向。** [Air](Syntax/Instruments/Air.lean) `full_iff` 取非负有理容量、初始满气、逐音耗气非负。任一可行选择下，在全部允许点补满只会增加余气，故据此切出的每段耗气不超容量；反之各段合格便按全部允许点补满。[Breath](Syntax/Instruments/Breath.lean) 定义 `run`。[Schedule.run_iff](Syntax/Instruments/Air.lean#L105) 在合法时间安排、正耗气率和补气间隔条件下，对任意获准补气选择把 `run` 与逐步供气条件互推。`refill_iff` 对整个声部把可行选择的存在性与分段上界互推。C4、C5 间休止一拍各段耗气 2，略去补气则共 4。容量 1、代价 3 与 −2 时段总和合格，首音已超支。
 
 ### 47.2　谱写、实音和织体分配
 
@@ -108,15 +108,15 @@
 
 **来源。** Sandell（1995）讨论同时发声乐器的频谱因素与融合感。[Ensemble](Syntax/Instruments/Ensemble.lean) 的 `Part.level`、`mix`、`Balanced` 和[听觉功率阈值](Math/Sound/Hearing.lean)为库内两种尺度。
 
-**方向与反例。** [Orchestration](Syntax/Instruments/Orchestration.lean) `latest_onset`、`balanced_iff`：对任意主声部、伴奏列、频带和自然数余量，各轨按时顺排且同轨无重叠，每音内权重为常自然数。全程主音等级至少等于伴奏和加余量，必在主音起点及其间伴奏起点成立；反向取不晚于观察时刻的最近起音，此后至该时刻伴奏只会退出。`clear_throughout` 另需余量至少一且每个活跃时刻满足 `Calibration`：探测功率超过静听阈，主等级等于超出量除以掩蔽系数，伴奏等级等于带内掩蔽功率，才推出全程无掩蔽。`crescendo_missed` 取主音 1、伴奏 $2t$，起点合格，$t=3/4$ 时失败。
+**方向与反例。** [Orchestration](Syntax/Instruments/Orchestration.lean) `latest_onset`、`balanced_iff`：对任意主声部、伴奏列、频带和自然数余量，各轨按时顺排且同轨无重叠，每音内权重为常自然数。全程主音等级至少等于伴奏和加余量，必在主音起点及其间伴奏起点成立；反向取不晚于观察时刻的最近起音，此后至该时刻伴奏只会退出。[clear_throughout](Syntax/Instruments/Orchestration.lean#L211) 固定主声部中的一个音，假设 `Balanced lead back band 1` 且该音每个活跃时刻满足 `Calibration`：探测功率超过静听阈，主等级等于超出量除以掩蔽系数，伴奏等级等于带内掩蔽功率，由此推出该音活跃期间无掩蔽。余量大于一时可先按 `balanced_iff` 降至一。`crescendo_missed` 取主音 1、伴奏 $2t$，起点合格，$t=3/4$ 时失败。
 
 ### 47.4　拍格、变速与事件次序
 
 **来源。** Datseris 等式 (1) 以每拍 960 tick、基准拍对齐节拍器近似，从离拍位置算比率再作逐曲平均；Honing、de Haas（2008）摘要记录比率随总体速度变化。Cancino-Chacón 等（2018）综述分列速度、时刻、力度、音准、运音，起音间隔取相邻起点之差。
 
-**拍格。** [Transform](Math/Performance/Transform.lean) `ratio`、`ticks` 对整数位置 $p$ 取 $x=(p\bmod960)/960$，比率为 $x/(1-x)$；[Groove](Math/Performance/Groove.lean) `splitPoint` 用 $r/(1+r)$ 逆算，摇摆比取 1 至 3。[Breakpoints](Math/Performance/Breakpoints.lean) `Grid.realizes`、`Grid.map_marks`、`Grid.single`、`Grid.warp_comp` 对同一整数拍格、开单位区间内严格递增的三列等长有限折点，以分段仿射方式实现 $W(b,c)\circ W(a,b)=W(a,c)$。`Grid.warp_inverse`、`Grid.warp_strict`、`Grid.beat` 给逆、严格保序及整拍固定。`two_marks` 取 $1/2,3/4$ 送到 $2/3,5/6$。
+**拍格。** [Transform](Math/Performance/Transform.lean) 的 [ticks](Math/Performance/Transform.lean#L98) 对非负整数位置 $p$ 取 $x=(p\bmod960)/960$，比率为 $x/(1-x)$；[Groove](Math/Performance/Groove.lean) 的 `splitPoint` 与 [ratio](Math/Performance/Transform.lean#L91) 用 $r/(1+r)$ 逆算，摇摆比取 1 至 3。[Breakpoints](Math/Performance/Breakpoints.lean) `Grid.realizes`、`Grid.map_marks`、`Grid.single`、`Grid.warp_comp` 对同一整数拍格、开单位区间内严格递增的三列等长有限折点，以分段仿射方式实现 $W(b,c)\circ W(a,b)=W(a,c)$。`Grid.warp_inverse`、`Grid.warp_strict`、`Grid.beat` 给逆、严格保序及整拍固定。`two_marks` 取 $1/2,3/4$ 送到 $2/3,5/6$。
 
-**事件。** [VectorField](Math/Performance/VectorField.lean) `timing` 将两端一同映射。`phrase_end`：保留句末恰需固定原终点；`simultaneous`、`reattack_iff` 在单射下双向保持同时起音与同音重奏。原时长为正时 `gate_reattack` 要求前音时长倍率为一；`gate_end` 另取严格递增 $w$。`timing_commute_iff` 将全事件交换归结为时间函数交换。对起点 $a$、时长 $d$、倍率 $s=e^t$，`gate_order` 给交换恰需 $w(a+sd)-w(a)=s(w(a+d)-w(a))$，`crescendo_order` 给线性渐强交换恰需斜率为零或起点固定。`short_triplet`：一拍减半再摇摆为 2/3 拍，反序为 1/2 拍；`rubato_swing` 用固定半拍、提前 2/3 拍的周期变速给不交换例。
+**事件。** [VectorField](Math/Performance/VectorField.lean) `timing` 将两端一同映射。[Transform](Math/Performance/Transform.lean#L16) 的 `phrase_end`：保留句末恰需固定原终点；`simultaneous`、`reattack_iff` 在单射下双向保持同时起音与同音重奏。给定同音重奏且前音时长为正，`gate_reattack`：改变两音时长后仍重奏 ⇔ 前音参数为零，即时长倍率为一。`gate_end` 对严格递增 $w$ 与正时长事件给出先变速再改时长仍保留原终点 $b$ 的充要条件：起点为 $a$ 时，倍率为 $(b-w(a))/(w(b)-w(a))$。`timing_commute_iff` 将全事件交换归结为时间函数交换。对起点 $a$、时长 $d$、倍率 $s=e^t$，`gate_order` 给交换恰需 $w(a+sd)-w(a)=s(w(a+d)-w(a))$，`crescendo_order` 给线性渐强交换恰需斜率为零或起点固定。`short_triplet`：一拍减半再摇摆为 2/3 拍，反序为 1/2 拍；`rubato_swing` 用固定半拍、提前 2/3 拍的周期变速给不交换例。
 
 ### 47.5　连续轨迹和离散采样
 
@@ -124,7 +124,7 @@
 
 **方向。** [Trajectories](Math/Performance/Trajectories.lean) `positive_local`：自治场在正时长初值点为 $C^1$，任意初始时刻附近有时长保持正的解。`global_solution` 对逐状态关于时间连续、逐时刻关于状态满足统一 Lipschitz 条件且范数全局有界的场，证明每个四维初态 $x$ 都有唯一全时轨迹 $\gamma:\mathbb R\to\mathrm{EventSpace}$ 满足 $\gamma(0)=x$ 和运动方程。`same_sample`：同一统一 Lipschitz 场的两全时解有一次共同采样即相同。`commute_iff`：给定全时自治流及全局 Lipschitz 生成场 $u$，处处可微变换 $g$ 与所有流时交换，当且仅当处处 $Dg(x)u(x)=u(g(x))$。显式渐强和时长缩放无全局范数上界，两者交换；`crescendo_shift` 给渐强和起音平移交换恰需至少一参数为零。
 
-**采样反例。** [Sampling](Math/Performance/Sampling.lean) `ambiguous_iff`：对任意连续自由轨迹及实数采样集，存在保时长、采样相同的另一连续轨迹恰需采样集不稠密。稠密时连续延拓唯一；反向用到非空采样集的距离，空集用常数。`smooth_alternative` 对有限集 $S$ 加力度扰动 $\prod_{a\in S}(t-a)^2$。`score_iff`、`same_score` 把整谱相等化为逐事件起音采样相等。`two_notes` 取 C4、E4 起音 0、2，力度 0、4，第 1 拍扰动值为 1。
+**采样反例。** [Sampling](Math/Performance/Sampling.lean) `ambiguous_iff`：对任意连续自由轨迹及实数采样集，存在保时长、采样相同的另一连续轨迹恰需采样集不稠密。稠密时连续延拓唯一；反向用到非空采样集的距离，空集用常数。[smooth_alternative](Math/Performance/Sampling.lean#L60) 对光滑轨迹和有限采样集 $S$ 给出光滑且保持时长的新轨迹，两轨迹恰在 $S$ 上相等，所加力度扰动为 $\prod_{a\in S}(t-a)^2$。`score_iff` 将整谱相等与逐事件起音采样相等互推。`same_score` 在全部谱写起音上构造上述扰动，证明演奏采样结果不变。`two_notes` 取 C4、E4 起音 0、2，力度 0、4，第 1 拍扰动值为 1。
 
 ## 48　调性认知、旋律期待和概率模型
 
@@ -152,7 +152,7 @@
 
 1. [InfoTheory](Math/Cognition/InfoTheory.lean) `entropy_max_iff`：非空字母表上 $H\le\log_2|A|$，等号恰在均匀律。[Projection](Math/Cognition/Projection.lean) `entropy_chain` 分原熵为观察熵和条件熵。[Conditioning](Math/Cognition/Conditioning.lean) `given_chain`、`conditional_chain` 给 $H(X,Y)=H(Y)+H(X\mid Y)$ 和 $H(X,Y\mid Z)=H(X\mid Y,Z)+H(Y\mid Z)$；`given_nonneg`、`given_zero_iff` 以正概率点上同 $Y$ 必同 $X$ 刻画条件熵为零。`given_refinement`：任意确定性合并 $Y$ 均不减少条件熵。
 2. [Processing](Math/Cognition/Processing.lean) `mutual_nonneg`、`mutualInfo_eq_zero_iff` 给互信息非负且恰在独立时为零。`mutual_processing`、`mutual_processing_eq`：合并一个观察不会增大互信息，保持等号恰需用原边缘乘积律的纤维条件权重恢复联合质量。
-3. [Inference](Math/Expectation/Inference.lean) `surprise_top_iff`、`kl_top_iff`：惊奇度无穷恰为事件概率零；相对熵无穷恰为存在源正、模型零的点。`kl_processing_iff`：观察后相对熵不增。支集覆盖时等号恰需按模型纤维条件权重恢复源律；有遗漏时等号恰需合并后仍有正源质量、零模型质量的输出。`lossless_iff` 只要求观察在源支集上单射。
+3. [Inference](Math/Expectation/Inference.lean) `surprise_top_iff`、`kl_top_iff`：惊奇度无穷恰为事件概率零；相对熵无穷恰为存在源正、模型零的点。[kl_processing](Math/Cognition/Processing.lean#L75) 对任意两律给出观察后相对熵不增。[kl_processing_iff](Math/Expectation/Inference.lean#L24) 刻画等号：支集覆盖时等号恰需按模型纤维条件权重恢复源律；有遗漏时等号恰需合并后仍有正源质量、零模型质量的输出。`lossless_iff`：给定观察后源的条件熵为零 ⇔ 观察在源支集上单射。
 4. `listening_information`：中央 C 到 E4、D4、D5 的音程区分三例；删除音区合并后两音，只记时长是否超过一拍也有碰撞，两种观察与原变量的互信息都严格低于原熵。
 
 ### 48.4　有限吉布斯系综和分析树投影
@@ -176,9 +176,9 @@
 **来源。** Xenakis《Formalized Music: Thought and Mathematics in Composition》修订版（Pendragon Press，1992）第 1 章 *Free Stochastic Music*，*Achorripsis* 用七音色、二十八时间单位共 196 格，每格平均事件数 0.6。Last、Penrose《Lectures on the Poisson Process》（2017）给一般测度空间上的泊松过程背景。以下窗口、编号、时长和期望推导见[连续过程蓝图](Blueprint/src/p4clock.tex)。
 
 1. **有限事件。** [Xenakis](Math/Expectation/Xenakis.lean) `cell_total`、`weighted_density` 用左闭右开的有理窗按起音计数，相邻正长窗按长度加权。[Integration](Math/Expectation/Integration.lean) `texture` 例在时刻一有三个发声音、三对音，$[1,2)$ 只有两个新起音，延续音可跨窗。
-2. **连续窗口。** [MarkedClock](Math/Expectation/MarkedClock.lean) 取有限 $\lambda\ge0$、$a,T\ge0$ 及 $(a,a+T]$，起音数服从参数 $\lambda T$ 的泊松律，计数可加、不交窗独立。`Clock.conditional_split` 对相邻两窗给带总数概率因子的二项分割。`Clock.rank_counts`、`Clock.enumerate` 以有理后缀长度下确界构造可测音龄 $Y_i$。对每个固定 $s\in[0,T]$，几乎处处音龄小于 $s$ 的编号数等于末尾长 $s$ 的起音数 $N_s$。`Clock.distinct_mean` 给去除同音自配的 $\mathbb E[N_sN_t-N_{\min(s,t)}]=\lambda^2 st$。
+2. **连续窗口。** [MarkedClock](Math/Expectation/MarkedClock.lean) 取有限 $\lambda\ge0$、$a,T\ge0$ 及 $(a,a+T]$，起音数服从参数 $\lambda T$ 的泊松律，计数可加、不交窗独立。[Clock.conditional_split](Math/Expectation/MarkedClock.lean#L63) 对总长度为正的相邻两窗给带总数概率因子的二项分割。`Clock.rank_counts`、`Clock.enumerate` 以有理后缀长度下确界构造可测音龄 $Y_i$。对每个固定 $s\in[0,T]$，几乎处处音龄小于 $s$ 的编号数等于末尾长 $s$ 的起音数 $N_s$。`Clock.distinct_mean` 给去除同音自配的 $\mathbb E[N_sN_t-N_{\min(s,t)}]=\lambda^2 st$。
 3. **窗尾观察。** 任取满足上述计数条件的可测编号，另在独立概率空间取独立同分布时长 $L_i\sim D$。只计本窗起音，$0\le Y_i<T$ 且 $Y_i<L_i$ 才发声；音乐解释取正时长，实值非正时长贡献零。`Enumeration.expectations`、`Clock.expectations` 给起音数、发声音数、无序音对数期望 $\lambda T,m,m^2/2$，$m=\lambda\int_0^T D((y,\infty))\,dy$。`Clock.boundary` 在空窗或零强度时三项均为零。
-4. **条件化。** `Unordered` 另设固定 $n$、独立均匀音龄。实际时钟用 `given_suffix`、`given_distinct`、`label_survival`、`given_means`：$T>0$ 且 $P(N=n)>0$ 时，独立均匀置换编号后单个及不同两编号的存活概率为 $p$、$p^2$，$p=T^{-1}\int_0^T D((y,\infty))\,dy$。发声音数与无序音对数的条件均值为 $np$、$n(n-1)p^2/2$。`Enumeration.marked_total` 按总数求和，零质量项贡献零。无条件证明无需另设音龄独立均匀。
+4. **条件化。** [Unordered](Math/Expectation/MarkedClock.lean#L85) 固定 $n$，取 $(0,T]$ 上的均匀音龄与服从 $D$ 的正时长，所有音龄和时长联合独立。[Enumeration](Math/Expectation/MarkedClock.lean#L363) 的实际音龄取 $[0,T)$。实际时钟用 `given_suffix`、`given_distinct`、`label_survival`、`given_means`：$T>0$ 且 $P(N=n)>0$ 时，独立均匀置换编号后单个及不同两编号的存活概率为 $p$、$p^2$，$p=T^{-1}\int_0^T D((y,\infty))\,dy$。发声音数与无序音对数的条件均值为 $np$、$n(n-1)p^2/2$。[unordered_means](Math/Expectation/MarkedClock.lean#L1306) 在同一正窗长、正条件质量及同一时长律下，将这两项条件均值分别与 `Unordered` 的均值对应。`Enumeration.marked_total` 按总数求和，零质量项贡献零。无条件证明无需另设音龄独立均匀。
 5. **叠加与反例。** `Joint`、`superpose` 要求两声部同窗计数独立，且任意有限族不交窗上的二维计数向量联合独立，推出和过程仍为泊松过程，强度相加。$\lambda T>0$ 时 `Clock.copy_event` 用复制后总数必为偶数反驳独立；`Clock.fixed_total` 对等强度、同窗独立两声部固定总数一，各声部取一的条件概率均为一半，交集为零。
 
 ## 49　音乐拓扑斯和形式语义
@@ -249,7 +249,7 @@
 
 **方向与反例。** 过渡 $g_{ji}=d_j^{-1}d_i$，`change_cut`、`cocycle` 推出限制相容和三重交上 $g_{kj}g_{ji}=g_{ki}$。`compatible_iff`、`descent`：重叠上 $g_{ji}(x_i|_W)=x_j|_W$ 当且仅当给定任一整体名后有唯一整体作品，坐标限制为各 $d_i(x_i)$。正向粘合公共坐标，反向限制整体截面。`exact_names` 另要求局部名全等于给定名。`retitle_iff`、`fits_iff_retitle` 允许逐窗独立置换名称；`distinct_names` 可选不同整体名，`unique_class` 按同坐标改名取商后唯一。[三拍例](Blueprint/src/p4descent.tex) `ThreeBeatExample.inconsistent_titles` 中 C–E 和 E–G 重叠于 E，坐标可合，保留 `opening` 与 `closing` 两个不同局部名则无解。
 
-**直接给过渡映射。** [Transition](Math/Topos/Descent.lean) 只给各交窗上的双射和对限制的自然性。`cocycle_iff` 把三重交条件与每个 $W\subseteq U_i$ 上相容读数族到第 i 个坐标的满射性互推。`localEquiv` 在此条件下给双射。`global_iff` 对给定 $U_i\subseteq V$，将两两重叠相容与存在唯一还原各窗坐标的读数族互推，无需另设覆盖或三重交条件。`realize` 再给定开覆盖、公共坐标系和名称，得到整体作品存在且唯一的充要条件。`corrected`、`wrong_key` 对照第二窗升半音时的坐标校正和直接拼接。见[蓝图](Blueprint/src/p4forms3.tex)。
+**直接给过渡映射。** [Transition](Math/Topos/Descent.lean) 只给各交窗上的双射和对限制的自然性。`cocycle_iff` 把三重交条件与每个 $W\subseteq U_i$ 上相容读数族到第 i 个坐标的满射性互推。`localEquiv` 在此条件下给双射。`global_iff` 对给定 $U_i\subseteq V$，将两两重叠相容与存在唯一还原各窗坐标的读数族互推，读数只涉及窗族覆盖的部分，无需另设覆盖或三重交条件。`realize` 再给定开覆盖、公共坐标系和名称，得到整体作品存在且唯一的充要条件。`corrected`、`wrong_key` 对照第二窗升半音时的坐标校正和直接拼接。见[蓝图](Blueprint/src/p4forms3.tex)。
 
 ## 50　符号学、诠释、媒体时间与手势
 
@@ -280,7 +280,7 @@
 1. **次序。** [MusicalTime](Syntax/Analysis/MusicalTime.lean) `whole_invariant` 给整体音域约束重排不变，C–D–E、C–E–D 的上行性不同。`simultaneous_return` 给两层共同复位恰需间隔为周期最小公倍数的倍数。[Media](Syntax/Styles/Media.lean) `Screening.displayed_order` 在单调变速下保留演奏秒数和帧号弱序。[MediaTime](Syntax/Styles/MediaTime.lean) `weak_order_iff` 以所有自然数编号的非降事件列刻画单调性；非降映射严格保序当且仅当单射（`strict_iff`），严格有序的一对失去严格次序恰为同像（`loss_iff`）。
 2. **量化。** [Film](Syntax/Styles/Film.lean) `frameAt` 用固定帧率、正速度和正每拍格数，最近帧半格向上。`cell_iff`、`frame_loss_iff` 以同一左闭右开取整区间刻画碰撞；`finite_collision` 在严格递增的 $n$ 个刻度都映到小于 $m$ 的帧且 $m<n$ 时给碰撞。`clip_iff`、`collision_iff` 对单事件截窗后记录相同恰为同帧或两帧均在窗外。`boundaries` 取每秒 24 帧、每分钟 120 拍、每拍 480 格，第 19、20 格分别进帧 0、1，窗 $[1,2)$ 同时删除第 19、60 格。
 3. **序列。** 两个时钟、两列有限非降刻度和非降演奏变换取同一半开帧窗。`sequence_collision_iff`：截断记录相同恰需逐个窗内帧号的重数相同，反向用非降排列唯一性。`unordered_frames` 以 `[0,48,96]` 和 `[0,96,48]` 说明去掉次序会失败。
-4. **回归。** [Narrative](Syntax/Analysis/Narrative.lean) 另给故事时点和指涉。较晚位置同一非空指涉和同一故事时点构成叙事回归；主题回归容许移调或倒影与正时值伸缩。`joint_iff` 在谱序和帧号都严格前进时联系两者。`Examples.screening`、`Examples.independent` 取第 0、4、8 拍，帧号 0、48、96，四拍相位相同。C–E–G 变为 D–F♯–A 时队伍变为使者、故事时点 10 退至 2，只有主题回归；第三段 C–D–E 回到队伍和时点 10，首音程排除主题回归。
+4. **回归。** [Narrative](Syntax/Analysis/Narrative.lean) 另给故事时点和指涉。较晚位置同一非空指涉和同一故事时点构成叙事回归；[主题回归](Syntax/Styles/Media.lean#L90) 要求谱序前进、原主题至少两音且时长均正，存在移调或倒影与正时值伸缩使逐音坐标相合。[joint_iff](Syntax/Styles/MediaTime.lean#L147) 固定变换 `v`，在谱序和帧号都严格前进时，`Changed v` 与叙事回归同时成立 ⇔ 影片线索满足 `Recurrence v` 且故事时点相同。`Examples.screening`、`Examples.independent` 取第 0、4、8 拍，帧号 0、48、96，四拍相位相同。C–E–G 变为 D–F♯–A 时队伍变为使者、故事时点 10 退至 2，只有主题回归；第三段 C–D–E 回到队伍和时点 10，首音程排除主题回归。
 
 ### 50.4　手势的重参数化、同步与通道
 
@@ -305,13 +305,13 @@
 | 48.1、48.2 | Lerdahl、Krumhansl（2007）只列调性空间与张力背景；Narmour（1990）未列具体章节评分表 | 混合调式取本库五层；五项量化来自 2002 年实验论文表 1、2。探测音的原始逐次评分与方差另缺。 |
 | 48.3–6 | Shannon 定位 §6；吉布斯系综为库内定义；Pearce、Wiggins 与 Last、Penrose 仅列文章或著作范围，原定理的章节及编号待核 | 逐纤维恢复、降温、派生终止、齐次时间窗内的独立标记及可测编号都按库内命题登记。Xenakis 的 196 格计数有独立章目。 |
 | 49.1–4 | 《The Topos of Music》（2002）第 62–64 页及附录 E.3 已核，第 6 章其余各页除第 86 页外仍仅目录定位 | 2001 稿、2004 同文与后记逐版列明，Montiel 只作转述。四类时间窗构造也单列。 |
-| 49.5–6 | Adámek（1974）已核论文页段，原定理编号待核。Stacks Project 定位 Definition 6.7.1 | 可数链的保持性、固定层的局部坐标及改名均为本库使用范围。 |
+| 49.5–6 | Adámek（1974）已定位论文页段，原定理编号及其完整假设待核。Stacks Project 定位 Definition 6.7.1 | 可数链的保持性、固定层的局部坐标及改名均为本库使用范围。 |
 | 50.1–2 | Molino 经 Nattiez 英译本转述；Agawu（1991）第 2 章仅核书目，第 3 章仅列主题；Monelle 章名据书评目录 | 三分法有 Walton 等图 1 的独立参照。修辞、引用、功能、线索、许可及严格评价关系均需分析者给出。 |
 | 50.3–4 | Kramer 后文未列版年和段落；电影配乐研究与 Lee、Lee（2005）采用摘要；Mazzola、Andreatta（2007）手势部分采用摘要 | 叙事时间、取整、通道内容和时间变换是形式化参数。49.1 的同篇第 40 页有单独核对记录。 |
 
 ## 52.3　最小待证陈述和依赖
 
-**空地址的范围。** 49.2 已按附录 E.3 核对标量同态、箭头方向、恒等与复合。若将所有环的空地址合并为一个附加初对象，须逐个目标检查标量同态是否唯一。`Indexed.distinct` 排除无条件合并后仍能恢复全部箭头的说法。
+**空地址的范围。** 49.2 已按附录 E.3 核对标量同态、箭头方向、恒等与复合。若将所有环的空地址合并为一个附加初对象，则由 [Indexed.fromEmpty](Math/Topos/EmptyAddress.lean#L107)，要逐个空源及目标保留原箭头集的双射，需相应的保幺环同态恰有一个。[Indexed.distinct](Math/Topos/EmptyAddress.lean#L129) 以同一空函数上的两个不同投影排除无条件恢复。
 
 **文献规则与库内模型的适用边界。** 下表列从现有形式化扩大到相应原规则时的最小核对条件，独立于上文已证结论。未经原文确定的公式和实测参数保留为输入。
 
@@ -322,8 +322,8 @@
 | 47.1 | 若纳入表外规则 4，逐个连续三音比较原评分与保留前两音及指法的状态转移评分。 | Parncutt 等三音条款、评分参数、`Fingerings` 的相邻候选及 `Paths` 状态。80 到 24 只核可行性。 |
 | 47.2、47.4 | 若按完整标准接收小数半音，须在该坐标域重核正逆移调和音域对应；若估计速度相关摇摆比，须逐曲核实离拍点和均值的观测定义。 | MusicXML `semitones`、对应音高类型与 `rangeEquiv`；逐拍数据、速度与 Datseris 等式 (1)。两者不改变整数移调与固定折点的证明。 |
 | 48.1–2 | 若归于指定版本，先在相同调、级数和音级上逐层核 `layer`、`strength`、`attraction` 的定义；独立核各实验表的音程阈值和未定情形。 | 调性原文的层与张力公式、实验表 1、2 和整数半音编码。听者偏好如何合成另需评分数据。 |
-| 49.3 | 对后记四类与时间窗解释逐类给出框架同构，并检验与标识交换。 | 后记 Definition 1、`Body.frame`、`Form.interpret`。49.4 的三值对二值反例排除无条件替换内部幂。 |
-| 49.6 | 扩大作品同构关系后，检验每个相容局部族是否存在整体实现，以及任意两个实现是否同构。 | `sameCoordinate` 取保持坐标的改名。另需给同构作用及其与限制的相容条件。 |
+| 49.3 | 固定从地址预层到时间窗层的比较函子及两个已配对的子形式。先取二元离散图，检验极限框架经函子映射后到两子形式解释之积的典范映射是否为同构，并核对标识复合。 | 后记 Definition 1、[Body.frame](Math/Topos/Diagram.lean#L53) 和 [Form.interpret](Math/Topos/Forms.lean#L58)。比较函子及子形式的对应需另给。`Body.frameIso` 只处理同一地址范畴上的版本转换；49.4 的三值对二值反例排除无条件替换内部幂。 |
+| 49.6 | 若局部坐标只要求在给定同构作用下相合，先对两个覆盖窗检验能否选择重叠上严格相合的代表，再判任意两种选择粘合后是否同构。 | [unique_class](Math/Topos/Descent.lean#L123) 已处理同坐标改名。需另给改变坐标的同构作用及其与限制的相容条件。 |
 | 50.1–4 | 对指定作品，分别核过程和痕迹是否属于许可关系、各比较的端点和链长是否满足 `compatible_iff`、帧窗是否保存重数、各通道能否读出相对时距。 | 生成与接受材料、惯例和位置标注、评价判断、时钟和采样映射。现有例均固定这些输入。 |
 
 **已有形式证明的部分。** 48.3–6 的等号、支集、终止和独立时长，49.5 的良基与保持性条件，50.2–4 的比较链、异钟帧序列和镜像重参数化均已有上列声明。相应计划标记、原著核对和公共入口构建分别验收。
