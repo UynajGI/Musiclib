@@ -16,6 +16,7 @@ import Syntax.Form.Readings
 import Syntax.SATB
 import Syntax.BachSATB
 import Syntax.Global.Chant
+import Syntax.Global.Solmization
 import Syntax.Global.Raga
 import Syntax.Global.Sayr
 import Syntax.Grammar
