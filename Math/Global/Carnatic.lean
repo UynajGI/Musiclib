@@ -1,7 +1,8 @@
 import Math.Global.Indian
 import Mathlib.Data.Fintype.Prod
 import Mathlib.Analysis.SpecialFunctions.Exp
-import Mathlib.Tactic.Positivity
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Topology.Algebra.Polynomial
 
 namespace Musiclib.Global.Carnatic
 
@@ -66,7 +67,9 @@ theorem skeleton (S : Set ℝ) : Equivalence (same S) :=
 
 theorem slide : ∃ f g : Glide, same {0,1} f g ∧ f.val 2 ≠ g.val 2 := by
   refine ⟨⟨fun _ ↦ 1, continuous_const, fun _ ↦ zero_lt_one⟩,
-    ⟨fun t ↦ 1 + (t * (1-t))^2, by fun_prop, fun t ↦ by positivity⟩, ?_, ?_⟩
+    ⟨fun t ↦ 1 + (t * (1-t))^2,
+      continuous_const.add ((continuous_id.mul (continuous_const.sub continuous_id)).pow 2),
+      fun t ↦ by positivity⟩, ?_, ?_⟩
   · intro t ht
     simp at ht
     rcases ht with rfl | rfl <;> norm_num
@@ -83,10 +86,9 @@ theorem subdivision (gs : List ℕ) (k : ℕ) : period gs k = gs.sum * k := by
 theorem return_iff (before after : List ℕ) (k t : ℕ) :
     period before k + t ≡ period before k [MOD period (before ++ after) k] ↔
     (before.sum + after.sum) * k ∣ t := by
+  unfold Nat.ModEq
   rw [subdivision, subdivision, List.sum_append]
-  exact (show _ ↔ t ≡ 0 [MOD (before.sum + after.sum) * k] from
-    ⟨fun h ↦ Nat.ModEq.add_left_cancel (by simpa using h),
-      fun h ↦ by simpa using h.add_left (before.sum * k)⟩).trans Nat.modEq_zero_iff_dvd
+  omega
 
 theorem last_attack : period [4,2,2] 4 ∣ 32 ∧ ¬ period [4,2,2] 4 ∣ 31 := by decide
 

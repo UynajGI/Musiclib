@@ -28,17 +28,22 @@ def relativeLine (t : ℤ) (xs : List ℤ) := xs.map (· - t)
 
 theorem waiata (s t : ℤ) (xs ys : List ℤ) :
     relativeLine s xs = relativeLine t ys ↔ ys = xs.map (· + (t-s)) := by
-  constructor
-  · intro h
-    have e := congrArg (List.map (· + t)) h
-    simp only [relativeLine, List.map_map, Function.comp_def, sub_add_cancel, List.map_id_fun] at e
-    rw [← e]
-    apply List.map_congr_left
-    intro x _; omega
-  · rintro rfl
-    simp only [relativeLine, List.map_map, Function.comp_def]
-    apply List.map_congr_left
-    intro x _; omega
+  induction xs generalizing ys with
+  | nil => cases ys <;> simp [relativeLine]
+  | cons x xs ih =>
+    cases ys with
+    | nil => simp [relativeLine]
+    | cons y ys =>
+      simp only [relativeLine, List.map_cons, List.cons.injEq]
+      constructor
+      · intro h
+        have hy := h.1
+        have ht : y = x + (t-s) := by omega
+        subst y
+        have tail := ih.mp h.2
+        simp [tail]
+      · rintro ⟨rfl, h⟩
+        exact ⟨by omega, ih.mpr h⟩
 
 def chau : Pattern 16 := {4,7,12,15}
 def saKhun : Pattern 16 := {1,3,6,9,11,14}
