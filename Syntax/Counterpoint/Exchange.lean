@@ -111,7 +111,7 @@ private theorem allMapped {A B : Type} (f : A → B) (p : B → Prop) (xs : List
 theorem fits_iff (lo hi : ℤ) (ms : List Move) (xs : List Column) :
     Fits lo hi (xs.map (perform ms)) ↔ Test lo hi ms xs := by
   simp only [Fits, Test, adjacent_map, allMapped, span_perform, treated_perform,
-    parallel_perform, not_and, ne_eq]
+    direction_perform, not_and, ne_eq]
 
 def AllStages (lo hi : ℤ) : List Move → List Column → Prop
   | [], xs => Fits lo hi xs
@@ -134,19 +134,26 @@ theorem all_stages_iff (lo hi : ℤ) (ms : List Move) (xs : List Column) :
     · intro h
       simpa [empty] using h [] [] rfl
   | cons m ms ih =>
-    rw [AllStages, ih]
+    rw [AllStages]
     constructor
     · rintro ⟨first, rest⟩ (_ | ⟨a, pre⟩) post eq
       · simpa [empty] using first
-      obtain ⟨rfl, tail⟩ := List.cons.inj eq
-      simpa only [List.map_map, step] using rest pre post tail
+      rw [List.cons_append] at eq
+      have tail := (List.cons.inj eq).2
+      have head : a = m := (List.cons.inj eq).1
+      subst a
+      simpa only [List.map_map, step] using (ih (xs.map m.act)).mp rest pre post tail
     intro h
-    refine ⟨?_, fun pre post tail ↦ ?_⟩
+    refine ⟨?_, (ih (xs.map m.act)).mpr fun pre post tail ↦ ?_⟩
     · simpa [empty] using h [] (m :: ms) rfl
     · simpa only [List.map_map, step] using h (m :: pre) post (by simp [tail])
 
 def held (a b : SpelledPitch) : Column :=
   ⟨⟨a.chromatic, a.chromatic, a.chromatic⟩, ⟨b.chromatic, b.chromatic, b.chromatic⟩, false⟩
+
+theorem fits_singleton (lo hi : ℤ) (x : Column) : Fits lo hi [x] ↔
+    lo ≤ x.low.now ∧ x.high.now ≤ hi ∧ 0 ≤ span x ∧
+    (span x % 12 ∈ [1, 2, 5, 6, 10, 11] → Treated x) := by simp [Fits, adjacent]
 
 theorem three_octaves :
     let a : SpelledPitch := ⟨.C, 0, 4⟩
@@ -155,7 +162,7 @@ theorem three_octaves :
     Fits 60 84 [held a b] ∧ Fits 60 84 [held a c] ∧ Fits 60 84 [held b c] ∧
     (Polyphony.Chord.mk a b c).triad = false := by
   dsimp only
-  unfold Fits parallel sameDirection
+  simp only [fits_singleton]
   decide +kernel
 
 theorem intermediate_crossing :
@@ -163,7 +170,7 @@ theorem intermediate_crossing :
     let ms := [Move.swapAt 12, Move.swapAt 12]
     Fits 60 96 [x] ∧ Fits 60 96 [perform ms x] ∧ ¬ AllStages 60 96 ms [x] := by
   dsimp only
-  simp only [AllStages, Fits, parallel, sameDirection]
+  simp only [AllStages, List.map_cons, List.map_nil, fits_singleton]
   decide +kernel
 
 end Musiclib.Syntax.Fugue.Exchange
