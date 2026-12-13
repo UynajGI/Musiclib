@@ -82,6 +82,7 @@ import Syntax.Instruments.Expression
 import Syntax.Analysis.Grouping
 import Syntax.Analysis.GroupIntervals
 import Syntax.Analysis.Preferences
+import Syntax.Analysis.Optimal
 import Syntax.Analysis.Reduction
 import Syntax.Analysis.Hierarchy
 import Syntax.Analysis.Continuity
