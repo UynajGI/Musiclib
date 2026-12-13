@@ -113,4 +113,21 @@ theorem distinguish (borrow modulation : Reading) (s a : Finset Lu) (z : Lu)
 theorem shared_evidence :
     admits ⟨{0,2},0,{5}⟩ {0} 0 ∅ ∧ admits ⟨{0,7},0,{6}⟩ {0} 0 ∅ := by decide +kernel
 
+def normalizeZhi (s : String) := if s = "質未" ∨ s = "質末" then "质末" else s
+
+theorem zhi_variant : normalizeZhi "質未" = jingfangName 48 ∧
+    normalizeZhi "質末" = jingfangName 48 ∧ jingfangName 59 = "南事" := by decide +kernel
+
+theorem shen_distribution (one two three : ℕ) (rows : one + two + three = 8) :
+    3 * 4 + one + 2 * two + 3 * three = 28 ↔ one = three ∧ one ≤ 4 := by omega
+
+theorem shen_fibers (k : ℕ) :
+    (∃ b c : ℕ, k + b + c = 8 ∧ 3 * 4 + k + 2 * b + 3 * c = 28) ↔ k ≤ 4 := by
+  constructor
+  · rintro ⟨b,c,h,g⟩; omega
+  · intro h; exact ⟨8 - 2*k,k,by omega⟩
+
+theorem tang_song_order : yanYueName (6,1) = "林鍾商" ∧ yanYueName (6,1) ≠ "越調" ∧
+    yanYueName (0,1) = "越調" := by decide +kernel
+
 end Musiclib.Global.Chinese
