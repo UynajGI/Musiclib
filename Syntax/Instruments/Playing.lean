@@ -35,7 +35,7 @@ theorem keys_iff (k : Player) (d : Pedal) (stop : Note → Duration) (s : Score)
 theorem pedal_path (k : Player) (d : Pedal) (stop : Note → Duration) (s : Score) :
     (∃ p, Playable k s p ∧ ∀ n ∈ notes s, d.release n = stop n) ↔
       (keys k d stop).Complete [] (notes s) (fun _ ↦ True) := by
-  letI : Nonempty Fingering := ⟨⟨.right, 0, none⟩⟩
+  let : Nonempty Fingering := ⟨⟨.right, 0, none⟩⟩
   rw [(keys k d stop).complete_iff (notes_nodup s)]
   simp only [keys_iff, and_true]
 
@@ -52,7 +52,7 @@ def board (g : Setup count) : Machine (Stop count) (List (Note × Stop count)) :
 
 theorem fret_path [NeZero count] (g : Setup count) (s : Score) :
     (∃ p, Playable g s p) ↔ (board g).Complete [] (notes s) (fun _ ↦ True) := by
-  letI : Nonempty (Stop count) := ⟨⟨0, 0, none, 0⟩⟩
+  let : Nonempty (Stop count) := ⟨⟨0, 0, none, 0⟩⟩
   rw [(board g).complete_iff (notes_nodup s)]
   simp only [board, Machine.single_iff, Playable, and_true]
 
@@ -66,7 +66,7 @@ def board (g : Setup count) : Machine (Stop count) (List (Note × Stop count)) :
 
 theorem bow_path [NeZero count] (g : Setup count) (s : Score) :
     (∃ p, Playable g s p) ↔ (board g).Complete [] (notes s) (fun _ ↦ True) := by
-  letI : Nonempty (Stop count) := ⟨⟨0, 0, 0, none, ⟨0, 0⟩⟩⟩
+  let : Nonempty (Stop count) := ⟨⟨0, 0, 0, none, ⟨0, 0⟩⟩⟩
   rw [(board g).complete_iff (notes_nodup s)]
   simp only [board, Machine.single_iff, Playable, and_true]
 
@@ -96,7 +96,7 @@ def hands (k : Player) : Machine Hand (List (Note × Hand)) :=
 
 theorem hand_path (k : Player) (s : Score) :
     (∃ p, Playable k s p) ↔ (hands k).Complete [] (notes s) (fun _ ↦ True) := by
-  letI : Nonempty Hand := ⟨.left⟩
+  let : Nonempty Hand := ⟨.left⟩
   rw [(hands k).complete_iff (notes_nodup s)]
   simp only [hands, Machine.single_iff, Playable, and_true]
 

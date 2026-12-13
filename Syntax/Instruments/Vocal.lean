@@ -38,7 +38,7 @@ def route (k : Player) : Machine Attack (Duration × ℚ) :=
 theorem wind_path (k : Player) (v : Voice) :
     (∃ p, Playable k v p) ↔
       (route k).Complete (0, k.lungs.capacity) (line 0 v) (fun _ ↦ k.instrument.inRange v) := by
-  letI : Nonempty Attack := ⟨⟨⟨⟨0, 0⟩, ⟨0, 0⟩, 1⟩, 0, false⟩⟩
+  let : Nonempty Attack := ⟨⟨⟨⟨0, 0⟩, ⟨0, 0⟩, 1⟩, 0, false⟩⟩
   rw [(route k).complete_iff (line_nodup 0 v)]
   apply exists_congr
   intro p
@@ -93,7 +93,7 @@ def phrasing (v : Voice) (lyrics : List Syllable) (weight : Duration → ℕ) (o
 theorem vocal_path (k : Singer) (v : Voice) (lyrics : List Syllable) (weight : Duration → ℕ) :
     (∃ p, Singable k v lyrics weight p) ↔
       (route k).Complete (start k) (line 0 v) (phrasing v lyrics weight) := by
-  letI : Nonempty Attack := ⟨⟨.lower, 0, false⟩⟩
+  let : Nonempty Attack := ⟨⟨.lower, 0, false⟩⟩
   rw [(route k).complete_iff (line_nodup 0 v)]
   constructor
   · rintro ⟨p, ha, hb, hc, hd⟩
