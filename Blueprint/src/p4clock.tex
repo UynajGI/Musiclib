@@ -135,3 +135,60 @@ $p_n=\exp(-\lambda T)(\lambda T)^n/n!$。当 $p_n>0$ 时，限制到该事件并
 分别取 $f$ 为固定起音样本后对独立时长平均的发声音数与无序音对数，
 两项级数的和依次为 $m$ 和 $m^2/2$。证明只用计数分割和可积性。
 \end{theorem}
+
+\begin{theorem}[给定总数后的后缀计数]\label{thm:p4clock-shift}
+\uses{thm:p4clock-nested,thm:p4clock-total}
+\lean{Musiclib.Expectation.Xenakis.Clock.suffix_shift,
+Musiclib.Expectation.Xenakis.Clock.distinct_shift, Musiclib.Expectation.Xenakis.Enumeration.given_size,
+Musiclib.Expectation.Xenakis.Enumeration.given_ae, Musiclib.Expectation.Xenakis.Enumeration.given_suffix,
+Musiclib.Expectation.Xenakis.Enumeration.given_distinct, Musiclib.Expectation.Xenakis.Enumeration.given_counts}
+设 $0\le s,t\le T$，令 $C_{s,t}=N_sN_t-N_{\min(s,t)}$。对于有界函数
+$f\colon\mathbb N\to\mathbb R$，有
+\[
+  \mathbb E[N_s f(N)]=\lambda s\,\mathbb E[f(N+1)],\qquad
+  \mathbb E[C_{s,t} f(N)]=\lambda^2st\,\mathbb E[f(N+2)].
+\]
+当 $T>0$ 且 $P(E_n)>0$ 时，以 $\mathbb E_n$ 记条件测度 $P_n$ 下的期望，则
+\[
+  \mathbb E_n N_s=n\frac{s}{T},\qquad
+  \mathbb E_n C_{s,t}=n(n-1)\frac{s}{T}\frac{t}{T}.
+\]
+\end{theorem}
+\begin{proof}
+若 $X$ 是参数为 $r$ 的泊松计数，$Y$ 取值于可数集且与 $X$ 独立，
+则对乘积律求和并用 $(k+1)P(X=k+1)=rP(X=k)$ 移动下标，得到
+$\mathbb E[Xg(X,Y)]=r\mathbb E[g(X+1,Y)]$。取 $X=N_s$，$Y=N-N_s$ 即得第一式。
+设 $t\le s$，将窗口分成长度为 $T-s,s-t,t$ 的三段。对最后一段的计数移位时，
+$C_{s,t}=N_t(N_s-1)$ 中的 $N_s-1$ 变为 $N_s$；再用第一式即得第二式。
+$s<t$ 时交换两后缀。取 $f(k)=\mathbf 1_{\{k=n\}}$，分别与 $s=T$ 和 $s=t=T$
+时的等式比较，用 $E_n$ 上的 $N=n$ 代换整窗计数，再除以 $P(E_n)$ 即得条件矩。
+\end{proof}
+
+\begin{theorem}[无序起音的均匀随机标号]\label{thm:p4clock-labels}
+\uses{thm:p4clock-shift,thm:p4clock-enumerate,thm:p4clock-unordered}
+\lean{Musiclib.Expectation.Xenakis.Label.mean, Musiclib.Expectation.Xenakis.Label.single,
+Musiclib.Expectation.Xenakis.Label.pair, Musiclib.Expectation.Xenakis.Enumeration.relabel,
+Musiclib.Expectation.Xenakis.Enumeration.label_single, Musiclib.Expectation.Xenakis.Enumeration.label_pair,
+Musiclib.Expectation.Xenakis.Enumeration.label_survival, Musiclib.Expectation.Xenakis.Enumeration.given_means,
+Musiclib.Expectation.Xenakis.Enumeration.unordered_means}
+取 $T>0$ 和任意满足 $P(E_n)>0$ 的 $n$。在 $P_n$ 下，独立地从 $n!$ 个置换中
+均匀抽取 $\sigma$，将原编号的音龄重新标为 $Z_i=Y_{\sigma(i)}$。
+记 $b(d)=\max(0,\min(T,d))$。对任意实数 $d,e$ 和不同编号 $i,j$，
+条件样本和置换共同给出
+\[
+  P_n(Z_i<d)=\frac{b(d)}T,\qquad
+  P_n(Z_i<d,Z_j<e)=\frac{b(d)}T\frac{b(e)}T .
+\]
+这里概率包含对均匀置换的平均。配置与起音和置换独立、共同分布为 $D$ 的独立正时长，
+单个编号的存活概率为 $p=T^{-1}\int_0^T D((y,\infty))\,dy$，两个不同编号同时存活的概率为 $p^2$。
+实际起音数事件上的发声音数和无序音对数的条件均值分别为 $np$ 和 $n(n-1)p^2/2$，
+与固定总数的独立标记模型给出的两项均值相同。
+\end{theorem}
+\begin{proof}
+固定起音样本，交换两个标号保持置换均匀分布。平均单个编号的指示函数，等于将
+$N_{b(d)}$ 除以 $n$。固定第一个编号后，余下 $n-1$ 个标号仍然对称，
+平均不同编号的指示函数乘积，等于将 $C_{b(d),b(e)}$ 除以 $n(n-1)$。
+只有存在相应编号时才作这些除法。应用条件矩，再对阈值按 $D$ 和 $D\otimes D$ 积分，
+即得两项存活概率。直接对原编号的单音和与去对角双音和交换条件样本与时长积分，
+得同样的条件均值；$n=0$ 或 $n=1$ 时空配对和为零。最后按 $P(E_n)$ 加权求和即得全期望。
+\end{proof}
