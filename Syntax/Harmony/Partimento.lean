@@ -102,6 +102,32 @@ theorem intersection_iff (k : Key) (d : Degree) (v : Voicing)
     rw [e] at h ⊢
     exact (and_self _).mpr ((or_self _).mp h)
 
+theorem table_realizable (k : Key) (d : Degree) (dir : Direction) :
+    ∃ v : Voicing, satisfiesFigures (rule k d dir) v = true := by
+  let x := rule k d dir
+  have len : x.intervals.length = 2 ∨ x.intervals.length = 3 := by
+    change (octaveFigures dir d).length = 2 ∨ (octaveFigures dir d).length = 3
+    cases dir <;> revert d <;> decide +kernel
+  change ∃ v, satisfiesFigures x v = true
+  match h : x.intervals with
+  | [a, b] =>
+    refine ⟨⟨x.above b, x.above a, x.above a, x.bass⟩, ?_⟩
+    simp [satisfiesFigures, Voicing.upper, sameSpelling, h]
+  | [a, b, c] =>
+    refine ⟨⟨x.above c, x.above b, x.above a, x.bass⟩, ?_⟩
+    simp [satisfiesFigures, Voicing.upper, sameSpelling, h]
+  | [] | [_] | _ :: _ :: _ :: _ :: _ => simp [h] at len <;> omega
+
+theorem common_iff (k : Key) (d : Degree) :
+    (∃ v, satisfiesFigures (rule k d .ascending) v = true ∧
+      satisfiesFigures (rule k d .descending) v = true) ↔ d ≠ 3 ∧ d ≠ 5 ∧ d ≠ 6 := by
+  constructor
+  · rintro ⟨v, h⟩
+    exact (intersection_iff k d v (.inl h.1)).mp h
+  · intro h
+    obtain ⟨v, hv⟩ := table_realizable k d .ascending
+    exact ⟨v, (intersection_iff k d v (.inl hv)).mpr h⟩
+
 namespace Examples
 
 private def line (ps : List SpelledPitch) : Voice := ⟨ps.map fun p ↦ .note p 1⟩

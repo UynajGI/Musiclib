@@ -173,4 +173,60 @@ theorem tiling_examples :
   simp only [tiling_iff_convolution]
   decide +kernel
 
+def weighted (w : ZMod n → ℤ) (t : ZMod n) : ℤ := ∑ x, w x * w (x + t)
+
+theorem weighted_complement (w : ZMod n → ℤ) (m : ℤ) (t : ZMod n) :
+    weighted (fun x ↦ m - w x) t = n * m ^ 2 - 2 * m * (∑ x, w x) + weighted w t := by
+  have shift : (∑ x, w (x + t)) = ∑ x, w x :=
+    Fintype.sum_equiv (Equiv.addRight t) _ _ (fun _ ↦ rfl)
+  have term (x : ZMod n) : (m - w x) * (m - w (x + t)) =
+      m ^ 2 - m * w x - m * w (x + t) + w x * w (x + t) := by ring
+  simp only [weighted, term, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
+    shift, Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]
+  ring
+
+theorem dft_weighted (w : ZMod n → ℤ) (k : ZMod n) :
+    dft (fun t ↦ (weighted w t : ℂ)) k = (↑(‖dft (fun x ↦ (w x : ℂ)) k‖ ^ 2) : ℂ) := by
+  rw [Complex.ofReal_pow, ← Complex.conj_mul']
+  simp only [dft_apply, weighted, Int.cast_sum, Int.cast_mul, smul_eq_mul, map_sum, map_mul,
+    conj_char, map_intCast]
+  rw [Finset.sum_mul]
+  simp only [Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  refine Fintype.sum_equiv (Equiv.addLeft x) _ _ fun t ↦ ?_
+  change _ = stdAddChar (x * k) * (w x : ℂ) *
+    (stdAddChar (-((x + t) * k)) * (w (x + t) : ℂ))
+  rw [show -(t * k) = x * k + -((x + t) * k) by ring, map_add_eq_mul]
+  ring
+
+private def weight (A : Finset (ZMod n)) (x : ZMod n) : ℤ := if x ∈ A then 1 else 0
+
+private theorem weighted_indicator (A : Finset (ZMod n)) (t : ZMod n) :
+    weighted (weight A) t = (correlation A t : ℤ) := by
+  unfold weighted correlation pairCount
+  rw [← Finset.sum_boole]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  by_cases h : x ∈ A <;> simp [weight, h]
+
+theorem correlation_complement (A : Finset (ZMod n)) (t : ZMod n) :
+    (correlation Aᶜ t : ℤ) = n - 2 * (A.card : ℤ) + correlation A t := by
+  have flip : weight Aᶜ = fun x ↦ 1 - weight A x := by
+    funext x
+    by_cases h : x ∈ A <;> simp [weight, h]
+  have mass : (∑ x, weight A x) = (A.card : ℤ) := by
+    simp [weight, Finset.sum_boole]
+  rw [← weighted_indicator, flip, weighted_complement, mass, weighted_indicator]
+  ring
+
+theorem half_complement (A : Finset (ZMod n)) (h : n = 2 * A.card) (t : ZMod n) :
+    correlation Aᶜ t = correlation A t := by
+  have := correlation_complement A t
+  omega
+
+theorem distinct_complement :
+    let A : PcSet := {0, 1, 2, 3, 5, 6}
+    (∀ t, correlation Aᶜ t = correlation A t) ∧ ∀ g : TI, g • A ≠ Aᶜ := by
+  exact ⟨half_complement _ (by decide +kernel), by decide +kernel⟩
+
 end Musiclib.Math.SetTheory
