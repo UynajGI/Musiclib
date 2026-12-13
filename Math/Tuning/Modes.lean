@@ -34,16 +34,17 @@ theorem transpose_iff (a b : Rooted n) :
     (∃ t, transpose a t = b) ↔ normal a.notes a.tonic = normal b.notes b.tonic := by
   constructor
   · rintro ⟨t, rfl⟩
-    simp [normal, transpose, image_image]
+    simp only [normal, transpose, image_image, comp_def]
+    exact image_congr fun x _ ↦ by abel
   · intro h
     refine ⟨b.tonic - a.tonic, ?_⟩
     apply Rooted.ext
     · change a.notes.image (· + (b.tonic - a.tonic)) = b.notes
       calc
         _ = (normal a.notes a.tonic).image (· + b.tonic) := by
-          rw [normal, image_image]
+          rw [normal, image_image, comp_def]
           exact image_congr fun x _ ↦ by abel
-        _ = _ := by rw [h]; simp [normal, image_image]
+        _ = _ := by rw [h]; simp [normal, image_image, comp_def]
     · change a.tonic + (b.tonic - a.tonic) = b.tonic
       abel
 
@@ -82,7 +83,7 @@ theorem mode_spans (s : Cyclic k n) (i : ℕ) :
     obtain ⟨r, _, rfl⟩ := mem_image.mp hx
     exact slots_mem s (i + r)
   rw [mode, ← eq, normal, slots, image_image]
-  simp only [u, span, Int.cast_sub]
+  simp only [u, span, Int.cast_sub, comp_def]
 
 private theorem rank_le (s : Cyclic k n) (i j r : ℕ) (hr : r < k) (h : mode s i = mode s j)
     (ih : ∀ u < r, span s i u = span s j u) : span s i r ≤ span s j r := by
@@ -127,7 +128,6 @@ theorem mode_eq (s : Cyclic k n) (i j : ℕ) : mode s i = mode s j ↔ span s i 
       abel
     funext r
     have e := per.map_mod_nat r
-    dsimp only at e
     rw [initial _ (Nat.mod_lt _ s.positive), sub_self] at e
     exact sub_eq_zero.mp e.symm
   · intro h
