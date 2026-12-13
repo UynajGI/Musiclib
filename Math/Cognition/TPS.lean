@@ -206,7 +206,7 @@ theorem gap_zero (x y : Frame) (h : ∀ i, (x.levels i).card = (y.levels i).card
     obtain ⟨s, u⟩ := x
     obtain ⟨t, v⟩ := y
     exact congrArg₂ Frame.mk e.1 l
-  · rintro rfl; simp [gap]
+  · rintro rfl; simp [gap, axes_zero]
 
 def minor (harmonic : Bool) (s : State) : Frame :=
   let table : ZMod 7 → PitchClass12 := ![0,7,2,8,3,if harmonic then 11 else 10,5]
