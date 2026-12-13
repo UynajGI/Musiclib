@@ -33,7 +33,10 @@ theorem count_formula (s : Labels) (a b c d : Attack) : count s a b c d =
   have proximity : (if LocalMaximum silence a b c d then 1 else 0) +
       (if GPR2a s a b c d ∧ ¬ LocalMaximum silence a b c d then 1 else 0) =
       (if GPR2a s a b c d then 1 else 0 : ℕ) := by
-    by_cases hs : LocalMaximum silence a b c d <;> simp [GPR2a, hs]
+    by_cases hs : LocalMaximum silence a b c d
+    · have hit : GPR2a s a b c d := Or.inl hs
+      rw [ite_eq_left hs, ite_eq_right (fun h ↦ h.2 hs), ite_eq_left hit]
+    · simp [GPR2a, hs]
   rw [count, Group.cueCount, extra, ← proximity]
   ac_rfl
 
