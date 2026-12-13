@@ -2,6 +2,12 @@
 
 各模块检验给定谱例或分析标注。例中的音高、时长、阈值与组合由本库选取。下文逐项区分文献中的观察与 Lean 中选用的变体。`Core.Duration` 以四分音符为单位，整数半音坐标以 C−1 为 0。
 
+## 话题与评价（50.2）
+
+Agawu，[《Playing with Signs》第 2 章](https://doi.org/10.1515/9781400861835.26)讨论话题与指涉，第 3 章讨论开端、中段与结尾。[分析文献](../Analysis/Sources.md)列出 Monelle 的军乐话题与 [Semiotics.lean](../Analysis/Semiotics.lean) 的谱例。[Interpretation.lean](Interpretation.lean) 沿用上行分解三和弦、短短长节奏两条线索。`Reading` 分列话题、意义、修辞音型、所引声部、指涉、期待的下一音与叙事功能。后五项由分析者标注。开端预告、中段介入、结尾回忆、整段框定的对应是库内限定，排除了中段预告等用法。
+
+`readings` 固定惯例和位置，要求话题线索出现、话题与意义的配对在惯例内、功能符合位置、解释获许可且未被排斥。许可和排斥可检查任意字段，排斥优先。`inclusion_iff`、`cues_mono`、`permission_mono`、`exclusion_anti` 及三个 `eq_iff` 定理比较解释集合。`Examples.contrast` 用 C–D–E 换成 C–E–G、新增引用许可、排斥上行音型分别见证严格变化。`total_preorder` 采用自然数评分，可并列。`Examples.plural` 固定偏好和情绪唤醒度上典礼均低于通知、行进的两组判断，给出其余比较方向互换的相容评价。判断、分值与上述推论均为库内构造。蓝图 `thm:media-readings`。
+
 ## 蓝调
 
 - Hughes 与 Lavengood，[《Blues Harmony》](https://viva.pressbooks.pub/openmusictheory/chapter/blues-harmony/)，12-Bar Blues 节、例 1。`Blues.Twelve` 使用每小节一个属七和弦的三句原型。第二小节提前转 IV 和末小节用 V 回转可以分别启用。`unique_changes` 证明给定主音及和弦表后，两项选择唯一。末两小节 III–VI–II–V 等密集回转另有和声节奏。
