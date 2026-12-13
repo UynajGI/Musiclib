@@ -1,0 +1,59 @@
+\begin{theorem}[结构开端的逐候选资格]\label{thm:region-beginning}
+\uses{thm:span-context-boundaries}
+\lean{Musiclib.Syntax.Analysis.GTTM.RegionCandidates.Eligible,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.applies_iff,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.eligible,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.eligible_iff,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.preferEligible,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.beginning_idle,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.beginning_iff,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.beginning_nonempty,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.beginning_tied,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.all_eligible,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.Example.different_beginnings,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.Example.tied_beginnings}
+按 Chromatone 教学页第 III 节第 133 行的 TSRPR 8 比较两种量化方式。
+固定拍格、分组、候选读法列和较大组的结构开端标记。逐个检查候选：须存在一个在指定位置连续包含
+当前跨度且严格较长的组，其结构开端可以是此候选的中心。
+有合格者时只保留合格者中中心序号最小的全部读法；没有时保留原列。
+该判据保持非空性，合格且位置相同的两个候选同取同舍。
+全列合格时，逐个检查与先检验存在性再在全列取最早中心的结果一致。
+四和弦例中，给首和弦及属和弦两种中心，只允许属和弦作开端。
+存在性触发的全列比较选首和弦，逐候选比较选属和弦。只许末和弦作开端时，两种同位置的末和弦读法均保留。
+\end{theorem}
+
+\begin{theorem}[延长区域内的最高重要性与双向从属]\label{thm:region-leaders}
+\uses{thm:region-attachment}
+\lean{Musiclib.Syntax.Analysis.GTTM.RegionCandidates.Region,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.Inside,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.interior,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.interior_iff,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.leaders,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.leaders_iff,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.leaders_nonempty,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.leaders_tied,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.FollowsAll,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.checkRegion,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.checkRegion_iff,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.ofTree,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.checkTree,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.checkTree_iff,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.reading_region,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.preferTrees,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.preferTrees_iff,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.preferTrees_idle,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.preferTrees_nonempty,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.Example.directions,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.Example.tied_region,
+Musiclib.Syntax.Analysis.GTTM.RegionCandidates.Example.empty_region}
+按同页第 IV 节第 148 行的 PRPR 2，固定时间跨度树、表层两端事件 $a,b$ 及外给自然数重要性。
+只取起音严格在 $a,b$ 之间的表层事件。有限内点列非空当且仅当有最高分者。
+本库对并列最高者全部施加从属条件。对每个这样的 $k$，若有跨度含 $a,k$ 而不含 $b$，
+则延长树中 $k$ 须为 $a$ 的真后代；再交换两端检查。内点严格性排除与端点相同的事件。
+合法配对的两棵树有相同表层，任选其一提取内点结果相同。
+
+在给定延长树候选列中，有满足全部条件者即保留全部满足者，否则原列不变。
+内点为空时不筛选，非空候选列始终有输出。
+四和弦例取首、末和弦为端点。以属和弦为根的延长树通过转位和弦的条件，未通过属和弦的条件。
+将首和弦赋分二，其余赋分零，严格内点中的两者并列，检查第一处会漏掉第二处的失败。
+\end{theorem}
