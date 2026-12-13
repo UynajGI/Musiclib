@@ -2620,6 +2620,24 @@ Musiclib.Math.Topos.ModuleAddress.namedEquiv, Musiclib.Math.Topos.ModuleAddress.
 以这些模为对象，具名函数按预合成变址。Yoneda 对应将变址送到可表预层间的预合成。
 \end{theorem}
 
+\begin{theorem}[空地址的限制与零模的取点]\label{thm:empty-address}
+\uses{thm:address-recovery}
+\lean{Musiclib.Math.Topos.ModuleAddress.EmptyAddress.unique_iff,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.no_return,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.labels,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.act_id,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.act_comp,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.from_star,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.sections,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.onlyName,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.forget,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.zero_selects}
+空集到任意点集只有一个函数。以这样的函数表示从空地址出发的态射，表示为双射
+恰好要求态射唯一；另加两个标签就会失去单射性。普通模含零点，故没有到空地址的点映射。
+本节另约定空地址为初对象。点映射保持恒等与复合，具名函数限制到空地址后只留下名称。
+若改用同一环上的零模作源，则可用仿射变址选出目标模的任意一点。
+\end{theorem}
+
 \begin{theorem}[预层的内部幂对象与逐窗取幂]\label{thm:power-classifier}
 \uses{thm:forms}
 \lean{Musiclib.Math.Topos.internalPower, Musiclib.Math.Topos.powerSubobject,
@@ -2665,3 +2683,11 @@ Musiclib.Syntax.Analysis.Semiotics.Example.receiver_disagrees}\leanok
 来源的真实意图，则存在唯一正确解码且解释集为其单元素集，反之亦然。
 空惯例说明非空条件的作用。宫廷惯例允许仪式且排除宣告，意图和解释两集合互不包含。
 \end{theorem}
+
+\input{p4east}
+\input{p4regions}
+
+\section{序列、频谱与随机曲式}
+\input{p4modern}
+\input{p4prob}
+\input{p4cross}

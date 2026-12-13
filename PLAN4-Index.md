@@ -91,21 +91,21 @@
 | 40.3 | [戏曲](Syntax/EastAsia/Opera.lean)，按曲种固定板眼、句格、板腔和字位 | `stretch_xipi` 给既有扩拍例。任意正整数倍率下的联合保持与加减字逆向待证 |
 | 40.4 | [单音加饰](Syntax/EastAsia/Melody.lean)，倚音时值正且小于本音，组界和本音有标记 | `reduce_grace` 处理一组。整句恢复、删标记唯一性及南音和丝竹的支声起音差异待核 |
 | 40.5 | [侗族大歌](https://ich.unesco.org/en/RL/grand-song-of-the-dong-ethnic-group-00202)与 Ingram 脚注 11 后，持续低声部仅为常见情形 | 待给定谱段和领唱众和关系，再查共同时间线可实现性 |
-| 41.1 | [雅乐](Syntax/EastAsia/Gagaku.lean)与[版本](Syntax/EastAsia/Editions.lean)，指定调、遍数一至三 | `edition_unique` 给《越天乐》源合规且目标属律类的充要条件。一般段落反复与移调交换待证 |
-| 41.2 | [尺八](Syntax/EastAsia/Shakuhachi.lean)及[三味线](Syntax/EastAsia/Shamisen.lean)，流派、调弦与修饰分列 | `alignment_iff` 比较同开孔数序列。待查异音轨迹及都节核音分组歧义 |
+| 41.1 | [雅乐](Syntax/EastAsia/Gagaku.lean)与[版本](Syntax/EastAsia/Editions.lean)，指定调、遍数一至三 | `edition_unique` 给《越天乐》源合规且目标属律类的充要条件；`repeat_transfer`、`per_visit`、`silent_visit` 覆盖逐段换调与反复的交换及空段限制。其他乐曲版本仍待核 |
+| 41.2 | [尺八](Syntax/EastAsia/Shakuhachi.lean)及[三味线](Syntax/EastAsia/Shamisen.lean)，流派、调弦与修饰分列 | [版本对齐](Syntax/EastAsia/Editions.lean)的 `alignment_iff` 比较同开孔数序列；[演奏模型](Syntax/EastAsia/Versions.lean)的 `different`、`compensation`、`retuned`、`nucleus` 给指定修饰轨迹差异、两半音调弦补偿与都节核音例。实测指法数据及更广的核音分组仍待查 |
 | 41.3 | 《乐学轨范》与[玄琴](Syntax/EastAsia/Gugak.lean)，弦、徽、音名、调式区分 | 待给井间谱格内有理细分、并记次序和合并保留的拍点 |
-| 41.4 | [散调](Syntax/EastAsia/Sanjo.lean)，带重复和段号的七段、八段划分 | `origins_iff`、`origins_expand`、`compare_outlines` 给来源与展开例，任意划分同演奏判据待证 |
+| 41.4 | [散调](Syntax/EastAsia/Sanjo.lean)，带重复和段号的七段、八段划分 | [版本模型](Syntax/EastAsia/Versions.lean)的 `origins_iff`、`origins_expand`、`compare_outlines` 给来源、展开及七段与八段的边界丢失例；任意划分同演奏判据尚未建立 |
 | 42.1 | 《舞论》后世读法与[印度音表](Math/Global/Indian.lean)，次序与精确比值分开 | `shruti_grid` 为所选表。待查版本间跨度、非等距及连续滑音 |
-| 42.2 | [拉格路径](Syntax/Global/Raga.lean)，固定上行、下行及读法 | `path_sound` 给路径方向。待补含特征句、禁行与停驻的有限接受等价及同集异向例 |
-| 42.3 | 卡纳提克母音阶分组及派生拉格，核音与连续 gamaka 分开 | 分组公理待核。待证 72 种互异穷尽、两种计数和轨迹保骨干关系 |
-| 42.4 | [末击计一](Math/Global/Indian.lean)，周期和次数为正，间隔非负 | `repeated_return` 给正整数句长存在与最大公约数整除条件，`fixed_gap_mod` 取三次。南印度分组另核 |
+| 42.2 | [拉格路径](Syntax/Global/Raga.lean)及[有限规则语法](Syntax/Global/Grama.lean)，固定状态、上行与下行边 | `path_sound`、`route_iff` 给所定义具体路径/状态机的声音性与有限步接受等价；`check_iff`、`run_iff` 对有限状态列表另给归纳判据，`turn`、`direction_loss` 给禁边及抹去方向的例子。状态机覆盖库内有限规则，不涵盖传统中所有特征句与停驻语义 |
+| 42.3 | [卡纳提克母音阶](Math/Global/Carnatic.lean)，固定 0、7，升序选择位置；核音与连续 gamaka 分开 | `exhaustive`、`distinct`、`count` 给选定分组条件下的 72 个位置组合及互异性；`fibers` 给所选音名投影纤维，`omission` 给遗漏中间选择的双解例。`skeleton` 仅为指定时刻相等关系，`slide` 只给两时刻不能确定后续轨迹的实例；派生拉格与一般 gamaka 骨干仍待核 |
+| 42.4 | [末击计一](Math/Global/Indian.lean)，周期和次数为正，间隔非负；[南印度分组](Math/Global/Carnatic.lean)固定有限分组和均匀细分 | `repeated_return` 给正整数句长存在与最大公约数整除条件，`fixed_gap_mod` 取三次；`subdivision`、`return_iff` 给分组边界同相回归的整除判据，`last_attack` 核验 $4,2,2$ 组、四分细分的第 32/31 格。范围限库内计数与分组模型 |
 | 43.1 | [Maqām](Math/Global/Maqam.lean)及[Sayr](Syntax/Global/Sayr.lean)，指定 jins 中心、连接位置和终止 | 待证枢纽必要性、共同音不足例及 24 格、53 格与比值间的保路径映射 |
 | 43.2 | [土耳其 Rast](Syntax/Traditions/Turkish.lean)与阿拉伯 `rast53`，同主音且固定两表 | `opening_separation`、`mapped_opening` 证明首段必经 17，映入另一表必须改动该音。待求共同路径充分条件 |
-| 43.3 | [波斯旋法](Syntax/Traditions/Persian.lean)，主音与旋律同移、时值固定 | 待证指定 forud 回归保持，分开 dastgāh、radif 和 guše 中的停驻及回归 |
+| 43.3 | [波斯旋法](Syntax/Traditions/Persian.lean)及[路径模型](Syntax/Traditions/RoutesWest.lean)，主音与旋律同移、时值固定 | `forud_shift` 给指定收束的移调不变性，`order_matters` 核验音集、末音相同而行进次序改变收束结果。结论限指定 `forud` 布尔规则，不细分 dastgāh、radif 与 guše 的实际停驻层次 |
 | 43.4 | UNESCO Shashmaqom 与中国非遗十二木卡姆，分别取器乐引子与 nasr、三组套曲 | 待按各自层次建立展开、段间次序、终止与不可互换条件 |
 | 44.1 | [巴厘互锁](Math/Global/Gamelan.lean)，逐格互斥，固定目标声部与休止数 | `complementary_iff`、`splits_iff`、`split_count` 给掩码存在和每个休止格的两种选择。爪哇 pathet 与锣周期另核 |
 | 44.2 | [西非领答](Syntax/Traditions/WestAfrica.lean)，给定钟型、领句及轮换规则 | `joint_iff` 可处理周期层。待证答句分解与移位，另选中非、埃塞俄比亚及南部非洲材料 |
-| 44.3 | [clave](Syntax/Traditions/Clave.lean)、[伴奏](Syntax/Traditions/Accompaniment.lean)和 Horniman 排箫 M25-1990 | 待分别求 son、rumba、samba、bossa nova、探戈的循环轨道和稳定子，另证排箫音域与分声关系 |
+| 44.3 | [clave](Syntax/Traditions/Clave.lean)、[伴奏](Syntax/Traditions/Accompaniment.lean)和 Horniman 排箫 M25-1990 | `Ensembles.latin` 给所选 son、rumba、primera/segunda、beat/batida 模式的稳定子与成对旋转轨道计数；`same_gaps` 给 son、rumba 间隔多重集相同但循环词不等价的例，`fixed_origin` 区分固定段首，`playable` 枚举两种排箫起手。均为库内有限型样例；samba、bossa nova、探戈的一般源型与 Horniman 音域资料仍待核 |
 | 44.4 | Inuit Vocal Games 的半拍与吸呼、Te Ara 的 Māori 吟诵音和辅助音 | 两种歌唱的单位分别为呼吸次序与音节配音，待证交替可满足性及分节保旋律条件 |
 | 44.5 | 大陆东南亚、太平洋、澳大利亚及美洲原住民，限可引用的公开歌种资料 | 各传统的来源及可区分的两种结构读法待逐项建立 |
 
@@ -127,10 +127,10 @@
 | 47.4 | 同一整数拍格，三组等长有限折点列各自在开单位区间内严格递增。[Groove](Math/Performance/Groove.lean) 的摇摆比在 1 到 3 之间。[VectorField](Math/Performance/VectorField.lean) 对事件两端施加同一时间映射。起音和重奏的双向判定要求单射，缩放后保留句末要求原时长正且时间映射严格递增 | [Grid.ordered、Grid.realizes、Grid.map_marks、Grid.single、Grid.warp_comp、Grid.warp_inverse、Grid.warp_strict、Grid.beat](Math/Performance/Breakpoints.lean) 给折点表示、复合、逆及拍格保持。[phrase_end、simultaneous、reattack_iff、gate_reattack、gate_end、timing_commute_iff、gate_order、affine_gate、crescendo_order、end_beat、ratio、ticks、two_marks、short_triplet、rubato_swing](Math/Performance/Transform.lean) 判定句末、同时起音、同音重奏和时长与渐强变换的次序。缩短一半与三连音摇摆交换次序分别得 2/3 拍与 1/2 拍 |
 | 47.5 | [演奏事件](Math/Performance/VectorField.lean) 取四个实坐标。局部解取自治场在正时长初值点为 $C^1$。全时解取逐状态时间连续、逐时刻对状态有统一 Lipschitz 常数、范数全局有界的时变场，初值时刻为零。交换判据取给定的全时自治流、全局 Lipschitz 生成场和处处可微的变换。自由连续轨迹的采样集为任意实数子集，光滑扰动取有限采样集 | [positive_local、global_solution、same_sample、commute_iff](Math/Performance/Trajectories.lean) 给局部正时长、全空间全时唯一解、共同采样唯一性及微分交换判据。[ambiguous_iff、pulse_zero、smooth_alternative、score_map、score_iff、same_score、crescendo_shift、two_notes](Math/Performance/Sampling.lean) 以不稠密刻画连续轨迹的采样歧义，有限起音的非负平方乘积扰动保持整谱输出。渐强与起音平移在任一参数为零且仅在此时交换 |
 | 48.1 | [TPS](Math/Cognition/TPS.lean)，十二大调各七级，五度坐标加 k，音级加 7k | `tps_triangle_inequality` 限当前空间。待证明平移律及小调与混合调式的度量边界 |
-| 48.2 | [暗示与实现](Math/Expectation/Implication.lean)，反号、比例与分段偏好分别指定 | `assess_transpose` 给移调保持。待查反号、扩大和局部最优失效 |
+| 48.2 | [暗示与实现](Math/Expectation/Implication.lean)，固定 Narmour 评分函数及有限切分候选 | `assess_transpose`、`profile_neg` 给移调与同时反号保持；`profile_scale`、`enlarged` 核对正整数扩大后的阈值变化；`best_exists`、`tied`、`greedy_fails` 给非空有限集最高分、并列条件及局部贪心失败例。结论限本模块定义的评分与有限候选模型 |
 | 48.3 | [信息论](Math/Cognition/InfoTheory.lean)，有限非空字母表及支集覆盖，单位比特 | `entropy_max_iff`、`cross_strict` 给上界等号和严格交叉熵不等式。[entropy_chain、Listening.observations](Math/Cognition/Projection.lean) 处理条件熵与三类观察。[data_processing_eq、kl_processing、mutual_nonneg、mutual_processing](Math/Cognition/Processing.lean) 处理相对熵重构等号、无限值及互信息 |
-| 48.4 | [Gibbs 分布](Math/Cognition/Ensemble.lean)，非空有限允许集、实值代价、正温度 | `free_energy_minimum` 为极小性。唯一性、零温并列极限和投影前后差异待证 |
-| 48.5 | [条件选择](Syntax/Conditional.lean)，固定上下文、回退与混合，概率语法另定终止条件 | `mode_iff_optimal` 限指定候选集。待证归一化、回退终止、派生总质量与表层合并 |
+| 48.4 | [Gibbs 分布](Math/Cognition/Ensemble.lean)，非空有限允许集、实值代价、正温度 | `free_energy_minimum`、`minimum_iff` 给自由能极小性与唯一性；`zero_temperature` 给零温极限在最低能态上的均匀分布；`fibre_mass`、`projection_iff` 与 `unequal_readings` 刻画分析数影响投影权重的条件及反例。结论限有限型模型 |
+| 48.5 | [条件选择](Syntax/Conditional.lean)及[有限上下文模型](Math/Expectation/Prediction.lean)，固定有限字母表和阶数上限；概率语法另要求存活质量趋于零 | `mode_iff_optimal` 限指定候选集；`backoff_source`、`suffix`、`markov`、`mixture`、`conditional_independence` 给回退来源、截断后缀及混合性质。`Grammar.split_mass`、`finite_mass` 在存活概率趋零时给有限派生总质量为一，`ambiguous` 给同表层的不同括号例；未证明一般概率语法自动终止 |
 | 48.6 | [声群](Math/Expectation/Xenakis.lean)，齐次有限强度泊松起音，正时长独立同分布且独立于起音 | 待证窗口计数、同时发声音及音对期望、独立叠加及条件化失效 |
 | 49.1 | [协调图](Math/Topos/CoordinationImage.lean)，固定地址、具名观察族和标识像 | `injective_iff`、`surjective_iff`、`unique_on_image` 给单射满射及唯一恢复。`SingleLeg.strict` 在像外合并两个坐标 |
 | 49.2 | [模地址](Math/Topos/ModuleAddress.lean)，通常的有单位环、左模和半线性部分加偏移。Mazzola 作者稿第 13 页 | `Change.ext` 另需标量同态相等，`same_points_distinct_scalars` 给反例，`namedEquiv`、`named_pull_yoneda` 处理变址。脚注 4 特设空模的箭头待核 |
@@ -142,11 +142,11 @@
 | 50.2 | [分析文献](Syntax/Analysis/Sources.md)，固定惯例与段落位置，比较线索、许可和排斥 | 待证解释集合单调性或反例，保留审美与情绪的多评价序 |
 | 50.3 | [音乐时间](Syntax/Analysis/MusicalTime.lean)及[画面](Syntax/Styles/Media.lean)，区分谱序、叙事、帧和循环 | `simultaneous_return`、`Screening.displayed_order` 处理既有时序。量化碰撞及两类回归分离待核 |
 | 50.4 | 保向参数化路径及分通道观察，固定合奏同步条件 | 待证连接、反向、同步和可从单通道恢复的节奏属性 |
-| 51.1 | [观察](Math/Observation.lean)，任意函数及其像，不要求非空 | `unique_factor_iff`、`refine_observation`、`enharmonic_loss` 及 50.1 给恢复与丢失。终止、轨道和声源实例待补 |
-| 51.2 | 24–26、29、39 的有限循环群同构与调律商，区分集合和重数 | `homometric_iff` 给同一群内判据，跨群变换律和商映射合并例待核 |
-| 51.3 | 27、28、31–36 的带拼写多声部片段，声部与调性边界固定 | `inner_parts_matter`、`analyses_examples` 给内声部与双中心例。几何最短违背对位及可传递条件待补 |
-| 51.4 | 30、40–44、47、50，保留强拍、循环原点及重音 | `repeated_return`、`split_count`、`warp_comp` 分别处理回归、分声和时间复合。板眼、tāla、互锁的联合交换待证 |
-| 51.5 | 有限推导分布、遗忘映射与纤维求和，允许多种解释指向同一谱 | [Distribution.push、entropy_chain、projected_mode、merged_readings、reading_costs](Math/Cognition/Projection.lean) 给质量、熵和无损众数判据。概率 4/12、3/12 的解释合并后超过单一 5/12 |
+| 51.1 | [观察](Math/Observation.lean)，任意函数及其像，不要求非空 | `unique_factor_iff`、`refine_observation`、`enharmonic_loss` 给一般恢复判据与等音损失；[Recovery](Syntax/Bridges/Recovery.lean) 的 `contrast`、`cadence`、`sets`、`intention`、`spectrum` 分别核对终止、移调轨道、生成意图和声谱例。谱例限库内的有限模型 |
+| 51.2 | 24–26、29、39 的有限循环群同构与调律商，区分集合和重数 | [Cycles](Syntax/Bridges/Cycles.lean) 的 `translate`、`stabilizer`、`differences`、`spectrum` 给有限循环群同构下支集平移、稳定子、差分计数和字符和的换元；`pairs` 给一般加法同态下纤维重数计数，`comma` 给十二格与五十三格的三度合并对照。字符和结论限循环群同构，商映射不要求为同构 |
+| 51.3 | 27、28、31–36 的带拼写多声部片段，声部与调性边界固定 | `inner_parts_matter`、`analyses_examples` 给内声部与双中心例；[Motion](Syntax/Bridges/Motion.lean) 的 `lower_bound`、`shortest`、`parallel`、`restricted` 给指定两声部音级圆上的最短匹配、平行五度及合法最优存在条件。当前为有限示例和抽象约束判据，未给多理论之间的一般传递定理 |
+| 51.4 | 30、40–44、47、50，保留强拍、循环原点及重音 | `repeated_return`、`split_count`、`warp_comp` 分别处理回归、分声和时间复合；[Bridges.Time](Syntax/Bridges/Time.lean) 的 `repeat_iff`、`commute_iff`、`sam`、`interlock`、`alternating` 给重复、细分、三叠句及稀疏共同格上的互锁判据。现有交叉结论依赖显式线性时间映射、有限格及保留原格的部分映射；板眼与一般 tāla 的联合交换待证 |
+| 51.5 | 有限推导分布、遗忘映射与纤维求和，允许多种解释指向同一谱 | [Distribution.push、entropy_chain、projected_mode、merged_readings、reading_costs](Math/Cognition/Projection.lean) 与 [Bridges.Readings](Syntax/Bridges/Readings.lean) 的 `pages`、`distinct`、`threshold`、`loss`、`reversal` 给质量、熵、最大概率和表层反转判据；`readings` 的 $5/12,4/12,3/12$ 例合并后以 $7/12$ 超过单一 $5/12$。`projected_mode` 依赖无损观察条件，一般投影下众数不保持 |
 | 52.1 | 23–50 各阶段，原著正文、二手引文与目录页分列 | [来源对照](PLAN4-Sources.md) 列出首批六项版本和模型差异。余下未定位原文的版本仍待核 |
 | 52.2 | 按作品章节、方向、原量词和反例拆分 | 首批六项已按方向登记。其他章节待取得正文后补原命题与逐条对应 |
 | 52.3 | 公共入口 `Musiclib`、正式声明与新增假设 | 本表逐号列现有范围和待证方向，验收仍需远端构建、公理与蓝图检查 |
