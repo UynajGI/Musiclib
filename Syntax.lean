@@ -40,6 +40,7 @@ import Syntax.Phrase.Lyrics
 import Syntax.Polyphony.Ornaments
 import Syntax.Polyphony.Free
 import Syntax.Polyphony.Canon
+import Syntax.Polyphony.ProportionalCanon
 import Syntax.Polyphony.DoubleFugue
 import Syntax.Polyphony.Combination
 import Syntax.Polyphony.JointChoice
