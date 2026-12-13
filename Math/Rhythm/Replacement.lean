@@ -79,8 +79,8 @@ theorem composite_iff (A B C : Finset (ZMod n)) :
   · rintro ⟨inj, h⟩
     refine h.comp ⟨?_, onto⟩
     intro p q e
-    exact Prod.ext (inj (congrArg (fun v : (sumset A B) × C ↦ v.1.val) e))
-      (congrArg Prod.snd e)
+    have snd := congrArg (fun v : (sumset A B) × C ↦ v.2) e
+    exact Prod.ext (inj (congrArg (fun v : (sumset A B) × C ↦ v.1.val) e)) snd
 
 theorem replacement_period :
     let A : Finset (ZMod 6) := {0, 1, 2}
@@ -104,7 +104,7 @@ theorem pairwise_not_enough :
       convolution (sumset A B) C 7 = 0 := by
   dsimp only
   rw [composite_iff, tiling_iff_convolution]
-  unfold NoOverlap Injective
+  unfold NoOverlap
   decide +kernel
 
 end Musiclib.Math.Rhythm.Vuza
