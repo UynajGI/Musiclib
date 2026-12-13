@@ -2,6 +2,7 @@ import Math.SetTheory.Fourier
 import Math.SetTheory.Triple
 import Math.Tuning.FiveLimit
 import Math.Tuning.Temperament
+import Math.Tuning.Approximation
 import Math.Tuning.Comparison
 import Math.Geometry.Matching
 import Math.SetTheory.Forte
