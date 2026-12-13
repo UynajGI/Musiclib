@@ -1469,6 +1469,49 @@ Musiclib.Meter.least_cycle, Musiclib.Meter.three_layers}\leanok
 周期 $(4,6,9)$ 和相位 $(1,3,0)$ 给出 $9+36\mathbb Z$。把第三相位改为 1 后无解。
 \end{theorem}
 
+\begin{theorem}[最少细分格数与最大公共步长]\label{thm:meter-subdivision}
+\uses{def:time}
+\lean{Musiclib.Meter.Subdivision.integral_iff, Musiclib.Meter.Subdivision.valid_iff,
+Musiclib.Meter.Subdivision.least, Musiclib.Meter.Subdivision.scaled,
+Musiclib.Meter.Subdivision.greatest, Musiclib.Meter.Subdivision.examples}
+有理位置 $q$ 落在每拍 $k>0$ 格的格点上恰需既约分母整除 $k$。
+有限列所需的最小格数是这些分母的最小公倍数，空列取一格。若允许任意正有理步长，
+取列中任一正值 $t$，各项除以 $t$ 后所得最小格数为 $m$，则最大公共步长是 $t/m$。
+例如 $2/3,4/3$ 固定拍单位时每拍最少三格，放宽单位后的最大步长为 $2/3$。
+\end{theorem}
+
+\begin{theorem}[拍组树、连音组与小节边界]\label{thm:beat-groups}
+\uses{thm:meter-pickup}
+\lean{Musiclib.Meter.Signature.repeated, Musiclib.Meter.Signature.duration_tree,
+Musiclib.Meter.Signature.regroup, Musiclib.Meter.pickup_end, Musiclib.Meter.mixed_grid,
+Musiclib.Meter.BeatGroups.uniform, Musiclib.Meter.BeatGroups.same_grid,
+Musiclib.Meter.BeatGroups.fills, Musiclib.Meter.BeatGroups.replace,
+Musiclib.Meter.BeatGroups.anacrusis, Musiclib.Meter.BeatGroups.boundary,
+Musiclib.Meter.BeatGroups.six_eighths, Musiclib.Meter.BeatGroups.uneven}
+分母单位和总格数相同，重排分组保留叶时值和依次累加所得的边界列。
+给定正整数 $n$，以等分原拍的 $n$ 连音组替换原拍，整棵树的时长不变。
+正长弱起组至多占满一小节，以组长的相反数为起点时在零时刻结束。
+相邻两小节的后一小节为正长时，公共边界属于后者，位置取其起始相位。
+六个八分音符按 $2+2+2$ 和 $3+3$ 组织，第一层时值不同，
+起音格相同。三四拍和六八拍在时刻 1 的强度分别为 2、1。另核 $2+2+3$ 与五连音。
+\end{theorem}
+
+\begin{theorem}[细分下的切分与层间冲突]\label{thm:accent-scaling}
+\uses{thm:meter-pickup}
+\lean{Musiclib.Meter.ties_and_releases, Musiclib.Meter.layer_examples,
+Musiclib.Meter.Accent.plan_iff, Musiclib.Meter.Accent.exclusive,
+Musiclib.Meter.Accent.weight_scale, Musiclib.Meter.Accent.held_scale,
+Musiclib.Meter.Accent.silent_scale, Musiclib.Meter.Accent.gains_scale,
+Musiclib.Meter.Accent.tied, Musiclib.Meter.Accent.rests, Musiclib.Meter.Accent.hit_scale,
+Musiclib.Meter.Accent.grouping_scale, Musiclib.Meter.Accent.displacement_scale}
+音符跨过强于起音的严格内点时记录两处的强度差。强拍休止要求该拍位于休止的左闭右开区间，
+且达到给定的强度下界。所有时刻和时长同乘正有理数时，两项判据与强度差序列保持。
+同音两次连续发声各为正长时，加延音线保持每一时刻的发声状态。若分界处比首音更强，
+连成一音时跨越该拍，重新起音时两音均不跨越该拍。
+周期至少为二且相位已归一化的等距层，周期、相位与格点同乘正整数后，
+击点对应，周期互不整除的分组冲突和等周期异相的位移冲突均保持。
+\end{theorem}
+
 \begin{theorem}[整数调律的核、铺砌与最大位移]\label{thm:rank-tiling-matching}
 \uses{thm:integer-tuning, thm:cyclic-fourier, thm:interval-matching}
 \lean{Musiclib.Math.Tuning.temperament_kernel, Musiclib.Math.Tuning.steps_kernel,

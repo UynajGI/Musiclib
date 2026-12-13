@@ -40,8 +40,8 @@
 | 编号 | 假设与依据 | 声明、范围与待证方向 |
 | --- | --- | --- |
 | 30.1 | [节拍层](Math/Meter/LayerFamily.lean)，有限族、整数相位、正整数周期，同一计时单位 | `joint_iff`、`joint_solutions`、`first_joint_after`、`least_cycle` 给逐对相容、全解、含端点首解与最小正周期。`three_layers` 同时核对失配 |
-| 30.2 | [BeatTree](Core/Time.lean)，有理时值、拍组及弱起 | `triplet_duration` 处理等分例。待求共同最小细分，区分同格异层级与变拍边界 |
-| 30.3 | [Krebs 分组和位移](Math/Meter/Sources.md)，指定强拍和起音 | `mem_align` 给事件交集。切分量、比例细分及连音重奏差异待分开证明 |
+| 30.2 | [BeatTree](Core/Time.lean) 与 [Signature.tree](Math/Meter/Grid.lean)。起点可为负有理数。拍单位固定时求最小正整数格数，允许任意正步长时要求给定表中至少有一个正值 | [共同细分](Math/Meter/Subdivision.lean)的 `integral_iff`、`valid_iff`、`least`、`scaled`、`greatest`、`examples` 分别求两种最优值。[拍组](Math/Meter/Grouping.lean)的 `uniform`、`same_grid`、`fills`、`replace`、`anacrusis`、`boundary`、`six_eighths`、`uneven` 比较叶时值、层级、连音、弱起、加法拍及小节线归属 |
+| 30.3 | [固定强弱位置](Math/Meter/Grid.lean)与[音符跨度](Math/Meter/Analysis.lean)。跨强拍延音取严格内点，强拍休止取左闭右开。按[原节拍层](Math/Meter/Dissonance.lean)的 `Grouping`、`Displacement` 分析有效等距层，另用[延音链](Core/Ties.lean)比较发声区间 | [切分](Math/Meter/Syncopation.lean)的 `plan_iff`、`exclusive`、`weight_scale`、`held_scale`、`silent_scale`、`gains_scale` 给时间轴同比放大时强度差序列不变。`hit_scale`、`grouping_scale`、`displacement_scale` 要求周期和相位同乘正整数。`tied`、`rests` 给重奏与休止的边界例 |
 | 30.4 | [Desain、Honing 1993](https://doi.org/10.1080/07494469300640081) 的时间映射及速度倒数积分。[每拍秒数](Math/Performance/Tempo.lean)有限分段连续、各点有公共正下界 | `Pieces.integrable`、`seconds_regular`、`seconds_inverse` 和 `seconds_join` 给连续、严格单调、像上唯一逆与拼接。`tempo_change`、`stopped`、`pause_range` 检验变速、零段和正跳跃 |
 | 31.1 | [动机与旋律](Syntax/Phrase/Sources.md)，非空且首时值正的书写音列 | [proportional_iff、adjacent_iff_relative](Syntax/Phrase/Proportions.lean) 以首时值比及相对首音的音程刻画唯一移调伸缩。`short_intervals`、`proportion_examples`、`runs_rest` 处理最短同轮廓反例、同音及休止分段 |
 | 31.2 | Schoenberg 的动机发展，[动机窗口](Syntax/Phrase/Motive.lean)，保留原位置 | `occurrence_iff` 给现有窗口判据。待推广到插入截短、群作用稳定子及有界编辑枚举 |
