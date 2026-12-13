@@ -1,6 +1,7 @@
 import Math.SetTheory.Fourier
 import Math.SetTheory.Triple
 import Math.Tuning.FiveLimit
+import Math.Tuning.Comparison
 import Math.Geometry.Matching
 import Math.SetTheory.Forte
 import Math.SetTheory.HexachordalCombinatoriality
