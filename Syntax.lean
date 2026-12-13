@@ -127,4 +127,5 @@ import Syntax.Styles.Arrangements
 import Syntax.Styles.Inflections
 import Syntax.Styles.Rotation
 import Syntax.Styles.Flow
+import Syntax.Styles.Polymeter
 import Syntax.Styles.Media
