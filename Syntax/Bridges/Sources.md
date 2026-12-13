@@ -17,3 +17,9 @@
 - 板眼采用[西皮常格与央视戏曲频道出处](../EastAsia/Sources.md)，第 0 格为板，原板一板一眼，慢板一板三眼。`xipi_marked`、`xipi_marks` 复用 [Opera.lean](../EastAsia/Opera.lean) 的第 1、8 格入收例，二倍格取第 2、16 格。`xipi_bars`、`xipi_phases` 使用 [Opera.bars 与 Opera.phase](../EastAsia/Practice.lean) 检查分句点，`xipi_cycles` 将例句平移任意多个慢板周期。
 - [Indian.lean](../../Math/Global/Indian.lean) 用 `Tala.atBeat` 从分组读出 sam、tali、khali、plain，`NextSam` 按首尾均计入的格数定义三叠句末击。`sam_return` 将第 N+1 拍换算成下标 N，再用 `Tala.cyclic` 取回第 0 格标记。`tala_marked` 在一般周期的每两拍之间插入普通拍。`doubled_atBeat` 与 `tihai_marked` 另建四组各八格的表，逐格比较十六拍原表，段长 5、间隔 1 改为段长 9、间隔 3。
 - [Gamelan.lean](../../Math/Global/Gamelan.lean) 按布尔掩码将目标音分给 polos 和 sangsih，互补要求同时至多一部发声且两部合并还原目标。`embedded_pulse` 由 `interlock` 和 `pulse_iff` 得到原格目标音与细格发声的等价条件。`alternating_marked` 把 60、61 分到第 0、2 格，另两格同时休止。布尔分声、二倍细分及所列数值为库内模型。
+
+## 同谱解释与概率（51.5）
+
+[SharedScore](SharedScore.lean) 在有限推导集上给定概率，观察的目标类型任意，只在像上赋权。`project` 由联合分布遗忘坐标的链式法则得到熵损失；`same_statistics` 要求两个观察对每对推导都给出相同的相等判断，推出像上熵和各点的众数判定相同。一般的众数交换条件见 [Inference](../../Math/Expectation/Inference.lean)。
+
+`common_fibres` 的七种观察限于三个库内推导：C4、E4、G4 按一、一、二拍奏一组或两组。两组版本分别以左、右组为中心。功能树与时间跨度按[功能语法](../Functional.lean)和[普通归约](../Analysis/Reduction.lean)分列；和弦层只比较低音和高音。右手指法先按[跨度表](../Instruments/Fingerings.lean)核验，再删除指号。听觉观察保留分音频率集，音高到频率的映射任意，两种基频假设共用同一频率集。另取谱面分类、单腿协调图及[两种意图留下的谱面](../Analysis/Semiotics.lean)。上述观察均可用音列长度或对应坐标区分一组和两组，均合并两种双组读法。`reversal` 用 5/12、4/12、3/12 展示最优推导投影后失去众数资格。蓝图 `thm:p4stat-image`、`thm:p4stat-score`。

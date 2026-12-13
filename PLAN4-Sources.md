@@ -346,6 +346,15 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | 51.3 | [四声部的配对与许可](Syntax/Bridges/Sources.md)，复用 27、28、31–36 的定义。两列共用一个目标置换 | [Motion](Syntax/Bridges/Motion.lean) 取外部两声部查种类对位、前三部查大调功能。`permitted_path_iff`、`restricted_iff` 比较许可与几何最短的交集；`parallel_forbidden`、`inner_resolution`、`tonic_centers` 分别检验平行、内声部及同表层的中心歧义 |
 | 51.4 | [周期标记、细分与反复](Syntax/Bridges/Sources.md)，把西皮板眼、tāla 末击和互锁原格解释到有理时间 | [Time](Syntax/Bridges/Time.lean) 的 `origin_commute`、`record_recovery` 在给定周期与原点下检查分点和原标签。`xipi_cycles`、`tihai_marked`、`alternating_marked` 使用二倍细分例。保留任意重音比保留指定重音要求更强 |
 
+### 观察、概率与同谱解释
+
+| 编号 | 来源与模型 | 声明与方向 |
+| --- | --- | --- |
+| 48.1 | [Lerdahl 与 Krumhansl 2007](https://doi.org/10.1525/mp.2007.24.4.329) 提供调性空间与张力的背景。三调式、五层和可见层子集按本库定义 | [separates_modes_iff](Math/Cognition/ModeLayers.lean) 对任意固定可见层证明分离所有标签恰需保留七音层。必要性取同一坐标下的自然与和声小调，充分性用 `scale_injective` |
+| 48.2 | 上述五项评分，两段有向音程在放大前后均以整数半音计 | [profile_ratio、enlargement](Math/Expectation/Rescaling.lean) 逐项比较正实倍率及不小于一的倍率，`ratio_three_halves` 展示跨入三全音的变化 |
+| 48.3 | [Shannon 1948 第 6 节](https://doi.org/10.1002/j.1538-7305.1948.tb01338.x) 提供熵的定义。下列命题采用同一有限源上的有限值观察 | [conditional_chain](Math/Cognition/Conditioning.lean) 以三元联合律的重结合证明链式法则；`given_zero_iff` 只在正概率点要求唯一恢复；`given_refinement` 证明合并条件变量不会减少条件熵 |
+| 51.5 | [同谱解释与概率](Syntax/Bridges/Sources.md) 按功能推导、时间跨度、声学、指法、谱类、协调图与意图痕迹核对同一个库内分解和弦例 | [same_statistics](Syntax/Bridges/SharedScore.lean) 从任意两观察的纤维等价推出熵和众数对应。`common_fibres` 只对例中三种推导核验七种观察。`reversal` 展示投影改变最大概率选择 |
+
 ## 传统音乐的文献和模型
 
 下表区分文献中的演奏或分析规则、库内选定的参数和待核的谱例。

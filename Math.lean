@@ -80,9 +80,11 @@ import Math.Performance.Transform
 import Math.Performance.Trajectories
 import Math.Performance.Sampling
 import Math.Cognition.TPS
+import Math.Cognition.ModeLayers
 import Math.Cognition.InfoTheory
 import Math.Cognition.Projection
 import Math.Cognition.Processing
+import Math.Cognition.Conditioning
 import Math.Cognition.Ensemble
 import Math.Transformational.TotalSerialism
 import Math.Meter.Grid
@@ -92,6 +94,7 @@ import Math.Meter.Analysis
 import Math.Meter.Dissonance
 import Math.Meter.Syncopation
 import Math.Expectation.Implication
+import Math.Expectation.Rescaling
 import Math.Expectation.Segmentation
 import Math.Expectation.Corpus
 import Math.Expectation.Response

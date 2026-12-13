@@ -24,6 +24,7 @@ import Syntax.EastAsia.Practice
 import Syntax.EastAsia.Versions
 import Syntax.Bridges.Time
 import Syntax.Bridges.Readings
+import Syntax.Bridges.SharedScore
 import Syntax.Bridges.Recovery
 import Syntax.Bridges.Cycles
 import Syntax.Bridges.Motion

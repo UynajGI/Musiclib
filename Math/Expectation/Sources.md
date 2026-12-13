@@ -8,6 +8,8 @@ Eugene Narmour，*The Analysis and Cognition of Basic Melodic Structures: The Im
 
 `return_excludes_shrinking` 解释五项预测间的一种冲突。一次回归只要获得正分，音程缩小就达不到闭合所需的阈值。`cde_continues` 与 `cdc_reverses` 可逐项对照表 1。`caf_closes` 与 `cab_continues_leap` 可对照表 2。五项保留为独立特征，听者如何整合特征仍需实验估计。
 
+[Rescaling](Rescaling.lean) 保留两段均为有向整数半音的约定。`profile_ratio` 对任意正实数倍率比较上述五项，要求乘积仍为整数半音，不作取整。`enlargement` 在倍率至少为一时给相似与缩小的单向保持、音区回归和邻近性不增、闭合度不减。`ratio_three_halves` 将四半音和负二半音放大到六半音和负三半音，三全音使前两项均未定。这些比较是库内推论。
+
 ## 旋律分段
 
 `Narmour.preferences` 允许任意有限列自然数评分，在非空的有限候选集上比较总分。`FourNotes.local_failure` 取音高 60、62、63、65，第一项加总所选边界的相邻半音距离，第二项给中间切点加两分。禁止相邻切点同时选取；一次操作至多增加和删除各一个切点。该邻域、加分及四音例均由库内指定，与上文实验表的五项预测分开。
