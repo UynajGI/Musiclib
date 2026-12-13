@@ -278,6 +278,7 @@
 - [MuqamMetre](Syntax/Traditions/MuqamMetre.lean) 按第 578 页左栏列 `4/2,4/3,4/4,8/3,8/5,8/6,8/7,8/9,4/5,4/6`，下标从 0 起。原文前三项 regular，后七项 complexed。分别假设前数或后数为拍数 c，另一个数为单位音符分母 d。全音符取 2520 格，`grid` 保证单位长 p=2520/d 无余数，小节长 w=cp 为正。任意格数，`candidates_iff` 给长为该值的全部编号。固定读法仅第 1、5 项异号等长，单位长相差一倍，`recover` 由小节长与单位长恢复编号。跨读法仅两个 `4/4` 等长。
 - 同起点下 `transition` 以两个小节长的最小公倍数整除时刻判共同边界。`substitute`、`grouped` 对所有时值列分别以整除、等长刻画单向和双向整周期替换。若两个传统的全音符等长，`compatible_iff` 对 Muxammas、Saqil 的任意整周期时值列判定是否也满指定拍号的整小节。拍数在前时依次允许全部、`{0,1,2,5,8,9}`；拍数在后时依次允许 `{0,2}`、`{0,1,2,3,5,9}`。如 `8/5` 按前者长 4032 格，可整分 20160 格而不能整分 30240 格。`one_bar` 给所有反向替换的单小节反例。
 
+- [整套展开](Syntax/Traditions/MuqamTransfer.lean) `accepted_iff`、`accepted_end` 还原唯一完整段列与末曲；`performed_iff` 另要求慢速自由收束。`transfer_iff` 对任意正周期和段名映射给出由木卡姆到 Shashmaqom 保留曲长的普遍替换条件：按位改名且逐段目标周期整除来源周期。`probe_iff` 只检验一套 10、9、1 曲的例子即得同一条件。[模型假设与三类反例](PLAN4-Muqam-Check.md#整套展开与替换)。
 - [İnayet（2007）§1.2.8、§1.3](PLAN4-Muqam-Check.md) 分别记 Uşşak 三首叙事歌、六支曲调，以及 Selike 经 Tekit 到达斯坦、每首歌后接一支 mergul。按[达斯坦](Syntax/Traditions/Dastan.lean)的 `parse_iff`，任意输入可识别为指定片段恰须完全按此前缀和配对次序展开且有 3–6 对。`ordered` 对任意对列分别保持两类顺序，`terminal` 以末对判末支过渡曲，`missing_tekit` 省接续曲时失败。这里 3–6 计歌曲，2018 年文献另计曲目与间奏。
 - 共同计拍单位下每曲长度为正整数，`pair_boundaries` 用前缀总时长确定任一歌曲起拍，加该曲时长确定其过渡曲起拍。正整数 n 拍一小节，从小节首开始，`aligned_iff`、`pair_alignment` 给全部边界对齐恰须逐曲长被 n 整除。三对各一拍、三拍的总长能被二整除而内部错位。将两类标记对照 xona、bozguy，`return_iff` 给一次器乐回返能逐对读完恰须仅一段 xona。`same_count` 取三对与五段 xona 后接 bozguy，同为六项而次序不同。
 

@@ -35,6 +35,12 @@ Aktoty Toleugaliyeva、Timur Vural，[《Uygur Halkının Kültürü ve Müziği
 | 小节数 | `aligned_iff`、`pair_alignment`、`bars`、`counts_example`、`total_not_enough` | 额外固定每小节 n 拍，n 为正整数。所有边界落在小节线上恰须每一曲的拍长均被 n 整除。三首歌、六支曲调、九小节及总拍长整除但内部错位的两例均为模型构造。 |
 | 器乐回返对照 | `alternation`、`return_iff`、`same_count` | 沿用 [RoutesWest](Syntax/Traditions/RoutesWest.lean) 与 [Arabov（2024），第 201 至 203 页](https://doi.org/10.5281/zenodo.12609991) 的一次或多次 xona 后接 bozguy。逐对交替检查在单次回返中恰于一段 xona 时通过；五段 xona 后接 bozguy 与三对歌曲及过渡曲均有六项，检查结果不同。 |
 
+## 整套展开与替换
+
+[MuqamTransfer](Syntax/Traditions/MuqamTransfer.lean) 沿用 [RoutesWest](Syntax/Traditions/RoutesWest.lean) 的整套条件。`decode_expand` 对任意段列恢复原分段，`accepted_iff` 对任意带段名输入证明合格等价于有唯一完整原像。检查重新展开与输入逐项相等，排除标题前的曲目和段名错标。`accepted_end` 双向还原末曲；`performed_iff` 另检验慢速自由收束，投影会删去这一标记。
+
+`transfer_iff` 量化任意两套正周期及段名映射。保持所有曲长、只替换段名时，全部合格木卡姆段列都能替换恰须按位置映射，且每一目标周期整除对应的来源周期。`probe_iff` 只需检查一套自拟的 10、9、1 曲，每曲一个来源周期。分段计数是该例的附加性质，普遍量词采用整套 20–30 曲与各段非空。`swapped` 交换两组 nasr，`no_reverse` 各段仅一曲，`one_bar_failure` 将第一段周期取为任一所列拍号的单小节。三例分别检验位置、总数和整除。按段位对应及共同计量单位均为库内假设，实际转接另见[达斯坦规则](#本轮形式化)。
+
 ## 既有证明与待核谱本
 
 既有提交 `7cb748b07c2783116ac33032fdb80f4f5fd5ed13` 的 [Lean 模块](Syntax/Traditions/Muqam.lean)与[蓝图](Blueprint/src/p4muqam.tex)采用 [Yimamu 与 Aimaiti（2018），第 577 至 578 页，§II.A、B](https://doi.org/10.2991/icelaic-18.2018.122)，处理序唱后入口、速度分类、末曲与慢速自由收束、曲数约束。第 578 页的节拍段按原刊印为 `4/2, 4/3, 4/4` 和 `8/3, 8/5, 8/6, 8/7, 8/9, 4/5, 4/6`；未给逐曲对应关系，保留原刊分数写法，不按倒数推定拍号。该页“3 to 10 tunes and interludes”的计数另有歧义，现有证明分别讨论间奏计入和另计。两份模块各自保留其文献的计数口径。

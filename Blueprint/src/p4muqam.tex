@@ -75,3 +75,47 @@ Muxammas 与 Saqil 的周期分别为 $16\cdot1260$ 和 $24\cdot1260$ 格。
 按单位在前读，分别为 $\{0,2\}$ 和 $\{0,1,2,3,5,9\}$。
 反向各取一个该拍号的小节，均不足任一器乐周期。此处只比较记谱时值，未给曲名指定拍号。
 \end{theorem}
+
+\begin{theorem}[套曲展开的唯一还原与末曲]\label{thm:p4muqam-decode}
+\uses{thm:regions-suite, thm:p4muqam-end}
+\lean{Musiclib.Syntax.Traditions.Muqam2018.Transfer.decode,
+Musiclib.Syntax.Traditions.Muqam2018.Transfer.decode_expand,
+Musiclib.Syntax.Traditions.Muqam2018.Transfer.Accepted,
+Musiclib.Syntax.Traditions.Muqam2018.Transfer.accepted_iff,
+Musiclib.Syntax.Traditions.Muqam2018.Transfer.accepted_end,
+Musiclib.Syntax.Traditions.Muqam2018.Transfer.performed_iff,
+Musiclib.Syntax.Traditions.Muqam2018.Transfer.mislabelled}
+对任意段名类型，从右向左读取标题与带段名的曲长。遇曲则暂存曲长，遇标题则
+按原序把暂存的曲长归给该段，首个标题之前的曲长单列。对任意段列先展开再解码，
+都恢复原段列且没有多余曲长。对任意输入，要求解码后的段列展开恰得原输入，
+标题依次为规定的三段，每段非空、逐曲合规且总曲数符合限制。
+这等价于存在唯一完整段列展开成此输入。即使标题顺序正确，若器乐段首曲
+误标为第一组 nasr，重建仍失败。
+
+对已通过的输入，末项是末段的一曲且曲长为 $t$，当且仅当解码所得末段的末曲长为 $t$。
+对木卡姆段列另加演出边界标记。投影后的输入合规且演出有符合末段要求的末曲与收束，
+恰当原段列完整且标记为慢速自由收束。投影本身会删除收束标记。
+\end{theorem}
+
+\begin{theorem}[保留曲长的整套替换]\label{thm:p4muqam-transfer}
+\uses{thm:regions-suite, thm:p4muqam-counts, thm:p4muqam-usul}
+\lean{Musiclib.Syntax.Traditions.Muqam2018.Transfer.relabel,
+Musiclib.Syntax.Traditions.Muqam2018.Transfer.Transfers,
+Musiclib.Syntax.Traditions.Muqam2018.Transfer.probe,
+Musiclib.Syntax.Traditions.Muqam2018.Transfer.probe_ok,
+Musiclib.Syntax.Traditions.Muqam2018.Transfer.probe_iff,
+Musiclib.Syntax.Traditions.Muqam2018.Transfer.transfer_iff,
+Musiclib.Syntax.Traditions.Muqam2018.Transfer.no_reverse,
+Musiclib.Syntax.Traditions.Muqam2018.Transfer.one_bar_failure,
+Musiclib.Syntax.Traditions.Muqam2018.Transfer.swapped}
+两套模型分别指定各段的正整数周期 $p,q$，计量单位相同。给定任意从木卡姆三段到
+Shashmaqom 三段的映射 $f$，只换段名，保留曲长和次序。每套符合木卡姆整套模型的
+段列换名后都符合目标模型，当且仅当 $f$ 按位置对应且每段 $i$ 满足 $q(f(i))\mid p(i)$。
+必要性只用一套自拟段列：三段各有 $10,9,1$ 曲，每曲恰满本段一个周期。
+这套段列满足总曲数限制及另列的分段计数。充分性来自整除的传递性。
+
+对调两组 nasr 破坏段序。若把第一段的一个周期取为上表任一读法的一个小节，
+目标器乐周期取 Muxammas 或 Saqil，这套段列必失败。反向每段各取一个目标周期，
+虽符合 Shashmaqom 的三段模型，三曲却达不到木卡姆二十曲的下限。
+按位置换名是用于比较的假设；此处不指定实际曲目的拍号、鼓点或转接。
+\end{theorem}

@@ -36,6 +36,8 @@
 
 同文列三段曲数 10–15、3–10、1–3，中段原文为 “3 to 10 tunes and interludes”。[中国非物质文化遗产网](https://www.ihchina.cn/project_details/12595/)列整套 20–30 首。`joint_totals` 只在间奏已计入、各项单位相同时取交集，`extra_tracks` 对间奏另计给出补入数的界。[Imin 等（2019）第 78–79 页](https://doi.org/10.2991/icassee-19.2019.15)和 [Tursun 等（2019）第 180–181 页](https://doi.org/10.2991/icassee-19.2019.35)定位 1960、1993、1997 年谱本。各曲实记拍号、鼓点及终止音待核。蓝图 `thm:p4muqam-entry`、`thm:p4muqam-end`、`thm:p4muqam-counts`。
 
+[MuqamTransfer](MuqamTransfer.lean) 在[整套模型](../../PLAN4-Muqam-Check.md#整套展开与替换)上证明 `accepted_iff`、`accepted_end`、`performed_iff`，分别还原完整段列、末曲和演出标记。`transfer_iff` 另设共同计量单位与任意正周期，判定保留曲长的普遍替换。段位映射不涉及词源。蓝图 `thm:p4muqam-decode`、`thm:p4muqam-transfer`。
+
 [İnayet（2007）第 369–371 页](../../PLAN4-Muqam-Check.md)另以歌曲为单位计 3–6 首，每首后有一支 mergul。[Dastan](Dastan.lean) 采用 Selike 经 Tekit 接达斯坦的次序。`parse_iff` 检查歌曲与过渡曲的逐对展开，`pair_boundaries` 另取共同拍长单位，`return_iff` 对照 Shashmaqom 的一次器乐回返。蓝图 `thm:p4dastan-parse`、`thm:p4dastan-time`、`thm:p4dastan-bars`、`thm:p4dastan-return`。
 
 [Fürniss 2006，第 177–182 页，图 5.3–5.6](https://doi.org/10.1093/acprof:oso/9780195177893.003.0006) 采用相对 D、E、G、A、C 五音和十二拍。主声部 mòtángòlè 首词定第 1 拍，低声部 ngúé wà lémbò 的记谱周期由主声部第 6 拍起。按图示拍号相减得偏移 5；低声部变体 a 的发声段为第 7–12 拍。主声部七个变体的第 12 拍都休止。下列西非应答模型另有独立来源。
