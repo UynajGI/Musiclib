@@ -90,9 +90,9 @@ theorem opposite_motion {a b c d : Analysis} {v u t : Voicing} {k : Key}
   change alteredResolution a ⟨v.soprano, w.soprano⟩ = true at up
   simp only [alteredResolution, ha, hk] at up
   have rise := (Bool.and_eq_true_iff.mp up).2
-  simp only [hs, Bool.not_true, Bool.false_or, Bool.and_eq_true, Motion.stepUp,
-    decide_eq_true_eq, Motion.delta] at rise
-  have delta : w.soprano.chromatic - v.soprano.chromatic = 1 := rise.1.2
+  simp only [hs, Bool.not_true, Bool.false_or, Bool.and_eq_true, Motion.stepUp, Motion.delta]
+    at rise
+  have delta : w.soprano.chromatic - v.soprano.chromatic = 1 := (of_decide_eq_true rise.1).2
   have down := every_seventh_descends (a := c) (p := offset c.key.tonic 10 17)
     (by rw [hc]; rfl) hr (m := ⟨u.soprano, t.soprano⟩) (by simp [movements]) hu moved
   change _ ∧ -2 ≤ t.soprano.chromatic - u.soprano.chromatic ∧
