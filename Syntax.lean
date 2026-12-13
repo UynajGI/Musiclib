@@ -59,6 +59,7 @@ import Syntax.Instruments.Texture
 import Syntax.Instruments.Keyboard
 import Syntax.Instruments.Strings
 import Syntax.Instruments.Breath
+import Syntax.Instruments.Air
 import Syntax.Instruments.Expression
 import Syntax.Analysis.Grouping
 import Syntax.Analysis.GroupIntervals
