@@ -65,6 +65,7 @@ import Math.Sound.Resonance
 import Math.Expectation.Integration
 import Math.Expectation.Probes
 import Math.Sound.Modes
+import Math.Sound.Expansion
 import Math.Sound.Hearing
 import Math.Sound.VirtualPitch
 import Math.Sound.Timbre
