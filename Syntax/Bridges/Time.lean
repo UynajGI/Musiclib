@@ -165,4 +165,82 @@ theorem alternating :
   exact (interlock r (fun i ↦ if i = 0 then 0 else 2) (by decide +kernel) _ _ _).mpr
     (kotekan f t)
 
+namespace Examples
+open Musiclib.Global.Chinese
+
+def board (eyes i : ℕ) : Option Mark := (banYan eyes)[i % (eyes + 1)]?
+
+theorem xipi_marked : Marked (fun t ↦ 2 * t) 2 2 4 (board 1) (board 3) := by
+  have cycle (i : ℕ) : board 1 (i + 2) = board 1 i := by
+    unfold board
+    rw [show (i + 2) % (1 + 1) = i % (1 + 1) by omega]
+  have embed (i : ℕ) : board 3 (2 * i) = board 1 i := by
+    unfold board
+    rcases (show i % (1 + 1) = 0 ∨ i % (1 + 1) = 1 by omega) with h | h
+    · rw [h, show 2 * i % (3 + 1) = 0 by omega]; rfl
+    · rw [h, show 2 * i % (3 + 1) = 2 by omega]; rfl
+  convert double_grid 2 (board 1) (board 3) cycle embed using 1 <;> norm_num
+
+theorem xipi_marks : xipiYuan ⟨1, 8⟩ = true ∧ xipiMan ⟨2, 16⟩ = true ∧
+    board 1 1 = some .yan ∧ board 3 2 = some .yan ∧
+    board 1 8 = some .ban ∧ board 3 16 = some .ban := by decide +kernel
+
+def refinedAccent (t : Tala) (i : ℕ) : Option Accent :=
+  if i % 2 = 0 then t.atBeat (i / 2) else some .plain
+
+theorem tala_marked (t : Tala) :
+    Marked (fun x ↦ 2 * x) t.period 2 (2 * (t.period : ℚ)) t.atBeat (refinedAccent t) := by
+  apply double_grid _ _ _ t.cyclic
+  intro i
+  unfold refinedAccent
+  rw [if_pos (by omega), show 2 * i / 2 = i by omega]
+
+def doubled : Tala := ⟨[(.sam, 8), (.tali, 8), (.khali, 8), (.tali, 8)], by decide⟩
+
+theorem doubled_atBeat (i : ℕ) : doubled.atBeat (2 * i) = teentaal.atBeat i := by
+  have table : ∀ j : Fin 16, doubled.beats[2 * j.val]? = teentaal.beats[j.val]? := by
+    decide +kernel
+  change doubled.beats[(2 * i) % 32]? = teentaal.beats[i % 16]?
+  rw [show 2 * i % 32 = 2 * (i % 16) by omega]
+  exact table ⟨i % 16, by omega⟩
+
+theorem tihai_marked :
+    Marked (fun t ↦ 2 * t) teentaal.period 2 32 teentaal.atBeat doubled.atBeat ∧
+    NextSam teentaal.period 5 1 ∧ NextSam doubled.period 9 3 ∧
+    teentaal.atBeat 16 = some .sam ∧ doubled.atBeat 32 = some .sam := by
+  refine ⟨?_, by decide +kernel⟩
+  have eq : 2 * (teentaal.period : ℚ) = 32 := by
+    rw [show teentaal.period = 16 by decide]
+    norm_num
+  rw [← eq]
+  exact double_grid _ _ _ teentaal.cyclic doubled_atBeat
+
+def tune : Part 2 ℕ := fun i ↦ some (60 + i.val)
+def mask (i : ZMod 2) := decide (i = 0)
+def sparse (j : ZMod 4) : Option (ZMod 2) :=
+  if j = 0 then some 0 else if j = 2 then some 1 else none
+
+def parts (i : ℕ) := (polos mask tune (i % 2 : ℕ), sangsih mask tune (i % 2 : ℕ))
+
+def fineParts (i : ℕ) :=
+  (refinePart sparse (polos mask tune) (i % 4 : ℕ), refinePart sparse (sangsih mask tune) (i % 4 : ℕ))
+
+theorem alternating_marked : Marked (fun t ↦ 2 * t) 2 2 4 parts fineParts ∧
+    Complementary (refinePart sparse (polos mask tune)) (refinePart sparse (sangsih mask tune))
+      (refinePart sparse tune) ∧
+    fineParts 0 = (some 60, none) ∧ fineParts 2 = (none, some 61) ∧
+    fineParts 1 = (none, none) ∧ fineParts 3 = (none, none) := by
+  refine ⟨?_, alternating, by decide +kernel⟩
+  have cycle (i : ℕ) : parts (i + 2) = parts i := by
+    unfold parts
+    rw [show (i + 2) % 2 = i % 2 by omega]
+  have embed (i : ℕ) : fineParts (2 * i) = parts i := by
+    unfold fineParts parts
+    rcases (show i % 2 = 0 ∨ i % 2 = 1 by omega) with h | h
+    · rw [h, show 2 * i % 4 = 0 by omega] <;> decide +kernel
+    · rw [h, show 2 * i % 4 = 2 by omega] <;> decide +kernel
+  convert double_grid 2 parts fineParts cycle embed using 1 <;> norm_num
+
+end Examples
+
 end Musiclib.Syntax.Bridges.Time
