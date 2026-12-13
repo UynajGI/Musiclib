@@ -26,67 +26,91 @@ Musiclib.Syntax.Bridges.Cycles.pairs, Musiclib.Syntax.Bridges.Cycles.comma}
 
 \begin{theorem}[最短配对与对位许可]\label{thm:p4cross-motion}
 \lean{Musiclib.Syntax.Bridges.Motion.lower_bound, Musiclib.Syntax.Bridges.Motion.shortest,
-Musiclib.Syntax.Bridges.Motion.parallel, Musiclib.Syntax.Bridges.Motion.restricted,
-Musiclib.Syntax.Bridges.Motion.inner, Musiclib.Syntax.Bridges.Motion.centers,
+Musiclib.Syntax.Bridges.Motion.parallel, Musiclib.Syntax.Bridges.Motion.parallel_forbidden,
+Musiclib.Syntax.Bridges.Motion.restricted, Musiclib.Syntax.Bridges.Motion.inner,
+Musiclib.Syntax.Bridges.Motion.inner_resolution, Musiclib.Syntax.Bridges.Motion.centers,
 Musiclib.Syntax.Harmony.Examples.inner_parts_matter,
 Musiclib.Syntax.Harmony.Examples.seventh_diagnosis}
 下声部唱 C4、降 D4、C4，上声部唱 G4、降 A4、C5。第一步两部同升小二度，
-在音级圆的最大位移度量下同序配对最短，却构成平行纯五度。加入许可条件后，存在
+在音级圆的最大位移度量下同序配对最短，却构成平行纯五度，违反五类对位共有的禁例。加入许可条件后，存在
 同样短的合法配对，当且仅当合法最优解存在且代价不超过原最小值。
-另一对四部谱有相同的外声部完全终止，其中一份把七音 F4 上行到 G4，未通过检查。
+另一对四部谱有相同的外声部完全终止。内声部七音 F4 下行到 E4 的版本通过检查，
+上行到 G4 的版本未通过检查，七音解决规则定位到这一处上行。
 在功能语法中，连续两个主和弦又可分别以左、右和弦为中心。
 \end{theorem}
 
 \begin{theorem}[同一四声部配对上的三个许可条件]\label{thm:p4cross-four}
-\uses{thm:p4cross-motion,thm:species-valid,thm:functional-language}
+\uses{thm:p4cross-motion,thm:species-valid,thm:functional-language,thm:max-geodesic}
 \lean{Musiclib.Syntax.Bridges.Motion.points, Musiclib.Syntax.Bridges.Motion.line,
 Musiclib.Syntax.Bridges.Motion.chords, Musiclib.Syntax.Bridges.Motion.Liftable,
-Musiclib.Syntax.Bridges.Motion.liftable_iff, Musiclib.Syntax.Bridges.Motion.Compatible,
+Musiclib.Syntax.Bridges.Motion.liftable_iff, Musiclib.Syntax.Bridges.Motion.action_iff,
+Musiclib.Syntax.Bridges.Motion.cost, Musiclib.Syntax.Bridges.Motion.Traces,
+Musiclib.Syntax.Bridges.Motion.geodesic_iff, Musiclib.Syntax.Bridges.Motion.Compatible,
 Musiclib.Syntax.Bridges.Motion.Conditions, Musiclib.Syntax.Bridges.Motion.compatible_iff,
-Musiclib.Syntax.Bridges.Motion.exists_compatible, Musiclib.Syntax.Bridges.Motion.tonic_repeat}
+Musiclib.Syntax.Bridges.Motion.exists_compatible, Musiclib.Syntax.Bridges.Motion.Permitted,
+Musiclib.Syntax.Bridges.Motion.permitted_path_iff, Musiclib.Syntax.Bridges.Motion.restricted_iff,
+Musiclib.Syntax.Bridges.Motion.tonic_repeat, Musiclib.Syntax.Bridges.Motion.centerIndex,
+Musiclib.Syntax.Bridges.Motion.center_split, Musiclib.Syntax.Bridges.Motion.tonic_centers}
 给定两列带拼写的四部配置 $x,y$、逐声部的十二音级平移 $\delta_i$、对位种类和大调主音。
 在音级圆上用最大位移求得最短匹配距离 $d$。存在满足平移、对位与主功能推导的最短配对，
 当且仅当存在同一个置换 $\sigma$ 使以下各项同时成立：
-各 $y_{\sigma(i)}$ 的音级为 $x_i$ 的音级加 $\delta_i$，对应圆周距离均不超过 $d$；
+各 $y_{\sigma(i)}$ 的音级由 $T_{\delta_i}$ 作用在 $x_i$ 的音级上得到，对应圆周距离均不超过 $d$；
 第 0 和 3 部各取两个单位时值音，满足指定对位种类的时值、节奏、首尾、平行与不协和处理规则；
 第 0、1、2 部组成的两列三和弦可分成 I 或若干 IV 后接一个 V 的块，且含有 I。
-逐部书写音程由两端拼写确定，故可从音级条件反求带拼写的移调。
+逐部书写音程由两端拼写确定。记配对的最大位移为 $c_\sigma$。有序配置投影到无序和弦后，
+两端点之间存在满足 $d(\gamma(s),\gamma(t))=|s-t|c_\sigma$ 的路径，当且仅当 $c_\sigma=d$：
+取 $s=0,t=1$ 得必要性，充分性由最大位移度量的等速测地线给出。
+因此满足上述条件的配对存在，当且仅当许可配对中有最优解，且其代价不超过全体配对的最小值。
+
 两列均为 C4、E4、G4、C5 时，恒等配对通过零平移、第一类对位和 C 大调主功能推导。
+将树的中心位置定义为中心叶之前的叶数。选择右子树时须加上左子树的叶数，
+对树归纳即得中心前后的表层分解。此例两棵合法分析树的中心和弦相同，位置分别为 0 和 1。
 \end{theorem}
 
 \begin{theorem}[细分和反复的演奏时间]\label{thm:p4cross-time}
-\lean{Musiclib.Syntax.Bridges.Time.repeat_iff, Musiclib.Syntax.Bridges.Time.commute_iff,
+\lean{Musiclib.Syntax.Bridges.Time.repeat_iff, Musiclib.Syntax.Bridges.Time.cut_translate,
+Musiclib.Syntax.Bridges.Time.commute_iff,
 Musiclib.Syntax.Bridges.Time.nonlinear, Musiclib.Syntax.Bridges.Time.xipi_repeat,
-Musiclib.Syntax.Bridges.Time.sam, Musiclib.Syntax.Bridges.Time.cycles,
-Musiclib.Syntax.Bridges.Time.interlock, Musiclib.Syntax.Bridges.Time.alternating}
+Musiclib.Syntax.Bridges.Time.xipi_bars, Musiclib.Syntax.Bridges.Time.xipi_phases,
+Musiclib.Syntax.Bridges.Time.sam, Musiclib.Syntax.Bridges.Time.sam_return,
+Musiclib.Syntax.Bridges.Time.cycles, Musiclib.Syntax.Bridges.Time.interlock,
+Musiclib.Syntax.Bridges.Time.embedded_pulse, Musiclib.Syntax.Bridges.Time.alternating}
 在有理时间上，先按比例细分再反复任意多次，与先变换端点再细分反复相容，
 当且仅当 $w(t+P)=w(t)+Q$ 且 $w$ 保持各段的比例分点。严格递增的立方函数改变
 单位段的中点。西皮原板加倍并反复后，入唱和收束分别落在模四的第二格和零格。
+任意分句点 $i$ 的原板相位为 $a$，恰当 $(2i+4n)\bmod 4=2a$，故可同时检查全部分句点。
 三叠句每段占 $L$ 格，段间空 $G$ 格，细分 $k$ 倍时改为 $k(L-1)+1$ 和
 $k(G+1)-1$，正好落到下一周期首拍的条件保持不变。互锁两部共用细格到原格的
-对应，新增空格留空，每个原格均可取回时，互补条件双向保持。
+对应，新增空格留空，每个原格均可取回时，互补条件双向保持。原格目标音为 $a$，
+当且仅当对应细格恰有一部奏 $a$，另一部休止。
 \end{theorem}
 
 \begin{theorem}[周期标记与演奏时点的联合保持]\label{thm:p4cross-marked}
 \uses{thm:p4cross-time,thm:p4cross-recovery,thm:tihai,thm:kotekan}
 \lean{Musiclib.Syntax.Bridges.Time.Marked, Musiclib.Syntax.Bridges.Time.marked_commute,
-Musiclib.Syntax.Bridges.Time.grid_record, Musiclib.Syntax.Bridges.Time.accent_recovery,
+Musiclib.Syntax.Bridges.Time.grid_record, Musiclib.Syntax.Bridges.Time.origin_commute,
+Musiclib.Syntax.Bridges.Time.origin_record, Musiclib.Syntax.Bridges.Time.record_recovery,
+Musiclib.Syntax.Bridges.Time.accent_recovery,
 Musiclib.Syntax.Bridges.Time.weight_scale, Musiclib.Syntax.Bridges.Time.double_grid,
 Musiclib.Syntax.Bridges.Time.Examples.xipi_marked, Musiclib.Syntax.Bridges.Time.Examples.xipi_marks,
-Musiclib.Syntax.Bridges.Time.Examples.tala_marked,
+Musiclib.Syntax.Bridges.Time.Examples.xipi_cycles, Musiclib.Syntax.Bridges.Time.Examples.tala_marked,
 Musiclib.Syntax.Bridges.Time.Examples.doubled_atBeat,
 Musiclib.Syntax.Bridges.Time.Examples.tihai_marked,
 Musiclib.Syntax.Bridges.Time.Examples.alternating_marked}
 设 $w$ 为非降演奏时间映射，原格和细格标记分别为 $A,B$。任意比例分点反复 $n$ 个周期后的
 时点与标记均相容，当且仅当前述时间交换条件成立，且 $A(i+P)=A(i)$、$B(ki)=A(i)$。
 此时原格 $i$ 在第 $n$ 次反复中落于细格 $k(i+nP)$，演奏时点为 $w(i)+nQ$。
+两端同移与取比例分点交换。若 $w(0)=0$，第 $n$ 次循环原点的演奏时点为 $nQ$，
+细格 $knP$ 的标记仍为 $A(0)$。对指定标记，第 $n$ 次反复后能从演奏时点唯一恢复标记，
+当且仅当 $w(i)=w(j)$ 总能推出 $A(i)=A(j)$，因为两时点同时加 $nQ$ 可消去。
 正比例伸缩脉冲与查询时点，强拍判据对任意强度阈值保持。任意布尔重音均可单凭演奏时点
 在其像上唯一恢复，恰要求 $w$ 在所用格点集上单射。
 
 以第 0 格为原点并作二倍细分。西皮原板第 1 格眼起、第 8 格板落，变为慢板第 2 格中眼起、
 第 16 格板落。任意给定的印度节拍循环保留原拍重音，插入的半拍记为普通拍。
 十六拍循环的四组各四拍改为各八格，逐一保留首拍、击掌、空拍和普通拍；
-三叠句参数 $(16,5,1)$ 改为 $(32,9,3)$，末击仍在下一轮首拍。
+三叠句参数 $(16,5,1)$ 改为 $(32,9,3)$。从第一拍计数，末击为第 $N+1$ 拍；
+从 0 编号，末击下标为 $3L+2G-1=N$，两版分别为 16 和 32，均回到下一轮首拍。
 互锁例的两声部分别在细格 0、2 发声，细格 1、3 两部同时休止。
 \end{theorem}
 
