@@ -52,7 +52,11 @@ theorem xipi_repeat (s : Span) (n : ℕ) :
 theorem sam {L G k : ℕ} (hk : 0 < k) (hl : 0 < L) (N : ℕ) :
     NextSam (k*N) (k*(L-1)+1) (k*(G+1)-1) ↔ NextSam N L G := by
   have h : 3*(k*(L-1)+1) + 2*(k*(G+1)-1) + k = k*(3*L+2*G) + 1 := by
-    have a : k*(L-1)+k = k*L := by rw [← Nat.mul_succ, Nat.sub_add_cancel hl]
+    have hL : L - 1 + 1 = L := by omega
+    have a : k*(L-1)+k = k*L := by
+      calc
+        k * (L - 1) + k = k * ((L - 1) + 1) := by rw [Nat.mul_succ]
+        _ = k * L := congrArg (k * ·) hL
     have b : 0 < k*(G+1) := by positivity
     rw [mul_add k G] at b ⊢
     simp only [mul_one] at b ⊢
