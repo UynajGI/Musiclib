@@ -1796,11 +1796,52 @@ Musiclib.Syntax.Instruments.Keyboard.Melodic.major_triad}
 按 Parncutt 等表一的右手实用跨度筛选后剩二十四种。
 \end{theorem}
 
-\begin{theorem}[折点复合和熵上界等号]\label{thm:warp-entropy}
+\begin{theorem}[单折点的拍内复合]\label{thm:warp-composition}
 \lean{Musiclib.Performance.Groove.phase_comp, Musiclib.Performance.Groove.warp_comp,
-Musiclib.Cognition.InfoTheory.cross_strict, Musiclib.Cognition.InfoTheory.entropy_max_iff}
+Musiclib.Performance.Groove.warp_inverse, Musiclib.Performance.Groove.warp_strict,
+Musiclib.Performance.Transform.ratio, Musiclib.Performance.Transform.ticks}
 三个折点均在单位拍内部时，先把 $a$ 映至 $b$ 再把 $b$ 映至 $c$ 等于直接把 $a$ 映至 $c$。
-拍内复合保留整数拍格。另对有限非空字母表，熵等于基数的二进制对数当且仅当分布均匀。
+同一整数拍格上此复合律对所有实数时刻成立。每拍取 960 个计时单位，
+离拍位置 $x=(p\bmod 960)/960$ 的摇摆比为 $x/(1-x)$。
+库内比率 $1\le r\le 3$ 对应的折点为 $r/(1+r)$。
+\end{theorem}
+
+\begin{theorem}[有限折点的拍内复合]\label{thm:grid-warp}
+\uses{thm:warp-composition}
+\lean{Musiclib.Performance.Groove.Grid.ordered, Musiclib.Performance.Groove.Grid.realizes,
+Musiclib.Performance.Groove.Grid.map_marks, Musiclib.Performance.Groove.Grid.single,
+Musiclib.Performance.Groove.Grid.comp, Musiclib.Performance.Groove.Grid.warp_comp,
+Musiclib.Performance.Groove.Grid.warp_inverse, Musiclib.Performance.Groove.Grid.warp_strict,
+Musiclib.Performance.Groove.Grid.beat, Musiclib.Performance.Transform.two_marks}
+每次在剩余区间归一化后选取下一个内部折点，恰好表示开单位区间内的有限严格递增列。
+三组等长折点列 $A,B,C$ 之间的逐段仿射变换严格递增，逐一对应折点，保持整数拍，
+满足 $W_{BC}\circ W_{AB}=W_{AC}$，交换源与目标即得逆变换。
+例如两折点 $1/2,3/4$ 可分别移到 $2/3,5/6$。
+\end{theorem}
+
+\begin{theorem}[演奏变换次序与事件边界]\label{thm:event-order}
+\uses{thm:warp-composition}
+\lean{Musiclib.Performance.Transform.mapped_stop, Musiclib.Performance.Transform.phrase_end,
+Musiclib.Performance.Transform.simultaneous, Musiclib.Performance.Transform.reattack_iff,
+Musiclib.Performance.Transform.gate_reattack, Musiclib.Performance.Transform.gate_end,
+Musiclib.Performance.Transform.timing_comp, Musiclib.Performance.Transform.timing_commute_iff,
+Musiclib.Performance.Transform.gate_order, Musiclib.Performance.Transform.affine_gate,
+Musiclib.Performance.independent_commute, Musiclib.Performance.Transform.crescendo_order,
+Musiclib.Performance.Transform.end_beat, Musiclib.Performance.Transform.short_triplet,
+Musiclib.Performance.Transform.rubato_swing}
+把起音 $a$ 与止音 $a+d$ 都经 $w$ 变换。句尾保持当且仅当它是 $w$ 的不动点。
+单射双向保持起音同步和同音重奏的边界。对原本相接且前音时长为正的同音，
+另将两音各自缩放时长，仍相接当且仅当前音的倍率为一。
+时长乘 $c=\exp(t)$ 与时间变换在该音上交换，当且仅当
+$w(a+cd)-w(a)=c(w(a+d)-w(a))$。三个时刻共用同一仿射公式时条件成立。
+独立的力度变化与时间变换交换，随起音线性渐强则要求斜率为零或 $w(a)=a$。
+一拍先缩短一半再加三连音摇摆得 $2/3$ 拍，反序得 $1/2$ 拍。
+平滑周期变速与三连音摇摆在半拍处也不交换。
+\end{theorem}
+
+\begin{theorem}[熵上界的等号条件]\label{thm:warp-entropy}
+\lean{Musiclib.Cognition.InfoTheory.cross_strict, Musiclib.Cognition.InfoTheory.entropy_max_iff}
+对有限非空字母表，熵等于基数的二进制对数当且仅当分布均匀。
 若支集被覆盖而某点概率不同，对数切线不等式在该项严格，交叉熵严格大于熵。
 \end{theorem}
 
