@@ -173,22 +173,24 @@ def Rhythm (k : Species) (n : ℕ) (bar : TimedEvent) (g : List Slice) : Prop :=
 
 theorem regular_iff (parts : ℕ) (bar : TimedEvent) (g : List Slice) :
     regular parts bar g = true ↔ Regular parts bar g := by
-  simp [Regular, regular, and_assoc]
+  simp [Regular, regular, and_assoc, Option.isSome_iff_ne_none]
 
 theorem tied_iff (n : ℕ) (bar : TimedEvent) (g : List Slice) :
     tiedBar n bar g = true ↔ Tied n bar g := by
   match g with
   | [] | [_] | _ :: _ :: _ :: _ => simp [tiedBar, Tied]
-  | [a, b] => by_cases h : bar.index = 0 <;> simp [tiedBar, Tied, h, and_assoc]
+  | [a, b] =>
+    by_cases h : bar.index = 0 <;> simp [tiedBar, Tied, h, and_assoc, Option.isSome_iff_ne_none]
 
 theorem florid_iff (bar : TimedEvent) (g : List Slice) :
     florid bar g = true ↔ Florid bar g := by
-  simp [florid, Florid]
+  simp [florid, Florid, Option.isSome_iff_ne_none]
 
 theorem final_iff (k : Species) (bar : TimedEvent) (g : List Slice) :
     fullFinal k bar g = true ↔ Final k bar g := by
   match g with
-  | [] | [_] | _ :: _ :: _ => simp [fullFinal, Final, and_assoc]
+  | [] | _ :: _ :: _ => simp [fullFinal, Final]
+  | [_] => simp [fullFinal, Final, and_assoc, Option.isSome_iff_ne_none]
 
 theorem bar_iff (k : Species) (n : ℕ) (bar : TimedEvent) (g : List Slice) :
     barCheck k n bar g = true ↔ Rhythm k n bar g := by
