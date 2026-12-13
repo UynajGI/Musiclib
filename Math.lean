@@ -76,3 +76,4 @@ import Math.Sound.Levels
 import Math.Sound.Gain
 import Math.Sound.Masking
 import Math.Sound.Identification
+import Math.Sound.Streams
