@@ -1,0 +1,62 @@
+\section{同一谱例的不同观察}
+
+\begin{theorem}[观察保留的属性]\label{thm:p4cross-recovery}
+\lean{Musiclib.Math.Observation.unique_factor_iff, Musiclib.Math.Observation.enharmonic_loss,
+Musiclib.Syntax.Bridges.Recovery.contrast, Musiclib.Syntax.Bridges.Recovery.cadence,
+Musiclib.Syntax.Bridges.Recovery.sets, Musiclib.Syntax.Bridges.Recovery.intention,
+Musiclib.Syntax.Bridges.Recovery.spectrum}
+观察 $q$ 的像上有唯一函数恢复属性 $P$，当且仅当 $q(x)=q(y)$ 总能推出 $P(x)=P(y)$。
+键号保留音级，丢失等音的字母。外声部保留终止类型，内声部七音的解决却可改变全谱判定。
+十二音集合的移调轨道保留音数，丢失指定音级的成员关系。谱面保留主题线索，号角和
+进行曲却可有不同意图。听到的分音频率集能判定某个频率是否出现，同一组频率也可
+同时适合相差八度的两个基频。
+\end{theorem}
+
+\begin{theorem}[音阶与节奏支集的换元]\label{thm:p4cross-cycles}
+\lean{Musiclib.Syntax.Bridges.Cycles.translate, Musiclib.Syntax.Bridges.Cycles.stabilizer,
+Musiclib.Syntax.Bridges.Cycles.differences, Musiclib.Syntax.Bridges.Cycles.spectrum,
+Musiclib.Syntax.Bridges.Cycles.pairs, Musiclib.Syntax.Bridges.Cycles.comma}
+循环群同构 $e$ 把 $A+t$ 送到 $e(A)+e(t)$，故稳定平移和有向差分计数随 $t$ 同步换元。
+取目标群的字符 $\chi$，在像集上求和的模等于在原集上对 $\chi\circ e$ 求和的模。
+若只给同态 $q$，令 $w(a)$ 为落在 $a$ 的原音数。则 $\sum_a w(a)w(a+t)$ 恰为
+满足 $q(y-x)=t$ 的有序音对数。将同度、纯律和五度相生的大三度一起投影，十二等分
+把两种三度都记为第 $4$ 步，按重数与按集合的零差计数分别为 $5$ 和 $2$；
+五十三等分把两者分到第 $17$ 和第 $18$ 步。
+\end{theorem}
+
+\begin{theorem}[最短配对与对位许可]\label{thm:p4cross-motion}
+\lean{Musiclib.Syntax.Bridges.Motion.lower_bound, Musiclib.Syntax.Bridges.Motion.shortest,
+Musiclib.Syntax.Bridges.Motion.parallel, Musiclib.Syntax.Bridges.Motion.restricted,
+Musiclib.Syntax.Bridges.Motion.inner, Musiclib.Syntax.Bridges.Motion.centers,
+Musiclib.Syntax.Harmony.Examples.inner_parts_matter,
+Musiclib.Syntax.Harmony.Examples.seventh_diagnosis}
+下声部唱 C4、降 D4、C4，上声部唱 G4、降 A4、C5。第一步两部同升小二度，
+在音级圆的最大位移度量下同序配对最短，却构成平行纯五度。加入许可条件后，存在
+同样短的合法配对，当且仅当合法最优解存在且代价不超过原最小值。
+另一对四部谱有相同的外声部完全终止，其中一份把七音 F4 上行到 G4，未通过检查。
+在功能语法中，连续两个主和弦又可分别以左、右和弦为中心。
+\end{theorem}
+
+\begin{theorem}[细分和反复的演奏时间]\label{thm:p4cross-time}
+\lean{Musiclib.Syntax.Bridges.Time.repeat_iff, Musiclib.Syntax.Bridges.Time.commute_iff,
+Musiclib.Syntax.Bridges.Time.nonlinear, Musiclib.Syntax.Bridges.Time.xipi_repeat,
+Musiclib.Syntax.Bridges.Time.sam, Musiclib.Syntax.Bridges.Time.cycles,
+Musiclib.Syntax.Bridges.Time.interlock, Musiclib.Syntax.Bridges.Time.alternating}
+在有理时间上，先按比例细分再反复任意多次，与先变换端点再细分反复相容，
+当且仅当 $w(t+P)=w(t)+Q$ 且 $w$ 保持各段的比例分点。严格递增的立方函数改变
+单位段的中点。西皮原板加倍并反复后，入唱和收束分别落在模四的第二格和零格。
+三叠句每段占 $L$ 格，段间空 $G$ 格，细分 $k$ 倍时改为 $k(L-1)+1$ 和
+$k(G+1)-1$，正好落到下一周期首拍的条件保持不变。互锁两部共用细格到原格的
+对应，新增空格留空，每个原格均可取回时，互补条件双向保持。
+\end{theorem}
+
+\begin{theorem}[分析树与谱面的最大概率]\label{thm:p4cross-readings}
+\lean{Musiclib.Syntax.Bridges.Readings.pages, Musiclib.Syntax.Bridges.Readings.distinct,
+Musiclib.Syntax.Bridges.Readings.threshold, Musiclib.Syntax.Bridges.Readings.loss,
+Musiclib.Syntax.Bridges.Readings.reversal}
+沿遗忘映射 $f$ 汇总分析概率，总质量仍为一，熵减少量为给定谱面的条件熵。
+条件熵为零时，正概率分析为众数当且仅当它的谱面为众数。C 大调的单个主和弦
+和两个主和弦的左、右中心分析各有概率 $5/12,4/12,3/12$。单个主和弦的分析最优，
+后两棵树代价不同，合计却以 $7/12$ 胜出。一般地，第一种谱面为众数的条件是
+第一棵树的概率至少等于后两棵之和。
+\end{theorem}
