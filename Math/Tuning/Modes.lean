@@ -194,4 +194,82 @@ theorem mode_count (s : Cyclic k n) :
   exact (iterate_eq_iterate_iff_of_lt_minimalPeriod (mem_range.mp hi) (mem_range.mp hj)).mp
     ((gap_iff s i j).mp e)
 
+theorem count_mul (A X : Finset (ZMod n)) (h : periods A ≤ periods X) :
+    (X.image (normal A)).card * Nat.card (periods A) = X.card := by
+  have fiber (B : Finset (ZMod n)) (hB : B ∈ X.image (normal A)) :
+      (X.filter (fun x ↦ normal A x = B)).card = Nat.card (periods A) := by
+    obtain ⟨r, hr, rfl⟩ := mem_image.mp hB
+    let e : (X.filter (fun x ↦ normal A x = normal A r)) ≃ periods A := {
+      toFun := fun x ↦ ⟨x.val - r, (normal_eq A x.val r).mp (mem_filter.mp x.property).2⟩
+      invFun := fun t ↦ ⟨r + t.val, mem_filter.mpr ⟨(h t.property r).mpr hr,
+        (normal_eq A _ r).mpr (by rw [add_sub_cancel_left]; exact t.property)⟩⟩
+      left_inv := fun x ↦ Subtype.ext (show r + (x.val - r) = x.val by abel)
+      right_inv := fun t ↦ Subtype.ext (add_sub_cancel_left r t.val) }
+    simpa only [Nat.card_eq_fintype_card, Fintype.card_coe] using Nat.card_congr e
+  have maps : Set.MapsTo (normal A) (X : Set (ZMod n)) (X.image (normal A)) :=
+    fun _ hx ↦ mem_image_of_mem _ hx
+  calc
+    _ = ∑ _B ∈ X.image (normal A), Nat.card (periods A) := by rw [sum_const, smul_eq_mul]
+    _ = _ := (sum_congr rfl fun B hB ↦ (fiber B hB).symm).trans
+      (card_eq_sum_card_fiberwise maps).symm
+
+theorem stabilizer_count (s : Cyclic k n) :
+    Nat.card (periods (slots s)) = k / minimalPeriod shift (gaps s) := by
+  have eq : (slots s).image (normal (slots s)) = (range k).image (mode s) := by
+    rw [slots, image_image]
+    rfl
+  have mul := count_mul (slots s) (slots s) le_rfl
+  rw [eq, mode_count, slots_card] at mul
+  exact (Nat.div_eq_of_eq_mul_left (gap_least s).1.1 (mul_comm .. |>.trans mul).symm).symm
+
+theorem limited_iff [NeZero n] (A : Finset (ZMod n)) :
+    (univ.image (normal A)).card < n ↔ ∃ t ∈ periods A, t ≠ 0 := by
+  have card : (univ : Finset (ZMod n)).card = n := by simp
+  have bound := card_image_le (s := univ) (f := normal A)
+  have test : (univ.image (normal A)).card < n ↔
+      (univ.image (normal A)).card < (univ : Finset (ZMod n)).card := by rw [card]
+  rw [test, lt_iff_le_and_ne, and_iff_right bound, Ne, card_image_iff]
+  constructor
+  · intro h
+    by_contra! no
+    apply h
+    intro x _ y _ e
+    exact sub_eq_zero.mp (no _ ((normal_eq A x y).mp e))
+  · rintro ⟨t, ht, ne⟩ inj
+    exact ne (inj (mem_univ t) (mem_univ 0) ((normal_eq A t 0).mpr (by rwa [sub_zero])))
+
+def omitted : Cyclic 4 12 where
+  positive := by decide
+  pitch i := (i : ℤ) + 4 * ((i : ℤ) / 2)
+  increasing := by intro i j h; dsimp only; omega
+  period := by intro i; omega
+
+open Musiclib.Transformational.Messiaen in
+theorem omitted_example :
+    slots omitted = notes 195 ∧ minimalPeriod shift (gaps omitted) = 2 ∧
+    (∀ t : ZMod 12, t ∈ periods (slots omitted) ↔ t = 0 ∨ t = 6) ∧
+    (univ.image (normal (slots omitted))).card < 12 ∧ Limited 195 ∧
+    ∀ i, ¬ SameOrbit (historical i) 195 := by
+  have p : ∀ t : ZMod 12, t ∈ periods (slots omitted) ↔ t = 0 ∨ t = 6 := by
+    change ∀ t : ZMod 12, (∀ x, x + t ∈ slots omitted ↔ x ∈ slots omitted) ↔ t = 0 ∨ t = 6
+    decide +kernel
+  rw [← mode_count]
+  exact ⟨by rw [omitted_mode.1]; decide +kernel, by decide +kernel, p,
+    (limited_iff _).mpr ⟨6, (p 6).mpr (Or.inr rfl), by decide⟩, omitted_mode.2⟩
+
+theorem mode_examples :
+    (({0, 2, 4, 6, 8, 10} : Finset (ZMod 12)).image
+      (normal {0, 2, 4, 6, 8, 10})).card = 1 ∧
+    (({0, 1, 3, 4, 6, 7, 9, 10} : Finset (ZMod 12)).image
+      (normal {0, 1, 3, 4, 6, 7, 9, 10})).card = 2 ∧
+    (({0, 2, 4, 5, 7, 9, 11} : Finset (ZMod 12)).image
+      (normal {0, 2, 4, 5, 7, 9, 11})).card = 7 := by decide +kernel
+
+theorem inversion_distinct :
+    let a : Rooted 12 := ⟨{0, 4, 7}, 0, by decide⟩
+    ¬ ∃ t, transpose a t = invert a 0 := by
+  dsimp only
+  rw [transpose_iff]
+  decide +kernel
+
 end Musiclib.Math.Tuning.Modes
