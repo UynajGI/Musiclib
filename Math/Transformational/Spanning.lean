@@ -39,7 +39,8 @@ theorem incoming (v : V) (ne : v ≠ r) :
     have lo := min h r u p
     obtain ⟨q,hq⟩ : ∃ q : Walk r u, q.length = depth h r u := Nat.find_spec (available h r u)
     have hi := min h r v (q.cons e)
-    rw [Quiver.Path.length_cons] at hp hi
+    change p.length + 1 = depth h r v at hp
+    change depth h r v ≤ q.length + 1 at hi
     omega
 
 end Shortest
@@ -131,7 +132,7 @@ theorem follows (e : Incoming v) (h : T.Chooses v e) :
     T.weight L v = L.along e.2 * T.weight L e.1 := by
   obtain ⟨ne,rfl⟩ := h
   unfold weight
-  rw [← T.lower v ne, product, dif_neg ne]
+  rw [← T.lower v ne, product, dite_eq_right ne]
 
 theorem route (v : V) : L.Route r v (T.weight L v) := by
   induction v using (measure T.level).wf.induction with
