@@ -67,7 +67,7 @@ def dilate (k : ℕ) (s : Span) : Span := ⟨k * s.entry,k * s.close⟩
 
 theorem phase (k p x a : ℕ) (hk : 0 < k) :
     k * x % (k * p) = k * a ↔ x % p = a := by
-  rw [Nat.mul_mod_mul_left, Nat.mul_right_inj hk]
+  rw [Nat.mul_mod_mul_left, Nat.mul_right_inj hk.ne']
 
 theorem bars (k p a : ℕ) (hk : 0 < k) (s : Span) (cuts : List (ℕ × ℕ)) :
     (spanFits (k*p) (k*a) (dilate k s) = true ∧

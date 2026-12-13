@@ -43,8 +43,8 @@ abbrev Lu := PitchClass12
 def ya : Fin 7 → Lu := ![0,2,4,6,7,9,11]
 def yan : Fin 7 → Lu := ![0,2,4,5,7,9,10]
 
-def functionName : Lu → String :=
-  !["宫","","商","","角","清角","变徵","徵","","羽","闰","变宫"] ∘ ZMod.toFin
+def functionName (x : Lu) : String :=
+  !["宫","","商","","角","清角","变徵","徵","","羽","闰","变宫"] (⟨x.val, x.val_lt⟩ : Fin 12)
 
 variable {n : ℕ}
 
@@ -91,7 +91,7 @@ theorem name_ambiguity (f : YanYue → Lu) (i : YanYue) :
   refine ⟨fun j ↦ 1 + f j, fun j k ↦ by simp [relative], ?_⟩
   intro e
   have h : (0 : Lu) + f i = 1 + f i := (zero_add _).trans (congrArg Prod.snd e)
-  exact zero_ne_one (add_right_cancel h)
+  exact (by decide : (0 : Lu) ≠ 1) (add_right_cancel h)
 
 structure Reading where
   skeleton : Finset Lu

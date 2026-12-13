@@ -1,0 +1,55 @@
+\section{印度的音级、行进与回归}
+\begin{theorem}[两种起算位置与变格]\label{thm:regions-grama}
+\lean{Musiclib.Syntax.Global.Raga.grama_counts, Musiclib.Syntax.Global.Raga.pa_change, Musiclib.Syntax.Global.Raga.index_order, Musiclib.Syntax.Global.Raga.intervals}
+从 Sa 起的七段为 $3,2,4,4,3,2,4$。从 Ni 起便把末段移到开头。将 Pa 前的一份移至后一段，Pa 的累计位置由 $13$ 改为 $12$，总数仍为 $22$。接入所选现代比值表，Pa 从 $3/2$ 改为 $64/45$。两张严格递增表保序；两张正值表的所有区间比相同当且仅当相差一个正倍数。
+\end{theorem}
+\begin{theorem}[有向乐句的判定]\label{thm:regions-raga}
+\lean{Musiclib.Syntax.Global.Raga.check_iff, Musiclib.Syntax.Global.Raga.run_iff, Musiclib.Syntax.Global.Raga.turn, Musiclib.Syntax.Global.Raga.forget_iff, Musiclib.Syntax.Global.Raga.direction_loss}
+当枚举覆盖所有状态时，逐音搜索成功当且仅当存在以终态结束的路径。具体规则记录上音、特征句是否出现及最近的音，允许在指定音停驻。抹去方向后，两表相同恰当每对音在任一方向通行的条件相同。例中两表同音集，但只有第一表准许从 $7$ 直达 $13$。
+\end{theorem}
+\begin{theorem}[母音阶与滑音骨干]\label{thm:regions-mother}
+\lean{Musiclib.Global.Carnatic.exhaustive, Musiclib.Global.Carnatic.distinct, Musiclib.Global.Carnatic.count, Musiclib.Global.Carnatic.fibers, Musiclib.Global.Carnatic.omission, Musiclib.Global.Carnatic.skeleton, Musiclib.Global.Carnatic.slide}
+固定 $0,7$，在 $1$ 至 $4$ 和 $8$ 至 $11$ 各升序取二，在 $5,6$ 中取一，恰有 $72$ 个互异音列。单音名投影在 $2,3,9,10$ 各有两种写法。省略中间选择后，短句可有两个母音阶。正连续轨迹在指定时刻集上相同构成等价关系；仅取 $0,1$ 两时刻时，轨迹可在时刻 $2$ 不同。
+\end{theorem}
+\begin{theorem}[末击与组首]\label{thm:regions-return}
+\lean{Musiclib.Global.Indian.repeated_return, Musiclib.Global.Indian.fixed_gap_mod, Musiclib.Global.Carnatic.subdivision, Musiclib.Global.Carnatic.return_iff, Musiclib.Global.Carnatic.last_attack}
+北印度例以末击计一，正周期 $N$ 下存在正句长的条件为 $\gcd(r,N)\mid 1-(r-1)G$。南印度例以等时格记录各组，每单位细分成 $k$ 格。从任一组首回到同一相位当且仅当经过的格数为总格数的倍数。分组 $4,2,2$ 且 $k=4$ 时，第 $32$ 格回归，第 $31$ 格尚未回归。
+\end{theorem}
+\section{西亚旋法与中亚套曲}
+\begin{theorem}[枢纽音与路径映射]\label{thm:regions-sayr}
+\lean{Musiclib.Syntax.Global.Sayr.shared_pivot, Musiclib.Syntax.Traditions.RoutesWest.transport, Musiclib.Syntax.Traditions.RoutesWest.pivot_limits}
+固定节点与终点判据，逐音换标保持并反映一切路径，当且仅当每条带枢纽音的合法单步都保持并反映。必要性取单步，充分性按路径归纳。共同音 $10$ 不能补上缺少的边，合法的一步也可能停在另一终点。
+\end{theorem}
+\begin{theorem}[两张 Rast 表的共同音级]\label{thm:regions-rast}
+\lean{Musiclib.Syntax.Traditions.Turkish.opening_separation, Musiclib.Syntax.Traditions.RoutesWest.common, Musiclib.Syntax.Traditions.RoutesWest.coverage, Musiclib.Syntax.Traditions.Turkish.synchronized}
+在指定的 $53$ 格表中，土耳其首段必经 $17$。将 $17,48,44$ 分别改为 $16,47,40$，其余取模，三段的像均在阿拉伯音表中。此映射允许合并音级。Sofyan 伴奏另外核对总时值。
+\end{theorem}
+\begin{theorem}[波斯收束的次序]\label{thm:regions-forud}
+\lean{Musiclib.Syntax.Traditions.RoutesWest.forud_shift, Musiclib.Syntax.Traditions.RoutesWest.order_matters, Musiclib.Syntax.Traditions.Persian.different_centres, Musiclib.Syntax.Traditions.Persian.path_shift}
+主音与旋律同移而时值固定，指定收束与整条路径的判定保持。等时音列 $8,3,0$ 和 $3,8,0$ 音集与末音相同，只有前者严格下降。曲调单元的中心另按累计时值判定。
+\end{theorem}
+\begin{theorem}[套曲段首与终段]\label{thm:regions-suite}
+\lean{Musiclib.Syntax.Traditions.RoutesWest.ordered, Musiclib.Syntax.Traditions.RoutesWest.final_section, Musiclib.Syntax.Traditions.RoutesWest.cycle_transfer, Musiclib.Syntax.Traditions.RoutesWest.suite_example}
+分别用器乐段与两组歌曲、穹乃额曼与达斯坦和麦西热甫作标签。展开时保留段首，读回标签便恢复原序与终段。对库内正周期参数，所有满足 $n$ 整周期的片段也满足 $m$ 整周期，恰当 $m\mid n$。
+\end{theorem}
+\section{分声、循环与歌唱}
+\begin{theorem}[巴厘分声与爪哇乐器]\label{thm:regions-gamelan}
+\lean{Musiclib.Global.Gamelan.complementary_iff, Musiclib.Global.Gamelan.splits_iff, Musiclib.Global.Gamelan.split_count, Musiclib.Syntax.Traditions.Ensembles.shared_keys, Musiclib.Syntax.Traditions.Ensembles.gong}
+互补分声的掩码在发声格唯一，$s$ 个休止格给出 $2^s$ 个选择。爪哇所选三种乐器配置的共同可奏音为 $2,3,5,6$；四段锣周期的累计边界与统一细分可交换次序。
+\end{theorem}
+\begin{theorem}[相位与声部辨识]\label{thm:regions-africa}
+\lean{Musiclib.Syntax.Traditions.Ensembles.phase, Musiclib.Syntax.Traditions.Ensembles.unique_answer, Musiclib.Syntax.Traditions.Ensembles.aka, Musiclib.Syntax.Traditions.Ensembles.kinit_shift, Musiclib.Syntax.Traditions.Ensembles.shumba}
+两个延迟给出同一答句恰当其差稳定领句。西非指定钟型仅有零稳定相位。Aka 双音域模型能从每个音唯一辨识声部恰当两域不交。指定五音表同移保持互异。Shumba 六格例的两手共同稳定相位仅有零，交换领答后原一格延迟失效。
+\end{theorem}
+\begin{theorem}[起点与轮奏]\label{thm:regions-latin}
+\lean{Musiclib.Syntax.Traditions.Ensembles.fixed_origin, Musiclib.Syntax.Traditions.Ensembles.latin, Musiclib.Syntax.Traditions.Ensembles.same_gaps, Musiclib.Syntax.Traditions.Ensembles.playable, Musiclib.Syntax.Traditions.Ensembles.pipes_example}
+固定段首只比较原型。允许旋转时，son、rumba、双鼓 samba、bossa nova 和探戈齐奏的轨长依次为 $16,16,8,16,4$。前两者间隔多重集相同，循环词不同。排箫按发音次序交替，逐一检查两种起手即可决定能否轮奏。
+\end{theorem}
+\begin{theorem}[闭圈呼吸与分节旋律]\label{thm:regions-oral}
+\lean{Musiclib.Syntax.Traditions.Oral.katajjait, Musiclib.Syntax.Traditions.Oral.waiata}
+库内严格交替模型闭圈恰当长度为偶数。逐音保留重复音时，两节相对各自吟诵音的旋律相同，恰当后一节逐音平移了两吟诵音的差。
+\end{theorem}
+\begin{theorem}[分层与分组的四种观察]\label{thm:regions-four}
+\lean{Musiclib.Syntax.Traditions.Oral.yodaya, Musiclib.Syntax.Traditions.Oral.tuki, Musiclib.Syntax.Traditions.Oral.hidden, Musiclib.Syntax.Traditions.Oral.added_edges, Musiclib.Syntax.Traditions.Oral.feet, Musiclib.Syntax.Traditions.Oral.honor, Musiclib.Syntax.Traditions.Oral.extra_mark}
+Yodaya 两鼓各自和合并后的稳定相位均为 $0,8$。库克群岛例中额外节奏层被遮盖恰当击点包含在两声部并集中。Warlpiri 例若追加音步边界，须逐个落在节奏边界上。固定正周期的鼓点例中，重音与轮次边界完全一致恰当轮内标记集为 $\{0\}$。
+\end{theorem}
