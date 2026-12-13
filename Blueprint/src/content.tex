@@ -1302,6 +1302,17 @@ Musiclib.Math.Topos.Presentation.SingleLeg.strict}\leanok
 0、1、1，观察双射，腿在整个框架上仍合并了 1 和 2。
 \end{theorem}
 
+\begin{theorem}[起音检查与全程余量]\label{thm:onset-margin}
+\uses{thm:timed-structure}
+\lean{Musiclib.Syntax.Instruments.latest_onset, Musiclib.Syntax.Instruments.balanced_iff,
+Musiclib.Syntax.Instruments.clear_throughout, Musiclib.Syntax.Instruments.crescendo_missed}
+在非负整数权重且每个音内权重恒定的模型中，给定自然数余量，只需检查主音起点及
+主音持续期间各伴奏的起音。任意观察时刻回到不晚于它的最近起音时，主音不变，
+当时活跃的伴奏在该起音处均已发声。因此起音检验与全时段检验等价。
+若频带能量与主音阈值逐时校准且余量至少为一，则全程不受掩蔽。
+若主音为 1，伴奏在 $[0,1)$ 上按 $2t$ 增强，则起点检验通过，$t=3/4$ 时失败。
+\end{theorem}
+
 \begin{theorem}[模地址的映射与坐标]\label{thm:address-recovery}
 \lean{Musiclib.Math.Topos.ModuleAddress.Change.ext,
 Musiclib.Math.Topos.ModuleAddress.same_points_distinct_scalars,
@@ -1312,6 +1323,22 @@ Musiclib.Math.Topos.ModuleAddress.namedEquiv, Musiclib.Math.Topos.ModuleAddress.
 以这些模为对象，具名函数按预合成变址。Yoneda 对应将变址送到可表预层间的预合成。
 \end{theorem}
 
+\begin{theorem}[预层的内部幂对象与逐窗取幂]\label{thm:power-classifier}
+\uses{thm:forms}
+\lean{Musiclib.Math.Topos.internalPower, Musiclib.Math.Topos.powerSubobject,
+Musiclib.Math.Topos.power_natural, Musiclib.Math.Topos.powerSections,
+Musiclib.Math.Topos.truthOpens, Musiclib.Math.Topos.sheafify_at_point,
+Musiclib.Math.Topos.internalThree, Musiclib.Math.Topos.rawTwo,
+Musiclib.Math.Topos.discreteSections, Musiclib.Math.Topos.discreteRaw,
+Musiclib.Math.Topos.discreteTruth}
+设 $F,H$ 为小范畴上的预层。指数伴随、交换同构和子对象分类子给出
+$\operatorname{Hom}(H,\Omega^F)\simeq\operatorname{Sub}(H\times F)$，对 $H$ 的预合成对应拉回。
+在开集组成的站点上，终对象幂 $\Omega$ 的整体截面是顶窗上的闭筛，恰与开集对应。
+谢尔宾斯基空间有三个开集。逐窗对终对象取幂再层化只得两个整体截面，因顶窗是其中
+一点的最小开邻域，层化保持该窗的截面。离散底空间上的任意层由各单点截面族确定，
+逐窗取幂的层化给逐点子集族。此时终对象的两种幂均以逐点布尔值表示整体截面。
+\end{theorem}
+
 \begin{theorem}[纤维常值与意图恢复]\label{thm:observation-factors}
 \lean{Musiclib.Math.Observation.unique_factor_iff, Musiclib.Math.Observation.refine_observation,
 Musiclib.Math.Observation.enharmonic_loss, Musiclib.Syntax.Analysis.Semiotics.decoder_iff,
@@ -1319,4 +1346,18 @@ Musiclib.Syntax.Analysis.Semiotics.context_iff, Musiclib.Syntax.Analysis.Semioti
 观察 $q$ 的像上存在唯一函数恢复属性 $P$，当且仅当同一纤维上的 $P$ 值恒定。
 键号能恢复音级，遇到等音时却丢失字母。合规号角与进行曲可留下同一串音符，
 意图发生分歧。再记录生成过程属于哪一类，本例即可恢复意图。
+\end{theorem}
+
+\begin{theorem}[接受者解释与生成者意图]\label{thm:reception}
+\uses{thm:observation-factors}
+\lean{Musiclib.Math.Observation.possible_refinement, Musiclib.Math.Observation.allows_iff,
+Musiclib.Math.Observation.reception_iff, Musiclib.Syntax.Analysis.Semiotics.intention_allowed,
+Musiclib.Syntax.Analysis.Semiotics.reception_exact,
+Musiclib.Syntax.Analysis.Semiotics.empty_convention,
+Musiclib.Syntax.Analysis.Semiotics.Example.strict_refinement,
+Musiclib.Syntax.Analysis.Semiotics.Example.receiver_disagrees}
+将同一痕迹所有来源的意图组成集合。增加语境可使该集合严格缩小。每个真实意图都被
+接受者允许，等价于意图集合包含于解释集合。若每个可实现痕迹有解释且每项解释均为
+来源的真实意图，则存在唯一正确解码且解释集为其单元素集，反之亦然。
+空惯例说明非空条件的作用。宫廷惯例允许仪式且排除宣告，意图和解释两集合互不包含。
 \end{theorem}
