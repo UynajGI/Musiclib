@@ -1,0 +1,74 @@
+\section{泊松起音与独立时长}
+
+\begin{theorem}[相邻窗口的条件计数]\label{thm:p4clock-split}
+\uses{thm:p4prob-cloud}
+\lean{Musiclib.Expectation.Xenakis.Clock.adjacent_indep,
+Musiclib.Expectation.Xenakis.Clock.split_probability, Musiclib.Expectation.Xenakis.split_mass,
+Musiclib.Expectation.Xenakis.Clock.conditional_split}
+取任意起点的两个相邻时间窗，长度为 $s,t$，其中 $s+t>0$。设前窗起音数为 $X$，
+合并后的起音数为 $N$。由独立增量和计数可加性，对任意非负整数 $i,j$ 有
+\[
+  P(N=i+j,X=i)=P(N=i+j)\binom{i+j}{j}
+  \left(\frac{s}{s+t}\right)^i\left(\frac{t}{s+t}\right)^j .
+\]
+右侧保留总数的概率因子，零强度下等式仍成立。
+\end{theorem}
+
+\begin{theorem}[固定起音数的独立标记模型]\label{thm:p4clock-unordered}
+\uses{thm:p4prob-cloud}
+\lean{Musiclib.Expectation.Xenakis.ageLaw_product, Musiclib.Expectation.Xenakis.Unordered.event,
+Musiclib.Expectation.Xenakis.Unordered.mark_law, Musiclib.Expectation.Xenakis.Unordered.marks_indep,
+Musiclib.Expectation.Xenakis.Unordered.survival_law, Musiclib.Expectation.Xenakis.Unordered.sums,
+Musiclib.Expectation.Xenakis.Unordered.means, Musiclib.Expectation.Xenakis.Clock.marked_means}
+固定 $n$ 和 $T>0$，取相互独立的 $2n$ 个变量，其中 $n$ 个音龄在 $(0,T]$ 上均匀分布，
+另 $n$ 个正时长服从共同分布 $D$。将同一编号的音龄和时长配成标记。
+单个标记服从乘积律，两个不同编号的标记相互独立。音龄小于时长的概率为
+$p=T^{-1}\int_0^T D((y,\infty))\,dy$，故发声音数和无序音对数的条件均值分别为
+$np$ 和 $n(n-1)p^2/2$。按泊松窗口的实际起音数概率加权求和，得到
+$\lambda Tp$ 和 $(\lambda Tp)^2/2$。
+\end{theorem}
+
+\begin{theorem}[后缀区间内的不同起音]\label{thm:p4clock-nested}
+\uses{thm:p4clock-split}
+\lean{Musiclib.Expectation.Xenakis.Clock.first_moment,
+Musiclib.Expectation.Xenakis.Clock.second_moment, Musiclib.Expectation.Xenakis.Clock.nested,
+Musiclib.Expectation.Xenakis.Clock.distinct_mean, Musiclib.Expectation.Xenakis.Clock.span_event,
+Musiclib.Expectation.Xenakis.Clock.span_integral, Musiclib.Expectation.Xenakis.Clock.independent_lengths}
+取长度为 $T$ 的时间窗，用 $N_s$ 表示截至窗尾的最后 $s$ 个时间单位内的起音数，
+其中 $0\le s\le T$。对有限强度 $\lambda\ge 0$ 的齐次泊松过程，
+$\mathbb E N_s=\lambda s$，$\mathbb E[N_s(N_s-1)]=(\lambda s)^2$。
+两个后缀区间的交集长度为 $\min(s,t)$。从配对总数中扣除相同起音的重复配对后，
+把较长区间分为短区间和与它相邻的独立增量，得到
+\[
+  \mathbb E[N_sN_t-N_{\min(s,t)}]=\lambda^2st .
+\]
+对正时长 $d$，令 $b(d)=\min(T,d)$。对区域 $0<y\le T,\ y<d$ 分别按两种次序积分，
+得 $\int b(d)\,D(dd)=\int_0^T D((y,\infty))\,dy$。
+\end{theorem}
+
+\begin{theorem}[任意起音编号下的发声期望]\label{thm:p4clock-expectations}
+\uses{thm:p4clock-nested}
+\lean{Musiclib.Expectation.Xenakis.Enumeration.size_eq,
+Musiclib.Expectation.Xenakis.Enumeration.one_eq, Musiclib.Expectation.Xenakis.Enumeration.two_eq,
+Musiclib.Expectation.Xenakis.Enumeration.two_count, Musiclib.Expectation.Xenakis.Enumeration.singles_integrable,
+Musiclib.Expectation.Xenakis.Enumeration.ordered_integrable, Musiclib.Expectation.Xenakis.Enumeration.average_single,
+Musiclib.Expectation.Xenakis.Enumeration.average_pair, Musiclib.Expectation.Xenakis.Enumeration.expectations}
+连续时间窗取 $(a,a+T]$，窗前无延续音。给窗内起音任意可测编号，记数量为 $N$，
+各音在窗尾的音龄为 $Y_i\in[0,T)$。要求对每个 $0\le s\le T$，音龄小于 $s$ 的
+编号数几乎处处等于后缀计数 $N_s$。这项要求允许按起音先后编号。
+在独立的概率空间上取独立同分布的正时长 $L_i$，共同分布为 $D$，
+令 $I_i=\mathbf{1}_{\{Y_i<L_i\}}$，$A=\sum_{i<N} I_i$，
+$B=\tfrac12\sum_{i<N}\sum_{j<N,\ j\ne i} I_i I_j$。则
+\[
+  \mathbb E N=\lambda T,\qquad
+  \mathbb E A=m,\qquad \mathbb E B=m^2/2,\qquad
+  m=\lambda\int_0^T D((y,\infty))\,dy .
+\]
+\end{theorem}
+\begin{proof}
+固定起音样本，对单音和不同音的配对分别按 $D$ 和 $D\otimes D$ 积分。
+给定阈值 $d,e$，对应的两个有限和分别为 $N_{b(d)}$ 和
+$N_{b(d)}N_{b(e)}-N_{\min(b(d),b(e))}$。两项由 $N$ 和 $N^2$ 控制，
+由泊松阶乘矩可知两者可积。交换起音与时长的积分顺序，应用后缀区间的期望公式，
+再将有序配对数除以二即得结论。零强度或 $T=0$ 时三项期望均为零。
+\end{proof}
