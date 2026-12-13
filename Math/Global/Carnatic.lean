@@ -85,9 +85,20 @@ theorem subdivision (gs : List ℕ) (k : ℕ) : period gs k = gs.sum * k := by
 theorem return_iff (before after : List ℕ) (k t : ℕ) :
     period before k + t ≡ period before k [MOD period (before ++ after) k] ↔
     (before.sum + after.sum) * k ∣ t := by
-  unfold Nat.ModEq
   rw [subdivision, subdivision, List.sum_append]
-  omega
+  let a := before.sum * k
+  let m := (before.sum + after.sum) * k
+  change a + t ≡ a [MOD m] ↔ m ∣ t
+  constructor
+  · intro h
+    have h' : t + a ≡ 0 + a [MOD m] := by simpa [Nat.add_comm] using h
+    have ht : t ≡ 0 [MOD m] := Nat.ModEq.add_left_cancel h'
+    exact Nat.modEq_zero_iff_dvd.mp ht
+  · intro h
+    have ht : t ≡ 0 [MOD m] := Nat.modEq_zero_iff_dvd.mpr h
+    have h' : t + a ≡ 0 + a [MOD m] := ht.add_right a
+    simpa [Nat.add_comm] using h'
+
 
 theorem last_attack : period [4,2,2] 4 ∣ 32 ∧ ¬ period [4,2,2] 4 ∣ 31 := by decide
 

@@ -111,7 +111,14 @@ def undirected (R : RuleSet) (x y : Degree) := legal R [x,y] || legal R [y,x]
 theorem forget_iff (R S : RuleSet) : undirected R = undirected S ↔
     ∀ x y, (legal R [x,y] = true ∨ legal R [y,x] = true) ↔
       (legal S [x,y] = true ∨ legal S [y,x] = true) := by
-  simp only [funext_iff, undirected, Bool.eq_iff_iff, Bool.or_eq_true]
+  constructor
+  · intro h x y
+    have e := congrArg (fun f : Degree → Degree → Bool ↦ f x y) h
+    simpa only [undirected, Bool.or_eq_true] using (Bool.eq_iff_iff.mp e)
+  · intro h
+    funext x y
+    apply Bool.eq_iff_iff.mpr
+    simpa only [undirected, Bool.or_eq_true] using h x y
 
 def reversedRule : RuleSet :=
   ⟨[0,4,7,9,13,16,22],[22,16,13,7,4,0],7,13,[13,7],by decide⟩
