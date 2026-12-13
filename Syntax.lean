@@ -12,6 +12,7 @@ import Syntax.Form.Derivation
 import Syntax.Form.Sections
 import Syntax.Form.Rotations
 import Syntax.Form.Parsing
+import Syntax.Form.Readings
 import Syntax.SATB
 import Syntax.BachSATB
 import Syntax.Global.Raga
