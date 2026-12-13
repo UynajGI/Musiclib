@@ -1,0 +1,42 @@
+\begin{theorem}[序列重排与相位首返]\label{thm:modernrows}
+\uses{thm:serial}
+\lean{Musiclib.Modern.marginal, Musiclib.Modern.pairing, Musiclib.Modern.crossed,
+Musiclib.Modern.blocks, Musiclib.Modern.compose, Musiclib.Modern.reflect,
+Musiclib.Modern.returns, Musiclib.Modern.first, Musiclib.Modern.sync, Musiclib.Modern.clapping}
+各参数独立置换位置保持边缘计数。两列均单射时，保持联合配对当且仅当两列采用同一置换。
+保持同块关系的置换组成子群，反射共轭将循环步长取负。
+长度 $n>0$ 的位置序列每轮移动 $d$ 格，首次回归为 $n/\gcd(n,d)$ 轮。
+两层同时回归的轮数恰为两个首返周期的公倍数。
+\end{theorem}
+
+\begin{theorem}[分音合并与采样混叠]\label{thm:modernspectral}
+\lean{Musiclib.Modern.partial_error, Musiclib.Modern.merge, Musiclib.Modern.ordered,
+Musiclib.Modern.separated, Musiclib.Modern.pitch_order, Musiclib.Modern.alias_iff,
+Musiclib.Modern.in_band, Musiclib.Modern.sidebands}
+固定正参考频率，每全音分为 $n>0$ 格。最近格点量化非降，半格取上，
+合并恰发生在同一左闭右开格内。相距至少 $200/n$ 音分则严格保序。
+正采样率 $r$ 下，两个复指数的样本相同当且仅当频差属于 $r\mathbb Z$。
+宽度为 $r$ 的左闭右开频带内可唯一辨识；载频 $f$、调制频率 $g$ 满足
+$f+Ng<r$ 时，此结论适用于至多 $N$ 阶的候选边带频率集合。
+\end{theorem}
+
+\begin{theorem}[有限曲式的终止与声群方差]\label{thm:modernchance}
+\lean{Musiclib.Modern.Form.support, Musiclib.Modern.Form.bounded, Musiclib.Modern.Form.loses,
+Musiclib.Modern.Form.blocks, Musiclib.Modern.Form.termination, Musiclib.Modern.Form.unbounded,
+Musiclib.Modern.correlated, Musiclib.Modern.independent}
+有限状态的非负次随机矩阵以行和缺额表示终止概率。第 $n$ 步后仍继续的概率为正，
+当且仅当存在长 $n$ 的正权路径。所有初态的存活概率趋于零，当且仅当每点能沿正权路径
+到达行和小于一的状态。单状态以概率 $1/2$ 继续时，终止步数无统一上界。
+有限个平方可积起音数之和的方差为协方差矩阵各项之和，两两独立时化为方差之和。
+\end{theorem}
+
+\begin{theorem}[磁带卷积与反馈稳定性]\label{thm:moderntape}
+\lean{Musiclib.Modern.Tape.outside, Musiclib.Modern.Tape.rewind, Musiclib.Modern.Tape.scaled,
+Musiclib.Modern.Tape.shift_fir, Musiclib.Modern.Tape.stretch_fir, Musiclib.Modern.Tape.causal_fir,
+Musiclib.Modern.Tape.causal, Musiclib.Modern.Tape.linear, Musiclib.Modern.Tape.stable,
+Musiclib.Modern.Tape.singular, Musiclib.Modern.Tape.nonlinear}
+加窗颗粒在窗外为零，同轴倒放两次恢复原信号。有限卷积与时移交换，
+按正整数倍插零伸缩时须同步伸缩各抽头延迟。所有延迟非负时卷积具有因果性。
+正延迟反馈线性且因果。若输入绝对值至多为 $M$ 且反馈系数 $|a|<1$，
+输出绝对值至多为 $M/(1-|a|)$。零延迟单位反馈可无解，增益 $|x|$ 破坏叠加性。
+\end{theorem}
