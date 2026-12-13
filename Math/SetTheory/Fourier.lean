@@ -1,4 +1,5 @@
 import Math.SetTheory.Basic
+import Math.Rhythm.Vuza
 import Mathlib.Analysis.Fourier.ZMod
 
 noncomputable section
@@ -135,5 +136,41 @@ theorem spectral_cover (A B : Finset (ZMod n)) (m : ℕ) :
         exact_mod_cast hc
       · exact hz k hk
     exact_mod_cast congrFun e t
+
+open Musiclib.Math.Rhythm.Vuza
+
+theorem tiling_iff_convolution (A B : Finset (ZMod n)) :
+    Tiling A B ↔ ∀ t, convolution A B t = 1 := by
+  rw [tiling_iff_unique]
+  apply forall_congr'
+  intro t
+  simp only [convolution, pairCount, Finset.card_eq_one_iff_existsUnique, Finset.mem_filter,
+    Finset.mem_univ, true_and]
+  have right (p : A × B) (hp : p.1.val + p.2.val = t) : t - p.1.val = p.2.val := by
+    rw [← hp, add_sub_cancel_left]
+  have total (x : ZMod n) : x + (t - x) = t := by abel
+  constructor
+  · rintro ⟨p, hp, uniq⟩
+    refine ⟨p.1.val, ⟨p.1.property, by rw [right p hp]; exact p.2.property⟩, ?_⟩
+    rintro x ⟨hx, hy⟩
+    exact congrArg (fun q : A × B ↦ q.1.val)
+      (uniq (⟨x, hx⟩, ⟨t - x, hy⟩) (total x))
+  · rintro ⟨x, ⟨hx, hy⟩, uniq⟩
+    refine ⟨(⟨x, hx⟩, ⟨t - x, hy⟩), total x, ?_⟩
+    intro p hp
+    have eq : p.1.val = x := uniq p.1.val ⟨p.1.property, by rw [right p hp]; exact p.2.property⟩
+    exact Prod.ext (Subtype.ext eq) (Subtype.ext ((right p hp).symm.trans (by rw [eq])))
+
+theorem spectral_tiling (A B : Finset (ZMod n)) :
+    Tiling A B ↔ A.card * B.card = n ∧
+      ∀ k : ZMod n, k ≠ 0 → dft (pulse A) k * dft (pulse B) k = 0 := by
+  rw [tiling_iff_convolution, spectral_cover, mul_one]
+
+theorem tiling_examples :
+    Tiling ({0, 1} : Finset (ZMod 4)) {0, 2} ∧
+    (∀ t : ZMod 4, convolution {0, 1} Finset.univ t = 2) ∧
+    ¬ Tiling ({0, 1} : Finset (ZMod 4)) {0, 1} := by
+  simp only [tiling_iff_convolution]
+  decide +kernel
 
 end Musiclib.Math.SetTheory

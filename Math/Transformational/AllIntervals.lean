@@ -1,4 +1,6 @@
 import Math.Transformational.Serialism
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Tactic.Abel
 
 namespace Musiclib.Transformational.Serialism
 
@@ -69,5 +71,67 @@ theorem even_all_intervals (even : n % 2 = 0) (d : ZMod n) (hd : d ≠ 0) :
     split_ifs at he e <;> omega
 
 theorem alternating_twelve : ∀ i : Fin 12, alternating i = exampleRow i := by decide +kernel
+
+def CompleteRow (row : Fin n ≃ ZMod n) : Prop :=
+  ∀ d : ZMod n, d ≠ 0 → ∃! i : Fin (n - 1),
+    row ⟨i.val + 1, by omega⟩ - row ⟨i.val, by omega⟩ = d
+
+theorem complete_twelve (row : Fin 12 ≃ ZMod 12) : CompleteRow row ↔ AllInterval row := Iff.rfl
+
+private theorem sum_differences {m : ℕ} (row : Fin (m + 1) ≃ ZMod (m + 1))
+    (h : CompleteRow row) :
+    row (Fin.last m) - row 0 = ∑ x : ZMod (m + 1), x := by
+  let d : Fin (m + 1) → ZMod (m + 1) :=
+    Fin.cases (motive := fun _ ↦ ZMod (m + 1)) 0 (fun i ↦ row i.succ - row i.castSucc)
+  have onto : Function.Surjective d := by
+    intro x
+    by_cases hx : x = 0
+    · exact ⟨0, hx.symm⟩
+    obtain ⟨i, hi, _⟩ := h x hx
+    exact ⟨Fin.succ (show Fin m from i), hi⟩
+  have bij := (Fintype.bijective_iff_surjective_and_card d).mpr ⟨onto, by simp [ZMod.card]⟩
+  have es : (∑ i, d i) = ∑ x : ZMod (m + 1), x :=
+    Equiv.sum_comp (Equiv.ofBijective d bij) id
+  rw [← es, Fin.sum_univ_succ]
+  change _ = 0 + ∑ i : Fin m, (row i.succ - row i.castSucc)
+  rw [zero_add, Finset.sum_sub_distrib]
+  have e := (Fin.sum_univ_succ row).symm.trans (Fin.sum_univ_castSucc row)
+  calc
+    _ = (∑ i : Fin m, row i.castSucc) + row (Fin.last m) - row 0 -
+        (∑ i : Fin m, row i.castSucc) := by abel
+    _ = _ := by rw [← e]; abel
+
+theorem last_interval {m : ℕ} (hm : 0 < m) (row : Fin (m + 1) ≃ ZMod (m + 1))
+    (h : CompleteRow row) :
+    (m + 1) % 2 = 0 ∧ (row (Fin.last m) - row 0).val = (m + 1) / 2 := by
+  let z := row (Fin.last m) - row 0
+  have nz : z ≠ 0 := by
+    intro e
+    have eq := congrArg Fin.val (row.injective (sub_eq_zero.mp e))
+    exact hm.ne' eq
+  have neg : z = -z := by
+    unfold z
+    rw [sum_differences row h, ← Finset.sum_neg_distrib]
+    exact (Equiv.sum_comp (Equiv.neg (ZMod (m + 1))) id).symm
+  have : NeZero z := ⟨nz⟩
+  have ev := congrArg ZMod.val neg
+  rw [ZMod.val_neg_of_ne_zero] at ev
+  have := z.val_lt
+  change _ ∧ z.val = _
+  omega
+
+theorem complete_iff (hn : 1 < n) :
+    (∃ row : Fin n ≃ ZMod n, CompleteRow row) ↔ n % 2 = 0 := by
+  constructor
+  · rintro ⟨row, h⟩
+    cases n with
+    | zero => omega
+    | succ m => exact (last_interval (by omega) row h).1
+  · intro even
+    exact ⟨Equiv.ofBijective alternating alternating_bijective, even_all_intervals even⟩
+
+theorem odd_seven : ¬ ∃ row : Fin 7 ≃ ZMod 7, CompleteRow row := by
+  rw [complete_iff (by decide)]
+  decide
 
 end Musiclib.Transformational.Serialism
