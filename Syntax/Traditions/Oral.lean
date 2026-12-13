@@ -41,10 +41,9 @@ theorem waiata (s t : ℤ) (xs ys : List ℤ) :
         have hy := h.1
         have ht : y = x + (t-s) := by omega
         subst y
-        have tail := ih.mp h.2
-        simp [tail]
+        exact ⟨rfl, (ih ys).mp h.2⟩
       · rintro ⟨rfl, h⟩
-        exact ⟨by omega, ih.mpr h⟩
+        exact ⟨by omega, (ih ys).mpr h⟩
 
 def chau : Pattern 16 := {4,7,12,15}
 def saKhun : Pattern 16 := {1,3,6,9,11,14}

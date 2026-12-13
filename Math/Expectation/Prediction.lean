@@ -73,11 +73,11 @@ variable {S R : Type} [Fintype R] (G : Grammar S R)
 
 def live : ℕ → S → ℝ
   | 0, _ => 1
-  | n+1, s => ∑ r, (G.rule s).prob r * ((G.next s r).map (G.live n)).getD 0
+  | n+1, s => ∑ r, (G.rule s).prob r * ((G.next s r).map (live n)).getD 0
 
 def finish : ℕ → S → ℝ
   | 0, s => ∑ r, (G.rule s).prob r * (if (G.next s r).isNone then 1 else 0)
-  | n+1, s => ∑ r, (G.rule s).prob r * ((G.next s r).map (G.finish n)).getD 0
+  | n+1, s => ∑ r, (G.rule s).prob r * ((G.next s r).map (finish n)).getD 0
 
 theorem split_mass (n : ℕ) (s : S) : G.finish n s + G.live (n+1) s = G.live n s := by
   induction n generalizing s with
@@ -110,7 +110,7 @@ theorem finite_mass (s : S) (h : Tendsto (fun n ↦ G.live n s) atTop (𝓝 0)) 
       intro r _
       apply mul_nonneg ((G.rule a).nonneg r)
       cases G.next a r <;> simp [ih]
-  apply (hasSum_iff_tendsto_nat_of_nonneg (fun n ↦ nn n s)).mpr
+  apply (hasSum_iff_tendsto_nat_of_nonneg (fun n ↦ nn n s) 1).mpr
   simp_rw [e]
   simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub h
 
