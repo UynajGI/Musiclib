@@ -11,11 +11,11 @@
 | 23.3 | Hudak 等（1996）[§2–4，472–473 页](https://doi.org/10.1017/S0956796800001805)，顺序按前段时长推迟。库内取正时值，忘掉轨号、休止，保留总长、拼写和重数 | [same_sound、Equivalent.combine、two_tracks](Core/Sounding.lean) 对两种解释证明音符多重集相等及组合封闭，连续两音保留轨号时轨数不同 |
 | 23.4 | [事件](Core/Time.lean)，须指定连音链和一、二房的回读次序 | `Voice.elapsed_append` 只保证时长。待证正规形、起音差异、展开终止与原位置对应 |
 | 24.1 | [五限](Math/Tuning/FiveLimit.lean)，整数素数指数，系数非全零用于核秩 | `steps_image`、`steps_kernel`、`kernel_saturated`、`syntonic_steps` 给像、秩二自由核、饱和性和音差条件。`temperament_kernel` 覆盖有限输入坐标的多生成元推广 |
-| 24.2 | 整数矩阵、音差整数张成与饱和化 | `temperament_kernel` 适用于调律映射的核。待比较给定生成表与饱和子群、商群挠元及换基不变性 |
-| 24.3 | [误差区间](Math/Tuning/WeightedRanges.lean)，周期比大于一、非负权重 | 待证任意周期的半步上界、等距双解及有限候选最优区间，另查无界域下确界 |
-| 24.4 | [等分律](Math/Tuning/EqualTemperament.lean)，沿五度圈取带符号误差 | `meantone19_syntonic` 为指定律制例。待证五度偏差和、固定纯五度后的下界及和声环路零漂移 |
+| 24.2 | [整数音差矩阵](Math/Tuning/Temperament.lean)，列数有限，矩阵乘积另需输入坐标有限 | `matrix_saturation`、`kill_columns`、`quotient_torsion_free_iff`、`change_coordinates` 给饱和化、调律核、商模挠元与整基变换。`doubled_comma`、`rational_span_double` 区分整数张成和有理张成 |
+| 24.3 | [等分误差](Math/Tuning/Approximation.lean)，周期比大于一、频率比与步数为正，仿射代价权重非负 | `period_step`、`two_closest`、`weight_interval_iff`、`weight_cover` 给半步上界、等距双解及非空有限候选的最优区间覆盖。`errors_glb`、`errors_least_iff`、`fifth_unattained` 处理任意正分母和纯五度 |
+| 24.4 | [五度圈](Math/Tuning/Fifths.lean)，以八度为一，十二个五度取相对纯律的带符号偏差 | `closes_iff`、`pythagorean_meantone`、`spread_optimal`、`four_adjusted` 给闭合、余量及固定纯五度后的最大误差下界和取等例。`drift_free_iff` 要求选定根到各顶点的双向路径 |
 | 25.1 | [音阶](Math/Tuning/Scale.lean)。Carey 与 Clampitt（1989）[良构](https://doi.org/10.1525/mts.1989.11.2.02a00030)及[勘误](https://doi.org/10.2307/746152)，Clough 与 Douthett（1991）[最大均匀](https://doi.org/10.2307/843811)，均为书目定位 | `generated_injective` 给截取互异的充要条件。[cyclic_neighbor、dense_even、small_wellFormed、pair_properties、four_six、filled_pair](Math/Tuning/Comparison.lean) 给相邻正步长、模 2、4、6 的反例及小模数排除。`myhill_iff_coprime` 与 `wellFormed_of_coprime` 适用于至少两音的最大均匀音阶 |
-| 25.2 | 非空带主音音阶，只取移调等价。[有限移位](Math/Transformational/Messiaen.lean) | 待证调式数等于循环步长最小周期，分类时区分梅西安所列七种与额外集合 |
+| 25.2 | [非空循环音阶](Math/Tuning/Modes.lean)，带主音，按移调分类。有限移位的模数为正 | `transpose_iff`、`gap_iff`、`gap_least`、`mode_count` 给调式数等于循环步长最小正周期 d。`stabilizer_count`、`limited_iff` 给平移稳定子阶 k/d 及有限移位判据，`omitted_example` 对读[梅西安七种](Math/Transformational/Messiaen.lean) |
 | 25.3 | Euclid 传统与 Guido 的《Micrologus》，依版本分开外框、接合、终止与吟诵音 | 待选律比表并证明跨度乘积和内部分割歧义，另查教会调式的重叠许可 |
 | 25.4 | 六声音阶唱名及有量记谱，固定谱线、比例、二分三分与减值语境 | 待证全部唱名路径判定、有理拍解释和删去语境的歧义 |
 | 26.1 | Mandereau 等 2011，正阶循环群、计数测度、未归一化负指数 [DFT](Math/SetTheory/Fourier.lean) | `dft_correlation`、`homometric_iff`、`correlation_twelve` 双向联系逐差计数和逐频等模。`spectral_tetrachords` 排除移调倒影同轨 |
