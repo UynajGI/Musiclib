@@ -115,6 +115,7 @@ import Syntax.Traditions.Accompaniment
 import Syntax.Styles.Pattern
 import Syntax.Styles.Blues
 import Syntax.Styles.Bebop
+import Syntax.Styles.Landing
 import Syntax.Styles.ModernJazz
 import Syntax.Styles.Changes
 import Syntax.Styles.Pop
