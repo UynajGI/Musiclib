@@ -12,6 +12,7 @@ import Math.SetTheory.Forte
 import Math.SetTheory.Cardinality
 import Math.SetTheory.Orbits
 import Math.SetTheory.Orders
+import Math.SetTheory.Numbering
 import Math.SetTheory.HexachordalCombinatoriality
 import Math.NeoRiemannian.Duality
 import Math.NeoRiemannian.Lattice
