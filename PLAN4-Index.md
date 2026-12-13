@@ -73,10 +73,10 @@
 | 37.3 | [蓝调](Syntax/Styles/Blues.lean)的呼应与十二小节表分列。[蓝音](Syntax/Styles/Inflections.lean) 按十分之一音分取实数闭区间和整数八度移位。固定低音型随和弦根音移调。[流行歌曲](Syntax/Styles/Pop.lean)与[伴奏](Syntax/Styles/Arrangements.lean)保留重音、歌词边界及段落功能 | `answer_iff`、`bass_unique` 给时间容纳判据及固定音型唯一性。`grid_iff`、`inflection_iff`、`asymmetric` 区分实测范围和同半径模型。[旋转](Syntax/Styles/Rotation.lean)的 `displacement`、`anchor`、`heard_iff`、`labelled_iff` 给偏移的共同条件。`three_roles`、`ambiguous`、`information_loss` 核同一循环的三种段落功能 |
 | 37.4 | [说唱](Syntax/Styles/Flow.lean)按整数时刻、句法单位、韵类和重音标记。[摇滚吉他](Syntax/Styles/Rock.lean)、[鼓组](Syntax/Styles/Electronic.lean)和人声在每一正周期内各取一个标记。取[声部合奏](Syntax/Styles/Arrangements.lean)的 `common_boundary` 对照动机、鼓组的共同边界。复用[有限周期族](Math/Meter/LayerFamily.lean)的 `joint_iff` 和 `joint_solutions` | `crossing_iff`、`selected`、`positions_scale`、`count_scale`、`carries_scale`、`accompaniment` 证明等比细分的相位、韵组、跨小节与伴奏对齐规律。[合奏](Syntax/Styles/Polymeter.lean)的 `returns`、`bar_iff`、`all_scaled`、`period_scale` 给乐段末尾及重划小节相容条件、全部共同击点与周期的缩放，`rebar`、`alignment` 核反例 |
 | 38.1 | Lev 的 RD-path，循环群阶数大于一，首尾不闭合 | [`complete_iff`](Math/Transformational/AllIntervals.lean)、`last_interval` 给偶数阶充要性与末首差为半阶。`complete_twelve` 对接十二音定义，`alternating_twelve`、`odd_seven` 验证正反例 |
-| 38.2 | [十二音行](Math/Transformational/Serialism.lean)及[全参数序列](Math/Transformational/TotalSerialism.lean)，按位置和值域分开操作 | `forms` 给四种行变换。待证循环及分割组合、边缘计数与配对差异、相位首返 |
-| 38.3 | [频谱材料](Math/Acoustics/Spectralism.lean)，指定误差、带宽和采样率 | 待证分音量化保序及合并、边带和采样混叠的可辨识性 |
-| 38.4 | [随机声群](Math/Expectation/Xenakis.lean)，有限状态过程与独立或相关起音 | 待分开几乎处处终止与步数有界，证明可达性及总起音方差 |
-| 38.5 | [电子音乐](Syntax/Styles/Electronic.lean)，有界反馈、固定增益或信号控制增益 | 待证时移、伸缩与卷积的交换、因果和稳定条件，检验动态增益的非线性 |
+| 38.2 | [十二音行](Math/Transformational/Serialism.lean)及[全参数序列](Math/Transformational/TotalSerialism.lean)，按位置和值域分开操作 | `forms`、`independent`、`duration_invariant` 给行变换与参数独立置换；[Rows](Math/Modern/Rows.lean) 的 `marginal`、`pairing`、`crossed`、`blocks`、`compose`、`reflect` 给边际计数、联合配对、块保持子群及反射共轭；`returns`、`first`、`sync`、`clapping` 给正周期模数下的首返和同步周期。序列对象限库内有限位置；分割组合的一般作用律仍待补 |
+| 38.3 | [频谱材料](Math/Acoustics/Spectralism.lean)及[量化与采样](Math/Modern/Spectral.lean)，格点数、误差、参考频率和采样率按定理条件取值 | `merge`、`ordered`、`separated` 给格点合并、单调与严格保序界；`partial_error` 控制分音偏差，`alias_iff`、`in_band`、`sidebands` 给复指数采样混叠类及带内唯一性。量化对象是指定等分音分模型，采样结论限正采样率与有限 FM 边带集合 |
+| 38.4 | [随机声群](Math/Expectation/Xenakis.lean)及[有限随机曲式](Math/Modern/Chance.lean)，有限状态、次随机转移矩阵、平方可积起音变量 | `Form.support`、`bounded`、`loses`、`blocks`、`termination` 分别刻画正存活概率、统一有限界、可达缺额行与几何衰减；`unbounded` 区分概率趋零与统一有限步上界。`correlated`、`independent` 给总方差公式。终止判据限有限状态及行和不超过一的模型，方差结论需二阶可积；具体声群的分布参数待核 |
+| 38.5 | [电子音乐算子](Math/Modern/Tape.lean)，离散信号定义于整数时刻或自然数时刻，有限卷积、正延迟反馈与有界输入 | `outside`、`rewind`、`scaled`、`shift_fir`、`stretch_fir`、`causal_fir` 给窗外归零、倒放复原、时移/伸缩及有限卷积相容性和因果性；`causal`、`linear`、`stable` 给正整数延迟反馈的因果、线性及 $|a|<1$ 稳定界；`singular`、`nonlinear` 给零延迟无解与动态增益反例。限指定离散算子，不涵盖连续磁带或一般时变反馈 |
 
 ## 39–44　律学、谱字和跨地域传统
 
