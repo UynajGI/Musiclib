@@ -45,3 +45,24 @@ Musiclib.Syntax.Traditions.WaiataMetre.synthetic}
 $(5)\,(6,5)\,(4)\,(5)$，第二条配为 $(8,9)\,(8)\,(7)\,(8)$。
 两条相对旋律均为 $(0,1,0,-1,0)$，音组长度分别为 $(1,2,1,1)$ 与 $(2,1,1,1)$。
 \end{theorem}
+
+\begin{theorem}[保留前段配词时的句末音节]\label{thm:waiata-ending}
+\uses{thm:oral3-waiata}
+\lean{Musiclib.Syntax.Traditions.WaiataEnding.retune_data,
+Musiclib.Syntax.Traditions.WaiataEnding.same_suffix,
+Musiclib.Syntax.Traditions.WaiataEnding.canEnd_iff,
+Musiclib.Syntax.Traditions.WaiataEnding.last_iff,
+Musiclib.Syntax.Traditions.WaiataEnding.finalSize_iff,
+Musiclib.Syntax.Traditions.WaiataEnding.example_ending}
+Williams 词典第六版（1957）词条 Ī (ii) 记录歌行或歌节末尾的 $i$。
+以下取音节为单位，另设音节按原序各占连续非空音组，两节保持同一相对音列。
+固定任意前段的配词，将其各音平移吟诵音之差 $t-s$，则文字和各组音符数不变，
+整句相对音列相同当且仅当余段相对音列相同。余段原有 $m$ 个音节、$N$ 个音符，
+重配时能在末尾增加一个音节当且仅当 $m<N$。前段可空，余段为空时无解。
+只拆原末音节时，原组须至少有两个音符；分给新增音节的音符数恰为满足
+$0<k<N$ 的所有整数，按前 $N-k$ 音与后 $k$ 音切分即可。
+
+合成例取吟诵音 $5,8$，把 mi、ro 所配的 $(5,6)\,(5)$ 改配为 mi、ro、i 的
+$(8)\,(9)\,(8)$。若保留第一组的两音则无解；原分组改为 $(5)\,(6,5)$ 时，
+只拆末组即可，且新增音节恰占一音。词典只给句末位置，此处音高和分组均为检验用例。
+\end{theorem}

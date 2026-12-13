@@ -22,3 +22,9 @@ Herbert W. Williams，[*A Dictionary of the Maori Language*](https://nzetc.victo
 | karakia 诵念 | [Kawa (i) 第 6 义后注，第 110 页，`n135`](https://github.com/orotau/wiremu/blob/fbf14a1979cbb33f9d383b5a7b7ab029526d044c/originalv6/K.html#L9482-L9495) | “In reciting, the first syllable is sometimes lengthened: Kāwa te angiangi pu (J. v, 152).” 将 `kawa` 首音节 `ka` 读长为 `kā`，保留 `wa`。原文用 `sometimes`，且未把此读法推广到 waiata。 |
 
 这些词条直接记录了特定词形、音节位置和诵念读法。歌行末尾另有一个音节与原有音节延长是两种操作。要比较同一旋律重配不同歌词后的逐音对应，还需能对齐各次演唱的曲谱或录音。
+
+## 固定旋律下的句末配词
+
+[WaiataEnding](Syntax/Traditions/WaiataEnding.lean) 只采用 `Ī (ii)` 的句末位置。按[配词模型](PLAN4-Waiata.md)另设每个音节占连续非空音组，保留所有重复音。给定任意两节的吟诵音和一段须保持分组的前缀，`retune_data`、`same_suffix` 将整句比较化为前缀之后的相对音列比较。设余段原有 m 个音节、N 个音符。`canEnd_iff` 给出在余段末另加一音节而保持旋律的充要条件 `m<N`，包括前缀为空的全句重配。`last_iff` 限于只拆最后一组；`finalSize_iff` 把分给新增音节的全部可行音符数刻画为 `0<k<N`。
+
+`example_ending` 取合成音列 `[5,6,5]`。给 mi、ro 分别配 `[5,6]`、`[5]`，平移三级后全句重配可给 mi、ro、i 各一音；若保留第一组，则末组只剩一音。改用 `[5]`、`[6,5]`，仅拆末组便可得到同一结果。音节取自词条例句末尾，音列、分界和移调量均为库内构造。见[蓝图](Blueprint/src/p4waiata.tex)。

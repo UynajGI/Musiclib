@@ -339,12 +339,15 @@
 | Te Ara，Māori music（1966）第 4 页 | Māori 歌唱的吟诵音及上下辅助音。音节内容、分组与吟诵音作为输入。 |
 | [Rangimarie 纪念册（1991）第 17 页、Sharples 讲稿（2006）、Sheehan（2017）第 210、215 页](PLAN4-Waiata.md) | 前两者记旧曲改配动作歌及旅游演出的唱词，后者释 rangi 为曲调，分列当代歌曲与传统吟唱。两例未标逐音节分组。 |
 | [McLean（1982），The “Rule of Eight” and Text/Music Relationships in Traditional Maori Waiata](https://www.jstor.org/stable/30027844)，摘要 | 所选十五首 waiata 每半行八单位，短元音计一，长元音计二。未列逐音分节。 |
+| [Williams（1957）第六版 Ī (ii)、Aute、Huatau](PLAN4-Waiata-Text.md) | 歌行或歌节末尾可有无特定义的 `i`，另有为歌辞顺畅而改词的例子。Kawa 的首音节延长限于 karakia 诵念。 |
 
 - [Oral](Syntax/Traditions/Oral.lean) 的 `katajjait`：任意自然 n，每步反转的布尔呼吸序列在第 n 次回到初态必有 n 偶；反向按奇偶构造。`duet_iff` 另假设两人同序号同方向、起点 `2i,2i+d`、两人都闭圈，存在双序列恰须 n 偶且自然延迟 d=1，含 n=0。`duet_unique` 由首个方向定两列。`duet_examples` 中 `(4,1)` 可行，`(3,1),(4,0)` 失败。
 - `waiata` 对任意整数吟诵音 s、t 和两列，减掉各自吟诵音后相等，当且仅当后列逐音移 `t−s`。`setting_iff` 对所有每音节非空的分节列，保留顺序和重复、允许换词，逐音节相对音列相同与逐音节对应同移互推。`setting_flat` 推出展平后同移。`setting_cuts_iff` 给出完整判据：逐音节相对音列相同，当且仅当展平后相对音列相同且每个对应音节的音符数相同。`resegmented` 中 `[0,1],[0]` 与 `[5],[6,5]` 展平同移 5，音符数列 `[2,1]` 与 `[1,2]` 不同。
 
 - [Singing](Syntax/Traditions/Singing.lean) 的 `Katajjait.duo_iff` 给初相 a、b 与任意固定延迟 d 的可行条件：周期为偶数且第二人在第 d 格的方向等于 a。`half_beat` 取 d=1，要求初相相反。`Waiata.fits_iff` 对连续非空配音给出文本长度不超过音符数、空文本须配空列的双向条件。
 - [WaiataMetre](Syntax/Traditions/WaiataMetre.lean) 的 `mem_patterns` 对任意计量值证明递推枚举的双向条件；`enumeration` 给八单位的 34 种无重复序列。库内另取一个元音一个非空音组，`unbounded` 证明音符数无上界。对元音数 m、k 的合格两行，`common` 证明给定相对旋律共用恰需音符数 N 至少为二者的最大值；`different_cuts` 证明存在两组长度列不同的连续配音，当且仅当 `N ≥ max(m,k) ∧ (m ≠ k ∨ N > m)`。`synthetic` 用四长元音、五个音符示例。
+
+- [WaiataEnding](Syntax/Traditions/WaiataEnding.lean) 以音节为单位。对任意整数吟诵音及任意给定的前段配词，`same_suffix` 消去按相同音程移调的前段。`canEnd_iff` 证明保持相对旋律而在余段另加句末音节恰须余段音节数严格少于音符数。`last_iff` 限只拆末组，`finalSize_iff` 给原组 N 音时新音节占 k 音的全部条件 `0<k<N`。`example_ending` 用同一条三音旋律分离全句重配与只拆末组。
 
 ### 44.5 其余四种分组解释
 
