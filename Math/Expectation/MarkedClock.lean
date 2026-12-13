@@ -2,6 +2,7 @@ import Math.Expectation.Xenakis
 import Mathlib.Probability.HasLaw
 import Mathlib.Probability.Independence.Basic
 import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
@@ -59,5 +60,92 @@ theorem Clock.conditional_split (u : Clock P) (a s t : ℝ≥0) (ht : 0 < (s : �
           ((t : ℝ) / (s + (t : ℝ))) ^ j) := by
   rw [u.split_probability, u.count_probability, NNReal.coe_add]
   exact split_mass _ _ _ ht i j
+
+def ageLaw (T : ℝ) : Measure ℝ := (ENNReal.ofReal T)⁻¹ • volume.restrict (Set.Ioc 0 T)
+
+theorem ageLaw_product {T : ℝ} (hT : 0 < T) (D : Measure ℝ) [IsProbabilityMeasure D]
+    (s : Set (ℝ × ℝ)) (hs : MeasurableSet s) :
+    ((ageLaw T).prod D).real s = (∫ x in (0 : ℝ)..T, D.real {d | (x, d) ∈ s}) / T := by
+  have hm : Measurable (fun x : ℝ ↦ D (Set.preimage (Prod.mk x) s)) :=
+    measurable_measure_prodMk_left hs
+  have e := integral_toReal (μ := ageLaw T) hm.aemeasurable
+    (Filter.Eventually.of_forall (fun x ↦ measure_lt_top D _))
+  rw [measureReal_def, Measure.prod_apply hs, ← e]
+  simp only [ageLaw, integral_smul_measure, ENNReal.toReal_inv, ENNReal.toReal_ofReal hT.le,
+    smul_eq_mul, intervalIntegral.integral_of_le hT.le, div_eq_inv_mul, measureReal_def]
+  <;> rfl
+
+structure Unordered (Q : Measure Ω) (T : ℝ) (D : Measure ℝ) (n : ℕ) where
+  age : Fin n → Ω → ℝ
+  duration : Fin n → Ω → ℝ
+  window : ∀ i ω, age i ω ∈ Set.Ioc 0 T
+  positive : ∀ i ω, 0 < duration i ω
+  ages : ∀ i, HasLaw (age i) (ageLaw T) Q
+  lengths : ∀ i, HasLaw (duration i) D Q
+  independent : iIndepFun (Sum.elim age duration : Fin n ⊕ Fin n → Ω → ℝ) Q
+
+namespace Unordered
+variable {T : ℝ} {D : Measure ℝ} {n : ℕ} (x : Unordered P T D n)
+
+def mark (i : Fin n) (ω : Ω) := (x.age i ω, x.duration i ω)
+
+def onset (i : Fin n) (ω : Ω) := T - x.age i ω
+
+def alive (i : Fin n) : Set Ω := {ω | x.age i ω < x.duration i ω}
+
+theorem event (i : Fin n) :
+    x.alive i = {ω | x.onset i ω ≤ T ∧ T < x.onset i ω + x.duration i ω} := by
+  ext ω
+  have ha := (x.window i ω).1
+  simp only [alive, onset, Set.mem_setOf_eq]
+  constructor
+  · intro h
+    constructor <;> linarith
+  · intro h
+    linarith [h.2]
+
+theorem mark_law (i : Fin n) : HasLaw (x.mark i) ((ageLaw T).prod D) P := by
+  letI := x.independent.isProbabilityMeasure
+  have h : IndepFun (x.age i) (x.duration i) P :=
+    x.independent.indepFun (show (Sum.inl i : Fin n ⊕ Fin n) ≠ Sum.inr i by simp)
+  exact h.hasLaw_prod (x.ages i) (x.lengths i)
+
+theorem marks_indep (i j : Fin n) (hij : i ≠ j) : IndepFun (x.mark i) (x.mark j) P := by
+  have hm : ∀ k : Fin n ⊕ Fin n, AEMeasurable (Sum.elim x.age x.duration k) P := by
+    rintro (k | k)
+    · exact (x.ages k).aemeasurable
+    · exact (x.lengths k).aemeasurable
+  exact x.independent.indepFun_prodMk_prodMk₀ hm (.inl i) (.inr i) (.inl j) (.inr j)
+    (by simp [hij]) (by simp) (by simp) (by simp [hij])
+
+theorem survival_law [IsProbabilityMeasure D] (hT : 0 < T) :
+    let p := survival (fun u ↦ D.real (Set.Ioi u)) T
+    (∀ i, P.real (x.alive i) = p) ∧
+    ∀ i j, i ≠ j → P.real (x.alive i ∩ x.alive j) = p^2 := by
+  refine uniform_marks (P := P) T D x.mark ?_ ?_
+  · intro i s hs
+    have h := (x.mark_law i).measureReal_eq (p := fun z ↦ z ∈ s) hs
+    exact h.trans (ageLaw_product hT D s hs)
+  · intro i j hij s u hs hu
+    have h := (x.marks_indep i j hij).measure_inter_preimage_eq_mul s u hs hu
+    simp only [measureReal_def, h, ENNReal.toReal_mul]
+
+theorem sums [IsProbabilityMeasure D] (hT : 0 < T) :
+    let p := survival (fun u ↦ D.real (Set.Ioi u)) T
+    (∑ i, P.real (x.alive i)) = n * p ∧
+    (∑ i, ∑ j ∈ Finset.univ.erase i, P.real (x.alive i ∩ x.alive j)) / 2 =
+      n * ((n : ℝ) - 1) / 2 * p^2 := by
+  obtain ⟨single, pair⟩ := x.survival_law hT
+  refine conditional_counts (P := P) (survival (fun u ↦ D.real (Set.Ioi u)) T)
+    x.onset x.duration T x.positive x.alive x.event ?_ ?_
+  · intro i
+    rw [← single i, x.event]
+    congr 1
+    ext ω
+    simp only [Set.mem_setOf_eq, x.positive, true_and, sub_lt_iff_lt_add, add_comm]
+  · intro i j hij
+    rw [pair i j hij, single, single, pow_two]
+
+end Unordered
 
 end Musiclib.Expectation.Xenakis
