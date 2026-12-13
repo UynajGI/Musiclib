@@ -1,4 +1,4 @@
-import Syntax.RuleSet
+import Syntax.Counterpoint.Windows
 
 /-! # Two-part counterpoint profiles
 
@@ -18,13 +18,30 @@ inductive Species where
 private def selected (xs : List Slice) (test : Slice → Bool) :=
   (xs.filter test).map Slice.location
 
-private def contextChecks (xs : List Slice) (test : Option Slice → Slice → Option Slice → Bool) : List Finding :=
+def contextChecks (xs : List Slice) (test : Window.Test) : List Finding :=
   let rec go (prev : Option Slice) : List Slice → List Finding
     | [] => []
     | s :: ss =>
       let rest := go (some s) ss
       if test prev s ss.head? then s.location :: rest else rest
   go none xs
+
+theorem contextChecks_eq (xs : List Slice) (test : Window.Test) :
+    contextChecks xs test = (Window.faults xs test).map (fun w ↦ w.center.location) := by
+  suffices ∀ p, contextChecks.go test p xs =
+      ((Window.scan p xs).filter fun w ↦ test w.previous w.center w.following).map
+        (fun w ↦ w.center.location) from this none
+  induction xs with
+  | nil => intro p; rfl
+  | cons x xs ih =>
+    intro p
+    simp only [contextChecks.go, Window.scan, List.filter_cons, ih]
+    split <;> rfl
+
+theorem contextChecks_iff (xs : List Slice) (test : Window.Test) :
+    contextChecks xs test = [] ↔
+    ∀ l c r, xs = l ++ c :: r → test l.getLast? c r.head? = false := by
+  rw [contextChecks_eq, List.map_eq_nil_iff, Window.no_faults]
 
 private def pitches (s : Slice) : Option (SpelledPitch × SpelledPitch) := do
   return (← s.cf.pitch, ← s.cp.pitch)
