@@ -1796,6 +1796,51 @@ Musiclib.Syntax.Instruments.Keyboard.Melodic.major_triad}
 按 Parncutt 等表一的右手实用跨度筛选后剩二十四种。
 \end{theorem}
 
+\begin{theorem}[移调、音域和倍奏]\label{thm:concert-return}
+\uses{thm:written-coordinates, thm:concert-score}
+\lean{Musiclib.Syntax.Instruments.Instrument.sound_iff,
+Musiclib.Syntax.Instruments.Instrument.rangeEquiv,
+Musiclib.Syntax.Instruments.Instrument.in_compass_iff,
+Musiclib.Syntax.Instruments.Instrument.concert_iff,
+Musiclib.Syntax.Instruments.Instrument.octave_change,
+Musiclib.Syntax.Instruments.Instrument.octave_sound,
+Musiclib.Syntax.Instruments.Instrument.doubles_iff,
+Musiclib.Syntax.Instruments.Instrument.octave_double,
+Musiclib.Syntax.Instruments.Instrument.piccolo}
+书面级数与半音分别加 $d+7o,c+12o$，其中 $o$ 为另计的八度数。
+减去同一音程给出书面音域与实音音域间的逆映射，并逐事件恢复整个声部。
+给定两席和倍奏音程，倍奏成立当且仅当两席均有效，且第二席的谱写声部恰为
+第一席实音按指定音程移调后再按第二席逆移调的结果。上下八度倍奏均保持总时长。
+短笛例中书写 D4 得实音 D5，书写 C4 低于设定音域。
+\end{theorem}
+
+\begin{theorem}[调弦与拼写恢复]\label{thm:tuning-decoder}
+\uses{thm:concert-return, thm:observation-factors}
+\lean{Musiclib.Syntax.Instruments.Instrument.decode_iff,
+Musiclib.Syntax.Instruments.Instrument.enharmonic,
+Musiclib.Syntax.Instruments.Instrument.unequal_thirds}
+调弦表将域内实音拼写映到正频率。可实现频率上存在唯一的谱写音解码器，
+当且仅当调弦表单射。只依赖半音坐标的表会合并长笛的升 C4 与降 D4。
+把 C4 至 E4 和 G4 至 B4 分别调成频率比 $5/4$ 与 $81/64$，
+两组书面音程同为大三度，频率比却不同。
+\end{theorem}
+
+\begin{theorem}[配器标记、声部拆分与持续音]\label{thm:texture-allocation}
+\uses{thm:concert-score}
+\lean{Musiclib.Syntax.Instruments.Texture.forget, Musiclib.Syntax.Instruments.Texture.reassemble,
+Musiclib.Syntax.Instruments.Texture.multiplicity, Musiclib.Syntax.Instruments.Texture.sections_iff,
+Musiclib.Syntax.Instruments.Texture.elapsed, Musiclib.Syntax.Instruments.Texture.split_ensemble,
+Musiclib.Syntax.Instruments.Texture.sustained_frame,
+Musiclib.Syntax.Instruments.Texture.Example.same_frames,
+Musiclib.Syntax.Instruments.Texture.Example.different_entries}
+给主旋律、低音和内声部各记乐器与奏法，逐个实音保留起点、时长、音高和重数。
+同席按书面音高拆成互补两组，各用等长休止补齐，再并入原有编制，标记音符多重集保持。
+去掉标记即得实音总谱的音符多重集。
+下声部 C4 两拍接 D4 一拍，上声部 G4 一拍接 A4 两拍，两个声部互有音内起音。
+若两个长音均分为两次一拍的同音重奏，两声部变为同节奏，起音由四个增至六个。
+任意非负有理时刻的发声音高多重集保持不变。
+\end{theorem}
+
 \begin{theorem}[单折点的拍内复合]\label{thm:warp-composition}
 \lean{Musiclib.Performance.Groove.phase_comp, Musiclib.Performance.Groove.warp_comp,
 Musiclib.Performance.Groove.warp_inverse, Musiclib.Performance.Groove.warp_strict,
