@@ -98,12 +98,13 @@ theorem next_phrase (r : Practice) (xs ys : List Point) (x y : Point) :
     evaded r ((xs ++ [x, y]) ++ ys) ⟨xs.length + 1, xs.length + 1⟩ = true ↔
       full r .perfectAuthentic x y = true := by
   rw [evaded, Bool.and_eq_true, decide_eq_true_eq]
+  have bound : xs.length + 1 < ((xs ++ [x, y]) ++ ys).length := by
+    simp only [List.length_append, List.length_cons, List.length_nil]
+    omega
   have len : xs.length + 1 + 1 = (xs ++ [x, y]).length := by simp
   dsimp only
-  rw [len, List.take_left, ending_append]
-  apply and_iff_right
-  simp only [List.length_append, List.length_cons, List.length_nil]
-  omega
+  rw [and_iff_right (And.intro (rfl : xs.length + 1 = xs.length + 1) bound), len,
+    List.take_left, ending_append]
 
 namespace Example
 open Harmony.Examples
