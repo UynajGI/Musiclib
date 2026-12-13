@@ -123,7 +123,7 @@
 | 46.4 | [听觉模型](Math/Sound/Sources.md)，分别给观测频率、双耳证据、起音和音流 | `unique_factor_iff` 给抽象判据。待核倍频、前后与左右混淆、交叉声部的多解 |
 | 47.1 | [乐器依据](Syntax/Instruments/Sources.md)，分层状态，初始满气、间隔补满和非负耗气 | [呼吸模型](Syntax/Instruments/Breath.lean) 为基础。各乐器路径等价和换气段容量条件待证 |
 | 47.2 | [移调与配器](Syntax/Instruments/Orchestration.lean)，分开谱写音、实音、八度与音域 | `Interval.undo`、`same_sound` 处理逆移调和重数。调弦、倍奏、声部独立性另核 |
-| 47.3 | 单声部按时间顺排，音内权重恒定、各项贡献为自然数，掩蔽模型逐时校准 | [latest_onset、balanced_iff、clear_throughout、crescendo_missed](Syntax/Instruments/Orchestration.lean) 将任意自然数余量的全程检验化为起音检验。主音 1、伴奏 2t 时起点合格，3/4 时失败 |
+| 47.3 | 单声部按时间顺排，音内权重恒定、各项贡献为自然数。无掩蔽结论另需余量至少为一，并在主音活跃的每一时刻满足 `Calibration.above`、`leadScale` 与 `backScale` | [latest_onset、balanced_iff、clear_throughout、crescendo_missed](Syntax/Instruments/Orchestration.lean) 将任意自然数余量的全程检验化为起音检验。主音 1、伴奏 2t 时起点合格，3/4 时失败 |
 | 47.4 | [Groove](Math/Performance/Groove.lean)，整数拍格与三个内部折点 | `phase_comp`、`warp_comp`、`warp_inverse` 覆盖单折点。有限折点及力度、时长次序待查 |
 | 47.5 | [演奏向量场](Math/Performance/VectorField.lean)，给定光滑性和定义域 | `crescendoFlow` 为特例。待证局部解、全局存在、流交换及采样歧义 |
 | 48.1 | [TPS](Math/Cognition/TPS.lean)，十二大调各七级，五度坐标加 k，音级加 7k | `tps_triangle_inequality` 限当前空间。待证明平移律及小调与混合调式的度量边界 |
@@ -135,10 +135,10 @@
 | 49.1 | [协调图](Math/Topos/CoordinationImage.lean)，固定地址、具名观察族和标识像 | `injective_iff`、`surjective_iff`、`unique_on_image` 给单射满射及唯一恢复。`SingleLeg.strict` 在像外合并两个坐标 |
 | 49.2 | [模地址](Math/Topos/ModuleAddress.lean)，通常的有单位环、左模和半线性部分加偏移。Mazzola 作者稿第 13 页 | `Change.ext` 另需标量同态相等，`same_points_distinct_scalars` 给反例，`namedEquiv`、`named_pull_yoneda` 处理变址。脚注 4 特设空模的箭头待核 |
 | 49.3 | [形式空间](Math/Topos/Forms.lean)，有版本名称、无环有限依赖 | 待证明拓扑排序无关和改名条件，分开原五类、后记四类和时间窗构造 |
-| 49.4 | 小范畴上的类型值预层。层的对照取两点空间，开集为空、单点和全集，另取离散空间 | [powerSubobject、power_natural、powerSections](Math/Topos/Power.lean) 给预层幂对象及自然性。[internalThree、rawTwo、discreteRaw、discreteTruth](Math/Topos/TerminalPower.lean) 比较终对象幂和 `rawPower` 层化。一般离散底空间的层化给逐点子集族 |
+| 49.4 | 小范畴上的类型值预层。层的对照取两点空间，开集为空、单点和全集，另取离散空间 | [powerSubobject、power_natural、powerSections](Math/Topos/Power.lean) 给预层幂对象及自然性。[truthOpens、sheafify_at_point、internalThree、rawTwo、discreteSections、discreteRaw、discreteTruth](Math/Topos/TerminalPower.lean) 给终对象两种幂的整体截面在谢尔宾斯基空间分别为三值、二值，在离散底上等价。离散底上任意预层的 `rawPower` 层化在每个开窗给出逐点子集族 |
 | 49.5 | 递归函子、范畴大小与保持性待分别指定 | 待证明良基递归、初代数、终余代数及自指方程无解或多解 |
 | 49.6 | [局部作品](Math/Topos/Basic.lean)，给定覆盖及双重、三重交集 | 待核下降与唯一性，分开固定名称、逐窗改名和同构类 |
-| 50.1 | [符号学](Syntax/Analysis/Semiotics.lean)，仅合法生成过程及可实现痕迹 | `decoder_iff`、`context_iff`、`context_resolves` 给纤维判据与语境消歧。`intention_allowed`、`reception_exact` 及 `empty_convention` 区分允许意图、唯一解释及空解释，`Example.receiver_disagrees` 给双向不包含的实例 |
+| 50.1 | [符号学](Syntax/Analysis/Semiotics.lean)，仅合法生成过程及可实现痕迹 | [possible_refinement、allows_iff、reception_iff](Math/Observation.lean) 给意图像包含判据。`decoder_iff`、`context_iff`、`context_resolves`、`Example.strict_refinement` 给纤维判据与语境消歧。`intention_allowed`、`reception_exact` 及 `empty_convention` 区分允许意图、唯一解释及空解释，`Example.receiver_disagrees` 给双向不包含的实例 |
 | 50.2 | [分析文献](Syntax/Analysis/Sources.md)，固定惯例与段落位置，比较线索、许可和排斥 | 待证解释集合单调性或反例，保留审美与情绪的多评价序 |
 | 50.3 | [音乐时间](Syntax/Analysis/MusicalTime.lean)及[画面](Syntax/Styles/Media.lean)，区分谱序、叙事、帧和循环 | `simultaneous_return`、`Screening.displayed_order` 处理既有时序。量化碰撞及两类回归分离待核 |
 | 50.4 | 保向参数化路径及分通道观察，固定合奏同步条件 | 待证连接、反向、同步和可从单通道恢复的节奏属性 |

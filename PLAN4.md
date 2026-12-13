@@ -8,7 +8,7 @@
 
 本版以 2026-12-13 的提交 [`86c9d15`](https://github.com/UynajGI/Musiclib/commit/86c9d1570fa280f39ed66492c24452087b6a148f) 为基线，该提交的 [CI 构建与部署](https://github.com/UynajGI/Musiclib/actions/runs/49055133312)均已通过。其父提交 `ddfc1b0` 在 218 通过 181 个正式模块、15,701 条声明的公理审计及 753 处蓝图引用检查。两版只在 PLAN3 第 9 行有差异。声明数包括定义、实例和辅助引理。PLAN3 已验收 25/32 项，其中另行约定的理论部分完成 13/13。
 
-**本版共 30 个阶段、130 项新增研究任务，已验收 20/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
+**本版共 30 个阶段、130 项新增研究任务，已验收 23/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
 
 | 统计对象 | 分母 | 分子与报告方式 |
 | --- | --- | --- |
@@ -58,6 +58,14 @@
 | 31.1 | [Syntax.Phrase.Proportions](Syntax/Phrase/Proportions.lean) | `proportional_iff`、`adjacent_iff_relative`、`short_intervals`、`runs_rest`、`proportion_examples` |
 | 31.4 | [Syntax.Phrase.Lyrics](Syntax/Phrase/Lyrics.lean) | `exists_iff`、`unique_iff`、`syllabic`、`melisma`、`tone_conflict` |
 | 33.1 | [Syntax.Harmony.Partimento](Syntax/Harmony/Partimento.lean) | `only_three_changes`、`intersection_iff`、`table_realizable`、`common_iff` |
+
+第五批三项采用源码 [`ea55f44`](https://github.com/UynajGI/Musiclib/commit/ea55f4479f5479a0bb13af8e0d1f47e3204ba492)，218 整库审计通过，共 3,999 个构建任务、16,791 条声明、206 个模块、982 处蓝图引用。[GitHub Actions 49071808952](https://github.com/UynajGI/Musiclib/actions/runs/49071808952) 在同一提交上构建与部署成功。
+
+| 验收项 | 模块 | 主要声明 |
+| --- | --- | --- |
+| 47.3 | [Syntax.Instruments.Orchestration](Syntax/Instruments/Orchestration.lean) | `latest_onset`、`balanced_iff`、`clear_throughout`、`crescendo_missed` |
+| 49.4 | [Math.Topos.Power](Math/Topos/Power.lean) 与 [TerminalPower](Math/Topos/TerminalPower.lean) | `internalPower`、`powerSubobject`、`power_natural`、`powerSections`、`truthOpens`、`sheafify_at_point`、`internalThree`、`rawTwo`、`discreteSections`、`discreteRaw`、`discreteTruth` |
+| 50.1 | [Math.Observation](Math/Observation.lean) 与 [Syntax.Analysis.Semiotics](Syntax/Analysis/Semiotics.lean) | `possible_refinement`、`allows_iff`、`reception_iff`、`decoder_iff`、`context_iff`、`context_resolves`、`intention_allowed`、`reception_exact`、`empty_convention`、`Example.strict_refinement`、`Example.receiver_disagrees` |
 
 | 提交 | 源码范围 |
 | --- | --- |
@@ -328,7 +336,7 @@
 
 - [ ] **47.1** 对键盘指序和踏板、弦乐把位与弓向、管乐换气、打击乐换手、人声换声区分别定义状态和过渡。证明给定谱存在合法演奏当且仅当对应分层图有完整路径。以初始满气、允许间隔补满、耗气非负为例，证明按全部允许换气点切分后各段不超容量的充分必要性。
 - [ ] **47.2** 证明移调乐器的记谱与实音往返条件，处理八度记谱、倍奏、音域限制与非十二平均律调弦。对织体拆分与合并同时追踪主旋律、低音、配器和音符重数。给出相同和声、不同声部独立性的实例。
-- [ ] **47.3** 在主音单段持续、音内权重恒定、伴奏贡献非负的模型下，证明检验主音起点与期间全部伴奏起音即可覆盖全时段的最小余量。再逐时加上校准假设推导掩蔽结论。允许音内渐强后给出只查起音会漏判的例子。
+- [x] **47.3** 在主音单段持续、音内权重恒定、伴奏贡献非负的模型下，证明检验主音起点与期间全部伴奏起音即可覆盖全时段的最小余量。再逐时加上校准假设推导掩蔽结论。允许音内渐强后给出只查起音会漏判的例子。
 - [ ] **47.4** 对同一整数拍格上的 `a,b,c ∈ (0,1)`，证明 `W(b,c) ∘ W(a,b) = W(a,c)`，推广到有限有序折点。研究 rubato、swing、发音时长与力度变换的复合次序，判定何时保留句末、同时起音与重奏边界。
 - [ ] **47.5** 将渐强流扩至具有明确光滑性和定义域的演奏向量场。分别证明局部解、全局存在的充分条件和不同控制量的流可交换条件。把离散事件变换与连续轨迹的采样联系起来，刻画同一演奏采样对应多条轨迹的情形。
 
@@ -350,7 +358,7 @@
 - [x] **49.1** 对固定地址 `A` 和给定 `Presentation`，证明 `observe` 单射当且仅当各锥腿在标识像上联合单射。现有在整个框架上联合单射的假设可作推论。以框架 `{0,1,2}`、标识像 `{0,1}`、单腿取值 `(0,1,1)` 证明新条件严格较弱。再刻画全部相容族都能恢复的满射条件。
 - [ ] **49.2** 把[模地址映射](Math/Topos/ModuleAddress.lean)组成范畴，明确相同点函数与相同态射数据的区别。证明[具名坐标](Math/Topos/Denotator.lean)的 Yoneda 对应和变址在此范畴上的特化。原著特设的空模另作对象，逐项核实允许的箭头与复合。
 - [ ] **49.3** 按有版本标记的形式语义组织非空名、类型、标识和协调图。先处理有限无环依赖，证明解释与拓扑排序无关。分别给出 Simple、Syn、Power、Limit、Colimit 的框架及标识条件。说明单点图如何表达改名，区分原有五类、后记四类与[本库时间窗四种构造](Math/Topos/Forms.lean)。
-- [ ] **49.4** 构造预层的内部幂对象并证明 `Hom(H, Ω^F) ≃ Sub(H × F)` 关于 `H` 自然。另在层范畴比较内部幂对象与 `rawPower` 的层化。取开集为 `∅、{1}、X` 的两点空间和终对象层，检验前者的整体截面有 3 个、后者有 2 个。证明离散底空间上的对应条件。
+- [x] **49.4** 构造预层的内部幂对象并证明 `Hom(H, Ω^F) ≃ Sub(H × F)` 关于 `H` 自然。另在层范畴比较内部幂对象与 `rawPower` 的层化。取开集为 `∅、{1}、X` 的两点空间和终对象层，检验前者的整体截面有 3 个、后者有 2 个。证明离散底空间上的对应条件。
 - [ ] **49.5** 对可递归的形式与具名对象，分别研究良基递归、递归方程的初代数与余递归的终余代数。限定函子范畴、大小及保持性假设后证明存在与唯一到同构。用无解或多解的自指方程检验所列条件。
 - [ ] **49.6** 将局部作品、覆盖限制和坐标变换组成相容图。研究重叠上的过渡映射与三重交集的复合条件，证明何时可下降成整体对象。逐项说明固定名称、逐窗改名和只取同构类时唯一性的区别。
 
@@ -358,7 +366,7 @@
 
 已有[符号解释](Syntax/Analysis/Semiotics.lean)的 `obstructs_decoding`、[音乐时间](Syntax/Analysis/MusicalTime.lean)的 `simultaneous_return` 和[画面播放次序](Syntax/Styles/Media.lean)的 `Screening.displayed_order`。对照 [Nattiez、Agawu、Kramer 等原文定位](Syntax/Analysis/Sources.md)。
 
-- [ ] **50.1** 对允许的生成过程、可观察痕迹和意图，证明在可实现痕迹上存在正确的单值解码当且仅当相同痕迹的所有过程意图相同。引入语境后证明歧义如何收缩，比较生成者意图与接受者解释的不同关系。
+- [x] **50.1** 对允许的生成过程、可观察痕迹和意图，证明在可实现痕迹上存在正确的单值解码当且仅当相同痕迹的所有过程意图相同。引入语境后证明歧义如何收缩，比较生成者意图与接受者解释的不同关系。
 - [ ] **50.2** 分开表达音乐话题、修辞音型、引用、指涉、期待与叙事功能。给定惯例与段落位置，证明解释关系对增加线索、增加许可和增加排斥条件各自的单调性或反例。为审美偏好和情绪解释保留多个相容评价序。
 - [ ] **50.3** 区分谱面次序、演奏时间、叙事时间、画面帧及循环时间。证明非严格单调变换保持弱序的条件、严格次序何时丢失，以及有限帧量化和观察截断产生的碰撞。对[媒体结构](Syntax/Styles/Media.lean)给出主题回归与叙事回归不相随的例子。
 - [ ] **50.4** 以带参数的路径表示手势、指挥、舞步和演奏动作。定义保向重参数化和同步约束，证明分段连接、反向及合奏同步的条件。允许视觉、触觉和听觉采用不同的观察映射，分析哪些节奏结构能从任一通道恢复。

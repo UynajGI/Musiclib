@@ -1532,11 +1532,12 @@ Musiclib.Math.Topos.Presentation.SingleLeg.strict}\leanok
 \begin{theorem}[起音检查与全程余量]\label{thm:onset-margin}
 \uses{thm:timed-structure}
 \lean{Musiclib.Syntax.Instruments.latest_onset, Musiclib.Syntax.Instruments.balanced_iff,
-Musiclib.Syntax.Instruments.clear_throughout, Musiclib.Syntax.Instruments.crescendo_missed}
+Musiclib.Syntax.Instruments.clear_throughout, Musiclib.Syntax.Instruments.crescendo_missed}\leanok
 在非负整数权重且每个音内权重恒定的模型中，给定自然数余量，只需检查主音起点及
 主音持续期间各伴奏的起音。任意观察时刻回到不晚于它的最近起音时，主音不变，
 当时活跃的伴奏在该起音处均已发声。因此起音检验与全时段检验等价。
-若频带能量与主音阈值逐时校准且余量至少为一，则全程不受掩蔽。
+另要求在主音活跃的每个时刻，主音功率超过安静阈值，超出量除以掩蔽比后等于主音权重，
+伴奏带内功率等于伴奏总权重。在这些校准条件下，余量至少为一即可推出全程不受掩蔽。
 若主音为 1，伴奏在 $[0,1)$ 上按 $2t$ 增强，则起点检验通过，$t=3/4$ 时失败。
 \end{theorem}
 
@@ -1557,7 +1558,7 @@ Musiclib.Math.Topos.power_natural, Musiclib.Math.Topos.powerSections,
 Musiclib.Math.Topos.truthOpens, Musiclib.Math.Topos.sheafify_at_point,
 Musiclib.Math.Topos.internalThree, Musiclib.Math.Topos.rawTwo,
 Musiclib.Math.Topos.discreteSections, Musiclib.Math.Topos.discreteRaw,
-Musiclib.Math.Topos.discreteTruth}
+Musiclib.Math.Topos.discreteTruth}\leanok
 设 $F,H$ 为小范畴上的预层。指数伴随、交换同构和子对象分类子给出
 $\operatorname{Hom}(H,\Omega^F)\simeq\operatorname{Sub}(H\times F)$，对 $H$ 的预合成对应拉回。
 在开集组成的站点上，终对象幂 $\Omega$ 的整体截面是顶窗上的闭筛，恰与开集对应。
@@ -1566,12 +1567,19 @@ $\operatorname{Hom}(H,\Omega^F)\simeq\operatorname{Sub}(H\times F)$，对 $H$ �
 逐窗取幂的层化给逐点子集族。此时终对象的两种幂均以逐点布尔值表示整体截面。
 \end{theorem}
 
-\begin{theorem}[纤维常值与意图恢复]\label{thm:observation-factors}
+\begin{theorem}[纤维常值与观察分解]\label{thm:observation-factors}
 \lean{Musiclib.Math.Observation.unique_factor_iff, Musiclib.Math.Observation.refine_observation,
-Musiclib.Math.Observation.enharmonic_loss, Musiclib.Syntax.Analysis.Semiotics.decoder_iff,
-Musiclib.Syntax.Analysis.Semiotics.context_iff, Musiclib.Syntax.Analysis.Semiotics.context_resolves}
+Musiclib.Math.Observation.enharmonic_loss}
 观察 $q$ 的像上存在唯一函数恢复属性 $P$，当且仅当同一纤维上的 $P$ 值恒定。
-键号能恢复音级，遇到等音时却丢失字母。合规号角与进行曲可留下同一串音符，
+键号能恢复音级，遇到等音时却丢失字母。
+\end{theorem}
+
+\begin{theorem}[可实现痕迹上的意图解码]\label{thm:intention-decoder}
+\uses{thm:observation-factors}
+\lean{Musiclib.Syntax.Analysis.Semiotics.decoder_iff, Musiclib.Syntax.Analysis.Semiotics.context_iff,
+Musiclib.Syntax.Analysis.Semiotics.context_resolves}\leanok
+对合规生成过程，可实现痕迹上存在唯一正确解码，当且仅当痕迹相同的过程意图相同。
+加入语境后，只需比较痕迹与语境同时相同的过程。合规号角与进行曲可留下同一串音符，
 意图发生分歧。再记录生成过程属于哪一类，本例即可恢复意图。
 \end{theorem}
 
@@ -1582,7 +1590,7 @@ Musiclib.Math.Observation.reception_iff, Musiclib.Syntax.Analysis.Semiotics.inte
 Musiclib.Syntax.Analysis.Semiotics.reception_exact,
 Musiclib.Syntax.Analysis.Semiotics.empty_convention,
 Musiclib.Syntax.Analysis.Semiotics.Example.strict_refinement,
-Musiclib.Syntax.Analysis.Semiotics.Example.receiver_disagrees}
+Musiclib.Syntax.Analysis.Semiotics.Example.receiver_disagrees}\leanok
 将同一痕迹所有来源的意图组成集合。增加语境可使该集合严格缩小。每个真实意图都被
 接受者允许，等价于意图集合包含于解释集合。若每个可实现痕迹有解释且每项解释均为
 来源的真实意图，则存在唯一正确解码且解释集为其单元素集，反之亦然。

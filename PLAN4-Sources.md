@@ -134,6 +134,16 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | 31.4 | [Zhang、Cross，第 304 页 Transition of notes](https://doi.org/10.1080/09298215.2021.1974490) 的 I-I、E-E、E-I 分别比较相邻花唱组的首音与首音、末音与末音、末音与首音。库内 `Tone` 比较同一音节内的相邻音 | `thm:lyric-underlay` |
 | 33.1 | 固定 Fenaroli 版本与自然低音。各级配置的可实现性和两表共同配置的判据为库内推导 | `thm:partimento-intersection` |
 
+## 第五批三项
+
+以下三项在提交 [`ea55f44`](https://github.com/UynajGI/Musiclib/commit/ea55f4479f5479a0bb13af8e0d1f47e3204ba492) 通过 218 整库审计及 [GitHub Actions 49071808952](https://github.com/UynajGI/Musiclib/actions/runs/49071808952) 构建与部署。下表列明各自的假设，详细声明与反例见[逐项对照](PLAN4-Index.md)。
+
+| 编号 | 来源与范围 | 蓝图 |
+| --- | --- | --- |
+| 47.3 | [乐器与频带模型](Syntax/Instruments/Sources.md) 中每条声部按时间顺排，音内自然数权重恒定。起音判据适用于任意自然数余量。推导无掩蔽另要求余量至少为一，且主音活跃的每个时刻均满足阈上条件、主音尺度与伴奏带内功率校准 | `thm:onset-margin` |
+| 49.4 | [Mathlib 预层指数](https://github.com/leanprover-community/mathlib4/blob/v4.34.0/Mathlib/CategoryTheory/Monoidal/Closed/FunctorToTypes.lean)与[子对象分类子](https://github.com/leanprover-community/mathlib4/blob/v4.34.0/Mathlib/CategoryTheory/Topos/Sheaf.lean)。离散底上任意预层逐窗取幂再层化，得到逐点子集族。谢尔宾斯基空间整体截面的三对二、离散底整体截面的等价均取终对象 | `thm:power-classifier` |
+| 50.1 | [Walton、Richardson、Chemero 2014 图 1](https://doi.org/10.4018/ijsss.2014070102) 区分生成与接受。解码只定义在合规来源的痕迹像上。引入语境令可能意图集合缩小或不变。接受者解释与意图逐一相符还要求每个可实现痕迹有解释 | `thm:intention-decoder`、`thm:reception` |
+
 ## 其他分支初次登记
 
 各行记录第一批提交时的范围，随后补入的证明见上表。未列的方框保留 [PLAN4](PLAN4.md) 原编号和边界。书名有记录而章页尚未核对的条目列为书目定位。声学与认知结论中的参数约定均取自相应数学模型。
