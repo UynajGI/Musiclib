@@ -112,5 +112,66 @@ theorem periodic_example : periodic.warp 1 - periodic.warp 0 = 1 - 0 ∧
   rw [show 2*π*(1/4) = π/2 by ring, Real.sin_pi_div_two]
   simp [Real.pi_pos.ne']
 
+open MeasureTheory
+
+def seconds (f : ℝ → ℝ) (a x : ℝ) := ∫ t in a..x, f t
+
+theorem seconds_join {f : ℝ → ℝ} {a b c : ℝ} (hab : IntervalIntegrable f volume a b)
+    (hbc : IntervalIntegrable f volume b c) : seconds f a b + seconds f b c = seconds f a c :=
+  intervalIntegral.integral_add_adjacent_intervals hab hbc
+
+theorem seconds_regular {f : ℝ → ℝ} {a b m : ℝ} (hab : a ≤ b)
+    (hi : IntervalIntegrable f volume a b) (hm : 0 < m) (lo : ∀ t ∈ Icc a b, m ≤ f t) :
+    ContinuousOn (seconds f a) (Icc a b) ∧ StrictMonoOn (seconds f a) (Icc a b) := by
+  constructor
+  · rw [← uIcc_of_le hab]
+    exact intervalIntegral.continuousOn_primitive_interval' hi left_mem_uIcc
+  intro x hx y hy lt
+  have ax : IntervalIntegrable f volume a x := by
+    apply hi.mono_set
+    rw [uIcc_of_le hx.1, uIcc_of_le hab]
+    exact Icc_subset_Icc le_rfl hx.2
+  have xy : IntervalIntegrable f volume x y := by
+    apply hi.mono_set
+    rw [uIcc_of_le lt.le, uIcc_of_le hab]
+    exact Icc_subset_Icc hx.1 hy.2
+  have lower : (∫ _ in x..y, m) ≤ seconds f x y :=
+    intervalIntegral.integral_mono_on lt.le intervalIntegrable_const xy
+      (fun t ht ↦ lo t (Icc_subset_Icc hx.1 hy.2 ht))
+  rw [intervalIntegral.integral_const, smul_eq_mul] at lower
+  rw [← seconds_join ax xy]
+  exact lt_add_of_pos_right _ ((mul_pos (sub_pos.mpr lt) hm).trans_le lower)
+
+theorem seconds_inverse {f : ℝ → ℝ} {a b m : ℝ} (hab : a ≤ b)
+    (hi : IntervalIntegrable f volume a b) (hm : 0 < m) (lo : ∀ t ∈ Icc a b, m ≤ f t)
+    (s : ℝ) (hs : s ∈ seconds f a '' Icc a b) :
+    ∃! t, t ∈ Icc a b ∧ seconds f a t = s := by
+  obtain ⟨x, hx, rfl⟩ := hs
+  exact ⟨x, ⟨hx, rfl⟩, fun _ h ↦ (seconds_regular hab hi hm lo).2.injOn h.1 hx h.2⟩
+
+theorem stopped : ¬ InjOn (seconds (fun _ ↦ 0) 0) (Icc 0 1) := by
+  intro h
+  exact zero_ne_one (α := ℝ) (h (by simp) (by simp) (by simp [seconds]))
+
+def pause (a d t : ℝ) := if t < a then t else t + d
+
+theorem pause_range (a : ℝ) {d : ℝ} (hd : 0 < d) :
+    StrictMono (pause a d) ∧ range (pause a d) = Iio a ∪ Ici (a + d) := by
+  constructor
+  · intro x y h
+    unfold pause
+    split_ifs <;> linarith
+  · ext x
+    simp only [mem_range, mem_union, mem_Iio, mem_Ici]
+    constructor
+    · rintro ⟨t, rfl⟩
+      unfold pause
+      split
+      · exact Or.inl (by assumption)
+      · exact Or.inr (by linarith)
+    · rintro (h | h)
+      · exact ⟨x, ite_eq_left h⟩
+      · exact ⟨x - d, by rw [pause, ite_eq_right (by linarith), sub_add_cancel]⟩
+
 end Tempo
 end Musiclib.Performance
