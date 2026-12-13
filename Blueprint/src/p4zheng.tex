@@ -1,0 +1,33 @@
+\begin{theorem}[五正音与调式主音]\label{thm:east-zheng}
+\uses{thm:east-roles}
+\lean{Musiclib.Global.Chinese.Zheng.degree, Musiclib.Global.Chinese.Zheng.table_names,
+Musiclib.Global.Chinese.Zheng.run, Musiclib.Global.Chinese.Zheng.degree_note,
+Musiclib.Global.Chinese.Zheng.unique_degree, Musiclib.Global.Chinese.Zheng.place,
+Musiclib.Global.Chinese.Zheng.placed_tonic, Musiclib.Global.Chinese.Zheng.placed_shift,
+Musiclib.Global.Chinese.Zheng.same_gong, Musiclib.Global.Chinese.Zheng.recover_gong,
+Musiclib.Global.Chinese.Zheng.Valid, Musiclib.Global.Chinese.Zheng.valid_iff,
+Musiclib.Global.Chinese.Zheng.valid_count, Musiclib.Global.Chinese.Zheng.same_set_other_tonic,
+Musiclib.Global.Chinese.Zheng.run_excluded}
+取 Z. Wang、M. Che、Y. Yang、W. Meng、Q. Li、F. Xia 与 W. Li，
+\emph{Automatic Chinese National Pentatonic Modes Recognition Using Convolutional Neural Network}，
+ISMIR 2022，第 345--352 页，DOI 10.5281/zenodo.7316669。
+第 345 页图 1 与第 346 页表 1、正文及脚注 2 给出现代五声性调式的版本。
+原文按 CC BY 4.0 授权（https://creativecommons.org/licenses/by/4.0/）。
+这里选取表中五声及三种七声，改用宫音为零的十二音级坐标；原文另列两种六声。
+
+宫、商、角、徵、羽五个正音的偏移依次为 $P=(0,2,4,7,9)$。
+清乐加入清角和变宫 $(5,11)$，雅乐加入变徵和变宫 $(6,11)$，
+燕乐加入清角和闰 $(5,10)$。闰低于宫一个全音，高于羽一个半音，
+该文脚注另记清羽一名。这里的异名对应限于所选现代版本。
+
+以正音为主音时，给定宫位 $g$ 和正音序号 $i$，四表的主音均为 $g+P_i$。
+五声表直接取第 $i$ 项，三种七声表按从零起算的序号 $0,1,2,4,5$ 取项。
+各表音级互异，故一个带名位置的主音落在 $g+P$ 中当且仅当该位置唯一来自
+一对 $(g,i)$。每表有 $12\cdot 5=60$ 个这样的位置；七声表若保留全部音级
+则有 $84$ 个位置。例如闰属于燕乐音集，但在此版本中不作主音。
+
+同宫时，任意两表的主音相同当且仅当正音序号相同。固定主音 $z$ 与正音序号 $i$，
+宫位唯一为 $z-P_i$。整体移调与上述取项交换。令四表的偏移 $d_r$ 依次为 $0,0,5,7$，
+则两表 $(r,g,i)$、$(s,h,j)$ 同集异主音当且仅当音数相同、$g-h=d_r-d_s$，
+且 $d_r+P_i\ne d_s+P_j$。这由同集判据代入正音偏移即得。
+\end{theorem}
