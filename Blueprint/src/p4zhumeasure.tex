@@ -1,0 +1,63 @@
+\section{应钟的位权与逐律求长的误差}
+
+\begin{theorem}[应钟倍律、正律、半律的两组读数]\label{thm:zhu-measure}
+\lean{Musiclib.Global.Chinese.ZhuMeasure.units, Musiclib.Global.Chinese.ZhuMeasure.weights,
+Musiclib.Global.Chinese.ZhuMeasure.precision, Musiclib.Global.Chinese.ZhuMeasure.exact_floor}
+以黄钟正律一尺为单位，记 $r=2^{1/12}$。据文渊阁四库本《樂律全書》转录，
+卷一《律吕精義内篇一》6b 至 7a 以应钟倍律为除数，7a「命尺為京」，
+10a 列应钟倍律积算 $D=1059463094359295264561825$。
+卷二十六《筭學新説》3a 至 3b 的中等数以万万为亿、万万亿为兆、万万兆为京，
+故一京为 $B=(10^8)^3=10^{24}$。第七问 27b 至 32a 以尺为首位，
+第二位空寸、第八位空微。卷二十六 38a 至 42b 的积算和卷三 26a 至 28b 的通长
+依次按 $B$ 和 $b=10^{17}$ 计一尺。三行取 $k=1,2,4$，所录整数如下：
+\[
+\begin{array}{c|r|r}
+k & A_k\ (B) & T_k\ (b) \\
+\hline
+1 & 1059463094359295264561825 & 105946309435929526 \\
+2 & 529731547179647632280912 & 52973154717964763 \\
+4 & 264865773589823816140456 & 26486577358982381
+\end{array}
+\]
+逐行有 $A_k=\lfloor D/k\rfloor$，
+$T_k=\lfloor D/(10^7 k)\rfloor=\lfloor A_k/10^7\rfloor$。
+对 $(m,u)=(A_k,B)$ 或 $(T_k,b)$，由 $0<r-D/B<1/B$ 得
+\[
+  0<\frac r k-\frac m u<\frac1u,\qquad m=\left\lfloor\frac{ur}{k}\right\rfloor .
+\]
+以上关系逐项核对表值。原书第七问说明继续开方的办法，未逐项记录末位取舍。
+\end{theorem}
+
+\begin{theorem}[逐步截位与固定除数的累积误差]\label{thm:zhu-recursion}
+\lean{Musiclib.Global.Chinese.ZhuMeasure.step_error, Musiclib.Global.Chinese.ZhuMeasure.geometric_loss,
+Musiclib.Global.Chinese.ZhuMeasure.divisor_error, Musiclib.Global.Chinese.ZhuMeasure.total_error,
+Musiclib.Global.Chinese.ZhuMeasure.zhu_error}
+卷一 6b 至 7a 求次律时先乘黄钟正数十寸，再除以应钟倍数。
+在此乘除法上另加模型假设：每一步都向下截到 $1/u$ 尺，$u$ 是正整数。
+对任意 $x\ge0$、$0<q\le r$、$r-q\le\varepsilon$，令
+\[
+  L_0=x,\qquad L_{n+1}=\frac{\lfloor u L_n/q\rfloor}{u},\qquad
+  F_n=\frac{x}{q^n},\qquad E_n=\frac{x}{r^n}.
+\]
+对每个自然数 $n$，记 $G_n=u^{-1}\sum_{i=0}^{n-1}q^{-i}$，$G_0=0$。
+两项误差满足
+\[
+  0\le F_n-L_n\le G_n,\qquad
+  0\le F_n-E_n\le\frac{xn\varepsilon}{r q^n}.
+\]
+第一项由 $0\le L_n/q-L_{n+1}<1/u$ 及
+$F_{n+1}-L_{n+1}=(F_n-L_n)/q+(L_n/q-L_{n+1})$ 归纳得到。
+第二项对 $q^{-1}-r^{-1}=(r-q)/(rq)$ 应用幂差界。
+两项相减即得
+\[
+  -G_n\le L_n-E_n\le\frac{xn\varepsilon}{r q^n}.
+\]
+应钟倍律数取 $q=D/B$，精确根取 $r=2^{1/12}$，可用 $\varepsilon=10^{-24}$。
+\end{theorem}
+
+\begin{theorem}[逐步截位和末步截位的差异]\label{thm:zhu-last-step}
+\lean{Musiclib.Global.Chinese.ZhuMeasure.repeated_or_final}
+取 $q=D/B$，从二尺开始，截到寸。逐步截位先得十八寸，再得十六寸；
+只在第二步结束后截位则得 $\lfloor 20/q^2\rfloor=17$ 寸。
+这是对两种计算规则的比较，取到寸为构造例的条件。
+\end{theorem}
