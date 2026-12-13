@@ -75,6 +75,7 @@ import Math.Sound.Timbre
 import Math.Sound.Room
 import Math.Sound.Spatial
 import Math.Sound.Scene
+import Math.Sound.Oscillator
 import Math.Sound.Propagation
 import Math.Sound.Levels
 import Math.Sound.Gain
