@@ -159,5 +159,96 @@ def terminalIso {A B : Coalgebra F} (ha : IsTerminal A) (hb : IsTerminal B) : A 
 theorem coalgebra_fixed {A : Coalgebra F} (ha : IsTerminal A) : IsIso A.str :=
   Coalgebra.Terminal.str_isIso ha
 
+namespace Named
+
+variable {D : Type u} [SmallCategory D]
+
+abbrev Value (S : String → FormSpace D) (A : String → D) (s : String) :=
+  {d : Denotator (S s) (A s) // d.name = s}
+
+theorem wellFounded_unique (S : String → FormSpace D) (A : String → D)
+    {r : String → String → Prop} (w : WellFounded r)
+    (build : ∀ s, (∀ t, r t s → Value S A t) → Value S A s) :
+    ∃! x : ∀ s, Value S A s, ∀ s, x s = build s (fun t _ ↦ x t) := by
+  refine ⟨w.fix (C := Value S A) build, fun s ↦ WellFounded.fix_eq w build s, ?_⟩
+  intro y hy
+  funext s
+  induction s using w.induction with
+  | h s ih =>
+    rw [hy s, WellFounded.fix_eq]
+    apply congrArg (build s)
+    funext t e
+    exact ih t e
+
+variable (G : String → FormSpace D ⥤ FormSpace D)
+
+def byName : (String → FormSpace D) ⥤ (String → FormSpace D) :=
+  Functor.pi (C := fun _ : String ↦ FormSpace D) (D := fun _ ↦ FormSpace D) G
+
+def collect (B : ∀ s, Algebra (G s)) : Algebra (byName G) :=
+  ⟨fun s ↦ (B s).a, fun s ↦ (B s).str⟩
+
+def atName (B : Algebra (byName G)) (s : String) : Algebra (G s) :=
+  ⟨B.a s, B.str s⟩
+
+def initial (B : ∀ s, Algebra (G s)) (hb : ∀ s, IsInitial (B s)) :
+    IsInitial (collect G B) := by
+  refine IsInitial.ofUniqueHom (fun A ↦
+    ⟨fun s ↦ ((hb s).to (atName G A s)).f,
+      funext fun s ↦ ((hb s).to (atName G A s)).h⟩) ?_
+  intro A m
+  apply Algebra.ext
+  funext s
+  let f : B s ⟶ atName G A s := ⟨m.f s, congrFun m.h s⟩
+  exact congrArg (fun g : B s ⟶ atName G A s ↦ g.f)
+    ((hb s).hom_ext f ((hb s).to (atName G A s)))
+
+def collectCo (B : ∀ s, Coalgebra (G s)) : Coalgebra (byName G) :=
+  ⟨fun s ↦ (B s).V, fun s ↦ (B s).str⟩
+
+def coAtName (B : Coalgebra (byName G)) (s : String) : Coalgebra (G s) :=
+  ⟨B.V s, B.str s⟩
+
+def terminal (B : ∀ s, Coalgebra (G s)) (hb : ∀ s, IsTerminal (B s)) :
+    IsTerminal (collectCo G B) := by
+  refine IsTerminal.ofUniqueHom (fun A ↦
+    ⟨fun s ↦ ((hb s).from (coAtName G A s)).f,
+      funext fun s ↦ ((hb s).from (coAtName G A s)).h⟩) ?_
+  intro A m
+  apply Coalgebra.ext
+  funext s
+  let f : coAtName G A s ⟶ B s := ⟨m.f s, congrFun m.h s⟩
+  exact congrArg (fun g : coAtName G A s ⟶ B s ↦ g.f)
+    ((hb s).hom_ext f ((hb s).from (coAtName G A s)))
+
+end Named
+
+namespace SelfReference
+open Presentation.SingleLeg
+
+def exchange (x : Fin 2) : Fin 2 := if x = 0 then 1 else 0
+
+def swap : constantSpace 2 ⟶ constantSpace 2 where
+  app _ := ↾exchange
+  naturality := by intros; rfl
+
+def Fixed {A : Point} (f : constantSpace 2 ⟶ constantSpace 2) (name : String)
+    (d : Denotator (constantSpace 2) A) : Prop :=
+  d.name = name ∧ f.app (op A) d.coordinate = d.coordinate
+
+theorem no_solution (A : Point) (name : String) :
+    ¬ ∃ d : Denotator (constantSpace 2) A, Fixed swap name d := by
+  rintro ⟨d, _, h⟩
+  exact (by decide : ∀ x : Fin 2, exchange x ≠ x) d.coordinate h
+
+theorem multiple_solutions (A : Point) (name : String) :
+    ∃ d e : Denotator (constantSpace 2) A,
+      Fixed (𝟙 _) name d ∧ Fixed (𝟙 _) name e ∧ d ≠ e := by
+  refine ⟨⟨name, (0 : Fin 2)⟩, ⟨name, (1 : Fin 2)⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩, ?_⟩
+  intro h
+  exact (by decide : (0 : Fin 2) ≠ 1) (congrArg Denotator.coordinate h)
+
+end SelfReference
+
 end Recursion
 end Musiclib.Math.Topos
