@@ -46,3 +46,20 @@ Musiclib.Syntax.EastAsia.Melody.optional_pair, Musiclib.Syntax.EastAsia.Melody.d
 满足低声部覆盖众和的时间线存在，恰当 $u+v+w=0$、$v\le0$ 且 $d\le v+s$。
 取起点 $0,u,u+v$ 即得。等长而低声部提前一拍时覆盖失败。
 \end{theorem}
+\begin{theorem}[反复与修饰]\label{thm:east-repeat}
+\lean{Musiclib.Syntax.EastAsia.Gagaku.repeat_transfer, Musiclib.Syntax.EastAsia.Gagaku.per_visit,
+Musiclib.Syntax.EastAsia.Gagaku.silent_visit, Musiclib.Syntax.EastAsia.Shakuhachi.different,
+Musiclib.Syntax.EastAsia.Shakuhachi.compensation, Musiclib.Syntax.EastAsia.Shamisen.retuned,
+Musiclib.Syntax.EastAsia.Shamisen.nucleus}
+同一换调与依次反复交换。保留段界，两种逐次移调得同一结果恰须在每个非空段位移相等。
+同孔序列消去开孔项，管基音、音区和修饰的合量在某处不同即得不同轨迹。
+三味线第二弦升调两半音须用两百音分补偿。都节以零或七为核，同含零音，对零、一、五的判定不同。
+\end{theorem}
+\begin{theorem}[井间与散调段界]\label{thm:east-grid}
+\lean{Musiclib.Syntax.EastAsia.Gugak.merge_grid, Musiclib.Syntax.EastAsia.Gugak.internal_attack,
+Musiclib.Syntax.EastAsia.Gugak.layout_erased, Musiclib.Syntax.EastAsia.Sanjo.performance_iff,
+Musiclib.Syntax.EastAsia.Sanjo.lost_boundary}
+合并相邻正有理细分保留左端及后续起音，删除内部起音。抹去格内位置后，黄太与太黄同多重集。
+散调按七段或八段规范展开，施以各段移调和整周期反复后，逐位带越界标记的音高时值相同
+恰好判定演奏相同。七段第五段合并八段第五、六段，后继段号相差一。
+\end{theorem}
