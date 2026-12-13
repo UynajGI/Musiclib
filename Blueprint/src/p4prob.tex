@@ -79,7 +79,9 @@
 \lean{Musiclib.Expectation.Xenakis.copied}
 \lean{Musiclib.Expectation.Xenakis.fixed_one}
 离散谱按半开区间计数。齐次泊松起音在长度 $t$ 的窗口内平均有 $\lambda t$ 次。
-空初始、$t>0$ 时，设给定起音数后各音存活事件两两独立，共同概率为
+\lean{Musiclib.Expectation.Xenakis.uniform_marks}
+空初始、$t>0$ 时，给定起音数后，设各音的音龄与时长标记两两独立，
+每个标记服从均匀音龄与正时长的乘积律。对音龄小于时长的区域积分，得共同存活概率
 $p=t^{-1}\int_0^t P(D>u)\,du$。记 $m=\lambda tp$，按起音数求和得发声音数均值 $m$、
 无序音对均值 $m^2/2$。同窗独立且不交窗计数对独立时，两声部叠加强度相加。
 复制同一声部只会得到偶数；等正强度独立声部给定总数一时，两声部各以一半概率起音，无法同时起音。
