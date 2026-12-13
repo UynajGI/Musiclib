@@ -1117,6 +1117,43 @@ Musiclib.Math.SetTheory.orbit_examples, Musiclib.Math.SetTheory.affine_not_homom
 大小三和弦可经倒影互换。乘五可将半音变为纯四度，逐差计数随之改变。
 \end{theorem}
 
+\begin{theorem}[规范排列与互补轨道]\label{thm:prime-forms}
+\uses{thm:orbit-normal}
+\lean{Musiclib.Math.SetTheory.PrimeForm.mem_ascending, Musiclib.Math.SetTheory.PrimeForm.unique,
+Musiclib.Math.SetTheory.PrimeForm.equal_iff, Musiclib.Math.SetTheory.PrimeForm.same_orbit,
+Musiclib.Math.SetTheory.PrimeForm.complement_iff, Musiclib.Math.SetTheory.PrimeForm.five_twenty,
+Musiclib.Math.SetTheory.PrimeForm.six_partners}
+在移调倒影像中优先选含零者，最小化最大音级，再对升序音级列从左或从右作字典序比较。
+两法各有唯一代表，固定比较方向时代表相等当且仅当原集合等价。两法所得的代表在同一轨道，
+例如 5-20 的 $01378$ 和 $01568$。取补双向保持轨道等价，5-20 的补集属于 7-20。
+六音例 $012356$ 的补集与 $012347$ 同轨，两组原音集逐差计数及音程向量相同且异轨。
+\end{theorem}
+
+\begin{theorem}[按循环长度计算固定基数轨道数]\label{thm:forte-sizes}
+\uses{thm:forte, thm:orbit-normal}
+\lean{Musiclib.Math.SetTheory.Cardinality.subset_sum, Musiclib.Math.SetTheory.Cardinality.ways_card,
+Musiclib.Math.SetTheory.Cardinality.expand_card, Musiclib.Math.SetTheory.Cardinality.fixedEquiv,
+Musiclib.Math.SetTheory.Cardinality.fixed_count, Musiclib.Math.SetTheory.Cardinality.burnside,
+Musiclib.Math.SetTheory.Cardinality.all_sizes, Musiclib.Math.SetTheory.Cardinality.catalog,
+Musiclib.Math.SetTheory.Cardinality.classification_card}
+固定集是完整循环之并，基数为所选循环长度之和。增加长度为 $d$ 的循环后，
+基数 $k$ 的固定集数由原来基数 $k$ 和 $k-d$ 的两项相加得到，负下标取零。
+对二十四个移调倒影变换求和再除以二十四，即为相应基数的轨道数。
+轨道商与任意双射编号给出的规范代表表双射。从零音到十二音的类数为
+$1,1,6,12,29,38,50,38,29,12,6,1,1$。
+\end{theorem}
+
+\begin{theorem}[向量次序与同向量伙伴的编号]\label{thm:forte-serial}
+\uses{thm:prime-forms, thm:forte-sizes}
+\lean{Musiclib.Math.SetTheory.Numbering.earlier, Musiclib.Math.SetTheory.Numbering.serial_iff,
+Musiclib.Math.SetTheory.Numbering.serial_inj_iff, Musiclib.Math.SetTheory.Numbering.consecutive,
+Musiclib.Math.SetTheory.Numbering.four_note_order, Musiclib.Math.SetTheory.Numbering.z_pair}
+给定同基数代表表和每项的后置标志，先排主组，再排后置组，组内按六项音程向量递减。
+序号取排在前面的项数加一。编号单射当且仅当不同的同向量项分在两组，
+此时序号从一连续到表长。4-10 的升序元组 $0235$ 大于 4-11 的 $0135$，
+其音程向量也较大，故编号在前。4-Z15 与 4-Z29 的向量相同，需给出后置标志区分。
+\end{theorem}
+
 \begin{theorem}[补权与补集的自相关]\label{thm:weighted-complement}
 \uses{thm:cyclic-fourier}
 \lean{Musiclib.Math.SetTheory.weighted_complement, Musiclib.Math.SetTheory.dft_weighted,
