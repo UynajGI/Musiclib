@@ -1484,6 +1484,47 @@ Musiclib.Syntax.Functional.parses_iff, Musiclib.Syntax.Functional.analyses_examp
 IV--V--I 有解，空列和 IV--I 无解。I--I 的两种中心都保留。
 \end{theorem}
 
+\begin{theorem}[逐级扩充的和声词汇]\label{thm:grammar-extension}
+\uses{thm:functional-language}
+\lean{Musiclib.Syntax.Harmony.Extensions.check_iff, Musiclib.Syntax.Harmony.Extensions.embed,
+Musiclib.Syntax.Harmony.Extensions.old_readings, Musiclib.Syntax.Harmony.Extensions.surface_lift,
+Musiclib.Syntax.Harmony.Extensions.original, Musiclib.Syntax.Harmony.Extensions.conservative,
+Musiclib.Syntax.Harmony.Extensions.new_readings, Musiclib.Syntax.Harmony.Extensions.plagal}
+依次加入大小调、转位、七和弦、离调属与同主音调式借用。离调属须以带目标的相邻两叶出现。
+每次扩充都保留原推导。固定调和原词汇的带标签表面时，全部读法集合不变。
+原大调三和弦树逐叶嵌入后，任意层级的识别与原推导等价。
+若只观察拼写，C 小调主三和弦在 C 大调也有借用读法。IV--I 通过变格终止检查，
+原功能语法中的 IV 须准备 V，故该二和弦串无解。
+\end{theorem}
+
+\begin{theorem}[同键号和弦的后继消歧]\label{thm:resolution-pair}
+\lean{Musiclib.Syntax.Harmony.Resolutions.same_keys, Musiclib.Syntax.Harmony.Resolutions.mem_survivors,
+Musiclib.Syntax.Harmony.Resolutions.unique_iff, Musiclib.Syntax.Harmony.Resolutions.distinguishes,
+Musiclib.Syntax.Harmony.Resolutions.diminished_fifth,
+Musiclib.Syntax.Harmony.Resolutions.opposite_motion,
+Musiclib.Syntax.Harmony.Resolutions.Example.resolution_pair,
+Musiclib.Syntax.Harmony.Resolutions.Example.other_resolutions}
+等音重拼逐声部保留键号。给定后继四声部与候选标签表，两个不同读法间的消歧恰要求后继
+属于两组许可后继的对称差。每组均检查低音、重复与省略、导音与七音、各声部进行。
+导减七和弦省略五音须重复导音，因此不可行。德国增六的升四级在高声部上行半音，
+改拼为另一调属七的七音后，离开原音须下行。两种解决的后继高音严格分离。
+\end{theorem}
+
+\begin{theorem}[调区划分和连续路径]\label{thm:district-path}
+\lean{Musiclib.Syntax.Harmony.Partitions.local_goal,
+Musiclib.Syntax.Harmony.Partitions.structural_iff, Musiclib.Syntax.Harmony.Partitions.forward,
+Musiclib.Syntax.Harmony.Partitions.Path.covers, Musiclib.Syntax.Harmony.Partitions.path_of_cover,
+Musiclib.Syntax.Harmony.Partitions.partitions_iff, Musiclib.Syntax.Harmony.Partitions.mem_choices,
+Musiclib.Syntax.Harmony.Partitions.Example.two_plans,
+Musiclib.Syntax.Harmony.Partitions.Example.passing_only}
+各非空区块按大调功能树核对。区内离调属紧接目标，核树时略去离调属列。
+正格终止确认结构调区，未经确认的经过调区由规则另行许可。
+边检查当前连续片段、前列与入区首列的枢纽或直接转调，并按片段长度向前推进。
+合法划分当且仅当从谱首到谱尾有相应的带标签路径且满足两端调性条件。
+五列谱的两候选分别留在 C 大调、第三列后转 G 大调。不限末调时两解，
+末调限 G 大调时一解，限降 D 大调时无解。
+\end{theorem}
+
 \begin{theorem}[上行与下行八度规则的交集]\label{thm:partimento-intersection}
 \lean{Musiclib.Syntax.Harmony.Partimento.only_three_changes,
 Musiclib.Syntax.Harmony.Partimento.intersection_iff,
