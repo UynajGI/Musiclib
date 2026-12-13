@@ -20,8 +20,13 @@ theorem cyclic_neighbor [NeZero n] (a g : ZMod n) (hk : 2 ≤ k)
   have mem (j : Fin k) : j ∈ rest ↔ j ≠ i := by simp [rest]
   have existsOther : rest.Nonempty := by
     by_cases h : i.val = 0
-    · exact ⟨⟨1, by omega⟩, (mem _).mpr (by omega)⟩
-    · exact ⟨⟨0, by omega⟩, (mem _).mpr (by omega)⟩
+    · refine ⟨⟨1, hk⟩, (mem _).mpr ?_⟩
+      intro eq
+      have h1 : 1 = i.val := congrArg Fin.val eq
+      omega
+    · refine ⟨⟨0, by omega⟩, (mem _).mpr ?_⟩
+      intro eq
+      exact h (congrArg Fin.val eq.symm)
   have inj := (generated_injective a g k).mpr bound
   obtain ⟨j, hj, small⟩ := rest.exists_min_image (forward a g i) existsOther
   have pos : 0 < forward a g i j := by
@@ -40,7 +45,7 @@ private theorem rise (s : Cyclic k n) (i r : ℕ) : s.pitch i + r ≤ s.pitch (i
   induction r with
   | zero => simp
   | succ r ih =>
-    have := s.increasing (show i + r < i + r.succ by omega)
+    have := s.increasing (show i + r < i + (r + 1) by omega)
     omega
 
 theorem size_le (s : Cyclic k n) : k ≤ n := by
@@ -91,7 +96,7 @@ theorem small_wellFormed (s : Cyclic k n) (hk : 2 ≤ k) (hn : n < 6) (h : Maxim
 def unequalPair : Cyclic 2 4 where
   positive := by decide
   pitch i := (i : ℤ) + 2 * ((i : ℤ) / 2)
-  increasing := by intro i j h; omega
+  increasing := by intro i j h; dsimp only; omega
   period := by intro i; omega
 
 theorem pair_properties :

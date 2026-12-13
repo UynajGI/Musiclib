@@ -4,7 +4,7 @@ import Math.Rhythm.StandardPeriods
 namespace Musiclib.Math.Rhythm
 open Musiclib.Math.Tuning.Scale Vuza Finset
 
-variable {n k : ℕ} [NeZero n]
+variable {n k : ℕ}
 
 def slots (s : Cyclic k n) : Finset (ZMod n) :=
   (range k).image (fun i ↦ (s.pitch i : ZMod n))
@@ -83,6 +83,8 @@ theorem shift_period (s : Cyclic k n) (me : MaximallyEven s) :
     obtain ⟨i, _, rfl⟩ := mem_image.mp hx
     rw [← eq]
     exact slots_mem s _
+
+variable [NeZero n]
 
 theorem period_iff (s : Cyclic k n) (me : MaximallyEven s) (t : ℕ) :
     (t : ZMod n) ∈ periods (slots s) ↔ n / n.gcd k ∣ t := by
