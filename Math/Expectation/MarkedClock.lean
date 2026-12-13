@@ -347,4 +347,72 @@ theorem independent_lengths (a T : ℝ≥0) (D : Measure ℝ) [IsProbabilityMeas
 
 end Clock
 
+def hit (y d : ℝ) : ℝ := (Set.Ioi y).indicator 1 d
+
+theorem hit_eq (y d : ℝ) : hit y d = if y < d then 1 else 0 := by
+  simp [hit, Set.indicator, Set.mem_Ioi]
+
+theorem hit_min (y d e : ℝ) : hit y d * hit y e = hit y (min d e) := by
+  by_cases hd : y < d <;> by_cases he : y < e <;> simp [hit_eq, lt_min_iff, hd, he]
+
+structure Enumeration (u : Clock P) (a T : ℝ≥0) where
+  size : Ω → ℕ
+  age : ℕ → Ω → ℝ
+  measurable_size : Measurable size
+  measurable_age : ∀ i, Measurable (age i)
+  window : ∀ ω i, i < size ω → age i ω ∈ Set.Ico 0 (T : ℝ)
+  counts : ∀ s : ℝ≥0, s ≤ T → ∀ᵐ ω ∂P,
+    ∑ i ∈ Finset.range (size ω), hit (age i ω) s = u.recent a T s ω
+
+namespace Enumeration
+
+variable {u : Clock P} {a T : ℝ≥0} (x : Enumeration u a T)
+
+def one (ω : Ω) (d : ℝ) := ∑ i ∈ Finset.range (x.size ω), hit (x.age i ω) d
+
+def two (ω : Ω) (z : ℝ × ℝ) :=
+  ∑ i ∈ Finset.range (x.size ω), ∑ j ∈ (Finset.range (x.size ω)).erase i,
+    hit (x.age i ω) z.1 * hit (x.age j ω) z.2
+
+theorem size_eq : ∀ᵐ ω ∂P, (x.size ω : ℝ) = u.total a T ω := by
+  filter_upwards [x.counts T le_rfl] with ω h
+  have e : (∑ i ∈ Finset.range (x.size ω), hit (x.age i ω) T) =
+      ∑ _i ∈ Finset.range (x.size ω), (1 : ℝ) := by
+    apply Finset.sum_congr rfl
+    intro i hi
+    exact (hit_eq _ _).trans (if_pos (x.window ω i (Finset.mem_range.mp hi)).2)
+  rw [e] at h
+  simpa [Clock.recent] using h
+
+theorem two_eq (ω : Ω) (z : ℝ × ℝ) : x.two ω z =
+    x.one ω z.1 * x.one ω z.2 - x.one ω (min z.1 z.2) := by
+  rw [eq_sub_iff_add_eq]
+  unfold one two
+  rw [← Finset.sum_add_distrib, Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro i hi
+  rw [← hit_min, ← Finset.mul_sum, ← mul_add, Finset.sum_erase_add _ _ hi]
+
+theorem one_eq (d : ℝ) : ∀ᵐ ω ∂P, x.one ω d = u.recent a T (Clock.span T d) ω := by
+  filter_upwards [x.counts _ (Clock.span_le T d)] with ω h
+  rw [← h]
+  apply Finset.sum_congr rfl
+  intro i hi
+  obtain ⟨hy, ht⟩ := x.window ω i (Finset.mem_range.mp hi)
+  simp only [hit_eq, Clock.span_event T d _ hy ht]
+
+theorem two_count (z : ℝ × ℝ) : ∀ᵐ ω ∂P,
+    x.two ω z = u.distinct a T (Clock.span T z.1) (Clock.span T z.2) ω := by
+  have e : Clock.span T (min z.1 z.2) = min (Clock.span T z.1) (Clock.span T z.2) := by
+    rcases le_total z.1 z.2 with h | h
+    · have hs : Clock.span T z.1 ≤ Clock.span T z.2 := max_le_max (min_le_min le_rfl h) le_rfl
+      rw [min_eq_left h, min_eq_left hs]
+    · have hs : Clock.span T z.2 ≤ Clock.span T z.1 := max_le_max (min_le_min le_rfl h) le_rfl
+      rw [min_eq_right h, min_eq_right hs]
+  filter_upwards [x.one_eq z.1, x.one_eq z.2, x.one_eq (min z.1 z.2)] with ω h k l
+  rw [x.two_eq, h, k, l, e]
+  rfl
+
+end Enumeration
+
 end Musiclib.Expectation.Xenakis
