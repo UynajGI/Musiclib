@@ -1000,6 +1000,17 @@ $\widehat r_A(k)=|\widehat{1_A}(k)|^2$。反演给出逐差相同与逐频率等
 $\widehat{1_A}(k)\widehat{1_B}(k)=0$。
 \end{theorem}
 
+\begin{theorem}[定基数的规范代表]\label{thm:orbit-normal}
+\lean{Musiclib.Math.SetTheory.affineRel, Musiclib.Math.SetTheory.inversion_affine,
+Musiclib.Math.SetTheory.inversion_homometric, Musiclib.Math.SetTheory.canonical_iff,
+Musiclib.Math.SetTheory.classification_complete, Musiclib.Math.SetTheory.classification_count,
+Musiclib.Math.SetTheory.orbit_examples, Musiclib.Math.SetTheory.affine_not_homometric}
+给十二音级的全部子集指定双射编号。对移调、移调倒影、可逆仿射或逐差计数相同的关系，
+取同类中编号最小的子集。代表相等当且仅当原集合等价。固定基数枚举后，每类恰有一个
+代表，类数与编号无关。空集、全集的轨道各只有一点。增三和弦的移调轨道有四点。
+大小三和弦可经倒影互换。乘五可将半音变为纯四度，逐差计数随之改变。
+\end{theorem}
+
 \begin{theorem}[补权与平移周期]\label{thm:weighted-periods}
 \uses{thm:cyclic-fourier, thm:scale-comparison}
 \lean{Musiclib.Math.SetTheory.weighted_complement, Musiclib.Math.SetTheory.dft_weighted,
@@ -1206,6 +1217,32 @@ Musiclib.Cognition.InfoTheory.cross_strict, Musiclib.Cognition.InfoTheory.entrop
 三个折点均在单位拍内部时，先把 $a$ 映至 $b$ 再把 $b$ 映至 $c$ 等于直接把 $a$ 映至 $c$。
 拍内复合保留整数拍格。另对有限非空字母表，熵等于基数的二进制对数当且仅当分布均匀。
 若支集被覆盖而某点概率不同，对数切线不等式在该项严格，交叉熵严格大于熵。
+\end{theorem}
+
+\begin{theorem}[有限观察与概率合并]\label{thm:probability-projection}
+\uses{thm:warp-entropy}
+\lean{Musiclib.Cognition.InfoTheory.Distribution.push, Musiclib.Cognition.InfoTheory.entropy_chain,
+Musiclib.Cognition.InfoTheory.entropy_projection_eq, Musiclib.Cognition.InfoTheory.projected_mode,
+Musiclib.Cognition.InfoTheory.merged_readings, Musiclib.Cognition.InfoTheory.reading_costs,
+Musiclib.Cognition.InfoTheory.Listening.observations}
+沿 $f$ 把同一纤维内的概率相加，得到总质量为一的分布 $P$。以二为底，
+$H(p)=H(P)-\sum_x p(x)\log_2(p(x)/P(f(x)))$，零概率项取零。
+当且仅当各正概率点已占其纤维全部质量，熵保持不变。此时正概率点的众数判定也保持。
+三个解释的概率依次为 $5/12,4/12,3/12$，负对数代价互异。后两者合为一份谱，
+其概率超过第一份。另取 E4、D4、D5，时值依次为一、二、三拍。
+保留相对 C4 的半音距离时熵不变，只保留音级或只区分时值是否超过一拍时，熵均严格下降。
+\end{theorem}
+
+\begin{theorem}[相对熵与互信息的数据处理]\label{thm:processing}
+\uses{thm:probability-projection}
+\lean{Musiclib.Cognition.InfoTheory.divergence_chain, Musiclib.Cognition.InfoTheory.kl_processing,
+Musiclib.Cognition.InfoTheory.data_processing_eq, Musiclib.Cognition.InfoTheory.mutual_nonneg,
+Musiclib.Cognition.InfoTheory.mutual_processing}
+当 $q$ 覆盖 $p$ 的支集，记两者的投影为 $P,Q$。取
+$r(x)=q(x)P(f(x))/Q(f(x))$，空纤维或分母为零时该项取零。
+则 $D(p\Vert q)=D(P\Vert Q)+D(p\Vert r)$，投影前后相等当且仅当 $p=r$。
+遗漏支集时原相对熵为正无穷，不增性依然成立。把联合分布与边缘乘积分布代入，
+得到互信息非负以及一侧确定性后处理不增。
 \end{theorem}
 
 \begin{theorem}[标识像上的观察与恢复]\label{thm:image-recovery}

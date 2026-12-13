@@ -19,7 +19,7 @@
 | 25.3 | Euclid 传统与 Guido 的《Micrologus》，依版本分开外框、接合、终止与吟诵音 | 待选律比表并证明跨度乘积和内部分割歧义，另查教会调式的重叠许可 |
 | 25.4 | 六声音阶唱名及有量记谱，固定谱线、比例、二分三分与减值语境 | 待证全部唱名路径判定、有理拍解释和删去语境的歧义 |
 | 26.1 | Mandereau 等 2011，正阶循环群、计数测度、未归一化负指数 [DFT](Math/SetTheory/Fourier.lean) | `dft_correlation`、`homometric_iff`、`correlation_twelve` 双向联系逐差计数和逐频等模。`spectral_tetrachords` 排除移调倒影同轨 |
-| 26.2 | [Forte](Math/SetTheory/Forte.lean)，分别固定移调、移调倒影、仿射操作与集合基数 | 待分开各轨道规范化正确性、空集全集边界、计数和 Forte 编号约定 |
+| 26.2 | [Forte](Math/SetTheory/Forte.lean)，分别固定移调、移调倒影、仿射操作与集合基数 | [canonical_iff、classification_complete、classification_count、orbit_examples](Math/SetTheory/Orbits.lean) 依给定排序规范化，枚举固定基数的类且类数独立于排序。空、全、对称、互补例见此处与 26.3。原 Forte 编号次序及逐基数数值待核 |
 | 26.3 | 正阶循环群，补集公式在整数中计算。[六音组合性](Math/SetTheory/HexachordalCombinatoriality.lean) | [correlation_complement、half_complement、distinct_complement、weighted_complement、dft_weighted](Math/SetTheory/Fourier.lean) 给出整数及加权公式，六音集与补集同距而移调倒影异轨 |
 | 26.4 | Keleti 与 Kolountzakis（2006）[书目定位](https://doi.org/10.61091/ojac-104)。有限循环群，第一个指示函数的变换处处非零 | [bispectrum、triple_iff_translate](Math/SetTheory/Triple.lean) 从三阶相关的双重变换恢复平移轨道。谱零点会使比值无定义，待分类零点情形 |
 | 27.1 | Fiore 等 2013，[GIS](Math/Transformational/GIS.lean) 与群同态 | `equivariant_iff`、`based_unique`、`Preserves.comp`、`Preserves.bijective_iff` 给右作用、基点延拓、复合与可逆条件。待补左作用和非交换例 |
@@ -128,7 +128,7 @@
 | 47.5 | [演奏向量场](Math/Performance/VectorField.lean)，给定光滑性和定义域 | `crescendoFlow` 为特例。待证局部解、全局存在、流交换及采样歧义 |
 | 48.1 | [TPS](Math/Cognition/TPS.lean)，十二大调各七级，五度坐标加 k，音级加 7k | `tps_triangle_inequality` 限当前空间。待证明平移律及小调与混合调式的度量边界 |
 | 48.2 | [暗示与实现](Math/Expectation/Implication.lean)，反号、比例与分段偏好分别指定 | `assess_transpose` 给移调保持。待查反号、扩大和局部最优失效 |
-| 48.3 | [信息论](Math/Cognition/InfoTheory.lean)，有限非空字母表及支集覆盖，单位比特 | `entropy_max_iff`、`cross_strict` 给上界等号和严格交叉熵不等式。待证条件熵、互信息、数据处理和三种音乐观察 |
+| 48.3 | [信息论](Math/Cognition/InfoTheory.lean)，有限非空字母表及支集覆盖，单位比特 | `entropy_max_iff`、`cross_strict` 给上界等号和严格交叉熵不等式。[entropy_chain、Listening.observations](Math/Cognition/Projection.lean) 处理条件熵与三类观察。[data_processing_eq、kl_processing、mutual_nonneg、mutual_processing](Math/Cognition/Processing.lean) 处理相对熵重构等号、无限值及互信息 |
 | 48.4 | [Gibbs 分布](Math/Cognition/Ensemble.lean)，非空有限允许集、实值代价、正温度 | `free_energy_minimum` 为极小性。唯一性、零温并列极限和投影前后差异待证 |
 | 48.5 | [条件选择](Syntax/Conditional.lean)，固定上下文、回退与混合，概率语法另定终止条件 | `mode_iff_optimal` 限指定候选集。待证归一化、回退终止、派生总质量与表层合并 |
 | 48.6 | [声群](Math/Expectation/Xenakis.lean)，齐次有限强度泊松起音，正时长独立同分布且独立于起音 | 待证窗口计数、同时发声音及音对期望、独立叠加及条件化失效 |
@@ -146,7 +146,7 @@
 | 51.2 | 24–26、29、39 的有限循环群同构与调律商，区分集合和重数 | `homometric_iff` 给同一群内判据，跨群变换律和商映射合并例待核 |
 | 51.3 | 27、28、31–36 的带拼写多声部片段，声部与调性边界固定 | `inner_parts_matter`、`analyses_examples` 给内声部与双中心例。几何最短违背对位及可传递条件待补 |
 | 51.4 | 30、40–44、47、50，保留强拍、循环原点及重音 | `repeated_return`、`split_count`、`warp_comp` 分别处理回归、分声和时间复合。板眼、tāla、互锁的联合交换待证 |
-| 51.5 | 有限推导分布、遗忘映射与纤维求和，允许多种解释指向同一谱 | 待证质量守恒、条件熵损失及不同代价的两解释合并后反超单一最优例 |
+| 51.5 | 有限推导分布、遗忘映射与纤维求和，允许多种解释指向同一谱 | [Distribution.push、entropy_chain、projected_mode、merged_readings、reading_costs](Math/Cognition/Projection.lean) 给质量、熵和无损众数判据。概率 4/12、3/12 的解释合并后超过单一 5/12 |
 | 52.1 | 23–50 各阶段，原著正文、二手引文与目录页分列 | [来源对照](PLAN4-Sources.md) 列出首批六项版本和模型差异。余下未定位原文的版本仍待核 |
 | 52.2 | 按作品章节、方向、原量词和反例拆分 | 首批六项已按方向登记。其他章节待取得正文后补原命题与逐条对应 |
 | 52.3 | 公共入口 `Musiclib`、正式声明与新增假设 | 本表逐号列现有范围和待证方向，验收仍需远端构建、公理与蓝图检查 |

@@ -117,6 +117,7 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | --- | --- | --- | --- |
 | 24.1 | [五限纯律与素数赋值](Math/Tuning/Basic.lean)，库内整数格 | [steps_image、kernel_saturated、syntonic_steps](Math/Tuning/FiveLimit.lean) 给三整数系数的像、任意到整数的加法同态核饱和性及 81/80 条件 | 非零向量的核秩和多生成元映射 |
 | 25.1 | Carey 与 Clampitt 的良构音阶研究及 Clough 与 Douthett 的最大均匀集研究，书目见[索引](PLAN4-Index.md) | [generated_injective](Math/Tuning/FiveLimit.lean) 刻画任意起点的前 k 项互异。[cyclic_neighbor、dense_even、small_wellFormed、pair_properties、four_six、filled_pair](Math/Tuning/Comparison.lean) 给循环后继、稠密条件和三组反例。提交 `17df610` | 最小模数的比较限定至少两音。良构按固定级距和固定半音步长遍历定义 |
+| 26.2 | [Forte 类与 Burnside 计数](Math/SetTheory/Forte.lean) 采用十二音级的移调倒影群 | [canonical_iff、classification_complete、classification_count](Math/SetTheory/Orbits.lean) 对全部音集选择一个双射编号，按任意等价关系取最小编号，分类数独立于编号次序。提交 `155a9f1` | 原 Forte 编号次序及逐基数的数值核对待补 |
 | 26.3 | 同 26.1 的计数约定。补权和整数权是库内推广 | [weighted_complement、dft_weighted、correlation_complement、half_complement、distinct_complement](Math/SetTheory/Fourier.lean) 取整数权，补权为给定整数减去原权。提交 `f757c1e` | 六音集逐差与补集相同，移调倒影仍可分属不同轨道 |
 | 27.1 | Lewin *Generalized Musical Intervals and Transformations*，书目定位 | [equivariant_iff、based_unique、Preserves.bijective_iff、Preserves.comp](Math/Transformational/GIS.lean) 对任意群同态及两个 GIS 比较区间、右作用、基点延拓和可逆性 | 左作用与非交换实例 |
 | 28.2 | Tymoczko *A Geometry of Music*，书目定位。Hall 条件取 Mathlib 有限匹配定理 | [bounded_iff_hall、obstruction_iff、repeated_source](Math/Geometry/Matching.lean) 将声部按位置编号，允许同高 | 补具体失败和弦与最大范数距离接口 |
@@ -140,7 +141,8 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | 45.2 | [声学模型](Math/Sound/Sources.md) 与 `HarmonicFit` | [gcd_fundamental、order_examples、exact_compatibility](Math/Sound/Resonance.lean) 精确谱支集与正最大公约数假设下的公约频率，误差为零恢复精确拟合 | 非零误差的解集结构 |
 | 46.1 | [Sethares 1993](https://doi.org/10.1121/1.408175) 第 1218 页图 1 前的同度纯音。有限正振幅双谱的窄带结论属库内推广 | [cross_derivatives、cross_alignment_minimum](Math/Acoustics/Sethares.lean) 有重合分音时单侧导数由重合权重的一半乘参数界定 | 固定宽带下的失败例 |
 | 47.4 | [Groove](Math/Performance/Groove.lean) 单拍内两条线段的库内设定 | `phase_comp` 和 `warp_comp` 对三个内部折点及全部实数时刻成立 | 有限多折点及力度等变换 |
-| 48.3 | [InfoTheory](Math/Cognition/InfoTheory.lean) 有限概率，熵以比特计 | `cross_strict` 对覆盖支集且有一处概率不同的分布给出严格不等式，`entropy_max_iff` 给出唯一等号分布 | 条件熵、互信息及数据处理 |
+| 48.3 | [InfoTheory](Math/Cognition/InfoTheory.lean) 有限概率，熵以比特计。`impossible` 和 `missing_support` 分开处理惊奇度与相对熵的无限值 | `cross_strict`、`entropy_max_iff` 给严格性和等号。[divergence_chain、data_processing_eq、kl_processing、mutual_nonneg、mutual_processing](Math/Cognition/Processing.lean) 分解相对熵，处理确定性观察的互信息。提交 `49616b5`、`e07e1de` | 有限相对熵等号以原分布能按模型条件分布恢复为条件。三类观察为自拟谱例 |
+| 51.5 | 有限源和有限输出的库内模型，按单一确定性映射合并质量 | [Distribution.push、entropy_chain、entropy_projection_eq、projected_mode、merged_readings、reading_costs](Math/Cognition/Projection.lean) 无损时，正概率处的众数判定保持。提交 `971682c` | 反例的三项质量依次为 5/12、4/12、3/12，代价取概率的负自然对数 |
 | 50.1 | [符号学定位](Syntax/Analysis/Sources.md) 及库内号角与进行曲规则 | [decoder_iff、context_iff、context_resolves](Syntax/Analysis/Semiotics.lean) 限合法过程，痕迹与生成类型联合观察可消除本例歧义 | 接受者惯例的进一步比较 |
 | 51.1 | 观察函数的像与纤维，库内一般命题 | [unique_factor_iff、refine_observation、enharmonic_loss](Math/Observation.lean) 无非空假设，像上函数唯一等价于纤维常值。50.1 为另一个应用 | 终止、轨道、听觉的正反例 |
 

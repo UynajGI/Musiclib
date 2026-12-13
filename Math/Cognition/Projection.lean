@@ -1,3 +1,4 @@
+import Core.Time
 import Math.Cognition.InfoTheory
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.FinCases
@@ -145,4 +146,41 @@ theorem reading_costs :
   exact ⟨neg_lt_neg (log_lt_log (by norm_num [readings]) merged_readings.2.2.1),
     neg_lt_neg (log_lt_log (by norm_num [readings]) merged_readings.2.1)⟩
 
+theorem entropy_injective (p : Distribution α) {f : α → β} (h : Function.Injective f) :
+    entropy (p.push f) = entropy p := by
+  apply (entropy_projection_eq _ _).mpr
+  intro x _
+  simp [Distribution.push, h.eq_iff]
+
+theorem entropy_collision (p : Distribution α) (f : α → β) {x y : α}
+    (hx : 0 < p.prob x) (hy : 0 < p.prob y) (ne : p.prob x ≠ p.prob y) (eq : f x = f y) :
+    entropy (p.push f) < entropy p := by
+  refine (entropy_projection p f).lt_of_ne fun h ↦ ne ?_
+  have e := (entropy_projection_eq p f).mp h
+  exact (e x hx).symm.trans ((congrArg (p.push f).prob eq).trans (e y hy))
+
+namespace Listening
+open Musiclib.Core
+
+def note (i : Fin 3) : SpelledPitch × Duration :=
+  if i = 0 then (⟨.E, 0, 4⟩, 1) else if i = 1 then (⟨.D, 0, 4⟩, 2) else (⟨.D, 0, 5⟩, 3)
+
+def distance (i : Fin 3) : Fin 16 :=
+  ⟨(Interval.between ⟨.C, 0, 4⟩ (note i).1).chromatic.natAbs,
+    by revert i; decide +kernel⟩
+
+theorem observations :
+    entropy (readings.push distance) = entropy readings ∧
+    entropy (readings.push fun i ↦ (note i).1.pitchClass) < entropy readings ∧
+    entropy (readings.push fun i ↦ decide (1 < (note i).2)) < entropy readings := by
+  refine ⟨entropy_injective _ ?_, ?_, ?_⟩
+  · intro i j
+    revert i j
+    decide +kernel
+  · exact entropy_collision _ _ (x := 1) (y := 2) (by norm_num [readings])
+      (by norm_num [readings]) merged_readings.2.1.ne' (by decide +kernel)
+  · exact entropy_collision _ _ (x := 1) (y := 2) (by norm_num [readings])
+      (by norm_num [readings]) merged_readings.2.1.ne' (by decide +kernel)
+
+end Listening
 end Musiclib.Cognition.InfoTheory
