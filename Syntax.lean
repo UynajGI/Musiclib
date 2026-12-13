@@ -32,6 +32,9 @@ import Syntax.Bridges.Motion
 import Syntax.Traditions.RoutesWest
 import Syntax.Traditions.Ensembles
 import Syntax.Traditions.Oral
+import Syntax.Traditions.JavaCycle
+import Syntax.Traditions.VoiceCycles
+import Syntax.Traditions.Singing
 import Syntax.Global.Sayr
 import Syntax.Grammar
 import Syntax.Language
