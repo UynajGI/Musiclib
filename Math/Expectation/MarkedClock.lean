@@ -490,6 +490,67 @@ theorem ordered_integrable (R : Measure Ξ) [IsProbabilityMeasure R]
             exact Finset.card_erase_le.trans (by simp)
       _ = _ := by simp [n]
 
+variable {R : Measure Ξ} {D : Measure ℝ} [IsProbabilityMeasure D]
+
+private theorem integrable_hit (D : Measure ℝ) [IsProbabilityMeasure D] (y : ℝ) :
+    Integrable (hit y) D := (integrable_const (1 : ℝ)).indicator measurableSet_Ioi
+
+theorem average_single (L : ℕ → Ξ → ℝ) (law : ∀ i, HasLaw (L i) D R) (ω : Ω) :
+    (∫ ξ, x.singles L (ω, ξ) ∂R) = ∫ d, x.one ω d ∂D := by
+  have hs (i : ℕ) := integrable_hit D (x.age i ω)
+  unfold singles one
+  rw [integral_finsetSum _ (fun i _ ↦ (law i).integrable_comp (hs i)),
+    integral_finsetSum _ (fun i _ ↦ hs i)]
+  exact Finset.sum_congr rfl fun i _ ↦ (law i).integral_comp (hs i).aestronglyMeasurable
+
+theorem average_pair (L : ℕ → Ξ → ℝ) (law : ∀ i, HasLaw (L i) D R)
+    (ind : iIndepFun L R) (ω : Ω) :
+    (∫ ξ, x.ordered L L (ω, ξ) ∂R) = ∫ z, x.two ω z ∂D.prod D := by
+  letI := ind.isProbabilityMeasure
+  let S := Finset.range (x.size ω)
+  let f := fun (i j : ℕ) (z : ℝ × ℝ) ↦ hit (x.age i ω) z.1 * hit (x.age j ω) z.2
+  have hp (i j : ℕ) : Integrable (f i j) (D.prod D) :=
+    (integrable_hit D (x.age i ω)).mul_prod (integrable_hit D (x.age j ω))
+  have h (i j : ℕ) (hj : j ∈ S.erase i) : HasLaw (fun ξ ↦ (L i ξ, L j ξ)) (D.prod D) R :=
+    (ind.indepFun (Finset.mem_erase.mp hj).1.symm).hasLaw_prod (law i) (law j)
+  have hi (i j : ℕ) (hj : j ∈ S.erase i) :
+      Integrable (fun ξ ↦ hit (x.age i ω) (L i ξ) * hit (x.age j ω) (L j ξ)) R :=
+    (h i j hj).integrable_comp (hp i j)
+  unfold ordered two
+  rw [integral_finsetSum _ (fun i _ ↦ integrable_finsetSum (S.erase i) (hi i)),
+    integral_finsetSum _ (fun i _ ↦ integrable_finsetSum (S.erase i) (fun j _ ↦ hp i j))]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [integral_finsetSum _ (hi i), integral_finsetSum _ (fun j _ ↦ hp i j)]
+  exact Finset.sum_congr rfl fun j hj ↦ (h i j hj).integral_comp (hp i j).aestronglyMeasurable
+
+def pairs (L : ℕ → Ξ → ℝ) (w : Ω × Ξ) := x.ordered L L w / 2
+
+theorem expectations (L : ℕ → Ξ → ℝ) (hm : ∀ i, Measurable (L i))
+    (law : ∀ i, HasLaw (L i) D R) (ind : iIndepFun L R) :
+    let m := (u.rate : ℝ) * ∫ y in (0 : ℝ)..T, D.real (Set.Ioi y)
+    (∫ ω, (x.size ω : ℝ) ∂P) = (u.rate : ℝ) * T ∧
+    (∫ w, x.singles L w ∂P.prod R) = m ∧ (∫ w, x.pairs L w ∂P.prod R) = m^2 / 2 := by
+  letI := ind.isProbabilityMeasure
+  letI := (u.stationary a T).isProbabilityMeasure
+  have hi : Integrable (Function.uncurry x.one) (P.prod D) :=
+    x.singles_integrable D (fun _ ↦ id) (fun _ ↦ measurable_id)
+  have hj : Integrable (Function.uncurry x.two) (P.prod (D.prod D)) :=
+    x.ordered_integrable (D.prod D) (fun _ ↦ Prod.fst) (fun _ ↦ Prod.snd)
+      (fun _ ↦ measurable_fst) (fun _ ↦ measurable_snd)
+  obtain ⟨first, second⟩ := u.independent_lengths a T D
+  refine ⟨(integral_congr_ae x.size_eq).trans (u.first_moment a T).2, ?_, ?_⟩
+  · rw [integral_prod _ (x.singles_integrable R L hm)]
+    simp_rw [x.average_single L law]
+    rw [integral_integral_swap hi, ← first]
+    exact integral_congr_ae (Filter.Eventually.of_forall fun d ↦ integral_congr_ae (x.one_eq d))
+  · unfold pairs
+    rw [integral_div, integral_prod _ (x.ordered_integrable R L L hm hm)]
+    simp_rw [x.average_pair L law ind]
+    rw [integral_integral_swap hj, ← second]
+    congr 1
+    exact integral_congr_ae (Filter.Eventually.of_forall fun z ↦ integral_congr_ae (x.two_count z))
+
 end Enumeration
 
 end Musiclib.Expectation.Xenakis
