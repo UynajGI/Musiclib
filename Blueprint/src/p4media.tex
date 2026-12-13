@@ -20,3 +20,34 @@ Musiclib.Syntax.Styles.Interpretation.Examples.plural}
 自然数评分诱导全预序。固定典礼在审美偏好和情绪唤醒度上均低于通知与行进，
 通知和行进的先后在两轴上仍可互换。位置约束和评价条件取本库示例。
 \end{theorem}
+
+\begin{theorem}[非降时间映射、帧量化与观察截断]\label{thm:media-quantization}
+\uses{thm:media-time}
+\lean{Musiclib.Syntax.Styles.Film.MediaTime.weak_order_iff,
+Musiclib.Syntax.Styles.Film.MediaTime.strict_iff, Musiclib.Syntax.Styles.Film.MediaTime.loss_iff,
+Musiclib.Syntax.Styles.Film.MediaTime.cell_iff, Musiclib.Syntax.Styles.Film.MediaTime.frame_loss_iff,
+Musiclib.Syntax.Styles.Film.MediaTime.finite_collision,
+Musiclib.Syntax.Styles.Film.MediaTime.clip_iff, Musiclib.Syntax.Styles.Film.MediaTime.collision_iff,
+Musiclib.Syntax.Styles.Film.MediaTime.boundaries}
+线性序间的映射保留任意非降事件列的弱序当且仅当映射非降；此时严格递增等价于单射，
+一对有严格次序的输入丢失该次序恰在输出相等时。设 $d>0$ 为每分钟拍数乘每拍刻度数，
+每秒 $f$ 帧。非降演奏变换后的两刻度 $t$ 落入同一帧 $k$，
+恰要求两者的 $60tf+\lfloor d/2\rfloor$ 均落在 $[kd,(k+1)d)$。
+严格递增的刻度多于可用帧数时必有碰撞。经半开帧窗筛选，两个单事件记录相同
+当且仅当原本同帧或两帧均在窗外。取每秒 24 帧、每分钟 120 拍、每拍 480 格，
+第 19、20、60 格分别取帧 0、1、2；观察窗 $[1,2)$ 同时删去首尾两帧。
+\end{theorem}
+
+\begin{theorem}[主题与叙事的两类回归]\label{thm:media-recurrence}
+\uses{thm:media-quantization}
+\lean{Musiclib.Syntax.Styles.Film.MediaTime.Scene, Musiclib.Syntax.Styles.Film.MediaTime.Shown,
+Musiclib.Syntax.Styles.Film.MediaTime.Recall, Musiclib.Syntax.Styles.Film.MediaTime.Reprise,
+Musiclib.Syntax.Styles.Film.MediaTime.joint_iff,
+Musiclib.Syntax.Styles.Film.MediaTime.Examples.screening,
+Musiclib.Syntax.Styles.Film.MediaTime.Examples.independent}
+叙事回归取同一非空指涉与同一故事时点。谱序和帧号严格前进时，给定主题变形和叙事回归并存，
+等价于影片的关联主题判据成立且故事时点相同。每拍一格时，三次出场依次在第 0、4、8 拍，
+即第 0、2、4 秒，第 0、48、96 帧，四拍相位相同。C–E–G 移高全音后改指使者，
+故事时点由 10 退至 2。第三段回到时点 10 的队伍，却奏 C–D–E，任意移调、倒影与正时值伸缩
+均无法将原主题变为该段。三段的配乐、指涉和时间标注均为自拟。
+\end{theorem}

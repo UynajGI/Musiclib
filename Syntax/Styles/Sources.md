@@ -45,6 +45,12 @@ Agawu，[《Playing with Signs》第 2 章](https://doi.org/10.1515/978140086183
 - Lehne 与 Koelsch，[《Toward a general psychological model of tension and suspense》](https://doi.org/10.3389/fpsyg.2015.00079) 及 Lehne 等人[关于连续张力评分的研究](https://doi.org/10.1525/mp.2013.31.2.171)。`Arc` 将已标注的张力按每拍一个值采样，选择先不降、后不升且峰顶与双侧样本至少相差指定幅度的单峰模型。输入可以来自评分或配乐计划，多峰曲线需分段分析。
 - Lee 与 Lee，[《Automatic Synchronization of Background Music and Motion in Computer Animation》](https://doi.org/10.1111/j.1467-8659.2005.00860.x)，摘要介绍音乐和运动特征点配对。`Sync` 采用固定帧率及恒定速度，从共同零点把乐谱刻度换算到最近整数帧，恰好半帧时向上取整。`PeakHit` 令张力峰所在的拍与画面事件对齐。`timing_bound` 证明同一刻度对应的两个合格帧号最多相差两倍容差。浮动速度或视频变速需另给时间映射。
 
+### 多重时间与帧碰撞（50.3）
+
+[Kramer 1988 §2.1 及多种运动速率的讨论](../Analysis/Sources.md#音乐时间)提供时间关系的背景。最近帧取整沿用上文 `Film.frameAt`，线性序、碰撞判据与叙事标注是[库内构造](MediaTime.lean)。`weak_order_iff` 用任意自然数编号的非降事件列检验时间映射的单调性。`strict_iff`、`loss_iff` 分别刻画整体严格保序和一对刻度的严格次序丢失。若速度与每拍格数之积为正，`cell_iff` 和 `frame_loss_iff` 用同一左闭右开取整区间刻画最近帧重合。`finite_collision` 对严格递增的刻度列施加帧数上界；`clip_iff` 和 `collision_iff` 比较单个事件经半开帧窗筛选后的记录。24 帧每秒、每分钟 120 拍、每拍 480 格时，第 19 格舍至帧 0，第 20 格取帧 1。帧窗 [1,2) 同时删去第 19、60 格。蓝图 `thm:media-quantization`。
+
+`Scene` 把 `Screening.Appearance` 和 `Narrative.Reading` 组合，`Shown` 核对谱面所截片段、刻度、演奏秒数、同步帧和解释惯例。循环相位按正周期对谱面刻度取余。叙事回归要求较晚位置出现同一非空指涉且故事时点相同；主题回归允许任意半音移调或倒影与正时值缩放。`joint_iff` 在谱序和帧号均严格前进时还原上文 `Recurrence` 加同一故事时点。`Examples.screening` 和 `Examples.independent` 取每拍一格、每分钟 120 拍，三段分别始于第 0、4、8 拍，演奏时间为 0、2、4 秒，对应第 0、48、96 帧。四拍相位均为零。C–E–G 移高为 D–F♯–A，指涉从队伍变到使者，故事时点从 10 倒退至 2；第三段回到队伍和时点 10，C–D–E 的首音程不符合任一允许变形。蓝图 `thm:media-recurrence`。
+
 ### 浏览器实播
 
 218 以 `ba02611` 的[六音谱](Media.lean)合成 11 秒的 VP8/Vorbis 片段，视频每秒 24 帧，音频采样率 48 kHz。Firefox 141 的 `requestVideoFrameCallback` 实际返回 249 次。按每个音对应色块首次出现的帧号核对时间，Web Audio 用 8,192 点 FFT 读取各音频谱峰值，表中列中位数。
