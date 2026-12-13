@@ -2,7 +2,7 @@ import Math.Global.Indian
 import Math.Global.Gamelan
 import Math.Meter.Syncopation
 import Math.Observation
-import Syntax.EastAsia.Opera
+import Syntax.EastAsia.Practice
 import Mathlib.Tactic
 
 namespace Musiclib.Syntax.Bridges.Time
@@ -20,6 +20,10 @@ theorem repeat_iff (w : ℚ → ℚ) (P Q : ℚ) :
     | succ n ih => rw [Nat.cast_succ, add_mul, one_mul, ← add_assoc, h, ih]; ring
 
 def cut (a b r : ℚ) := a + r * (b - a)
+
+theorem cut_translate (a b r d : ℚ) : cut (a + d) (b + d) r = cut a b r + d := by
+  unfold cut
+  ring
 
 theorem commute_iff (w : ℚ → ℚ) (P Q : ℚ) :
     (∀ (n : ℕ) (a b r : ℚ), 0 ≤ r → r ≤ 1 →
@@ -78,6 +82,39 @@ theorem grid_record (h : Marked w P k Q old fine) (n i : ℕ) :
     (w (i + n * (P : ℚ)), old i) = (w i + n * Q, fine (k * (i + n * P))) := by
   simpa [cut] using h.2 n i i i 0 le_rfl zero_le_one
 
+theorem origin_commute :
+    (Monotone w ∧ w 0 = 0 ∧ ∀ (n i : ℕ) (a b r : ℚ), 0 ≤ r → r ≤ 1 →
+      (w (cut (a + n * (P : ℚ)) (b + n * (P : ℚ)) r), old i) =
+        (cut (w a + n * Q) (w b + n * Q) r, fine (k * (i + n * P)))) ↔
+    Monotone w ∧ w 0 = 0 ∧ (∀ t, w (t + P) = w t + Q) ∧
+      (∀ a b r, 0 ≤ r → r ≤ 1 → w (cut a b r) = cut (w a) (w b) r) ∧
+      (∀ i, old (i + P) = old i) ∧ ∀ i, fine (k * i) = old i := by
+  constructor
+  · rintro ⟨hw, zero, h⟩
+    have m : Marked w P k Q old fine := ⟨hw, by simpa only [cut_translate] using h⟩
+    exact ⟨hw, zero, ((marked_commute w P k Q old fine).mp m).2⟩
+  · rintro ⟨hw, zero, h⟩
+    have m := (marked_commute w P k Q old fine).mpr ⟨hw, h⟩
+    exact ⟨hw, zero, by simpa only [cut_translate] using m.2⟩
+
+theorem origin_record (h : Marked w P k Q old fine) (zero : w 0 = 0) (n : ℕ) :
+    w (n * (P : ℚ)) = n * Q ∧ fine (k * (n * P)) = old 0 := by
+  have e := grid_record w P k Q old fine h n 0
+  simp only [Nat.cast_zero, zero_add, zero] at e
+  exact ⟨congrArg Prod.fst e, congrArg Prod.snd e.symm⟩
+
+theorem record_recovery (h : Marked w P k Q old fine) (n : ℕ) :
+    (∃! read, Factors (fun i : ℕ ↦ w (i + n * (P : ℚ)))
+      (fun i : ℕ ↦ fine (k * (i + n * P))) read) ↔
+    ∀ i j : ℕ, w i = w j → old i = old j := by
+  have clock (i : ℕ) : w (i + n * (P : ℚ)) = w i + n * Q :=
+    congrArg Prod.fst (grid_record w P k Q old fine h n i)
+  have marks (i : ℕ) : fine (k * (i + n * P)) = old i :=
+    congrArg Prod.snd (grid_record w P k Q old fine h n i).symm
+  simp only [unique_factor_iff, clock, marks]
+  exact ⟨fun recover i j e ↦ recover i j (congrArg (· + n * Q) e),
+    fun recover i j e ↦ recover i j (add_right_cancel e)⟩
+
 theorem accent_recovery (grid : Set ℚ) :
     (∀ label : grid → Bool, ∃! read, Factors (fun t : grid ↦ w t) label read) ↔
       Set.InjOn w grid := by
@@ -118,6 +155,15 @@ theorem xipi_repeat (s : Span) (n : ℕ) :
   simp only [decide_eq_true_eq]
   omega
 
+theorem xipi_bars (s : Span) (cuts : List (ℕ × ℕ)) :
+    (xipiMan (stretch s) = true ∧ ∀ c ∈ cuts, 2 * c.1 % 4 = 2 * c.2) ↔
+    (xipiYuan s = true ∧ ∀ c ∈ cuts, c.1 % 2 = c.2) :=
+  bars 2 2 1 (by decide) s cuts
+
+theorem xipi_phases (n i a : ℕ) : (2 * i + 4 * n) % 4 = 2 * a ↔ i % 2 = a := by
+  rw [show (2 * i + 4 * n) % 4 = 2 * i % 4 by omega]
+  exact phase 2 2 i a (by decide)
+
 theorem sam {L G k : ℕ} (hk : 0 < k) (hl : 0 < L) (N : ℕ) :
     NextSam (k*N) (k*(L-1)+1) (k*(G+1)-1) ↔ NextSam N L G := by
   have h : 3*(k*(L-1)+1) + 2*(k*(G+1)-1) + k = k*(3*L+2*G) + 1 := by
@@ -135,6 +181,13 @@ theorem sam {L G k : ℕ} (hk : 0 < k) (hl : 0 < L) (N : ℕ) :
   rw [Nat.mul_add k N 1, Nat.mul_one] at e
   unfold NextSam
   omega
+
+theorem sam_return (t : Tala) {L G : ℕ} (h : NextSam t.period L G) :
+    3 * L + 2 * G - 1 = t.period ∧ t.atBeat (3 * L + 2 * G - 1) = t.atBeat 0 := by
+  have index : 3 * L + 2 * G - 1 = t.period := by simp only [h.2, Nat.add_sub_cancel]
+  refine ⟨index, ?_⟩
+  rw [index]
+  simpa only [Nat.zero_add] using t.cyclic 0
 
 theorem cycles : NextSam (2*teentaal.period) 9 3 ∧ NextSam (2*jhaptal.period) 5 3 ∧
     ¬ NextSam (2*teentaal.period) 10 2 := by decide +kernel
@@ -165,6 +218,14 @@ theorem alternating :
   exact (interlock r (fun i ↦ if i = 0 then 0 else 2) (by decide +kernel) _ _ _).mpr
     (kotekan f t)
 
+theorem embedded_pulse (r : ZMod m → Option (ZMod n)) (e : ZMod n → ZMod m)
+    (he : ∀ i, r (e i) = some i) {p q t : Part n α} (h : Complementary p q t)
+    (i : ZMod n) (a : α) : t i = some a ↔
+    (refinePart r p (e i) = some a ∧ refinePart r q (e i) = none) ∨
+    (refinePart r p (e i) = none ∧ refinePart r q (e i) = some a) := by
+  have eq : refinePart r t (e i) = t i := by simp [refinePart, he]
+  rw [← pulse_iff ((interlock r e he p q t).mpr h), eq]
+
 namespace Examples
 open Musiclib.Global.Chinese
 
@@ -183,7 +244,18 @@ theorem xipi_marked : Marked (fun t ↦ 2 * t) 2 2 4 (board 1) (board 3) := by
 
 theorem xipi_marks : xipiYuan ⟨1, 8⟩ = true ∧ xipiMan ⟨2, 16⟩ = true ∧
     board 1 1 = some .yan ∧ board 3 2 = some .yan ∧
-    board 1 8 = some .ban ∧ board 3 16 = some .ban := by decide +kernel
+    board 1 8 = some .ban ∧ board 3 16 = some .ban :=
+  ⟨banshi_examples.1, banshi_examples.2.2.1, by decide +kernel⟩
+
+theorem xipi_cycles (n : ℕ) : xipiMan ⟨2 + 4 * n, 16 + 4 * n⟩ = true ∧
+    board 3 (2 + 4 * n) = some .yan ∧ board 3 (16 + 4 * n) = some .ban := by
+  refine ⟨(xipi_repeat ⟨1, 8⟩ n).mpr banshi_examples.1, ?_⟩
+  have entry : (2 + 4 * n) % 4 = 2 := (xipi_phases n 1 1).mpr rfl
+  have close : (16 + 4 * n) % 4 = 0 := (xipi_phases n 8 0).mpr rfl
+  change (banYan 3)[(2 + 4 * n) % 4]? = some .yan ∧
+    (banYan 3)[(16 + 4 * n) % 4]? = some .ban
+  rw [entry, close]
+  decide +kernel
 
 def refinedAccent (t : Tala) (i : ℕ) : Option Accent :=
   if i % 2 = 0 then t.atBeat (i / 2) else some .plain
@@ -208,7 +280,10 @@ theorem tihai_marked :
     Marked (fun t ↦ 2 * t) teentaal.period 2 32 teentaal.atBeat doubled.atBeat ∧
     NextSam teentaal.period 5 1 ∧ NextSam doubled.period 9 3 ∧
     teentaal.atBeat 16 = some .sam ∧ doubled.atBeat 32 = some .sam := by
-  refine ⟨?_, by decide +kernel⟩
+  have base : NextSam teentaal.period 5 1 := by decide +kernel
+  have scaled : NextSam doubled.period 9 3 :=
+    (sam (k := 2) (L := 5) (G := 1) (by decide) (by decide) teentaal.period).mpr base
+  refine ⟨?_, base, scaled, by decide +kernel⟩
   have eq : 2 * (teentaal.period : ℚ) = 32 := by
     rw [show teentaal.period = 16 by decide]
     norm_num
