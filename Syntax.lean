@@ -1,4 +1,5 @@
 import Syntax.RuleSet
+import Syntax.Alignment
 import Syntax.Species
 import Syntax.Functional
 import Syntax.TonalReduction
