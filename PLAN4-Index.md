@@ -133,7 +133,7 @@
 | 48.5 | [条件选择](Syntax/Conditional.lean)及[有限上下文模型](Math/Expectation/Prediction.lean)，固定有限字母表和阶数上限；概率语法另要求存活质量趋于零 | `mode_iff_optimal` 限指定候选集；`backoff_source`、`suffix`、`markov`、`mixture`、`conditional_independence` 给回退来源、截断后缀及混合性质。`Grammar.split_mass`、`finite_mass` 在存活概率趋零时给有限派生总质量为一，`ambiguous` 给同表层的不同括号例；未证明一般概率语法自动终止 |
 | 48.6 | [声群](Math/Expectation/Xenakis.lean)，齐次有限强度泊松起音，正时长独立同分布且独立于起音 | 待证窗口计数、同时发声音及音对期望、独立叠加及条件化失效 |
 | 49.1 | [协调图](Math/Topos/CoordinationImage.lean)，固定地址、具名观察族和标识像 | `injective_iff`、`surjective_iff`、`unique_on_image` 给单射满射及唯一恢复。`SingleLeg.strict` 在像外合并两个坐标 |
-| 49.2 | [模地址](Math/Topos/ModuleAddress.lean)，通常的有单位环、左模和半线性部分加偏移。Mazzola 作者稿第 13 页 | `Change.ext` 另需标量同态相等，`same_points_distinct_scalars` 给反例，`namedEquiv`、`named_pull_yoneda` 处理变址。脚注 4 特设空模的箭头待核 |
+| 49.2 | [模地址](Math/Topos/ModuleAddress.lean)，通常的有单位环、左模和半线性部分加偏移。Mazzola 作者稿第 13 页 | `Change.ext` 另需标量同态相等，`same_points_distinct_scalars` 给反例，`namedEquiv`、`named_pull_yoneda` 处理变址。[空地址扩展](Math/Topos/EmptyAddress.lean)的 `unique_iff`、`no_return`、`act_id`、`act_comp`、`onlyName`、`forget` 与 `zero_selects` 分别刻画空集函数、无点态射、初对象作用、截面名称和零模取点。初对象是本库附加约定，未作为原文结论；零模结论限指定环与模结构 |
 | 49.3 | [形式空间](Math/Topos/Forms.lean)，有版本名称、无环有限依赖 | 待证明拓扑排序无关和改名条件，分开原五类、后记四类和时间窗构造 |
 | 49.4 | 小范畴上的类型值预层。层的对照取两点空间，开集为空、单点和全集，另取离散空间 | [powerSubobject、power_natural、powerSections](Math/Topos/Power.lean) 给预层幂对象及自然性。[truthOpens、sheafify_at_point、internalThree、rawTwo、discreteSections、discreteRaw、discreteTruth](Math/Topos/TerminalPower.lean) 给终对象两种幂的整体截面在谢尔宾斯基空间分别为三值、二值，在离散底上等价。离散底上任意预层的 `rawPower` 层化在每个开窗给出逐点子集族 |
 | 49.5 | 递归函子、范畴大小与保持性待分别指定 | 待证明良基递归、初代数、终余代数及自指方程无解或多解 |
