@@ -52,9 +52,9 @@
 
 ## 旋法、润腔与支声复调 `Melody`
 
-- [《多版本民歌〈茉莉花〉的艺术特色分析》](https://www.fx361.com/page/2022/1124/11518062.shtml)讨论的江苏版本以 D 为宫、A 为徵，以级进为主。`cadence` 检验五声音列与末音，`stepwiseZhi` 把「级进为主」具体化为五声音列相邻音级之间的进行严格超过全部进行的一半。该阈值由模型选定，按音级类计算，忽略八度。
+- [赵娇（2022）](https://doi.org/10.3969/j.issn.1810-2980.2022.12.009)在[《多版本民歌〈茉莉花〉的艺术特色分析》](https://www.fx361.com/page/2022/1124/11518062.shtml)中讨论的江苏版本以 D 为宫、A 为徵，以级进为主。`cadence` 检验五声音列与末音，`stepwiseZhi` 把「级进为主」具体化为五声音列相邻音级之间的进行严格超过全部进行的一半。该阈值由模型选定，按音级类计算，忽略八度。
 - [福建南音网《南音乐理》](http://www.fjnanyin.com/index.do?id=30&method=musicTheoryLink)列举前后倚音及高于本音大二度的前倚音。`upperGrace` 采用这一种润腔，从本音分出指定的整数时值。判据要求倚音和本音各自占有正时值。
-- 徐英辉[《广东音乐及江南丝竹》](https://www.edb.gov.hk/attachment/tc/curriculum-development/kla/arts-edu/resources/mus-curri/guangdongyinyue-jiangnan-sizhu-c.pdf)讨论支声复调与加花，另见[《江南丝竹传统乐曲旋律音——主干音、支干音》](https://cqvip.com/QK/80261X/201411/662979583.html)。`heterophony` 取严格对齐的情形，输入已标明骨干音的分段，各段的骨干音、起音偏移和时值均须对应，实际演奏音列须有差异。`synchronized` 推出两声部总长相等。
+- 徐英辉[《广东音乐及江南丝竹》](https://www.edb.gov.hk/attachment/tc/curriculum-development/kla/arts-edu/resources/mus-curri/guangdongyinyue-jiangnan-sizhu-c.pdf)讨论支声复调与加花。沈凤泉（2014）[《江南丝竹传统乐曲旋律音——主干音、支干音》](https://cqvip.com/QK/80261X/201411/662979583.html)的[摘要](https://openalex.org/W1015828409)区分主干音、支干音和间花音。`heterophony` 取严格对齐的情形，输入已标明骨干音的分段，各段的骨干音、起音偏移和时值均须对应，实际演奏音列须有差异。`synchronized` 推出两声部总长相等。
 
 `Melody.phrase` 把上倚音的时值条件逐组用于整句。去掉组界后，`unmarked` 仍要求每组恰为两音；若单音也能独立成组，`Reading` 允许逐音保留，或把两个正时值、相隔下行大二度的音合成一音。`unique_iff` 证明骨干唯一恰须没有可合并的相邻音对。`displaced` 的两条支声用相同骨干和总长，放宽 `heterophony` 的偏移相等条件，分别从首音分出一拍和两拍。这是检查对齐条件的构造例。
 

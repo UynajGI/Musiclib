@@ -110,9 +110,9 @@
 
 | [作品或条目、年代](Syntax/EastAsia/Sources.md) | 传统、章节与原规则 |
 | --- | --- |
-| 《多版本民歌〈茉莉花〉的艺术特色分析》，年代待核 | 江苏版本，D 为宫，A 为徵，以级进为主。 |
+| [赵娇《多版本民歌〈茉莉花〉的艺术特色分析》](https://doi.org/10.3969/j.issn.1810-2980.2022.12.009)，《黄河之声》2022 年，期页待核 | 江苏版本，D 为宫，A 为徵，以级进为主。 |
 | 福建南音网《南音乐理》，年代待核 | 倚音条目分前后，取本音上方大二度的前倚音。 |
-| 徐英辉《广东音乐及江南丝竹》及《江南丝竹传统乐曲旋律音——主干音、支干音》，年代待核 | 江南丝竹加花、支声复调与主干音、支干音。逐组骨干位置及同步精度由库内另给。 |
+| [徐英辉《广东音乐及江南丝竹》](Syntax/EastAsia/Sources.md)，年代待核；[沈凤泉《江南丝竹传统乐曲旋律音——主干音、支干音》](https://openalex.org/W1015828409)，《中小学音乐教育》2014 年第 11 期，45–48 页 | 前者讨论加花与支声复调，后者摘要区分主干音、支干音和间花音。逐组骨干位置及同步精度由库内另给。 |
 
 - [Melody](Syntax/EastAsia/Melody.lean) 的 `stepwiseZhi` 取五声相邻进行严格过半，`cadence_rotate` 处理同移。`upperGrace_exact` 检查分时正且短于原时值。[Practice](Syntax/EastAsia/Practice.lean) 的 `Melody.phrase` 对任意各组 `0<d<D` 的整句，将 `reduce_grace` 逐项应用，恢复音高与时值并保证两音可响。`unmarked` 固定每两音一组，恢复等式仅需自然数 `d<D`。
 - 允许单音独立时，`unique_iff`：若骨干唯一则无相邻正时值下行大二度，否则可合并或保留；反向无此对只剩逐音保留。`optional_pair` 用 `(62,1),(60,3)` 对照合成 `(60,4)`。
@@ -122,7 +122,7 @@
 
 | 文献、版本与年代 | 传统、章节与原规则 |
 | --- | --- |
-| [Ingram，脚注 11 后，版年待核](PLAN4-Sources.md) | 侗族大歌常见双声部及持续低声部。 |
+| [Catherine Ingram（2007）](https://openalex.org/W2133143069)，Context: A Journal of Music Research 第 32 期，85–104 页，[脚注 11 后](https://cpb-ap-se2.wpmucdn.com/blogs.unimelb.edu.au/dist/6/184/files/2016/09/32_Ingram-2f39awp.pdf) | 侗族大歌常见双声部及持续低声部。 |
 | [从江国家名录 Ⅱ-28 的公开转录，第二批 2008](Syntax/EastAsia/Sources.md) | 高、低声部称「雄音」「雌音」，句、段为「角」「省」。 |
 | [王婷等《侗歌经验对侗族中学生执行功能的影响》，ChinaXiv 201905.00061v1](Syntax/EastAsia/Sources.md) | 引言「众低独高」。另据贵州省 2025 年中考理综物理第 3 题题干转录，低部多人，高部一至三人轮换领唱。 |
 
