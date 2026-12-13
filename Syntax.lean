@@ -8,6 +8,7 @@ import Syntax.TonalReduction
 import Syntax.FiniteSynthesis
 import Syntax.Jazz
 import Syntax.Form.Sonata
+import Syntax.Form.Derivation
 import Syntax.SATB
 import Syntax.BachSATB
 import Syntax.Global.Raga
