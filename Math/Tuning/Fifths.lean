@@ -35,7 +35,6 @@ theorem eleven_equal (d : ℝ) : Closes (remainingFifth d) := by
   simp_rw [eq]
   rw [sum_add_distrib]
   simp
-  ring
 
 theorem pythagorean_meantone :
     Closes (remainingFifth 0) ∧ remainingFifth 0 0 = -commaWidth ∧
