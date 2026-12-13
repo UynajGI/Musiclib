@@ -258,17 +258,19 @@ def recent (a T s : ℝ≥0) : Ω → ℝ := u.total (a + (T - s)) s
 def distinct (a T s t : ℝ≥0) (ω : Ω) : ℝ :=
   u.recent a T s ω * u.recent a T t ω - u.recent a T (min s t) ω
 
+private theorem suffix_start (a : ℝ≥0) {T s t : ℝ≥0} (ht : t ≤ s) (hs : s ≤ T) :
+    a + (T - s) + (s - t) = a + (T - t) := by
+  have e : a + (T - s) + (s - t) + t = a + (T - t) + t := by
+    rw [add_assoc, tsub_add_cancel_of_le ht, add_assoc, tsub_add_cancel_of_le hs,
+      add_assoc, tsub_add_cancel_of_le (ht.trans hs)]
+  exact add_right_cancel e
+
 private theorem distinct_of_le (a T s t : ℝ≥0) (ht : t ≤ s) (hs : s ≤ T) :
     (∫ ω, u.distinct a T s t ω ∂P) = ((u.rate : ℝ) * s) * (u.rate * (t : ℝ)) := by
-  have end_eq : a + (T - s) + (s - t) = a + (T - t) := by
-    have e : a + (T - s) + (s - t) + t = a + (T - t) + t := by
-      rw [add_assoc, tsub_add_cancel_of_le ht, add_assoc, tsub_add_cancel_of_le hs,
-        add_assoc, tsub_add_cancel_of_le (ht.trans hs)]
-    exact add_right_cancel e
   have len : ((s - t : ℝ≥0) : ℝ) + t = s := by
     rw [← NNReal.coe_add, tsub_add_cancel_of_le ht]
   have e := u.nested (a + (T - s)) (s - t) t
-  rw [end_eq, tsub_add_cancel_of_le ht, len] at e
+  rw [suffix_start a ht hs, tsub_add_cancel_of_le ht, len] at e
   simpa only [distinct, recent, min_eq_right ht] using e
 
 theorem distinct_mean (a T s t : ℝ≥0) (hs : s ≤ T) (ht : t ≤ T) :
@@ -552,5 +554,62 @@ theorem expectations (L : ℕ → Ξ → ℝ) (hm : ∀ i, Measurable (L i))
     exact integral_congr_ae (Filter.Eventually.of_forall fun z ↦ integral_congr_ae (x.two_count z))
 
 end Enumeration
+
+namespace Clock
+
+variable (u : Clock P) (a T : ℝ≥0)
+
+def suffix (s : ℝ≥0) := u.arrivals (a + (T - s)) s
+
+theorem suffix_zero (ω : Ω) : u.suffix a T 0 ω = 0 := by
+  have h := u.additive (a + (T - 0)) 0 0 ω
+  simp only [add_zero] at h
+  unfold suffix
+  omega
+
+theorem suffix_add {s t : ℝ≥0} (ht : t ≤ s) (hs : s ≤ T) (ω : Ω) :
+    u.suffix a T s ω = u.arrivals (a + (T - s)) (s - t) ω + u.suffix a T t ω := by
+  have h := u.additive (a + (T - s)) (s - t) t ω
+  rw [suffix_start a ht hs, tsub_add_cancel_of_le ht] at h
+  exact h
+
+theorem suffix_mono {s t : ℝ≥0} (ht : t ≤ s) (hs : s ≤ T) (ω : Ω) :
+    u.suffix a T t ω ≤ u.suffix a T s ω := by
+  rw [u.suffix_add a T ht hs ω]
+  exact Nat.le_add_left _ _
+
+theorem suffix_approx {s : ℝ≥0} (hs : s ≤ T) (hpos : 0 < s) :
+    ∀ᵐ ω ∂P, ∃ q : ℚ, (q : ℝ).toNNReal < s ∧
+      u.suffix a T (q : ℝ).toNNReal ω = u.suffix a T s ω := by
+  letI := (u.stationary a T).isProbabilityMeasure
+  let bad := {ω | ¬ ∃ q : ℚ, (q : ℝ).toNNReal < s ∧
+    u.suffix a T (q : ℝ).toNNReal ω = u.suffix a T s ω}
+  rw [ae_iff]
+  change P bad = 0
+  apply (measureReal_eq_zero_iff (measure_ne_top P bad)).mp
+  by_contra h
+  have hp := lt_of_le_of_ne (show 0 ≤ P.real bad from measureReal_nonneg) (Ne.symm h)
+  have hr : 0 < (u.rate : ℝ) + 1 := by positivity
+  obtain ⟨q, hq, hqs⟩ := exists_rat_btwn (show
+      max 0 ((s : ℝ) - P.real bad / ((u.rate : ℝ) + 1)) < (s : ℝ) from
+    max_lt (NNReal.coe_pos.mpr hpos) (sub_lt_self _ (div_pos hp hr)))
+  let t := (q : ℝ).toNNReal
+  have et : (t : ℝ) = (q : ℝ) := Real.coe_toNNReal _ (lt_of_le_of_lt (le_max_left _ _) hq).le
+  have ht : t < s := NNReal.coe_lt_coe.mp (by rw [et]; exact hqs)
+  let b := a + (T - s)
+  have sub : bad ⊆ {ω | u.arrivals b (s - t) ω = 0}ᶜ := by
+    intro ω hbad hz
+    change u.arrivals (a + (T - s)) (s - t) ω = 0 at hz
+    exact hbad ⟨q, ht, by rw [u.suffix_add a T ht.le hs ω, hz, zero_add]⟩
+  have null : NullMeasurableSet {ω | u.arrivals b (s - t) ω = 0} P :=
+    (u.stationary b (s - t)).aemeasurable.nullMeasurableSet_preimage (measurableSet_singleton 0)
+  have bound := measureReal_mono (μ := P) sub
+  rw [measureReal_compl₀ null, probReal_univ, u.silence, NNReal.coe_sub ht.le] at bound
+  have hlt : ((s : ℝ) - t) * ((u.rate : ℝ) + 1) < P.real bad := by
+    rw [← lt_div_iff₀ hr, et, sub_lt_comm]
+    exact lt_of_le_of_lt (le_max_right _ _) hq
+  linarith [Real.add_one_le_exp (-((u.rate : ℝ) * ((s : ℝ) - t))), NNReal.coe_lt_coe.mpr ht]
+
+end Clock
 
 end Musiclib.Expectation.Xenakis
