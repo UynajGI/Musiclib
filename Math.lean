@@ -9,6 +9,7 @@ import Math.Tuning.Myhill
 import Math.Tuning.Modes
 import Math.Geometry.Matching
 import Math.SetTheory.Forte
+import Math.SetTheory.Cardinality
 import Math.SetTheory.Orbits
 import Math.SetTheory.Orders
 import Math.SetTheory.HexachordalCombinatoriality

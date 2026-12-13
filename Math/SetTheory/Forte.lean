@@ -10,29 +10,29 @@ open scoped Pointwise
 
 /-- One representative of each cycle: the residue modulo gcd for rotations, or the
 smaller pitch of a reflected pair. -/
-private def representative (g : TI) (x : PitchClass12) : PitchClass12 :=
+def representative (g : TI) (x : PitchClass12) : PitchClass12 :=
   match g with
   | .r k => (x.val % (Nat.gcd 12 k.val) : ℕ)
   | .sr k => (min x.val ((DihedralGroup.sr k • x : PitchClass12).val) : ℕ)
 
-private def reps (g : TI) : PcSet := Finset.univ.image (representative g)
+def reps (g : TI) : PcSet := Finset.univ.image (representative g)
 
-private theorem rep_mem (g : TI) (x : PitchClass12) : representative g x ∈ reps g :=
+theorem rep_mem (g : TI) (x : PitchClass12) : representative g x ∈ reps g :=
   Finset.mem_image.mpr ⟨x, Finset.mem_univ _, rfl⟩
 
-private theorem rep_step : ∀ (g : TI) (x : PitchClass12),
+theorem rep_step : ∀ (g : TI) (x : PitchClass12),
     representative g (g • x) = representative g x := by decide +kernel
 
 private theorem rep_in_cycle : ∀ (g : TI) (x : PitchClass12),
     ∃ n : Fin 12, (g ^ n.val) • x = representative g x := by decide +kernel
 
-private theorem rep_id (g : TI) (x : reps g) : representative g x = x := by
+theorem rep_id (g : TI) (x : reps g) : representative g x = x := by
   have h : ∀ (g : TI) (z : PitchClass12),
       representative g (representative g z) = representative g z := by decide +kernel
   obtain ⟨z, _, hz⟩ := Finset.mem_image.mp x.property
   rw [← hz, h]
 
-private theorem mem_rep_iff (g : TI) (s : MulAction.fixedBy PcSet g) (x : PitchClass12) :
+theorem mem_rep_iff (g : TI) (s : MulAction.fixedBy PcSet g) (x : PitchClass12) :
     representative g x ∈ s.val ↔ x ∈ s.val := by
   obtain ⟨n, hn⟩ := rep_in_cycle g x
   have hp (m : ℕ) : g ^ m • s.val = s.val := by
@@ -42,12 +42,13 @@ private theorem mem_rep_iff (g : TI) (s : MulAction.fixedBy PcSet g) (x : PitchC
   simpa only [hn, hp] using
     (Finset.smul_mem_smul_finset_iff (g ^ n.val) (b := x) (s := s.val))
 
-/-- A fixed pitch-class set consists of the entire cycles for a chosen subset of representatives. -/
+/-- Fixed pitch-class sets are unions of cycles indexed by subsets of representatives. -/
 private noncomputable def fixedEquiv (g : TI) : MulAction.fixedBy PcSet g ≃ Set (reps g) := by
   classical
   refine {
     toFun := fun s r => r.val ∈ s.val
-    invFun := fun t => ⟨Finset.univ.filter (fun x => (⟨representative g x, rep_mem g x⟩ : reps g) ∈ t), ?_⟩
+    invFun := fun t =>
+      ⟨Finset.univ.filter (fun x => (⟨representative g x, rep_mem g x⟩ : reps g) ∈ t), ?_⟩
     left_inv := ?_
     right_inv := ?_ }
   · change g • _ = _
@@ -68,7 +69,8 @@ private noncomputable def fixedEquiv (g : TI) : MulAction.fixedBy PcSet g ≃ Se
     have he : (⟨representative g r, rep_mem g r⟩ : reps g) = r := Subtype.ext (rep_id g r)
     rw [he]
 
-private theorem card_fixedBy (g : TI) : Nat.card (MulAction.fixedBy PcSet g) = 2 ^ (reps g).card := by
+private theorem card_fixedBy (g : TI) :
+    Nat.card (MulAction.fixedBy PcSet g) = 2 ^ (reps g).card := by
   classical
   rw [Nat.card_congr (fixedEquiv g), Nat.card_eq_fintype_card, Fintype.card_set, Fintype.card_coe]
 
