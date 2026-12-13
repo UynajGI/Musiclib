@@ -1,0 +1,72 @@
+\begin{theorem}[延长稳定性与终止事件的有限偏好]\label{thm:span-preference}
+\uses{thm:grammar3-rules,thm:grammar3-stability,thm:alap-preferences}
+\lean{Musiclib.Syntax.Analysis.GTTM.SpanPreference.Reading,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.Reading.head,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.in_group,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.TSRPR6,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.six_iff,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.head_iff,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.six_nonempty,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.TSRPR7,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.seven_iff,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.seven_present,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.seven_absent,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.seven_nonempty,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.Figure,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.closes_iff,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.marked,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.marked_iff}
+Chromatone 的 \emph{Generative theory of tonal music}（\texttt{chromatone/chromatone.center}，
+提交 \texttt{e7a14e1}，\texttt{content/theory/composition/generative/index.md} 第 126 至 134 行）
+列 TSRPR 1 至 9。第 1 至 5 条依次涉及拍位、局部和声、音区极值、平行与节拍稳定性。
+已有判据分别采用最强拍、外给和声评分、旋律最高与低音最低、中心相对位置相同及分支拍强比较。
+第 8 条有较大组和结构开端的适用前提，第 9 条在全曲中心候选中比较结构结尾和结构开端；
+本库已有的首、末位置判据只取各自的端点情形。
+
+第 131 行的 TSRPR 6（\emph{Prolongational stability}）偏好使延长结构更稳定的中心选择。
+固定拍格和分组，每个候选给出满足时间跨度条件的树及相应的合法延长树，中心取前者的根事件。
+候选配对关系和延长树的自然数稳定度由分析者给定。第 6 条保留原列中没有更稳定竞争者的
+全部读法。一个中心入选当且仅当至少一个以它为中心的读法达到全列最高稳定度。
+Clarke（2017，DOI 10.30535/mto.23.3.3）第 5.4 节另列第 6b 条和声进行，
+现有 \texttt{TSRPR6b} 以外给的单事件评分判别各子树中心。
+
+教学页第 132 行只列 TSRPR 7（\emph{Cadential retention}）及原书第 170 页。
+Clarke 第 7.8 节转引原书第 167 页的初步表述，强烈偏好形成终止的事件。
+本库用外给的终止事件标记作二级比较：若候选中存在带标记的中心，只保留全部此类候选；
+否则保留原列。两条偏好各自作用后候选列非空当且仅当原列非空。
+
+Clarke 第 7.4 节将第 170 页的条件改写用于北印度古典音乐：至少两事件形成终止进行，
+末事件在跨度末端或延续至末端，且存在可由该进行充当结构结尾的较大组。
+沿用本库的旋律编码，终止识别成功当且仅当同一声部至少两个音的起音严格递增、
+音级序列符合外给进行、末音在终点之前起音并持续到终点或更晚，且其声部和序号在
+外给的较大组结束位置表内。若指定各中心所关联的旋律片段，标记成立当且仅当其中至少
+一段符合全部条件。片段关联和结束位置表由分析者指定。原书第 170 页的完整条文待核。
+\end{theorem}
+
+\begin{theorem}[共同最优解与筛选次序]\label{thm:span-preference-order}
+\uses{thm:span-preference}
+\lean{Musiclib.Syntax.Analysis.GTTM.SpanPreference.Shared,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.shared_iff,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.intersection,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.order_iff,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.Example.openingHead,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.Example.closingHead,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.Example.alternative,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.Example.sumStability,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.Example.finalEvent,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.Example.conflict,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.Example.tied,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.Example.harmonic_tie,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.Example.figures,
+Musiclib.Syntax.Analysis.GTTM.SpanPreference.Example.duration_boundary}
+对任意非空有限候选列，两种先后次序选出的读法集合相同，当且仅当两项偏好有共同最优解。
+等价地，只要有终止中心候选，就有一个最高稳定度候选以终止事件为中心。
+此时两种次序选出的都是两个最优集的交集。这里比较两种可能的优先次序，未指定规则权重。
+
+沿用四和弦组，取延长树各边的稳定分之和，只标记末和弦。首、末中心的两种读法得分
+分别为 4、2，若和声评分恒为零，两者均满足第 6b 条的库内判据。先应用第 6 条留下首中心，
+先应用第 7 条留下末中心。为末中心再配一棵得 4 分的延长树后，两种次序都留下此新读法。
+另以音级 20、22 的两音片段测试终止标记，末音在时刻 3 起音并保持 2 个单位。
+若末音被标为组尾且终点取 5，则只选末中心；终点取 6 或移除组尾标记，则两种读法均保留。
+以上评分、配对与标记均为库内检验用例。
+\end{theorem}
