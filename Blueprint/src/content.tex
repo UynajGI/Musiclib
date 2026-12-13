@@ -1616,6 +1616,31 @@ Musiclib.Acoustics.wide_band_counterexample, Musiclib.Acoustics.unaligned_counte
 取两个相同的 $T$ 并把比率改为三，此时没有重合，对每个 $k>\log 2$ 右导数均为负。
 \end{theorem}
 
+\begin{theorem}[音程选择的四种判据]\label{thm:interval-criteria}
+\lean{Musiclib.Acoustics.Criteria.extrema, Musiclib.Acoustics.Criteria.cross_continuous,
+Musiclib.Acoustics.Criteria.finite_optima, Musiclib.Acoustics.Criteria.tuning_iff,
+Musiclib.Acoustics.Criteria.pure_roughness_iff, Musiclib.Acoustics.Criteria.pure_harmonicity_iff,
+Musiclib.Acoustics.Criteria.common_iff, Musiclib.Acoustics.Criteria.shortest_iff,
+Musiclib.Acoustics.Criteria.octave_comparison}
+取有限正频正振幅双谱与闭区间 $0<a\le r\le b$。
+以两阶数 $m,n$ 固定谐波模板，对分音对 $(f_i,g_j)$ 以振幅乘积加权，
+求和 $\exp(-(m f_i-n r g_j)^2)$，频率数值用 Hz。
+此评分有最大值，粗糙度和对目标比值的绝对对数误差各有最小值。
+两基频 $f,rf$ 存在正共同周期当且仅当 $r$ 为两个正整数之比。
+对同频纯音在 $[1,2]$ 上比较，粗糙度只在 1 最小，二比一模板只在 2 最大，
+纯五度误差只在 $3/2$ 最小，最短共同周期 $1/f$ 则在 1 和 2 取得。
+\end{theorem}
+
+\begin{theorem}[双谱的矩形截断误差]\label{thm:spectral-tail}
+\uses{thm:interval-criteria}
+\lean{Musiclib.Acoustics.Criteria.rectangular_tail, Musiclib.Acoustics.Criteria.rough_tail,
+Musiclib.Acoustics.Criteria.harmonic_tail, Musiclib.Acoustics.Criteria.rough_finite,
+Musiclib.Acoustics.Criteria.harmonic_finite}
+两列正振幅可和，总和分别为 $A,B$，保留前 $m,n$ 个分音的振幅和为 $A_m,B_n$。
+任意正比率下，粗糙度与谐波模板的每一对分音贡献在零与振幅乘积之间，故双重级数可和。
+保留两列前缀组成的矩形后，误差同时受 $AB-A_m B_n$ 控制。
+\end{theorem}
+
 \begin{theorem}[听觉通带与时间掩蔽]\label{thm:temporal-masking}
 \uses{thm:spectrum-gain}
 \lean{Musiclib.Sound.bandPower_pos_iff, Musiclib.Sound.bandPower_strict_iff,
@@ -1628,6 +1653,29 @@ Musiclib.Sound.Scene.no_static_decoder}
 单独增大掩蔽音振幅保持掩蔽。两音共同施加正增益 $g$ 等价于静听功率阈值除以 $g^2$。
 取前后向衰减率 1 和 3、静听阈值零、掩蔽系数 $1/2$，
 相同两音在延迟 $1$ 和 $-1$ 时判定不同，因此频谱和探测分音无法单独确定时间掩蔽。
+\end{theorem}
+
+\begin{theorem}[频率支集、双耳观察与共同起音]\label{thm:sound-identification}
+\uses{thm:harmonic-gcd}
+\lean{Musiclib.Sound.Identification.greatest_decodes, Musiclib.Sound.Identification.octave_ambiguity,
+Musiclib.Sound.Identification.missing_pair, Musiclib.Sound.Identification.directions_iff,
+Musiclib.Sound.Identification.frontal, Musiclib.Sound.Identification.front_back,
+Musiclib.Sound.Identification.left_right, Musiclib.Sound.Identification.onset_partition,
+Musiclib.Sound.Identification.onset_collision}
+只要求精确谐波拟合时，候选音高的下方八度仍能拟合。要求最大公约频率时，频率支集唯一决定音高。
+在远场平面波模型中，时差和级差联合区分方向当且仅当正弦相等的不同方向级差不同。
+前半平面上时差已足够。同级差时正前与正后可混淆，取两差绝对值后左右镜像可混淆。
+若同一声源的事件共享起音时刻，则按起音聚类恢复源划分的充要条件为各个实际出现的声源起音互异。
+\end{theorem}
+
+\begin{theorem}[交叉音流的辨识]\label{thm:stream-crossing}
+\lean{Musiclib.Sound.Streams.frame_iff, Musiclib.Sound.Streams.crossed_iff,
+Musiclib.Sound.Streams.solutions, Musiclib.Sound.Streams.unique_iff,
+Musiclib.Sound.Streams.coherent_iff, Musiclib.Sound.Streams.crossing}
+两帧各观察两个音并保留重数，以两条轨迹的多重集表示分声。
+已知一种匹配满足过渡条件，划分唯一当且仅当另一匹配不合条件或至少一帧两个音相同。
+取 C4、G4 至 D4、F4，若每声部最多移动五半音，两种匹配均可行。
+将限制缩至两半音后，仅余 C4 至 D4、G4 至 F4。
 \end{theorem}
 
 \begin{theorem}[每拍秒数的积分与停顿]\label{thm:seconds-inverse}
