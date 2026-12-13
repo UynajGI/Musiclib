@@ -95,5 +95,43 @@ theorem max_geodesic (x y : Chord n ∞) :
       ∀ s t, chordDist (.inl rfl) (γ s) (γ t) = |s.val-t.val| * chordDist (.inl rfl) x y :=
   geodesic_for (.inl rfl) x y
 
+def single (a : ℝ) : Chord 1 ∞ := chord (pitchClasses ∞ (fun _ ↦ a))
+
+theorem single_dist {a b : ℝ} (h : |a-b| ≤ 6) :
+    chordDist (.inl rfl) (single a) (single b) = |a-b| := by
+  let x : Voicing 1 ∞ := pitchClasses ∞ (fun _ ↦ a)
+  let y : Voicing 1 ∞ := pitchClasses ∞ (fun _ ↦ b)
+  have eq : dist (a : AddCircle (12 : ℝ)) b = |a-b| := by
+    rw [dist_eq_norm_sub, ← AddCircle.coe_sub]
+    exact (AddCircle.norm_coe_eq_abs_iff 12 (by norm_num)).mpr (by norm_num; exact h)
+  change dist x (reorder (matching x y) y) = _
+  apply le_antisymm
+  · rw [PiLp.dist_eq_iSup]
+    exact ciSup_le fun _ ↦ eq.le
+  · exact eq.ge.trans (PiLp.dist_apply_le x (reorder (matching x y) y) 0)
+
+theorem tritone_arcs :
+    ∃ γ δ : ℝ → Chord 1 ∞, γ 0 = single 0 ∧ δ 0 = single 0 ∧
+      γ 1 = single 6 ∧ δ 1 = single 6 ∧ γ (1/2) ≠ δ (1/2) ∧
+      ∀ s ∈ Set.Icc (0 : ℝ) 1, ∀ t ∈ Set.Icc (0 : ℝ) 1,
+        chordDist (.inl rfl) (γ s) (γ t) = 6 * |s-t| ∧
+        chordDist (.inl rfl) (δ s) (δ t) = 6 * |s-t| := by
+  refine ⟨fun t ↦ single (6*t), fun t ↦ single (-6*t), by simp, by simp, by simp, ?_, ?_, ?_⟩
+  · rw [mul_one, show (-6 : ℝ) = 6 + 12 * ((-1 : ℤ) : ℝ) by norm_num]
+    simp only [single, pitchClasses, octave_class]
+  · have mid := single_dist (a := 6*(1/2)) (b := -6*(1/2)) (by norm_num)
+    intro h
+    rw [h] at mid
+    have z : chordDist (.inl rfl) (single (-6*(1/2))) (single (-6*(1/2))) = 0 :=
+      (minDist_zero _ _).mpr rfl
+    rw [z] at mid
+    norm_num at mid
+  · rintro s ⟨hs,hs'⟩ t ⟨ht,ht'⟩
+    constructor
+    · rw [single_dist (a := 6*s) (b := 6*t) (abs_le.mpr ⟨by linarith, by linarith⟩),
+        ← mul_sub, abs_mul, abs_of_pos (by norm_num : (0:ℝ) < 6)]
+    · rw [single_dist (a := -6*s) (b := -6*t) (abs_le.mpr ⟨by linarith, by linarith⟩),
+        ← mul_sub, abs_mul, abs_neg, abs_of_pos (by norm_num : (0:ℝ) < 6)]
+
 end
 end Musiclib.Math.Geometry.VoiceLeading

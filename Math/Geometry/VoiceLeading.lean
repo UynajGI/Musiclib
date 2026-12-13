@@ -231,5 +231,66 @@ theorem attained_voice_leading (hp : 0 < p.toReal) (x y : Fin n → ℝ) :
     (∃ e k, d = liftCost p x y e k) ∧ (∀ e k, d ≤ liftCost p x y e k) :=
   attained_cost (.inr hp) x y
 
+section Optimal
+
+omit [Fact (1 ≤ p)]
+
+theorem max_match_iff (x y : Voicing n ∞) (e : Equiv.Perm (Fin n)) :
+    minDist x y = dist x (reorder e y) ↔ ∀ i, dist (x i) (y (e i)) ≤ minDist x y := by
+  constructor
+  · intro h i
+    rw [h]
+    exact PiLp.dist_apply_le x (reorder e y) i
+  · intro h
+    refine le_antisymm (minDist_le x y e) ?_
+    rw [PiLp.dist_eq_iSup]
+    cases isEmpty_or_nonempty (Fin n)
+    · simpa using (show 0 ≤ minDist x y from dist_nonneg)
+    · exact ciSup_le h
+
+theorem max_lift_iff (x y : Fin n → ℝ) (e : Equiv.Perm (Fin n)) (k : Fin n → ℤ) :
+    let d := minDist (pitchClasses ∞ x) (pitchClasses ∞ y)
+    d = liftCost ∞ x y e k ↔ ∀ i, dist (x i) (y (e i) + 12 * (k (e i) : ℝ)) ≤ d := by
+  intro d
+  constructor
+  · intro h i
+    rw [h]
+    exact PiLp.dist_apply_le (WithLp.toLp ∞ x : PiLp ∞ (fun _ : Fin n ↦ ℝ))
+      (WithLp.toLp ∞ (fun j ↦ y (e j) + 12 * (k (e j) : ℝ))) i
+  · intro h
+    refine le_antisymm ((attained_cost (.inl rfl) x y).2 e k) ?_
+    rw [liftCost, PiLp.dist_eq_iSup]
+    cases isEmpty_or_nonempty (Fin n)
+    · simpa using (show 0 ≤ d from dist_nonneg)
+    · exact ciSup_le h
+
+theorem sum_dist {α : Type} [MetricSpace α] (x y : PiLp 1 (fun _ : Fin n ↦ α)) :
+    dist x y = ∑ i, dist (x i) (y i) := by
+  rw [PiLp.dist_eq_sum (p := 1) (by norm_num)]
+  simp
+
+theorem sum_lift_iff (x y : Fin n → ℝ) (e : Equiv.Perm (Fin n)) (k : Fin n → ℤ) :
+    let d := minDist (pitchClasses 1 x) (pitchClasses 1 y)
+    d = liftCost 1 x y e k ↔
+    d = dist (pitchClasses 1 x) (reorder e (pitchClasses 1 y)) ∧
+    ∀ i, dist (x i : AddCircle (12 : ℝ)) (y (e i)) =
+      dist (x i) (y (e i) + 12 * (k (e i) : ℝ)) := by
+  intro d
+  have h := fixed_le (p := 1) (.inr (by norm_num)) x y e k
+  have eq : dist (pitchClasses 1 x) (reorder e (pitchClasses 1 y)) = liftCost 1 x y e k ↔
+      ∀ i, dist (x i : AddCircle (12 : ℝ)) (y (e i)) =
+        dist (x i) (y (e i) + 12 * (k (e i) : ℝ)) := by
+    rw [liftCost, sum_dist, sum_dist, Finset.sum_eq_sum_iff_of_le]
+    · exact ⟨fun hs i ↦ hs i (Finset.mem_univ i), fun hs i _ ↦ hs i⟩
+    · exact fun i _ ↦ circle_le (x i) (y (e i)) (k (e i))
+  constructor
+  · intro hd
+    have best := le_antisymm (minDist_le (pitchClasses 1 x) (pitchClasses 1 y) e)
+      (h.trans hd.ge)
+    exact ⟨best, eq.mp (best.symm.trans hd)⟩
+  · rintro ⟨best, hk⟩
+    exact best.trans (eq.mpr hk)
+
+end Optimal
 end
 end Musiclib.Math.Geometry.VoiceLeading
