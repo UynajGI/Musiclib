@@ -23,3 +23,26 @@ Musiclib.Global.Chinese.distinguish, Musiclib.Global.Chinese.shared_evidence}
 若犯调读法符合观测，排除转调读法恰须骨干或偏音越出其许可集合，或终止音不符。
 只出现宫音而无偏音时，两套不同限制可同时满足。
 \end{theorem}
+\begin{theorem}[借字与琴徽]\label{thm:east-glide}
+\lean{Musiclib.Syntax.EastAsia.Gongche.independent,
+Musiclib.Syntax.EastAsia.Gongche.inconsistent_loan, Musiclib.Syntax.EastAsia.Qin.pressed,
+Musiclib.Syntax.EastAsia.Qin.possible_iff, Musiclib.Syntax.EastAsia.Qin.disconnected}
+逐位独立时，共同移调量须在每位候选音差中，反向逐位选取即可。借字全篇一致另需约束。
+正弦频下消去同弦因子，镜像按音仅七徽同高。对同弦同指连续按滑，递归枚举恰好判定路径存在；
+散音虽合目标音高，却无法用连续按滑进入。
+\end{theorem}
+\begin{theorem}[扩拍与整句加花]\label{thm:east-bars}
+\lean{Musiclib.Syntax.EastAsia.Opera.phase, Musiclib.Syntax.EastAsia.Opera.bars,
+Musiclib.Syntax.EastAsia.Opera.collapse, Musiclib.Syntax.EastAsia.Opera.cut_loss,
+Musiclib.Syntax.EastAsia.Melody.phrase, Musiclib.Syntax.EastAsia.Melody.unmarked,
+Musiclib.Syntax.EastAsia.Melody.optional_pair, Musiclib.Syntax.EastAsia.Melody.displaced}
+周期、起止、字位和句界相位同乘正整数，余数也同比放大，原判据等价。零倍丢失起止，删首字丢失字音。
+各组固定一个上倚音，分时严格介于零与本音时值之间，则逐组归约及去标记后按两音一组解码均恢复原句。
+允许单音另成组则可歧解。两条支声从四拍中分出一拍与两拍，骨干与总时长相同，本音起点相异。
+\end{theorem}
+\begin{theorem}[持续低声部的覆盖条件]\label{thm:east-bass}
+\lean{Musiclib.Syntax.EastAsia.Dong.feasible, Musiclib.Syntax.EastAsia.Dong.short_bass}
+设领唱、众和、低声部循环相邻起音差为 $u,v,w$，众和长 $d$、低声部长 $s$。
+满足低声部覆盖众和的时间线存在，恰当 $u+v+w=0$、$v\le0$ 且 $d\le v+s$。
+取起点 $0,u,u+v$ 即得。等长而低声部提前一拍时覆盖失败。
+\end{theorem}
