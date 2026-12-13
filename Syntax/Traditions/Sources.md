@@ -66,7 +66,9 @@
 
 ## 呼吸与分节（44.4）
 
-[Inuit Vocal Games](https://thecanadianencyclopedia.ca/en/article/inuit-vocal-games-emc) 的半拍模仿和吸气、呼气交替给出两种观察。[Oral](Oral.lean) 的 `duet` 另要求两人同序号方向相同，各自交替，经过 n 次回到初态。布尔值只记方向，零次允许，延迟单位是半拍。三次后方向相反；四次后同向。
+[Berthiaume-Zavada（1980），《Pour l’adéquation de la transcription en ethnomusicologie : l’exemple du katajjaq》](https://www.erudit.org/fr/revues/cumr/1980-n1-cumr0413/1013734ar.pdf)第 37 页 §3 第 2 段记两声部动机常常错开（“souvent déphasés”），节奏型包含呼气音和吸气音。[Mauger（2010），《Bouche à bouche》](https://www.erudit.org/fr/revues/as/2010-v34-n3-as5003503/1006202ar.pdf)第 92 页以 “Ce double chant de gorge” 开头的一段记第二声部复现同一动机，极短的时间差与吸呼交替相应（“un très court décalage”）。[Inuit Vocal Games](https://thecanadianencyclopedia.ca/en/article/inuit-vocal-games-emc) 保留为百科入口，固定半拍另作库内取值。
+
+[Oral](Oral.lean) 的 `duet` 按个人的发声序号 i 比较两人，起音定在 `2i` 和 `2i+1` 格。各人方向逐次反转，同序号方向相同，经过 n 次回到初态。布尔值只记方向，零次允许。三次后方向相反，四次后同向。
 
 [Te Ara，1966，Māori music 第 4 页](https://teara.govt.nz/en/1966/maori-music/page-4) 描述吟诵音与辅助音。`Syllable` 为每个音节保留歌词、首音和任意多个后续音。`setting` 允许换词，固定音节序号与每个音节内的音高位置，减去各节吟诵音后比较。给定分组后，`setting_cuts_iff` 证明展平相对音列与逐音节音符数列共同决定分节旋律。严格逐音节移调与切分例为库内条件。`resegmented` 说明只观察全部音高会丢失配词边界。
 
@@ -106,7 +108,7 @@
 
 ## 双人呼吸与音节配音（44.4 补核）
 
-- [Bagemihl 1988，标题和摘要](https://doi.org/10.1017/S0008413100012640) 给 Inuit 的 katajjait（单数 katajjaq）一名。[Stévance 2015，第 5 段](https://doi.org/10.4000/itineraires.2765)（[公开版](https://journals.openedition.org/itineraires/pdf/2765)，OpenAlex 标注 CC BY-NC-ND）转引 Cavanagh 1976 第 44 至 45 页的 “patterns of inhalation and exhalation”。[Velička，第 9 页](https://doi.org/10.3389/fpsyg.2024.1285394) 描述两人交替。依据上述 Inuit Vocal Games 的半拍模仿，`Singing.Katajjait.Duo` 另行规定每格严格交替、双方初相、固定延迟和整圈回到初相。这里只考察气流方向。
+- [Bagemihl 1988，标题和摘要](https://doi.org/10.1017/S0008413100012640) 给 Inuit 的 katajjait（单数 katajjaq）一名。[Stévance 2015，第 5 段](https://doi.org/10.4000/itineraires.2765)（[公开版](https://journals.openedition.org/itineraires/pdf/2765)，OpenAlex 标注 CC BY-NC-ND）转引 Cavanagh 1976 第 44 至 45 页的 “patterns of inhalation and exhalation”。[Velička，第 9 页](https://doi.org/10.3389/fpsyg.2024.1285394) 描述两人交替。`Singing.Katajjait.Duo` 按共同时间格 i 比较气流方向，另行规定每格严格交替、双方初相、固定延迟 d、`g(i+d)=f(i)` 和整圈回到初相。每格半拍且 d=1 时，`half_beat` 要求两人第零格的初相相反。
 - [Te Ara，Māori Music，第 4 页](https://teara.govt.nz/en/1966/maori-music/page-4) 的吟诵音和上下辅助音见[项目来源表](../../PLAN4-Sources.md)。`Singing.Waiata.Group` 给每个音节一个起音和任意多个后续音。`fits_iff`、`stanza` 仅涉及保持文本次序、连续非空分组的配音假设；`Same` 保留全部重复音，忽略时值和音节边界。`changed_syllables` 为合成例。
 - [Grey（1855）第 329 页第一例](../../PLAN4-Waiata.md#第一例的逐音配词)首两小节依 Davies 谱下歌词和弧线分组。每音配正整数格数，[WaiataDavies](WaiataDavies.lean) 的 `score_iff` 按组长恢复相对音高与时值。`opening` 检验原谱，`cut_matters`、`duration_matters` 各改变一个条件。蓝图 `thm:waiata-davies`。
 - [waiata 改配与术语](../../PLAN4-Waiata.md)分列动作歌、旅游演出和传统吟唱。Sheehan（2017）第 215 页的 rangi 指曲调。Panther 等（2024）第 13 页举长元音占两个音拍的单音节词；语音音拍与音乐拍点分开使用。
