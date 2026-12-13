@@ -62,7 +62,12 @@ import Math.Modern.Spectral
 import Math.Modern.Tape
 import Math.Modern.Chance
 import Math.Expectation.Prediction
+import Math.Expectation.Inference
+import Math.Expectation.FibreWeights
+import Math.Expectation.Derivations
+import Math.Expectation.ContextKeys
 import Math.Topos.EmptyAddress
+import Math.Topos.Diagram
 import Math.Global.Greek
 import Math.Global.Indian
 import Math.Global.Maqam

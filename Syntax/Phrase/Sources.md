@@ -24,7 +24,7 @@ Lean 教学谱例为自拟。[四重奏与赋格全曲](../../Services/Corpus/RE
 
 [Stabilizer](Stabilizer.lean) 对总时值为正的动机用 `fixed_rate` 排除倍率异于一的稳定变换。固定逆行和倒影两标志后，首音决定移调量；`mem_stabilizer` 证明过滤四个候选恰得稳定子，`closed` 给出封闭性。`sizes` 比较 C4、等时值 C4–D4、时值 1 与 2 的 C4–D4，分别为 4、2、1 个。空列在任意变换下固定，正总时值假设也排除全零时值列。
 
-[Edit](Edit.lean) 的 `Aligned` 每步消耗至少一侧的首项。相等时保留计零，不等时替换计一，插入及删除各计一。`truncate` 删除两端，`expand` 添加两端，`insertAt` 在两段之间插入。`mem_bounded` 按预算保留所有轨迹；`Aligned.lower`、`attained` 和 `distance_iff` 证明递推距离为最小代价。`window_iff` 处理包含休止的原始事件。`allMatches_iff` 对任意给定变换、源音列、目标音列与预算枚举全部连续窗和轨迹，包括重叠窗和末尾空窗。变换参数本身不计编辑代价。
+[Edit](Edit.lean) 的独立归纳关系 `Aligned` 每步消耗至少一侧的首项：`both` 保留或替换，`erase` 截短源列，`insert` 扩充目标列。相等时保留计零，不等时替换计一，插入及删除各计一；`charge_pos` 明确每个非保留步的正编辑代价。`scripts` 固定两列并按剩余长度之和递归枚举全部轨迹，`mem_bounded` 给出任意预算下的成员充要条件。`truncate` 删除两端，`expand` 添加两端，`insertAt` 在两段之间插入，并由 `cost_truncate`、`cost_expand`、`cost_insertAt` 记录严格代价。`Aligned.lower`、`attained` 和 `distance_iff` 证明递推距离为最小代价。`window_iff` 处理包含休止的原始事件。`allMatches_iff` 对任意给定变换、源音列、目标音列与预算枚举全部连续窗和轨迹，包括重叠窗和末尾空窗。变换参数本身不计编辑代价。
 
 `window_position` 将窗内下标加起点还原到目标谱，再经 `link` 和逆行坐标还原源谱位置；`pair_iff` 区分保留与替换，插入无输入下标。`repeated` 从两个等长 C4 中删去一个得到两种对应。`backward_edit` 将 C4–D4 逆行为 D4–C4 后与目标第二、三音 D4–D4 对齐，替换位置对应原首音，预算从一降到零即排除该轨迹。
 

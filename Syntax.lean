@@ -147,3 +147,5 @@ import Syntax.Styles.Rotation
 import Syntax.Styles.Flow
 import Syntax.Styles.Polymeter
 import Syntax.Styles.Media
+import Syntax.Styles.Interpretation
+import Syntax.Styles.MediaTime

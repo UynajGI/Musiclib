@@ -1,4 +1,4 @@
-import Math.Topos.Coordination
+import Math.Topos.CoordinationImage
 import Math.Topos.Power
 import Mathlib.CategoryTheory.Limits.Connected
 import Mathlib.CategoryTheory.Limits.Types.Colimits
@@ -157,7 +157,8 @@ theorem schedule_iff [Finite I] : Nonempty (Schedule r) ↔ Acyclic r := by
   let code := Fintype.equivFin I
   let rank (i : I) := (pred i).card * Fintype.card I + (code i).val
   have before {i j : I} (lt : (pred i).card < (pred j).card) : rank i < rank j := by
-    have hmul := Nat.mul_le_mul_right (Fintype.card I) lt
+    have hmul := Nat.mul_le_mul_right (Fintype.card I)
+      (show (pred i).card + 1 ≤ (pred j).card from lt)
     rw [Nat.succ_mul] at hmul
     have bound := (code i).isLt
     dsimp [rank]
@@ -227,5 +228,83 @@ theorem resolves (s : Schedule p.needs) (i : I) :
   exact ⟨e, he⟩
 
 end Program
+
+namespace PitchExample
+open Musiclib.Core ModuleAddress
+
+def pitch : Address.{0} where
+  scalar := PitchClass12
+  space := PitchClass12
+
+def titles : Option Bool → FormName
+  | none => ⟨"PitchClass", by decide⟩
+  | some false => ⟨"Chroma", by decide⟩
+  | some true => ⟨"PitchClassCollection", by decide⟩
+
+def source : Option Bool → Option Bool → Prop
+  | none, some _ => True
+  | _, _ => False
+
+def catalogue : Program .original Address.{0} (Option Bool) where
+  name := ⟨titles, by
+    rintro (_ | (_ | _)) (_ | (_ | _)) <;> decide⟩
+  needs := source
+  allowed _ _ := True
+  build
+    | none, _ => ⟨full (.simple pitch), trivial⟩
+    | some false, x => ⟨full (.syn rfl none (x none trivial).val.space), trivial⟩
+    | some true, x => ⟨full (.power none (x none trivial).val.space), trivial⟩
+  checked := by
+    rintro (_ | (_ | _)) x j i h
+    · change (none : Option (Option Bool)) = some i at h
+      cases h
+    all_goals
+      change some (none : Option Bool) = some i at h
+      cases h
+      exact ⟨trivial, rfl⟩
+
+def order (b : Bool) : Schedule catalogue.needs where
+  rank
+    | none => 0
+    | some i => if i = b then 1 else 2
+  distinct := by cases b <;> rintro (_ | (_ | _)) (_ | (_ | _)) <;> decide
+  earlier := by
+    rintro (_ | i) (_ | j) h
+    · exact False.elim h
+    · change 0 < if j = b then 1 else 2
+      split <;> decide
+    · exact False.elim h
+    · exact False.elim h
+
+theorem swapped : (order false).rank (some false) < (order false).rank (some true) ∧
+    (order true).rank (some true) < (order true).rank (some false) ∧
+    catalogue.evaluate (order false) = catalogue.evaluate (order true) :=
+  ⟨by decide, by decide, catalogue.independent _ _⟩
+
+theorem spaces (s : Schedule catalogue.needs) :
+    (catalogue.evaluate s (some false)).val.space = yoneda.obj pitch ∧
+    (catalogue.evaluate s (some true)).val.space = internalPower (yoneda.obj pitch) := by
+  have root : (catalogue.evaluate s none).val.space = yoneda.obj pitch := by
+    rw [catalogue.evaluate_solves s none]
+    rfl
+  constructor
+  · rw [catalogue.evaluate_solves s (some false)]
+    exact root
+  · rw [catalogue.evaluate_solves s (some true)]
+    exact congrArg internalPower root
+
+theorem self_reference : ¬ Nonempty (Schedule (fun i j : Unit ↦ i = j)) := by
+  rintro ⟨s⟩
+  exact s.acyclic () (.single rfl)
+
+open Presentation.SingleLeg
+
+theorem missing_coordinate :
+    ¬ ∃ x : Coordinate (constantSpace 2) (Discrete.mk ()),
+      model.identifier.embed.app (op (Discrete.mk ())) x = (2 : Fin 3) := by
+  change ¬ ∃ x : Fin 2, x.castSucc = (2 : Fin 3)
+  decide
+
+end PitchExample
 end
 end Musiclib.Math.Topos.Diagram

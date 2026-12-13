@@ -651,16 +651,20 @@ Musiclib.Syntax.Phrase.Motive.closed, Musiclib.Syntax.Phrase.Motive.sizes}
 \uses{thm:motive-stabilizer}
 \lean{Musiclib.Syntax.Phrase.Edit.Aligned, Musiclib.Syntax.Phrase.Edit.truncate,
 Musiclib.Syntax.Phrase.Edit.expand, Musiclib.Syntax.Phrase.Edit.insertAt,
+Musiclib.Syntax.Phrase.Edit.charge_pos, Musiclib.Syntax.Phrase.Edit.cost_truncate,
+Musiclib.Syntax.Phrase.Edit.cost_expand, Musiclib.Syntax.Phrase.Edit.cost_insertAt,
 Musiclib.Syntax.Phrase.Edit.sound, Musiclib.Syntax.Phrase.Edit.Aligned.complete,
-Musiclib.Syntax.Phrase.Edit.mem_bounded, Musiclib.Syntax.Phrase.Edit.Aligned.lower,
-Musiclib.Syntax.Phrase.Edit.attained, Musiclib.Syntax.Phrase.Edit.distance_iff,
+Musiclib.Syntax.Phrase.Edit.mem_bounded, Musiclib.Syntax.Phrase.Edit.budget_iff,
+Musiclib.Syntax.Phrase.Edit.Aligned.lower, Musiclib.Syntax.Phrase.Edit.attained,
+Musiclib.Syntax.Phrase.Edit.distance_iff, Musiclib.Syntax.Phrase.Edit.origin_valid,
 Musiclib.Syntax.Phrase.Edit.window_iff, Musiclib.Syntax.Phrase.Edit.allMatches_iff,
 Musiclib.Syntax.Phrase.Edit.window_position, Musiclib.Syntax.Phrase.Edit.pair_iff,
 Musiclib.Syntax.Phrase.Edit.repeated, Musiclib.Syntax.Phrase.Edit.backward_edit}
-保留计零，替换、删除、插入各计一。截短和扩充分别删除、添加两端材料，插入可在任意分界进行。
+保留计零，替换、删除、插入各计一。截短和扩充两端的指定轨迹以删去或添加的音数为代价，
+在任一分界插入一段的指定轨迹以该段音数为代价。
 按两列剩余长度之和递归，每条对齐轨迹的代价都不小于递推距离，且有轨迹达到该距离。
-给定变换和预算，枚举恰好返回所有满足预算的窗起点、窗长与轨迹，包括末尾空窗。
-从零计数，窗内位置 $j$ 对应目标位置 $a+j$。保留与替换都可追溯输入下标 $i$，
+给定变换和预算，枚举恰好返回所有满足独立对齐关系和代价上界的窗起点、窗长与轨迹，包括末尾空窗。
+从零计数，窗内位置 $j$ 对应目标位置 $a+j$。保留与替换都可追溯到有效的输入下标 $i$，
 逆行时在长 $m$ 的原动机中读 $m-1-i$，插入没有输入下标。两个同音删去其一保留两条最优轨迹。
 \end{theorem}
 
@@ -2721,4 +2725,5 @@ Musiclib.Syntax.Analysis.Semiotics.Example.receiver_disagrees}\leanok
 \section{序列、频谱与随机曲式}
 \input{p4modern}
 \input{p4prob}
+\input{p4media}
 \input{p4cross}

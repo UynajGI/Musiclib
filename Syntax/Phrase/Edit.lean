@@ -281,4 +281,79 @@ theorem backward_edit :
   simp only [allMatches_iff, ← mem_bounded]
   decide +kernel
 
+theorem charge_pos {s : Step} (h : s ≠ .keep) : 0 < charge s := by
+  cases s <;> simp [charge] at h ⊢
+
+theorem cost_pos_of_mem {p : List Step} (h : ∃ s ∈ p, s ≠ .keep) : 0 < cost p := by
+  obtain ⟨s, hs, hne⟩ := h
+  induction p with
+  | nil => simp at hs
+  | cons t p ih =>
+    rw [cost]
+    by_cases e : s = t
+    · subst t
+      have hc := charge_pos hne
+      omega
+    · have hp : s ∈ p := by simpa [e] using hs
+      have hc := ih hp
+      omega
+
+theorem cost_append (p q : List Step) : cost (p ++ q) = cost p + cost q := by
+  induction p with
+  | nil => simp [cost]
+  | cons s p ih =>
+    simp only [List.cons_append, cost]
+    rw [ih]
+    omega
+
+theorem cost_replicate (n : ℕ) (s : Step) : cost (List.replicate n s) = n * charge s := by
+  induction n with
+  | zero => simp [cost]
+  | succ n ih => rw [List.replicate_succ, cost, ih, Nat.succ_mul]
+
+theorem cost_truncate (a b c : List α) :
+    cost (List.replicate a.length .erase ++ List.replicate b.length .keep ++
+      List.replicate c.length .erase) = a.length + c.length := by
+  simp [cost_append, cost_replicate, charge]
+
+theorem cost_expand (a b c : List α) :
+    cost (List.replicate a.length .insert ++ List.replicate b.length .keep ++
+      List.replicate c.length .insert) = a.length + c.length := by
+  simp [cost_append, cost_replicate, charge]
+
+theorem cost_insertAt (a b c : List α) :
+    cost (List.replicate a.length .keep ++ List.replicate b.length .insert ++
+      List.replicate c.length .keep) = b.length := by
+  simp [cost_append, cost_replicate, charge]
+
+theorem Aligned.zero {xs ys : List α} {p : List Step} (h : Aligned xs ys p)
+    (e : cost p = 0) : xs = ys ∧ p = List.replicate xs.length .keep := by
+  induction h with
+  | done => exact ⟨rfl, rfl⟩
+  | both x y _ ih =>
+    by_cases eq : x = y
+    · subst y
+      simp [cost, pair, charge] at e
+      obtain ⟨rfl, rfl⟩ := ih e
+      simp [pair, List.replicate_succ]
+    · simp [cost, pair, eq, charge] at e
+  | erase x _ _ => simp [cost, charge] at e
+  | insert y _ _ => simp [cost, charge] at e
+
+theorem zero_budget (xs ys : List α) (p : List Step) :
+    p ∈ bounded xs ys 0 ↔ xs = ys ∧ p = List.replicate xs.length .keep := by
+  rw [mem_bounded]
+  constructor
+  · exact fun ⟨h, e⟩ ↦ h.zero (Nat.eq_zero_of_le_zero e)
+  · rintro ⟨rfl, rfl⟩
+    exact ⟨preserve xs, by simp [cost_replicate, charge]⟩
+
+theorem origin_valid {xs ys : List α} {p : List Step} (h : Aligned xs ys p)
+    {j i : ℕ} {s : Step} (e : link p j = some (i, s)) : i < xs.length := by
+  obtain ⟨x, y, hx, _, _⟩ := h.correspondence j i s e
+  exact (List.getElem?_eq_some_iff.mp hx).choose
+
+theorem empty_budget (k : ℕ) : bounded ([] : List α) [] k = [[]] := by
+  simp [bounded, scripts, cost]
+
 end Musiclib.Syntax.Phrase.Edit
