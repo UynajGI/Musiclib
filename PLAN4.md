@@ -8,7 +8,7 @@
 
 本版以 2026-12-13 的提交 [`86c9d15`](https://github.com/UynajGI/Musiclib/commit/86c9d1570fa280f39ed66492c24452087b6a148f) 为基线，该提交的 [CI 构建与部署](https://github.com/UynajGI/Musiclib/actions/runs/49055133312)均已通过。其父提交 `ddfc1b0` 在 218 通过 181 个正式模块、15,701 条声明的公理审计及 753 处蓝图引用检查。两版只在 PLAN3 第 9 行有差异。声明数包括定义、实例和辅助引理。PLAN3 已验收 25/32 项，其中另行约定的理论部分完成 13/13。
 
-**本版共 30 个阶段、130 项新增研究任务，已验收 32/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
+**本版共 30 个阶段、130 项新增研究任务，已验收 39/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
 
 | 统计对象 | 分母 | 分子与报告方式 |
 | --- | --- | --- |
@@ -81,6 +81,18 @@
 | 29.3 | [Math.Rhythm.TilingOrbits](Math/Rhythm/TilingOrbits.lean) | `related_equivalence`、`invariants`、`unique_least`、`canonical_iff`、`different_orbits` |
 | 29.4 | [Math.Rhythm.Replacement](Math/Rhythm/Replacement.lean) | `replacement_iff`、`replacement_spectrum`、`composite_iff`、`replacement_period`、`pairwise_not_enough` |
 
+第七批七项采用源码 [`5ced65f`](https://github.com/UynajGI/Musiclib/commit/5ced65f6ef14afbe37e5dd1db4c8df22a28b1241)，218 整库审计通过，共 4,018 个构建任务、18,127 条声明、225 个模块、1,153 处蓝图引用。负对照、Vuza、25 个模板和两组 API 检查通过。[GitHub Actions 49079991452](https://github.com/UynajGI/Musiclib/actions/runs/49079991452) 在同一提交上构建与部署成功。
+
+| 验收项 | 模块 | 主要声明 |
+| --- | --- | --- |
+| 23.4 | [Core.Ties](Core/Ties.lean)、[Core.Repeats](Core/Repeats.lean) 与 [Phrase.Ornament](Syntax/Phrase/Ornament.lean) | `Ties.terminating`、`Ties.normal_form`、`Ties.unique_normal`、`Ties.sound_preserved`、`Ties.reattack`、`Ties.middle_c`、`Passage.expand_length`、`Passage.read_position`、`Passage.body_twice`、`Passage.tied_play`、`Passage.first_second`、`short_grace_iff`、`borrowed_boundary`、`grace_example` |
+| 31.3 | [Phrase.Reduction](Syntax/Phrase/Reduction.lean) 与 [Polyphony.Reduction](Syntax/Polyphony/Reduction.lean) | `Ornament.terminating`、`Ornament.normal_form`、`short_unique`、`disjoint_steps`、`passing_fork`、`contract_sound`、`contract_terminating`、`turn_and_appoggiatura`、`Reduction.flanks`、`Drop.invariant`、`Reduction.terminating`、`Reduction.normal_form`、`Reduction.unique_normal`、`Example.suspension` |
+| 33.2 | [Harmony.Realizations](Syntax/Harmony/Realizations.lean) | `altered_interval`、`existing_iff`、`mem_columns`、`mem_settings`、`prepared_iff`、`sustained_iff`、`held_resolution`、`Example.omission_and_doubling`、`Example.one_event`、`Example.impossible_preparation` |
+| 34.2 | [Counterpoint.Exchange](Syntax/Counterpoint/Exchange.lean) | `standard`、`complementary`、`crosses`、`twice`、`treated_perform`、`parallel_perform`、`all_stages_iff`、`three_octaves`、`intermediate_crossing` |
+| 34.3 | [Polyphony.Thematic](Syntax/Polyphony/Thematic.lean) 与 [ProportionalCanon](Syntax/Polyphony/ProportionalCanon.lean) | `Canon.common_iff`、`scale_elapsed`、`reverse_elapsed`、`invert_elapsed`、`Canon.proportional_iff`、`reverse_twice`、`invert_twice`、`cumulative`、`written_cycle`、`class_cycle`、`phase_cycle`、`Example.meeting`、`Example.octave_return` |
+| 34.4 | [Polyphony.Thematic](Syntax/Polyphony/Thematic.lean) 与 [Entries](Syntax/Polyphony/Entries.lean) | `unique_transpose`、`tonal_shape`、`real_shape`、`mem_positions`、`mem_occurrences`、`at_split`、`mem_placements`、`exposition_entries`、`stretto_iff`、`presentation_iff`、`episode_iff`、`multiple_iff`、`solo_conflict` |
+| 34.5 | [Polyphony.ArcConsistency](Syntax/Polyphony/ArcConsistency.lean) 与 [Polyphony.Windows](Syntax/Polyphony/Windows.lean) | `Network.prune_iff`、`Network.decrease`、`Network.stable`、`Network.complete`、`Network.fifths_path`、`Network.odd_cycle`、`Windows.walk_append`、`Windows.mem_forward`、`Windows.mem_backward`、`Windows.splice`、`Windows.last_pair`、`Windows.summary_iff`、`Windows.last_note_fails` |
+
 | 提交 | 源码范围 |
 | --- | --- |
 | `f1d79d7`、`b391bf2` | 23.1 书写坐标与移调、39.1 三分损益与八度等价 |
@@ -131,7 +143,7 @@
 - [x] **23.1** 在升降号和八度取任意整数的定义下，构造 `SpelledPitch ≃ ℤ × ℤ`，两坐标为字母级数和绝对半音数。证明任意两音之间恰有一个书写音程把前者送到后者，连续移调对应坐标相加。刻画只保留键号、只保留音级时的两个等价关系。
 - [x] **23.2** 对[逐声部对齐](Syntax/RuleSet.lean)的 `timeline` 和 `align`，证明输出恰为两个事件表中所有正长的半开区间交集，每对原事件只出现一次。处理休止、同拍结束、空声部、零时值和长短不等的结尾。
 - [x] **23.3** 为正时值谱树定义带起音、时长、拼写的音符多重集。证明忘掉轨号和休止事件、保留总时长后，两种 `interpret` 的结果相同。用连续两个单音展示保留轨号时的差异，再证明这种等价对顺序与并行组合封闭。
-- [ ] **23.4** 定义连音线合并、同音重奏、装饰音和重复段展开的事件语义。证明指定连音链合并有唯一正规形，保持发声区间，区分发声相同与起音相同。给出反复记号与一、二房的终止条件及展开后位置到原位置的映射。
+- [x] **23.4** 定义连音线合并、同音重奏、装饰音和重复段展开的事件语义。证明指定连音链合并有唯一正规形，保持发声区间，区分发声相同与起音相同。给出反复记号与一、二房的终止条件及展开后位置到原位置的映射。
 
 ## Stage 24　纯律、律制、微分音与调律误差
 
@@ -202,7 +214,7 @@
 
 - [x] **31.1** 比较音高轮廓、相邻音程列、相对首音音程列和节奏比例。对非空正时值旋律证明整体书写移调与正比例伸缩存在唯一的充要条件。给出相同轮廓而音程列不同的最短例子，处理同音与休止分段。
 - [ ] **31.2** 将模进、倒影、逆行、增减值、截短、扩充与插入定义成带位置对应的关系。证明可逆变换的复合律，计算给定动机的稳定子，并证明有界编辑代价下全部匹配的判定正确。
-- [ ] **31.3** 按所选风格区分经过、邻接、倚音、回音和延留。证明删除装饰音的终止性，检查两处可删音互相影响时能否得到相同骨干。保留不合流的最小乐句及两条完整归约路径。
+- [x] **31.3** 按所选风格区分经过、邻接、倚音、回音和延留。证明删除装饰音的终止性，检查两处可删音互相影响时能否得到相同骨干。保留不合流的最小乐句及两条完整归约路径。
 - [x] **31.4** 表达一字一音、一字多音、衬词、重读音节与跨拍延长。对两个有序位置列证明保序分配的存在和唯一条件。分别处理语音重音与声调轮廓，给出满足节奏重音却破坏指定声调走向的实例。
 
 ## Stage 32　调性功能、半音和声与调区
@@ -219,7 +231,7 @@
 已有 [Partimento](Syntax/Harmony/Partimento.lean) 的 `only_three_changes`、[数字低音](Syntax/Harmony/FiguredBass.lean)及[四部题目](Syntax/EnsembleChecks.lean)的 `inner_parts_matter`。依据 [The Art of Partimento 及相关来源](Syntax/Harmony/Sources.md)，区分数字表、配置许可与声部连接。
 
 - [x] **33.1** 推导上行、下行八度规则的交集。先在固定大调自然低音、同一配置已满足一表的条件下，判定反向也成立的级数。逐一检验第 4、6、7 级，区分数字表不同与允许的配置不相交。
-- [ ] **33.2** 对有限音域、指定声部数和固定低音，证明数字、变音、重复、省略及声部次序的联合判据与合法配置集合等价。把跨拍延留、准备、解决写为跨列条件，给出每列可配而全句无解的反例。
+- [x] **33.2** 对有限音域、指定声部数和固定低音，证明数字、变音、重复、省略及声部次序的联合判据与合法配置集合等价。把跨拍延留、准备、解决写为跨列条件，给出每列可配而全句无解的反例。
 - [ ] **33.3** 分别定义外声部终止、全和弦终止和句法终止。证明带终止低音、旋律位置、导音与七音解决等假设的蕴含关系，给出逆命题反例。覆盖正格、变格、半终止、阻碍、回避与终止重叠。
 - [ ] **33.4** 比较罗马数字、功能标签、根音低音与实奏低音。固定理论版本后，刻画一种标记能唯一还原另一种标记的条件。在通奏低音和古典惯用音型中证明移调、替换及插入经过低音时哪些约束保持。
 
@@ -228,10 +240,10 @@
 已有 [种类对位](Syntax/Species.lean)、[自由对位](Syntax/Polyphony/Free.lean)、[卡农](Syntax/Polyphony/Canon.lean)的 `Canon.overlap` 和[赋格答题](Syntax/Counterpoint/Fugue.lean)的 `dominant_adjusted`。按 [复调文献](Syntax/Polyphony/Sources.md)分别处理教学体系与风格化规则。
 
 - [ ] **34.1** 对 Fux 五类对位逐类定义节奏骨架、强弱位协和、经过和挂留的许可条件。证明检查结果与独立陈述的规则逐条等价。跨小节延音与同高重奏须产生不同起音证据，冲突时指出最小事件区间。
-- [ ] **34.2** 对八、十、十二度及一般复音程交换，推导交换前后纵向音程、平行与声部交叉的关系。证明允许多次交换和转位时的联合判据。对三个以上声部给出两两合法、整体和弦或音域条件失败的例子。
-- [ ] **34.3** 在 `Canon.Valid` 下，对先行部和 `n` 个等间隔追随部，证明所有主题存在正长共同交集当且仅当 `n·delay < elapsed subject`。推广到不同进入时刻与增减值，另列逆行、倒影及循环卡农的闭合条件。
-- [ ] **34.4** 对当前守调答题规则证明，非空主题中相对首音的全部书写音程保持，当且仅当主题全为属音级或完全没有属音级。比较守音答题，再给出对题、密接、插部和多重赋格的入口匹配与全体同时成立的判据。
-- [ ] **34.5** 将有限声部选择写成约束满足问题。对有限树上的二元约束，证明存在整体解当且仅当双向弧一致性算法终止时每个变量的候选域均非空，给出有环反例。对连续多个窗口证明按边界状态拼接的充要条件，说明需要保存哪些历史信息。
+- [x] **34.2** 对八、十、十二度及一般复音程交换，推导交换前后纵向音程、平行与声部交叉的关系。证明允许多次交换和转位时的联合判据。对三个以上声部给出两两合法、整体和弦或音域条件失败的例子。
+- [x] **34.3** 在 `Canon.Valid` 下，对先行部和 `n` 个等间隔追随部，证明所有主题存在正长共同交集当且仅当 `n·delay < elapsed subject`。推广到不同进入时刻与增减值，另列逆行、倒影及循环卡农的闭合条件。
+- [x] **34.4** 对当前守调答题规则证明，非空主题中相对首音的全部书写音程保持，当且仅当主题全为属音级或完全没有属音级。比较守音答题，再给出对题、密接、插部和多重赋格的入口匹配与全体同时成立的判据。
+- [x] **34.5** 将有限声部选择写成约束满足问题。对有限树上的二元约束，证明存在整体解当且仅当双向弧一致性算法终止时每个变量的候选域均非空，给出有环反例。对连续多个窗口证明按边界状态拼接的充要条件，说明需要保存哪些历史信息。
 
 ## Stage 35　曲式、形式功能与风格语法
 

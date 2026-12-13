@@ -160,6 +160,20 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | 29.3 | 按 Jedrzejewski 所列变换比较铺砌对。模 16 两组等基数异轨例都含周期因子 {0,4,8,12} | `thm:tiling-orbits` |
 | 29.4 | 由本库卷积与谱铺砌判据推导。模 6 的替换改变非周期性，模 8 的三个因子两两不重叠却无法唯一覆盖 | `thm:tiling-replacement` |
 
+## 第七批七项
+
+提交 [`5ced65f`](https://github.com/UynajGI/Musiclib/commit/5ced65f6ef14afbe37e5dd1db4c8df22a28b1241) 通过 218 整库审计和 [GitHub Actions 49079991452](https://github.com/UynajGI/Musiclib/actions/runs/49079991452) 构建与部署。下表按原文位置和库内假设区分各项结论。具体版本、源码及反例见后文同编号条目。
+
+| 编号 | 来源与范围 | 蓝图 |
+| --- | --- | --- |
+| 23.4 | MusicXML 4.0 模式第 3250–3252、3270、4896–4900、5162、5653–5661 行。反复限制为有限嵌套的一二房。展开后按指定链合并，比较逐时发声、起音和重数。短倚音向后音借时 | `thm:ties-repeats` |
+| 31.3 | Open Music Theory《Embellishing Tones》第 10、16、34、58 行及库内回音规则。C、D、E、F 经局部删除得到 C、E、F 与 C、D、F 两条不可再删的骨干。复调删除只处理两端稳定的分析切片 | `thm:ornament-cut`、`thm:ornament-slices` |
+| 33.2 | 同教材《Thoroughbass Figures》第 29–31、37–39、49–60 行及《Basso Continuo》第 16–21、25–28 行。任意上声部数，固定低音和有限候选域。跨拍持续另给四部谱中的见证声部 | `thm:figured-settings` |
+| 34.2 | 库内交换、经过处理与平行规则。八度、大十度、纯十二度及整数半音交换与移调按各次前缀检验，中途交叉和三声部缺音分别给例 | `thm:repeated-exchange` |
+| 34.3 | 《Composing Canons》的严格模仿及库内扩展。等间隔卡农取全体正长交集。任意入口族要求非空、实际匹配和正时值比。书写与音级闭合另要求首音时长为正，时间相位单独判定 | `thm:theme-transfer`、`thm:proportional-canon` |
+| 34.4 | Goetschius 第十五章 §161、165、167。答题取库内属音规则，入口检查音高拼写、时值及全谱条件。多重赋格取依次呈示、插部和异声部同步再现 | `thm:theme-transfer`、`thm:fugue-entries` |
+| 34.5 | Freuder 1982 §4 定理 3 与 Cooper、Živný 2017 摘要及弧一致性定义。有限森林按秩延拓。窗口以可续接集合判定该保留的历史信息，三音规则保留末两音。Mackworth 1977 仅作书目定位 | `thm:forest-ac`、`thm:window-splice` |
+
 ## 其他分支初次登记
 
 各行记录第一批提交时的范围，随后补入的证明见上表。未列的方框保留 [PLAN4](PLAN4.md) 原编号和边界。书名有记录而章页尚未核对的条目列为书目定位。声学与认知结论中的参数约定均取自相应数学模型。

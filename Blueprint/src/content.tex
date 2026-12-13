@@ -984,7 +984,7 @@ Musiclib.Core.Ties.reattack, Musiclib.Core.Ties.middle_c,
 Musiclib.Core.Repeats.Passage.expand_length, Musiclib.Core.Repeats.Passage.read_position,
 Musiclib.Core.Repeats.Passage.body_twice, Musiclib.Core.Repeats.Passage.tied_play,
 Musiclib.Core.Repeats.Passage.first_second, Musiclib.Syntax.Phrase.Ornament.short_grace_iff,
-Musiclib.Syntax.Phrase.Ornament.borrowed_boundary, Musiclib.Syntax.Phrase.Ornament.grace_example}
+Musiclib.Syntax.Phrase.Ornament.borrowed_boundary, Musiclib.Syntax.Phrase.Ornament.grace_example}\leanok
 反复段由有限嵌套的顺序段、共同段和一二房组成。共同段长 $b$，两个房尾分别长 $a,c$ 时，
 按事件数计展开长度为 $2b+a+c$，每次访问均可按原位置读出同一事件，另存外至内的轮次。
 展开后指定正时值、同拼写的连续连音链。任意链内合并次序均终止于逐链相加的唯一结果，
@@ -1249,12 +1249,17 @@ $\{0,1\},\{0,2\},\{0,3\}$ 两两无重叠，三者相加时 3 重复、7 缺失�
 \begin{theorem}[主题移调、答题和卡农]\label{thm:theme-transfer}
 \uses{thm:written-coordinates}
 \lean{Musiclib.Syntax.Polyphony.unique_transpose, Musiclib.Syntax.Polyphony.tonal_shape,
-Musiclib.Syntax.Polyphony.real_shape, Musiclib.Syntax.Polyphony.Canon.common_iff,
-Musiclib.Syntax.Sonata.secondary_transposition}
-非空主题的首音相对音程和时值逐项相同当且仅当存在唯一书写移调。副题另要求首音相对于调中心
-的音级位置相同。守音答题总保持原形，守调答题保持原形的条件为全是属音或全无属音。
+Musiclib.Syntax.Polyphony.real_shape, Musiclib.Syntax.Polyphony.Canon.common_iff}\leanok
+非空主题的首音相对音程和时值逐项相同当且仅当存在唯一书写移调。
+守音答题总保持原形，守调答题保持原形的条件为全是属音或全无属音。
 在合规卡农中，$n$ 个追随部每隔 $d$ 进入，主题时长为 $L$。取末次进入与先行部结束，
 得到全体共享正时长区间的充要条件 $nd<L$。
+\end{theorem}
+
+\begin{theorem}[副题的移调与调中心]\label{thm:secondary-transposition}
+\uses{thm:theme-transfer}
+\lean{Musiclib.Syntax.Sonata.secondary_transposition}
+副题移调另要求首音相对于调中心的音级位置相同。
 \end{theorem}
 
 \begin{theorem}[数字低音的有限配置与跨拍延留]\label{thm:figured-settings}
@@ -1265,7 +1270,7 @@ Musiclib.Syntax.Harmony.Figured.mem_settings, Musiclib.Syntax.Harmony.Figured.pr
 Musiclib.Syntax.Harmony.Figured.sustained_iff, Musiclib.Syntax.Harmony.Figured.held_resolution,
 Musiclib.Syntax.Harmony.Figured.Example.omission_and_doubling,
 Musiclib.Syntax.Harmony.Figured.Example.one_event,
-Musiclib.Syntax.Harmony.Figured.Example.impossible_preparation}
+Musiclib.Syntax.Harmony.Figured.Example.impossible_preparation}\leanok
 输入展开后的数字及变音、固定低音和 $n$ 个上声部各自的有限候选集。单列配置恰好满足
 低音拼写、必需数字覆盖、上声部许可、含低音的重数界和由低到高的非降次序。
 逐列取积再过滤，得到全部通过跨列检验的配置。对四三延留，另给上声部到四部谱的映射，
@@ -1318,7 +1323,7 @@ Musiclib.Syntax.Counterpoint.Species.Example.shortest_conflict}
 Musiclib.Syntax.Fugue.Exchange.crosses, Musiclib.Syntax.Fugue.Exchange.twice,
 Musiclib.Syntax.Fugue.Exchange.treated_perform, Musiclib.Syntax.Fugue.Exchange.parallel_perform,
 Musiclib.Syntax.Fugue.Exchange.all_stages_iff, Musiclib.Syntax.Fugue.Exchange.three_octaves,
-Musiclib.Syntax.Fugue.Exchange.intermediate_crossing}
+Musiclib.Syntax.Fugue.Exchange.intermediate_crossing}\leanok
 把低声部升高 $K$ 个半音后互换，跨度 $d$ 变为 $K-d$，在 $K<d$ 时交叉。
 再以 $L$ 交换，跨度变为 $d+L-K$。整体移调保持跨度。两种变换均保持经过处理与同向关系。
 依次变换后每步均合规，当且仅当对每个前缀，变换所得音高在音域内，跨度非负，
@@ -1333,7 +1338,7 @@ Musiclib.Syntax.Polyphony.Canon.invert_elapsed, Musiclib.Syntax.Polyphony.Canon.
 Musiclib.Syntax.Polyphony.Canon.reverse_twice, Musiclib.Syntax.Polyphony.Canon.invert_twice,
 Musiclib.Syntax.Polyphony.Canon.cumulative, Musiclib.Syntax.Polyphony.Canon.written_cycle,
 Musiclib.Syntax.Polyphony.Canon.class_cycle, Musiclib.Syntax.Polyphony.Canon.phase_cycle,
-Musiclib.Syntax.Polyphony.Canon.Example.meeting, Musiclib.Syntax.Polyphony.Canon.Example.octave_return}
+Musiclib.Syntax.Polyphony.Canon.Example.meeting, Musiclib.Syntax.Polyphony.Canon.Example.octave_return}\leanok
 设实际声部上匹配了非空有限个入口，起点为 $a_i$，正时值比为 $r_i$，主题时长为 $L$。
 全体共有正时长区间当且仅当对每个 $i,j$ 有 $a_i<a_j+r_jL$。逆行两次复原，
 两次倒影产生两倍轴差的移调。对首音时长为正的主题，有限移调和时值缩放的复合
@@ -1348,7 +1353,7 @@ Musiclib.Syntax.Polyphony.Entries.mem_occurrences, Musiclib.Syntax.Polyphony.Ent
 Musiclib.Syntax.Polyphony.Entries.mem_placements,
 Musiclib.Syntax.Polyphony.Entries.exposition_entries, Musiclib.Syntax.Polyphony.Entries.stretto_iff,
 Musiclib.Syntax.Polyphony.Entries.presentation_iff, Musiclib.Syntax.Polyphony.Entries.episode_iff,
-Musiclib.Syntax.Polyphony.Entries.multiple_iff, Musiclib.Syntax.Polyphony.Entries.solo_conflict}
+Musiclib.Syntax.Polyphony.Entries.multiple_iff, Musiclib.Syntax.Polyphony.Entries.solo_conflict}\leanok
 枚举各声部内的事件位置，逐事件核对拼写和时值。各主题的入口候选取笛卡尔积并按全局条件
 过滤，所得列表包含且只包含逐项匹配并通过全局检查的组合。呈示模板中对题与答题同步。
 密接要求异声部的答题在主题起止之间严格进入。插部取某主题至少两音的真前缀，
@@ -1363,7 +1368,7 @@ Musiclib.Syntax.Polyphony.JointChoice.Network.decrease,
 Musiclib.Syntax.Polyphony.JointChoice.Network.stable,
 Musiclib.Syntax.Polyphony.JointChoice.Network.complete,
 Musiclib.Syntax.Polyphony.JointChoice.Network.fifths_path,
-Musiclib.Syntax.Polyphony.JointChoice.Network.odd_cycle}
+Musiclib.Syntax.Polyphony.JointChoice.Network.odd_cycle}\leanok
 给定有限候选域和二元约束，每轮从每个域同步删除在某个邻点无支持的值。
 每轮保留全部整体解，发生变化时各域基数之和严格下降，故至多运行初始候选总数轮即稳定。
 若每点至多有一个父点且沿边秩严格递增，则存在整体解当且仅当终域均非空。
@@ -1377,7 +1382,7 @@ Musiclib.Syntax.Polyphony.JointChoice.Windows.mem_backward,
 Musiclib.Syntax.Polyphony.JointChoice.Windows.splice,
 Musiclib.Syntax.Polyphony.JointChoice.Windows.last_pair,
 Musiclib.Syntax.Polyphony.JointChoice.Windows.summary_iff,
-Musiclib.Syntax.Polyphony.JointChoice.Windows.last_note_fails}
+Musiclib.Syntax.Polyphony.JointChoice.Windows.last_note_fails}\leanok
 两段有限窗口序列能接通指定的首尾候选集当且仅当左段前向可达集和右段后向可延拓集相交。
 每个窗口约束连续三音时，保留末两音足以判定能否续写。压缩后可恢复全部续写条件
 当且仅当压缩值相同的两段历史允许完全相同的续写。若要求三音首尾相等，
@@ -1398,7 +1403,7 @@ $e/d$ 后，两列的相对首音书写音程与时值逐项相同。相邻书�
 \begin{theorem}[经过音的删除次序]\label{thm:ornament-cut}
 \lean{Musiclib.Syntax.Phrase.Ornament.terminating, Musiclib.Syntax.Phrase.Ornament.normal_form,
 Musiclib.Syntax.Phrase.Ornament.short_unique, Musiclib.Syntax.Phrase.Ornament.disjoint_steps,
-Musiclib.Syntax.Phrase.Ornament.passing_fork}
+Musiclib.Syntax.Phrase.Ornament.passing_fork}\leanok
 在任一三音局部规则下，删去中间音使长度减一，每一列均可归约到不可再删的骨干。
 互不相接的两处可交换。至多三音时，一步输出唯一。取连续同向大小二度为经过音的条件，
 C--D--E--F 可分别删为 C--E--F 和 C--D--F，两者都不能再删。
@@ -1412,7 +1417,7 @@ Musiclib.Syntax.Phrase.Ornament.turn_and_appoggiatura,
 Musiclib.Syntax.Polyphony.Reduction.flanks, Musiclib.Syntax.Polyphony.Reduction.Drop.invariant,
 Musiclib.Syntax.Polyphony.Reduction.terminating, Musiclib.Syntax.Polyphony.Reduction.normal_form,
 Musiclib.Syntax.Polyphony.Reduction.unique_normal,
-Musiclib.Syntax.Polyphony.Reduction.Example.suspension}
+Musiclib.Syntax.Polyphony.Reduction.Example.suspension}\leanok
 任何通过书写装饰模式及时值检验的展开都至少含两个事件。在任意上下文中收缩为原音，
 总长保持，事件数严格减少。复调分析另取经过、邻接、倚音、延留四类中间不协和切片。
 两端必须稳定，稳定切片始终保留。删去一片不改变从原序列一次扫描得到的骨干，
