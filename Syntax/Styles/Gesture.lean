@@ -1,5 +1,6 @@
 import Math.Observation
 import Mathlib.Topology.Path
+import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 
@@ -117,8 +118,8 @@ universe uM uX
 
 def Output (M : Type uM) (X : Type uX) : Channel → Type (max uM uX)
   | .vision => (M → ℝ) × (M → X)
-  | .touch => ULift.{uM, max uM uX} (M → ℝ)
-  | .hearing => ULift.{uM, max uM uX} ((M → ℝ) × ℝ)
+  | .touch => ULift.{uX} (M → ℝ)
+  | .hearing => ULift.{uX} ((M → ℝ) × ℝ)
 
 def channels (base : M) (frequency : Action M X → ℝ) : ∀ k, Action M X → Output M X k
   | .vision => fun g ↦ (onset g, pose g)

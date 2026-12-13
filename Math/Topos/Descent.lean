@@ -125,8 +125,8 @@ def works : ∀ i : Bool, LocalWork pitch (ThreeBeats.window i) :=
   ThreeBeats.phraseWork
 
 theorem compatible : Overlaps charts works := by
+  apply (compatible_iff charts works).mpr
   intro i j
-  simp [Overlaps, changeAt, charts, standard]
   funext t
   exact ThreeBeats.agree i j t.val t.property.1 t.property.2
 
@@ -138,6 +138,13 @@ theorem name_conflict : ∃ d e : LocalWork pitch (⊤ : TimeWindow ThreeBeats.t
     Fits charts works (fun _ ↦ le_top) d ∧ Fits charts works (fun _ ↦ le_top) e ∧
     d ≠ e ∧ d.coordinate = e.coordinate :=
   distinct_names charts works (fun _ ↦ le_top) ThreeBeats.cover compatible
+
+theorem inconsistent_titles : ¬ ∃ d : LocalWork pitch (⊤ : TimeWindow ThreeBeats.time),
+    ∀ i, d.readdress (homOfLE (show ThreeBeats.window i ≤ ⊤ from le_top)) = decoded charts works i := by
+  rintro ⟨d, h⟩
+  have titles := ((exact_names charts works (fun _ ↦ le_top) ThreeBeats.cover d.name).mp
+    ⟨d, rfl, h⟩).2
+  exact (by decide : "opening" ≠ "closing") ((titles false).trans (titles true).symm)
 
 end ThreeBeatExample
 
