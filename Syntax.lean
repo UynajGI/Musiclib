@@ -62,6 +62,7 @@ import Syntax.Phrase.Motive
 import Syntax.Phrase.Transform
 import Syntax.Phrase.Stabilizer
 import Syntax.Phrase.Edit
+import Syntax.Phrase.Correspondence
 import Syntax.Phrase.Proportions
 import Syntax.Phrase.Schema
 import Syntax.Phrase.Elaboration
