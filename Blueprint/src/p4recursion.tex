@@ -1,0 +1,49 @@
+\begin{theorem}[形式和具名坐标的良基递归]\label{thm:p4-well-founded}
+\uses{thm:p4-diagram,def:denotator}
+\lean{Musiclib.Math.Topos.Diagram.Program.solve, Musiclib.Math.Topos.Diagram.Program.solves,
+Musiclib.Math.Topos.Diagram.Program.wellFounded_unique,
+Musiclib.Math.Topos.Diagram.Program.solve_resolves, Musiclib.Math.Topos.Recursion.Named.Value,
+Musiclib.Math.Topos.Recursion.Named.wellFounded_unique}
+对任意小指标集上的良基依赖关系 $\prec$，给定每个条目的合法值类型 $V_i$ 及
+$b_i:(\prod_{j\prec i}V_j)\to V_i$。方程 $x_i=b_i((x_j)_{j\prec i})$ 有唯一解。
+沿良基关系递归构造解，再对同一关系归纳，由所有前驱值相等推出当前值相等。
+形式程序中，构造函数保证每个被引用顶点的空间与相应前驱求得的空间一致。
+具名对象中，指标为字符串 $s$，地址和形式空间可随 $s$ 变化，$V_s$ 要求对象名恰为 $s$。
+\end{theorem}
+
+\begin{theorem}[初始链与对偶的终余代数]\label{thm:p4-recursion}
+\uses{def:denotator}
+\lean{Musiclib.Math.Topos.Recursion.stage, Musiclib.Math.Topos.Recursion.step,
+Musiclib.Math.Topos.Recursion.chain, Musiclib.Math.Topos.Recursion.chain_step,
+Musiclib.Math.Topos.Recursion.shifted, Musiclib.Math.Topos.Recursion.foldCocone,
+Musiclib.Math.Topos.Recursion.algebra, Musiclib.Math.Topos.Recursion.unfold_leg,
+Musiclib.Math.Topos.Recursion.foldHom, Musiclib.Math.Topos.Recursion.initialAlgebra,
+Musiclib.Math.Topos.Recursion.initialIso, Musiclib.Math.Topos.Recursion.algebra_fixed,
+Musiclib.Math.Topos.Recursion.dualTerminal, Musiclib.Math.Topos.Recursion.terminalCoalgebra,
+Musiclib.Math.Topos.Recursion.terminalIso, Musiclib.Math.Topos.Recursion.coalgebra_fixed}
+设 $F$ 为任意范畴上的自函子。取初对象 $X_0$，置 $X_{n+1}=FX_n$，令 $u_0:X_0\to X_1$
+为唯一箭头，$u_{n+1}=Fu_n$。若此链有余极限 $(L,i_n)$ 且 $F$ 保持该余极限，
+则 $Fi_n$ 是移位链的余极限余锥。由余锥 $i_{n+1}$ 得到 $a:FL\to L$，满足
+$a\circ Fi_n=i_{n+1}$。对任意 $b:FB\to B$，从 $X_0\to B$ 递推
+$v_{n+1}=b\circ Fv_n$。这些箭头组成余锥，诱导代数态射 $L\to B$。
+任意这样的态射与 $i_n$ 复合都得到 $v_n$，故该态射唯一。
+
+在对偶范畴中从终对象出发应用同一构造，若相应逆链的极限存在且由 $F$ 保持，
+便得到终余代数。初代数和终余代数的结构箭头都是同构，各自在相应范畴中唯一到同构。
+\end{theorem}
+
+\begin{theorem}[逐名函子与坐标自指]\label{thm:p4-named-recursion}
+\uses{thm:p4-recursion,thm:p4-well-founded}
+\lean{Musiclib.Math.Topos.Recursion.Named.byName, Musiclib.Math.Topos.Recursion.Named.collect,
+Musiclib.Math.Topos.Recursion.Named.atName, Musiclib.Math.Topos.Recursion.Named.initial,
+Musiclib.Math.Topos.Recursion.Named.collectCo, Musiclib.Math.Topos.Recursion.Named.coAtName,
+Musiclib.Math.Topos.Recursion.Named.terminal, Musiclib.Math.Topos.Recursion.SelfReference.swap,
+Musiclib.Math.Topos.Recursion.SelfReference.Fixed,
+Musiclib.Math.Topos.Recursion.SelfReference.no_solution,
+Musiclib.Math.Topos.Recursion.SelfReference.multiple_solutions}
+小地址范畴 $D$ 上的形式空间取预层范畴 $\mathcal P=[D^{\mathrm{op}},\mathrm{Type}_u]$。
+在字符串索引的积范畴中，逐名函子将 $(S_s)_s$ 送到 $(G_sS_s)_s$，态射也逐名作用。
+各 $G_s$ 的初代数逐名组装成初代数，终余代数同理，因为每个分量的唯一态射组成唯一态射族。
+另取单点地址范畴上的二元常值预层。固定任意名称，直接要求坐标满足 $x=f(x)$ 时，
+交换两个值的自然变换无解，恒等变换则有两个不同的解。
+\end{theorem}

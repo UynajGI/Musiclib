@@ -1,0 +1,24 @@
+\begin{theorem}[局部坐标的过渡与整体作品的名称]\label{thm:p4-descent}
+\uses{thm:forms,thm:time-gluing}
+\lean{Musiclib.Math.Topos.Descent.Chart, Musiclib.Math.Topos.Descent.cut_cut,
+Musiclib.Math.Topos.Descent.changeAt, Musiclib.Math.Topos.Descent.cocycle,
+Musiclib.Math.Topos.Descent.change_cut, Musiclib.Math.Topos.Descent.compatible_iff,
+Musiclib.Math.Topos.Descent.necessary, Musiclib.Math.Topos.Descent.descent,
+Musiclib.Math.Topos.Descent.exact_names, Musiclib.Math.Topos.Descent.sameCoordinate,
+Musiclib.Math.Topos.Descent.unique_class, Musiclib.Math.Topos.Descent.distinct_names,
+Musiclib.Math.Topos.Descent.ThreeBeatExample.compatible,
+Musiclib.Math.Topos.Descent.ThreeBeatExample.glued,
+Musiclib.Math.Topos.Descent.ThreeBeatExample.name_conflict,
+Musiclib.Math.Topos.Descent.ThreeBeatExample.inconsistent_titles}
+固定时间窗上的形式层 $S$ 和开覆盖 $V=\bigcup_i U_i$。在每个 $W\subseteq U_i$ 上给出
+与限制交换的双射 $d_i(W):S(W)\to S(W)$，将第 $i$ 个局部坐标系译为公共坐标系。
+于是过渡 $g_{ji}=d_j^{-1}d_i$ 与限制交换，且在三重交上 $g_{kj}g_{ji}=g_{ki}$。
+设 $x_i$ 为局部作品的坐标。在每个交窗 $W=U_i\cap U_j$ 上有
+$g_{ji}(x_i|_W)=x_j|_W$，当且仅当给定整体名后恰有一件整体作品的坐标限制为各 $d_i(x_i)$。
+这是因为过渡等式等价于公共坐标系中的层相容条件。
+
+若限制还须保留每个局部作品的名称，则须且只须再加上各局部名称等于给定整体名。
+允许逐窗改名时，整体名可自由选取；把同坐标的作品按改名等同后，恰有一个等价类。
+三拍例中，开头 C–E 与结尾 E–G 在中拍 E 相合。指定整体名 C-E-G 后得到唯一作品；
+同时保留两个不同的局部名 opening 和 closing 则无解。
+\end{theorem}
