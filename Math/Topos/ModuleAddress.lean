@@ -1,6 +1,7 @@
 import Math.Topos.Denotator
 import Core.Pitch
 import Mathlib.Algebra.Module.Basic
+import Mathlib.Algebra.Ring.Prod
 
 namespace Musiclib.Math.Topos.ModuleAddress
 open Musiclib.Core
@@ -86,5 +87,86 @@ theorem order_matters : (octave.thenMap invert).atPoint 60 = 5 ∧
     (raiseTwo.thenMap invert).atPoint 0 = 5 ∧ (invert.thenMap raiseTwo).atPoint 0 = 9 ∧
     (raiseTwo.thenMap invert).atPoint 0 ≠ (invert.thenMap raiseTwo).atPoint 0 ∧
     invert.atPoint (invert.atPoint 5) = 5 := by decide +kernel
+
+theorem Change.ext {f g : Change R S M N} (hs : f.scalars = g.scalars)
+    (hp : f.atPoint = g.atPoint) : f = g := by
+  have hl : f.linear = g.linear := by
+    funext y
+    rw [← differences f 0 y, ← differences g 0 y, hp]
+  have h := congrFun hp 0
+  rw [Change.atPoint, Change.atPoint, hl] at h
+  have ho := add_left_cancel h
+  cases f
+  cases g
+  cases hs
+  cases hl
+  cases ho
+  rfl
+
+private def projection (s : ℤ × ℤ →+* ℤ) : Change (ℤ × ℤ) ℤ (ℤ × ℤ) ℤ where
+  scalars := s
+  linear _ := 0
+  add _ _ := by simp
+  smul _ _ := by simp
+  offset := 0
+
+theorem same_points_distinct_scalars :
+    ∃ f g : Change (ℤ × ℤ) ℤ (ℤ × ℤ) ℤ, f.atPoint = g.atPoint ∧ f ≠ g := by
+  refine ⟨projection (RingHom.fst ℤ ℤ), projection (RingHom.snd ℤ ℤ), rfl, ?_⟩
+  intro h
+  have e := congrArg (fun f : Change (ℤ × ℤ) ℤ (ℤ × ℤ) ℤ ↦ f.scalars (1, 0)) h
+  exact one_ne_zero (α := ℤ) e
+
+structure Address where
+  scalar : Type u
+  space : Type u
+  [ring : Ring scalar]
+  [group : AddCommGroup space]
+  [action : Module scalar space]
+
+attribute [instance] Address.ring Address.group Address.action
+
+open CategoryTheory Opposite
+
+instance : SmallCategory Address.{u} where
+  Hom A B := ULift.{u+1} (Change A.scalar B.scalar A.space B.space)
+  id A := ⟨identity A.scalar A.space⟩
+  comp f g := ⟨f.down.thenMap g.down⟩
+  id_comp f := by
+    apply congrArg ULift.up
+    apply Change.ext rfl
+    funext x
+    rw [composition]
+    simp [identity, Change.atPoint]
+  comp_id f := by
+    apply congrArg ULift.up
+    apply Change.ext rfl
+    funext x
+    rw [composition]
+    simp [identity, Change.atPoint]
+  assoc f g h := by
+    apply congrArg ULift.up
+    apply Change.ext rfl
+    funext x
+    simp only [composition]
+
+def namedSpace (β : Type (u + 1)) : FormSpace Address.{u} where
+  obj A := Named A.unop.space β
+  map f := ↾(pull f.unop.down)
+  map_id A := by
+    ext d
+    exact pull_id (R := A.unop.scalar) d
+  map_comp f g := by
+    ext d
+    exact (pull_comp d g.unop.down f.unop.down).symm
+
+def namedEquiv (β : Type (u + 1)) (A : Address.{u}) :
+    (yoneda.obj A ⟶ namedSpace β) ≃ Named A.space β := coordinateEquiv _ _
+
+theorem named_pull_yoneda {β : Type (u + 1)} {A B : Address.{u}}
+    (d : Named A.space β) (f : Change B.scalar A.scalar B.space A.space) :
+    (namedEquiv β B).symm (pull f d) =
+      yoneda.map (show B ⟶ A from ⟨f⟩) ≫ (namedEquiv β A).symm d :=
+  (yonedaEquiv_symm_naturality_left (show B ⟶ A from ⟨f⟩) (namedSpace β) d).symm
 
 end Musiclib.Math.Topos.ModuleAddress
