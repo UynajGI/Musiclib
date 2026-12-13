@@ -35,6 +35,7 @@ import Syntax.Traditions.Oral
 import Syntax.Traditions.JavaCycle
 import Syntax.Traditions.VoiceCycles
 import Syntax.Traditions.Singing
+import Syntax.Traditions.WaiataMetre
 import Syntax.Global.Sayr
 import Syntax.Grammar
 import Syntax.Language
