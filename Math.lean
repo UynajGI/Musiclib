@@ -33,6 +33,7 @@ import Math.Global.Gamelan
 import Math.Performance.VectorField
 import Math.Cognition.TPS
 import Math.Cognition.InfoTheory
+import Math.Cognition.Projection
 import Math.Cognition.Ensemble
 import Math.Transformational.TotalSerialism
 import Math.Meter.Grid
