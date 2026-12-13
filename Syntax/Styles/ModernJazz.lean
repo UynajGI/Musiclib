@@ -89,6 +89,24 @@ theorem common_melody {r : JazzVoicingRuleSet} {a b : Setting} {line : List PC}
     p ∈ content a.chord a.tensions ∧ p ∈ content b.chord b.tensions := by
   exact of_decide_eq_true (List.all_eq_true.mp (Bool.and_eq_true_iff.mp h).2 p hp)
 
+theorem reharmonize_iff (r : JazzVoicingRuleSet) (a b : Setting) (line : List PC)
+    (diff : a.chord ≠ b.chord) (ha : voiced r a.chord a.tensions a.notes = true)
+    (hb : voiced r b.chord b.tensions b.notes = true) :
+    reharmonize r a b line = true ↔ line ≠ [] ∧
+      ∀ p ∈ line, p ∈ content a.chord a.tensions ∧ p ∈ content b.chord b.tensions := by
+  simp [reharmonize, diff, ha, hb]
+
+def shared (r : PC) (a b : List Extension) : PcSet :=
+  (content ⟨r, .dominant7⟩ a).toFinset ∩ (content ⟨r + 6, .dominant7⟩ b).toFinset
+
+set_option maxHeartbeats 800000 in
+theorem shared_extensions : ∀ r : PC,
+    shared r [] [] = guide r ∧
+    shared r [.sharpEleven] [] = insert (r + 6) (guide r) ∧
+    shared r [.sharpEleven] [.sharpEleven] = insert r (insert (r + 6) (guide r)) ∧
+    shared r [.ninth, .thirteenth] [.ninth, .thirteenth] = guide r := by
+  decide +kernel
+
 def modalVamp (tonic : PC) (scale : PcSet) (bass : List PC) (voicings : List (List ℕ)) : Bool :=
   decide (2 ≤ bass.length ∧ bass.length = voicings.length) && bass.all (· == tonic) &&
     voicings.all (fun ns ↦ decide (3 ≤ ns.length) &&

@@ -10,6 +10,9 @@ import Syntax.BachSATB
 import Syntax.Global.Raga
 import Syntax.Global.Sayr
 import Syntax.Grammar
+import Syntax.Language
+import Syntax.Polyphony.Thematic
+import Syntax.Analysis.Projectivity
 import Syntax.Conditional
 import Syntax.StyleProfile
 import Syntax.EnsembleChecks

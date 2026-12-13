@@ -51,6 +51,57 @@ theorem descending_sixth_has_raised_sixth {k : Key} {v : Voicing}
     ∃ p ∈ v.upper, spelling ((descendingSixth k).above ⟨5,1⟩) = spelling p := by
   exact every_figure_sounds h (f := ⟨5,1⟩) (by simp [descendingSixth, octaveFigures])
 
+def rule (k : Key) (d : Degree) (dir : Direction) : BassLine :=
+  ⟨k, d, 0, octaveFigures dir d⟩
+
+private theorem same_letters {p q : SpelledPitch} (h : spelling p = spelling q) :
+    p.diatonic % 7 = q.diatonic % 7 := by
+  have e : p.letter = q.letter := congrArg Prod.fst h
+  unfold SpelledPitch.diatonic
+  rw [e]
+  omega
+
+private theorem included {k : Key} {d : Degree} {v : Voicing} {a b : Direction}
+    (ha : satisfiesFigures (rule k d a) v = true) (hb : satisfiesFigures (rule k d b) v = true) :
+    ∀ f ∈ octaveFigures a d, f.steps ∈ (0 :: (octaveFigures b d).map Figure.steps) := by
+  intro f hf
+  obtain ⟨p, hp, he⟩ := every_figure_sounds ha (f := f) hf
+  have first := written_distance (rule k d a) f
+  have e : (rule k d a).bass = (rule k d b).bass := rfl
+  rw [e] at first
+  have hd := same_letters he
+  simp only [satisfiesFigures, Bool.and_eq_true] at hb
+  have allowed := List.all_eq_true.mp hb.2 p hp
+  simp only [Bool.or_eq_true, List.any_eq_true, sameSpelling, decide_eq_true_eq] at allowed
+  rcases allowed with h | ⟨g, hg, h⟩
+  · have := same_letters h
+    exact List.mem_cons.mpr (Or.inl (Fin.ext (by change _ = 0; omega)))
+  · have := same_letters h
+    have second := written_distance (rule k d b) g
+    exact List.mem_cons.mpr (Or.inr (List.mem_map.mpr ⟨g, hg, Fin.ext (by omega)⟩))
+
+theorem intersection_iff (k : Key) (d : Degree) (v : Voicing)
+    (h : satisfiesFigures (rule k d .ascending) v = true ∨
+      satisfiesFigures (rule k d .descending) v = true) :
+    (satisfiesFigures (rule k d .ascending) v = true ∧
+      satisfiesFigures (rule k d .descending) v = true) ↔ d ≠ 3 ∧ d ≠ 5 ∧ d ≠ 6 := by
+  constructor
+  · rintro ⟨ha, hb⟩
+    refine ⟨?_, ?_, ?_⟩
+    · rintro rfl
+      exact absurd (included ha hb fifth (by decide)) (by decide)
+    · rintro rfl
+      exact absurd (included hb ha fourth (by decide)) (by decide)
+    · rintro rfl
+      exact absurd (included ha hb fifth (by decide)) (by decide)
+  · rintro ⟨h3, h5, h6⟩
+    have e : octaveFigures .ascending d = octaveFigures .descending d := by
+      by_contra ne
+      exact ((only_three_changes d).mp ne).elim h3 (fun t ↦ t.elim h5 h6)
+    unfold rule at h ⊢
+    rw [e] at h ⊢
+    exact (and_self _).mpr ((or_self _).mp h)
+
 namespace Examples
 
 private def line (ps : List SpelledPitch) : Voice := ⟨ps.map fun p ↦ .note p 1⟩
