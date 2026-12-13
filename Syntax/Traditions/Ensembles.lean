@@ -17,11 +17,15 @@ theorem phase (p : Pattern n) (a b : ZMod n) :
   constructor
   · intro h
     have e := congrArg (rotate (-b)) h
-    simpa [rotate_add] using e
+    rw [rotate_add, rotate_add] at e
+    have hz : b + -b = (0 : ZMod n) := add_neg_cancel b
+    rw [hz, show rotate 0 p = p by simp [rotate]] at e
+    have he : a + -b = a-b := by abel
+    simpa [he] using e
   · intro h
     have e := congrArg (rotate b) h
     rw [rotate_add, sub_add_cancel] at e
-    simpa [rotate] using e
+    exact e.symm
 
 theorem unique_answer (p : Pattern n) (allowed : Set (ZMod n)) :
     Set.InjOn (fun d ↦ rotate d p) allowed ↔
@@ -29,6 +33,13 @@ theorem unique_answer (p : Pattern n) (allowed : Set (ZMod n)) :
   constructor
   · exact fun h a ha b hb e ↦ h ha hb ((phase p a b).mpr e)
   · exact fun h a ha b hb e ↦ h a ha b hb ((phase p a b).mp e)
+
+theorem unique_finite (p : Pattern n) (allowed : Finset (ZMod n))
+    (h : ∀ a ∈ allowed, ∀ b ∈ allowed, a-b ∈ stabilizer p → a=b) :
+    (allowed.image fun d ↦ rotate d p).card = allowed.card := by
+  apply Finset.card_image_iff.mpr
+  intro a ha b hb e
+  exact h a ha b hb ((phase p a b).mp e)
 
 def pairOrbit (p q : Pattern n) :=
   Finset.univ.image fun d ↦ (rotate d p, rotate d q)
