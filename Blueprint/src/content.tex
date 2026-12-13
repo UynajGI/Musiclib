@@ -931,6 +931,27 @@ $Z>0$ 当且仅当 $A$ 非空。此时对 $x\in A$ 取 $p_T(x)=\exp(-E(x)/T)/Z$�
 
 \section{拼写、律高和循环音集}
 
+\begin{theorem}[事件区间与谱树解释]\label{thm:timed-structure}
+\lean{Musiclib.Syntax.Alignment.ordered, Musiclib.Syntax.Alignment.mem_align,
+Musiclib.Syntax.Alignment.pairs_nodup, Musiclib.Syntax.Alignment.sweep_examples,
+Musiclib.Core.Sounding.notes_separate, Musiclib.Core.Sounding.notes_trackwise,
+Musiclib.Core.Sounding.same_sound, Musiclib.Core.Sounding.Equivalent.combine,
+Musiclib.Core.Sounding.two_tracks}
+沿两个声部同步扫描，取较迟的开始与较早的结束，只留下正长交集。每对原事件的索引最多
+出现一次。休止仍占时间，零时值事件没有正长交集，同拍结束时两个声部同时推进。
+对正时值谱树，两种解释的总长及带起音、时长、拼写的音符多重集相同。
+此等价关系在顺序与并行组合下保持。若保留轨号，顺序相邻两音在两种解释中分占两轨和一轨。
+\end{theorem}
+
+\begin{theorem}[三阶相关与平移]\label{thm:triple-recovery}
+\lean{Musiclib.Math.SetTheory.triple, Musiclib.Math.SetTheory.dft_mixed,
+Musiclib.Math.SetTheory.bispectrum, Musiclib.Math.SetTheory.triple_iff_translate}
+对 $f=1_A$，三阶相关为 $\sum_x f(x)f(x+s)f(x+t)$。两次变换得到
+$\widehat f(-j-k)\widehat f(j)\widehat f(k)$。若 $\widehat f$ 处处非零，
+另一集合的三阶相关相同当且仅当两集合互为平移。正向用谱比值的乘法关系恢复加性特征，
+逆向按共同平移量换元。
+\end{theorem}
+
 \begin{theorem}[整数坐标与书写移调]\label{thm:written-coordinates}
 \lean{Musiclib.Core.SpelledPitch.coordinates, Musiclib.Core.SpelledPitch.ofCoordinates_self,
 Musiclib.Core.Interval.unique_between, Musiclib.Core.Interval.applyTo_comp,
@@ -1037,13 +1058,15 @@ Musiclib.Syntax.Jazz.reharmonize_iff, Musiclib.Syntax.Jazz.shared_extensions}
 
 \begin{theorem}[分支投射性与全音程构造]\label{thm:ordered-structures}
 \lean{Musiclib.Syntax.Analysis.GTTM.projective_of_ordered,
+Musiclib.Syntax.Analysis.GTTM.projective_of_weak,
 Musiclib.Transformational.Serialism.alternating_bijective,
 Musiclib.Transformational.Serialism.even_all_intervals,
 Musiclib.Transformational.Serialism.alternating_twelve,
 Musiclib.Transformational.Serialism.CompleteRow, Musiclib.Transformational.Serialism.complete_iff,
 Musiclib.Transformational.Serialism.last_interval, Musiclib.Transformational.Serialism.complete_twelve,
 Musiclib.Transformational.Serialism.odd_seven}
-二叉树的叶时刻严格递增时，每个分支两端之间的叶子均有一条父端仍在闭区间内的入边。
+二叉树的叶时刻非降时，每个分支两端严格居中的叶子均有一条父端仍在闭区间内的入边。
+此处只比较开区间内的时刻，因此同一时刻的叶子可以并列。
 证明按左右子树分解并跟踪节点与中心的相对次序。另在正偶数阶循环群中，
 截取 $0,1,-1,2,-2,\ldots$ 的前 $n$ 项得到一个排列，依次相邻的 $n-1$ 个差恰好
 遍历非零元。反过来，在任意阶数大于一的全音程音列中，相邻差的和是末首差，
@@ -1120,6 +1143,16 @@ Musiclib.Math.Topos.Presentation.unique_on_image, Musiclib.Math.Topos.Presentati
 再用联合单射性与标识的单射性恢复原对象。满射当且仅当每个相容族均可实现。
 标识取三点框架中的 0、1，单腿取值依次为
 0、1、1，观察双射，腿在整个框架上仍合并了 1 和 2。
+\end{theorem}
+
+\begin{theorem}[模地址的映射与坐标]\label{thm:address-recovery}
+\lean{Musiclib.Math.Topos.ModuleAddress.Change.ext,
+Musiclib.Math.Topos.ModuleAddress.same_points_distinct_scalars,
+Musiclib.Math.Topos.ModuleAddress.Address, Musiclib.Math.Topos.ModuleAddress.namedSpace,
+Musiclib.Math.Topos.ModuleAddress.namedEquiv, Musiclib.Math.Topos.ModuleAddress.named_pull_yoneda}
+对普通左模，变址记录标量同态、半线性映射及偏移。标量同态和点函数共同确定态射。
+取整数环直积的两投影，半线性部分与偏移均为零时，点函数相同而态射不同。
+以这些模为对象，具名函数按预合成变址。Yoneda 对应将变址送到可表预层间的预合成。
 \end{theorem}
 
 \begin{theorem}[纤维常值与意图恢复]\label{thm:observation-factors}

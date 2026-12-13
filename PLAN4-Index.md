@@ -1,0 +1,153 @@
+# 第四版理论逐项对照
+
+[计划正文](PLAN4.md)同编号条目给出完整量词、假设、反例要求和验收条件。这里逐项列出采用的对象、现有依据及证明边界。[来源与命题](PLAN4-Sources.md)另列原文版本、条文、对应方向及提交。表内定理名指已写入正式模块的声明，构建和验收状态仍以对应提交的记录为准。只列模型或书目时，该项尚待证明。文献定位与库内推论分列，未标明章节的原著仍待核正文。
+
+## 23–29　音高、代数和声部匹配
+
+| 编号 | 假设与依据 | 声明、范围与待证方向 |
+| --- | --- | --- |
+| 23.1 | [书写音高](Core/Pitch.lean)，升降量及八度任取整数。Meredith 2006 两坐标需平移原点 | `coordinates` 双射，`unique_between` 唯一移调，`applyTo_comp` 复合，`same_key`、`same_class` 区分键号与模十二。`written_examples` 核对等音及负八度 |
+| 23.2 | [逐声部扫描](Syntax/RuleSet.lean)，时值非负有理数，区间左闭右开 | [mem_align、pairs_nodup](Syntax/Alignment.lean) 对所有声部给出正长交集及索引对唯一性。`sweep_examples` 含零时值、空声部、同拍结束和不同结尾 |
+| 23.3 | Hudak 等（1996）[§2–4，472–473 页](https://doi.org/10.1017/S0956796800001805)，顺序按前段时长推迟。库内取正时值，忘掉轨号、休止，保留总长、拼写和重数 | [same_sound、Equivalent.combine、two_tracks](Core/Sounding.lean) 对两种解释证明音符多重集相等及组合封闭，连续两音保留轨号时轨数不同 |
+| 23.4 | [事件](Core/Time.lean)，须指定连音链和一、二房的回读次序 | `Voice.elapsed_append` 只保证时长。待证正规形、起音差异、展开终止与原位置对应 |
+| 24.1 | [五限](Math/Tuning/FiveLimit.lean)，整数素数指数，系数非全零用于核秩 | `steps_image`、`steps_kernel`、`kernel_saturated`、`syntonic_steps` 给像、秩二自由核、饱和性和音差条件。`temperament_kernel` 覆盖有限输入坐标的多生成元推广 |
+| 24.2 | 整数矩阵、音差整数张成与饱和化 | `temperament_kernel` 适用于调律映射的核。待比较给定生成表与饱和子群、商群挠元及换基不变性 |
+| 24.3 | [误差区间](Math/Tuning/WeightedRanges.lean)，周期比大于一、非负权重 | 待证任意周期的半步上界、等距双解及有限候选最优区间，另查无界域下确界 |
+| 24.4 | [等分律](Math/Tuning/EqualTemperament.lean)，沿五度圈取带符号误差 | `meantone19_syntonic` 为指定律制例。待证五度偏差和、固定纯五度后的下界及和声环路零漂移 |
+| 25.1 | [音阶](Math/Tuning/Scale.lean)。Carey 与 Clampitt（1989）[良构](https://doi.org/10.1525/mts.1989.11.2.02a00030)及[勘误](https://doi.org/10.2307/746152)，Clough 与 Douthett（1991）[最大均匀](https://doi.org/10.2307/843811)，均为书目定位 | `generated_injective` 给任意正模数下截取互异的充要条件。`myhill_iff_coprime` 针对所选构造。待查相邻步长及三性质的最小反例 |
+| 25.2 | 非空带主音音阶，只取移调等价。[有限移位](Math/Transformational/Messiaen.lean) | 待证调式数等于循环步长最小周期，分类时区分梅西安所列七种与额外集合 |
+| 25.3 | Euclid 传统与 Guido 的《Micrologus》，依版本分开外框、接合、终止与吟诵音 | 待选律比表并证明跨度乘积和内部分割歧义，另查教会调式的重叠许可 |
+| 25.4 | 六声音阶唱名及有量记谱，固定谱线、比例、二分三分与减值语境 | 待证全部唱名路径判定、有理拍解释和删去语境的歧义 |
+| 26.1 | Mandereau 等 2011，正阶循环群、计数测度、未归一化负指数 [DFT](Math/SetTheory/Fourier.lean) | `dft_correlation`、`homometric_iff`、`correlation_twelve` 双向联系逐差计数和逐频等模。`spectral_tetrachords` 排除移调倒影同轨 |
+| 26.2 | [Forte](Math/SetTheory/Forte.lean)，分别固定移调、移调倒影、仿射操作与集合基数 | 待分开各轨道规范化正确性、空集全集边界、计数和 Forte 编号约定 |
+| 26.3 | 正阶循环群，补集公式在整数中计算。[六音组合性](Math/SetTheory/HexachordalCombinatoriality.lean) | `pairCount_sum` 计入重复差。待证补集公式，比较半数音集的同距与互补变换，另建加权版本 |
+| 26.4 | Keleti 与 Kolountzakis（2006）[书目定位](https://doi.org/10.61091/ojac-104)。有限循环群，第一个指示函数的变换处处非零 | [bispectrum、triple_iff_translate](Math/SetTheory/Triple.lean) 从三阶相关的双重变换恢复平移轨道。谱零点会使比值无定义，待分类零点情形 |
+| 27.1 | Fiore 等 2013，[GIS](Math/Transformational/GIS.lean) 与群同态 | `equivariant_iff`、`based_unique`、`Preserves.comp`、`Preserves.bijective_iff` 给右作用、基点延拓、复合与可逆条件。待补左作用和非交换例 |
+| 27.2 | [K-net](Math/Transformational/KNet.lean)，有限弱连通图、可逆边标签及指定根 | `path_sound` 处理给定路径。待用生成树比较赋音和基本回路公共不动点，检验倒影自环 |
+| 27.3 | [三和弦](Math/NeoRiemannian/Duality.lean)，给定词汇及固定反射轴 | `dualCentralizers` 针对已有作用。待逐类查闭合、稳定子和共同音，联结 32.1 的终止规则 |
+| 27.4 | [Tonnetz](Math/NeoRiemannian/Tonnetz.lean)，整数格、指定生成元和有限群置换 | 待求格投影核、最短词及不变函数维数与轨道数的对应 |
+| 28.1 | Tymoczko 书目，[声部进行](Math/Geometry/VoiceLeading.lean)，正有限指数，按声部置换取商 | `minDist_zero` 给零距条件，`distance` 在置换商上定义。其他等价及重复音稳定子待逐项比较 |
+| 28.2 | Hall 1935 定理 1，两配置声部数相同，位置保留重音，阈值非负 | [bounded_iff_hall、obstruction_iff、minDist_iff_hall](Math/Geometry/Matching.lean) 处理存在性、阻碍和最大距离。`unison_tritone` 的临界值为 6 |
+| 28.3 | [测地线](Math/Geometry/Geodesics.lean)，圆周周期 12，分别取总位移和最大位移 | 28.2 给最大位移阈值。待补常速路径、0 至 6 的两条弧、最优解集差异 |
+| 28.4 | 多和弦路径，固定声部、音域、交叉与增减员代价须分别标明 | `minDist_le` 给单段最优。待证无记忆拼接条件及有跨段约束的失败例 |
+| 29.1 | [Bjorklund](Math/Rhythm/Bjorklund.lean)，正周期、击点数在一与周期之间 | `word_maximallyEven` 给最大均匀性。待求原始字及支集的最小周期、稳定子阶和旋转对应，另列全休止 |
+| 29.2 | [Vuza](Math/Rhythm/Vuza.lean) 两个子集，任意正阶与自然数覆盖重数 | `tiling_iff_convolution`、`spectral_tiling`、`spectral_cover` 连接唯一表示、零频基数与其余频率乘积。模四见 `tiling_examples` |
+| 29.3 | 独立平移、同一单位倍乘与交换两因子，保留非周期条件 | `tiling_iff_unique` 和 `aperiodic_iff` 是判据。待证操作不变、字典序规范化及等大小异轨例 |
+| 29.4 | 循环群铺砌、局部替换及多因子复合 | `spectral_cover` 处理两因子计数。待比较替换前后唯一覆盖与周期性，给多因子整体重叠例 |
+
+## 30–38　时间与乐理语法
+
+| 编号 | 假设与依据 | 声明、范围与待证方向 |
+| --- | --- | --- |
+| 30.1 | [节拍层](Math/Meter/LayerFamily.lean)，有限族、整数相位、正整数周期，同一计时单位 | `joint_iff`、`joint_solutions`、`first_joint_after`、`least_cycle` 给逐对相容、全解、含端点首解与最小正周期。`three_layers` 同时核对失配 |
+| 30.2 | [BeatTree](Core/Time.lean)，有理时值、拍组及弱起 | `triplet_duration` 处理等分例。待求共同最小细分，区分同格异层级与变拍边界 |
+| 30.3 | [Krebs 分组和位移](Math/Meter/Sources.md)，指定强拍和起音 | `mem_align` 给事件交集。切分量、比例细分及连音重奏差异待分开证明 |
+| 30.4 | 正下界的分段连续每拍秒数函数，有限拍段 | 待证积分连续、严格单调、像上可逆和拼接。零区间与时间跳跃分别检验单射和满射范围 |
+| 31.1 | [动机与旋律](Syntax/Phrase/Sources.md)，非空、正时值和书写音程 | `unique_transpose` 处理相同时值。待补时值比例、相邻音程、同轮廓反例和休止边界 |
+| 31.2 | Schoenberg 的动机发展，[动机窗口](Syntax/Phrase/Motive.lean)，保留原位置 | `occurrence_iff` 给现有窗口判据。待推广到插入截短、群作用稳定子及有界编辑枚举 |
+| 31.3 | [装饰](Syntax/Phrase/Ornament.lean)，分风格固定可删位置及局部音程 | 待证删除终止、重叠位置合流条件和最短分歧例 |
+| 31.4 | 有序音节及音符位置，另给重音、声调走向和衬词 | 待区分一对一和一对多，证明保序分配的存在与唯一，另查重音合规而声调失败 |
+| 32.1 | Rohrmeier 2011，固定大调与 [Realizes](Syntax/Functional.lean) 密集原位 I、IV、V | `tonic_iff`、`parses_iff`、`mem_analyses` 刻画含 I 且每一极大 IV 段紧接 V，`analyses_examples` 检验缺解与双中心 |
+| 32.2 | [半音和声](Syntax/Harmony/Chromatic.lean)，按大小调、转位、七和弦及离调依次扩充 | `analyses_examples` 给旧规则 IV–I 无解。待证扩充嵌入、增读及另一终止判据的差异 |
+| 32.3 | 实际拼写、低音、允许重复省略与解决方向 | `same_key` 界定等音。增六、属七、减七与那不勒斯和弦的后继消歧待证 |
+| 32.4 | [调区路线](Syntax/Harmony/Routes.lean)，连续乐句、枢纽和终止证据 | 待证划分与带边界图路径对应，分别检验唯一、多解、无解 |
+| 33.1 | [Fenaroli 表](Syntax/Harmony/Sources.md)，固定大调自然低音且同一配置通过一表 | `only_three_changes` 给表差异。`intersection_iff` 证明反向合规恰排除第 4、6、7 级，配置存在性另核 |
+| 33.2 | [数字低音](Syntax/Harmony/FiguredBass.lean)，有限音域、固定低音和声部数 | 待证数字及变音与配置集合的双向关系，另加跨拍延留的无解例 |
+| 33.3 | [四部写作](Syntax/EnsembleChecks.lean)，终止低音、旋律位置和解决要求分列 | `inner_parts_matter` 给内声部差异。正格、变格、半终止、阻碍、回避、重叠仍需逐类比较 |
+| 33.4 | [和声惯例](Syntax/Harmony/Sources.md)，固定标记版本及实奏低音 | `unique_factor_iff` 给一般恢复判据。待落实各标签及替换、经过低音下的保持条件 |
+| 34.1 | [Fux 种类对位](Syntax/Species.lean)，固定拍位和起音，延音与同高重奏分开 | `pairs_nodup` 保留索引。待逐类核规则等价、冲突最小区间及延音证据 |
+| 34.2 | [复调文献](Syntax/Polyphony/Sources.md)，指定复音程及交换次数 | 待证纵向音程、平行、交叉联合条件及三声部局部合规而整体失败 |
+| 34.3 | [Canon.Valid](Syntax/Polyphony/Canon.lean)，等进入间隔和主题等时长 | `Canon.common_iff` 给全体共有正长区间恰要求追随数乘延迟小于主题时长。不等进入和循环闭合待证 |
+| 34.4 | [答题](Syntax/Counterpoint/Fugue.lean)，仅属音级作守调调整 | `tonal_shape` 给全为属音或全非属音，`real_shape` 给守音恒同形。待查密接、插部及多重入口 |
+| 34.5 | 有限树、有限候选域与二元约束，连续窗口另指定边界状态 | 待证双向弧一致性终止后非空域与存在性等价，另给有环失败例 |
+| 35.1 | Caplin，[乐句发展](Syntax/Phrase/Development.lean)，固定主音与许可扩缩位置 | 待分别定义形式功能，比较内部延展与移动终止时的保持性 |
+| 35.2 | [曲式覆盖](Syntax/Phrase/Coverage.lean)，带段落来源及调性次序 | 待分别核二部、三部、变奏、回旋、复三部、通作及 ritornello 的派生与覆盖等价 |
+| 35.3 | [副题再现](Syntax/Form/Sonata.lean)，非空副题、相对调性位置和时值 | `secondary_transposition` 证明移调唯一性。Hepokoski 与 Darcy 的五类型划界反例待补 |
+| 35.4 | 理论各自给出语法，输入有限且无空循环 | `mem_analyses` 仅覆盖 32.1。待证形式功能语法的全部读法、终止和分歧条件 |
+| 36.1 | 《自由作曲》及[层级模型](Syntax/Analysis/Hierarchy.lean)，固定或可移动音区 | `Reading.endpoints` 检查端点。待逐规则证明归约链保留关系及转移歧义 |
+| 36.2 | Lerdahl 与 Jackendoff，[二叉归约树](Syntax/Analysis/Projectivity.lean)，严格内点判据 | `projective_of_ordered`、`projective_of_weak` 分别覆盖严格递增与非降时刻，同时起音无需另定先后。四类规则全表待核 |
+| 36.3 | 非空有限读法，严格改善关系无环，另定硬约束和权重 | 待证极大元、并列冲突和保持最优集的权重区间 |
+| 36.4 | 固定起音与声部，[归约文献](Syntax/Analysis/Sources.md)及 Clarke 的 ālāp 分析 | 待查两种层级投影交换条件及最小分歧例，跨传统前提另列 |
+| 37.1 | [爵士规则](Syntax/Styles/ModernJazz.lean)，两组实际合规配置与非空旋律 | `tritone_substitution`、`reharmonize_iff`、`shared_extensions` 给三七音、交集及升十一音例，其他扩展待补 |
+| 37.2 | [爵士](Syntax/Jazz.lean)，指定目标调区与允许趋近音 | 待证明 ii–V–I、次属链、借用、大三度循环的终点以及 Bebop 与行走低音的落点条件 |
+| 37.3 | [蓝调](Syntax/Styles/Blues.lean)与[流行](Syntax/Styles/Pop.lean)，分别保留重音和歌词边界 | 待证明和声循环的旋转条件及同循环异功能的歧义 |
+| 37.4 | Adams 说唱节奏分析及[摇滚](Syntax/Styles/Rock.lean)，各声部周期与韵脚另给 | `joint_iff` 给共同击点。跨节拍相位、韵组和重记谱不变量待核 |
+| 38.1 | Lev 的 RD-path，循环群阶数大于一，首尾不闭合 | `complete_iff`、`last_interval` 给偶数阶充要性与末首差为半阶。`alternating_twelve`、`odd_seven` 验证正反例 |
+| 38.2 | [十二音行](Math/Transformational/Serialism.lean)及[全参数序列](Math/Transformational/TotalSerialism.lean)，按位置和值域分开操作 | `forms` 给四种行变换。待证循环及分割组合、边缘计数与配对差异、相位首返 |
+| 38.3 | [频谱材料](Math/Acoustics/Spectralism.lean)，指定误差、带宽和采样率 | 待证分音量化保序及合并、边带和采样混叠的可辨识性 |
+| 38.4 | [随机声群](Math/Expectation/Xenakis.lean)，有限状态过程与独立或相关起音 | 待分开几乎处处终止与步数有界，证明可达性及总起音方差 |
+| 38.5 | [电子音乐](Syntax/Styles/Electronic.lean)，有界反馈、固定增益或信号控制增益 | 待证时移、伸缩与卷积的交换、因果和稳定条件，检验动态增益的非线性 |
+
+## 39–44　律学、谱字和跨地域传统
+
+| 编号 | 假设与依据 | 声明、范围与待证方向 |
+| --- | --- | --- |
+| 39.1 | 《吕氏春秋》及《後漢書》卷九十一，[管长倒数](Math/Global/Chinese.lean)，递推延至自然步号 | `octave_ratio`、`octave_equiv_iff`、`jingfang_octaves` 证明八度等价恰为同一步，六十律是有限限制 |
+| 39.2 | 《律吕精义》与[律高资料](Math/Global/Sources.md)，精确根式及截位值分开 | `zhonglu_comma` 给纯五度相生不闭合。待查原书截位、音分和累计误差 |
+| 39.3 | [旋法](Syntax/EastAsia/Melody.lean)，律位、宫位、主音及职能分开 | `cadence_rotate` 给指定终止变换。清乐、雅乐、燕乐及同集异主音待逐版核对 |
+| 39.4 | 《新唐书·礼乐十二》及[律名次序](Math/Global/Sources.md)，明确忘掉的名称信息 | 待证带名与轨道计数、二十八调多种映射下的可恢复性及犯调判别 |
+| 40.1 | [工尺谱](Syntax/EastAsia/Gongche.lean)，两表成功共译且上字相同 | `shift_iff`、`shared_shift`、`uniform_iff` 给恒差、全乙下移十二及无乙不移，空串任意。外部字表、借字与多值指法待补 |
+| 40.2 | 《梅庵琴谱》与[理想弦](Syntax/EastAsia/Qin.lean)，同弦、十三正徽 | `mirror_harmonic`、`pressed_length` 给泛音与按音长度。待证镜像按音七徽条件及合法指法路径 |
+| 40.3 | [戏曲](Syntax/EastAsia/Opera.lean)，按曲种固定板眼、句格、板腔和字位 | `stretch_xipi` 给既有扩拍例。任意正整数倍率下的联合保持与加减字逆向待证 |
+| 40.4 | [单音加饰](Syntax/EastAsia/Melody.lean)，倚音时值正且小于本音，组界和本音有标记 | `reduce_grace` 处理一组。整句恢复、删标记唯一性及南音和丝竹的支声起音差异待核 |
+| 40.5 | [侗族大歌](https://ich.unesco.org/en/RL/grand-song-of-the-dong-ethnic-group-00202)与 Ingram 脚注 11 后，持续低声部仅为常见情形 | 待给定谱段和领唱众和关系，再查共同时间线可实现性 |
+| 41.1 | [雅乐](Syntax/EastAsia/Gagaku.lean)与[版本](Syntax/EastAsia/Editions.lean)，指定调、遍数一至三 | `edition_unique` 给《越天乐》源合规且目标属律类的充要条件。一般段落反复与移调交换待证 |
+| 41.2 | [尺八](Syntax/EastAsia/Shakuhachi.lean)及[三味线](Syntax/EastAsia/Shamisen.lean)，流派、调弦与修饰分列 | `alignment_iff` 比较同开孔数序列。待查异音轨迹及都节核音分组歧义 |
+| 41.3 | 《乐学轨范》与[玄琴](Syntax/EastAsia/Gugak.lean)，弦、徽、音名、调式区分 | 待给井间谱格内有理细分、并记次序和合并保留的拍点 |
+| 41.4 | [散调](Syntax/EastAsia/Sanjo.lean)，带重复和段号的七段、八段划分 | `origins_iff`、`origins_expand`、`compare_outlines` 给来源与展开例，任意划分同演奏判据待证 |
+| 42.1 | 《舞论》后世读法与[印度音表](Math/Global/Indian.lean)，次序与精确比值分开 | `shruti_grid` 为所选表。待查版本间跨度、非等距及连续滑音 |
+| 42.2 | [拉格路径](Syntax/Global/Raga.lean)，固定上行、下行及读法 | `path_sound` 给路径方向。待补含特征句、禁行与停驻的有限接受等价及同集异向例 |
+| 42.3 | 卡纳提克母音阶分组及派生拉格，核音与连续 gamaka 分开 | 分组公理待核。待证 72 种互异穷尽、两种计数和轨迹保骨干关系 |
+| 42.4 | [末击计一](Math/Global/Indian.lean)，周期和次数为正，间隔非负 | `repeated_return` 给正整数句长存在与最大公约数整除条件，`fixed_gap_mod` 取三次。南印度分组另核 |
+| 43.1 | [Maqām](Math/Global/Maqam.lean)及[Sayr](Syntax/Global/Sayr.lean)，指定 jins 中心、连接位置和终止 | 待证枢纽必要性、共同音不足例及 24 格、53 格与比值间的保路径映射 |
+| 43.2 | [土耳其 Rast](Syntax/Traditions/Turkish.lean)与阿拉伯 `rast53`，同主音且固定两表 | `opening_separation`、`mapped_opening` 证明首段必经 17，映入另一表必须改动该音。待求共同路径充分条件 |
+| 43.3 | [波斯旋法](Syntax/Traditions/Persian.lean)，主音与旋律同移、时值固定 | 待证指定 forud 回归保持，分开 dastgāh、radif 和 guše 中的停驻及回归 |
+| 43.4 | UNESCO Shashmaqom 与中国非遗十二木卡姆，分别取器乐引子与 nasr、三组套曲 | 待按各自层次建立展开、段间次序、终止与不可互换条件 |
+| 44.1 | [巴厘互锁](Math/Global/Gamelan.lean)，逐格互斥，固定目标声部与休止数 | `complementary_iff`、`splits_iff`、`split_count` 给掩码存在和每个休止格的两种选择。爪哇 pathet 与锣周期另核 |
+| 44.2 | [西非领答](Syntax/Traditions/WestAfrica.lean)，给定钟型、领句及轮换规则 | `joint_iff` 可处理周期层。待证答句分解与移位，另选中非、埃塞俄比亚及南部非洲材料 |
+| 44.3 | [clave](Syntax/Traditions/Clave.lean)、[伴奏](Syntax/Traditions/Accompaniment.lean)和 Horniman 排箫 M25-1990 | 待分别求 son、rumba、samba、bossa nova、探戈的循环轨道和稳定子，另证排箫音域与分声关系 |
+| 44.4 | Inuit Vocal Games 的半拍与吸呼、Te Ara 的 Māori 吟诵音和辅助音 | 两种歌唱的单位分别为呼吸次序与音节配音，待证交替可满足性及分节保旋律条件 |
+| 44.5 | 大陆东南亚、太平洋、澳大利亚及美洲原住民，限可引用的公开歌种资料 | 各传统的来源及可区分的两种结构读法待逐项建立 |
+
+## 45–52　声音、观察和理论交叉
+
+| 编号 | 假设与依据 | 声明、范围与待证方向 |
+| --- | --- | --- |
+| 45.1 | [模态](Math/Sound/Modes.lean)，固定端弦、开闭管及相应边界 | 待分开验证波动方程、正交、完备和能量公式，另查刚度、阻尼与耦合 |
+| 45.2 | [虚拟音高](Math/Sound/VirtualPitch.lean)，正频率、有限正整数阶、精确频率支集 | `gcd_fundamental` 给最大公约频率，`order_examples` 区分相邻、全体和两两互素。`compatibleFundamentals` 定义误差集合，`exact_compatibility` 处理零误差 |
+| 45.3 | [音色](Math/Sound/Timbre.lean)，幅值、功率、强度与对数级分别计量 | 待证相干交叉项、反相抵消、频谱特征在增益与时频缩放下的变换 |
+| 45.4 | [传播](Math/Sound/Spatial.lean)及[房间响应](Math/Sound/Room.lean)，有限路径或衰减级数、扩散近似 | 待证卷积一致、尾项误差、吸声单调及模型失效边界 |
+| 46.1 | [Sethares](Math/Acoustics/Sethares.lean) 的指定 `narrow` 核族，双谱有限、振幅频率为正，比率正且至少一对重合 | `cross_derivatives`、`cross_alignment_minimum` 给充分窄带下的双侧导数界和严格极小。`wide_band_counterexample` 与 `unaligned_counterexample` 分别删去一个条件 |
+| 46.2 | 有限谱、紧致正比率区间、连续评分。共同周期另定可行域 | `alignment_minimum` 为局部判据。待比较四种全局目标及无穷谱尾界 |
+| 46.3 | [滤波](Math/Sound/Hearing.lean)及[掩蔽](Math/Sound/Scene.lean)，压缩函数与判定阈值固定 | 待证增益和频带重叠影响，分开同时、前向与后向掩蔽，比较同谱异序 |
+| 46.4 | [听觉模型](Math/Sound/Sources.md)，分别给观测频率、双耳证据、起音和音流 | `unique_factor_iff` 给抽象判据。待核倍频、前后与左右混淆、交叉声部的多解 |
+| 47.1 | [乐器依据](Syntax/Instruments/Sources.md)，分层状态，初始满气、间隔补满和非负耗气 | [呼吸模型](Syntax/Instruments/Breath.lean) 为基础。各乐器路径等价和换气段容量条件待证 |
+| 47.2 | [移调与配器](Syntax/Instruments/Orchestration.lean)，分开谱写音、实音、八度与音域 | `Interval.undo`、`same_sound` 处理逆移调和重数。调弦、倍奏、声部独立性另核 |
+| 47.3 | 主音单段持续、音内权重恒定、伴奏贡献非负 | 待证起音检查覆盖最小余量、掩蔽校准前提及音内渐强的漏判例 |
+| 47.4 | [Groove](Math/Performance/Groove.lean)，整数拍格与三个内部折点 | `phase_comp`、`warp_comp`、`warp_inverse` 覆盖单折点。有限折点及力度、时长次序待查 |
+| 47.5 | [演奏向量场](Math/Performance/VectorField.lean)，给定光滑性和定义域 | `crescendoFlow` 为特例。待证局部解、全局存在、流交换及采样歧义 |
+| 48.1 | [TPS](Math/Cognition/TPS.lean)，十二大调各七级，五度坐标加 k，音级加 7k | `tps_triangle_inequality` 限当前空间。待证明平移律及小调与混合调式的度量边界 |
+| 48.2 | [暗示与实现](Math/Expectation/Implication.lean)，反号、比例与分段偏好分别指定 | `assess_transpose` 给移调保持。待查反号、扩大和局部最优失效 |
+| 48.3 | [信息论](Math/Cognition/InfoTheory.lean)，有限非空字母表及支集覆盖，单位比特 | `entropy_max_iff`、`cross_strict` 给上界等号和严格交叉熵不等式。待证条件熵、互信息、数据处理和三种音乐观察 |
+| 48.4 | [Gibbs 分布](Math/Cognition/Ensemble.lean)，非空有限允许集、实值代价、正温度 | `free_energy_minimum` 为极小性。唯一性、零温并列极限和投影前后差异待证 |
+| 48.5 | [条件选择](Syntax/Conditional.lean)，固定上下文、回退与混合，概率语法另定终止条件 | `mode_iff_optimal` 限指定候选集。待证归一化、回退终止、派生总质量与表层合并 |
+| 48.6 | [声群](Math/Expectation/Xenakis.lean)，齐次有限强度泊松起音，正时长独立同分布且独立于起音 | 待证窗口计数、同时发声音及音对期望、独立叠加及条件化失效 |
+| 49.1 | [协调图](Math/Topos/CoordinationImage.lean)，固定地址、具名观察族和标识像 | `injective_iff`、`surjective_iff`、`unique_on_image` 给单射满射及唯一恢复。`SingleLeg.strict` 在像外合并两个坐标 |
+| 49.2 | [模地址](Math/Topos/ModuleAddress.lean)，通常的有单位环、左模和半线性部分加偏移。Mazzola 作者稿第 13 页 | `Change.ext` 另需标量同态相等，`same_points_distinct_scalars` 给反例，`namedEquiv`、`named_pull_yoneda` 处理变址。脚注 4 特设空模的箭头待核 |
+| 49.3 | [形式空间](Math/Topos/Forms.lean)，有版本名称、无环有限依赖 | 待证明拓扑排序无关和改名条件，分开原五类、后记四类和时间窗构造 |
+| 49.4 | 同一预层范畴，另取两点空间开集为空、单点和全集 | `rawPower` 为对照。待证内部幂对象的自然对应、层化及三对二整体截面例 |
+| 49.5 | 递归函子、范畴大小与保持性待分别指定 | 待证明良基递归、初代数、终余代数及自指方程无解或多解 |
+| 49.6 | [局部作品](Math/Topos/Basic.lean)，给定覆盖及双重、三重交集 | 待核下降与唯一性，分开固定名称、逐窗改名和同构类 |
+| 50.1 | [符号学](Syntax/Analysis/Semiotics.lean)，仅合法生成过程及可实现痕迹 | `decoder_iff`、`context_iff`、`context_resolves` 给纤维判据与语境消歧。接受者解释另核 |
+| 50.2 | [分析文献](Syntax/Analysis/Sources.md)，固定惯例与段落位置，比较线索、许可和排斥 | 待证解释集合单调性或反例，保留审美与情绪的多评价序 |
+| 50.3 | [音乐时间](Syntax/Analysis/MusicalTime.lean)及[画面](Syntax/Styles/Media.lean)，区分谱序、叙事、帧和循环 | `simultaneous_return`、`Screening.displayed_order` 处理既有时序。量化碰撞及两类回归分离待核 |
+| 50.4 | 保向参数化路径及分通道观察，固定合奏同步条件 | 待证连接、反向、同步和可从单通道恢复的节奏属性 |
+| 51.1 | [观察](Math/Observation.lean)，任意函数及其像，不要求非空 | `unique_factor_iff`、`refine_observation`、`enharmonic_loss` 及 50.1 给恢复与丢失。终止、轨道和声源实例待补 |
+| 51.2 | 24–26、29、39 的有限循环群同构与调律商，区分集合和重数 | `homometric_iff` 给同一群内判据，跨群变换律和商映射合并例待核 |
+| 51.3 | 27、28、31–36 的带拼写多声部片段，声部与调性边界固定 | `inner_parts_matter`、`analyses_examples` 给内声部与双中心例。几何最短违背对位及可传递条件待补 |
+| 51.4 | 30、40–44、47、50，保留强拍、循环原点及重音 | `repeated_return`、`split_count`、`warp_comp` 分别处理回归、分声和时间复合。板眼、tāla、互锁的联合交换待证 |
+| 51.5 | 有限推导分布、遗忘映射与纤维求和，允许多种解释指向同一谱 | 待证质量守恒、条件熵损失及不同代价的两解释合并后反超单一最优例 |
+| 52.1 | 23–50 各阶段，原著正文、二手引文与目录页分列 | [来源对照](PLAN4-Sources.md) 列出首批六项版本和模型差异。余下未定位原文的版本仍待核 |
+| 52.2 | 按作品章节、方向、原量词和反例拆分 | 首批六项已按方向登记。其他章节待取得正文后补原命题与逐条对应 |
+| 52.3 | 公共入口 `Musiclib`、正式声明与新增假设 | 本表逐号列现有范围和待证方向，验收仍需远端构建、公理与蓝图检查 |
+| 52.4 | 现有传统目录、可引用资料和独立理论问题 | 40.5、43.4、44.3、44.4 已列文献入口。44.5 的材料、新领域编号和结项清单待核 |
