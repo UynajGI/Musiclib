@@ -28,7 +28,9 @@ theorem transitive_iff (h : SimplyTransitive H) (sub : J ≤ H) :
     obtain ⟨q,hq⟩ := reach (.major 0) (p (.major 0))
     have eq : (⟨p,hp⟩ : H) = ⟨q.val,sub q.property⟩ :=
       (h (.major 0) (p (.major 0))).unique rfl hq
-    exact (congrArg Subtype.val eq).symm ▸ q.property
+    have he : p = q.val := congrArg (fun x : H ↦ x.val) eq
+    rw [he]
+    exact q.property
   rintro rfl a b
   exact (h a b).exists
 
