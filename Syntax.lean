@@ -110,6 +110,7 @@ import Syntax.Analysis.GroupIntervals
 import Syntax.Analysis.Preferences
 import Syntax.Analysis.RuleCriteria
 import Syntax.Analysis.CadentialRetention
+import Syntax.Analysis.LocalReduction
 import Syntax.Analysis.Optimal
 import Syntax.Analysis.Reduction
 import Syntax.Analysis.Hierarchy

@@ -4,7 +4,9 @@
 
 ## 新法密率的计算
 
-[《律學》「新法密率」节](https://github.com/kujihhoe/qinzang/blob/4945b21c1fa0fea9d34f458afb99de50544fc804/content/key/1-律曆初階/01-律學.md#L483)叙述先求蕤宾、再求南吕、再求应钟的算法。[Lu.lean](../../Math/Global/Lu.lean) 的 `successive_roots` 以黄钟正律为 1，把依次开平方、开平方、开立方的每步写成非负根方程。`zhu25_digits` 验证精确根乘以十的二十四次方后向下取整所得的整数。[现代数表第 129、140 行](https://github.com/juv4uk/natural-tuner/blob/f28f5cc09be7738b1af7644eaddda4bef9bf5be6/docs/CHINESE-TUNING.md#L129-L140)的应钟行也列 1.059463094359295264561825。该表仅用于对照现代转写，朱载堉《律吕精义》原书版本、页码和记数法待核。六十律的律名及相生次序见[原有资料](../../Math/Global/Sources.md)。
+[《律學》「新法密率」节](https://github.com/kujihhoe/qinzang/blob/4945b21c1fa0fea9d34f458afb99de50544fc804/content/key/1-律曆初階/01-律學.md#L483)叙述先求蕤宾、再求南吕、再求应钟的算法。[Lu.lean](../../Math/Global/Lu.lean) 的 `successive_roots` 以黄钟正律为 1，把依次开平方、开平方、开立方的每步写成非负根方程。`zhu25_digits` 验证精确根乘以十的二十四次方后向下取整所得的整数。[现代数表第 129、140 行](https://github.com/juv4uk/natural-tuner/blob/f28f5cc09be7738b1af7644eaddda4bef9bf5be6/docs/CHINESE-TUNING.md#L129-L140)的应钟行也列 1.059463094359295264561825。该表用于对照现代转写。六十律的律名及相生次序见[原有资料](../../Math/Global/Sources.md)。
+
+[《樂律全書》四库本转录与逐位核查](../../PLAN4-Zhu.md)所据序文题年为 1596 年。卷一《律吕精義内篇一》6b 至 7a 以黄钟正律一尺为单位，取应钟倍律作除数求次律，10a 列积算。卷二十六《筭學新説》3a 至 4b 以亿、兆、京分别表十的八、十六、二十四次方，27b 至 32a 第七问的空寸、空微各占一位。应钟倍律长为 `1059463094359295264561825 / 10^24` 尺。下一律长度等于当前长度除以此比值，另取频率与有效长度成反比时才转为频率相乘。`zhu25_digits` 判定所录值与向下截位相合，原书末位取舍及卷二两处异文另待页影校对。
 
 ## 版本与演奏的联合条件
 

@@ -1,6 +1,8 @@
 # PLAN4 36.2　GTTM 特殊归约与延长偏好
 
-[分册第 36 阶段](PLAN4-Chapters30-38.md#L80)所列缺项中，公开教学页可定位 **TSRWFR 3b 融合、3c 变换、3d 保留终止、4 两事件终止的直接从属关系，以及 PRPR 6 的四项或五项结构偏好**。下列编号按教学页记录。1983 年原书与 MIT Press 电子版的逐字校勘仍缺原页。现有证明按集成提交 `57b815ef1d62c5265b43a3b67f7c260a7dd3fc50` 核对，名称空间为 `Musiclib.Syntax.Analysis.GTTM`。
+[分册第 36 阶段](PLAN4-Chapters30-38.md#L80)所列缺项中，公开教学页可定位 **TSRWFR 3b 融合、3c 变换、3d 保留终止、4 两事件终止的直接从属关系，以及 PRPR 6 的四项或五项结构偏好**。下列编号按教学页记录。1983 年原书与 MIT Press 电子版的逐字校勘仍缺原页。下文“现有证明”与缺项按集成提交 `57b815ef1d62c5265b43a3b67f7c260a7dd3fc50` 核对，名称空间为 `Musiclib.Syntax.Analysis.GTTM`。
+
+后续 [LocalReduction](Syntax/Analysis/LocalReduction.lean) 依据第 III、IV 节分别补上直接从属边和最高两层筛选。`Retention.checkDirect_iff` 检验全部给定终止标注，`different_rules` 与 `unconstrained_pair` 区分山川的两音判据。`Interaction.shortlist_iff` 把区域内严格内点按给定层级分组，取最高两个不同层级并保留同级全部候选。`maximal_survives` 给最高层必入选，`tied_levels` 比较以中心次数分级时的并列与排除。
 
 ## 版本与页码
 
