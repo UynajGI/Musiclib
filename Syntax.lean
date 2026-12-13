@@ -36,6 +36,7 @@ import Syntax.Phrase.Classical
 import Syntax.Phrase.Forms
 import Syntax.Phrase.Ornament
 import Syntax.Phrase.Reduction
+import Syntax.Phrase.Lyrics
 import Syntax.Polyphony.Ornaments
 import Syntax.Polyphony.Free
 import Syntax.Polyphony.Canon
