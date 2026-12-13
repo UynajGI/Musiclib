@@ -1225,6 +1225,87 @@ theorem label_pair (hn : 0 < P.real (x.level n)) (hT : 0 < (T : ℝ))
   rw [integral_congr_ae he, integral_div, (x.given_counts hn hT d e).2,
     mul_div_cancel_left₀ _ hpos.ne']
 
+variable {Ξ : Type*} [MeasurableSpace Ξ] {R : Measure Ξ} {D : Measure ℝ} [IsProbabilityMeasure D]
+
+private def fraction (T : ℝ≥0) (d : ℝ) : ℝ := (Clock.span T d : ℝ) / T
+
+private theorem fraction_measurable (T : ℝ≥0) : Measurable (fraction T) := by
+  have hm : Measurable (fun d : ℝ ↦ max (min (T : ℝ) d) 0) :=
+    (measurable_const.min measurable_id).max measurable_const
+  exact hm.div_const (T : ℝ)
+
+private theorem fraction_mean (T : ℝ≥0) (D : Measure ℝ) [IsProbabilityMeasure D] :
+    (∫ d, fraction T d ∂D) = survival (fun y ↦ D.real (Set.Ioi y)) T := by
+  unfold fraction survival
+  rw [integral_div, Clock.span_integral]
+
+theorem label_survival (hn : 0 < P.real (x.level n)) (hT : 0 < (T : ℝ))
+    (L : ℕ → Ξ → ℝ) (law : ∀ i, HasLaw (L i) D R) (ind : iIndepFun L R) :
+    let p := survival (fun y ↦ D.real (Set.Ioi y)) T
+    (∀ i : Fin n, (∫ ξ, ∫ ω, Label.mean (fun σ ↦ hit (x.relabel i ω σ) (L i.val ξ))
+      ∂x.given n ∂R) = p) ∧
+    ∀ i j : Fin n, i ≠ j → (∫ ξ, ∫ ω, Label.mean (fun σ ↦
+      hit (x.relabel i ω σ) (L i.val ξ) * hit (x.relabel j ω σ) (L j.val ξ))
+      ∂x.given n ∂R) = p^2 := by
+  letI := ind.isProbabilityMeasure
+  have hm := fraction_measurable T
+  constructor
+  · intro i
+    simp_rw [x.label_single hn hT i]
+    exact ((law i.val).integral_comp hm.aestronglyMeasurable).trans (fraction_mean T D)
+  · intro i j hij
+    simp_rw [x.label_pair hn hT i j hij]
+    have h := (ind.indepFun (show i.val ≠ j.val from fun e ↦ hij (Fin.ext e))).hasLaw_prod
+      (law i.val) (law j.val)
+    have hpair : Measurable (fun z : ℝ × ℝ ↦ fraction T z.1 * fraction T z.2) :=
+      (hm.comp measurable_fst).mul (hm.comp measurable_snd)
+    refine (h.integral_comp hpair.aestronglyMeasurable).trans ?_
+    rw [integral_prod_mul (fraction T) (fraction T), fraction_mean, pow_two]
+
+private theorem given_integrable {B : Type*} [MeasurableSpace B] {ν : Measure B}
+    [IsProbabilityMeasure ν] (hn : 0 < P.real (x.level n)) {f : Ω × B → ℝ}
+    (hf : Integrable f (P.prod ν)) : Integrable f ((x.given n).prod ν) := by
+  letI := (u.stationary a T).isProbabilityMeasure
+  have he : P (x.level n) ≠ 0 := fun h ↦ hn.ne (by simp [measureReal_def, h])
+  rw [given, ProbabilityTheory.cond, Measure.prod_smul_left, Measure.restrict_prod_eq_prod_univ]
+  exact hf.restrict.smul_measure (by simp [he])
+
+theorem given_means (hn : 0 < P.real (x.level n)) (hT : 0 < (T : ℝ))
+    (L : ℕ → Ξ → ℝ) (law : ∀ i, HasLaw (L i) D R) (ind : iIndepFun L R) :
+    let p := survival (fun y ↦ D.real (Set.Ioi y)) T
+    (∫ ω, ∫ ξ, x.singles L (ω, ξ) ∂R ∂x.given n) = n * p ∧
+    (∫ ω, ∫ ξ, x.pairs L (ω, ξ) ∂R ∂x.given n) = n * ((n : ℝ)-1) / 2 * p^2 := by
+  letI := x.given_probability hn
+  have hi : Integrable (Function.uncurry x.one) ((x.given n).prod D) :=
+    x.given_integrable hn (x.singles_integrable D (fun _ ↦ id) (fun _ ↦ measurable_id))
+  have hj : Integrable (Function.uncurry x.two) ((x.given n).prod (D.prod D)) :=
+    x.given_integrable hn (x.ordered_integrable (D.prod D) (fun _ ↦ Prod.fst) (fun _ ↦ Prod.snd)
+      (fun _ ↦ measurable_fst) (fun _ ↦ measurable_snd))
+  have h₁ (d : ℝ) : (∫ ω, x.one ω d ∂x.given n) = n * fraction T d :=
+    (x.given_counts hn hT d d).1
+  have h₂ (z : ℝ × ℝ) : (∫ ω, x.two ω z ∂x.given n) =
+      ((n : ℝ) * (n - (1 : ℝ))) * (fraction T z.1 * fraction T z.2) :=
+    (x.given_counts hn hT z.1 z.2).2
+  constructor
+  · simp_rw [x.average_single L law]
+    rw [integral_integral_swap hi]
+    simp_rw [h₁]
+    rw [integral_const_mul, fraction_mean]
+  · unfold pairs
+    simp_rw [integral_div, x.average_pair L law ind]
+    rw [integral_integral_swap hj]
+    simp_rw [h₂]
+    rw [integral_const_mul, integral_prod_mul (fraction T) (fraction T), fraction_mean]
+    ring
+
+theorem unordered_means {B : Type*} [MeasurableSpace B] {Q : Measure B}
+    (hn : 0 < P.real (x.level n)) (hT : 0 < (T : ℝ)) (z : Unordered Q T D n)
+    (L : ℕ → Ξ → ℝ) (law : ∀ i, HasLaw (L i) D R) (ind : iIndepFun L R) :
+    (∫ ω, ∫ ξ, x.singles L (ω, ξ) ∂R ∂x.given n) = (∫ b, z.voices b ∂Q) ∧
+    (∫ ω, ∫ ξ, x.pairs L (ω, ξ) ∂R ∂x.given n) = (∫ b, z.dyads b ∂Q) := by
+  obtain ⟨hs, hp⟩ := x.given_means hn hT L law ind
+  exact ⟨hs.trans (z.means hT).1.symm, hp.trans (z.means hT).2.symm⟩
+
 end Enumeration
 
 end Musiclib.Expectation.Xenakis
