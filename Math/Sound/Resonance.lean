@@ -1,7 +1,8 @@
 import Math.Sound.VirtualPitch
 import Mathlib.Algebra.GCDMonoid.Finset
 import Mathlib.Algebra.Order.Floor.Semiring
-import Mathlib.Data.Real.Archimedean
+import Mathlib.Algebra.Order.AbsoluteValue.Basic
+import Mathlib.Data.Rat.Floor
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Data.Int.GCD
 import Mathlib.Tactic.LinearCombination

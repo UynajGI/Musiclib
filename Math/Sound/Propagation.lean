@@ -89,7 +89,7 @@ theorem energy_decreases (r : DiffuseRoom) (a : Absorption) :
 theorem reaches (r : DiffuseRoom) (a : Absorption) (t : ℝ) :
     r.energyRatio a t ≤ 1 / 1000000 ↔ r.sabine a ≤ t := by
   rw [← r.sabine_decay a]
-  exact (r.energy_decreases a).le_iff_le
+  exact (r.energy_decreases a).le_iff_ge
 
 theorem unique_time (r : DiffuseRoom) (a : Absorption) (t : ℝ) :
     r.energyRatio a t = 1 / 1000000 ↔ t = r.sabine a := by
@@ -99,7 +99,7 @@ theorem unique_time (r : DiffuseRoom) (a : Absorption) (t : ℝ) :
 theorem shorter_iff (r : DiffuseRoom) (a b : Absorption) :
     r.sabine b < r.sabine a ↔ a < b := by
   have h : StrictAnti r.sabine := fun _ _ hab ↦ r.sabine_shorter hab
-  exact h.lt_iff_lt
+  exact h.lt_iff_gt
 
 theorem zero_absorption (r : DiffuseRoom) (t : ℝ) :
     r.energyAt 0 t = 1 ∧ ¬ r.energyAt 0 t ≤ 1 / 1000000 := by
