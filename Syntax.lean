@@ -62,6 +62,7 @@ import Syntax.Instruments.Breath
 import Syntax.Instruments.Air
 import Syntax.Instruments.Paths
 import Syntax.Instruments.Playing
+import Syntax.Instruments.Vocal
 import Syntax.Instruments.Expression
 import Syntax.Analysis.Grouping
 import Syntax.Analysis.GroupIntervals
