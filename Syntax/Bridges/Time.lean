@@ -63,7 +63,7 @@ theorem sam {L G k : ℕ} (hk : 0 < k) (hl : 0 < L) (N : ℕ) :
     rw [mul_add k (3*L), mul_left_comm k 3, mul_left_comm k 2]
     omega
   have e : k*(3*L+2*G) = k*(N+1) ↔ 3*L+2*G = N+1 := Nat.mul_left_cancel_iff hk
-  rw [mul_add k N, mul_one] at e
+  rw [Nat.mul_add k N 1, Nat.mul_one] at e
   unfold NextSam
   omega
 
