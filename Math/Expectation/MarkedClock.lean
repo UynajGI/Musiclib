@@ -101,7 +101,7 @@ theorem event (i : Fin n) :
     x.alive i = {ω | x.onset i ω ≤ T ∧ T < x.onset i ω + x.duration i ω} := by
   ext ω
   have ha := (x.window i ω).1
-  simp only [alive, onset, Set.mem_setOf_eq]
+  simp only [alive, onset, Set.mem_ofPred_eq]
   constructor
   · intro h
     constructor <;> linarith
@@ -146,7 +146,7 @@ theorem sums [IsProbabilityMeasure D] (hT : 0 < T) :
     rw [← single i, x.event]
     congr 1
     ext ω
-    simp only [Set.mem_setOf_eq, x.positive, true_and, sub_lt_iff_lt_add, add_comm]
+    simp only [Set.mem_ofPred_eq, x.positive, true_and, sub_lt_iff_lt_add, add_comm]
   · intro i j hij
     rw [pair i j hij, single, single, pow_two]
 
