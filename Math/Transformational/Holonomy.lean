@@ -61,7 +61,8 @@ def solutions : {a : V → X // L.Solves a} ≃ {b : X // P.Fixed b} where
     have eq : (fun v ↦ P.transport v • a.val root) = a.val :=
       funext fun v ↦ (P.connected v).sound a.property
     rw [eq]
-    exact a.property⟩
+    intro u v e
+    exact a.property e⟩
   invFun b := ⟨_, (P.fixed_iff _).mp b.property⟩
   left_inv a := Subtype.ext (funext fun v ↦ (P.connected v).sound a.property)
   right_inv b := Subtype.ext (show P.transport root • b.val = b.val by rw [P.unit, one_smul])
