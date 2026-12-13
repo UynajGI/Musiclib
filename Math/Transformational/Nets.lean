@@ -64,7 +64,8 @@ theorem root_iff (tr : Tree Vertex.high) (g : TI) (b : PitchClass12) :
   have sol : L.Solves (fun _ ↦ b) := by
     intro u v e
     exact (solves_iff g (fun _ : Vertex ↦ b)).mpr ⟨rfl,hg,(self_loops.1 b).mpr hb⟩ e
-  exact ((tr.routes L).solutions (X := PitchClass12) ⟨fun _ ↦ b,sol⟩).property
+  intro u v e
+  exact ((tr.routes L).solutions (X := PitchClass12) ⟨fun _ ↦ b,sol⟩).property e
 
 theorem parallel_loops :
     let tr := spanning connected Vertex.high

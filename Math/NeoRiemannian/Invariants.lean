@@ -31,7 +31,7 @@ def permutation : G →* ((X → K) ≃ₗ[K] (X → K)) where
 def fixed : Submodule K (X → K) where
   carrier := {f | ∀ (g : G) (x : X), f (g • x) = f x}
   zero_mem' _ _ := rfl
-  add_mem' {f h} hf hh g x := congrArg₂ (· + ·) (hf g x) (hh g x)
+  add_mem' {_f _h} hf hh g x := congrArg₂ (· + ·) (hf g x) (hh g x)
   smul_mem' c _ hf g x := congrArg (c * ·) (hf g x)
 
 theorem fixed_iff (f : X → K) : f ∈ fixed K G X ↔ ∀ g, permutation K G X g f = f := by
