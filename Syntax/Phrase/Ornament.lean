@@ -60,6 +60,31 @@ theorem unchanged_boundary {kind : Ornament} {written : Event} {played : Voice}
   simp only [Voice.elapsed_append, elapsed h]
   simp [Voice.elapsed]
 
+def borrow (p q : SpelledPitch) (a b : Duration) : Voice := ⟨[.note q a, .note p b]⟩
+
+theorem short_grace_iff (p q : SpelledPitch) (d a b : Duration) :
+    shortGrace.fits (.note p d) (borrow p q a b) = true ↔
+      ((0 < a ∧ 0 < b) ∧ neighboring p q = true) ∧ a < b ∧ a + b = d := by
+  simp [fits, borrow, sounded, pattern, pitches, timing, span, Voice.elapsed, Event.duration,
+    and_assoc]
+
+theorem borrowed_boundary {p q : SpelledPitch} {d r s : Duration}
+    (h : neighboring p q = true) (hd : 0 < d) (hr : 0 < r) (hs : r < s) (one : r + s = 1)
+    (before after : List Event) :
+    Voice.elapsed (before ++ (borrow p q (r*d) (s*d)).events ++ after) =
+      Voice.elapsed (before ++ [.note p d] ++ after) := by
+  apply unchanged_boundary (kind := shortGrace) (written := .note p d)
+    (played := borrow p q (r*d) (s*d))
+  rw [short_grace_iff]
+  exact ⟨⟨⟨mul_pos hr hd, mul_pos (hr.trans hs) hd⟩, h⟩, mul_lt_mul_of_pos_right hs hd,
+    by rw [← add_mul, one, one_mul]⟩
+
+theorem grace_example :
+    let p : SpelledPitch := ⟨.E, 0, 4⟩
+    let q : SpelledPitch := ⟨.F, 0, 4⟩
+    shortGrace.fits (.note p 1) (borrow p q (NNRat.divNat 1 8) (NNRat.divNat 7 8)) = true ∧
+    shortGrace.fits (.note p 1) (borrow p q (NNRat.divNat 1 8) 1) = false := by decide +kernel
+
 theorem dotted_share {p q : SpelledPitch} {d a b : Duration}
     (h : dottedAppoggiatura.fits (.note p d) ⟨[.note q a, .note p b]⟩ = true) :
     a = b + b ∧ d = b + b + b := by
@@ -90,7 +115,8 @@ example : lowerMordent.fits (.note p 3) (equalNotes [p,l,p]) = true ∧
 example : dottedAppoggiatura.fits (.note p 3) ⟨[.note u 2, .note p 1]⟩ = true ∧
     dottedAppoggiatura.fits (.note p 3) ⟨[.note u 1, .note p 2]⟩ = false ∧
     appoggiatura.fits (.note p 2) (equalNotes [l,p]) = true ∧
-    shortGrace.fits (.note p 1) ⟨[.note l (NNRat.divNat 1 8), .note p (NNRat.divNat 7 8)]⟩ = true :=
+    shortGrace.fits (.note p 1)
+      ⟨[.note l (NNRat.divNat 1 8), .note p (NNRat.divNat 7 8)]⟩ = true :=
   by decide +kernel
 end
 
