@@ -1,4 +1,5 @@
 import Core.Pitch
+import Mathlib.Data.Finset.Max
 
 namespace Musiclib.Expectation.Narmour
 open Musiclib.Core
@@ -81,5 +82,58 @@ theorem caf_closes :
 
 theorem cab_continues_leap :
     assess ⟨.C, 0, 4⟩ ⟨.A, 0, 4⟩ ⟨.B, 0, 4⟩ = ⟨some false, some true, 0, 4, 1⟩ := by decide
+
+theorem profile_neg (x y : ℤ) : profile (-x) (-y) = profile x y := by
+  have d (z : ℤ) : direction (-z) = -direction z := by
+    unfold direction
+    split_ifs <;> omega
+  have r : ((-x < 0 ∧ 0 < -y) ∨ (-y < 0 ∧ 0 < -x)) ↔
+      ((x < 0 ∧ 0 < y) ∨ (y < 0 ∧ 0 < x)) := by omega
+  simp only [profile, similar, shrinks, tolerance, d, neg_inj, r, ← neg_add, Int.natAbs_neg]
+
+theorem profile_scale (x y k : ℤ) (hk : 0 < k) :
+    let a := k.natAbs * x.natAbs
+    let b := k.natAbs * y.natAbs
+    let s := decide (direction x = direction y)
+    let u := tolerance x y
+    let h := decide (b + u < a)
+    profile (k*x) (k*y) =
+      ⟨prediction a s (!s), prediction a (decide (a ≤ b + u ∧ b ≤ a + u)) h,
+        if (x < 0 ∧ 0 < y) ∨ (y < 0 ∧ 0 < x) then 3 - k.natAbs * (x+y).natAbs else 0,
+        6 - b, (if s then 0 else 1) + (if h then 1 else 0)⟩ := by
+  have pos (z : ℤ) : 0 < k*z ↔ 0 < z := by
+    exact ⟨fun h ↦ lt_of_not_ge fun e ↦ h.not_ge (mul_nonpos_of_nonneg_of_nonpos hk.le e),
+      mul_pos hk⟩
+  have neg (z : ℤ) : k*z < 0 ↔ z < 0 := by
+    exact ⟨fun h ↦ lt_of_not_ge fun e ↦ h.not_ge (mul_nonneg hk.le e), mul_neg_of_pos_of_neg hk⟩
+  simp only [profile, similar, shrinks, tolerance, direction, pos, neg, ← mul_add,
+    Int.natAbs_mul]
+
+theorem enlarged : profile (-3) 1 = ⟨some false, some true, 1, 5, 1⟩ ∧
+    profile (-6) 2 = ⟨none, none, 0, 4, 2⟩ := by decide
+
+variable {α : Type*}
+
+def bestCuts (s : Finset α) (score : α → ℕ) :=
+  s.filter fun x ↦ ∀ y ∈ s, score y ≤ score x
+
+theorem best_exists (s : Finset α) (hs : s.Nonempty) (score : α → ℕ) :
+    (bestCuts s score).Nonempty := by
+  obtain ⟨x, hx, h⟩ := s.exists_max_image score hs
+  exact ⟨x, Finset.mem_filter.mpr ⟨hx, h⟩⟩
+
+theorem tied {s : Finset α} {score : α → ℕ} {x y : α} (hx : x ∈ bestCuts s score)
+    (hy : y ∈ s) : y ∈ bestCuts s score ↔ score y = score x := by
+  obtain ⟨a, b⟩ := Finset.mem_filter.mp hx
+  exact ⟨fun h ↦ le_antisymm (b y hy) ((Finset.mem_filter.mp h).2 x a),
+    fun e ↦ Finset.mem_filter.mpr ⟨hy, fun i hi ↦ (b i hi).trans_eq e.symm⟩⟩
+
+def cutScore (xs : List ℕ) := (xs.map fun i ↦ if i = 2 then 3 else 2).sum
+
+theorem greedy_fails : cutScore [1] < cutScore [2] ∧ cutScore [3] < cutScore [2] ∧
+    [2] ∉ bestCuts {[], [1], [2], [3], [1,3]} cutScore := by
+  refine ⟨by decide, by decide, fun h ↦ ?_⟩
+  exact (by decide : ¬ cutScore [1,3] ≤ cutScore [2])
+    ((Finset.mem_filter.mp h).2 [1,3] (by simp))
 
 end Musiclib.Expectation.Narmour
