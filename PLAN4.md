@@ -17,6 +17,19 @@
 | 一个理论分支 | 已登记的著作、流派、时期和命题清单 | 按来源报告可用的定义、一般定理、算法正确性和未解问题。登记重叠命题时共享证明，保留每个出处 |
 | 全领域 | 随学科发展持续扩充的领域目录 | 列出已调查分支、待调查分支和跨领域缺口。只有范围与分母明确的局部清单才计算百分比 |
 
+## 首轮源码与来源核对
+
+第 23–51 阶段各选取一般命题写入正式模块，按[第四版来源与命题对照](PLAN4-Sources.md)登记原定义、所选规则、库内推广和待证方向。首批六项的声明与谱例见对照表及[蓝图](Blueprint/src/content.tex)末章。各项保留原验收框，远端构建、公理审计、蓝图检查与 CI 的最终结果待登记。
+
+| 提交 | 源码范围 |
+| --- | --- |
+| `f1d79d7`、`b391bf2` | 23.1 书写坐标与移调、39.1 三分损益与八度等价 |
+| `7928793` | 24–29 中的调律、音阶截取、傅里叶分析、变换映射、声部匹配和固定重数覆盖 |
+| `740c607` | 30.1 有限层相位、45.2 公约频率、46.1 两谱导数界、48.3 熵上界等号 |
+| `8daabd4`、`57e8ac6` | 31–38 的主题、功能词形与解析、配置交集、归约树和偶数阶音列 |
+| `ef44c1b` | 40–44 的谱字、版本、回归、旋法与互锁，47.4 变速复合 |
+| `5359997` | 49.1 标识像恢复、50.1 意图解码、51.1 观察分解 |
+
 ## 领域目录与文献范围
 
 先用 [Open Music Theory](https://viva.pressbooks.pub/openmusictheory/) 的课程目录查基础乐理，用 [The Cambridge History of Western Music Theory](https://www.cambridge.org/core/books/cambridge-history-of-western-music-theory/1E331E53DC92BE497C74D40DE195105A) 的章节查历史理论，再以 [SMT 研究组](https://societymusictheory.org/interest-groups)、ICTMD 的[非洲音乐与舞蹈](https://ictmusic.org/studygroup/africa)及[Maqām](http://ictmusic.org/studygroup/maqam)等目录查漏。目录用于发现分支。具体命题以原著、谱论、论文或明确列出的分析规则为依据。每个传统另立自身的术语、音高组织、时间结构、记谱和解释规则。
@@ -305,7 +318,7 @@
 
 ## Stage 50　音乐符号学、叙事、手势与多媒体时间
 
-已有[符号解释](Syntax/Analysis/Semiotics.lean)的 `obstructs_decoding`、[音乐时间](Syntax/Analysis/MusicalTime.lean)的 `simultaneous_return` 和[叙事](Syntax/Analysis/Narrative.lean)的 `displayed_order`。对照 [Nattiez、Agawu、Kramer 等原文定位](Syntax/Analysis/Sources.md)。
+已有[符号解释](Syntax/Analysis/Semiotics.lean)的 `obstructs_decoding`、[音乐时间](Syntax/Analysis/MusicalTime.lean)的 `simultaneous_return` 和[画面播放次序](Syntax/Styles/Media.lean)的 `Screening.displayed_order`。对照 [Nattiez、Agawu、Kramer 等原文定位](Syntax/Analysis/Sources.md)。
 
 - [ ] **50.1** 对允许的生成过程、可观察痕迹和意图，证明在可实现痕迹上存在正确的单值解码当且仅当相同痕迹的所有过程意图相同。引入语境后证明歧义如何收缩，比较生成者意图与接受者解释的不同关系。
 - [ ] **50.2** 分开表达音乐话题、修辞音型、引用、指涉、期待与叙事功能。给定惯例与段落位置，证明解释关系对增加线索、增加许可和增加排斥条件各自的单调性或反例。为审美偏好和情绪解释保留多个相容评价序。
@@ -353,10 +366,10 @@
 | 原文及版本 | Rohrmeier（2011）§3.2.1 规则 4–10，§3.3.2 选取终端词汇。具体选取见 [Functional.lean](Syntax/Functional.lean) |
 | 库内模型 | 单一大调，密集原位大三和弦 I、IV、V，分析树带左右中心。语言刻画是本库提出的推广 |
 | 已有证明 | `recognize_iff` 在树已给定时判定推导。树的 `surface` 按时间顺序串接叶子 |
-| 待证内容 | 对任意合规输入列 `xs`，判定是否存在主功能树，给出构造与逆向证明。保留所有合法中心选择 |
+| 本轮命题 | 对任意合规输入列 `xs`，判定是否存在主功能树，给出构造与逆向证明。保留所有合法中心选择 |
 | 判别实例 | IV–V–I 有解。IV–I 和空串无解。I–I 的两个中心给出不同推导树。只看是否出现 I 会误收 IV–I |
 | 有限检验 | 枚举 I、IV、V 组成的长度 1 至 8 的全部 9,840 个序列。按 `Derives` 的生成规则自底向上计算每个连续子串的可推导功能，得到 2,328 个可推导为主功能的序列，与 32.1 的判据逐一吻合 |
-| 当前状态 | 已有给定树判定，任意长度的语言刻画与完整解析待证。完成后填入实际声明、蓝图标签、提交及相应验证结果 |
+| 当前状态 | [Language.lean](Syntax/Language.lean) 的 `tonic_iff`、`mem_analyses` 和 `parses_iff` 分别处理词形、单树入选和解析存在性。蓝图 `thm:functional-language`。初稿 `8daabd4`、`57e8ac6`，待复验 |
 
 ### 如何判定完成
 

@@ -923,3 +923,181 @@ $Z>0$ 当且仅当 $A$ 非空。此时对 $x\in A$ 取 $p_T(x)=\exp(-E(x)/T)/Z$�
 
 回到有限模板，把有理罚分作为实数代价。每个正温度下，概率最大的候选恰好是可行候选中总罚分最低的候选。相同候选去重后计一次。若两种分段写出同一张谱，仍按两个不同的候选比较。\href{https://github.com/UynajGI/Musiclib/blob/main/Syntax/TheorySources.md}{模型和推导}说明了每一步的输入与适用范围。
 \end{theorem}
+
+\chapter{从乐谱和观察值恢复结构}
+
+下列命题的版本、原定义、库内假设和开放问题见
+\href{https://github.com/UynajGI/Musiclib/blob/main/PLAN4-Sources.md}{第四版来源对照}。
+
+\section{拼写、律高和循环音集}
+
+\begin{theorem}[整数坐标与书写移调]\label{thm:written-coordinates}
+\lean{Musiclib.Core.SpelledPitch.coordinates, Musiclib.Core.SpelledPitch.ofCoordinates_self,
+Musiclib.Core.Interval.unique_between, Musiclib.Core.Interval.applyTo_comp,
+Musiclib.Core.Interval.undo, Musiclib.Core.Interval.same_key,
+Musiclib.Core.Interval.same_class, Musiclib.Core.Interval.written_examples}
+用 C0 起算字母级数、C 负一组起算半音，任意整数坐标对唯一指定一处拼写。
+从任意音到另一音恰有一个书写音程。相继施行时两坐标分别相加，取相反数可还原。
+同键要求半音差为零，同音级只要求差被 12 整除。从 C4 到升 C4 与降 D4，
+半音差均为 1，字母级数差分别为 0 和 1。负八度和重升重降也在定义域内。
+\end{theorem}
+
+\begin{theorem}[整数调律与生成步长]\label{thm:integer-tuning}
+\lean{Musiclib.Math.Tuning.steps_image, Musiclib.Math.Tuning.kernel_saturated,
+Musiclib.Math.Tuning.syntonic_steps, Musiclib.Math.Tuning.syntonic_comparison,
+Musiclib.Math.Tuning.generated_injective, Musiclib.Math.Tuning.generated_examples}
+整数步数 $ax+by+cz$ 的像由三个系数的最大公约数生成，任一整数值加法同态的核均饱和。
+$81/80$ 对应 $(-4,4,-1)$，消去条件为 $4b=4a+c$。在正模数 $n$ 下，
+从任意起点按步长 $s$ 生成前 $k$ 项，互异当且仅当 $k\le n/\gcd(s,n)$。
+在十二音级中，步长 7 可走遍全体，步长 4 的第四项已经重复。
+\end{theorem}
+
+\begin{theorem}[自相关与固定重数覆盖]\label{thm:cyclic-fourier}
+\uses{def:iv}
+\lean{Musiclib.Math.SetTheory.pairCount_sum, Musiclib.Math.SetTheory.correlation,
+Musiclib.Math.SetTheory.dft_correlation, Musiclib.Math.SetTheory.homometric_iff,
+Musiclib.Math.SetTheory.correlation_twelve, Musiclib.Math.SetTheory.spectral_tetrachords,
+Musiclib.Math.SetTheory.dft_convolution, Musiclib.Math.SetTheory.spectral_cover}
+在 $\mathbb Z/n\mathbb Z$ 上取负指数、未归一化的离散傅里叶变换。置
+$r_A(t)=\sum_x 1_A(x)1_A(x+t)$，以 $y=x+t$ 换元得到
+$\widehat r_A(k)=|\widehat{1_A}(k)|^2$。反演给出逐差相同与逐频率等模的等价性。
+十二音级时这就是有向计数。四音集 $\{0,1,4,6\}$ 与 $\{0,1,3,7\}$ 谱模相同，
+移调倒影轨道不同。两集合之和均匀覆盖每点 $m$ 次当且仅当 $|A||B|=nm$ 且每个非零频率处
+$\widehat{1_A}(k)\widehat{1_B}(k)=0$。
+\end{theorem}
+
+\begin{theorem}[保音程映射与位置匹配]\label{thm:interval-matching}
+\lean{Musiclib.Transformational.GIS.equivariant_iff, Musiclib.Transformational.GIS.based_unique,
+Musiclib.Transformational.GIS.Preserves.bijective_iff, Musiclib.Transformational.GIS.Preserves.comp,
+Musiclib.Math.Geometry.VoiceLeading.bounded_iff_hall,
+Musiclib.Math.Geometry.VoiceLeading.obstruction_iff,
+Musiclib.Math.Geometry.VoiceLeading.repeated_source}
+给定音程群同态，保音程等价于保持右作用，指定一处基点的像后映射唯一存在。
+映射复合对应同态复合，映射双射当且仅当同态双射。另取两个声部数相等的配置，
+每个位置只连向距离至多 $r$ 的位置。存在逐声部位移至多 $r$ 的置换，当且仅当每组位置的邻集
+至少和它等大。同高的两个声部仍各占一个位置，失败时存在邻集过小的位置子集。
+\end{theorem}
+
+\begin{theorem}[任意有限族的共同击点]\label{thm:layer-family}
+\lean{Musiclib.Meter.Joint, Musiclib.Meter.cycleLength, Musiclib.Meter.joint_iff,
+Musiclib.Meter.joint_solutions, Musiclib.Meter.first_joint_after,
+Musiclib.Meter.least_cycle, Musiclib.Meter.three_layers}
+对于正周期 $p_i$ 和整数相位 $a_i$，共同击点存在当且仅当每对的 $\gcd(p_i,p_j)$ 整除相位差。
+合并时周期取最小公倍数。已有一解 $u$ 时，全解是 $u+P\mathbb Z$，$P$ 为全体周期的
+最小公倍数，也是最小正周期。从 $a$ 起含端点的首解为 $a+((u-a)\bmod P)$。
+周期 $(4,6,9)$ 和相位 $(1,3,0)$ 给出 $9+36\mathbb Z$。把第三相位改为 1 后无解。
+\end{theorem}
+
+\section{主题、调性与层级}
+
+\begin{theorem}[主题移调、答题和卡农]\label{thm:theme-transfer}
+\uses{thm:written-coordinates}
+\lean{Musiclib.Syntax.Polyphony.unique_transpose, Musiclib.Syntax.Polyphony.tonal_shape,
+Musiclib.Syntax.Polyphony.real_shape, Musiclib.Syntax.Polyphony.Canon.common_iff,
+Musiclib.Syntax.Sonata.secondary_transposition}
+非空主题的首音相对音程和时值逐项相同当且仅当存在唯一书写移调。副题另要求首音相对于调中心
+的音级位置相同。守音答题总保持原形，守调答题保持原形的条件为全是属音或全无属音。
+在合规卡农中，$n$ 个追随部每隔 $d$ 进入，主题时长为 $L$。取末次进入与先行部结束，
+得到全体共享正时长区间的充要条件 $nd<L$。
+\end{theorem}
+
+\begin{theorem}[功能语法的全部读法]\label{thm:functional-language}
+\lean{Musiclib.Syntax.Functional.Blocks, Musiclib.Syntax.Functional.predominant_iff,
+Musiclib.Syntax.Functional.dominant_iff, Musiclib.Syntax.Functional.tonic_iff,
+Musiclib.Syntax.Functional.trees, Musiclib.Syntax.Functional.mem_analyses,
+Musiclib.Syntax.Functional.parses_iff, Musiclib.Syntax.Functional.analyses_examples}
+固定大调和密集原位三和弦。下属区生成非空 IV 串，属区生成一个或多个 $\mathrm{IV}^*\mathrm V$
+块。主区由这些块与 I 排列而成，至少含一个 I。故每个极大 IV 段后必须紧接 V。
+逆向取首个 I，把此前的属区解决到 I，再按顺序附加其余材料。
+枚举相邻非空二分和左右中心，用已有识别器筛选，保留且仅保留全部合法树。
+IV--V--I 有解，空列和 IV--I 无解。I--I 的两种中心都保留。
+\end{theorem}
+
+\begin{theorem}[八度规则与爵士替代]\label{thm:harmony-intersections}
+\lean{Musiclib.Syntax.Harmony.Partimento.intersection_iff,
+Musiclib.Syntax.Jazz.reharmonize_iff, Musiclib.Syntax.Jazz.shared_extensions}
+选定八度规则的自然低音，固定已满足上行或下行表的四部配置。另一表也通过当且仅当级数在
+第 1、2、3、5 级中。其余级数有一表必需而另一表排除的字母音程。另在指定的爵士配置下，
+两和弦不同且各自配置合规时，旋律须非空并逐音属于交集。三全音替代的属七和弦原本共用
+三音与七音，分别加入升十一音会使对应的另一个根音进入交集。
+\end{theorem}
+
+\begin{theorem}[分支投射性与全音程构造]\label{thm:ordered-structures}
+\lean{Musiclib.Syntax.Analysis.GTTM.projective_of_ordered,
+Musiclib.Transformational.Serialism.alternating_bijective,
+Musiclib.Transformational.Serialism.even_all_intervals,
+Musiclib.Transformational.Serialism.alternating_twelve}
+二叉树的叶时刻严格递增时，每个分支两端之间的叶子均有一条父端仍在闭区间内的入边。
+证明按左右子树分解并跟踪节点与中心的相对次序。另在正偶数阶循环群中，
+截取 $0,1,-1,2,-2,\ldots$ 的前 $n$ 项得到一个排列，依次相邻的 $n-1$ 个差恰好
+遍历非零元。十二音级的构造与现有音列逐项相符。
+\end{theorem}
+
+\section{律学、谱字和合奏}
+
+\begin{theorem}[三分损益的任意两步]\label{thm:pipe-octaves}
+\lean{Musiclib.Global.Chinese.octave_ratio, Musiclib.Global.Chinese.octave_equiv_iff,
+Musiclib.Global.Chinese.jingfang_octaves, Musiclib.Global.Chinese.octave_examples}
+记第 $i$ 步管长倒数为 $f_i$。对自然步号 $i,j$ 和整数 $k$，$f_i/f_j=2^k$ 当且仅当
+$i=j$ 且 $k=0$。消去折合八度的因子后，取 3 的赋值确定步号。六十律的折合结果互异。
+第 0、12、60 步适用同一定理，第 60 步使用递推延拓。
+\end{theorem}
+
+\begin{theorem}[谱字和版本的移调条件]\label{thm:notation-transfer}
+\lean{Musiclib.Syntax.EastAsia.Gongche.shift_iff, Musiclib.Syntax.EastAsia.Gongche.shared_shift,
+Musiclib.Syntax.EastAsia.Gongche.uniform_iff, Musiclib.Syntax.EastAsia.Gagaku.edition_unique}
+两表共译字串允许一次移调当且仅当各字偏移差恒定。同一上字音高下，昆曲转粤曲的乙须下移
+12 个半音，其他共用字不动，混合两类字会失败。空串对任意移调量成立。
+另在所选《越天乐》版本关系下，固定调与遍数后，目标版本唯一存在当且仅当源演奏通过检查且
+目标属律类。两份段落表共同限定长度及各段结束位置。
+\end{theorem}
+
+\begin{theorem}[末击、首段与互锁分声]\label{thm:tradition-constraints}
+\lean{Musiclib.Global.Indian.repeated_return, Musiclib.Syntax.Traditions.Turkish.opening_separation,
+Musiclib.Syntax.Traditions.Turkish.mapped_opening, Musiclib.Global.Gamelan.complementary_iff,
+Musiclib.Global.Gamelan.splits_iff, Musiclib.Global.Gamelan.restChoices,
+Musiclib.Global.Gamelan.split_count}
+采用末击计 1 的约定，$r$ 次正长同句与间隔 $G$ 在周期 $N$ 上回归的条件为
+$\gcd(r,N)\mid 1-(r-1)G$。在两张 53 格音表下，土耳其 Rast 首段必经第 17 格，
+映入阿拉伯表须改变这一位置。在互补分声模型下，发声格唯一确定掩码，休止格可独立选择。
+固定含 $s$ 个休止格的互补分声，恰有 $2^s$ 个掩码。
+\end{theorem}
+
+\section{声学、演奏和信息}
+
+\begin{theorem}[谐波与双谱粗糙度]\label{thm:spectral-models}
+\lean{Musiclib.Sound.gcd_fundamental, Musiclib.Sound.order_examples,
+Musiclib.Sound.exact_compatibility, Musiclib.Acoustics.crossCurve_total,
+Musiclib.Acoustics.cross_derivatives, Musiclib.Acoustics.cross_alignment_minimum}
+频率支集恰为 $nf$、$n\in N$ 时，最大公约频率为 $\gcd(N)f$。对阶数 6、10、15，
+任意一对都有公因子，全体最大公约数仍为 1。容许误差取零就恢复精确谐波拟合。
+对两个有限正频正振幅谱，若在正比率处有一对分音重合，记重合权重之和为 $C$。
+在给定核族中，收窄频带参数 $k$ 充分大时，左导数小于 $-kC/2$，右导数大于 $kC/2$，
+该处是严格局部极小。
+\end{theorem}
+
+\begin{theorem}[折点复合和熵上界等号]\label{thm:warp-entropy}
+\lean{Musiclib.Performance.Groove.phase_comp, Musiclib.Performance.Groove.warp_comp,
+Musiclib.Cognition.InfoTheory.cross_strict, Musiclib.Cognition.InfoTheory.entropy_max_iff}
+三个折点均在单位拍内部时，先把 $a$ 映至 $b$ 再把 $b$ 映至 $c$ 等于直接把 $a$ 映至 $c$。
+拍内复合保留整数拍格。另对有限非空字母表，熵等于基数的二进制对数当且仅当分布均匀。
+若支集被覆盖而某点概率不同，对数切线不等式在该项严格，交叉熵严格大于熵。
+\end{theorem}
+
+\begin{theorem}[标识像上的观察与恢复]\label{thm:image-recovery}
+\lean{Musiclib.Math.Topos.Presentation.coordinatesAt, Musiclib.Math.Topos.Presentation.imageAt,
+Musiclib.Math.Topos.Presentation.injective_iff, Musiclib.Math.Topos.Presentation.surjective_iff,
+Musiclib.Math.Topos.Presentation.unique_on_image, Musiclib.Math.Topos.Presentation.SingleLeg.strict}
+固定地址后，观察单射等价于所有锥腿在标识像上联合单射。正向取同名原对象，逆向使用
+标识的单射性。满射当且仅当每个相容族均可实现。标识取三点框架中的 0、1，单腿取值依次为
+0、1、1，观察双射，腿在整个框架上仍合并了 1 和 2。
+\end{theorem}
+
+\begin{theorem}[纤维常值与意图恢复]\label{thm:observation-factors}
+\lean{Musiclib.Math.Observation.unique_factor_iff, Musiclib.Math.Observation.refine_observation,
+Musiclib.Math.Observation.enharmonic_loss, Musiclib.Syntax.Analysis.Semiotics.decoder_iff,
+Musiclib.Syntax.Analysis.Semiotics.context_iff, Musiclib.Syntax.Analysis.Semiotics.context_resolves}
+观察 $q$ 的像上存在唯一函数恢复属性 $P$，当且仅当同一纤维上的 $P$ 值恒定。
+键号能恢复音级，遇到等音时却丢失字母。合规号角与进行曲可留下同一串音符，
+意图发生分歧。再记录生成过程属于哪一类，本例即可恢复意图。
+\end{theorem}

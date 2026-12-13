@@ -1,0 +1,118 @@
+# 第四版理论来源与命题对照
+
+本表登记 [PLAN4](PLAN4.md) 第 52 阶段的第一轮范围。以 `86c9d15` 为旧接口基线。各项声明名链接到正式源码，蓝图标签见[蓝图](Blueprint/src/content.tex)。下表给出待复验的源码命题。远端构建、公理审计和蓝图检查由提交号另行记录，现有七份审阅记录沿用原状态。
+
+## 资料范围
+
+本轮核对了仓库所列来源、原文定位和模型定义。带页码的原文信息沿用链接中的既有核对记录。没有正文记录的书目、章节或网页只作定位。除下列明确列出的原定义、谱表与规则外，所有一般判据均为本库推论。未逐节清点整部著作的部分不参与比例统计。
+
+## 首批六项
+
+### 23.1　音名、键号、音级
+
+[Core/Pitch.lean](Core/Pitch.lean) 采用科学音高记号的音名和整数升降量。库内坐标取 C0 的字母位置为 0，C−1 的绝对半音为 0。字母依 C、D、E、F、G、A、B 排列，半音偏移为 0、2、4、5、7、9、11。键号沿 MIDI 方向延伸至全体整数。这里的整数范围和双坐标刻画来自库内定义。
+
+| 定义或方向 | 假设、结论与声明 |
+| --- | --- |
+| 正向坐标 | 任意整数对 `(d,c)` 经 `ofCoordinates` 再取坐标返回原值，沿用 `diatonic_ofCoordinates`、`chromatic_ofCoordinates` |
+| 逆向坐标 | 任意拼写两坐标相同即相等。由 `ext_coordinates`、`ofCoordinates_self` 构造 `SpelledPitch.coordinates` |
+| 作用 | 任意起点与终点，由 `applyTo_between` 得存在，由 `between_applyTo` 得唯一，合并为 `unique_between`。`applyTo_comp`、`undo` 处理坐标加法与逆元 |
+| 遗忘与反例 | `same_key` 要求半音差为零，`same_class` 要求差为 12 的倍数。`written_examples` 比较 C4 至 C♯4、D♭4，验证负八度、重升及重降。等音无法恢复字母见 [enharmonic_loss](Math/Observation.lean) |
+
+对应蓝图 `thm:written-coordinates`。初稿 `f1d79d7`，坐标消去次序修订 `b391bf2`。事件对齐、谱树及连音链分别留在 23.2–23.4。
+
+### 26.1　有向音程计数与离散傅里叶变换
+
+Mandereau、Ghisi、Amiot、Andreatta、Agon（2011），[Journal of Mathematics and Music 5(2), 83–98](https://doi.org/10.1080/17459737.2011.608819)，§1 图 1 旁的两个四音集及有向计数见[旧版原文记录](Services/Formalization/README.md#论文覆盖核对)。[旧声明](Math/SetTheory/Basic.lean) `directed_tetrachords` 还检查两个集合的移调倒影轨道。下列命题按 [Mathlib v4.34.0 的 ZMod.dft](https://github.com/leanprover-community/mathlib4/blob/v4.34.0/Mathlib/Analysis/Fourier/ZMod.lean) 固定负指数和未归一化求和。
+
+| 定义或方向 | 假设、结论与声明 |
+| --- | --- |
+| 计数 | [pairCount_sum、correlation](Math/SetTheory/Fourier.lean) 对任意正模数和有限子集，以 `x`、`x+t` 同在集合中计一次。`correlation_twelve` 用 `directedCount_neg` 对齐端点约定 |
+| 正变换 | `dft_correlation` 取 `y=x+t` 重排双和，结果是每个频率的变换模平方 |
+| 反演 | `homometric_iff` 的正向利用范数非负，逆向利用 `dft` 的单射性。`spectral_tetrachords` 把两个不同轨道的集合代入。差 0 计 4，差 6 计 2，其余计 1 |
+| 同一约定的铺砌 | `dft_convolution` 与 `spectral_cover` 对任意重数 `m`，将逐点覆盖次数恰为 `m` 分成零频的基数乘积 `nm` 和各非零频率的乘积为零 |
+
+对应蓝图 `thm:cyclic-fourier`。初稿 `7928793`。加权自相关与三阶相关重构分别留在 26.3、26.4。
+
+### 30.1　周期层的相位相容
+
+Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](Math/Meter/Sources.md#节拍不协和)。原主题涉及分组与位移。以下同余命题由本库的 [Grid、coincidence](Math/Meter/Layers.lean) 推出，每层共享一个整数计时单位，周期为正自然数，相位可负。有限列表可有重复层。
+
+| 方向 | [LayerFamily.lean](Math/Meter/LayerFamily.lean) 的命题 |
+| --- | --- |
+| 必要与充分 | `joint_iff` 正向将共同击点限制到每对层。逆向用已解层的最小公倍数合并层，借最大公约数对最小公倍数的分配律把逐对相容传到合并后的层 |
+| 全解与首解 | 已知共同击点 `u`，`joint_solutions` 将每个解写成与 `u` 同余。`first_joint_after` 从含端点的 `a` 开始取 `a + (u − a) % cycleLength` |
+| 周期与失败 | `least_cycle` 只在已有解时断言最小正周期。`three_layers` 给出三层解 `9 + 36ℤ`，将第三相位由 0 改为 1 后，周期 6、9 两层不相容 |
+
+对应蓝图 `thm:layer-family`。初稿 `740c607`。空列表的全体整数均为击点，周期约定为 1。分组树和变速积分留在 30.2、30.4。
+
+### 32.1　功能词汇、中心和全部分析
+
+[Rohrmeier（2011）](https://doi.org/10.1080/17459737.2011.573676) §3.2.1 规则 4–10、§3.3.2 规则 20、22、23 的选取见 [Functional.lean](Syntax/Functional.lean)。TR、SR、DR 对应主、下属、属功能。只选固定大调密集原位 I、IV、V。左右中心沿用有序二叉树，普通归约的定位为 Lerdahl 与 Jackendoff（1983）第 158–159 页 TSRWFR 1、2、3a。下列词形、中心枚举与程序对应为库内推导。
+
+| 阶段 | [Language.lean](Syntax/Language.lean) 的命题 |
+| --- | --- |
+| 词汇 | `Predominants` 是任意长 IV 串。`Blocks` 的三个构造是空列、前置 I、前置零个或多个 IV 及一个 V。每个非空 IV 段都须以 V 结束，独立 V 允许出现 |
+| 正向 | 对 `Derives` 归纳。规则 4 把属区接到 I 前，规则 5 将非空下属区接到 V 前，规则 6 允许主区接属区，规则 7 合并同功能区域。所选中心的实际功能由 `head_realizes` 给出 |
+| 逆向 | `predominant_iff` 对应 `IV⁺`。`dominant_iff` 对应非空的 `IV* V` 块串。`tonic_iff` 对应 `Blocks` 且含 I。分出首个 I，先把前部属区解决到 I，再逐块附加剩余的主或属材料 |
+| 枚举 | `trees` 以列长为递减深度界，在每个非空二分处取左右子树、左右中心。`mem_analyses` 用 [recognize_iff](Syntax/Grammar.lean) 筛选，给出任意树入选与表层、功能推导两条件的双向关系。`parses_iff` 连接存在性与词形 |
+| 实例 | `analyses_examples` 逐一检查空列、IV–I、I–I 和 IV–V–I。I–I 保留两个中心。次属、转位和变格终止留在 32.2 |
+
+对应蓝图 `thm:functional-language`。枚举初稿 `8daabd4`，语言判据 `57e8ac6`。
+
+### 39.1　三分损益与八度等价
+
+[律名、宫调名与律高](Math/Global/Sources.md#律名宫调名与律高) 中《後漢書》卷九十一《律曆上》提供六十律名次序。索引 0 是黄钟，11 是中吕，12 是执始。管长初值 1，按 `pipeStep` 乘 `2/3` 或 `4/3`。将相生递推延至任意自然步并取倒数是库内模型，步号 60 已超出六十律表。
+
+| 方向 | [Chinese.lean](Math/Global/Chinese.lean) 的命题 |
+| --- | --- |
+| 必要 | `pythagorean` 给出每一步的五度幂及折合八度因子。若两步的频率比为 `2^k`，消去因子后由 [three_two_independent](Math/Tuning/Basic.lean) 得步号相同，再得 `k=0` |
+| 充分与边界 | `octave_ratio` 逆向取同一步之比。`octave_equiv_iff` 消去 `k`。`jingfang_octaves` 限制到 `Fin 60`，`jingfang_distinct` 取 `k=0`。`octave_examples` 比较 0、12、60 步。十二步的精确音差另见 `zhonglu_comma` |
+
+对应蓝图 `thm:pipe-octaves`。初稿 `f1d79d7`。《律吕精义》的截位文本和近似误差留在 39.2。
+
+### 49.1　标识像、锥腿与相容族
+
+沿用[原文版本对照](Services/Formalization/README.md#音乐拓扑斯的定义与证明)。Mazzola 2001 年稿 §2.2 第 13–15 页、2004 年论文集 52–53 页的 identifier 由形式空间指向框架。固定地址的协调图见 Mazzola 与 Andreatta（2007）第 40 页。2002 年专著第 6 章 47–102 页仅列作目录定位。以下命题在 [Presentation](Math/Topos/Coordination.lean) 的小范畴和具名族模型内陈述。
+
+| 方向 | [CoordinationImage.lean](Math/Topos/CoordinationImage.lean) 的命题 |
+| --- | --- |
+| 必要 | `injective_iff` 给两个标识像点选择同名原对象。所有坐标相等由 `Family.ext` 得具名族相等，观察单射推出原对象相等 |
+| 充分 | 同名族有相同逐点坐标。先由 `coordinatesAt` 在 `imageAt` 上单射得标识值相等，再由 `identifier.faithful` 恢复对象。`unique_on_image` 给每个可实现族的唯一性 |
+| 满射与严格性 | `surjective_iff` 要求每个相容族都满足 `Realizable`。`SingleLeg.strict` 用单对象离散范畴与常值预层，把 `Fin 2` 嵌入 `Fin 3` 的 0、1。腿取值 0、1、1，观察双射，框架坐标 1、2 却有相同观察 |
+
+对应蓝图 `thm:image-recovery`。初稿 `5359997`。模地址范畴、递归形式和局部下降分别留在 49.2、49.5、49.6。
+
+## 其他分支初次登记
+
+各行只登记本轮选择的子命题。未列的方框保留 [PLAN4](PLAN4.md) 原编号和边界。书名有记录而章页尚未核对的条目列为书目定位。声学与认知结论中的参数约定均取自相应数学模型。
+
+| 编号 | 来源或依据 | 本轮范围和声明 | 后续范围 |
+| --- | --- | --- | --- |
+| 24.1 | [五限纯律与素数赋值](Math/Tuning/Basic.lean)，库内整数格 | [steps_image、kernel_saturated、syntonic_steps](Math/Tuning/FiveLimit.lean) 给三整数系数的像、任意到整数的加法同态核饱和性及 81/80 条件 | 非零向量的核秩和多生成元映射 |
+| 25.1 | Carey 与 Clampitt 的良构音阶研究，书目定位 | [generated_injective](Math/Tuning/FiveLimit.lean) 由加法阶刻画任意起点的前 k 项互异 | 循环相邻步长与三类性质比较 |
+| 27.1 | Lewin *Generalized Musical Intervals and Transformations*，书目定位 | [equivariant_iff、based_unique、Preserves.bijective_iff、Preserves.comp](Math/Transformational/GIS.lean) 对任意群同态及两个 GIS 比较区间、右作用、基点延拓和可逆性 | 左作用与非交换实例 |
+| 28.2 | Tymoczko *A Geometry of Music*，书目定位。Hall 条件取 Mathlib 有限匹配定理 | [bounded_iff_hall、obstruction_iff、repeated_source](Math/Geometry/Matching.lean) 将声部按位置编号，允许同高 | 补具体失败和弦与最大范数距离接口 |
+| 29.2 | 同 26.1 的 DFT 约定 | [spectral_cover](Math/SetTheory/Fourier.lean) 对固定重数的两集合覆盖给出充要条件 | 与节奏库现有铺砌谓词互译 |
+| 31.1 | [动机与乐句](Syntax/Phrase/Sources.md) | [unique_transpose](Syntax/Polyphony/Thematic.lean) 对非空音列和相同时值刻画书写移调唯一性 | 正比例伸缩、休止分段与轮廓 |
+| 33.1 | [Sanguinetti 2012、Sánchez-Kisielewska 2017、Kang 2021 及所选八度规则表](Syntax/Harmony/Sources.md#数字低音与-partimento) | [intersection_iff](Syntax/Harmony/Partimento.lean) 固定自然低音且至少一表合规，反向也合规恰排除第 4、6、7 级。按零起下标为 3、5、6 | 与其他版本逐项对表 |
+| 34.3、34.4 | [复调规则](Syntax/Polyphony/Sources.md) | [Canon.common_iff、tonal_shape、real_shape](Syntax/Polyphony/Thematic.lean) 追随部等间隔、时长不变。守调答题仅将属音上移四度 | 不等进入、增减值及全体入口判据 |
+| 35.3 | [Sonata 模型](Syntax/Form/Sonata.lean)，Caplin 与 Hepokoski、Darcy 仅列书目 | [secondary_transposition](Syntax/Polyphony/Thematic.lean) 按首音相对调性位置加同形条件刻画唯一移调 | 五种类型的多重划界 |
+| 36.2 | Lerdahl 与 Jackendoff 1983，TSRWFR 1、2、3a，见 [Functional](Syntax/Functional.lean) | [projective_of_ordered](Syntax/Analysis/Projectivity.lean) 二叉树叶按严格递增 tick 排列，每个内部点的父点仍在分支区间 | 同时起音次序及四类规则全表 |
+| 37.1 | [风格约定](Syntax/Styles/Sources.md) 与 [tritone_substitution](Syntax/Jazz.lean) | [reharmonize_iff、shared_extensions](Syntax/Styles/ModernJazz.lean) 固定两组实际配置，旋律非空且逐音在允许集合交内 | 其他扩展、转位与省略版本 |
+| 38.1 | [十二音全音程例](Math/Transformational/Serialism.lean)，一般构造属库内模型 | [alternating_bijective、even_all_intervals、alternating_twelve](Math/Transformational/AllIntervals.lean) 交替列在正偶数阶遍历全部非零差 | 全部满足条件的音列末首差及奇数阶排除 |
+| 40.1 | [赵凤珠 2011–2012 教学字表与吴新雷第 115–116 页](Syntax/EastAsia/Sources.md#工尺谱-gongche) | [shift_iff、shared_shift、uniform_iff](Syntax/EastAsia/Gongche.lean) 两次译谱成功时移调量逐字相同。乙为 −12，其他共用字为 0 | 任意外部字表、借字及多值指法 |
+| 41.1 | [日本艺术文化振兴会六调、渡物、《越天乐》](Syntax/EastAsia/Sources.md#日本雅乐-gagaku) | [edition_unique](Syntax/EastAsia/Editions.lean) 固定一至三遍，源版本通过且目标属律类时存在唯一目标版本 | 一般段落反复展开交换 |
+| 42.4 | [北印度 OnSam](Math/Global/Indian.lean)，末击计为 1 | [repeated_return](Math/Global/Indian.lean) 以 Bézout 等式求正长解。三次时恢复 `fixed_gap_mod` | 南印度分组和细分约定 |
+| 43.2 | [Özkan 的 Rast、Sofyan 条目及 53 格](Syntax/Traditions/Sources.md#土耳其-rast-与-sofyan)，[Alsiadi 近似](Math/Global/Sources.md) | [opening_separation、mapped_opening](Syntax/Traditions/Turkish.lean) 土耳其首段含 17，映入阿拉伯表时该音必须变化 | 共同路径的充分条件与回归 |
+| 44.1 | [巴厘互锁](Math/Global/Gamelan.lean) 的布尔分声约定。Ellis 1885 只为音分表来源 | [complementary_iff、splits_iff、restChoices、split_count](Math/Global/Gamelan.lean) 休止格可自由选择，其余掩码由发声部唯一确定 | 爪哇调律、pathet、锣周期 |
+| 45.2 | [声学模型](Math/Sound/Sources.md) 与 `HarmonicFit` | [gcd_fundamental、order_examples、exact_compatibility](Math/Sound/Resonance.lean) 精确谱支集与正最大公约数假设下的公约频率，误差为零恢复精确拟合 | 非零误差的解集结构 |
+| 46.1 | [Sethares 1993](https://doi.org/10.1121/1.408175) 第 1218 页图 1 前的同度纯音。有限正振幅双谱的窄带结论属库内推广 | [cross_derivatives、cross_alignment_minimum](Math/Acoustics/Sethares.lean) 有重合分音时单侧导数由重合权重的一半乘参数界定 | 固定宽带下的失败例 |
+| 47.4 | [Groove](Math/Performance/Groove.lean) 单拍内两条线段的库内设定 | `phase_comp` 和 `warp_comp` 对三个内部折点及全部实数时刻成立 | 有限多折点及力度等变换 |
+| 48.3 | [InfoTheory](Math/Cognition/InfoTheory.lean) 有限概率，熵以比特计 | `cross_strict` 对覆盖支集且有一处概率不同的分布给出严格不等式，`entropy_max_iff` 给出唯一等号分布 | 条件熵、互信息及数据处理 |
+| 50.1 | [符号学定位](Syntax/Analysis/Sources.md) 及库内号角与进行曲规则 | [decoder_iff、context_iff、context_resolves](Syntax/Analysis/Semiotics.lean) 限合法过程，痕迹与生成类型联合观察可消除本例歧义 | 接受者惯例的进一步比较 |
+| 51.1 | 观察函数的像与纤维，库内一般命题 | [unique_factor_iff、refine_observation、enharmonic_loss](Math/Observation.lean) 无非空假设，像上函数唯一等价于纤维常值。50.1 为另一个应用 | 终止、轨道、听觉的正反例 |
+
+## 后续清点
+
+52.2 按原著章节拆分时仍需补书目定位项的版本与正文，分别记录原定义、原作者规则、原命题及其反例。52.3 对每个后续范围保留现有编号，新增假设要单列。52.4 的世界乐理目录优先核对 40.5、43.4、44.2–44.5 中尚未给出具体模型的传统，并按曲种、来源与分析单位拆分。新分支登记和结项清单仍待逐项核对。
