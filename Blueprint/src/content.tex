@@ -1616,6 +1616,43 @@ Musiclib.Syntax.Phrase.Form.Example.nested, Musiclib.Syntax.Phrase.Form.Example.
 Torelli 例的七段小节数为 $19,2,15,11,16,14,16$，合计 $93$。
 \end{theorem}
 
+\begin{theorem}[副题再现与过渡起点]\label{thm:rotation-cuts}
+\uses{thm:theme-transfer, thm:sonata, thm:sonata-designs}
+\lean{Musiclib.Syntax.Sonata.degrees_shift, Musiclib.Syntax.Sonata.secondary_iff,
+Musiclib.Syntax.Sonata.unique_recap, Musiclib.Syntax.Sonata.Kind.exposition,
+Musiclib.Syntax.Sonata.opening_trace, Musiclib.Syntax.Sonata.two_boundaries,
+Musiclib.Syntax.Sonata.all_five, Musiclib.Syntax.Sonata.missing_pause}
+原副题非空时，存在同时移动调性和旋律的唯一书写移调，当且仅当相对首音的书写音程、
+时值及相对主音的音级位置逐音相等。原奏鸣曲判据中的再现满足这一条件。
+五型各自规定展开、主调副题再现、叠部或合奏与独奏次序。呈示部都须给出合规的过渡、
+正时长中间休止、终止和结束。若过渡允许以主部材料开始，同一主部材料连续出现三次时，
+可从第二次或第三次开始划入过渡，所得演奏次序相同。将休止改为零不改区域标签，检查失败。
+\end{theorem}
+
+\begin{theorem}[含空段的有限解析]\label{thm:bounded-parsing}
+\lean{Musiclib.Syntax.Parsing.Ranking.decreases, Musiclib.Syntax.Parsing.sound,
+Musiclib.Syntax.Parsing.complete, Musiclib.Syntax.Parsing.mem_parses,
+Musiclib.Syntax.Parsing.no_loss, Musiclib.Syntax.Parsing.translates_iff,
+Musiclib.Syntax.Parsing.Cycle.arbitrary, Musiclib.Syntax.Parsing.Cycle.no_finite_list}
+每个标签有可判终结条件和有限的一元、二元产生式表。终结片段可以为空。每个标签的秩
+小于 $M$，一元规则必须降秩，二元规则中若一支可导出空串，则另一支必须降秩。
+输入长为 $n$、标签为 $q$ 时，$nM+\operatorname{rank}(q)+1$ 严格大于子问题的界。
+枚举从零至 $n$ 的每个切点，以此界为深度所得的树恰为全部合法读法，增大界不改变成员。
+按指定观察量保留读法的译本存在当且仅当观察值列表有相应包含关系。
+允许无条件的一元自环时，同一终结片段可以任意层嵌套，任何有限表都会遗漏合法树。
+\end{theorem}
+
+\begin{theorem}[按终止与主题回归分段]\label{thm:reading-boundaries}
+\uses{thm:bounded-parsing, thm:phrase-functions, thm:form-sections}
+\lean{Musiclib.Syntax.Phrase.Readings.boundary_iff, Musiclib.Syntax.Phrase.Readings.common_iff,
+Musiclib.Syntax.Phrase.Readings.equivalent_iff, Musiclib.Syntax.Phrase.Readings.Example.divergence,
+Musiclib.Syntax.Phrase.Readings.Example.multiple}
+两种二分读法都要求前组以指定首段开始，且两组各段的声部对齐。末组一法要求从主和弦
+开始并以完全正格结束，另一法要求其首段上声部复现开头动机。两法分界集合相等当且仅当
+每个合规前组之后这两项末组判据同值。把 C--E--D--C 改为 C--G--D--C 可只保留终止，
+原上声部配持续主音低音可只保留回归。连续三次相同段落时，两法均有两个分界。
+\end{theorem}
+
 \begin{theorem}[爵士替代与共同音]\label{thm:harmony-intersections}
 \lean{Musiclib.Syntax.Jazz.reharmonize_iff, Musiclib.Syntax.Jazz.shared_extensions,
 Musiclib.Syntax.Jazz.mem_dominant_content, Musiclib.Syntax.Jazz.mem_shared,
