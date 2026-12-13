@@ -1750,6 +1750,52 @@ $S(y)-S(x)\ge m(y-x)>0$，因此像上每个时刻有唯一原像。
 在 $a$ 处及以后把时间增加 $d>0$ 时，像中恰好缺少 $[a,a+d)$。
 \end{theorem}
 
+\begin{theorem}[演奏方案与分层图路径]\label{thm:playing-path}
+\uses{thm:physical-parts, thm:window-splice}
+\lean{Musiclib.Syntax.Instruments.line_nodup, Musiclib.Syntax.Instruments.notes_nodup,
+Musiclib.Syntax.Instruments.Machine.trace_iff, Musiclib.Syntax.Instruments.Machine.complete_iff,
+Musiclib.Syntax.Instruments.Machine.both_iff, Musiclib.Syntax.Instruments.Machine.blocks_iff,
+Musiclib.Syntax.Instruments.Machine.single_iff, Musiclib.Syntax.Instruments.Keyboard.keys_iff,
+Musiclib.Syntax.Instruments.Keyboard.pedal_path, Musiclib.Syntax.Instruments.Strings.Guitar.fret_path,
+Musiclib.Syntax.Instruments.Strings.Bowed.bow_path, Musiclib.Syntax.Instruments.Percussion.hand_path,
+Musiclib.Syntax.Instruments.Percussion.alternating, Musiclib.Syntax.Instruments.Breath.breathing_iff,
+Musiclib.Syntax.Instruments.Breath.Wind.wind_path, Musiclib.Syntax.Instruments.Breath.Singing.bridge_iff,
+Musiclib.Syntax.Instruments.Breath.Singing.route_iff, Musiclib.Syntax.Instruments.Breath.Singing.vocal_path}
+声部号与含休止的事件编号区分各音。按谱中音符顺序分层，每条边选取一个动作，检查当前状态，
+按所选动作更新状态并记录动作序列。动作类型非空时，有完整路径到达接受的序列当且仅当
+存在逐音赋值满足全部演奏条件。可把检查组合在同一动作上，并对每个音产生的一组事件检查冲突。
+钢琴记录换指的持键区间和踏板延长后的发声截止时刻。弦数为正时，吉他检查按弦和换把，
+弓弦乐器还检查弓位连续与双音。每手恢复需两拍时，三次每隔一拍的击奏可交替完成，
+同手连击失败。管乐记录前音终点和气量，人声另记前音的发声机制，终点检查歌词重音。
+\end{theorem}
+
+\begin{theorem}[按允许换气点分段的容量条件]\label{thm:air-segments}
+\uses{thm:playing-path}
+\lean{Musiclib.Syntax.Instruments.Breath.Air.segments_iff,
+Musiclib.Syntax.Instruments.Breath.Air.more_air, Musiclib.Syntax.Instruments.Breath.Air.full_iff,
+Musiclib.Syntax.Instruments.Breath.Air.negative_cost,
+Musiclib.Syntax.Instruments.Breath.Schedule.run_iff, Musiclib.Syntax.Instruments.Breath.refill_iff,
+Musiclib.Syntax.Instruments.Breath.Wind.Example.two_segments}
+容量非负，初始满气，逐音耗气量非负，各允许位置均可在发音前补满。
+存在一组可行换气点当且仅当按全部允许位置切分后每段总耗气量不超过容量。
+对实际管乐计划还要满足音符顺序、正时长、正速率和换气所需的间隔。
+单簧管两音各耗气二，分段后恰好满足容量二。若允许负耗气量，依次耗气三和负二时，
+总量为一却无法用初始容量一发出第一音。
+\end{theorem}
+
+\begin{theorem}[相邻指对与旋律指法枚举]\label{thm:melodic-fingers}
+\uses{thm:window-splice}
+\lean{Musiclib.Syntax.Instruments.Keyboard.Melodic.mem_rows,
+Musiclib.Syntax.Instruments.Keyboard.Melodic.nodup,
+Musiclib.Syntax.Instruments.Keyboard.Melodic.path,
+Musiclib.Syntax.Instruments.Keyboard.Melodic.unrestricted,
+Musiclib.Syntax.Instruments.Keyboard.Melodic.major_triad}
+给定有向半音差列和逐步的指对许可规则，枚举恰好生成全部许可指序且无重复。
+从指定手指出发存在指序当且仅当相应分层图有完整路径。对 $n\ge1$ 个音，
+只排除相邻同指时共有 $5\cdot4^{n-1}$ 种指法。C4、E4、G4 有八十种候选，
+按 Parncutt 等表一的右手实用跨度筛选后剩二十四种。
+\end{theorem}
+
 \begin{theorem}[折点复合和熵上界等号]\label{thm:warp-entropy}
 \lean{Musiclib.Performance.Groove.phase_comp, Musiclib.Performance.Groove.warp_comp,
 Musiclib.Cognition.InfoTheory.cross_strict, Musiclib.Cognition.InfoTheory.entropy_max_iff}
