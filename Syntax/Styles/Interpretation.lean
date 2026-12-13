@@ -97,6 +97,41 @@ def Compatible (accepted : Set Reading) (judgment : Axis → Reading → Reading
     (v : Evaluation) : Prop :=
   ∀ i r s, judgment i r s → r ∈ accepted ∧ s ∈ accepted ∧ v i r < v i s
 
+inductive ChainTo (j : Axis → Reading → Reading → Prop) (i : Axis) : Reading → ℕ → Prop
+  | single (r : Reading) : ChainTo j i r 0
+  | step {r s : Reading} {n : ℕ} : ChainTo j i r n → j i r s → ChainTo j i s (n + 1)
+
+section
+variable {accepted : Set Reading} {j : Axis → Reading → Reading → Prop} {v : Evaluation}
+
+theorem chain_bound (hv : Compatible accepted j v) {i : Axis} {s : Reading} {n : ℕ}
+    (h : ChainTo j i s n) : n ≤ v i s := by
+  induction h with
+  | single => exact Nat.zero_le _
+  | step _ edge ih => exact Nat.succ_le_of_lt (lt_of_le_of_lt ih (hv _ _ _ edge).2.2)
+
+theorem compatible_iff : (∃ v, Compatible accepted j v) ↔
+    (∀ i r s, j i r s → r ∈ accepted ∧ s ∈ accepted) ∧
+    ∀ i s, ∃ k : ℕ, ∀ n, ChainTo j i s n → n ≤ k := by
+  classical
+  constructor
+  · rintro ⟨v, hv⟩
+    exact ⟨fun i r s e ↦ ⟨(hv i r s e).1, (hv i r s e).2.1⟩,
+      fun i s ↦ ⟨v i s, fun _ h ↦ chain_bound hv h⟩⟩
+  rintro ⟨allowed, bounded⟩
+  let score : Evaluation := fun i s ↦ Nat.find (bounded i s)
+  have bound (i : Axis) (s : Reading) (n : ℕ) (h : ChainTo j i s n) : n ≤ score i s :=
+    Nat.find_spec (bounded i s) n h
+  refine ⟨score, fun i r s e ↦ ⟨(allowed i r s e).1, (allowed i r s e).2, ?_⟩⟩
+  have pos := bound i s 1 (.step (.single r) e)
+  have le : score i r ≤ score i s - 1 := by
+    apply Nat.find_min' (bounded i r)
+    intro n hn
+    exact Nat.le_sub_one_of_lt (bound i s (n + 1) (.step hn e))
+  omega
+
+end
+
 namespace Examples
 open Musiclib.Syntax.Analysis.Semiotics.Example
 
@@ -145,6 +180,19 @@ theorem contrast :
   · exact (sub supported.1).2.2.2.2 rfl
 
 def judgments (_ : Axis) (r s : Reading) := r = rite ∧ (s = signal ∨ s = march)
+
+theorem tied : ∃ v, Compatible accepted judgments v ∧
+    ∀ i, v i signal = v i march := by
+  refine ⟨fun _ r ↦ if r.sense = .ceremony then 0 else 1, ?_, fun _ ↦ rfl⟩
+  rintro i r s ⟨rfl, rfl | rfl⟩
+  · exact ⟨supported.2.2, supported.1, Nat.zero_lt_one⟩
+  · exact ⟨supported.2.2, supported.2.1, Nat.zero_lt_one⟩
+
+theorem conflicting : ¬ ∃ v, Compatible accepted
+    (fun i r s ↦ judgments i r s ∨ (r = signal ∧ s = rite)) v := by
+  rintro ⟨v, hv⟩
+  exact (hv .preference rite signal (.inl ⟨rfl, .inl rfl⟩)).2.2.not_ge
+    (hv .preference signal rite (.inr ⟨rfl, rfl⟩)).2.2.le
 
 def bright (r : Reading) : ℕ := match r.sense with
   | .announcement => 2

@@ -52,6 +52,31 @@ theorem reverse_iff (p : Path a b) (f : Timing) (t : I) (x : X) :
 theorem reverse_order (f : Timing) (i j : I) : f.warp (σ i) < f.warp (σ j) ↔ j < i := by
   rw [retime_order, unitInterval.symm_lt_symm]
 
+def Timing.mirror (f : Timing) : Timing where
+  warp := fun t ↦ σ (f.warp (σ t))
+  smoothTime := unitInterval.continuous_symm.comp (f.smoothTime.comp unitInterval.continuous_symm)
+  forward := fun _ _ h ↦
+    unitInterval.symm_lt_symm.mpr (f.forward (unitInterval.symm_lt_symm.mpr h))
+  first := by rw [unitInterval.symm_zero, f.last, unitInterval.symm_one]
+  last := by rw [unitInterval.symm_one, f.first, unitInterval.symm_zero]
+
+theorem reverse_retimed (p : Path a b) (f : Timing) :
+    (retime p f).symm = retime p.symm f.mirror := by
+  apply Path.ext
+  funext t
+  change p (f.warp (σ t)) = p (σ (σ (f.warp (σ t))))
+  rw [unitInterval.symm_symm]
+
+theorem reverse_same_clock_iff {p : Path a b} (hp : Function.Injective p) (f : Timing) :
+    (retime p f).symm = retime p.symm f ↔ ∀ t, f.warp (σ t) = σ (f.warp t) := by
+  constructor
+  · intro eq t
+    exact hp (congrArg (fun q : Path b a ↦ q t) eq)
+  · intro commutes
+    apply Path.ext
+    funext t
+    exact congrArg p (commutes t)
+
 inductive Role where
   | cue | conducting | dance | playing
 
@@ -187,6 +212,44 @@ def duet (delay : ℝ) (player : Bool) : Action (Fin 3) I where
   span := 2
   positive := by norm_num
 
+def accelerating : Timing where
+  warp := fun t ↦ t * t
+  smoothTime := (continuous_subtype_val.mul continuous_subtype_val).subtype_mk
+    (fun t : I ↦ (t * t).property)
+  forward := by
+    intro i j h
+    change (i : ℝ) * i < (j : ℝ) * j
+    exact mul_self_lt_mul_self i.property.1 h
+  first := zero_mul _
+  last := one_mul _
+
+theorem conducting_return :
+    let p := (duet 0 false).motion
+    let m := (duet 0 false).mark 1
+    (retime p accelerating).symm = retime p.symm accelerating.mirror ∧
+    ((retime p accelerating).symm m : ℝ) = 1 / 4 ∧
+    (retime p.symm accelerating m : ℝ) = 3 / 4 ∧
+    (retime p accelerating).symm ≠ retime p.symm accelerating := by
+  intro p m
+  have half : (m : ℝ) = 1 / 2 := by norm_num [m, duet, threeBeatGesture]
+  have left : ((retime p accelerating).symm m : ℝ) = 1 / 4 := by
+    change (1 - (m : ℝ)) * (1 - (m : ℝ)) = 1 / 4
+    norm_num [half]
+  have right : (retime p.symm accelerating m : ℝ) = 3 / 4 := by
+    change 1 - (m : ℝ) * m = 3 / 4
+    norm_num [half]
+  refine ⟨reverse_retimed p accelerating, left, right, fun eq ↦ ?_⟩
+  rw [eq, right] at left
+  norm_num at left
+
+theorem stationary_return :
+    (retime threeBeatGesture.motion accelerating).symm =
+      retime threeBeatGesture.motion.symm accelerating ∧
+    ¬ ∀ t, accelerating.warp (σ t) = σ (accelerating.warp t) := by
+  refine ⟨Path.ext (funext fun _ ↦ rfl), fun symmetric ↦ ?_⟩
+  exact conducting_return.2.2.2
+    ((reverse_same_clock_iff (p := Path.id) (fun _ _ h ↦ h) accelerating).mpr symmetric)
+
 theorem duet_sync (delay r : ℝ) :
     Synchronous (duet delay) (fun _ ↦ r) ↔ |delay| ≤ r + r := by
   rw [sync_iff, abs_le]
@@ -194,11 +257,11 @@ theorem duet_sync (delay r : ℝ) :
   · intro h
     have a := h 0 false true
     have b := h 0 true false
-    simp only [onset, duet, Bool.false_eq_true, if_false, if_true] at a b
+    simp only [onset, duet, Bool.false_eq_true, ite_false, ite_true] at a b
     constructor <;> linarith only [a, b]
   · rintro ⟨a, b⟩ m i j
     cases i <;> cases j <;>
-      simp only [onset, duet, Bool.false_eq_true, if_false, if_true] <;> linarith only [a, b]
+      simp only [onset, duet, Bool.false_eq_true, ite_false, ite_true] <;> linarith only [a, b]
 
 theorem absolute_lost (frequency : Action (Fin 3) I → ℝ) :
     ¬ Recoverable (channels (0 : Fin 3) frequency) (fun g ↦ onset g 0) := by
@@ -206,10 +269,10 @@ theorem absolute_lost (frequency : Action (Fin 3) I → ℝ) :
   intro h
   have same : relative 0 (duet 1 false) = relative 0 (duet 1 true) := by
     funext m
-    simp only [relative, onset, duet, Bool.false_eq_true, if_false, if_true]
+    simp only [relative, onset, duet, Bool.false_eq_true, ite_false, ite_true]
     linarith
   have e := h _ _ same
-  simp only [onset, duet, Bool.false_eq_true, if_false, if_true] at e
+  simp only [onset, duet, Bool.false_eq_true, ite_false, ite_true] at e
   linarith
 
 end Example

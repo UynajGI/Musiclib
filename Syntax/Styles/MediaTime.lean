@@ -80,6 +80,47 @@ theorem collision_iff {c : Clock} (hr : 0 < rate c) (lo hi u v : ℕ) :
   simp only [← cell_iff hr]
   exact or_congr ⟨fun e ↦ ⟨_, rfl, e.symm⟩, fun ⟨_, h, k⟩ ↦ h.trans k.symm⟩ Iff.rfl
 
+theorem visible_eq_iff {xs ys : List ℕ} (hx : xs.Pairwise (· ≤ ·)) (hy : ys.Pairwise (· ≤ ·))
+    (lo hi : ℕ) : visible lo hi xs = visible lo hi ys ↔
+    ∀ k, lo ≤ k → k < hi → xs.count k = ys.count k := by
+  let inside := fun k ↦ decide (lo ≤ k ∧ k < hi)
+  have keep {k : ℕ} (hk : lo ≤ k ∧ k < hi) (zs : List ℕ) :
+      (visible lo hi zs).count k = zs.count k :=
+    List.count_filter (p := inside) (decide_eq_true hk)
+  constructor
+  · intro eq k l h
+    rw [← keep ⟨l, h⟩ xs, eq, keep ⟨l, h⟩ ys]
+  intro counts
+  refine List.Perm.eq_of_pairwise (fun _ _ _ _ ↦ le_antisymm) (hx.filter inside)
+    (hy.filter inside) (List.perm_iff_count.mpr ?_)
+  intro k
+  by_cases hk : lo ≤ k ∧ k < hi
+  · rw [keep hk, keep hk, counts k hk.1 hk.2]
+  have gone (zs : List ℕ) : (visible lo hi zs).count k = 0 := by
+    apply List.count_eq_zero_of_not_mem
+    intro present
+    exact hk (of_decide_eq_true (List.mem_filter.mp present).2)
+  rw [gone, gone]
+
+def frames (c : Clock) (warp : ℕ → ℕ) (ticks : List ℕ) := ticks.map (frameAt c ∘ warp)
+
+theorem frames_ordered (c : Clock) {warp : ℕ → ℕ} (hw : Monotone warp) {ticks : List ℕ}
+    (ht : ticks.Pairwise (· ≤ ·)) : (frames c warp ticks).Pairwise (· ≤ ·) := by
+  apply ht.map (frameAt c ∘ warp)
+  intro i j hij
+  simpa [playback] using playback_mono c 0 (hw hij)
+
+theorem sequence_collision_iff (c d : Clock) {u v : ℕ → ℕ} (hu : Monotone u) (hv : Monotone v)
+    {xs ys : List ℕ} (hx : xs.Pairwise (· ≤ ·)) (hy : ys.Pairwise (· ≤ ·)) (lo hi : ℕ) :
+    visible lo hi (frames c u xs) = visible lo hi (frames d v ys) ↔
+    ∀ k, lo ≤ k → k < hi → (frames c u xs).count k = (frames d v ys).count k :=
+  visible_eq_iff (frames_ordered c hu hx) (frames_ordered d hv hy) lo hi
+
+theorem unordered_frames :
+    (∀ k, [0, 48, 96].count k = [0, 96, 48].count k) ∧
+    visible 0 97 [0, 48, 96] ≠ visible 0 97 [0, 96, 48] :=
+  ⟨List.perm_iff_count.mp ((List.Perm.swap 96 48 []).cons 0), by decide⟩
+
 theorem boundaries :
     let c : Clock := ⟨24, 120, 480⟩
     frameAt c 0 = frameAt c 19 ∧ frameAt c 19 < frameAt c 20 ∧
@@ -126,6 +167,17 @@ def cut : Scene :=
   ⟨⟨⟨3,4,voice higher⟩,higher,2,48⟩,⟨"使者",2,.announcement,trumpet⟩⟩
 def endShot : Scene :=
   ⟨⟨⟨6,8,voice scale⟩,scale,4,96⟩,⟨"队伍",10,.procession,parade⟩⟩
+
+def entrances := [start.pulse, cut.pulse, endShot.pulse]
+
+theorem clipped_entrances :
+    frames clock id entrances = [0, 48, 96] ∧
+    frames clock (fun n ↦ n + (n - 4)) entrances = [0, 48, 144] ∧
+    visible 1 96 (frames clock id entrances) =
+      visible 1 96 (frames clock (fun n ↦ n + (n - 4)) entrances) ∧
+    visible 1 96 (frames clock (fun n ↦ min n 4) entrances) = [48, 48] ∧
+    visible 1 96 (frames clock (fun n ↦ min n 4) entrances) ≠
+      visible 1 96 (frames clock id entrances) := by decide +kernel
 
 theorem screening : Shown clock id music start ∧ Shown clock id music cut ∧
     Shown clock id music endShot ∧ start.pulse < cut.pulse ∧

@@ -1,0 +1,61 @@
+\begin{theorem}[相容评分的存在条件]\label{thm:media-compatible}
+\uses{thm:media-readings}
+\lean{Musiclib.Syntax.Styles.Interpretation.ChainTo,
+Musiclib.Syntax.Styles.Interpretation.chain_bound,
+Musiclib.Syntax.Styles.Interpretation.compatible_iff,
+Musiclib.Syntax.Styles.Interpretation.Examples.tied,
+Musiclib.Syntax.Styles.Interpretation.Examples.conflicting}
+Agawu（1991）《Playing with Signs》第 2 章以话题为符号
+（DOI 10.1515/9781400861835.26）。以下比较关系、评分及谱例由本库给定。
+固定获准解释集。每条判断 $r <_i s$ 要求解释 $r$ 在评价轴 $i$ 的评分严格低于 $s$。
+在审美偏好与情绪唤醒度两轴上同时存在相容的自然数评分，当且仅当所有判断的两端均获准，
+且对任一轴 $i$ 和解释 $s$，沿该轴以 $s$ 为终点的所有有限比较链的长度有共同上界。
+
+链长按比较次数计，单点链长为零，重复经过同一解释也计次。每次严格比较使自然数评分
+至少增加一，故终点评分是链长上界。反过来，分别取每个终点的最小自然数上界为评分；
+将任一到达 $r$ 的链延长一步到 $s$，便知 $s$ 的评分至少比 $r$ 高一。
+各终点可取不同上界，解释集可以无限。对短短长的 C–E–G，若典礼低于通知与行进，
+后两者可以在两轴同时并列。再要求通知低于典礼便产生循环，评分无解。
+\end{theorem}
+
+\begin{theorem}[帧窗内的事件重数]\label{thm:media-frame-sequences}
+\uses{thm:media-quantization,thm:media-recurrence}
+\lean{Musiclib.Syntax.Styles.Film.MediaTime.visible_eq_iff,
+Musiclib.Syntax.Styles.Film.MediaTime.frames,
+Musiclib.Syntax.Styles.Film.MediaTime.frames_ordered,
+Musiclib.Syntax.Styles.Film.MediaTime.sequence_collision_iff,
+Musiclib.Syntax.Styles.Film.MediaTime.unordered_frames,
+Musiclib.Syntax.Styles.Film.MediaTime.Examples.entrances,
+Musiclib.Syntax.Styles.Film.MediaTime.Examples.clipped_entrances}
+Lee 与 Lee（2005，DOI 10.1111/j.1467-8659.2005.00860.x）在摘要中介绍音乐与动作
+特征点的配对和时间调整。本库比较两个已给定的演奏时间映射。取两列有限非降谱面刻度，
+各自作非降演奏变换并量化至整数帧。允许时钟不同，比较时采用相同帧号窗口 $[a,b)$。
+保留窗内帧号和重复次数时，两列记录相同当且仅当每个窗内帧号在两列中出现次数相同。
+这是因为截断保留非降次序，且窗外帧的重数均变为零。相同重数决定一个排列类，
+其中非降排列唯一。若放弃次序条件，$[0,48,96]$ 和 $[0,96,48]$ 在 $[0,97)$ 内
+各帧重数相同，记录却不同。
+
+三次配乐进入的刻度为 $0,4,8$。按每分钟 120 拍、每拍一格、每秒 24 帧换算，
+末次进入由第 96 帧推迟至第 144 帧时，窗 $[1,96)$ 仍只记录一次第 48 帧。
+若改用 $t\mapsto\min(t,4)$，后两次进入都落在第 48 帧，记录变为 $[48,48]$。
+\end{theorem}
+
+\begin{theorem}[反向手势的时间变换]\label{thm:gesture-mirror}
+\uses{thm:gesture-sync}
+\lean{Musiclib.Syntax.Styles.Gesture.Timing.mirror,
+Musiclib.Syntax.Styles.Gesture.reverse_retimed,
+Musiclib.Syntax.Styles.Gesture.reverse_same_clock_iff,
+Musiclib.Syntax.Styles.Gesture.Example.accelerating,
+Musiclib.Syntax.Styles.Gesture.Example.conducting_return,
+Musiclib.Syntax.Styles.Gesture.Example.stationary_return}
+Mazzola 与 Andreatta（2007，DOI 10.1080/17459730601137716）在摘要中讨论手势的连续变化
+及多层组织。本库取一条连续姿态路径 $p$，时间参数在 $[0,1]$ 内；令 $s(t)=1-t$。
+对任意连续、严格递增且固定端点的时间变换 $f$，镜像时间变换 $s\circ f\circ s$ 也满足
+这三个条件。先变速再反向得到 $p\circ f\circ s$，等于反向路径 $p\circ s$ 按镜像时间变速。
+若路径单射，两种操作沿用同一个 $f$ 得到相同路径，当且仅当对任意 $t$ 有
+$f(1-t)=1-f(t)$。
+
+三拍指挥动作取 $p(t)=t$，加速取 $f(t)=t^2$。第二拍对应 $t=1/2$，先变速再反向得到
+姿态 $1/4$，先反向再按原函数变速得到 $3/4$。静止姿态下，同一加速函数虽不满足
+上述对称条件，两种次序得到的路径仍逐点相同。
+\end{theorem}
