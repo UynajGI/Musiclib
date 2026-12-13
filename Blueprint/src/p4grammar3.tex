@@ -1,0 +1,111 @@
+\section{动机的编辑位置与归约树的选择条件}
+
+\begin{theorem}[时值为零时的稳定子与编辑位置]\label{thm:grammar3-positions}
+\uses{thm:motive-stabilizer,thm:motive-edits}
+\lean{Musiclib.Syntax.Phrase.Motive.source_follow, Musiclib.Syntax.Phrase.Motive.rescale_zero,
+Musiclib.Syntax.Phrase.Motive.fixes_iff, Musiclib.Syntax.Phrase.Edit.truncate_position,
+Musiclib.Syntax.Phrase.Edit.expand_position, Musiclib.Syntax.Phrase.Edit.insert_position}
+设 $g$ 的倍率为 $r$，把倍率改为 $1$ 得 $g_1$。非空动机 $X$ 的稳定子判据为：
+$g_1$ 通过原来的四候选检验，且 $X$ 总时值为零或 $r=1$。这是因为每个时值非负，
+总和为零时每个时值都为零。空列允许全部变换。先作 $g$ 再作 $h$ 时，
+按 $h$、$g$ 的次序逐步回查位置，所得下标与复合变换的下标相同。
+
+将三段长记为 $a,b,c$，下标从零开始。截去首尾两段后，第 $j$ 音来自 $a+j$。
+反向扩充时两端均无原位置，中段的 $a+j$ 来自 $j$。在长 $a$ 的前缀后插入长 $b$
+的一段时，前缀下标保持，插入段无原位置，后缀的 $a+b+j$ 来自 $a+j$。
+各式中的 $j$ 限于对应段内。
+\end{theorem}
+
+\begin{theorem}[跨变换的有界匹配]\label{thm:grammar3-search}
+\uses{thm:grammar3-positions}
+\lean{Musiclib.Syntax.Phrase.Edit.Aligned.retained, Musiclib.Syntax.Phrase.Edit.anchored,
+Musiclib.Syntax.Phrase.Edit.search_iff, Musiclib.Syntax.Phrase.Edit.unbounded_rates}
+若原动机 $X$ 的每个音时值均正，且预算 $k<|X|$，枚举返回的
+$(g,a,n,p)$ 恰由以下条件刻画：目标窗 $[a,a+n)$ 在谱内，轨迹 $p$ 将 $gX$
+对齐到该窗，且代价至多为 $k$。因为每个删除或替换消耗一个原音和一个代价单位，
+至少一个音得到保留。逐对选原音和目标音，再枚举逆行和倒影标志；两音确定书写移调量，
+时值之比确定倍率。过滤非正倍率、去掉重复候选，再应用固定变换的全匹配判据。
+若 $k\geq|X|$，在空目标上全删除已经允许任意正倍率和移调量。给定变换的
+逐窗判据在两种预算下都适用。
+\end{theorem}
+
+\subsection{GTTM 的规则依据与本库取值}
+
+以下规则编号沿用对 Lerdahl 与 Jackendoff（1983）的转引。原书附录的逐条核对仍待完成。
+各项判据中的固定拍格、二叉树、计数、相等条件与强制阈值为本库选择。
+
+分组：GWFR 1 至 5 依次为连续、全曲成组、允许子组、相交时嵌套、子组穷尽父组，
+见\href{https://doi.org/10.1007/978-3-319-25931-4}{Hamanaka、Hirata 与 Tojo，第九章第 9.2 节}。
+GPR 1 至 7 依次涉及避免小组、邻近、变化、上层显著性、对称、平行和两种归约的稳定性，
+见\href{https://doi.org/10.7202/1013901ar}{Deligne 的 GPR 段落}。
+GPR 2a、2b 与 3a 至 3d 的细分见\href{https://doi.org/10.2197/ipsjjip.18.263}{Miura 等，表 1、2}。
+本库用非空半开区间记组的位置。原有休止、起音间距、音区和时值线索之外，
+还可给出连线间隔、力度和奏法。后两种取边界两侧各自相同、跨界不同。
+
+节拍：MWFR 1 至 4 对应最小层脉冲、相邻层嵌套、二分或三分、规则间距。
+MPR 1、3 取平行组拍强序列相同和起音落强拍，见
+\href{https://doi.org/10.3389/fpsyg.2024.1304485}{Fiorin 与 Delfitto，第 2 页}。
+MPR 2 的早强拍见\href{https://doi.org/10.1111/musa.12133}{Rawbone 与 Jan 转引原书第 76 页}，
+这里取组首。MPR 4、5a、5f、6 的重音、长音、和声变化和低音偏好见
+\href{https://doi.org/10.1017/S0261143000008710}{Temperley，图 2}。
+本库分别取外部重音标记、已有的长音比较、根音变化和低音进入标记。
+MPR 7 的终止稳定见上述第九章讨论规则反馈的段落，本库取已标明终止的组末落强拍。
+
+时间跨度：上述第九章第 9.5.2.2 至 9.5.2.6 节转述 TSRPR 1 强拍、3a 旋律取最高音、
+3b 低音声部取最低音、4 平行位置、8 结构开头、9 结构结尾。第 9.6 节转引原书第 165 页，
+TSRPR 5 的名称为 \emph{Metrical Stability}。第 9.6.2 节计算主支拍强不低于次支的
+跨度平方权重。本库以叶数近似跨度长度，比较分子和总权重，单叶时两者皆零。
+\href{https://doi.org/10.30535/mto.23.3.3}{Clarke，第 5.4、6.3、7.3 和 7.4 节}
+列出 TSRPR 2 局部和声、6b 和声进行，并为无固定拍格的声乐引子改写第 7 条。
+本库对 2、6b 接受外给的和声评分；对第 7 条采用改写中的末端情形：长度至少为二的
+终止进行恰占一个更大组的真后缀，进行模式和对该组的结束作用分别给定。
+
+延长：PRWFR 1 至 4 对应唯一中心、直接分支类别、递归连通与分支内部的依赖条件，见
+\href{https://doi.org/10.3389/fpsyg.2019.02828}{Gallagher 对原书第 214 至 215 页的概述}。
+PRPR 1 的时间跨度重要性和 PRPR 3 的连接稳定性依 Deligne 转述原书第 220、224 页。
+本库按担任中心的次数衡量重要性。时间跨度良构规则的原编号、其余节拍与延长偏好
+尚待核对。分组与时间跨度的依赖沿用各分段均对应子树的条件。
+
+\begin{theorem}[四层良构与两种偏好]\label{thm:grammar3-stability}
+\uses{thm:group-intervals,thm:group-preferences}
+\lean{Musiclib.Syntax.Analysis.GTTM.ranks_iff, Musiclib.Syntax.Analysis.GTTM.prefersSpan_iff,
+Musiclib.Syntax.Analysis.GTTM.prefersSpan_paths, Musiclib.Syntax.Analysis.GTTM.full_weight,
+Musiclib.Syntax.Analysis.GTTM.metrical_stability, Musiclib.Syntax.Analysis.GTTM.joint_stability,
+Musiclib.Syntax.Analysis.GTTM.stable_group, Musiclib.Syntax.Analysis.GTTM.Example.independent_preference}
+对任意预序评分，每条分支的父端评分不低于子端，当且仅当每棵子树的中心评分
+在该子树中最大。按拍强评分时，此条件又等价于所有满足拍强比较的分支权重之和
+达到总权重，因为每条分支权重严格为正。按时间跨度重要性评价延长树时，
+分支条件又等价于沿每条依赖路径重要性不增。
+因而四层良构并符合这两项偏好，恰要求谱面匹配、时间跨度树合规、延长树保留表层、
+拍强权重取满、延长树各子树中心的重要性最大。此时每个组都有相应的最强拍中心，
+其重要性不超过延长树根。固定同一谱面、分组、拍格和时间跨度树，已有四音例的
+两棵延长树均良构，只有其中一棵符合时间跨度偏好。
+\end{theorem}
+
+\begin{theorem}[节拍、音区与中心位置]\label{thm:grammar3-rules}
+\uses{thm:grammar3-stability}
+\lean{Musiclib.Syntax.Analysis.GTTM.unmarked_boundary, Musiclib.Syntax.Analysis.GTTM.all_strong,
+Musiclib.Syntax.Analysis.GTTM.head_at_position, Musiclib.Syntax.Analysis.GTTM.head_peak,
+Musiclib.Syntax.Analysis.GTTM.parallel_heads, Musiclib.Syntax.Analysis.GTTM.endpoint_iff,
+Musiclib.Syntax.Analysis.GTTM.cadential_head, Musiclib.Syntax.Analysis.GTTM.register_extremes,
+Musiclib.Syntax.Analysis.GTTM.Example.parallel_tie}
+附加标记均为常零时，分界判据等价于原四项计数为正。所有起音都落强拍时，
+组首、重音、换根处、低音进入和终止组末都落强拍。取时值序列相同为平行，
+若平行两段的拍强序列相同且最大值的位置唯一，强拍中心偏好推出两段中心位置相同。
+两音同强时可各取不同中心。若旋律最高和低音最低同时满足，则中心的外声部间距最大。
+首位与末位同时为中心当且仅当恰有一叶。上述终止组若取末位为中心且符合 MPR 7，
+则中心在强拍上，并与首位相异。
+\end{theorem}
+
+\begin{theorem}[同时起音与叶序]\label{thm:grammar3-order}
+\uses{thm:ordered-structures}
+\lean{Musiclib.Syntax.Analysis.GTTM.numbered_order,
+Musiclib.Syntax.Analysis.GTTM.numbered_locations, Musiclib.Syntax.Analysis.GTTM.numbered_projective,
+Musiclib.Syntax.Analysis.GTTM.Example.tied_order}
+按物理时刻取开区间的内点时，叶时刻非降即可，不要求给同时起音另定先后。
+若要分别标识每次出现，可从任意自然数起依叶序连续编号。把编号作为投射性检验的
+坐标，逐叶保留其他字段，便得到严格有序且分支满足投射性的树。
+四音同时起音时，一棵树可有叶序分支 $0\to1,0\to2,2\to3$。
+若改把四叶依次标为 $0,2,1,3$，分支 $1\to3$ 的内点 $2$ 依赖区间外的 $0$，
+投射性失败。这里的序号只用于出现位置；原有谱面匹配仍要求实际时刻严格递增。
+\end{theorem}
