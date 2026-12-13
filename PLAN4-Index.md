@@ -65,7 +65,7 @@
 | 35.3 | [副题再现](Syntax/Form/Sonata.lean)，非空副题、相对调性位置和时值 | `secondary_transposition` 证明移调唯一性。Hepokoski 与 Darcy 的五类型划界反例待补 |
 | 35.4 | 理论各自给出语法，输入有限且无空循环 | `mem_analyses` 仅覆盖 32.1。待证形式功能语法的全部读法、终止和分歧条件 |
 | 36.1 | 《自由作曲》及[层级模型](Syntax/Analysis/Hierarchy.lean)，固定或可移动音区 | `Reading.endpoints` 检查端点。待逐规则证明归约链保留关系及转移歧义 |
-| 36.2 | [所引论文的 GWFR1–5、GPR2–3、MWFR1–4、TSRPR1、5、PRWFR1–4](PLAN4-Sources.md)，[二叉归约树](Syntax/Analysis/Projectivity.lean) 取严格内点判据 | `projective_of_ordered`、`projective_of_weak` 分别覆盖严格递增与非降时刻，同时起音无需另定先后。原书及其余偏好待核 |
+| 36.2 | [二手文献的 GWFR1–5、GPR1–7、MWFR1–4、MPR5、TSRPR1、5、PRWFR1–4、PRPR1、3](PLAN4-Sources.md)。[分组](Syntax/Analysis/GroupIntervals.lean) 按列表位置取半开区间，[二叉归约树](Syntax/Analysis/Projectivity.lean) 按时刻取严格内点，固定二分或三分拍格 | `Group.nested`、`Group.partition`、`four_layers_iff` 给良构依赖。`projective_of_ordered`、`projective_of_weak` 覆盖严格递增与非降时刻，同时起音无需另排序。[偏好](Syntax/Analysis/Preferences.lean) 取边界线索计数、时值平行、严格长音强拍、父端重要性与稳定度。`group_preferences`、`common_maxima`、`maxima_sum` 刻画各组中心与共同最优分支。`duration_conflict`、`attachment_conflict` 给冲突例。原书逐页、TSRPR5 与其余偏好待核 |
 | 36.3 | 非空有限读法，严格改善关系无环，另定硬约束和权重 | 待证极大元、并列冲突和保持最优集的权重区间 |
 | 36.4 | 固定起音与声部，[归约文献](Syntax/Analysis/Sources.md)及 Clarke 的 ālāp 分析 | 待查两种层级投影交换条件及最小分歧例，跨传统前提另列 |
 | 37.1 | [爵士规则](Syntax/Styles/ModernJazz.lean)，两组实际合规配置与非空旋律 | `tritone_substitution`、`reharmonize_iff`、`shared_extensions` 给三七音、交集及升十一音例，其他扩展待补 |

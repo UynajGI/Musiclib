@@ -1284,7 +1284,8 @@ IV--V--I 有解，空列和 IV--I 无解。I--I 的两种中心都保留。
 \end{theorem}
 
 \begin{theorem}[上行与下行八度规则的交集]\label{thm:partimento-intersection}
-\lean{Musiclib.Syntax.Harmony.Partimento.intersection_iff,
+\lean{Musiclib.Syntax.Harmony.Partimento.only_three_changes,
+Musiclib.Syntax.Harmony.Partimento.intersection_iff,
 Musiclib.Syntax.Harmony.Partimento.table_realizable,
 Musiclib.Syntax.Harmony.Partimento.common_iff}\leanok
 八度规则的每级自然低音均可按各自方向配出表列音。固定已满足上行或下行表的四部配置。
@@ -1304,6 +1305,45 @@ Musiclib.Syntax.Analysis.GTTM.projective_of_weak}
 二叉树的叶时刻非降时，每个分支两端严格居中的叶子均有一条父端仍在闭区间内的入边。
 此处只比较开区间内的时刻，因此同一时刻的叶子可以并列。
 证明按左右子树分解并跟踪节点与中心的相对次序。
+\end{theorem}
+
+\begin{theorem}[分组的出现区间与四层良构条件]\label{thm:group-intervals}
+\uses{thm:ordered-structures}
+\lean{Musiclib.Syntax.Analysis.GTTM.Group.forget_positions,
+Musiclib.Syntax.Analysis.GTTM.Group.locate, Musiclib.Syntax.Analysis.GTTM.Group.bounds,
+Musiclib.Syntax.Analysis.GTTM.Group.nested, Musiclib.Syntax.Analysis.GTTM.Group.partition,
+Musiclib.Syntax.Analysis.GTTM.four_layers_iff, Musiclib.Syntax.Analysis.GTTM.Example.repeated_position}
+以叶序号为坐标，每个组占一个非空半开区间。两组相交时一组包含另一组。
+每次二分所得子区间不交且并集为父区间。两个内容相同的组也可占据不同位置。
+谱面匹配要求起音严格递增。由此，四层同时良构当且仅当谱面匹配、时间跨度树合规，
+且延长树与分组给出相同的事件列。
+\end{theorem}
+
+\begin{theorem}[分组偏好与归约中心]\label{thm:group-preferences}
+\lean{Musiclib.Syntax.Analysis.GTTM.Group.noSingleton_split,
+Musiclib.Syntax.Analysis.GTTM.Group.parallel_symmetric,
+Musiclib.Syntax.Analysis.GTTM.Group.cueCount_pos,
+Musiclib.Syntax.Analysis.GTTM.Group.salient_descendant,
+Musiclib.Syntax.Analysis.GTTM.longest_head, Musiclib.Syntax.Analysis.GTTM.important_head,
+Musiclib.Syntax.Analysis.GTTM.group_preferences,
+Musiclib.Syntax.Analysis.GTTM.Example.grouping_preferences,
+Musiclib.Syntax.Analysis.GTTM.Example.duration_conflict}
+以两支时值序列相同为平行条件，则两支事件数相等。休止、起音间距、音区、时值四项
+边界线索逐项计数。若每个分界的计数不小于两个直接子组的计数，则根分界的计数
+不小于任意后代的计数。长音起点严格较强且时间跨度中心取最强拍时，中心音也最长。
+对同一分组的两棵合规归约树，若每个时间跨度的中心落在局部最强拍上，延长分支的
+父端在时间跨度树中担任中心的次数又不低于子端，每组就有这样的强拍中心，
+其担任中心的次数至多等于延长树根的相应次数。
+\end{theorem}
+
+\begin{theorem}[延长分支的共同最优解]\label{thm:branch-preferences}
+\lean{Musiclib.Syntax.Analysis.GTTM.common_maxima, Musiclib.Syntax.Analysis.GTTM.maxima_sum,
+Musiclib.Syntax.Analysis.GTTM.Example.attachment_conflict}
+给定有限的候选分支表和两个自然数评分 $f,g$。候选 $e$ 同时使两项评分最大，
+当且仅当任取候选 $b,c$ 都有 $f(b)+g(c)\le f(e)+g(e)$。
+若存在共同最优分支，评分之和的最优集恰为两个最优集的交集。
+四音谱例中，属音可依附首音或末音。首音作时间跨度树根时，父端重要性偏好首音，
+连接稳定度偏好末音。改用末音作根后，两项偏好都选择末音。
 \end{theorem}
 
 \begin{theorem}[全音程音列的存在与末首差]\label{thm:complete-row}
