@@ -145,3 +145,13 @@ theorem kinit_shift (table : Kinit → Fin 5 ↪ ℤ) (m : Kinit) (t d : ℤ) :
     fun i ↦ by unfold pitchesAt; omega⟩
 
 end Musiclib.Syntax.Traditions.Ensembles
+
+namespace Musiclib.Syntax.Traditions.WestAfrica
+open Pulse
+
+theorem phase_unique {n : ℕ} [NeZero n] (p : Pattern n) (allowed : Finset (ZMod n))
+    (h : ∀ a ∈ allowed, ∀ b ∈ allowed, a - b ∈ Ensembles.stabilizer p → a = b) :
+    (allowed.image fun d ↦ rotate d p).card = allowed.card :=
+  Ensembles.unique_finite p allowed h
+
+end Musiclib.Syntax.Traditions.WestAfrica

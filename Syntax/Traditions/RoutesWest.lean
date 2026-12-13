@@ -28,8 +28,9 @@ theorem transport {X : Type} (R : RuleSet g n) (L : Fin n → Fin n → X → Pr
     | nil => simp [walk, via]
     | cons a xs ih =>
       obtain ⟨p,j⟩ := a
-      change (decide ((i,j) ∈ R.edges ∧ p ∈ (R.mode i).scale ∧ p ∈ (R.mode j).scale) &&
-        walk R z j xs = true) ↔ L i j (f p) ∧ via L z j (xs.map fun a ↦ (f a.1,a.2))
+      change (decide ((i,j) ∈ R.edges ∧ p ∈ (R.mode i).scale ∧
+        p ∈ (R.mode j).scale) && walk R z j xs) = true ↔
+        L i j (f p) ∧ via L z j (xs.map fun a ↦ (f a.1,a.2))
       rw [Bool.and_eq_true, decide_eq_true_eq, ih]
       exact and_congr (h i j p) Iff.rfl
 
@@ -93,7 +94,8 @@ theorem ordered {A : Type} (xs : List (A × List ℕ)) : headers (expand xs) = x
       | cons t ts h => simpa [headers] using h
     unfold headers at empty ih ⊢
     simp only [expand] at ih ⊢
-    simp [List.filterMap_append, empty, ih]
+    simp only [List.flatMap_cons, List.cons_append, List.filterMap_cons, List.filterMap_append,
+      empty, ih, List.nil_append, List.map_cons] <;> rfl
 
 theorem final_section {A : Type} (xs : List (A × List ℕ)) (a : A) (ts : List ℕ) :
     (headers (expand (xs ++ [(a,ts)]))).getLast? = some a := by simp [ordered]

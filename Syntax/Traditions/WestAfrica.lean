@@ -62,18 +62,14 @@ theorem answer_origin {unit : Duration} {lead chorus : Voice} {t : Duration}
 
 theorem answer_phase (p q : Pattern 12) (d : ZMod 12) :
     rotate d p = q ↔ p = rotate (-d) q := by
+  have zero (r : Pattern 12) : rotate 0 r = r := by simp [Pulse.rotate]
   constructor
   · intro h
     have e := congrArg (rotate (-d)) h
-    simpa [rotate_add] using e
+    simpa only [rotate_add, add_neg_cancel, zero] using e
   · intro h
     have e := congrArg (rotate d) h
-    simpa [rotate_add] using e
-
-theorem phase_unique {n : ℕ} [NeZero n] (p : Pattern n) (allowed : Finset (ZMod n))
-    (h : ∀ a ∈ allowed, ∀ b ∈ allowed, a-b ∈ Ensembles.stabilizer p → a=b) :
-    (allowed.image fun d ↦ rotate d p).card = allowed.card :=
-  Ensembles.unique_finite p allowed h
+    simpa only [rotate_add, neg_add_cancel, zero] using e
 
 private def hit (d : Duration) : Event := .note ⟨.G, 0, 4⟩ d
 private def timelinePart : Voice := ⟨[hit 2, hit 2, hit 1, hit 2, hit 2, hit 2, hit 1]⟩

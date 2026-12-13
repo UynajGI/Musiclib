@@ -49,9 +49,10 @@ structure RouteState where
 
 def transition (R : RuleSet) (s : RouteState) (x : Degree) : Option RouteState :=
   let edgeOK := match s.last with
-    | none => x = 0
-    | some y => (y,x) ∈ pairs R.aroha || (y,x) ∈ pairs R.avaroha ||
-        (y = x && x = R.vadi)
+    | none => decide (x = 0)
+    | some y => decide ((y,x) ∈ pairs R.aroha ∨ (y,x) ∈ pairs R.avaroha ∨
+        (y = x ∧ x = R.vadi))
+  let recent := s.recent ++ [x]
   if edgeOK then some {
     last := some x
     direction := match s.last with
@@ -59,12 +60,12 @@ def transition (R : RuleSet) (s : RouteState) (x : Degree) : Option RouteState :
       | some y => if y < x then .rising else if x < y then .falling else .turn
     hasVadi := s.hasVadi || decide (x = R.vadi)
     hasSamvadi := s.hasSamvadi || decide (x = R.samvadi)
-    matched := s.matched || decide (R.pakad.isSuffixOf (s.recent ++ [x]))
-    recent := (s.recent ++ [x]).takeLast R.pakad.length
+    matched := s.matched || decide (R.pakad.isSuffixOf recent)
+    recent := recent.drop (recent.length - R.pakad.length)
   } else none
 
 def route (R : RuleSet) : RouteState → List Degree → Bool
-  | s, [] => decide (s.last = some 22 && s.hasVadi && s.hasSamvadi && s.matched)
+  | s, [] => decide (s.last = some 22) && s.hasVadi && s.hasSamvadi && s.matched
   | s, x :: xs => (transition R s x).any fun t ↦ route R t xs
 
 def initial : RouteState := ⟨none,.rising,false,false,false,[]⟩
@@ -78,15 +79,21 @@ theorem route_iff (R : RuleSet) (s : RouteState) (xs : List Degree) :
     route R s xs = true ↔ Walk R s xs := by
   induction xs generalizing s with
   | nil =>
-    simp only [route, decide_eq_true_eq]
+    simp only [route, Bool.and_eq_true, decide_eq_true_eq]
     constructor
     · rintro ⟨h1,h2,h3,h4⟩; exact .done h1 h2 h3 h4
     · intro h; cases h with | done h1 h2 h3 h4 => exact ⟨h1,h2,h3,h4⟩
   | cons x xs ih =>
-    simp only [route, Option.any_eq_true, ih]
     constructor
-    · rintro ⟨t,e,h⟩; exact .step e h
-    · intro h; cases h with | step e p => exact ⟨_,e,p⟩
+    · intro h
+      cases e : transition R s x with
+      | none => simp [route, e] at h
+      | some t =>
+        exact .step e ((ih t).mp (by simpa [route, e] using h))
+    · intro h
+      cases h with
+      | @step s t x xs e p =>
+        simp [route, e, (ih t).mpr p]
 
 def exampleRule : RuleSet :=
   ⟨[0,4,7,13,16,22],[22,16,13,9,7,4,0],7,13,[7,13,9,7],by decide⟩
