@@ -1,0 +1,83 @@
+\begin{theorem}[时间跨度中心的来源与形成方式]\label{thm:head-formation}
+\uses{thm:cadential-retention}
+\lean{Musiclib.Syntax.Analysis.GTTM.HeadFormation.Kind,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.Head,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.Head.events,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.Child,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.Source,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.Based,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.source_at,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.unique_at,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.Policy,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.Witness,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.Witness.inputs,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.Witness.result,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.permitted,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.check,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.Forms,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.check_iff,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.origins,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.accepted,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.mem_accepted,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.fusion_sources,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.unique_result,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.joint_iff,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.separates_retention,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.branchSource,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.binary_retention,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.Distinguishes,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.distinguishable_iff}
+Chromatone 的 \emph{Generative theory of tonal music}（\texttt{chromatone/chromatone.center}，
+提交 \texttt{e7a14e1}，\texttt{content/theory/composition/generative/index.md} 第 119 至 122 行）
+以所有直接下级常规或增广跨度及其中心为输入，按 TSRWFR 3a 至 3d 列普通归约、融合、
+变换和保留终止，指向 Lerdahl 与 Jackendoff（1983）第 159 页。
+MIT Press 电子版第七章（DOI 10.7551/mitpress/12513.003.0009）及规则索引
+（DOI 10.7551/mitpress/12513.003.0016）著录于 1996 年，原书各分项正文待核。
+
+Marsden（2005，DOI 10.1080/09298210600578295）第 412 页并列三种特殊归约。
+Rawbone 与 Jan（2019，DOI 10.1111/musa.12133）在 \emph{Textural Grouping} 节
+将织体分组与原书第 153 至 155 页的融合作类比，并说明前者的条件更具体。
+Hamanaka、Hirata 与 Tojo（\emph{Journal of New Music Research} 第 51 卷第 1 期，
+DOI 10.1080/09298215.2023.2169713）第 5.2 节末及注 6 将叠置时间跨度的变换
+类比原书第 155 页的变换中心。两篇论文均未在这些段落给出 3b、3c 的完整许可关系。
+
+本库给定全部直接下级跨度的有序列；每项含常规或增广标记及单事件或成对事件中心。
+来源见证记录该列中的位置和原项。所选位置须严格递增，逐项取回的标记与中心须相同。
+任何已核来源均在界内，两个有效来源若位置相同则内容相同。
+普通归约限于继承一个单事件中心。融合记录至少两个不同位置的来源和一个输出事件；
+变换记录一个操作、非空来源列和一个输出事件。保留终止按来源次序保留两个单事件中心。
+这些数量和输出形式是本库约定。融合的输入选择与组合方式、允许的变换及其作用对象、
+保留终止的许可条件分别由三个判据给出，均可查看完整的下级列。
+跨度划分、形成后的依附边和多层继承方式留给另行给定的分析。
+
+对任意有限见证列，检查结果含有某见证与某中心的有序对，当且仅当该见证在原列中
+且满足相应的形成条件。每个有效见证只给一个中心。中心展开为两个事件当且仅当
+见证为保留终止；直接取两子树的中心时，形成原有保留对的条件恰为终止许可判据成立。
+对给定下级列，仅由输出中心区分全部融合见证和全部变换见证的函数存在，当且仅当
+不存在同时满足两种来源条件与相应许可判据的同一输出事件。此处比较两种形成方式的
+全部可能输出，区别于对给定有限列的逐项检验。
+\end{theorem}
+
+\begin{theorem}[同一中心的融合与变换见证]\label{thm:head-formation-example}
+\uses{thm:head-formation}
+\lean{Musiclib.Syntax.Analysis.GTTM.HeadFormation.Example.liftMelody,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.Example.mix,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.Example.policy,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.Example.keep_iff,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.Example.one,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.Example.upper,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.Example.two,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.Example.three,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.Example.four,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.Example.children,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.Example.ambiguity,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.Example.no_classifier,
+Musiclib.Syntax.Analysis.GTTM.HeadFormation.Example.rejected}
+自拟例取四个下级中心，低音和旋律依次为 C3 与 E4、E3 与 E5、G3 与 D4、C3 与 C4，
+第二项标为增广跨度。限定融合取同根音的两个来源，保留第一项的低音、根音和时间，
+借用第二项的旋律；变换限定为单一来源的旋律移动非零整数个八度。
+前两项融合和首项旋律升高一个八度都得 C3 与 E5，所得事件不在原中心列中。
+仅见输出无法区分这两个见证。后两项按根音音级 7 到 0 且起音严格向前的谱例条件
+组成保留终止，仍保留两个事件。重复位置、逆序、越界、改写跨度标记、零八度位移
+以及不满足该终止条件的前两项分别被拒绝。
+\end{theorem}
