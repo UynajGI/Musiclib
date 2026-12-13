@@ -70,9 +70,9 @@ def pose (g : Action M X) (m : M) := g.motion (g.mark m)
 def onset (g : Action M X) (m : M) := g.start + g.span * (g.mark m : ℝ)
 
 theorem onset_order (g : Action M X) (i j : M) : onset g i < onset g j ↔ g.mark i < g.mark j := by
+  change _ ↔ (g.mark i : ℝ) < (g.mark j : ℝ)
   unfold onset
-  rw [add_lt_add_iff_left, mul_lt_mul_iff_left₀ g.positive]
-  rfl
+  rw [add_lt_add_iff_left, mul_lt_mul_iff_right₀ g.positive]
 
 def Synchronous (play : P → Action M X) (tol : P → ℝ) : Prop :=
   ∃ beat : M → ℝ, ∀ m i, onset (play i) m - tol i ≤ beat m ∧ beat m ≤ onset (play i) m + tol i
