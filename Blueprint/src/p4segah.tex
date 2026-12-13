@@ -1,0 +1,65 @@
+\section{布哈拉 Segah 的七首 tarona}
+
+\href{https://doi.org/10.30687/978-88-6969-340-3/011}{De Zorzi（2019，第 233 至 235 页，第 9 节）}
+列布哈拉与撒马尔罕 Shash Maqom 第五调为 Segoh，套曲以起始调命名；
+喀什 On Ikki Muqam 的第十一项作 Segah。喀什、叶尔羌的套曲通常分三大部分，演出时可选段。
+\href{https://doi.org/10.29013/EJA-25-2-38-43}{Botirova（2025，第 38 至 41 页）}
+在布哈拉一侧写作 Shashmaqom Segah，器乐部后接声乐部 Nasr。下文取其第 41 页左栏首段
+的转接次序，把该段点名的四个声乐项目及七首 tarona 各计为一项。此处的终点仅指所选段落的末端。
+
+\begin{theorem}[按角色识别选段]\label{thm:p4segah-parse}
+\lean{Musiclib.Syntax.Traditions.Segah.ordered, Musiclib.Syntax.Traditions.Segah.parse_iff}
+记 Saraxbori Segah、Talqini Segah、Nasri Segah、Ufari Segah 分别为 $S,T,N,U$，
+七首 tarona 依次为 $a_1,\ldots,a_7$。第七首兼称 suporish，负责引向 $T$。
+每项带曲目编号和正整数时长，允许不同位置使用相同编号。输入按角色标记，
+第七首专标为 suporish。识别器恢复给定选段当且仅当输入恰为
+\[
+  S,\ a_1,\ a_2,\ a_3,\ a_4,\ a_5,\ a_6,\ a_7,\ T,\ N,\ U .
+\]
+展开共十一项。合读普通 tarona 和 suporish 得到原有的七首及其顺序，末四项为 $a_7,T,N,U$。
+\end{theorem}
+
+\begin{theorem}[各曲起点与选段终点]\label{thm:p4segah-time}
+\uses{thm:p4segah-parse}
+\lean{Musiclib.Syntax.Traditions.Segah.starts_iff, Musiclib.Syntax.Traditions.Segah.unique_onset,
+Musiclib.Syntax.Traditions.Segah.tarona_iff, Musiclib.Syntax.Traditions.Segah.boundaries,
+Musiclib.Syntax.Traditions.Segah.handover, Musiclib.Syntax.Traditions.Segah.bridge_iff,
+Musiclib.Syntax.Traditions.Segah.duration, Musiclib.Syntax.Traditions.Segah.finish_iff,
+Musiclib.Syntax.Traditions.Segah.rejected, Musiclib.Syntax.Traditions.Segah.first_barline}
+位置从零编号，时长 $d$ 采用共同单位。任意输入列中，在位置 $i$、时刻 $t$ 开始的是项目 $x$，
+当且仅当第 $i$ 位为 $x$ 且前 $i$ 项时长之和为 $t$。由于各项时长为正，同一开始时刻唯一确定位置和项目。
+令 $B_k=d(S)+\sum_{j=1}^k d(a_j)$，其中 $0\leq k\leq 7$。在上述展开中，
+下表给出各位置的项目与开始时刻的充要条件：
+\[
+\begin{array}{c|ccccc}
+ i & 0 & 1\leq i\leq 7 & 8 & 9 & 10 \
+ \hline
+ x & S & a_i & T & N & U \
+ t & 0 & B_{i-1} & B_7 & B_7+d(T) & B_7+d(T)+d(N)
+\end{array}
+\]
+位置 7 在 $t$ 开始 $x$、位置 8 在 $t+d(x)$ 开始 $y$，恰须
+$(x,y,t)=(a_7,T,B_6)$，此时 $B_6+d(a_7)=B_7$。
+对任意带角色的输入，终止检查返回末曲 $u$ 与时刻 $t$，当且仅当存在上述完整展开，
+其 $U=u$ 且 $t=B_7+d(T)+d(N)+d(U)$。漏掉 suporish 或在 $U$ 之后追加非空序列都会被拒绝。
+
+Botirova 第 40 页右栏记载，1954 年据 Borukh Zikriyev 演唱转录的 Sarakhbori Segah
+采用 $2/4$，后又修订旋律。若从小节首起，以四分音符为单位，则第一首 tarona 在时刻 $t$
+且恰在小节线上开始，当且仅当 $t=d(S)$ 且 $2\mid d(S)$。此判据仅按首曲原转录的拍号计至第一处边界。
+\end{theorem}
+
+\begin{theorem}[保留相邻角色的限制]\label{thm:p4segah-roles}
+\uses{thm:p4segah-parse, thm:p4dastan-parse, thm:p4dastan-return}
+\lean{Musiclib.Syntax.Traditions.Segah.no_double, Musiclib.Syntax.Traditions.Segah.incompatible,
+Musiclib.Syntax.Traditions.Segah.equal_counts}
+比较\href{https://doi.org/10.7827/turkishstudies.77}{İnayet（2007，第 370 至 371 页，第 1.3 节）}
+所述达斯坦的逐对展开，只取歌曲与 mergul 配对的部分。两类角色分别记为 $A,B$。
+若比较时要求 $T,N$ 都保留歌曲角色 $A$ 且保持紧邻，则布哈拉选段第 8、9 位的角色串 $AA$
+在任意多对的达斯坦展开中均无对应位置：每个 $A$ 后必接 $B$。
+
+具体地，约定将 tarona 和 suporish 标为 $B$，其余四项标为 $A$。取末六项
+$(a_5,a_6,a_7,T,N,U)$，再用相同的六份曲目数据依次构造三对
+$(a_5,a_6),(a_7,T),(N,U)$。三对满足达斯坦模板的数量要求；两列的曲目数据、顺序、总时长和
+各角色计数相同，角色串却分别为 $BBBAAA$ 和 $ABABAB$。这里的角色映射只用于检验两个模板的
+替换条件，三对数据是形式反例。喀什 Segah 的逐曲配置仍须据当地谱本另行确定。
+\end{theorem}
