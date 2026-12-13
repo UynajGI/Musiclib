@@ -91,7 +91,8 @@ theorem doubles_iff (a b : Chair) (shift : Interval) :
   change (a.valid && b.valid &&
     decide (doubling a shift = b.desk.player.concertVoice b.music)) = true ↔ _
   rw [← concert_iff]
-  simp [and_assoc, eq_comm]
+  simp only [Bool.and_eq_true, decide_eq_true_eq, and_assoc]
+  exact and_congr Iff.rfl (and_congr Iff.rfl ⟨Eq.symm, Eq.symm⟩)
 
 theorem octave_double (a b : Chair) (above : Bool) :
     let k : ℤ := if above then 1 else -1
