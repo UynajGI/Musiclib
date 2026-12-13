@@ -126,7 +126,10 @@ theorem unique_class (cover : V ≤ iSup U) (h : Overlaps c p) :
   obtain ⟨d, ⟨hd, hf⟩, hu⟩ := (descent c p inc cover "").mp h
   refine ⟨Quotient.mk _ d, ⟨d, hf, rfl⟩, ?_⟩
   rintro _ ⟨e, he, rfl⟩
-  exact Quotient.sound (congrArg Denotator.coordinate (hu ⟨"", e.coordinate⟩ ⟨rfl, he⟩))
+  apply Quotient.sound
+  change e.coordinate = d.coordinate
+  have t := congrArg Denotator.coordinate (hu ⟨"", e.coordinate⟩ ⟨rfl, he⟩)
+  exact t
 
 theorem distinct_names (cover : V ≤ iSup U) (h : Overlaps c p) :
     ∃ d e, Fits c p inc d ∧ Fits c p inc e ∧ d ≠ e ∧ d.coordinate = e.coordinate := by
