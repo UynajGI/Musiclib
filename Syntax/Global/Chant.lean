@@ -1,4 +1,5 @@
 import Core.Pitch
+import Mathlib.Tactic.NormNum
 
 namespace Musiclib.Syntax.Chant
 open Musiclib.Core
@@ -88,15 +89,13 @@ theorem overlap : fits (basic true) melody .F .authentic ∧ fits (basic true) m
     ¬ fits (basic false) melody .F .authentic ∧
     ¬ fits (basic true) {melody with reciting := some 4} .F .plagal ∧
     fits (basic true) {melody with reciting := some 4} .F .authentic := by
-  simp only [fits,common,spelling,bounds,basic,melody,List.forall_mem_cons,List.forall_mem_nil]
-  decide +kernel
+  norm_num [fits,common,spelling,bounds,basic,melody,letter,SpelledPitch.diatonic,Letter.degree]
 
 def lower : Reading := ⟨[⟨.C,0,4⟩,⟨.E,0,4⟩],⟨.D,0,4⟩,none⟩
 
 theorem extension : ¬ fits (basic true) lower .D .authentic ∧
     fits {basic true with descend := 1} lower .D .authentic ∧
     fits (basic true) lower .D .plagal := by
-  simp only [fits,common,spelling,bounds,basic,lower,List.forall_mem_cons,List.forall_mem_nil]
-  decide +kernel
+  norm_num [fits,common,spelling,bounds,basic,lower,letter,SpelledPitch.diatonic,Letter.degree]
 
 end Musiclib.Syntax.Chant

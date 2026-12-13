@@ -62,7 +62,7 @@ theorem divisions (d : Division) :
       norm_num [tone,limma] at eq
     all_goals first | exact .inl rfl | exact .inr (.inl rfl) | exact .inr (.inr rfl)
   rintro (rfl | rfl | rfl) <;> constructor
-  all_goals first | decide +kernel | simp [steps,first,second,third]
+  all_goals decide +kernel
 
 theorem distinct : first ≠ second ∧ first ≠ third ∧ second ≠ third := by decide +kernel
 
