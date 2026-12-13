@@ -92,7 +92,8 @@ theorem trace_iff [Nonempty A] {ns : List Note} (hn : ns.Nodup) (s : S) (acc out
       have tail : ns.map q = ns.map p := by
         apply List.map_inj_left.mpr
         intro k hk
-        exact if_neg (fun e ↦ fresh (e ▸ hk))
+        have hkn : k ≠ n := fun e ↦ fresh (e ▸ hk)
+        simp [q, hkn]
       refine ⟨q, ?_⟩
       rw [head, tail, m.plays_congr tail]
       exact ⟨⟨ha, hp⟩, by simpa using he⟩
@@ -153,6 +154,7 @@ theorem blocks_iff (test : Note → A → Prop) (items : Note → A → List T) 
     by_cases h : chunk.Pairwise R
     · rw [ih chunk h]
       simp only [h, and_true, and_assoc]
+      rfl
     · exact ⟨fun hp ↦ (h hp.1.2).elim, fun hp ↦ (h (List.pairwise_append.mp hp.2).1).elim⟩
 
 theorem single_iff (test : Note → A → Prop) (R : (Note × A) → (Note × A) → Prop)
