@@ -1092,6 +1092,52 @@ Musiclib.Math.Tuning.Modes.mode_examples, Musiclib.Math.Tuning.Modes.inversion_d
 十二音级集合 $\{0,1,6,7\}$ 有两种调式，稳定子为 $\{0,6\}$，与梅西安七种分属不同轨道。
 \end{theorem}
 
+\begin{theorem}[四音列的内部划分与接续]\label{thm:greek-divisions}
+\lean{Musiclib.Global.Greek.span, Musiclib.Global.Greek.divisions,
+Musiclib.Global.Greek.distinct, Musiclib.Global.Greek.pair}
+各四音列由三个上行正有理频率比组成，跨度为三者之积。接合共用端点，分离插入一个全音。
+取全音为 $9/8$，允许各列内部划分不同。相继接续的非空有限列中若有 $d$ 处分离，
+复合跨度等于各列跨度之积再乘 $(9/8)^d$。两列跨度同为 $4/3$ 时，接合得 $16/9$，
+分离得 $2$。若一步只取 $9/8$ 或 $256/243$，则跨度为 $4/3$ 的划分恰有三种，
+分别将唯一较小的一步放在首、中、末位。
+\end{theorem}
+
+\begin{theorem}[圣咏的共同音域与吟诵音]\label{thm:chant-overlap}
+\lean{Musiclib.Syntax.Chant.same_final, Musiclib.Syntax.Chant.both,
+Musiclib.Syntax.Chant.basic_iff, Musiclib.Syntax.Chant.overlap, Musiclib.Syntax.Chant.extension}
+取 D、E、F、G 中的一个自然音作为终止音。以终止音为零按自然音级计步，
+正格音域为 $[-a,7]$，变格为 $[-3,4+b]$，其中 $a,b$ 是非负整数。
+同一旋律的两个合法读法必有相同终止字母。两格同时合法恰需变音及终止音合规，
+各音落在两音域交集内，且给定吟诵音时必须同时匹配两格。
+取 $a=b=0$，吟诵音分别为 4 和 2，多解时须无给定吟诵音且各音落在 $[0,4]$。
+允许降 B 时，A、降 B、G、F 满足两格条件。若指定吟诵音 4，仅余正格。
+\end{theorem}
+
+\begin{theorem}[六声音阶的转唱路径]\label{thm:solmization}
+\lean{Musiclib.Syntax.Solmization.syllable_unique, Musiclib.Syntax.Solmization.pivot_iff,
+Musiclib.Syntax.Solmization.mem_paths, Musiclib.Syntax.Solmization.spells,
+Musiclib.Syntax.Solmization.check, Musiclib.Syntax.Solmization.spelling,
+Musiclib.Syntax.Solmization.cases_of_mutation}
+从 C4、F4、G4 各自起唱，依次取相隔 $0,2,4,5,7,9$ 半音的六个相邻字母。
+同一六声音阶内书写音高确定唱名。首音可选包含该音的任意六声音阶，随后所选的六声音阶
+还须包含前一音。有限枚举恰好返回全部合法路径，每条路径逐音还原原谱。
+空谱恰有一个空解，C4、D4、E4 唯一，降 B4 接 B4 无解，G4、A4、G4 有 27 种路径。
+\end{theorem}
+
+\begin{theorem}[有量记谱的层级与分割点]\label{thm:mensural}
+\lean{Musiclib.Syntax.Mensural.adjacent, Musiclib.Syntax.Mensural.positive,
+Musiclib.Syntax.Mensural.imperfection, Musiclib.Syntax.Mensural.alteration,
+Musiclib.Syntax.Mensural.total, Musiclib.Syntax.Mensural.append,
+Musiclib.Syntax.Mensural.replace, Musiclib.Syntax.Mensural.factor_iff,
+Musiclib.Syntax.Mensural.division_dot, Musiclib.Syntax.Mensural.ratios}
+从 maxima 至 minima，每层取二分或三分，给定 minima 的正有理时值。
+三分时上级减值少一个下级时值，下级增值取其两倍。按给定层级乘正比例后，
+展开为相同比例的下一级音群保持现代拍组的总时长。拼接时总时长相加，
+在固定层级上可由所奏时长唯一恢复比例。
+在 modus minor 三分的例子中，longa、brevis、brevis、longa 无分割点时
+依次为 $3,1,2,3$ 个 brevis，有分割点时为 $2,1,1,2$，两者总时长不同。
+\end{theorem}
+
 \begin{theorem}[自相关与固定重数覆盖]\label{thm:cyclic-fourier}
 \uses{def:iv}
 \lean{Musiclib.Math.SetTheory.pairCount_sum, Musiclib.Math.SetTheory.correlation,
