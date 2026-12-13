@@ -72,6 +72,7 @@ import Math.Cognition.Ensemble
 import Math.Transformational.TotalSerialism
 import Math.Meter.Grid
 import Math.Meter.Subdivision
+import Math.Meter.Grouping
 import Math.Meter.Analysis
 import Math.Meter.Dissonance
 import Math.Expectation.Implication

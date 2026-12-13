@@ -28,7 +28,7 @@ abbrev Compound (m : Signature) := m.groups.length ∈ [2,3,4] ∧ ∀ n ∈ m.g
 def tree (m : Signature) : BeatTree :=
   .group (m.groups.map fun n ↦ .group (List.replicate n (.beat m.unit)))
 
-private theorem repeated (d : Duration) (n : ℕ) :
+theorem repeated (d : Duration) (n : ℕ) :
     BeatTree.forestDuration (List.replicate n (.beat d)) = (n : Duration) * d := by
   induction n with
   | zero => simp [BeatTree.forestDuration]
