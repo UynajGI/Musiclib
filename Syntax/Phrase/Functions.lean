@@ -130,6 +130,49 @@ theorem disjoint (k : SpelledPitch) (p : ParsedPhrase) (h : hybrid k p = true) :
   have no : relatedIdeas a b = false := by simpa using diff
   simp [sentence, e, presentation, no]
 
+inductive HybridKind where
+  | first | second | third | fourth
+
+def prolonged (k : SpelledPitch) (g : Subphrase) : Bool :=
+  g.body.cadence? k == none &&
+    (pitches g.body.bass).all (fun b ↦ relative k b == (0,0))
+
+def extended (k : SpelledPitch) (a : Idea) (s : Subphrase) : Bool :=
+  !continuation a s &&
+    (pitches s.body.bass).map (relative k) == [(2,4),(3,5),(4,7),(0,0)]
+
+def answer (a : Idea) (s : Subphrase) : Bool :=
+  match s.ideas with
+  | [c,d] => relatedIdeas a c && !relatedIdeas c d
+  | _ => false
+
+def HybridKind.fit (d : HybridKind) (k : SpelledPitch) (p : ParsedPhrase) : Bool :=
+  match p.groups with
+  | [g@⟨[a,b]⟩,s] =>
+    let weak := [some Cadence.half,some Cadence.imperfect].contains (g.body.cadence? k)
+    p.valid && a.body.opens k && !relatedIdeas a b &&
+      (match d with
+      | .first => weak && continuation a s
+      | .second => weak && extended k a s
+      | .third => prolonged k g && continuation a s
+      | .fourth => prolonged k g && answer a s) && s.body.cadence? k == some Cadence.perfect
+  | _ => false
+
+theorem first_iff (k : SpelledPitch) (p : ParsedPhrase) :
+    HybridKind.first.fit k p = true ↔ hybrid k p = true := by
+  unfold HybridKind.fit hybrid
+  split <;> simp [Bool.and_eq_true, and_assoc]
+
+theorem excludes_sentence {d : HybridKind} {k : SpelledPitch} {p : ParsedPhrase}
+    (h : d.fit k p = true) : sentence k p = false := by
+  unfold HybridKind.fit at h
+  split at h
+  · rename_i a b s eq
+    simp only [Bool.and_eq_true] at h
+    have no : relatedIdeas a b = false := by simpa using h.1.1.2
+    simp [sentence, eq, presentation, no]
+  · cases h
+
 namespace Example
 
 private def k : SpelledPitch := ⟨.C,0,4⟩
@@ -148,6 +191,17 @@ theorem grouping :
     phrase k a = true ∧ parallelPeriod k a b = true ∧ parallelPeriod k b a = false ∧
     sentence k c = true ∧ hybrid k c = false ∧ hybrid k d = true ∧ sentence k d = false := by
   decide +kernel
+
+theorem hybrids :
+    let ant : Subphrase := ⟨[basic,weak]⟩
+    let cbi : Subphrase := ⟨[basic,⟨[note .G .C, note .E .C]⟩]⟩
+    let ext : Subphrase := ⟨[⟨[note .G .E, note .F .F]⟩, strong]⟩
+    let ret : Subphrase := ⟨[basic,strong]⟩
+    HybridKind.first.fit k ⟨[ant,follow]⟩ = true ∧ HybridKind.first.fit k ⟨[ant,ext]⟩ = false ∧
+    HybridKind.second.fit k ⟨[ant,ext]⟩ = true ∧ HybridKind.second.fit k ⟨[ant,follow]⟩ = false ∧
+    HybridKind.third.fit k ⟨[cbi,follow]⟩ = true ∧ HybridKind.third.fit k ⟨[ant,follow]⟩ = false ∧
+    HybridKind.fourth.fit k ⟨[cbi,ret]⟩ = true ∧ HybridKind.fourth.fit k ⟨[ant,ret]⟩ = false := by
+  refine ⟨?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel
 
 theorem endpoint :
     let i : Insertion := ⟨basic.body, weak.body, strong.body⟩
