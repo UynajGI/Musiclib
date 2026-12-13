@@ -34,9 +34,7 @@ theorem forget (t : Duration) (cs : List (Role × Chair)) :
   | cons c cs ih =>
     obtain ⟨r, c⟩ := c
     rw [arrange, Multiset.map_add, ih]
-    have h : Prod.snd ∘ Prod.mk (α := Label) (β := Sounding.Note)
-        ⟨r, c.desk, c.articulation⟩ = id := rfl
-    simp [mark, Multiset.map_map, h, concertScore, Chair.part, Sounding.notes]
+    simp [mark, Multiset.map_map, concertScore, Chair.part, Sounding.notes]
 
 def sectionOf (f : Label → Bool) (m : Layer) := m.filter fun a ↦ f a.1 = true
 
@@ -133,8 +131,9 @@ theorem same_frames (t : Duration) :
       frame t (Sounding.notes 0 [lowerRepeat, upperRepeat]) := by
   have c := sustained_frame t 0 1 1 ⟨.C, 0, 4⟩
   have a := sustained_frame t 1 1 1 ⟨.A, 0, 4⟩
-  norm_num [lower, upper, lowerRepeat, upperRepeat, Sounding.notes, Sounding.events,
-    frame_add] at c a ⊢
+  simp only [lower, upper, lowerRepeat, upperRepeat, Sounding.notes, Sounding.events,
+    add_zero, frame_add]
+  norm_num at c a ⊢
   rw [c, a]
   ac_rfl
 
