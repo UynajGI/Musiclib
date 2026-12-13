@@ -46,16 +46,46 @@ $\mathbb E N_s=\lambda s$，$\mathbb E[N_s(N_s-1)]=(\lambda s)^2$。
 得 $\int b(d)\,D(dd)=\int_0^T D((y,\infty))\,dy$。
 \end{theorem}
 
-\begin{theorem}[任意起音编号下的发声期望]\label{thm:p4clock-expectations}
+\begin{theorem}[由后缀计数构造起音编号]\label{thm:p4clock-enumerate}
 \uses{thm:p4clock-nested}
+\lean{Musiclib.Expectation.Xenakis.Clock.suffix, Musiclib.Expectation.Xenakis.Clock.suffix_zero,
+Musiclib.Expectation.Xenakis.Clock.suffix_add, Musiclib.Expectation.Xenakis.Clock.suffix_mono,
+Musiclib.Expectation.Xenakis.Clock.suffix_approx, Musiclib.Expectation.Xenakis.Clock.rankAge,
+Musiclib.Expectation.Xenakis.Clock.rankAge_measurable, Musiclib.Expectation.Xenakis.Clock.rankAge_nonneg,
+Musiclib.Expectation.Xenakis.Clock.rankAge_lt, Musiclib.Expectation.Xenakis.Clock.rank_counts,
+Musiclib.Expectation.Xenakis.Clock.enumerate}
+对任意齐次泊松计数过程和时间窗 $(a,a+T]$，可以构造可测起音数 $N$ 和可测音龄 $Y_i$，
+使 $N=N_T$ 几乎处处成立，且 $i<N$ 时 $0\le Y_i<T$。对每个固定的 $s\in[0,T]$，
+几乎处处有 $Y_i<s\iff i<N_s$ 对所有非负整数 $i$ 成立。因此
+$\sum_{i<N}\mathbf{1}_{\{Y_i<s\}}=N_s$ 几乎处处成立。
+\end{theorem}
+\begin{proof}
+后缀计数随长度单调增加。固定 $0<s\le T$，对任意有理数 $0<q<s$，
+若 $N_q<N_s$，则长度 $s-q$ 的相邻增量至少为一。所有这类 $q$ 都满足 $N_q<N_s$
+的事件概率至多为 $1-\exp(-\lambda(s-q))\le\lambda(s-q)$。令 $q$ 从下方趋于 $s$，
+可得几乎处处存在 $q<s$ 使 $N_q=N_s$。
+
+在有理长度和 $T$ 处取计数的可测版本 $\widetilde N_q$。令
+\[
+  Y_i=\inf\bigl(\{T\}\cup\{q\in\mathbb Q:0\le q<T,\ \widetilde N_q>i\}\bigr).
+\]
+可数下确界给出可测性。对固定的 $s>0$，由单调性和前述有理长度逼近可得阈值等价式；
+$s=0$ 时由 $N_0=0$ 得到。令 $N=\widetilde N_T$，仅在有 $i<\widetilde N_T$
+却 $Y_i\ge T$ 的零测集上改取 $N=0$。由此得到按音龄从小到大排列的编号。
+\end{proof}
+
+\begin{theorem}[任意起音编号下的发声期望]\label{thm:p4clock-expectations}
+\uses{thm:p4clock-nested,thm:p4clock-enumerate}
 \lean{Musiclib.Expectation.Xenakis.Enumeration.size_eq,
 Musiclib.Expectation.Xenakis.Enumeration.one_eq, Musiclib.Expectation.Xenakis.Enumeration.two_eq,
 Musiclib.Expectation.Xenakis.Enumeration.two_count, Musiclib.Expectation.Xenakis.Enumeration.singles_integrable,
 Musiclib.Expectation.Xenakis.Enumeration.ordered_integrable, Musiclib.Expectation.Xenakis.Enumeration.average_single,
-Musiclib.Expectation.Xenakis.Enumeration.average_pair, Musiclib.Expectation.Xenakis.Enumeration.expectations}
-连续时间窗取 $(a,a+T]$，窗前无延续音。给窗内起音任意可测编号，记数量为 $N$，
+Musiclib.Expectation.Xenakis.Enumeration.average_pair, Musiclib.Expectation.Xenakis.Enumeration.expectations,
+Musiclib.Expectation.Xenakis.Clock.expectations}
+连续时间窗取 $(a,a+T]$，窗前无延续音。用上一定理构造的编号，或任意满足以下条件的可测编号。
+记起音数量为 $N$，
 各音在窗尾的音龄为 $Y_i\in[0,T)$。要求对每个 $0\le s\le T$，音龄小于 $s$ 的
-编号数几乎处处等于后缀计数 $N_s$。这项要求允许按起音先后编号。
+编号数几乎处处等于后缀计数 $N_s$。
 在独立的概率空间上取独立同分布的正时长 $L_i$，共同分布为 $D$，
 令 $I_i=\mathbf{1}_{\{Y_i<L_i\}}$，$A=\sum_{i<N} I_i$，
 $B=\tfrac12\sum_{i<N}\sum_{j<N,\ j\ne i} I_i I_j$。则
