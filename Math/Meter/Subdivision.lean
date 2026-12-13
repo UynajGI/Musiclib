@@ -67,7 +67,7 @@ theorem greatest (qs : List TimePoint) (t : TimePoint) (ht : 0 < t) (mem : t ∈
   obtain ⟨z,hz⟩ := ha t mem
   have pz : (0 : ℚ) < z := pos_of_mul_pos_left (hz ▸ ht) hu.le
   have h : 0 < z := by exact_mod_cast pz
-  have kp := Int.toNat_pos.mpr h
+  have kp : 0 < z.toNat := by omega
   have cast : (z.toNat : ℚ) = z := by exact_mod_cast Int.toNat_of_nonneg h.le
   have eq : u = t / z.toNat := by
     rw [cast,eq_div_iff pz.ne',mul_comm,hz]
