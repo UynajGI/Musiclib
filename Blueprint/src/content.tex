@@ -1534,6 +1534,42 @@ Musiclib.Syntax.Harmony.Partimento.common_iff}\leanok
 另一表也通过当且仅当级数在第 1、2、3、5 级中。其余级数有一表必需而另一表排除的字母音程。
 \end{theorem}
 
+\begin{theorem}[外声部、完整和弦与句尾]\label{thm:cadence-boundaries}
+\lean{Musiclib.Syntax.Harmony.Cadences.full_iff, Musiclib.Syntax.Harmony.Cadences.bass,
+Musiclib.Syntax.Harmony.Cadences.outer_iff, Musiclib.Syntax.Harmony.Cadences.ending_append,
+Musiclib.Syntax.Harmony.Cadences.closes_iff, Musiclib.Syntax.Harmony.Cadences.shared_event,
+Musiclib.Syntax.Harmony.Cadences.next_phrase, Musiclib.Syntax.Harmony.Cadences.Example.limits,
+Musiclib.Syntax.Harmony.Cadences.Example.soprano_from_five,
+Musiclib.Syntax.Harmony.Cadences.Example.other_endings}
+完整终止核对前后配置、标签、进行及逐声部的导音、七音与变音解决。固定调及五至一级的
+原位低音后，完整完全正格满足奏鸣曲模型的外声部条件当且仅当前高音为导音或上主音。
+错误的内声部七音仍可能通过外声部检查。句法终止另需到达事件归入前句。
+两句共用该事件时为重叠，完全正格的到达事件只归入下句时取回避读法。
+变格、半终止及阻碍分别检验两列的共享边界与只取首列的情形。
+\end{theorem}
+
+\begin{theorem}[和声标记与数字低音移调]\label{thm:harmony-labels}
+\lean{Musiclib.Syntax.Harmony.Labels.agrees_iff, Musiclib.Syntax.Harmony.Labels.label_readings,
+Musiclib.Syntax.Harmony.Labels.collisions, Musiclib.Syntax.Harmony.Labels.spelling_shift,
+Musiclib.Syntax.Harmony.Labels.bass_shift, Musiclib.Syntax.Harmony.Labels.above_shift,
+Musiclib.Syntax.Harmony.Labels.figures_shift}
+给定任意有限分析表，两列标记间逐对检查同一输入必有相同输出，等价于在实际出现的
+输入值上存在唯一解码。固定调和规则时，罗马数字确定功能和根音，另给转位即可恢复
+实奏低音的拼写。同步书写移调保持同拼写关系及通奏低音数字对四声部的覆盖要求。
+\end{theorem}
+
+\begin{theorem}[惯用音型的阶段与经过低音]\label{thm:passing-bass}
+\lean{Musiclib.Syntax.Phrase.Schema.fit_move, Musiclib.Syntax.Phrase.Schema.replace_bass,
+Musiclib.Syntax.Phrase.Schema.bass_length, Musiclib.Syntax.Phrase.Schema.passing_bass,
+Musiclib.Syntax.Phrase.Schema.meyer_passing, Musiclib.Syntax.Harmony.Figured.head_iff,
+Musiclib.Syntax.Harmony.Figured.replace_iff, Musiclib.Syntax.Harmony.Figured.insert_iff,
+Musiclib.Syntax.Harmony.Figured.prefix_iff, Musiclib.Syntax.Harmony.Figured.passing_column}
+固定阶段表的匹配在主音及两声部同步移调下保持。替换首个低音且时值不变，
+须保持相对级数和半音数，并低于对应全部旋律音。分出一段时值插入经过低音能保持总时值，
+原低音列可由一次经过音归约恢复，但多出的一个低音事件使原阶段数失配。
+通奏低音的合规配置内部替换或插入一列时，只需检查新列与其前后两次声部进行。
+\end{theorem}
+
 \begin{theorem}[爵士替代与共同音]\label{thm:harmony-intersections}
 \lean{Musiclib.Syntax.Jazz.reharmonize_iff, Musiclib.Syntax.Jazz.shared_extensions,
 Musiclib.Syntax.Jazz.mem_dominant_content, Musiclib.Syntax.Jazz.mem_shared,
