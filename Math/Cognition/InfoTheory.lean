@@ -117,6 +117,38 @@ theorem entropy_nonneg_and_bounded (p : Distribution α) :
     have H := cross_lower p (uniform α) h
     simpa [crossFinite, uniform, Real.log_inv, ← Finset.sum_mul, p.total, Real.logb] using H
 
+theorem cross_strict (p q : Distribution α) (h : Covers p q) (x : α) (hne : p.prob x ≠ q.prob x) :
+    entropy p < crossFinite p q := by
+  have strict : p.prob x - q.prob x < p.prob x * log (p.prob x) - p.prob x * log (q.prob x) := by
+    rcases (p.nonneg x).eq_or_lt with hx | hx
+    · have hq : 0 < q.prob x := (q.nonneg x).lt_of_ne (hx.trans_ne hne)
+      simpa [← hx] using hq
+    have hq := h x hx
+    have ne : q.prob x / p.prob x ≠ 1 := fun e ↦ hne ((div_eq_one_iff_eq hx.ne').mp e).symm
+    have hl := mul_lt_mul_of_pos_right (Real.log_lt_sub_one_of_pos (div_pos hq hx) ne) hx
+    rw [log_div hq.ne' hx.ne', sub_mul (q.prob x / p.prob x), div_mul_cancel₀ _ hx.ne'] at hl
+    nlinarith
+  have hs := Finset.sum_lt_sum (s := Finset.univ) (fun y _ ↦ pointwise p q h y)
+    ⟨x, Finset.mem_univ x, strict⟩
+  rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, p.total, q.total] at hs
+  exact div_lt_div_of_pos_right (by linarith) (log_pos (by norm_num : (1 : ℝ) < 2))
+
+theorem entropy_max_iff [Nonempty α] (p : Distribution α) :
+    entropy p = Real.logb 2 (Fintype.card α) ↔ p.prob = (uniform α).prob := by
+  have hu : crossFinite p (uniform α) = Real.logb 2 (Fintype.card α) := by
+    simp [crossFinite, uniform, log_inv, ← Finset.sum_mul, p.total, Real.logb]
+  rw [← hu]
+  constructor
+  · intro he
+    funext x
+    by_contra ne
+    have full : Covers p (uniform α) := fun _ _ ↦
+      inv_pos.mpr (by exact_mod_cast Fintype.card_pos)
+    exact (cross_strict p _ full x ne).ne he
+  · intro eq
+    unfold entropy crossFinite
+    rw [eq]
+
 theorem entropy_pos_of_two {p : Distribution α} {x y : α} (hyx : y ≠ x)
     (hx : 0 < p.prob x) (hy : 0 < p.prob y) : 0 < entropy p := by
   classical

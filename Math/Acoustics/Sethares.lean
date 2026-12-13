@@ -74,12 +74,21 @@ private def term (p q : Partial) (r : ℝ) (d : Bool) (k : ℝ) : ℝ :=
   p.2.val * q.2.val * rate p q r d *
     (2 * exp (-(2 * sep p q r) * k) - exp (-(sep p q r) * k))
 
-private def velocity (S : Spectrum) (r : ℝ) (d : Bool) (k : ℝ) : ℝ :=
-  ∑ p ∈ S.partials, ∑ q ∈ S.partials, term p q r d k
+def crossCurve (B : Band) (S T : Spectrum) (r : ℝ) : ℝ :=
+  ∑ p ∈ S.partials, ∑ q ∈ T.partials, kernel B p.1.val (r * q.1.val) p.2.val q.2.val
 
-private theorem velocity_deriv (S : Spectrum) {r k : ℝ} (hr : 0 < r) (hk : 0 < k) (d : Bool) :
-    HasDerivWithinAt (curve (narrow k) S) (k * velocity S r d k) (side d r) r := by
-  unfold curve velocity
+theorem crossCurve_total (B : Band) (S T : Spectrum) (r : Frequency) :
+    crossCurve B S T r.val = total B S (scale r T) := by
+  unfold total scale crossCurve
+  simp only [Finset.sum_map]
+  rfl
+
+private def velocity (S T : Spectrum) (r : ℝ) (d : Bool) (k : ℝ) : ℝ :=
+  ∑ p ∈ S.partials, ∑ q ∈ T.partials, term p q r d k
+
+private theorem velocity_deriv (S T : Spectrum) {r k : ℝ} (hr : 0 < r) (hk : 0 < k) (d : Bool) :
+    HasDerivWithinAt (crossCurve (narrow k) S T) (k * velocity S T r d k) (side d r) r := by
+  unfold crossCurve velocity
   simp only [Finset.mul_sum]
   apply HasDerivWithinAt.fun_sum
   intro p _
@@ -138,12 +147,18 @@ private theorem left_up {f : ℝ → ℝ} {r v : ℝ} (h : HasDerivWithinAt f v 
   rw [slope_def_field, div_lt_iff_of_neg (sub_neg.mpr hx), zero_mul] at hs
   exact sub_pos.mp hs
 
-/-- 任一对重合的分音，足以保证在充分窄的频带上出现严格极小值。-/
-theorem alignment_minimum (S : Spectrum) {r : ℝ} (hr : 0 < r)
-    (h : ∃ p ∈ S.partials, ∃ q ∈ S.partials, p.1.val = r * q.1.val) :
-    ∀ᶠ k in atTop, StrictMinimum (curve (narrow k) S) r := by
+def alignmentWeight (S T : Spectrum) (r : ℝ) : ℝ :=
+  ∑ a ∈ S.partials, ∑ b ∈ T.partials, cusp a b r
+
+theorem cross_derivatives (S T : Spectrum) {r : ℝ} (hr : 0 < r)
+    (h : ∃ p ∈ S.partials, ∃ q ∈ T.partials, p.1.val = r * q.1.val) :
+    ∀ᶠ k in atTop, ∃ u v : ℝ,
+      HasDerivWithinAt (crossCurve (narrow k) S T) u (Iio r) r ∧
+      HasDerivWithinAt (crossCurve (narrow k) S T) v (Ioi r) r ∧
+      u < -(k * (alignmentWeight S T r / 2)) ∧ 0 < k * (alignmentWeight S T r / 2) ∧
+      k * (alignmentWeight S T r / 2) < v := by
   obtain ⟨p,hp,q,hq,e⟩ := h
-  let C := ∑ a ∈ S.partials, ∑ b ∈ S.partials, cusp a b r
+  let C := ∑ a ∈ S.partials, ∑ b ∈ T.partials, cusp a b r
   have nn (a b : Partial) : 0 ≤ cusp a b r := by
     have := a.2.2
     have := b.2.2
@@ -156,15 +171,30 @@ theorem alignment_minimum (S : Spectrum) {r : ℝ} (hr : 0 < r)
     refine ⟨p,hp, Finset.sum_pos' (fun b _ ↦ nn p b) ⟨q,hq,?_⟩⟩
     rw [cusp, ite_eq_left e]
     exact mul_pos (mul_pos p.2.2 q.2.2) (div_pos q.1.2 (add_pos p.1.2 one_pos))
-  have lim (d : Bool) : Tendsto (velocity S r d) atTop (𝓝 ((if d then 1 else -1) * C)) := by
+  have lim (d : Bool) : Tendsto (velocity S T r d) atTop (𝓝 ((if d then 1 else -1) * C)) := by
     unfold velocity C
     simp only [Finset.mul_sum]
     exact tendsto_finsetSum _ fun a _ ↦ tendsto_finsetSum _ fun b _ ↦ term_limit a b hr d
-  filter_upwards [eventually_gt_atTop (0:ℝ), (lim true).eventually_const_lt (by simpa),
-    (lim false).eventually_lt_const (show _ < (0:ℝ) by simpa)] with k hk h₁ h₂
+  filter_upwards [eventually_gt_atTop (0 : ℝ),
+    (lim true).eventually_const_lt (show C / 2 < _ by simp; linarith),
+    (lim false).eventually_lt_const (show _ < -(C / 2) by simp; linarith)] with k hk h₁ h₂
+  refine ⟨_, _, velocity_deriv S T hr hk false, velocity_deriv S T hr hk true, ?_,
+    mul_pos hk (half_pos pos), mul_lt_mul_of_pos_left h₁ hk⟩
+  rw [← mul_neg]
+  exact mul_lt_mul_of_pos_left h₂ hk
+
+theorem cross_alignment_minimum (S T : Spectrum) {r : ℝ} (hr : 0 < r)
+    (h : ∃ p ∈ S.partials, ∃ q ∈ T.partials, p.1.val = r * q.1.val) :
+    ∀ᶠ k in atTop, StrictMinimum (crossCurve (narrow k) S T) r := by
+  filter_upwards [cross_derivatives S T hr h] with k hk
+  obtain ⟨u, v, hu, hv, lo, pos, hi⟩ := hk
   rw [StrictMinimum, ← nhdsLT_sup_nhdsGT, eventually_sup]
-  exact ⟨left_up (velocity_deriv S hr hk false) (mul_neg_of_pos_of_neg hk h₂),
-    right_up (velocity_deriv S hr hk true) (mul_pos hk h₁)⟩
+  exact ⟨left_up hu (lo.trans (neg_neg_of_pos pos)), right_up hv (pos.trans hi)⟩
+
+theorem alignment_minimum (S : Spectrum) {r : ℝ} (hr : 0 < r)
+    (h : ∃ p ∈ S.partials, ∃ q ∈ S.partials, p.1.val = r * q.1.val) :
+    ∀ᶠ k in atTop, StrictMinimum (curve (narrow k) S) r :=
+  cross_alignment_minimum S S hr h
 
 theorem stretched_partial_minimum {n : ℕ} (f : Frequency) (γ : ℝ) (a : Fin (n+1) → Amplitude)
     (i : Fin (n+1)) :
@@ -245,16 +275,16 @@ private theorem octave_down (S : Spectrum) {m : ℝ} (hm : 0 < m)
     (lower : ∀ p ∈ S.partials, ∀ q ∈ S.partials, m ≤ sep p q 2)
     (sign : (∑ p ∈ S.partials, ∑ q ∈ S.partials, lead p q m) < 0) :
     ∀ᶠ k in atTop, ¬ IsLocalMin (curve (narrow k) S) 2 := by
-  have lim : Tendsto (fun k ↦ exp (m*k) * velocity S 2 true k) atTop
+  have lim : Tendsto (fun k ↦ exp (m*k) * velocity S S 2 true k) atTop
       (𝓝 (∑ p ∈ S.partials, ∑ q ∈ S.partials, lead p q m)) := by
     simp only [velocity, Finset.mul_sum]
     exact tendsto_finsetSum _ fun p hp ↦ tendsto_finsetSum _ fun q hq ↦
       lead_limit p q hm (lower p hp q hq)
   filter_upwards [eventually_gt_atTop (0:ℝ), lim.eventually_lt_const sign] with k hk hv
-  have hneg : velocity S 2 true k < 0 := by
+  have hneg : velocity S S 2 true k < 0 := by
     by_contra! h
     exact hv.not_ge (mul_nonneg (exp_pos _).le h)
-  have hd := velocity_deriv S (show (0:ℝ) < 2 by norm_num) hk true
+  have hd := velocity_deriv S S (show (0:ℝ) < 2 by norm_num) hk true
   have H := right_up hd.neg (neg_pos.mpr (mul_neg_of_pos_of_neg hk hneg))
   intro hmin
   obtain ⟨x,hx,hx'⟩ := (H.and (eventually_nhdsWithin_of_eventually_nhds hmin)).exists

@@ -41,6 +41,8 @@ import Math.Expectation.Corpus
 import Math.Expectation.Response
 import Math.Expectation.Xenakis
 import Math.Meter.Layers
+import Math.Meter.LayerFamily
+import Math.Sound.Resonance
 import Math.Expectation.Integration
 import Math.Expectation.Probes
 import Math.Sound.Modes
