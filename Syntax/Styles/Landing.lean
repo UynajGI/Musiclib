@@ -18,6 +18,8 @@ theorem solo_iff (r : Rules) (a b : Accent) (x : ℕ) :
     Solo r [a.chord,b.chord] b [⟨a,x⟩] ↔ x ∈ approaches r a b := by
   rw [mem_approaches]
   simp [Solo, chain]
+  intro _
+  exact ⟨of_decide_eq_true, fun h ↦ decide_eq_true h⟩
 
 abbrev Encloses (r : Rules) (a b : Accent) (x y : ℕ) :=
   Link r ⟨a,x⟩ b ∧ Link r ⟨a,y⟩ b ∧ Tone b.chord b.pitch ∧ Within r.maxLeap x y ∧
