@@ -70,10 +70,11 @@ theorem number_scale (k : ℕ) (hk : 0 < k) (g : Grid) (t : ℤ) :
 theorem selected (k : ℕ) (xs : List Syllable) (id : ℕ) :
     rhymes id (xs.map (expand k)) = (rhymes id xs).map (expand k) ∧
     stresses (xs.map (expand k)) = (stresses xs).map (expand k) := by
-  simp only [rhymes, stresses, List.filter_map, Function.comp_def, expand]
+  simp only [rhymes, stresses, List.filter_map, Function.comp_def, expand, and_self]
 
 theorem positions_scale (k : ℕ) (hk : 0 < k) (g : Grid) (xs : List Syllable) :
-    positions (enlarge k hk g) (xs.map (expand k)) = (positions g xs).map (k * ·) := by
+    positions (enlarge k hk g) (xs.map (expand k)) =
+    (positions g xs).map (fun t : ℤ ↦ (k : ℤ) * t) := by
   simp only [positions, List.map_map, Function.comp_def, expand, phase_scale]
 
 theorem count_scale (k : ℕ) (hk : 0 < k) (g : Grid) (i : ℤ) (xs : List Syllable) :
@@ -92,12 +93,14 @@ theorem carries_scale (k : ℕ) (hk : 0 < k) (g : Grid) : ∀ xs : List Syllable
     have ih := carries_scale k hk g (y :: xs)
     simp only [List.map_cons] at ih ⊢
     simp only [carries, ih, cross_scale]
+    rfl
 
 theorem accompaniment (k : ℕ) (hk : 0 < k) (x : Syllable) (hits : List ℤ) :
-    (expand k x).onset ∈ hits.map (k * ·) ↔ x.onset ∈ hits := by
+    (expand k x).onset ∈ hits.map (fun t : ℤ ↦ (k : ℤ) * t) ↔ x.onset ∈ hits := by
   constructor
   · intro h
     obtain ⟨t,ht,eq⟩ := List.mem_map.mp h
+    change (k : ℤ)*t = (k : ℤ)*x.onset at eq
     have pos : 0 < (k : ℤ) := by exact_mod_cast hk
     exact (mul_left_cancel₀ pos.ne' eq) ▸ ht
   exact fun h ↦ List.mem_map.mpr ⟨_, h, rfl⟩
