@@ -4,15 +4,17 @@
 
 **版本与导入。** 以 `c543f94` 为基线，按 `57b815e` 补核。[Musiclib](Musiclib.lean) 经 [Math](Math.lean) 与 [Syntax](Syntax.lean) 导入下列模块。「东亚增补」指 `799e101` 已导入的 [Lu](Math/Global/Lu.lean) 和 [Transmission](Syntax/EastAsia/Transmission.lean)。声明按所链文件和命名空间列短名。蓝图：[东亚](Blueprint/src/p4east.tex)、[东亚增补](Blueprint/src/p4east3.tex)、[五正音](Blueprint/src/p4zheng.tex)、[南亚至大洋洲](Blueprint/src/p4regions.tex)、[分声与歌唱](Blueprint/src/p4oral3.tex)、[半行计量](Blueprint/src/p4waiata.tex)。
 
+古籍转录的 WYG、SBCK 分别指文渊阁四库全书本、四部丛刊本。日期取 Kanripo 文件的 `#+DATE`，页标与行号指固定提交的转录。底本刊刻、转录和现代论著出版分别记年。
+
 ## 39 中国律学、宫调与旋法
 
 ### 39.1 三分损益与八度等价
 
 | 文献、版本与年代 | 体系、章节、原术语与规则 |
 | --- | --- |
-| [《吕氏春秋》电子本，底本年代待核](PLAN4-Sources.md) | 律学，《季夏纪·音律》「三分所生」。取相生操作。 |
-| [《後漢書》卷九十一电子本，底本年代待核](Math/Global/Sources.md) | 京房律学，《律曆上》「三生二」「三生四」及六十律相生次序。黄钟、中吕、执始、南事依次对应下标 0、11、12、59。 |
-| [《後漢書》四库本卷十一，蓝图 `thm:east-collation`，年代待核](Blueprint/src/p4east.tex) | 「質未」「質末」两写。只核对所载字形与库内简体名的对应。 |
+| [《吕氏春秋》电子本，底本年代待核](PLAN4-Sources.md)；对读 [SBCK 卷六 3a，2015-09-11 转录](https://github.com/kanripo/KR3j0009/blob/74dcec0914faecae78b23ed32a2c4490747dd0c2/KR3j0009_006.txt#L58-L64) | 《季夏纪·音律》「三分所生」，益一分上生、去一分下生。取相生操作。 |
+| [《後漢書》卷九十一电子本，底本年代待核](Math/Global/Sources.md)；对读 [WYG 卷十一 2a，2015-08-24 转录](https://github.com/kanripo/KR2a0009/blob/6db36b6dcbe843b825354c22e9be9193d0137c04/KR2a0009_011.txt#L30-L33) | 京房律学，《律曆上》「三生二」「三生四」及六十律相生次序。黄钟、中吕、执始、南事依次对应下标 0、11、12、59。 |
+| 《後漢書》同一 WYG 转录，[6a](https://github.com/kanripo/KR2a0009/blob/6db36b6dcbe843b825354c22e9be9193d0137c04/KR2a0009_011.txt#L104-L105)、[12a](https://github.com/kanripo/KR2a0009/blob/6db36b6dcbe843b825354c22e9be9193d0137c04/KR2a0009_011.txt#L212-L213) | 6a 作「質未」，12a 作「上生質末」。[蓝图 `thm:east-collation`](Blueprint/src/p4east.tex) 只核对所载字形与库内简体名的对应。 |
 
 「三生二」「三生四」分别以管长乘 2/3、4/3 表示。[Chinese](Math/Global/Chinese.lean)（`Musiclib.Global.Chinese`）将初长定为 1，另规定以 3/4 为折回分界，对任一正有理管长，长于 3/4 则乘 2/3，否则乘 4/3。`reciprocal_step` 给倒数的两种乘因子。库内延长递推，令频率比为管长倒数 `fᵢ`；`pythagorean`：每个自然步 i 存在自然数 m，使 `fᵢ=(3/2)^i / 2^m`。
 
@@ -25,9 +27,9 @@
 | 文献、版本与年代 | 体系、章节、原术语与规则 |
 | --- | --- |
 | 39.1 两种相生记录 | 取相生的十二项和六十项；各项的比值按同一倒数递推计算。 |
-| [《律學》转录 `4945b21` 第 483 行起，年代待核](Syntax/EastAsia/Sources.md) | 「新法密率」节，以黄钟正律为一，依次求蕤宾、南吕、应钟，开平方两次再开立方。 |
+| [《律曆初階上》一《律學》](https://github.com/kujihhoe/qinzang/blob/4945b21c1fa0fea9d34f458afb99de50544fc804/content/key/1-律曆初階/01-律學.md#L4-L8)，2017-12-11 发布，2021-12-06 修订 | [第 483 行起](Syntax/EastAsia/Sources.md)「新法密率」节，以黄钟正律为一，依次求蕤宾、南吕、应钟，开平方两次再开立方。 |
 | [朱载堉《樂律全書》四库本，序文题年 1596](PLAN4-Zhu.md) | 卷一 6b 至 7a、10a 以黄钟正律一尺为一求应钟倍律，取其为除数生成次律。卷二十六 3a 至 4b、27b 至 32a 释位权和空寸、空微。按中等数一京为十的二十四次方，故 `q=1059463094359295264561825/10²⁴`。转成向上的频率比另假定频率与有效长度成反比。 |
-| [natural-tuner 数表 `f28f5cc` 第 129–140 行，年代待核](Syntax/EastAsia/Sources.md) | 现代数表应钟行列 1.059463094359295264561825。与卷一、卷二十六长数一致。卷三 27a 通长只列至尺下 17 位。 |
+| [natural-tuner 数表 `f28f5cc` 第 129–140 行](Syntax/EastAsia/Sources.md)，提交日期 2026-12-13 | 现代数表应钟行列 1.059463094359295264561825。与卷一、卷二十六长数一致。卷三 27a 通长只列至尺下 17 位。 |
 
 [Chinese](Math/Global/Chinese.lean) 的 `jingfang` 与 [Lu](Math/Global/Lu.lean) 的 `twelve_step`：对每个 `Fin 12` 下标，十二律取六十律同号值。`fifths_open` 排除每个整数八度指数；与 `root_octave` 的 `r=2^(1/12)`、`r^12=2` 对照。
 
@@ -54,9 +56,9 @@
 
 | 文献、版本与年代 | 体系、章节、原术语与规则 |
 | --- | --- |
-| [《新唐書》卷二十二，版年待核](Math/Global/Sources.md) | 《禮樂十二》燕乐二十八调，七宮、七商、七角、七羽各自有序。七商首列「越調」、末列「林鍾商」。 |
-| [《宋史》所录蔡元定说，卷页和版年待核](Blueprint/src/p4east.tex) | 蓝图 `thm:east-collation` 记七商末列「越調」。按两种名次分别读。 |
-| [《夢溪筆談》卷六，版年待核](Blueprint/src/p4east.tex) | 同段记三律各四调、蕤宾无调、其余八律各一至三调。取总数约束。 |
+| [《新唐書》WYG 卷二十二 1a，2018-03-31 转录](https://github.com/kanripo/KR2a0027/blob/320ec8ace39863ceb2c778178c6074a2348d2973/KR2a0027_022.txt#L13-L22) | 《禮樂十二》燕乐二十八调，七宮、七商、七角、七羽各自有序。七商首列「越調」、末列「林鍾商」。 |
+| [《宋史》WYG 卷一百四十二《樂十七·燕樂》9b、10b，2018-03-31 转录](https://github.com/kanripo/KR2a0032/blob/144d5640186b8e519673e5603a18667e55b1f449/KR2a0032_142.txt#L167-L186) | 9b 引蔡元定《燕樂》，10b 七商末列「越調」。[蓝图 `thm:east-collation`](Blueprint/src/p4east.tex) 按两种名次分别读。 |
+| [《夢溪筆談》SBCK 卷六《樂律二》2a，2015-09-12 转录](https://github.com/kanripo/KR3j0092/blob/3da051f26d2d63d297c961273b12a9fe45503559/KR3j0092_006.txt#L35-L41) | 黄钟、中吕、林钟三律各四调，蕤宾无调，其余八律各一至三调。取总数约束。 |
 
 - [Chinese](Math/Global/Chinese.lean) 的 `counts` 分计十二律与五声、七声的具名位置 60、84 及燕乐名表 28。[Lu](Math/Global/Lu.lean) 的 `orbit_iff`：任意 n，两位置可由宫位平移相接则级号相同；反向取宫位差。`representatives` 得每轨唯一的零宫级号，故为 5、7 轨。
 - `tang_song_order` 核的是库内唐表首末值及末项不为「越調」。`shen_distribution` 令 a、b、c 为一、二、三调律的个数，均为自然数且和为 8，则 `12+a+2b+3c=28` 当且仅当 `a=c` 且 `a≤4`。`shen_fibers` 对每个 a 证解存在恰须 `a≤4`，反向取 `b=8−2a,c=a`。
@@ -71,7 +73,7 @@
 | --- | --- |
 | [赵凤珠《新高中音乐 2011–2012 粤剧笔记》](Syntax/EastAsia/Sources.md) | 崑劇乙、粵劇戌的工尺与简谱对照。「乙」分属上、下方七级，「凡」「反」按各自表读简谱 4。 |
 | [吴新雷《牡丹亭》崑曲工尺譜全印本的探究，年代待核](Syntax/EastAsia/Sources.md) | 第 115–116 页，【皂罗袍】「原来」：冯起凤《吟香堂牡丹亭曲谱》与叶堂《纳书楹牡丹亭全谱》的「工工」「合四」两读；兼收「四」与「士」。 |
-| [《御定曲谱》文渊阁本，版年待核](Services/Corpus/audit/world/README.md) | 卷五目录 `010-2b` 行 64、正文 `011-16b` 行 436–441，陈大声《皁羅袍》起句「翠被今宵寒重」。同名曲牌的文本对照，未赋上述谱字。 |
+| [《御定曲谱》文渊阁本](Services/Corpus/audit/world/README.md)，2020-03-31 转录 | 卷五[目录 `010-2b`](https://github.com/kanripo/KR4j0089/blob/cce89c9a1c789e2ff6f07b0f3a850731013fe12d/KR4j0089_010.txt#L64)、[正文 `011-16b`](https://github.com/kanripo/KR4j0089/blob/cce89c9a1c789e2ff6f07b0f3a850731013fe12d/KR4j0089_011.txt#L436-L441)，陈大声《皁羅袍》起句「翠被今宵寒重」。同名曲牌的文本对照，未赋上述谱字。 |
 
 - [Practice](Syntax/EastAsia/Practice.lean) 的 `Gongche.table_shift`：任意整数音高表 A、B，任意字串与整数 t，整串相差 t 推出各用字 `B(x)−A(x)=t`；逐字恒差也足以整移。`unique_shift` 由非空串的首字定 t；`empty_shift` 中每个 t 均可。
 - [Gongche](Syntax/EastAsia/Gongche.lean) 的 `shift_iff` 要求两次译读都成功。`shared_shift`、`uniform_iff` 对非空共译串、同定「上」：可整移只可能全乙或无乙；两种分别以 −12、0 实现，混用失败。`shared_readings` 给音级类一致；`regional_readings` 给音区差和缺字；`zaoluopao` 比较「上」同设 D4 的两版。
@@ -96,7 +98,7 @@
 | --- | --- |
 | 《粟廬曲譜·牡丹亭·遊園》小工调，版年待核 | 昆曲，一折【遶地遊】【步步嬌】【醉扶歸】【皂羅袍】【好姐姐】【尾聲】，首音五、六、合、合、六、六。`openings` 节取各支开头，略去节奏及指示符号。 |
 | 央视戏曲频道《西皮慢板》《二黄原板》，网页条目，年代待核 | 京剧，取慢板中眼起板落、原板眼起板落的西皮常格；二黄原板板起板落，区分老生和旦角上下句落音。 |
-| 春醪《梅訊（六）》，《申报》「劇談」转录 `1479314`，刊期待核 | 《嫦娥奔月·採花》转录页 14 行 440，西皮慢板「携籃獨出採奇花」接西皮原板「捲長袖把花鐮輕輕舉起」。取唱词、先后和板式。 |
+| 春醪《梅訊（六）》，《申报》「劇談」1920 年，月日待核，[转录 `1479314`](https://github.com/moss-on-stone/shenbao-txt/blob/14793149029cbfe1058ec86800794dd61e34e406/txt/1920-103-4916940.txt#L435-L440) | 《嫦娥奔月·採花》转录页 14 行 440，西皮慢板「携籃獨出採奇花」接西皮原板「捲長袖把花鐮輕輕舉起」。取唱词、先后和板式。 |
 
 - [Opera](Syntax/EastAsia/Opera.lean) 与 [Editions](Syntax/EastAsia/Editions.lean)：任意模板、参照音、套曲与译音，`verified_iff` 将通过分解为曲序首字相符、非空和逐字译读成功；三项合取即充分。`variation_cues` 改续字保留曲序首字，`witnesses` 追加非法字仍合曲序但译读失败。`dan_subset` 给二黄所选旦角条件蕴含老生条件，`banshi_examples` 给反向失败例。
 - 东亚增补 [Transmission](Syntax/EastAsia/Transmission.lean) 的 `Opera.underlay` 要求曲名、逐句唱词一致、句及每字配谱非空且连读回原谱。`two_syllables` 在单句二字、给定曲名和字序下等价于两组各非空、拼回原谱。`robe_grouping` 中「合／四上」「合四／上」均可，第二组空则失败。
@@ -136,7 +138,7 @@
 | [来源与版本](Syntax/EastAsia/Sources.md) | 传统、章节与原规则 |
 | --- | --- |
 | 日本艺术文化振兴会六调、律吕分类、渡物条目，年代待核 | 唐乐现行六调，吕类壹越调、双调、太食调，律类平调、黄钟调、盘涉调。同类间换调。 |
-| The modes of tōgaku from Tang-period China to modern Japan，卷一，年代与页码待核 | 律、吕理论全半音序列分别 TSTTTST、TTSTTST；实奏可异。 |
+| [Kwok-wai Ng（2007），The modes of tōgaku from Tang-period China to modern Japan](https://hdl.handle.net/2123/8716)，悉尼大学学位论文卷一，页码待核 | 律、吕理论全半音序列分别 TSTTTST、TTSTTST；实奏可异。 |
 | 日本艺术文化振兴会 Etenraku: Nokorigaku sanben，年代待核 | 《越天乐》三种律调。每遍 AABB，遍间 CC，每段八小节；A、B 止主音，C 止上方四度。 |
 
 - [Gagaku](Syntax/EastAsia/Gagaku.lean) 与 [Versions](Syntax/EastAsia/Versions.lean)：`repeat_transfer` 对任意访问列、段表和固定源目标调给先展开后移与先移后展开相等。保留段界时，`per_visit` 从两输出相等消去每个已访问非空段的首音得位移相同；反向逐段同移。`silent_visit` 说明空段的位移不受限。
@@ -146,9 +148,9 @@
 
 | [来源与版本](Syntax/EastAsia/Sources.md) | 学派、章节与原规则 |
 | --- | --- |
-| Noguchi 等，Research on an information processing system for shakuhachi tablatures，年代待核 | 管音与谱字对照：都山流 RO、TSU、RE、CHI、HA、HI，竹保流 FU、HO、U、E、YA、I。对应自下开启 0 至 5 孔。 |
-| Measuring and calculating methods of shakuhachi input admittance，年代待核 | 图 5 附近列 D、F、G、A、C、D；取一尺八寸管 D4，另记 meri、kari 修饰方向。 |
-| 吉川英史 An Introductory Guidance to the Research of the Shamisen，版年待核 | 第 61–62 页及 §VI 图 4，本调、二上、三下，依次升二、一、三弦各一全音；地歌按滑取同弦两按位。 |
+| [Noguchi 等，Research on an information processing system for shakuhachi tablatures](https://doi.org/10.1002/scj.20553)，Systems and Computers in Japan 38(1)，2007 年，18–27 页，2006-12-28 在线发表 | 管音与谱字对照：都山流 RO、TSU、RE、CHI、HA、HI，竹保流 FU、HO、U、E、YA、I。对应自下开启 0 至 5 孔。 |
+| [Ando、Ohyagi（1985），Measuring and calculating methods of shakuhachi input admittance](https://doi.org/10.1250/ast.6.89)，Journal of the Acoustical Society of Japan (E) 6(2) | 图 5 附近列 D、F、G、A、C、D；取一尺八寸管 D4，另记 meri、kari 修饰方向。 |
+| [吉川英史（1958），An Introductory Guidance to the Research of the Shamisen](https://doi.org/10.11446/toyoongakukenkyu1936.1958.en52)，《東洋音楽研究》 | 第 61–62 页及 §VI 图 4，本调、二上、三下，依次升二、一、三弦各一全音；地歌按滑取同弦两按位。 |
 | Burnett，Analytical Approaches to World Music 1(2)，年代待核 | 小泉文夫的都节四度音列分析，取 E–F–A、B–C–E 两个同形组。 |
 
 - [Shakuhachi](Syntax/EastAsia/Shakuhachi.lean) 与 [Editions](Syntax/EastAsia/Editions.lean)：`alignment_iff` 将两派任意两串全部位置通过与存在同一开孔数列逐表生成两串互推。`aligned_signs` 给错字和缺字例。两串都空可取空列。
@@ -160,8 +162,8 @@
 | [文献、版本与年代](Syntax/EastAsia/Sources.md) | 体系、章节与原规则 |
 | --- | --- |
 | Yi，Analysis of Geomungo Sanhyeong in Akhakgwebeom（2020），韩文摘要 | 《乐学轨范》玄琴俗乐七指。六指 팔팔조 以潢为宫，平调「潢汰仲林南」、界面调「潢浹仲林無」取省括号音的五声骨干。摘要末段列散弦，六指定弦黃为作者推定；四指 횡지 有同宫异定弦。 |
-| 《灵山会相》的调式变迁研究，年代与章节待核 | 只登记界面调后世变化的文献线索。 |
-| Han，Umulsai，arXiv:2607.24230 摘要；Moon，The Interpretation of the Time-Value of Jeongganbo Revisited，版年待核 | 井间谱：Han 用格内位置及份额；Moon 比较一格一拍与依长鼓点、音的位置读时值两解。 |
+| [He Jeong Park（2019），玄琴古谱中《灵山会相》上灵山、中灵山的调式变迁](https://doi.org/10.29028/jngc.2019.39.177) | 按题名登记界面调后世变化的文献线索，具体谱例待核。 |
+| [Han（2026），Umulsai](https://doi.org/10.48550/arXiv.2607.24230) 预印本摘要；[Moon（2009），The Interpretation of the Time-Value of Jeongganbo 井間譜 Revisited](https://doi.org/10.35983/sikm.2009.45.89) | 井间谱：Han 用格内位置及份额；Moon 比较一格一拍与依长鼓点、音的位置读时值两解。 |
 
 - [Gugak](Syntax/EastAsia/Gugak.lean) 的 `degree_pitch`、`sixth_position` 按清黄钟为 0 比较两表。东亚增补 [Transmission](Syntax/EastAsia/Transmission.lean) 的 `Gugak` 按 무현、기괘청、대현、문현、괘상청、유현 排弦。`palpal` 散弦黃黃黃黃林林；`naksi` 和 `ujo` 同宫夷，分别为夷夷大夾夷夷、夷夷夷夷夾夾。`tuning_ambiguity`：同宫未定大弦，黃与潢异名同音级类。
 - 东亚增补 `degree_iff`、`readDegree_iff`：任意谱表、任意品数 n、散弦或弦与 `Fin n` 品号、按音表、调式与指定级 i，读出 i 推出表项有音名且折算后等于该级的音级类；反向由正查再逆查恢复 i。`palpal_names`、`palpal_reading` 中游弦散音林均为第四级；若某按位读汰，平调为第二级，界面调骨干无解。六指是谱表名，按位表另给。
@@ -172,9 +174,9 @@
 
 | [来源与版本](Syntax/EastAsia/Sources.md) | 学派、章节与原规则 |
 | --- | --- |
-| Bo-hyung Lee 的中中莫里与晋阳比较、In-Suk Kim 的中莫里研究，版年和页码待核 | 前者区分晋阳鼓型四刻与旋律分句，一刻六拍。后者取中莫里十二拍、中中莫里四拍三分。 |
-| Jin Sung Choi，A Study on Choi, Oksam Style Gayaguem Sanjo，摘要，出版年待核 | 崔玉三流，이재숙、성애순 七段，지갑성 八段。늦은자진모리 分作 굿거리 与 자진굿거리；1971 年录音的一种分法为第 1–91、92–154 周期。 |
-| [GADC 1.1.0 散调片段](Services/Corpus/audit/world/README.md)，年代待核 | 元数据表和声学特征表，保留推断长短标签；与崔玉三流的具体演奏尚待对齐。 |
+| [Bo-hyung Lee（2006）的中中莫里与晋阳比较](https://doi.org/10.35983/sikm.2006.39.189)、[In-Suk Kim（2021）的中莫里研究](https://doi.org/10.33452/amri.2021.49.11)，页码待核 | 前者区分晋阳鼓型四刻与旋律分句，一刻六拍。后者取中莫里十二拍、中中莫里四拍三分。 |
+| [Jin Sung Choi（2020），A Study on Choi, Oksam Style Gayaguem Sanjo](https://doi.org/10.46247/nf.41.6)，《남도민속연구》第 41 期，摘要 | 崔玉三流，이재숙、성애순 七段，지갑성 八段。늦은자진모리 分作 굿거리 与 자진굿거리；1971 年录音的一种分法为第 1–91、92–154 周期。 |
+| [Gugak Acoustic Descriptor Corpus 1.1.0](https://doi.org/10.5281/zenodo.23156135)，Zenodo 著录 2026-05-02，[散调片段核查](Services/Corpus/audit/world/README.md) | 元数据表和声学特征表，保留推断长短标签；与崔玉三流的具体演奏尚待对齐。 |
 
 - [Sanjo](Syntax/EastAsia/Sanjo.lean) 的 `fits` 按组长和正时值检验，`same_outline` 将认可的七段、八段展开为同一八段。`choi_oksam_examples` 比较分界。两快段均四拍三分，节拍分组无法单独判名。
 - [Editions](Syntax/EastAsia/Editions.lean) 的 `origins_iff` 对任意段表：段号与段名配对出现恰须该号有原段且展开含该名；`origins_expand` 擦号保序，`compare_outlines` 给七段版下标 4 对八段版 4、5。
@@ -373,7 +375,7 @@
 
 | 编号 | 已有材料 | 所缺正文、谱本或演奏资料 |
 | --- | --- | --- |
-| 39.1、39.4 | 《後漢書》《新唐書》的名表，以及蓝图记录的异文与分布 | 四库本异文所在页及两写上下文；《宋史》蔡元定原表卷页；《夢溪筆談》卷六逐律原表和所据底本。 |
+| 39.1、39.4 | WYG 转录《後漢書》卷十一 6a、12a 的两写，《新唐書》卷二十二 1a 和《宋史》卷一百四十二 10b 的七商表；SBCK 转录《夢溪筆談》卷六 2a 的调数约束 | 各卷页影与电子转录的逐字校勘；蔡元定《燕樂》独立传本；沈括所述其余八律的逐律调数。 |
 | 39.2 | 《樂律全書》四库本卷一、二、三、二十六转录，卷一应钟倍律积算共 25 位 | 卷二 10b 至 11a 微、纎异文及 13b 半律二寸或三寸的页影，明刻本与四库本的异文。 |
 | 39.3、39.4 | Wang 等所列现代四表和两类读法输入 | 若转用其他历史版本，需重核清乐、雅乐、燕乐的音名及犯调、转调许可依据。 |
 | 40.1–40.4 | 教学表、图七、曲谱节录、唱词转录及润腔描述 | 借字的一致性约定与具体指法表；GQ39 未公开录音；《採花》有板眼的逐字谱和过门；可逐音核对支声起点的版本。 |
