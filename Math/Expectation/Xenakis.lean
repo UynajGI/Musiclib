@@ -132,5 +132,91 @@ theorem Clock.silence_product (u : Clock P) (a s t : ℝ≥0) :
       P.real {ω | u.arrivals a s ω = 0} * P.real {ω | u.arrivals (a + s) t ω = 0} := by
   rw [u.silence, u.silence, u.silence, NNReal.coe_add, mul_add, neg_add, Real.exp_add]
 
+def mass (r : ℝ) (n : ℕ) := Real.exp (-r) * r ^ n / n.factorial
+
+theorem mass_step (r : ℝ) (n : ℕ) :
+    mass r (n+1) * ((n : ℝ)+1) = r * mass r n := by
+  rw [mass, mass, pow_succ, Nat.factorial_succ]
+  push_cast
+  field_simp
+  <;> ring
+
+theorem attacks (r : ℝ) : HasSum (fun n : ℕ ↦ mass r n * n) r := by
+  have h : HasSum (mass r) 1 := by
+    simpa [mass, ← mul_div_assoc, ← Real.exp_add] using
+      (Real.hasSum_pow_div_factorial r).mul_left (Real.exp (-r))
+  rw [← hasSum_nat_add_iff 1]
+  simpa [mass_step] using h.mul_left r
+
+theorem sounding (r p : ℝ) :
+    HasSum (fun n : ℕ ↦ mass r n * (n * p)) (r*p) ∧
+    HasSum (fun n : ℕ ↦ mass r n * (n * ((n : ℝ)-1) / 2 * p^2)) ((r*p)^2 / 2) := by
+  refine ⟨by simpa [mul_assoc] using (attacks r).mul_right p, ?_⟩
+  have h : HasSum (fun n : ℕ ↦ mass r n * n * ((n : ℝ)-1)) (r*r) := by
+    rw [← hasSum_nat_add_iff 1]
+    simpa [mass_step, ← mul_assoc] using (attacks r).mul_left r
+  convert h.mul_right (p^2 / 2) using 1
+  · funext n; ring
+  · ring
+
+theorem Clock.window_mean (u : Clock P) (a t : ℝ≥0) :
+    HasSum (fun n : ℕ ↦ P.real {ω | u.arrivals a t ω = n} * n) ((u.rate : ℝ) * t) := by
+  simp_rw [u.count_probability]
+  exact attacks _
+
+theorem conditional_counts {n : ℕ} (p : ℝ) (onset duration : Fin n → Ω → ℝ) (t : ℝ)
+    (positive : ∀ i ω, 0 < duration i ω)
+    (alive : Fin n → Set Ω)
+    (event : ∀ i, alive i = {ω | onset i ω ≤ t ∧ t < onset i ω + duration i ω})
+    (marginal : ∀ i, P.real {ω | onset i ω ≤ t ∧ 0 < duration i ω ∧
+      t - onset i ω < duration i ω} = p)
+    (ind : ∀ i j, i ≠ j → P.real (alive i ∩ alive j) = P.real (alive i) * P.real (alive j)) :
+    (∑ i, P.real (alive i)) = n*p ∧
+    (∑ i, ∑ j ∈ Finset.univ.erase i, P.real (alive i ∩ alive j)) / 2 =
+      n * ((n : ℝ)-1) / 2 * p^2 := by
+  have e (i : Fin n) : P.real (alive i) = p := by
+    rw [event, ← marginal i]
+    congr 1
+    ext ω
+    simp only [Set.mem_setOf_eq, positive, true_and, sub_lt_iff_lt_add, add_comm]
+  constructor
+  · simp [e]
+  have row (i : Fin n) : (∑ j ∈ Finset.univ.erase i, P.real (alive i ∩ alive j)) =
+      ((n : ℝ)-1) * p^2 := by
+    have hn : 1 ≤ n := by have := i.isLt; omega
+    calc
+      _ = ∑ _j ∈ Finset.univ.erase i, p*p := by
+        apply Finset.sum_congr rfl
+        intro j hj
+        rw [ind i j (Finset.mem_erase.mp hj).1.symm, e, e]
+      _ = _ := by simp [Finset.card_erase_of_mem, Nat.cast_sub hn, pow_two]
+  simp only [row, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  ring
+
+def survival (tail : ℝ → ℝ) (t : ℝ) := (∫ x in (0 : ℝ)..t, tail x) / t
+
+theorem marked_pairs (rate t : ℝ) (ht : 0 < t) (tail : ℝ → ℝ) :
+    let p := survival tail t
+    let m := rate * ∫ x in (0 : ℝ)..t, tail x
+    HasSum (fun n : ℕ ↦ mass (rate*t) n * (n * p)) m ∧
+    HasSum (fun n : ℕ ↦ mass (rate*t) n * (n * ((n : ℝ)-1) / 2 * p^2)) (m^2 / 2) := by
+  have e : rate*t*survival tail t = rate * ∫ x in (0 : ℝ)..t, tail x := by
+    rw [survival, mul_assoc, mul_div_cancel₀ _ ht.ne']
+  simpa only [e] using sounding (rate*t) (survival tail t)
+
+theorem copied (r : ℝ) (hr : 0 < r) : (∀ n : ℕ, n+n ≠ 1) ∧ 0 < mass (2*r) 1 := by
+  exact ⟨by intro n; omega, by simp [mass, Real.exp_pos, hr]⟩
+
+theorem fixed_one (r : ℝ) (hr : 0 < r) :
+    let a := mass r 1 * mass r 0
+    let b := mass r 0 * mass r 1
+    a / (a+b) = 1/2 ∧ b / (a+b) = 1/2 ∧ (0 : ℝ) ≠ a / (a+b) * (b / (a+b)) := by
+  intro a b
+  have eq : b = a := mul_comm _ _
+  have ha : 0 < a := by unfold a mass; positivity
+  have e : a / (a+a) = 1/2 := by rw [div_eq_iff (by positivity)]; ring
+  rw [eq, e]
+  norm_num
+
 end
 end Musiclib.Expectation.Xenakis
