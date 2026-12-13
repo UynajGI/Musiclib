@@ -70,6 +70,12 @@ theorem mem_paths (q : Option SpelledPitch) (ps : List SpelledPitch) (xs : List 
   | nil => simp [paths,legal]
   | cons p ps ih =>
     cases xs <;> simp [paths,legal,exhaustive,pivot_iff,ih,and_assoc]
+    rename_i x xs
+    constructor
+    · rintro ⟨a,b,hp,hv,hl,rfl⟩
+      exact ⟨hp,hv,hl⟩
+    rintro ⟨hp,hv,hl⟩
+    exact ⟨x.1,x.2,hp,hv,hl,rfl⟩
 
 theorem spells {q : Option SpelledPitch} {ps : List SpelledPitch} {xs : List State}
     (h : legal q ps xs) : xs.map pitch = ps := by
