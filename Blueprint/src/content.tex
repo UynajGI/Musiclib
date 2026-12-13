@@ -1272,6 +1272,46 @@ Musiclib.Syntax.Harmony.Figured.Example.impossible_preparation}
 当低音为 C、G、G，唯一的上声部逐列限于 E4、C5、B4 时，每列都可配，准备条件却无解。
 \end{theorem}
 
+\begin{theorem}[五类对位的节奏与不协和处理]\label{thm:species-valid}
+\lean{Musiclib.Syntax.Counterpoint.Species.regular_iff,
+Musiclib.Syntax.Counterpoint.Species.tied_iff, Musiclib.Syntax.Counterpoint.Species.florid_iff,
+Musiclib.Syntax.Counterpoint.Species.final_iff, Musiclib.Syntax.Counterpoint.Species.rhythm_iff,
+Musiclib.Syntax.Counterpoint.Species.durations_iff, Musiclib.Syntax.Counterpoint.Species.cantus_iff,
+Musiclib.Syntax.Counterpoint.Species.endpoints_iff,
+Musiclib.Syntax.Counterpoint.Species.parallels_iff,
+Musiclib.Syntax.Counterpoint.Species.treatment_iff,
+Musiclib.Syntax.Counterpoint.Species.dissonances_iff,
+Musiclib.Syntax.Counterpoint.Species.valid_iff, Musiclib.Syntax.Counterpoint.Species.leaps_iff,
+Musiclib.Syntax.Counterpoint.Species.Example.divisions}
+正时值两声部的终点须相同且非零，定旋律等时、每音一小节。末小节取单片，其余小节按
+一、二、四等分、错半小节持续、四等分网格混合分别检查。第一类只许可协和，第二类允许
+弱位新起的同向级进经过音，第三类再允许级进后返回，第四类要求强位挂留来自同一事件、
+在同一定旋律音上向下级进解决，第五类取三者的并。每种不协和处理均要求前后协和。
+加上首尾完全协和限制及禁止连续同类完全协和的非静止同向进行，恰为六条硬性规则。
+对位声部跳进超过七个半音单独计分。
+\end{theorem}
+
+\begin{theorem}[起音证据与最短冲突区间]\label{thm:species-conflict}
+\uses{thm:species-valid}
+\lean{Musiclib.Syntax.Counterpoint.contextChecks_eq, Musiclib.Syntax.Counterpoint.contextChecks_iff,
+Musiclib.Syntax.Counterpoint.Window.mem_faults, Musiclib.Syntax.Counterpoint.Window.same_event,
+Musiclib.Syntax.Counterpoint.Window.interval_iff, Musiclib.Syntax.Counterpoint.Window.shortest_spec,
+Musiclib.Syntax.Counterpoint.Species.Conflict.diagnostics,
+Musiclib.Syntax.Counterpoint.Species.Conflict.interval_iff,
+Musiclib.Syntax.Counterpoint.Species.Conflict.least_width,
+Musiclib.Syntax.Counterpoint.Species.Conflict.clear_iff,
+Musiclib.Syntax.Counterpoint.Species.Conflict.shortest_iff,
+Musiclib.Syntax.Counterpoint.Species.Conflict.shortest_spec,
+Musiclib.Syntax.Counterpoint.Species.Example.suspension,
+Musiclib.Syntax.Counterpoint.Species.Example.shortest_conflict}
+每条局部诊断对应一个前缀、当前切片及后缀。在同一实际声部中，事件索引相同当且仅当
+原事件相同。将每条硬性诊断所查的各声部事件分别包在最小闭索引区间内，空集取长度零。
+按两区间长度之和取最短者，恰在合规时无结果。定旋律 C4、G4、C4 各长两拍。
+上声部先休一拍，C5 持续两拍后接一拍 B4 和两拍 C5，符合第四类。将 C5 拆成两次起音，
+发声切片时刻和音高保持，挂留检查失败，所查定旋律索引为 $[0,1]$，对位索引为 $[1,3]$。
+首小节节奏也失败，所查两声部区间为 $[0,0]$ 与 $[0,1]$，总长度最短。
+\end{theorem}
+
 \begin{theorem}[声部交换与移调的逐步判据]\label{thm:repeated-exchange}
 \lean{Musiclib.Syntax.Fugue.Exchange.standard, Musiclib.Syntax.Fugue.Exchange.complementary,
 Musiclib.Syntax.Fugue.Exchange.crosses, Musiclib.Syntax.Fugue.Exchange.twice,
