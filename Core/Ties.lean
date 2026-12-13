@@ -22,7 +22,7 @@ theorem Link.sum {xs ys} (h : Link xs ys) :
     (xs.map Subtype.val).sum = (ys.map Subtype.val).sum := by
   induction h with
   | first => simp [join, add_assoc]
-  | later _ _ ih => simp [ih]
+  | later _ _ ih => simp only [List.map_cons, List.sum_cons, ih]
 
 inductive Block where
   | rest (d : Length)

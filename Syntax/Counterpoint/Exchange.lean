@@ -155,6 +155,11 @@ theorem fits_singleton (lo hi : ℤ) (x : Column) : Fits lo hi [x] ↔
     lo ≤ x.low.now ∧ x.high.now ≤ hi ∧ 0 ≤ span x ∧
     (span x % 12 ∈ [1, 2, 5, 6, 10, 11] → Treated x) := by simp [Fits, adjacent]
 
+theorem fits_consonant {lo hi : ℤ} {x : Column} (low : lo ≤ x.low.now)
+    (high : x.high.now ≤ hi) (order : 0 ≤ span x) (h : span x % 12 ∉ [1, 2, 5, 6, 10, 11]) :
+    Fits lo hi [x] :=
+  (fits_singleton _ _ _).mpr ⟨low, high, order, fun mem ↦ (h mem).elim⟩
+
 theorem three_octaves :
     let a : SpelledPitch := ⟨.C, 0, 4⟩
     let b : SpelledPitch := ⟨.C, 0, 5⟩
@@ -162,15 +167,19 @@ theorem three_octaves :
     Fits 60 84 [held a b] ∧ Fits 60 84 [held a c] ∧ Fits 60 84 [held b c] ∧
     (Polyphony.Chord.mk a b c).triad = false := by
   dsimp only
-  simp only [fits_singleton]
-  decide +kernel
+  refine ⟨?_, ?_, ?_, by decide +kernel⟩ <;> apply fits_consonant <;> decide +kernel
 
 theorem intermediate_crossing :
     let x := held ⟨.C, 0, 4⟩ ⟨.C, 0, 6⟩
     let ms := [Move.swapAt 12, Move.swapAt 12]
     Fits 60 96 [x] ∧ Fits 60 96 [perform ms x] ∧ ¬ AllStages 60 96 ms [x] := by
   dsimp only
-  simp only [AllStages, List.map_cons, List.map_nil, fits_singleton]
-  decide +kernel
+  refine ⟨?_, ?_, ?_⟩
+  · apply fits_consonant <;> decide +kernel
+  · apply fits_consonant <;> decide +kernel
+  intro h
+  simp only [AllStages, List.map_cons, List.map_nil, fits_singleton] at h
+  have mid : (0 : ℤ) ≤ -12 := h.2.1.2.2.1
+  omega
 
 end Musiclib.Syntax.Fugue.Exchange
