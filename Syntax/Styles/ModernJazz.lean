@@ -99,12 +99,112 @@ theorem reharmonize_iff (r : JazzVoicingRuleSet) (a b : Setting) (line : List PC
 def shared (r : PC) (a b : List Extension) : PcSet :=
   (content ⟨r, .dominant7⟩ a).toFinset ∩ (content ⟨r + 6, .dominant7⟩ b).toFinset
 
+theorem mem_dominant_content (p r : PC) (a : List Extension) :
+    p ∈ content ⟨r, .dominant7⟩ a ↔
+      p ∈ dominant r ∨ ∃ e ∈ a, r + e.degree = p := by
+  simp only [content, List.map_append, List.mem_append, List.map_map]
+  apply or_congr
+  · simp [third, seventh, dominant]
+  · exact List.mem_map
+
+private theorem opposite (e : Extension) : ∀ r : PC,
+    (r + e.degree ∈ dominant (r + 6) ↔ e = .sharpEleven) ∧
+    (r + 6 + e.degree ∈ dominant r ↔ e = .sharpEleven) := by
+  cases e <;> decide +kernel
+
+private theorem disjoint_extensions (e f : Extension) : ∀ r : PC,
+    r + e.degree ≠ r + 6 + f.degree := by
+  cases e <;> cases f <;> decide +kernel
+
+theorem mem_shared (p r : PC) (a b : List Extension) :
+    p ∈ shared r a b ↔ p ∈ guide r ∨ (p = r + 6 ∧ .sharpEleven ∈ a) ∨
+      (p = r ∧ .sharpEleven ∈ b) := by
+  have back : ∀ t : PC, t + 6 + Extension.sharpEleven.degree = t := by decide +kernel
+  rw [shared, Finset.mem_inter, List.mem_toFinset, List.mem_toFinset,
+    mem_dominant_content, mem_dominant_content, ← (tritone_substitution r).2.2.2,
+    Finset.mem_inter]
+  constructor
+  · rintro ⟨ha | ⟨e, he, rfl⟩, hb | ⟨f, hf, eq⟩⟩
+    · exact Or.inl ⟨ha, hb⟩
+    · rw [← eq] at ha
+      obtain rfl := (opposite f r).2.mp ha
+      exact Or.inr (Or.inr ⟨eq.symm.trans (back r), hf⟩)
+    · obtain rfl := (opposite e r).1.mp hb
+      exact Or.inr (Or.inl ⟨rfl, he⟩)
+    · exact False.elim (disjoint_extensions e f r eq.symm)
+  · rintro (⟨ha, hb⟩ | ⟨rfl, ha⟩ | ⟨rfl, hb⟩)
+    · exact ⟨Or.inl ha, Or.inl hb⟩
+    · exact ⟨Or.inr ⟨.sharpEleven, ha, rfl⟩, Or.inl (by simp [dominant])⟩
+    · exact ⟨Or.inl (by simp [dominant]), Or.inr ⟨.sharpEleven, hb, back r⟩⟩
+
+theorem tritone_line (rules : JazzVoicingRuleSet) (r : PC) (a b : List Extension)
+    (u v : List ℕ) (line : List PC) :
+    reharmonize rules ⟨⟨r, .dominant7⟩, a, u⟩ ⟨⟨r + 6, .dominant7⟩, b, v⟩ line = true ↔
+      line ≠ [] ∧ voiced rules ⟨r, .dominant7⟩ a u = true ∧
+      voiced rules ⟨r + 6, .dominant7⟩ b v = true ∧ ∀ p ∈ line,
+        p ∈ guide r ∨ (p = r + 6 ∧ .sharpEleven ∈ a) ∨ (p = r ∧ .sharpEleven ∈ b) := by
+  have diff : ∀ t : PC, (⟨t, .dominant7⟩ : Chord) ≠ ⟨t + 6, .dominant7⟩ := by
+    decide +kernel
+  simp only [← mem_shared, shared, Finset.mem_inter, List.mem_toFinset]
+  simp [reharmonize, diff, and_assoc]
+
 set_option maxHeartbeats 800000 in
 theorem shared_extensions : ∀ r : PC,
     shared r [] [] = guide r ∧
     shared r [.sharpEleven] [] = insert (r + 6) (guide r) ∧
     shared r [.sharpEleven] [.sharpEleven] = insert r (insert (r + 6) (guide r)) ∧
     shared r [.ninth, .thirteenth] [.ninth, .thirteenth] = guide r := by
+  decide +kernel
+
+theorem extension_allowed {rules : JazzVoicingRuleSet} {c : Chord} {a : List Extension}
+    {ns : List ℕ} (h : voiced rules c a ns = true) {e : Extension} (he : e ∈ a) :
+    e.degree ∈ rules.scale c.quality ∧ e.degree ∉ rules.avoid c.quality := by
+  obtain ⟨n, hn, eq⟩ := present h he
+  have ok := (Bool.and_eq_true_iff.mp h).1
+  simp only [accepts, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at ok
+  exact ok.1.2 e.degree (List.mem_map.mpr ⟨n, hn, eq⟩)
+
+theorem voiced_subset {rules : JazzVoicingRuleSet} {c : Chord} {a b : List Extension}
+    {ns : List ℕ} (h : voiced rules c b ns = true) (sub : a ⊆ b) :
+    voiced rules c a ns = true := by
+  simp only [voiced, Bool.and_eq_true, List.all_eq_true] at h ⊢
+  exact ⟨h.1, fun e he ↦ h.2 e (sub he)⟩
+
+def sharpShell : JazzVoicingRuleSet :=
+  { shell with scale := fun q ↦
+      if q = .dominant7 then insert 6 (shell.scale q) else shell.scale q }
+
+theorem shell_exists (r : PC) (a : List Extension) :
+    (∃ ns, voiced shell ⟨r, .dominant7⟩ a ns = true) ↔ .sharpEleven ∉ a := by
+  constructor
+  · rintro ⟨ns, h⟩ he
+    exact (by decide : Extension.sharpEleven.degree ∉ shell.scale .dominant7)
+      (extension_allowed h he).1
+  · intro hn
+    have all : ∀ t : PC, voiced shell ⟨t, .dominant7⟩ [.ninth, .thirteenth]
+        [t.val + 50, t.val + 52, t.val + 57, t.val + 58] = true := by decide +kernel
+    refine ⟨_, voiced_subset (all r) ?_⟩
+    intro e he
+    cases e with
+    | sharpEleven => exact False.elim (hn he)
+    | ninth | thirteenth => decide
+
+theorem sharp_exists (r : PC) (a : List Extension) :
+    ∃ ns, voiced sharpShell ⟨r, .dominant7⟩ a ns = true := by
+  have all : ∀ t : PC, voiced sharpShell ⟨t, .dominant7⟩ [.ninth, .sharpEleven, .thirteenth]
+      [t.val + 50, t.val + 52, t.val + 54, t.val + 57, t.val + 58] = true := by decide +kernel
+  refine ⟨_, voiced_subset (all r) ?_⟩
+  intro e _
+  cases e <;> decide
+
+theorem sharp_line :
+    let c : Setting := ⟨⟨0, .dominant7⟩, [.sharpEleven], [52, 54, 58]⟩
+    let gb : Setting := ⟨⟨6, .dominant7⟩, [.sharpEleven], [52, 58, 60]⟩
+    reharmonize shell c gb [0, 4, 6, 10] = false ∧
+    reharmonize sharpShell c gb [0, 4, 6, 10] = true ∧
+    reharmonize sharpShell c gb [0, 2, 4, 6, 10] = false ∧
+    reharmonize { sharpShell with requireRoot := true } c gb [4, 10] = false ∧
+    reharmonize { sharpShell with requireFifth := true } c gb [4, 10] = false := by
   decide +kernel
 
 def modalVamp (tonic : PC) (scale : PcSet) (bass : List PC) (voicings : List (List ℕ)) : Bool :=
