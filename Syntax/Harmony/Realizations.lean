@@ -154,7 +154,10 @@ theorem omission_and_doubling :
     let x : BassLine := ⟨cMajor, 0, 0, [third, fifth]⟩
     let l : Layout 2 := ⟨x, x.bass, fun i ↦ {u i}, [fifth], [⟨x.above third, 2, 2⟩]⟩
     Realizes l u ∧ ¬ Realizes {l with optionalFigures := []} u ∧
-      ¬ Realizes {l with quotas := [⟨x.above third, 1, 1⟩]} u := by decide +kernel
+      ¬ Realizes {l with quotas := [⟨x.above third, 1, 1⟩]} u := by
+  dsimp only
+  simp only [← mem_columns, columns, Finset.mem_filter, Fintype.mem_piFinset]
+  refine ⟨?_, ?_, ?_⟩ <;> decide +kernel
 
 end Example
 end Musiclib.Syntax.Harmony.Figured

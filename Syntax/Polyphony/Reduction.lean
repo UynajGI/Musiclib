@@ -31,7 +31,8 @@ theorem contract_sound {xs ys : List Event} (h : Contract xs ys) :
 
 theorem contract_terminating : WellFounded (fun ys xs ↦ Contract xs ys) := by
   apply Subrelation.wf _ (measure (List.length (α := Event))).wf
-  exact fun _ _ h ↦ (contract_sound h).1
+  intro ys xs h
+  exact (contract_sound h).1
 
 theorem turn_and_appoggiatura :
     let p : SpelledPitch := ⟨.E, 0, 4⟩
@@ -120,7 +121,8 @@ theorem fixed (h : Normal p xs) : scan p xs = xs := by
 
 theorem terminating (p : Option Dyad) : WellFounded (fun ys xs ↦ Drop p xs ys) := by
   apply Subrelation.wf _ (measure (List.length (α := Dyad))).wf
-  exact fun _ _ h ↦ Nat.lt_of_succ_le h.length.ge
+  intro ys xs h
+  exact Nat.lt_of_succ_le h.length.ge
 
 theorem normal_form (p : Option Dyad) (xs : List Dyad) :
     Relation.ReflTransGen (Drop p) xs (scan p xs) ∧ Normal p (scan p xs) := by

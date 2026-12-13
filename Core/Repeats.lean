@@ -58,7 +58,8 @@ def count : Passage → ℕ
   | .volta b a c => 2 * b.count + a.count + c.count
 
 theorem expand_length (p : Passage) : p.expand.length = p.count := by
-  induction p <;> simp_all [expand, count] <;> omega
+  induction p <;> simp_all [expand, count]
+  omega
 
 theorem source_event (p : Passage) {v : Visit} (h : v ∈ p.expand) :
     p.read v.source = some v.event := by
