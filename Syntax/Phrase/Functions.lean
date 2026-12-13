@@ -25,6 +25,7 @@ private theorem joined {v w : Voice} (h : sounded v = true) (g : sounded w = tru
     sounded (join v w) = true := by
   simp [sounded, join] at h g ⊢
   simp [h, g]
+  exact ⟨h.2, g.2⟩
 
 private theorem append_notes (v w : Voice) : pitches (join v w) = pitches v ++ pitches w := by
   simp [pitches, join]
@@ -46,7 +47,7 @@ theorem cadence_append (k : SpelledPitch) {p q : Passage} (h : p.aligned = true)
     (g : q.aligned = true) (hc : (q.cadence? k).isSome = true) :
     (p.append q).cadence? k = q.cadence? k := by
   simp only [cadence?, aligned_append h g, g, Bool.not_true, Bool.false_eq_true,
-    if_false] at hc ⊢
+    ite_false] at hc ⊢
   simp only [append, append_notes, List.reverse_append]
   generalize (pitches q.upper).reverse = us at hc ⊢
   generalize (pitches q.bass).reverse = bs at hc ⊢
@@ -86,7 +87,7 @@ theorem revision_chain {k : SpelledPitch} {p q : Passage} {edits : List (Inserti
     obtain ⟨i, choice⟩ := edit
     cases choice <;>
       simp only [revision, List.map_cons, List.all_cons, Bool.and_eq_true, beq_iff_eq,
-        List.cons_append, List.cons.injEq, Bool.false_eq_true, if_false, if_true] at h
+        List.cons_append, List.cons.injEq, Bool.false_eq_true, ite_false, ite_true] at h
     · rw [h.2.1]
       exact (ih (p := i.short) (Bool.and_eq_true_iff.mpr
         ⟨h.1.2, beq_iff_eq.mpr h.2.2⟩)).head (.contract i h.1.1)
@@ -124,8 +125,10 @@ theorem sentence_or_hybrid (k : SpelledPitch) (p : ParsedPhrase)
 theorem disjoint (k : SpelledPitch) (p : ParsedPhrase) (h : hybrid k p = true) :
     sentence k p = false := by
   obtain ⟨a, b, s, e, _, _⟩ := sentence_or_hybrid k p (Or.inr h)
-  simp only [hybrid, e, Bool.and_eq_true, Bool.not_eq_true] at h
-  simp [sentence, e, presentation, h.1.1.1.2]
+  simp only [hybrid, e, Bool.and_eq_true] at h
+  obtain ⟨⟨⟨⟨_, diff⟩, _⟩, _⟩, _⟩ := h
+  have no : relatedIdeas a b = false := by simpa using diff
+  simp [sentence, e, presentation, no]
 
 namespace Example
 
