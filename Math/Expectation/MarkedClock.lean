@@ -413,6 +413,83 @@ theorem two_count (z : ℝ × ℝ) : ∀ᵐ ω ∂P,
   rw [x.two_eq, h, k, l, e]
   rfl
 
+variable {Ξ : Type*} [MeasurableSpace Ξ]
+
+def singles (L : ℕ → Ξ → ℝ) (w : Ω × Ξ) : ℝ :=
+  ∑ i ∈ Finset.range (x.size w.1), hit (x.age i w.1) (L i w.2)
+
+def ordered (L K : ℕ → Ξ → ℝ) (w : Ω × Ξ) : ℝ :=
+  ∑ i ∈ Finset.range (x.size w.1), ∑ j ∈ (Finset.range (x.size w.1)).erase i,
+    hit (x.age i w.1) (L i w.2) * hit (x.age j w.1) (K j w.2)
+
+private theorem measurable_hit (L : ℕ → Ξ → ℝ) (h : ∀ i, Measurable (L i)) (i : ℕ) :
+    Measurable (fun w : Ω × Ξ ↦ hit (x.age i w.1) (L i w.2)) := by
+  simp_rw [hit_eq]
+  exact Measurable.ite (measurableSet_lt ((x.measurable_age i).comp measurable_fst)
+    ((h i).comp measurable_snd)) measurable_const measurable_const
+
+private theorem variable_sum (f : ℕ → Ω × Ξ → ℝ) (h : ∀ n, Measurable (f n)) :
+    Measurable (fun w : Ω × Ξ ↦ f (x.size w.1) w) := by
+  have hm : Measurable (fun p : (Ω × Ξ) × ℕ ↦ f p.2 p.1) :=
+    measurable_from_prod_countable_left h
+  exact hm.comp (measurable_id.prodMk (x.measurable_size.comp measurable_fst))
+
+private theorem size_integrable : Integrable (fun ω ↦ (x.size ω : ℝ)) P := by
+  apply (u.first_moment a T).1.congr
+  filter_upwards [x.size_eq] with ω h using h.symm
+
+private theorem square_integrable :
+    Integrable (fun ω ↦ (x.size ω : ℝ) * (x.size ω : ℝ)) P := by
+  apply ((u.second_moment a T).1.add (u.first_moment a T).1).congr
+  filter_upwards [x.size_eq] with ω h
+  simp only [Pi.add_apply, h]
+  ring
+
+private theorem hit_bounds (y d : ℝ) : 0 ≤ hit y d ∧ hit y d ≤ 1 := by
+  rw [hit_eq]
+  split <;> simp
+
+theorem singles_integrable (R : Measure Ξ) [IsProbabilityMeasure R]
+    (L : ℕ → Ξ → ℝ) (h : ∀ i, Measurable (L i)) : Integrable (x.singles L) (P.prod R) := by
+  have hm : Measurable (x.singles L) := by
+    apply x.variable_sum (fun n w ↦ ∑ i ∈ Finset.range n, hit (x.age i w.1) (L i w.2))
+    exact fun n ↦ Finset.measurable_fun_sum _ (fun i _ ↦ x.measurable_hit L h i)
+  apply (x.size_integrable.comp_fst R).mono_nonneg hm.aestronglyMeasurable
+  · exact Filter.Eventually.of_forall fun _ ↦ Finset.sum_nonneg fun _ _ ↦ (hit_bounds _ _).1
+  · refine Filter.Eventually.of_forall fun w ↦ ?_
+    calc
+      _ ≤ ∑ _i ∈ Finset.range (x.size w.1), (1 : ℝ) :=
+        Finset.sum_le_sum fun _ _ ↦ (hit_bounds _ _).2
+      _ = _ := by simp
+
+theorem ordered_integrable (R : Measure Ξ) [IsProbabilityMeasure R]
+    (L K : ℕ → Ξ → ℝ) (h : ∀ i, Measurable (L i)) (k : ∀ i, Measurable (K i)) :
+    Integrable (x.ordered L K) (P.prod R) := by
+  have hm : Measurable (x.ordered L K) := by
+    apply x.variable_sum (fun n w ↦ ∑ i ∈ Finset.range n, ∑ j ∈ (Finset.range n).erase i,
+      hit (x.age i w.1) (L i w.2) * hit (x.age j w.1) (K j w.2))
+    intro n
+    exact Finset.measurable_fun_sum _ fun i _ ↦ Finset.measurable_fun_sum _ fun j _ ↦
+      (x.measurable_hit L h i).mul (x.measurable_hit K k j)
+  apply (x.square_integrable.comp_fst R).mono_nonneg hm.aestronglyMeasurable
+  · exact Filter.Eventually.of_forall fun _ ↦ Finset.sum_nonneg fun _ _ ↦
+      Finset.sum_nonneg fun _ _ ↦ mul_nonneg (hit_bounds _ _).1 (hit_bounds _ _).1
+  · refine Filter.Eventually.of_forall fun w ↦ ?_
+    let n := x.size w.1
+    calc
+      _ ≤ ∑ _i ∈ Finset.range n, (n : ℝ) := by
+        apply Finset.sum_le_sum
+        intro i _
+        calc
+          _ ≤ ∑ _j ∈ (Finset.range n).erase i, (1 : ℝ) := by
+            apply Finset.sum_le_sum
+            intro j _
+            exact mul_le_one₀ (hit_bounds _ _).2 (hit_bounds _ _).1 (hit_bounds _ _).2
+          _ ≤ (n : ℝ) := by
+            simp only [Finset.sum_const, nsmul_eq_mul, mul_one, Nat.cast_le]
+            exact Finset.card_erase_le.trans (by simp)
+      _ = _ := by simp [n]
+
 end Enumeration
 
 end Musiclib.Expectation.Xenakis
