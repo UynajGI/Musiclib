@@ -71,7 +71,7 @@ theorem answer_iff (w : Duration) (e : Exchange) :
     Sounding e.reply ∧ Voice.elapsed ((realize e.call).events ++ (realize e.reply).events) ≤ w := by
   constructor
   · rintro ⟨t,h⟩
-    exact ⟨h.1,h.2.1,h.2.2.1,response_fits h⟩
+    exact ⟨h.1,h.2.1,h.2.2.1,response_fits (e := {e with entry := t}) h⟩
   rintro ⟨ne,hc,hr,bound⟩
   rw [Voice.elapsed_append] at bound
   exact ⟨Voice.elapsed (realize e.call).events,ne,hc,hr,le_rfl,bound⟩
@@ -93,7 +93,7 @@ theorem bass_unique {home : PC} {v : Changes} {bars : List Chord} {s t : List PC
   have head := (List.cons.inj eq).1
   refine ⟨?_, by rw [hs.2, List.length_map, (phrase_heads h).1]⟩
   exact (recover_shape s ⟨home,.dominant7⟩).symm.trans
-    ((congrArg (List.map (· - home)) head).trans (recover_shape t _))
+    ((congrArg (List.map (· - home)) head).trans (recover_shape t ⟨home,.dominant7⟩))
 
 theorem fixed_bass :
     let i : Chord := ⟨0,.dominant7⟩
