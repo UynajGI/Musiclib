@@ -43,6 +43,7 @@ import Syntax.Phrase.Proportions
 import Syntax.Phrase.Schema
 import Syntax.Phrase.Elaboration
 import Syntax.Phrase.Classical
+import Syntax.Phrase.Functions
 import Syntax.Phrase.Forms
 import Syntax.Phrase.Ornament
 import Syntax.Phrase.Reduction
