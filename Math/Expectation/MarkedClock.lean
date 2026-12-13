@@ -318,11 +318,13 @@ theorem span_integral (T : ℝ≥0) (D : Measure ℝ) [IsProbabilityMeasure D] :
     (Filter.Eventually.of_forall (fun d ↦ measure_lt_top V _))
   have k := integral_toReal (μ := V) hy.aemeasurable
     (Filter.Eventually.of_forall (fun y ↦ measure_lt_top D _))
-  rw [intervalIntegral.integral_of_le T.property]
   calc
     _ = ∫ d, V.real (Set.Iio d) ∂D := by simp only [V, span_volume]
     _ = (V.prod D).real activeRegion := by rw [measureReal_def, Measure.prod_apply_symm hr]; exact h
     _ = ∫ y, D.real (Set.Ioi y) ∂V := by rw [measureReal_def, Measure.prod_apply hr]; exact k.symm
+    _ = ∫ y in (0 : ℝ)..(T : ℝ), D.real (Set.Ioi y) :=
+      (intervalIntegral.integral_of_le (f := fun y ↦ D.real (Set.Ioi y))
+        (μ := volume) (show (0 : ℝ) ≤ (T : ℝ) from T.property)).symm
 
 theorem independent_lengths (a T : ℝ≥0) (D : Measure ℝ) [IsProbabilityMeasure D] :
     let m := (u.rate : ℝ) * ∫ y in (0 : ℝ)..T, D.real (Set.Ioi y)
