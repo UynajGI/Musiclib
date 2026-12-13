@@ -1,0 +1,26 @@
+\begin{theorem}[常规与增广时间跨度]\label{thm:augmented-span}
+\lean{Musiclib.Syntax.Analysis.GTTM.Segmentation.before_stop,
+Musiclib.Syntax.Analysis.GTTM.Segmentation.positive,
+Musiclib.Syntax.Analysis.GTTM.Segmentation.starts_iff,
+Musiclib.Syntax.Analysis.GTTM.Segmentation.passage_iff,
+Musiclib.Syntax.Analysis.GTTM.Segmentation.extra,
+Musiclib.Syntax.Analysis.GTTM.Segmentation.split,
+Musiclib.Syntax.Analysis.GTTM.Segmentation.spansAt_iff,
+Musiclib.Syntax.Analysis.GTTM.Segmentation.check_iff,
+Musiclib.Syntax.Analysis.GTTM.Segmentation.upbeat,
+Musiclib.Syntax.Analysis.GTTM.Segmentation.several}
+按 Chromatone 教学页第三节时间跨度划分规则 2b、2c，给定同层连续三拍 $P<B<N$
+以及有限组界表 $G$。令 $E$ 为 $N$ 与所有严格晚于 $B$ 的组界之最小值。
+任意时刻 $t<E$ 当且仅当 $t<N$ 且 $t$ 早于每个这样的组界，故 $B<E$。
+保留常规区间 $[B,E)$；对每个 $g\in G$ 满足 $P<g<B$，另取增广区间 $[g,E)$。
+同一对拍点之间有多个组界时逐一保留，这是本库对多候选的处理。
+按原序筛选落在区间内的起音。新增起音恰在 $[g,B)$；若起音时刻非降，
+增广列恰为该段起音列接常规列，保留同刻事件的重数及先后。
+对任意候选列与二叉归约树，逐项检查通过恰须每个非空候选都能取到一棵子树，
+其表层等于候选，中心所在位置读回该中心。空列不要求中心。
+
+例取四个起音在 $0,1,3,4$ 的和弦，末两项为属和弦和主和弦。
+三拍为 $0,4,8$，组界为 $3,6$。常规列只有末项，增广列为末两项。
+将末两项先合并的树通过；前三项先合并的树只在去掉增广要求时通过。
+组界表改为 $0,1,3,4,6$，新增起点为 $1,3$，前一棵树缺从 $1$ 起的三项子树。
+\end{theorem}

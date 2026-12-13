@@ -37,6 +37,9 @@
 
 - [ZhuMeasure](Math/Global/ZhuMeasure.lean) 的 `weights`、`exact_floor` 对倍、正、半律 `k=1,2,4` 和两表 `u=10²⁴,10¹⁷` 证明各读数为 `⌊ur/k⌋`。另设原长 `x≥0`，每步以 `0<q≤r` 为除数后向下截到 `1/u` 尺，`u` 为任意正整数。`total_error` 对任意自然步数 n 和 `ε≥r−q` 给出 `−(∑ᵢ₌₀ⁿ⁻¹ q⁻ⁱ)/u ≤ Lₙ−x/rⁿ ≤ xnε/(rqⁿ)`。`repeated_or_final` 从二尺求两步，逐次截到寸得十六寸，末步截位得十七寸。这一计算假设与原表精度分列。
 
+- [ZhuCents](Math/Global/ZhuCents.lean) 另设 `f(x)=c/x`，常数 c 与长度 x 均正。对两表任一整数 m、单位 u、倍正半律序号 `j=0,1,2`、任一正整数 n，`table_cents` 给 `0<C((u/m)ⁿ)−n(1200j−100)≤1200n/(m log 2)`。n=1 对应单项读数，其余是重复同一比值的推论。
+- 对任意正除数 q、正初长 x 和正整数精度 u，记 `Gₙ=(∑ᵢ₌₀ⁿ⁻¹ q⁻ⁱ)/u`。`positive` 以 `Gₙ<x/qⁿ` 保证 `Lₙ>0`。取卷一 q、n 正且 `Lₙ>0`，`zhu_cents` 给 `−1200n/(10²⁴ q log 2) ≤ C(x/Lₙ)−100n < 1200Gₙ/(Lₙ log 2)`。`collapsed` 取 x=u=1，首步得零，不能换算频率。
+
 ### 39.3 宫位、主音与音级职能
 
 [四表的采用范围](Math/Global/Sources.md)：[Wang 等（ISMIR 2022）](https://doi.org/10.5281/zenodo.7316669)第 345 页图 1、第 346 页表 1 与注 2，按现代五声性调式取五声及三种七声，另两种六声未取。该文采用 CC BY 4.0。以十二音级类计律位，宫为相对零。宫商角徵羽取 0、2、4、7、9，清乐另加清角 5、变宫 11，雅乐加变徵 6、变宫 11，燕乐加清角 5、闰 10。注 2 记部分学者又称闰为清羽。此处「雅乐」和 41.1 的日本雅乐分列。
@@ -275,6 +278,9 @@
 - [MuqamMetre](Syntax/Traditions/MuqamMetre.lean) 按第 578 页左栏列 `4/2,4/3,4/4,8/3,8/5,8/6,8/7,8/9,4/5,4/6`，下标从 0 起。原文前三项 regular，后七项 complexed。分别假设前数或后数为拍数 c，另一个数为单位音符分母 d。全音符取 2520 格，`grid` 保证单位长 p=2520/d 无余数，小节长 w=cp 为正。任意格数，`candidates_iff` 给长为该值的全部编号。固定读法仅第 1、5 项异号等长，单位长相差一倍，`recover` 由小节长与单位长恢复编号。跨读法仅两个 `4/4` 等长。
 - 同起点下 `transition` 以两个小节长的最小公倍数整除时刻判共同边界。`substitute`、`grouped` 对所有时值列分别以整除、等长刻画单向和双向整周期替换。若两个传统的全音符等长，`compatible_iff` 对 Muxammas、Saqil 的任意整周期时值列判定是否也满指定拍号的整小节。拍数在前时依次允许全部、`{0,1,2,5,8,9}`；拍数在后时依次允许 `{0,2}`、`{0,1,2,3,5,9}`。如 `8/5` 按前者长 4032 格，可整分 20160 格而不能整分 30240 格。`one_bar` 给所有反向替换的单小节反例。
 
+- [İnayet（2007）§1.2.8、§1.3](PLAN4-Muqam-Check.md) 分别记 Uşşak 三首叙事歌、六支曲调，以及 Selike 经 Tekit 到达斯坦、每首歌后接一支 mergul。按[达斯坦](Syntax/Traditions/Dastan.lean)的 `parse_iff`，任意输入可识别为指定片段恰须完全按此前缀和配对次序展开且有 3–6 对。`ordered` 对任意对列分别保持两类顺序，`terminal` 以末对判末支过渡曲，`missing_tekit` 省接续曲时失败。这里 3–6 计歌曲，2018 年文献另计曲目与间奏。
+- 共同计拍单位下每曲长度为正整数，`pair_boundaries` 用前缀总时长确定任一歌曲起拍，加该曲时长确定其过渡曲起拍。正整数 n 拍一小节，从小节首开始，`aligned_iff`、`pair_alignment` 给全部边界对齐恰须逐曲长被 n 整除。三对各一拍、三拍的总长能被二整除而内部错位。将两类标记对照 xona、bozguy，`return_iff` 给一次器乐回返能逐对读完恰须仅一段 xona。`same_count` 取三对与五段 xona 后接 bozguy，同为六项而次序不同。
+
 ## 44 东南亚、非洲、美洲与大洋洲的合奏和歌唱
 
 ### 44.1 巴厘互锁、爪哇调律和锣周期
@@ -331,6 +337,7 @@
 | --- | --- |
 | The Canadian Encyclopedia，Inuit Vocal Games，年代待核 | Inuit 声乐游戏中的半拍模仿、吸气与呼气交替。 |
 | Te Ara，Māori music（1966）第 4 页 | Māori 歌唱的吟诵音及上下辅助音。音节内容、分组与吟诵音作为输入。 |
+| [Rangimarie 纪念册（1991）第 17 页、Sharples 讲稿（2006）、Sheehan（2017）第 210、215 页](PLAN4-Waiata.md) | 前两者记旧曲改配动作歌及旅游演出的唱词，后者释 rangi 为曲调，分列当代歌曲与传统吟唱。两例未标逐音节分组。 |
 | [McLean（1982），The “Rule of Eight” and Text/Music Relationships in Traditional Maori Waiata](https://www.jstor.org/stable/30027844)，摘要 | 所选十五首 waiata 每半行八单位，短元音计一，长元音计二。未列逐音分节。 |
 
 - [Oral](Syntax/Traditions/Oral.lean) 的 `katajjait`：任意自然 n，每步反转的布尔呼吸序列在第 n 次回到初态必有 n 偶；反向按奇偶构造。`duet_iff` 另假设两人同序号同方向、起点 `2i,2i+d`、两人都闭圈，存在双序列恰须 n 偶且自然延迟 d=1，含 n=0。`duet_unique` 由首个方向定两列。`duet_examples` 中 `(4,1)` 可行，`(3,1),(4,0)` 失败。

@@ -36,6 +36,8 @@
 
 同文列三段曲数 10–15、3–10、1–3，中段原文为 “3 to 10 tunes and interludes”。[中国非物质文化遗产网](https://www.ihchina.cn/project_details/12595/)列整套 20–30 首。`joint_totals` 只在间奏已计入、各项单位相同时取交集，`extra_tracks` 对间奏另计给出补入数的界。[Imin 等（2019）第 78–79 页](https://doi.org/10.2991/icassee-19.2019.15)和 [Tursun 等（2019）第 180–181 页](https://doi.org/10.2991/icassee-19.2019.35)定位 1960、1993、1997 年谱本。各曲实记拍号、鼓点及终止音待核。蓝图 `thm:p4muqam-entry`、`thm:p4muqam-end`、`thm:p4muqam-counts`。
 
+[İnayet（2007）第 369–371 页](../../PLAN4-Muqam-Check.md)另以歌曲为单位计 3–6 首，每首后有一支 mergul。[Dastan](Dastan.lean) 采用 Selike 经 Tekit 接达斯坦的次序。`parse_iff` 检查歌曲与过渡曲的逐对展开，`pair_boundaries` 另取共同拍长单位，`return_iff` 对照 Shashmaqom 的一次器乐回返。蓝图 `thm:p4dastan-parse`、`thm:p4dastan-time`、`thm:p4dastan-bars`、`thm:p4dastan-return`。
+
 [Fürniss 2006，第 177–182 页，图 5.3–5.6](https://doi.org/10.1093/acprof:oso/9780195177893.003.0006) 采用相对 D、E、G、A、C 五音和十二拍。主声部 mòtángòlè 首词定第 1 拍，低声部 ngúé wà lémbò 的记谱周期由主声部第 6 拍起。按图示拍号相减得偏移 5；低声部变体 a 的发声段为第 7–12 拍。主声部七个变体的第 12 拍都休止。下列西非应答模型另有独立来源。
 
 ## 西非合奏与应答
@@ -102,4 +104,5 @@
 
 - [Bagemihl 1988，标题和摘要](https://doi.org/10.1017/S0008413100012640) 给 Inuit 的 katajjait（单数 katajjaq）一名。[Stévance 2015，第 5 段](https://doi.org/10.4000/itineraires.2765)（[公开版](https://journals.openedition.org/itineraires/pdf/2765)，OpenAlex 标注 CC BY-NC-ND）转引 Cavanagh 1976 第 44 至 45 页的 “patterns of inhalation and exhalation”。[Velička，第 9 页](https://doi.org/10.3389/fpsyg.2024.1285394) 描述两人交替。依据上述 Inuit Vocal Games 的半拍模仿，`Singing.Katajjait.Duo` 另行规定每格严格交替、双方初相、固定延迟和整圈回到初相。这里只考察气流方向。
 - [Te Ara，Māori Music，第 4 页](https://teara.govt.nz/en/1966/maori-music/page-4) 的吟诵音和上下辅助音见[项目来源表](../../PLAN4-Sources.md)。`Singing.Waiata.Group` 给每个音节一个起音和任意多个后续音。`fits_iff`、`stanza` 仅涉及保持文本次序、连续非空分组的配音假设；`Same` 保留全部重复音，忽略时值和音节边界。`changed_syllables` 为合成例，具体音节分组法待原谱核对。
+- [waiata 改配与术语](../../PLAN4-Waiata.md)分列动作歌、旅游演出和传统吟唱。Sheehan（2017）第 215 页的 rangi 指曲调。Panther 等（2024）第 13 页举长元音占两个音拍的单音节词；语音音拍与音乐拍点分开使用。
 - [Mervyn McLean（1982），The “Rule of Eight” and Text/Music Relationships in Traditional Maori Waiata](https://www.jstor.org/stable/30027844)，*Anthropological Linguistics*，仅核摘要。所选十五首符合半行八单位规则，短元音计一，长元音计二。[WaiataMetre](WaiataMetre.lean) 的 `mem_patterns`、`enumeration` 证明恰有 34 种有序长短配置。`fits`、`unbounded`、`different_cuts` 另设每元音配连续非空音组，检验八单位与音符数、旋律分组的关系。摘要未列逐音对位，`synthetic` 为合成例。蓝图 `thm:waiata-metre`、`thm:waiata-setting`、`thm:waiata-cuts`。

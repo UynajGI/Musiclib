@@ -86,6 +86,8 @@ Fred Lerdahl 与 Ray Jackendoff，[*A Generative Theory of Tonal Music*](https:/
 `Reduction` 模块对照 [Kietz 第 113 页](https://www.epos.uni-osnabrueck.de/books/k/kien_00/pages/113.htm)、[第 114 页](https://www.epos.uni-osnabrueck.de/books/k/kien_00/pages/114.htm)、[第 115 页](https://www.epos.uni-osnabrueck.de/books/k/kien_00/pages/115.htm) 和[第 116 页](https://www.epos.uni-osnabrueck.de/books/k/kien_00/pages/116.htm)。
 
 - `segments` 保留每一个组，在末端块内按各层拍点切分半开区间，只记落在区间内的起音。`TimeSpan` 要求每个得到的非空片段在树中出现，允许二叉细分。这个约定选取 TSSR 1 和 2 的常规时间跨度，省去增广时间跨度。`MusicTree` 实现 TSRWFR 1、2、3a 的单事件普通归约。`PrefersMeter` 把 TSRPR 1 单独应用到每个子树，要求选中的中心事件达到该段最强拍级。
+- [AugmentedSpan](AugmentedSpan.lean) 按 [Chromatone 第 III 节第 112–114 行](https://github.com/chromatone/chromatone.center/blob/e7a14e12ca0b42ff9573d5892090b6899d824a73/content/theory/composition/generative/index.md?plain=1#L112-L114) 单独实现 TSSR 2b、2c。相邻拍与组界作为输入。`spansAt_iff` 保留所有严格位于前一拍与本拍之间的组界，`split` 对时刻非降的起音列给出精确拼接。`check_iff` 检查每个非空片段的子树和中心位置。蓝图 `thm:augmented-span`。
+- [HeadFormation](HeadFormation.lean) 按[同页 TSRWFR 3a–d 的四个名称](../../PLAN4-GTTM.md)记录下级跨度类别、来源位置与中心。`Forms` 对普通归约取单事件，融合至少两个来源，变换至少一个来源，保留终止取有序两项。来源数量和输出形式为库内约定，三类特殊归约的许可条件外给。`check_iff`、`distinguishable_iff` 分别检验见证和比较所有可能输出。蓝图 `thm:head-formation`、`thm:head-formation-example`。
 - `branches` 从另一棵树导出依附边。`head_and_children` 证明根与各边从属音恰好重排原事件，`connected` 证明按 PRWFR 3 每个事件都能沿依附边追溯至根。`connection` 依 PRWFR 2 按根音、低声部与旋律的相同程度区分强延长、弱延长和进行。`Projective` 逐边检查 PRWFR 4 对内部事件父节点的约束。`Branch.stability` 只取 PRPR 3 的分支方向排序。`importance` 统计事件在时间跨度树中担当中心事件的节点数，`PrefersSpan` 用这一计数具体化 PRPR 1，数值由模型约定。
 - 同一休止谱例的两棵树保留相同的原音符和首尾次序。延长树让 G–D 直接依附起始 C–E，时间跨度树让 G–D 与末尾 C–C 组成一组。交换树的用途会漏掉这一组。
 

@@ -1,6 +1,6 @@
 # PLAN4 36.2　GTTM 特殊归约与延长偏好
 
-[分册第 36 阶段](PLAN4-Chapters30-38.md#L80)所列缺项中，公开教学页可定位 **TSRWFR 3b 融合、3c 变换、3d 保留终止、4 两事件终止的直接从属关系，以及 PRPR 6 的四项或五项结构偏好**。下列编号按教学页记录。1983 年原书与 MIT Press 电子版的逐字校勘仍缺原页。下文“现有证明”与缺项按集成提交 `57b815ef1d62c5265b43a3b67f7c260a7dd3fc50` 核对，名称空间为 `Musiclib.Syntax.Analysis.GTTM`。
+[第 36 阶段](PLAN4-Chapters30-38.md)的公开教学页可定位 **TSRWFR 3b 融合、3c 变换、3d 保留终止、4 两事件终止的直接从属关系，以及 PRPR 6 的四项或五项结构偏好**。下列编号按教学页记录。1983 年原书与 MIT Press 电子版的逐字校勘仍缺原页。名称空间为 `Musiclib.Syntax.Analysis.GTTM`。
 
 后续 [LocalReduction](Syntax/Analysis/LocalReduction.lean) 依据第 III、IV 节分别补上直接从属边和最高两层筛选。`Retention.checkDirect_iff` 检验全部给定终止标注，`different_rules` 与 `unconstrained_pair` 区分山川的两音判据。`Interaction.shortlist_iff` 把区域内严格内点按给定层级分组，取最高两个不同层级并保留同级全部候选。`maximal_survives` 给最高层必入选，`tied_levels` 比较以中心次数分级时的并列与排除。
 
@@ -38,9 +38,13 @@ Fred Lerdahl、Ray Jackendoff 的 [*A Generative Theory of Tonal Music*](https:/
 
 - [Célestin Deliège（1983）第 170 页](https://doi.org/10.7202/1013901ar)将 PRPR 1 的时间跨度重要性与 PRPR 3 连接到区域某一端点的稳定性并列，分别引原书第 220、224 页。文中把交互讨论定位到第 227–232 页，例 13、14 对照莫扎特 K.331 第 1–4 小节。作者名据论文书目。
 - 教学页第 157 行另列 *Interaction principle*。为形成足够稳定的延长连接，候选事件 `eₖ` 必须来自区域 `(eᵢ, eⱼ)` 内时间跨度归约所呈现的 “two most important levels”。这给出必要条件。区域中出现哪些层、同级如何并列、何谓足够稳定及原文有无例外，仍待原页。
-- [Interaction.mem_links、all_weights、competing](Syntax/Analysis/RuleCriteria.lean#L626-L679) 取两端点之间严格按起音时刻居中的每个表层事件，分别连向两个端点。对任意候选边，在所有正整数权重下都使加权和最大的充要条件为两项各自达到最大。两项采用[中心出现次数与分支稳定分](Syntax/Analysis/Reduction.lean#L154-L164)。`competing` 在权重 1∶2、2∶1 时选出不同分支，1∶1 时并列。候选集尚无最高两个层级的筛选，计数最大与层级筛选的关系待核。
+- [Interaction.mem_links、all_weights、competing](Syntax/Analysis/RuleCriteria.lean#L626-L679) 取两端点之间严格按起音时刻居中的每个表层事件，分别连向两个端点。对任意候选边，在所有正整数权重下都使加权和最大的充要条件为两项各自达到最大。两项采用[中心出现次数与分支稳定分](Syntax/Analysis/Reduction.lean#L154-L164)。`competing` 在权重 1∶2、2∶1 时选出不同分支，1∶1 时并列。另用 `shortlist_iff` 筛出最高两层，`maximal_survives` 保留所有最高层候选。
 
 ## 时间跨度良构规则与特殊归约
+
+[教学页 III，划分规则 2b、2c](https://github.com/chromatone/chromatone.center/blob/e7a14e12ca0b42ff9573d5892090b6899d824a73/content/theory/composition/generative/index.md?plain=1#L112-L114)给常规区间的右界及增广区间的左界。[AugmentedSpan](Syntax/Analysis/AugmentedSpan.lean) 对任意同层相邻三拍、任意有限组界表按顺序筛选起音，含左端不含右端。多个组界落在前拍与本拍之间时全部保留。`Segmentation.split` 允许同时起音，`check_iff` 只对非空列要求子树。
+
+[HeadFormation](Syntax/Analysis/HeadFormation.lean) 在任意直接下级列上给出带位置的来源见证，逐项检查原标记与中心。`mem_accepted` 刻画任意有限列的检验结果。`binary_retention` 把二叉保留还原为许可条件。`distinguishable_iff` 证明仅凭输出区分融合与变换当且仅当二者没有共同许可输出。例取第一项低音 C3 与第二项旋律 E5，和把第一项旋律 E4 提高八度得到同一中心。具体许可表与反例见[蓝图](Blueprint/src/p4headformation.tex)。下表缺项指对应原书的直接依据。
 
 [教学页第 III 节，第 112–122 行](https://github.com/chromatone/chromatone.center/blob/e7a14e12ca0b42ff9573d5892090b6899d824a73/content/theory/composition/generative/index.md?plain=1#L112-L122) 把时间跨度良构规则列为 TSRWFR 1–4。第 3 条以原书第 159 页为定位，只列各分项名称及共同前提。
 
@@ -48,11 +52,11 @@ Fred Lerdahl、Ray Jackendoff 的 [*A Generative Theory of Tonal Music*](https:/
 |---|---|---|
 | TSRWFR 1、2 | 每一跨度 `T` 有中心，可为单事件或事件序列 `e₁–e₂`。若 `T` 不再包含下级跨度，中心取其中发生的事件。 | [segment_head](Syntax/Analysis/RuleCriteria.lean#L268-L272) 在 `TimeSpan` 假设下为每一已划分片段给出子树、单中心及其出现位置。双事件表示另见下文。 |
 | TSRWFR 3 | 若 `T` 含下级跨度，取其全部直接下级常规或增广跨度 `T₁,…,Tₙ` 和相应中心 `e₁,…,eₙ`。教学页未将 `n` 限为二。 | [segments、TimeSpan](Syntax/Analysis/Reduction.lean#L9-L44) 取常规片段和二叉细分。教学页分段规则 2c 另列增广跨度，组界若在同层前一拍与本拍之间，增广跨度自该组界延至本拍常规跨度的终点。 |
-| 3a *ordinary reduction* | 普通归约。现有[分册](PLAN4-Chapters30-38.md#L89)据 Kietz 第 113–116 页采用从直接子树继承单中心的情形。 | [inherited_head](Syntax/Analysis/RuleCriteria.lean#L264-L266) 对任意二叉连接证明父中心等于左或右子树中心。 |
-| 3b *fusion* | 融合。 | 缺输入中心的选择条件、融合后事件的构成和依附关系。 |
-| 3c *transformation* | 变换。 | 缺允许的变换、作用对象及变换后中心与下级中心的关系。 |
+| 3a *ordinary reduction* | 普通归约。[分册](PLAN4-Chapters30-38.md)据 Kietz 第 113–116 页采用从直接子树继承单中心的情形。 | [inherited_head](Syntax/Analysis/RuleCriteria.lean#L264-L266) 对任意二叉连接证明父中心等于左或右子树中心。 |
+| 3b *fusion* | 融合。 | `fusion_sources` 取至少两个不同来源位置。原书输入选择、输出组合和依附关系待核。 |
+| 3c *transformation* | 变换。 | `Forms.transformation` 取操作与非空来源列，`Policy.act` 给出允许的变换、作用对象与结果。原书具体限制待核。 |
 | 3d *cadential retention* | 保留终止。 | 有两事件合为一个单位的图示依据。选取哪两个事件、何时允许保留、向上继承和与其他归约的取舍待核。 |
-| 4 | 若两事件终止直接从属于跨度 `T` 的中心 `e`，末事件直接从属于 `e`，倒数第二事件直接从属于末事件。 | 按[父端在前的边约定](Syntax/Analysis/Reduction.lean#L87-L97)，结论需要两条直接边 `e → final` 和 `final → penult`。现有末音判据未含此条件。 |
+| 4 | 若两事件终止直接从属于跨度 `T` 的中心 `e`，末事件直接从属于 `e`，倒数第二事件直接从属于末事件。 | 按[父端在前的边约定](Syntax/Analysis/Reduction.lean#L87-L97)，`Retention.checkDirect_iff` 核对 `e → final` 和 `final → penult`。山川的末音判据另列。 |
 
 [山川峻（2022）第 10 页表 2.5](https://doi.org/10.5281/zenodo.6015095)的第四条依[已有核验记录](Syntax/Analysis/Sources.md#L99)取两音中的末音较重要。[Yamakawa.TSRWFR4、two_leaves](Syntax/Analysis/RuleCriteria.lean#L274-L282) 对树中每一表层长度为二的子树要求选末音，在双叶树上等价于选右。[Example.time_span_choice](Syntax/Analysis/RuleCriteria.lean#L590-L595) 给出满足 `TimeSpan` 且违反该要求的四和弦树。教学页第四条的前提要求两事件已有终止功能且整个终止直接从属于上级中心。两种表述所量化的对象和所需的边均有差异。
 
@@ -62,4 +66,4 @@ Fred Lerdahl、Ray Jackendoff 的 [*A Generative Theory of Tonal Music*](https:/
 
 [教学页第 132–134 行](https://github.com/chromatone/chromatone.center/blob/e7a14e12ca0b42ff9573d5892090b6899d824a73/content/theory/composition/generative/index.md?plain=1#L132-L134) 另列 TSRPR 7 *Cadential retention*，只标第 170 页。[Clarke §7.8](https://doi.org/10.30535/mto.23.3.3)引第 167 页的初步表述，在跨度中心候选中强烈偏好形成终止的事件。§7.4 明示改写第 170 页的条件，要求至少两事件构成终止进行，末事件在跨度末尾或延至末尾，且存在可由该进行充当结构结尾的较大组。TSRPR 9 的比较对象为全曲中心候选中的结构结尾与结构开端，Clarke 引至第 174 页。库内 `TSRPR9` 检验给定树的中心是否恰在表层末位。
 
-[CadentialRetention](Syntax/Analysis/CadentialRetention.lean) 的 `Retention.retain` 取指定二叉分界两侧的中心。`origins` 与 `accounts_for_surface` 对任意左右子树证明两位置严格有序、按位取回原事件，两个中心与两侧从属事件共同保留表层重数。`final_iff` 对普通单中心父树证明末位条件等价于选择右子树且右子树满足末位条件。`single_head_loss` 对任何允许 `(a,c)` 和 `(b,c)` 且 `a ≠ b` 的许可关系，排除仅凭表层与单中心恢复所有满足末位条件的许可对。`Retention.Example.repeated_dominant` 用自拟 V–V–I 举例，采用根音音级 7 到 0 和严格起音先后。双事件模型尚缺 3d 的许可条件、第四条的两条直接边和 TSRPR 7 的原书偏好条文。
+[CadentialRetention](Syntax/Analysis/CadentialRetention.lean) 的 `Retention.retain` 取指定二叉分界两侧的中心。`origins` 与 `accounts_for_surface` 对任意左右子树证明两位置严格有序、按位取回原事件，两个中心与两侧从属事件共同保留表层重数。`final_iff` 对普通单中心父树证明末位条件等价于选择右子树且右子树满足末位条件。`single_head_loss` 对任何允许 `(a,c)` 和 `(b,c)` 且 `a ≠ b` 的许可关系，排除仅凭表层与单中心恢复所有满足末位条件的许可对。`Retention.Example.repeated_dominant` 用自拟 V–V–I 举例，采用根音音级 7 到 0 和严格起音先后。3d 的许可由 `Policy.keep` 指定；第四条的两条直接边见 `Retention.Direct`，TSRPR 7 的原书偏好条文待核。
