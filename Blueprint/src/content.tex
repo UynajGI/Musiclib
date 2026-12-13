@@ -986,11 +986,15 @@ Musiclib.Math.Tuning.doubled_comma, Musiclib.Math.Tuning.rational_span_double}
 \lean{Musiclib.Math.Tuning.period_step, Musiclib.Math.Tuning.two_closest,
 Musiclib.Math.Tuning.weight_interval_iff, Musiclib.Math.Tuning.weight_cover,
 Musiclib.Math.Tuning.energy_interval, Musiclib.Math.Tuning.weight_tie,
+Musiclib.Math.Tuning.optimal_iff, Musiclib.Math.Tuning.optimal_exists,
+Musiclib.Math.Tuning.energy_optimal, Musiclib.Math.Tuning.boundary_weights,
 Musiclib.Math.Tuning.errors_glb, Musiclib.Math.Tuning.errors_least_iff,
 Musiclib.Math.Tuning.fifth_unattained}
 设周期比 $b>1$、频率比 $r>0$、步数 $n>0$，令 $x=\log_b r$。整数 $z$ 最近当且仅当
 $|nx-z|\le 1/2$，恰在半整数处有两个相邻最优解。仿射代价 $a_i+t b_i$ 的最优区间
 为 $t\ge 0$ 与全部逐对弱不等式的交。候选有限非空时，这些区间覆盖非负半轴。
+对非负权重的 $\alpha a_i+\beta b_i$，若 $\alpha>0$，取 $t=\beta/\alpha$。
+若 $\alpha=0<\beta$，只需取 $b_i$ 最小者。两权均为零时全体并列。
 允许全部正整数分母时，$|x-z/n|$ 的最近步误差下确界为零，恰在某个 $nx$ 为整数时取到。
 纯五度 $\log_2(3/2)$ 没有最小误差。
 \end{theorem}
@@ -1000,8 +1004,11 @@ $|nx-z|\le 1/2$，恰在半整数处有两个相邻最优解。仿射代价 $a_i
 \lean{Musiclib.Math.Tuning.comma_width, Musiclib.Math.Tuning.closes_iff,
 Musiclib.Math.Tuning.pure_not_closed, Musiclib.Math.Tuning.pythagorean_meantone,
 Musiclib.Math.Tuning.remaining_bound, Musiclib.Math.Tuning.spread_optimal,
-Musiclib.Math.Tuning.four_adjusted, Musiclib.Math.Tuning.drift_free_iff}
+Musiclib.Math.Tuning.four_adjusted, Musiclib.Math.Tuning.neidhardt_amounts,
+Musiclib.Math.Tuning.neidhardt_closes, Musiclib.Math.Tuning.drift_free_iff}
 设 $q=\log_2(3/2)$，十二个五度为 $q+\delta_i$。恰在 $\sum_i\delta_i=7-12q$ 时闭合。
+记 $P=12q-7$，从 C、G 起按上行五度编号。Farup 式 (13) 的 Neidhardt 一号良律
+在 0 至 3 号取 $-P/6$，在 4、5、8、9 号取 $-P/12$，其余为纯五度，偏差和为 $-P$。
 指定十一个五度为纯五度或三分之一音差中全音五度后，最后一项补足余量。
 若仅有 $m>0$ 个五度可调，最大绝对偏差至少为 $|7-12q|/m$，均分时取等。
 对带实数边标签的和声图，固定从根到各顶点的双向路径，存在使边标签等于终点音高减起点音高

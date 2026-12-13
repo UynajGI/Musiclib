@@ -89,6 +89,30 @@ theorem four_adjusted :
   exact ⟨(spread_optimal s (by decide)).1, by rw [spread, ite_eq_left (by decide), c]; norm_num,
     ite_eq_right (by decide)⟩
 
+def neidhardtTwelfths : Fin 12 → ℕ := ![2, 2, 2, 2, 1, 1, 0, 0, 1, 1, 0, 0]
+
+def neidhardtOne (i : Fin 12) : ℝ := neidhardtTwelfths i * (-commaWidth / 12)
+
+theorem neidhardt_amounts :
+    (∀ i ∈ ({0, 1, 2, 3} : Finset (Fin 12)), neidhardtOne i = -commaWidth / 6) ∧
+    (∀ i ∈ ({4, 5, 8, 9} : Finset (Fin 12)), neidhardtOne i = -commaWidth / 12) ∧
+    ∀ i ∈ ({6, 7, 10, 11} : Finset (Fin 12)), neidhardtOne i = 0 := by
+  have two : ∀ i ∈ ({0, 1, 2, 3} : Finset (Fin 12)), neidhardtTwelfths i = 2 := by decide
+  have one : ∀ i ∈ ({4, 5, 8, 9} : Finset (Fin 12)), neidhardtTwelfths i = 1 := by decide
+  have zero : ∀ i ∈ ({6, 7, 10, 11} : Finset (Fin 12)), neidhardtTwelfths i = 0 := by decide
+  refine ⟨?_, ?_, ?_⟩ <;> intro i hi
+  · rw [neidhardtOne, two i hi, Nat.cast_ofNat]
+    ring
+  · rw [neidhardtOne, one i hi, Nat.cast_one, one_mul]
+  · rw [neidhardtOne, zero i hi, Nat.cast_zero, zero_mul]
+
+theorem neidhardt_closes : Closes neidhardtOne := by
+  have total : ∑ i, neidhardtTwelfths i = 12 := by decide +kernel
+  rw [closes_iff]
+  unfold neidhardtOne
+  rw [← sum_mul, ← Nat.cast_sum, total, Nat.cast_ofNat]
+  ring
+
 variable {V : Type} [Quiver V] {root : V} {L : Labels V (Multiplicative ℝ)}
 
 theorem drift_free_iff (P : L.Routes root) :

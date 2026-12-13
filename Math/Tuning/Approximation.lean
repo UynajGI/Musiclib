@@ -81,6 +81,46 @@ theorem energy_interval (divisions : ι → ℕ) (i : ι) (t : ℝ) :
   rw [weight_interval_iff]
   simp only [energy, one_mul]
 
+def Optimal (a b : ι → ℝ) (α β : ℝ) (i : ι) :=
+  ∀ j, α * a i + β * b i ≤ α * a j + β * b j
+
+theorem optimal_iff (a b : ι → ℝ) {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β) (i : ι) :
+    Optimal a b α β i ↔
+      if α = 0 then β = 0 ∨ ∀ j, b i ≤ b j else β / α ∈ weightInterval a b i := by
+  rcases hα.eq_or_lt with e | pos
+  · subst α
+    rcases hβ.eq_or_lt with e | pos
+    · subst β
+      simp [Optimal]
+    · simp [Optimal, pos.ne', mul_le_mul_iff_right₀ pos]
+  · have scale (j : ι) : α * a j + β * b j = α * (a j + β / α * b j) := by
+      field_simp
+    rw [Optimal, ite_eq_right pos.ne', weight_interval_iff, and_iff_right (div_nonneg hβ pos.le)]
+    exact forall_congr' fun j ↦ by rw [scale, scale, mul_le_mul_iff_right₀ pos]
+
+theorem optimal_exists [Fintype ι] [Nonempty ι] (a b : ι → ℝ) (α β : ℝ) :
+    ∃ i, Optimal a b α β i := by
+  obtain ⟨i, _, hi⟩ := Finset.exists_min_image Finset.univ (fun j ↦ α*a j + β*b j)
+    Finset.univ_nonempty
+  exact ⟨i, fun j ↦ hi j (Finset.mem_univ j)⟩
+
+theorem energy_optimal (divisions : ι → ℕ) {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β) (i : ι) :
+    (∀ j, energy α β (divisions i) ≤ energy α β (divisions j)) ↔
+    if α = 0 then β = 0 ∨ ∀ j, squaredError (divisions i) majorThird ≤
+      squaredError (divisions j) majorThird
+    else β / α ∈ weightInterval (fun j ↦ squaredError (divisions j) fifth)
+      (fun j ↦ squaredError (divisions j) majorThird) i :=
+  optimal_iff (fun j ↦ squaredError (divisions j) fifth)
+    (fun j ↦ squaredError (divisions j) majorThird) hα hβ i
+
+theorem boundary_weights :
+    let a : Bool → ℝ := fun i ↦ if i then 0 else 1
+    let b : Bool → ℝ := fun i ↦ if i then 2 else 0
+    (∀ i, Optimal a b 0 0 i) ∧ Optimal a b 0 1 false ∧ ¬ Optimal a b 0 1 true ∧
+      Optimal a b 1 0 true ∧ ¬ Optimal a b 1 0 false := by
+  intro a b
+  norm_num [Optimal, Bool.forall_bool, a, b]
+
 theorem weight_tie :
     let a : Bool → ℝ := fun i ↦ if i then 0 else 1
     let b : Bool → ℝ := fun i ↦ if i then 2 else 0
