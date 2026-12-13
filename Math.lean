@@ -17,6 +17,7 @@ import Math.SetTheory.HexachordalCombinatoriality
 import Math.NeoRiemannian.Duality
 import Math.NeoRiemannian.CommonTones
 import Math.NeoRiemannian.Lattice
+import Math.NeoRiemannian.Distance
 import Math.Tuning.WeightedRanges
 import Math.Tuning.JustScale
 import Math.Tuning.TwelveTone
