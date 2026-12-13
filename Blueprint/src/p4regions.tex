@@ -32,18 +32,43 @@ Musiclib.Global.Carnatic.offset_example}
 \begin{theorem}[枢纽音与路径映射]\label{thm:regions-sayr}
 \lean{Musiclib.Syntax.Global.Sayr.shared_pivot, Musiclib.Syntax.Traditions.RoutesWest.transport, Musiclib.Syntax.Traditions.RoutesWest.pivot_limits}
 固定节点与终点判据，逐音换标保持并反映一切路径，当且仅当每条带枢纽音的合法单步都保持并反映。必要性取单步，充分性按路径归纳。共同音 $10$ 不能补上缺少的边，合法的一步也可能停在另一终点。
+\lean{Musiclib.Syntax.Traditions.RoutesWest.pivot_notes, Musiclib.Syntax.Traditions.RoutesWest.preserves,
+Musiclib.Syntax.Traditions.RoutesWest.ratio_preserves, Musiclib.Syntax.Traditions.RoutesWest.ratio_exact,
+Musiclib.Syntax.Traditions.RoutesWest.fifth_paths, Musiclib.Syntax.Traditions.RoutesWest.false_pivot}
+每个 jins 分别指定起音、中心和可连接音。只要求保持路径时，只需把合法单步送到合法单步。
+以正有理频率比换标，目标取合法边的像，则所有原路径都保留。能反向判定原路径恰当
+同一比值的任意两个格位在每条有向边上同时获准或同时被拒。给 $24$ 格的 $14$ 和 $53$ 格的 $31$
+同标 $3/2$，两图各自的首步均成立。若把前图的 $7$ 也标成该比值，就会误收非法首步。
 \end{theorem}
 \begin{theorem}[两张 Rast 表的共同音级]\label{thm:regions-rast}
 \lean{Musiclib.Syntax.Traditions.Turkish.opening_separation, Musiclib.Syntax.Traditions.RoutesWest.common, Musiclib.Syntax.Traditions.RoutesWest.coverage, Musiclib.Syntax.Traditions.Turkish.synchronized}
 在指定的 $53$ 格表中，土耳其首段必经 $17$。将 $17,48,44$ 分别改为 $16,47,40$，其余取模，三段的像均在阿拉伯音表中。此映射允许合并音级。Sofyan 伴奏另外核对总时值。
+\lean{Musiclib.Syntax.Traditions.RoutesWest.retune_tables, Musiclib.Syntax.Traditions.RoutesWest.collision,
+Musiclib.Syntax.Traditions.RoutesWest.common_path, Musiclib.Syntax.Traditions.RoutesWest.durations,
+Musiclib.Syntax.Traditions.RoutesWest.keep_usul}
+若要求每段内严格保序，前述映射会合并同段的 $44$ 和 $40$。改用整数音高，保留上方八度 $53$，
+将 $17$ 改为 $16$，两个分支的 $44$ 和 $48$ 都改为 $47$。两者不会出现在同一合法分支内。
+像依次从零上行至 $31$、上行至 $53$、下行至零，逐音时值和伴奏检验保持。
 \end{theorem}
 \begin{theorem}[波斯收束的次序]\label{thm:regions-forud}
 \lean{Musiclib.Syntax.Traditions.RoutesWest.forud_shift, Musiclib.Syntax.Traditions.RoutesWest.order_matters, Musiclib.Syntax.Traditions.Persian.different_centres, Musiclib.Syntax.Traditions.Persian.path_shift}
 主音与旋律同移而时值固定，指定收束与整条路径的判定保持。等时音列 $8,3,0$ 和 $3,8,0$ 音集与末音相同，只有前者严格下降。曲调单元的中心另按累计时值判定。
+\lean{Musiclib.Syntax.Traditions.RoutesWest.forud_iff, Musiclib.Syntax.Traditions.RoutesWest.discriminate}
+固定合规的前段序列后，两种路径读法可以区分恰当收束判定不同。收束都合调、至少有两个音且终止于主音时，只需比较严格下行条件。
 \end{theorem}
 \begin{theorem}[套曲段首与终段]\label{thm:regions-suite}
 \lean{Musiclib.Syntax.Traditions.RoutesWest.ordered, Musiclib.Syntax.Traditions.RoutesWest.final_section, Musiclib.Syntax.Traditions.RoutesWest.cycle_transfer, Musiclib.Syntax.Traditions.RoutesWest.suite_example}
 分别用器乐段与两组歌曲、穹乃额曼与达斯坦和麦西热甫作标签。展开时保留段首，读回标签便恢复原序与终段。对库内正周期参数，所有满足 $n$ 整周期的片段也满足 $m$ 整周期，恰当 $m\mid n$。
+\lean{Musiclib.Syntax.Traditions.RoutesWest.final_piece, Musiclib.Syntax.Traditions.RoutesWest.shashForm,
+Musiclib.Syntax.Traditions.RoutesWest.muqamForm, Musiclib.Syntax.Traditions.RoutesWest.Suite.finish,
+Musiclib.Syntax.Traditions.RoutesWest.return_group, Musiclib.Syntax.Traditions.RoutesWest.mushkilot,
+Musiclib.Syntax.Traditions.RoutesWest.cycle_limits}
+每段非空且曲长合规时，末项恰为末段最后一曲；空末段仅留下标题。木卡姆模型另限全套二十至三十曲，各段周期由输入指定。
+在所选 Shashmaqom 器乐段，一至多段 xona 后接等长的 bozguy。按 $2/4$ 小节计，
+两种节奏型的周期 $16$ 与 $24$ 互不整除，同时完成整周期恰须总长为 $48$ 的倍数。
+\lean{Musiclib.Syntax.Traditions.RoutesWest.suite_counts, Musiclib.Syntax.Traditions.RoutesWest.muqam_length}
+取任意正周期，每曲恰长一周期。三段各一曲满足所选 Shashmaqom 规则，却违反木卡姆曲数限制。
+前两段各一曲，末段 $k+1$ 曲时，木卡姆模型恰在 $17\le k\le 27$ 接受。
 \end{theorem}
 \section{分声、循环与歌唱}
 \begin{theorem}[巴厘分声与爪哇乐器]\label{thm:regions-gamelan}
