@@ -3,7 +3,8 @@ import Mathlib.Data.Multiset.AddSub
 import Mathlib.Data.Multiset.MapFold
 
 namespace Musiclib.Core.Sounding
-open Algebraic.Score Algebraic.Trackwise
+open Algebraic.Score (padTo elapsed_padTo splice length_splice)
+open Algebraic.Trackwise
 
 structure Note where
   onset : Duration
