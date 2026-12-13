@@ -1494,6 +1494,7 @@ IV--V--I 有解，空列和 IV--I 无解。I--I 的两种中心都保留。
 Musiclib.Syntax.Harmony.Extensions.old_readings, Musiclib.Syntax.Harmony.Extensions.surface_lift,
 Musiclib.Syntax.Harmony.Extensions.original, Musiclib.Syntax.Harmony.Extensions.conservative,
 Musiclib.Syntax.Harmony.Extensions.new_readings, Musiclib.Syntax.Harmony.Extensions.plagal}
+\leanok
 依次加入大小调、转位、七和弦、离调属与同主音调式借用。离调属须以带目标的相邻两叶出现。
 每次扩充都保留原推导。固定调和原词汇的带标签表面时，全部读法集合不变。
 原大调三和弦树逐叶嵌入后，任意层级的识别与原推导等价。
@@ -1508,6 +1509,7 @@ Musiclib.Syntax.Harmony.Resolutions.diminished_fifth,
 Musiclib.Syntax.Harmony.Resolutions.opposite_motion,
 Musiclib.Syntax.Harmony.Resolutions.Example.resolution_pair,
 Musiclib.Syntax.Harmony.Resolutions.Example.other_resolutions}
+\leanok
 等音重拼逐声部保留键号。给定后继四声部与候选标签表，两个不同读法间的消歧恰要求后继
 属于两组许可后继的对称差。每组均检查低音、重复与省略、导音与七音、各声部进行。
 导减七和弦省略五音须重复导音，因此不可行。德国增六的升四级在高声部上行半音，
@@ -1521,6 +1523,7 @@ Musiclib.Syntax.Harmony.Partitions.Path.covers, Musiclib.Syntax.Harmony.Partitio
 Musiclib.Syntax.Harmony.Partitions.partitions_iff, Musiclib.Syntax.Harmony.Partitions.mem_choices,
 Musiclib.Syntax.Harmony.Partitions.Example.two_plans,
 Musiclib.Syntax.Harmony.Partitions.Example.passing_only}
+\leanok
 各非空区块按大调功能树核对。区内离调属紧接目标，核树时略去离调属列。
 正格终止确认结构调区，未经确认的经过调区由规则另行许可。
 边检查当前连续片段、前列与入区首列的枢纽或直接转调，并按片段长度向前推进。
@@ -1545,6 +1548,7 @@ Musiclib.Syntax.Harmony.Cadences.closes_iff, Musiclib.Syntax.Harmony.Cadences.sh
 Musiclib.Syntax.Harmony.Cadences.next_phrase, Musiclib.Syntax.Harmony.Cadences.Example.limits,
 Musiclib.Syntax.Harmony.Cadences.Example.soprano_from_five,
 Musiclib.Syntax.Harmony.Cadences.Example.other_endings}
+\leanok
 完整终止核对前后配置、标签、进行及逐声部的导音、七音与变音解决。固定调及五至一级的
 原位低音后，完整完全正格满足奏鸣曲模型的外声部条件当且仅当前高音为导音或上主音。
 错误的内声部七音仍可能通过外声部检查。句法终止另需到达事件归入前句。
@@ -1557,6 +1561,7 @@ Musiclib.Syntax.Harmony.Cadences.Example.other_endings}
 Musiclib.Syntax.Harmony.Labels.collisions, Musiclib.Syntax.Harmony.Labels.spelling_shift,
 Musiclib.Syntax.Harmony.Labels.bass_shift, Musiclib.Syntax.Harmony.Labels.above_shift,
 Musiclib.Syntax.Harmony.Labels.figures_shift}
+\leanok
 给定任意有限分析表，两列标记间逐对检查同一输入必有相同输出，等价于在实际出现的
 输入值上存在唯一解码。固定调和规则时，罗马数字确定功能和根音，另给转位即可恢复
 实奏低音的拼写。同步书写移调保持同拼写关系及通奏低音数字对四声部的覆盖要求。
@@ -1568,6 +1573,7 @@ Musiclib.Syntax.Phrase.Schema.bass_length, Musiclib.Syntax.Phrase.Schema.passing
 Musiclib.Syntax.Phrase.Schema.meyer_passing, Musiclib.Syntax.Harmony.Figured.head_iff,
 Musiclib.Syntax.Harmony.Figured.replace_iff, Musiclib.Syntax.Harmony.Figured.insert_iff,
 Musiclib.Syntax.Harmony.Figured.prefix_iff, Musiclib.Syntax.Harmony.Figured.passing_column}
+\leanok
 固定阶段表的匹配在主音及两声部同步移调下保持。替换首个低音且时值不变，
 须保持相对级数和半音数，并低于对应全部旋律音。分出一段时值插入经过低音能保持总时值，
 原低音列可由一次经过音归约恢复，但多出的一个低音事件使原阶段数失配。
@@ -1657,6 +1663,7 @@ Musiclib.Syntax.Phrase.Readings.Example.multiple}
 \lean{Musiclib.Syntax.Jazz.reharmonize_iff, Musiclib.Syntax.Jazz.shared_extensions,
 Musiclib.Syntax.Jazz.mem_dominant_content, Musiclib.Syntax.Jazz.mem_shared,
 Musiclib.Syntax.Jazz.tritone_line}
+\leanok
 根音为 $r,r+6$ 的两个属七和弦互换三音与七音。两列扩展音各自任取九音、升十一音、
 十三音，允许重复。共同音恰为 $r+4,r+10$，另在前一列含升十一音时加 $r+6$，
 后一列含升十一音时加 $r$。旋律适用当且仅当两组实际配音分别合规，旋律非空且逐音属于交集。
@@ -1666,6 +1673,7 @@ Musiclib.Syntax.Jazz.tritone_line}
 \lean{Musiclib.Syntax.Jazz.extension_allowed, Musiclib.Syntax.Jazz.voiced_subset,
 Musiclib.Syntax.Jazz.shell_exists, Musiclib.Syntax.Jazz.sharp_exists,
 Musiclib.Syntax.Jazz.sharp_line, Musiclib.Syntax.Jazz.extended_voices}
+\leanok
 指定扩展须实奏，须在和弦音阶内并避开禁音。允许省略根音和五音时，默认属七音阶有解
 当且仅当扩展列中没有升十一音。给音阶加入相对根音的第六半音后总有解。
 对每个根音平移相对音程 $2,4,6,9,10$ 给出统一构造，其中省去 $6$ 即给默认版本。

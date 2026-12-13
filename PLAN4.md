@@ -8,7 +8,7 @@
 
 本版以 2026-12-13 的提交 [`86c9d15`](https://github.com/UynajGI/Musiclib/commit/86c9d1570fa280f39ed66492c24452087b6a148f) 为基线，该提交的 [CI 构建与部署](https://github.com/UynajGI/Musiclib/actions/runs/49055133312)均已通过。其父提交 `ddfc1b0` 在 218 通过 181 个正式模块、15,701 条声明的公理审计及 753 处蓝图引用检查。两版只在 PLAN3 第 9 行有差异。声明数包括定义、实例和辅助引理。PLAN3 已验收 25/32 项，其中另行约定的理论部分完成 13/13。
 
-**本版共 30 个阶段、130 项新增研究任务，已验收 52/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
+**本版共 30 个阶段、130 项新增研究任务，已验收 58/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
 
 | 统计对象 | 分母 | 分子与报告方式 |
 | --- | --- | --- |
@@ -127,6 +127,19 @@
 | 26.2 | [SetTheory.Orbits](Math/SetTheory/Orbits.lean)、[Orders](Math/SetTheory/Orders.lean)、[Cardinality](Math/SetTheory/Cardinality.lean) 与 [Numbering](Math/SetTheory/Numbering.lean) | `affineRel`、`inversion_affine`、`inversion_homometric`、`canonical_iff`、`classification_complete`、`classification_count`、`orbit_examples`、`affine_not_homometric`、`PrimeForm.mem_ascending`、`PrimeForm.unique`、`PrimeForm.equal_iff`、`PrimeForm.same_orbit`、`PrimeForm.complement_iff`、`PrimeForm.five_twenty`、`PrimeForm.six_partners`、`Cardinality.subset_sum`、`Cardinality.ways_card`、`Cardinality.expand_card`、`Cardinality.fixedEquiv`、`Cardinality.fixed_count`、`Cardinality.burnside`、`Cardinality.all_sizes`、`Cardinality.catalog`、`Cardinality.classification_card`、`Numbering.earlier`、`Numbering.serial_iff`、`Numbering.serial_inj_iff`、`Numbering.consecutive`、`Numbering.four_note_order`、`Numbering.z_pair` |
 | 47.2 | [Instruments.Transposition](Syntax/Instruments/Transposition.lean) 与 [Allocation](Syntax/Instruments/Allocation.lean) | `Instrument.sound_iff`、`Instrument.rangeEquiv`、`Instrument.in_compass_iff`、`Instrument.concert_iff`、`Instrument.octave_change`、`Instrument.octave_sound`、`Instrument.doubles_iff`、`Instrument.octave_double`、`Instrument.piccolo`、`Instrument.decode_iff`、`Instrument.enharmonic`、`Instrument.unequal_thirds`、`Texture.forget`、`Texture.reassemble`、`Texture.multiplicity`、`Texture.sections_iff`、`Texture.elapsed`、`Texture.split_ensemble`、`Texture.sustained_frame`、`Texture.Example.same_frames`、`Texture.Example.different_entries` |
 | 47.5 | [Performance.Trajectories](Math/Performance/Trajectories.lean) 与 [Sampling](Math/Performance/Sampling.lean) | `positive_local`、`global_solution`、`same_sample`、`commute_iff`、`crescendo_shift`、`ambiguous_iff`、`pulse_smooth`、`pulse_zero`、`smooth_alternative`、`score_map`、`score_iff`、`same_score`、`two_notes` |
+
+第十二批六项采用源码 [`b56dd24`](https://github.com/UynajGI/Musiclib/commit/b56dd24b8ec9174d68fa13b7c7228d7e477d0476)，218 整库审计通过，共 4,066 个构建任务、19,928 条声明、261 个模块、1,456 处蓝图引用。负对照、Vuza、25 个模板和两组 API 检查通过。[GitHub Actions 49092976535](https://github.com/UynajGI/Musiclib/actions/runs/49092976535) 在同一提交上构建与部署成功。
+
+32.2 固定调和旧词汇的叶标签时读法不增加。32.3 按指定声部、实际拼写和许可后继消歧。32.4 的路径对应覆盖全部合法划分，五列谱的解数只在给定两项候选中计算。33.3 按到达事件的归属划分重叠与回避。33.4 在给定分析表的实际标签值域上解码。37.1 分别检查旋律音的许可与配置中根音、五音的省略。
+
+| 验收项 | 模块 | 主要声明 |
+| --- | --- | --- |
+| 32.2 | [Harmony.Extensions](Syntax/Harmony/Extensions.lean) | `Extensions.check_iff`、`Extensions.embed`、`Extensions.old_readings`、`Extensions.surface_lift`、`Extensions.original`、`Extensions.conservative`、`Extensions.new_readings`、`Extensions.plagal` |
+| 32.3 | [Harmony.Resolutions](Syntax/Harmony/Resolutions.lean) | `Resolutions.same_keys`、`Resolutions.mem_survivors`、`Resolutions.unique_iff`、`Resolutions.distinguishes`、`Resolutions.diminished_fifth`、`Resolutions.opposite_motion`、`Resolutions.Example.resolution_pair`、`Resolutions.Example.other_resolutions` |
+| 32.4 | [Harmony.Partitions](Syntax/Harmony/Partitions.lean) | `Partitions.local_goal`、`Partitions.structural_iff`、`Partitions.forward`、`Partitions.Path.covers`、`Partitions.path_of_cover`、`Partitions.partitions_iff`、`Partitions.mem_choices`、`Partitions.Example.two_plans`、`Partitions.Example.passing_only` |
+| 33.3 | [Harmony.Cadences](Syntax/Harmony/Cadences.lean) | `Cadences.full_iff`、`Cadences.bass`、`Cadences.outer_iff`、`Cadences.ending_append`、`Cadences.closes_iff`、`Cadences.shared_event`、`Cadences.next_phrase`、`Cadences.Example.limits`、`Cadences.Example.soprano_from_five`、`Cadences.Example.other_endings` |
+| 33.4 | [Harmony.Labels](Syntax/Harmony/Labels.lean) 与 [Phrase.Elaboration](Syntax/Phrase/Elaboration.lean) | `Labels.agrees_iff`、`Labels.label_readings`、`Labels.collisions`、`Labels.spelling_shift`、`Labels.bass_shift`、`Labels.above_shift`、`Labels.figures_shift`、`Schema.fit_move`、`Schema.replace_bass`、`Schema.bass_length`、`Schema.passing_bass`、`Schema.meyer_passing`、`Figured.head_iff`、`Figured.replace_iff`、`Figured.insert_iff`、`Figured.prefix_iff`、`Figured.passing_column` |
+| 37.1 | [Jazz](Syntax/Jazz.lean) 与 [Styles.ModernJazz](Syntax/Styles/ModernJazz.lean) | `tritone_substitution`、`JazzVoicingRuleSet`、`rootless_shell`、`present`、`common_melody`、`reharmonize_iff`、`shared_extensions`、`mem_dominant_content`、`mem_shared`、`tritone_line`、`extension_allowed`、`voiced_subset`、`shell_exists`、`sharp_exists`、`sharp_line`、`extended_voices` |
 
 | 提交 | 源码范围 |
 | --- | --- |
@@ -257,9 +270,9 @@
 [功能推导](Syntax/Functional.lean)取 Rohrmeier [§3.2.1 的规则 4–10](https://doi.org/10.1080/17459737.2011.573676)和限定的终端词汇。[`recognize_iff`](Syntax/Grammar.lean) 的输入包含分析树。下列第一项目标从和弦序列出发。
 
 - [x] **32.1** 固定大调 `k`，每个输入三和弦按 `Realizes` 属于密集原位 I、IV、V 之一。证明存在 `t` 满足 `t.surface = xs ∧ Derives k .tonic t`，当且仅当序列含 I 且每一极大连续 IV 段后紧接 V。先证明各功能可生成的词形，再按 IV 段构造推导。枚举有序二叉分割，证明产生的所有带中心标记的树恰为全部合法分析，覆盖空列与多解。
-- [ ] **32.2** 分别加入大小调、转位、七和弦、离调属及调式混合。每次扩展都证明原有合法推导可嵌入，检验旧词汇上的新增读法。对照[另一套终止判据](Syntax/Harmony/Chromatic.lean)解释 IV–I 在两套规则中的差异。
-- [ ] **32.3** 以实际拼写和解决方向区分增六、属七、减七、那不勒斯和弦与等音转调。对每类规定允许的重复、省略和低音，求哪些后继会消除歧义。给出同一键号列在两套拼写下具有不同合法解决的实例。
-- [ ] **32.4** 在[调区路径](Syntax/Harmony/Routes.lean)中区分短时主音化、经过调区与结构性转调。定义枢纽和弦和终止证据，证明给定连续乐句的全部合法调区划分恰为带边界条件的图路径。给出唯一划分、并列划分和无解三种情况。
+- [x] **32.2** 分别加入大小调、转位、七和弦、离调属及调式混合。每次扩展都证明原有合法推导可嵌入，检验旧词汇上的新增读法。对照[另一套终止判据](Syntax/Harmony/Chromatic.lean)解释 IV–I 在两套规则中的差异。
+- [x] **32.3** 以实际拼写和解决方向区分增六、属七、减七、那不勒斯和弦与等音转调。对每类规定允许的重复、省略和低音，求哪些后继会消除歧义。给出同一键号列在两套拼写下具有不同合法解决的实例。
+- [x] **32.4** 在[调区路径](Syntax/Harmony/Routes.lean)中区分短时主音化、经过调区与结构性转调。定义枢纽和弦和终止证据，证明给定连续乐句的全部合法调区划分恰为带边界条件的图路径。给出唯一划分、并列划分和无解三种情况。
 
 ## Stage 33　数字低音、Partimento、和声配置与终止
 
@@ -267,8 +280,8 @@
 
 - [x] **33.1** 推导上行、下行八度规则的交集。先在固定大调自然低音、同一配置已满足一表的条件下，判定反向也成立的级数。逐一检验第 4、6、7 级，区分数字表不同与允许的配置不相交。
 - [x] **33.2** 对有限音域、指定声部数和固定低音，证明数字、变音、重复、省略及声部次序的联合判据与合法配置集合等价。把跨拍延留、准备、解决写为跨列条件，给出每列可配而全句无解的反例。
-- [ ] **33.3** 分别定义外声部终止、全和弦终止和句法终止。证明带终止低音、旋律位置、导音与七音解决等假设的蕴含关系，给出逆命题反例。覆盖正格、变格、半终止、阻碍、回避与终止重叠。
-- [ ] **33.4** 比较罗马数字、功能标签、根音低音与实奏低音。固定理论版本后，刻画一种标记能唯一还原另一种标记的条件。在通奏低音和古典惯用音型中证明移调、替换及插入经过低音时哪些约束保持。
+- [x] **33.3** 分别定义外声部终止、全和弦终止和句法终止。证明带终止低音、旋律位置、导音与七音解决等假设的蕴含关系，给出逆命题反例。覆盖正格、变格、半终止、阻碍、回避与终止重叠。
+- [x] **33.4** 比较罗马数字、功能标签、根音低音与实奏低音。固定理论版本后，刻画一种标记能唯一还原另一种标记的条件。在通奏低音和古典惯用音型中证明移调、替换及插入经过低音时哪些约束保持。
 
 ## Stage 34　各类对位、卡农、赋格与多声部约束
 
@@ -302,7 +315,7 @@
 
 已有[爵士](Syntax/Jazz.lean)、[现代爵士](Syntax/Styles/ModernJazz.lean)的 `common_melody`、[蓝调](Syntax/Styles/Blues.lean)、[流行](Syntax/Styles/Pop.lean)和[摇滚](Syntax/Styles/Rock.lean)。按[风格来源](Syntax/Styles/Sources.md)及 [Adams 的说唱节奏分析](https://www.mtosmt.org/issues/mto.09.15.5/mto.09.15.5.adams.html)分别提出命题。
 
-- [ ] **37.1** 对属七、扩展音与省略规则，证明三全音替代前后三音与七音的交换关系。固定实际配置的许可条件，求一条旋律同时适用于两和弦的充要条件。比较仅有骨架音、加入升十一音和加入其他扩展音时允许集合的差别。
+- [x] **37.1** 对属七、扩展音与省略规则，证明三全音替代前后三音与七音的交换关系。固定实际配置的许可条件，求一条旋律同时适用于两和弦的充要条件。比较仅有骨架音、加入升十一音和加入其他扩展音时允许集合的差别。
 - [ ] **37.2** 把 ii–V–I、次属链、调式借用与大三度循环写成带目标调区的替换关系。证明循环回归所需步数、调区终点保持和连续替换的条件。对 Bebop 趋近、包围、导向音与行走低音给出落点约束及无解情形。
 - [ ] **37.3** 分开描述蓝调的呼应、蓝音的连续音高范围、固定低音型与和弦循环。对主歌、副歌、桥段和循环和声证明带段首重音或歌词边界的旋转等价条件。用同和弦循环、不同形式功能的两种读法检验信息损失。
 - [ ] **37.4** 在带音节、韵脚、重音与伴奏击点的序列上定义说唱的相位、跨小节延续及韵组。对摇滚与金属的吉他、鼓与人声分别给出周期，证明改变记谱小节或拍格后哪些对齐量仍保持。
