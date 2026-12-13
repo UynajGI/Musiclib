@@ -1,0 +1,47 @@
+\section{Māori waiata 的半行计量与旋律分节}
+
+\begin{theorem}[八单位半行的长短元音配置]\label{thm:waiata-metre}
+\lean{Musiclib.Syntax.Traditions.WaiataMetre.counts,
+Musiclib.Syntax.Traditions.WaiataMetre.profiles,
+Musiclib.Syntax.Traditions.WaiataMetre.bounds,
+Musiclib.Syntax.Traditions.WaiataMetre.mem_patterns,
+Musiclib.Syntax.Traditions.WaiataMetre.enumeration}
+\href{https://www.jstor.org/stable/30027844}{McLean（1982）摘要}记载，部分传统 waiata
+的歌词按短元音计一、长元音计二，每半行共八单位；文中取符合这一规则的十五首歌为样本。
+以下只按摘要定义文本计量。记短、长元音数为 $S,L$。条件 $S+2L=8$ 等价于
+\[
+  (S,L)\in\{(8,0),(6,1),(4,2),(2,3),(0,4)\}.
+\]
+元音数 $m=S+L=8-L$，故 $4\le m\le8$。按首元音分成两类，短者将剩余单位减一，
+长者减二。零单位只取空列，一单位只取单个短元音。按此递推得到的第 $n$ 张表恰好
+收录计量为 $n$ 的全部序列。八单位表中没有重复；按 $m=4,5,6,7,8$ 分别有
+$1,10,15,7,1$ 种次序，共 $34$ 种。
+\end{theorem}
+
+\begin{theorem}[配音的最小音符数]\label{thm:waiata-setting}
+\uses{thm:waiata-metre,thm:oral3-waiata}
+\lean{Musiclib.Syntax.Traditions.WaiataMetre.fits,
+Musiclib.Syntax.Traditions.WaiataMetre.note_count,
+Musiclib.Syntax.Traditions.WaiataMetre.unbounded}
+库内另作配音假设：每个元音占一个配音位置，按原顺序各分配一个连续非空音组，
+所有音组拼接成整条旋律。长短只影响文本计量，组内音符数可任取正整数。
+给定合格半行和一条含 $N$ 个音符的旋律，能配音当且仅当 $N\ge m$，即 $N+L\ge8$。
+每个符合下界的音符数都能实现。任给上界，还能为同一半行找出两个超过该界的不同音符数，
+故八单位计量没有确定旋律的音符数。
+\end{theorem}
+
+\begin{theorem}[相对旋律与不同切分]\label{thm:waiata-cuts}
+\uses{thm:waiata-setting}
+\lean{Musiclib.Syntax.Traditions.WaiataMetre.common,
+Musiclib.Syntax.Traditions.WaiataMetre.different_cuts,
+Musiclib.Syntax.Traditions.WaiataMetre.synthetic}
+两条合格半行各有 $m,k$ 个元音，吟诵音为 $s,t$。固定第一条旋律，含 $N$ 个音符。
+第二条逐音加 $t-s$，从而保持相对旋律相同。两条均可配音当且仅当 $N\ge\max(m,k)$。
+在此条件下，能使两条配音的各组音符数序列不同，当且仅当 $m\ne k$ 或 $N>m$。
+元音数不同时两序列长度不同。若 $m=k=N$，每组只能取一音。若 $m=k<N$，
+第一条的首组取一音，第二条的首组取两音，余下各组仍可非空。
+
+合成例中两行都取四个长元音，吟诵音分别为 $5,8$。第一条配为
+$(5)\,(6,5)\,(4)\,(5)$，第二条配为 $(8,9)\,(8)\,(7)\,(8)$。
+两条相对旋律均为 $(0,1,0,-1,0)$，音组长度分别为 $(1,2,1,1)$ 与 $(2,1,1,1)$。
+\end{theorem}
