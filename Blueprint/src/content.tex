@@ -1215,6 +1215,102 @@ Musiclib.Transformational.KNet.Labels.self_loops}
 只需检查非树边。倒影 $I_0$ 自环有 0 和 6 两解，移调 $T_1$ 自环无解。
 \end{theorem}
 
+\begin{theorem}[弱连通图上的生成树与平行边]\label{thm:knet-spanning}
+\uses{thm:knet-solutions}
+\lean{Musiclib.Transformational.KNet.Labels.Shortest.incoming,
+Musiclib.Transformational.KNet.Labels.spanning,
+Musiclib.Transformational.KNet.Labels.Tree.unique,
+Musiclib.Transformational.KNet.Labels.Tree.rooted,
+Musiclib.Transformational.KNet.Labels.Tree.acyclic,
+Musiclib.Transformational.KNet.Labels.Tree.parallel,
+Musiclib.Transformational.KNet.Labels.Tree.coherent,
+Musiclib.Transformational.KNet.Labels.soundings,
+Musiclib.Transformational.KNet.Labels.weak_iff,
+Musiclib.Transformational.KNet.Labels.Example.root_iff,
+Musiclib.Transformational.KNet.Labels.Example.parallel_loops}
+弱连通图中每个非根顶点选一条最短路的末边，记下边及方向。父点到根的距离恰少一，
+故每个点都有通向根的父链且无环。按层数递归取积，得到树边的相容性和全体解与
+非树边基本回路公共不动点集的双射。两顶点间若有平行边，至多选一条。
+两点间分别标恒等和 $g$，起点另有 $I_0$ 自环。以终点为根，根音 $b$ 须满足
+$g\cdot b=b$ 且 $b\in\{0,6\}$，这也足够。取 $g=1$ 有两解，取 $g=T_1$ 无解。
+\end{theorem}
+
+\begin{theorem}[三和弦词汇的闭合性与上下文倒影]\label{thm:triad-closure}
+\uses{thm:plr}
+\lean{Musiclib.Math.NeoRiemannian.Triad.full_vocabulary,
+Musiclib.Math.NeoRiemannian.Triad.transitive_iff,
+Musiclib.Math.NeoRiemannian.Triad.exchange_voices,
+Musiclib.Math.NeoRiemannian.Triad.exchange_axis,
+Musiclib.Math.NeoRiemannian.Triad.exchange_plr,
+Musiclib.Math.NeoRiemannian.Triad.exchange_member,
+Musiclib.Math.NeoRiemannian.Triad.augmented_stabilizer}
+单传递群作用下，非空闭合词汇必含全部三和弦，子群传递当且仅当它等于全群。
+把根音为 $r$ 的大三和弦换为根音 $r+d$ 的小三和弦，逆向从小三和弦取 $r-d$，
+对应反射轴分别为 $2r+7+d$ 和 $2r+7-d$。这些置换都属于 PLR，
+取 $d=0,4,-3$ 分别得 $P,L,R$。增三和弦 $\{0,4,8\}$ 同时被恒等与 $T_4$ 固定，
+给定这同一始末集合时变换不唯一。
+\end{theorem}
+
+\begin{theorem}[任意两和弦的共同音数]\label{thm:triad-common}
+\uses{thm:triad-closure,thm:tonnetz}
+\lean{Musiclib.Math.NeoRiemannian.Triad.global_common,
+Musiclib.Math.NeoRiemannian.Triad.contextual_common,
+Musiclib.Math.NeoRiemannian.Triad.plr_common,
+Musiclib.Math.NeoRiemannian.Triad.common_loss}
+整体移调或倒影同时作用于两个三和弦，其交集也受同一双射作用，故基数不变。
+在 PLR 中，所有和弦对的共同音数均不变当且仅当置换为恒等或 $T_6$。
+必要性由 C 大与 C 小、C 大与降 E 小两对的交集约束得出。
+$P$ 把 C 大与升 C 小的共同音数从 1 变到 0，$L,R$ 各把 C 大与 C 小的从 2 变到 0。
+\end{theorem}
+
+\begin{theorem}[音级反射与终止类型]\label{thm:reflected-cadence}
+\uses{def:ti,thm:cadence-boundaries}
+\lean{Musiclib.Math.NeoRiemannian.Triad.reflection_twice,
+Musiclib.Math.NeoRiemannian.Triad.reflections,
+Musiclib.Syntax.Harmony.Reflection.roots,
+Musiclib.Syntax.Harmony.Reflection.subdominant,
+Musiclib.Syntax.Harmony.Reflection.revoiced,
+Musiclib.Syntax.Harmony.Reflection.plagal}
+$I_a(x)=a-x$ 两次复原，$I_bI_a=T_{b-a}$。大调主音为 $r$ 时，V 和 I 经 $I_a$
+后都为小三和弦。新主音为 $s=a-r-7$，前一和弦根音为 $s+5$。
+按新调记成根位 iv 到 i 时，前者不满足完全正格终止的属功能条件。
+例中 $a=7,r=0$，按反射所得音级集重配四声部。原 C 大调满足完全正格终止，
+新 C 小调满足变格终止，完全正格检验失败。
+\end{theorem}
+
+\begin{theorem}[音网上的最短变换词]\label{thm:tonnetz-distance}
+\uses{thm:lattice,thm:plr}
+\lean{Musiclib.Math.NeoRiemannian.Tonnetz.adjacent,
+Musiclib.Math.NeoRiemannian.Tonnetz.reachable,
+Musiclib.Math.NeoRiemannian.Tonnetz.length_walk,
+Musiclib.Math.NeoRiemannian.Tonnetz.word_of_walk,
+Musiclib.Math.NeoRiemannian.Tonnetz.length_iff,
+Musiclib.Math.NeoRiemannian.Tonnetz.shortest,
+Musiclib.Math.NeoRiemannian.Tonnetz.shortest_path,
+Musiclib.Math.NeoRiemannian.Tonnetz.two_steps}
+两三角面以共享边为邻接条件。能从每个三和弦到达其像的置换构成子群，
+包含 $P,L,R$，由单传递性知图连通。逐步对应变换词和共享边步行，长度保持，
+所以最短词长等于图距离，其步行无重复顶点。从 C 大经 E 小到 E 大依次用 $L,P$，
+始末面不邻接，这两步最短。
+\end{theorem}
+
+\begin{theorem}[置换表示的不变函数与标记]\label{thm:orbit-functions}
+\uses{thm:plr}
+\lean{Musiclib.Math.NeoRiemannian.Invariants.permutation,
+Musiclib.Math.NeoRiemannian.Invariants.fixed_iff,
+Musiclib.Math.NeoRiemannian.Invariants.descend,
+Musiclib.Math.NeoRiemannian.Invariants.dimension,
+Musiclib.Math.NeoRiemannian.Invariants.marked_iff,
+Musiclib.Math.NeoRiemannian.Invariants.labels,
+Musiclib.Math.NeoRiemannian.Invariants.marked_dimension,
+Musiclib.Math.NeoRiemannian.Invariants.two_labels}
+群 $G$ 作用于集合 $X$，取任意域 $K$。按 $(g f)(x)=f(g^{-1}x)$ 作用于 $K^X$，
+不变函数恰在每条轨道上常值。沿商映射拉回给出与轨道集上函数的线性同构。
+$X$ 有限时不变子空间维数等于轨道数。对大小三和弦附加独立标记，
+整体移调和倒影保持标记时，两对象同轨当且仅当标记相同。标记只有一个取值时维数为 1，
+取布尔值时维数为 2。
+\end{theorem}
+
 \begin{theorem}[位置匹配与 Hall 条件]\label{thm:interval-matching}
 \lean{Musiclib.Math.Geometry.VoiceLeading.bounded_iff_hall,
 Musiclib.Math.Geometry.VoiceLeading.obstruction_iff,
