@@ -21,14 +21,14 @@
 | 26.1 | Mandereau 等 2011，正阶循环群、计数测度、未归一化负指数 [DFT](Math/SetTheory/Fourier.lean) | `dft_correlation`、`homometric_iff`、`correlation_twelve` 双向联系逐差计数和逐频等模。`spectral_tetrachords` 排除移调倒影同轨 |
 | 26.2 | [Forte](Math/SetTheory/Forte.lean)，分别固定移调、移调倒影、仿射操作与集合基数 | [canonical_iff、classification_complete、classification_count、orbit_examples](Math/SetTheory/Orbits.lean) 依给定排序规范化，枚举固定基数的类且类数独立于排序。空、全、对称、互补例见此处与 26.3。原 Forte 编号次序及逐基数数值待核 |
 | 26.3 | 正阶循环群，补集公式在整数中计算。[六音组合性](Math/SetTheory/HexachordalCombinatoriality.lean) | [correlation_complement、half_complement、distinct_complement、weighted_complement、dft_weighted](Math/SetTheory/Fourier.lean) 给出整数及加权公式，六音集与补集同距而移调倒影异轨 |
-| 26.4 | Keleti 与 Kolountzakis（2006）[书目定位](https://doi.org/10.61091/ojac-104)。有限循环群，第一个指示函数的变换处处非零 | [bispectrum、triple_iff_translate](Math/SetTheory/Triple.lean) 从三阶相关的双重变换恢复平移轨道。谱零点会使比值无定义，待分类零点情形 |
-| 27.1 | Fiore 等 2013，[GIS](Math/Transformational/GIS.lean) 与群同态 | `equivariant_iff`、`based_unique`、`Preserves.comp`、`Preserves.bijective_iff` 给右作用、基点延拓、复合与可逆条件。待补左作用和非交换例 |
-| 27.2 | [K-net](Math/Transformational/KNet.lean)，有限弱连通图、可逆边标签及指定根 | `path_sound` 处理给定路径。待用生成树比较赋音和基本回路公共不动点，检验倒影自环 |
+| 26.4 | Kakarala [作者稿定理 2](https://arxiv.org/abs/0902.0196)，有限循环群，第一个指示函数的变换处处非零。Keleti 与 Kolountzakis（2006）[书目定位](https://doi.org/10.61091/ojac-104) | [bispectrum、triple_iff_translate](Math/SetTheory/Triple.lean) 从三阶相关的双重变换恢复平移轨道。谱零点会使比值无定义，待分类零点情形 |
+| 27.1 | Fiore 等 2013，[GIS](Math/Transformational/GIS.lean) 与群同态 | `equivariant_iff`、`based_unique`、`Preserves.comp`、`Preserves.bijective_iff` 给右作用、基点延拓、复合与可逆条件。`left_mul`、`left_iff` 以取逆转换左右作用，`noncommuting` 区分倒影与移调的乘法次序 |
+| 27.2 | [K-net](Math/Transformational/KNet.lean)，可逆边标签与指定根到各顶点的双向路径，根输运为单位元 | [Route.sound、Routes.solutions、Routes.solvable、Routes.fundamental](Math/Transformational/Holonomy.lean) 给解集与根处公共不动点集的双射。沿树边的输运满足父子关系时仅需检查非树边。`self_loops` 检验倒影与移调自环 |
 | 27.3 | [三和弦](Math/NeoRiemannian/Duality.lean)，给定词汇及固定反射轴 | `dualCentralizers` 针对已有作用。待逐类查闭合、稳定子和共同音，联结 32.1 的终止规则 |
 | 27.4 | [Tonnetz](Math/NeoRiemannian/Tonnetz.lean)，整数格、指定生成元和有限群置换 | 待求格投影核、最短词及不变函数维数与轨道数的对应 |
 | 28.1 | Tymoczko 书目，[声部进行](Math/Geometry/VoiceLeading.lean)，正有限指数，按声部置换取商 | `minDist_zero` 给零距条件，`distance` 在置换商上定义。其他等价及重复音稳定子待逐项比较 |
 | 28.2 | Hall 1935 定理 1，两配置声部数相同，位置保留重音，阈值非负 | [bounded_iff_hall、obstruction_iff、minDist_iff_hall](Math/Geometry/Matching.lean) 处理存在性、阻碍和最大距离。`unison_tritone` 的临界值为 6 |
-| 28.3 | [测地线](Math/Geometry/Geodesics.lean)，圆周周期 12，分别取总位移和最大位移 | 28.2 给最大位移阈值。待补常速路径、0 至 6 的两条弧、最优解集差异 |
+| 28.3 | [测地线](Math/Geometry/Geodesics.lean)，圆周周期 12，分别取总位移和最大位移 | [max_match_iff、max_lift_iff、sum_lift_iff](Math/Geometry/VoiceLeading.lean) 刻画并列解。`max_geodesic` 给常速路径。`tritone_arcs` 区分 0 至 6 的两条弧。`dyad_optima` 比较 (0,a) 至 (0,a+5)，a=2 时最大位移并列，2<a≤3 时两种最优配对相反 |
 | 28.4 | 多和弦路径，固定声部、音域、交叉与增减员代价须分别标明 | `minDist_le` 给单段最优。待证无记忆拼接条件及有跨段约束的失败例 |
 | 29.1 | [Bjorklund](Math/Rhythm/Bjorklund.lean)，正周期、击点数在一与周期之间 | `phaseCut_spec` 给旋转，`word_maximallyEven` 给最大均匀性。[euclidean_periods、boundary_periods、rhythm_eight](Math/Rhythm/MetricalPeriods.lean) 给两种支集最小正周期及稳定子阶，另列全休止与全击点。文献见 [Morrill 推论 4.2](https://doi.org/10.1017/S0004972722000909) |
 | 29.2 | [Vuza](Math/Rhythm/Vuza.lean) 两个子集，任意正阶与自然数覆盖重数 | `tiling_iff_convolution`、`spectral_tiling`、`spectral_cover` 连接唯一表示、零频基数与其余频率乘积。模四见 `tiling_examples` |
@@ -65,7 +65,7 @@
 | 35.3 | [副题再现](Syntax/Form/Sonata.lean)，非空副题、相对调性位置和时值 | `secondary_transposition` 证明移调唯一性。Hepokoski 与 Darcy 的五类型划界反例待补 |
 | 35.4 | 理论各自给出语法，输入有限且无空循环 | `mem_analyses` 仅覆盖 32.1。待证形式功能语法的全部读法、终止和分歧条件 |
 | 36.1 | 《自由作曲》及[层级模型](Syntax/Analysis/Hierarchy.lean)，固定或可移动音区 | `Reading.endpoints` 检查端点。待逐规则证明归约链保留关系及转移歧义 |
-| 36.2 | Lerdahl 与 Jackendoff，[二叉归约树](Syntax/Analysis/Projectivity.lean)，严格内点判据 | `projective_of_ordered`、`projective_of_weak` 分别覆盖严格递增与非降时刻，同时起音无需另定先后。四类规则全表待核 |
+| 36.2 | [所引论文的 GWFR1–5、GPR2–3、MWFR1–4、TSRPR1、5、PRWFR1–4](PLAN4-Sources.md)，[二叉归约树](Syntax/Analysis/Projectivity.lean) 取严格内点判据 | `projective_of_ordered`、`projective_of_weak` 分别覆盖严格递增与非降时刻，同时起音无需另定先后。原书及其余偏好待核 |
 | 36.3 | 非空有限读法，严格改善关系无环，另定硬约束和权重 | 待证极大元、并列冲突和保持最优集的权重区间 |
 | 36.4 | 固定起音与声部，[归约文献](Syntax/Analysis/Sources.md)及 Clarke 的 ālāp 分析 | 待查两种层级投影交换条件及最小分歧例，跨传统前提另列 |
 | 37.1 | [爵士规则](Syntax/Styles/ModernJazz.lean)，两组实际合规配置与非空旋律 | `tritone_substitution`、`reharmonize_iff`、`shared_extensions` 给三七音、交集及升十一音例，其他扩展待补 |

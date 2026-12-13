@@ -1035,9 +1035,25 @@ $r_{m-w}(t)=nm^2-2m\sum_x w(x)+r_w(t)$。取 $m=1$ 与集合指示函数，半�
 
 \begin{theorem}[保音程映射]\label{thm:gis-action}
 \lean{Musiclib.Transformational.GIS.equivariant_iff, Musiclib.Transformational.GIS.based_unique,
-Musiclib.Transformational.GIS.Preserves.bijective_iff, Musiclib.Transformational.GIS.Preserves.comp}
+Musiclib.Transformational.GIS.Preserves.bijective_iff, Musiclib.Transformational.GIS.Preserves.comp,
+Musiclib.Transformational.GIS.left_mul, Musiclib.Transformational.GIS.left_iff,
+Musiclib.Transformational.GIS.noncommuting}
 给定音程群同态，保音程等价于保持右作用，指定一处基点的像后映射唯一存在。
 映射复合对应同态复合，映射双射当且仅当同态双射。
+用 $g\cdot x=x\cdot g^{-1}$ 转为左作用后等变条件不变。
+$I_0T_1$ 与 $T_1I_0$ 作用于音级 0 分别得 11 和 1，三和弦上的左作用也区分这两个积。
+\end{theorem}
+
+\begin{theorem}[根处的公共不动点与图的赋音]\label{thm:knet-solutions}
+\lean{Musiclib.Transformational.KNet.Labels.Route.sound,
+Musiclib.Transformational.KNet.Labels.Routes.solutions,
+Musiclib.Transformational.KNet.Labels.Routes.solvable,
+Musiclib.Transformational.KNet.Labels.Routes.fundamental,
+Musiclib.Transformational.KNet.Labels.self_loops}
+图的边带群元素标签。取根到各点的路径，反向取逆，令路径的积为 $P_v$，根处为单位元。
+对边 $e:u\to v$，赋音满足 $a_v=g_e\cdot a_u$。沿路径归纳得 $a_v=P_v\cdot a_r$，
+故全体解与 $P_v^{-1}g_eP_u$ 的公共不动点一一对应。若树边满足 $g_eP_u=P_v$，
+只需检查非树边。倒影 $I_0$ 自环有 0 和 6 两解，移调 $T_1$ 自环无解。
 \end{theorem}
 
 \begin{theorem}[位置匹配与 Hall 条件]\label{thm:interval-matching}
@@ -1047,6 +1063,19 @@ Musiclib.Math.Geometry.VoiceLeading.repeated_source}\leanok
 取两个声部数相等的配置，
 每个位置只连向距离至多 $r$ 的位置。存在逐声部位移至多 $r$ 的置换，当且仅当每组位置的邻集
 至少和它等大。同高的两个声部仍各占一个位置，失败时存在邻集过小的位置子集。
+\end{theorem}
+
+\begin{theorem}[最大位移的测地线与最优解集]\label{thm:max-geodesic}
+\uses{thm:chordgeodesic, thm:interval-matching}
+\lean{Musiclib.Math.Geometry.VoiceLeading.attained_cost,
+Musiclib.Math.Geometry.VoiceLeading.max_geodesic, Musiclib.Math.Geometry.VoiceLeading.max_match_iff,
+Musiclib.Math.Geometry.VoiceLeading.max_lift_iff, Musiclib.Math.Geometry.VoiceLeading.sum_lift_iff,
+Musiclib.Math.Geometry.VoiceLeading.tritone_arcs, Musiclib.Math.Geometry.VoiceLeading.dyad_optima}
+设音级圆周期为 12，按置换取商。最大范数下，置换或八度提升达到最优值 $d$ 当且仅当各
+声部位移均至多为 $d$。连接最优提升的直线段投影后是常速测地线。单声部从 0 至 6 的
+两条最短弧在中点相异。总位移最优要求配对最优且每个声部都取最短提升。
+从 $(0,a)$ 至 $(0,a+5)$，$2\leq a\leq3$，保持次序与交换次序的总位移为 5 和 7，
+最大位移为 5 和 $7-a$。故 $a=2$ 时最大位移并列，$a>2$ 时两种最优配对相反。
 \end{theorem}
 
 \begin{theorem}[任意有限族的共同击点]\label{thm:layer-family}
