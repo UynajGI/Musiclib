@@ -633,6 +633,37 @@ BWV 436 第 20 至 24 拍逐列符合给定数字，女低音的四三解决以�
 在双声部图式中，匹配的上下两行总时长相等。回旋曲的叠部则按主题轮廓检查。\href{https://github.com/UynajGI/Musiclib/blob/main/Syntax/Phrase/Sources.md}{各类短谱}给出模进、发展性变奏、古典图式和乐句各自要保留的特征。
 \end{theorem}
 
+\begin{theorem}[动机的复合与稳定子]\label{thm:motive-stabilizer}
+\uses{thm:motive-window}
+\lean{Musiclib.Syntax.Phrase.Motive.position, Musiclib.Syntax.Phrase.Motive.sequence,
+Musiclib.Syntax.Phrase.Motive.inversion, Musiclib.Syntax.Phrase.Motive.composition,
+Musiclib.Syntax.Phrase.Motive.inverse, Musiclib.Syntax.Phrase.Motive.empty,
+Musiclib.Syntax.Phrase.Motive.fixed_rate, Musiclib.Syntax.Phrase.Motive.forced,
+Musiclib.Syntax.Phrase.Motive.mem_stabilizer, Musiclib.Syntax.Phrase.Motive.at_most_four,
+Musiclib.Syntax.Phrase.Motive.closed, Musiclib.Syntax.Phrase.Motive.sizes}
+音高的字母与半音坐标同时取正或反号，再加书写音程。次序可逆行，时值乘正有理数。
+复合仍有此形式，逆变换在两个方向都复原音列。总时值为正时，保持原列的倍率必为一。
+给定逆行与倒影标志，首音决定移调量；四个候选中逐音检验恰得到稳定子。
+单音 C4、等长 C4 与 D4、时值一与二的 C4 与 D4 分别有四、二、一种稳定变换；空列全都允许。
+\end{theorem}
+
+\begin{theorem}[有界编辑的全部位置对应]\label{thm:motive-edits}
+\uses{thm:motive-stabilizer}
+\lean{Musiclib.Syntax.Phrase.Edit.Aligned, Musiclib.Syntax.Phrase.Edit.truncate,
+Musiclib.Syntax.Phrase.Edit.expand, Musiclib.Syntax.Phrase.Edit.insertAt,
+Musiclib.Syntax.Phrase.Edit.sound, Musiclib.Syntax.Phrase.Edit.Aligned.complete,
+Musiclib.Syntax.Phrase.Edit.mem_bounded, Musiclib.Syntax.Phrase.Edit.Aligned.lower,
+Musiclib.Syntax.Phrase.Edit.attained, Musiclib.Syntax.Phrase.Edit.distance_iff,
+Musiclib.Syntax.Phrase.Edit.window_iff, Musiclib.Syntax.Phrase.Edit.allMatches_iff,
+Musiclib.Syntax.Phrase.Edit.window_position, Musiclib.Syntax.Phrase.Edit.pair_iff,
+Musiclib.Syntax.Phrase.Edit.repeated, Musiclib.Syntax.Phrase.Edit.backward_edit}
+保留计零，替换、删除、插入各计一。截短和扩充分别删除、添加两端材料，插入可在任意分界进行。
+按两列剩余长度之和递归，每条对齐轨迹的代价都不小于递推距离，且有轨迹达到该距离。
+给定变换和预算，枚举恰好返回所有满足预算的窗起点、窗长与轨迹，包括末尾空窗。
+从零计数，窗内位置 $j$ 对应目标位置 $a+j$。保留与替换都可追溯输入下标 $i$，
+逆行时在长 $m$ 的原动机中读 $m-1-i$，插入没有输入下标。两个同音删去其一保留两条最优轨迹。
+\end{theorem}
+
 \begin{theorem}[弱起和跨小节的延音]\label{thm:meter-pickup}
 \uses{def:time,def:score}\lean{Musiclib.Meter.bach269_pickup, Musiclib.Meter.Span.split_duration, Musiclib.Meter.Plan.split_duration, Musiclib.Meter.grouping_iff, Musiclib.Meter.exclusive}\leanok
 巴赫 BWV 269 的开头四行是 G4、D4、B3、G2，各占一拍。按三拍子的一拍弱起读，谱面起点落在小节内第 $3$ 拍，按完整的三拍小节读则时长不合。沿小节线切开一个事件，各段的时值之和等于原时值。对整条声部也成立。

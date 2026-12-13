@@ -18,6 +18,16 @@ Lean 教学谱例为自拟。[四重奏与赋格全曲](../../Services/Corpus/RE
 - Robert Hutchinson, Music Theory for the 21st-Century Classroom 第 11 章的 [Motive](https://musictheory.pugetsound.edu/mt21c/MotiveSection.html)、[Melodic Alteration](https://musictheory.pugetsound.edu/mt21c/MelodicAlteration.html) 和 [Fragment](https://musictheory.pugetsound.edu/mt21c/FragmentSection.html) 提供动机分割、移调和节奏扩大缩小的实例。`sameMotive` 要求至少两音、正时值、无休止、有向书写音程与时值逐项相同。`occurrences` 遍历事件下标，允许重叠。`sequenceOf` 只判别每次按同一非零半音距离和同一字母距离移调的严格模进。`exchange` 交换切点两侧片段。`augmentation` 和 `diminution` 允许正有理倍数，同时允许移调。
 - J. Daniel Jenkins, [“Im Zusammenhang des Zwölftonwegs sprechen”](https://theory.esm.rochester.edu/integral/wp-content/uploads/2019/06/INTEGRAL_30_jenkins.pdf), Intégral 30 (2016), 99–116，讨论勋伯格对精确重复、修改和发展性变奏的区分。`developingVariation` 取可核对的局部关系，要求至少三次陈述。相邻陈述保留轮廓与时值而改变音程，或保留音程而改变时值。末次与初次需有移调以外的差异。作品整体的发展作用仍需分析者解释。
 
+### 变换与编辑轨迹（31.2）
+
+沿用上列 Hutchinson 第 11 章的移调、分割和时值变化。以下为本库的数学模型与推论。`Subject` 逐音保留书写音高和有理时值；下标从零开始。[Transform](Transform.lean) 对两个音高坐标同时取正或反号，再加书写音程；时值乘正有理数，次序可反转。`sequence`、`inversion` 对接已有移调伸缩和绕定音倒影。`position` 给出输入下标，`composition`、`inverse` 给出复合和双向复原。
+
+[Stabilizer](Stabilizer.lean) 对总时值为正的动机用 `fixed_rate` 排除倍率异于一的稳定变换。固定逆行和倒影两标志后，首音决定移调量；`mem_stabilizer` 证明过滤四个候选恰得稳定子，`closed` 给出封闭性。`sizes` 比较 C4、等时值 C4–D4、时值 1 与 2 的 C4–D4，分别为 4、2、1 个。空列在任意变换下固定，正总时值假设也排除全零时值列。
+
+[Edit](Edit.lean) 的 `Aligned` 每步消耗至少一侧的首项。相等时保留计零，不等时替换计一，插入及删除各计一。`truncate` 删除两端，`expand` 添加两端，`insertAt` 在两段之间插入。`mem_bounded` 按预算保留所有轨迹；`Aligned.lower`、`attained` 和 `distance_iff` 证明递推距离为最小代价。`window_iff` 处理包含休止的原始事件。`allMatches_iff` 对任意给定变换、源音列、目标音列与预算枚举全部连续窗和轨迹，包括重叠窗和末尾空窗。变换参数本身不计编辑代价。
+
+`window_position` 将窗内下标加起点还原到目标谱，再经 `link` 和逆行坐标还原源谱位置；`pair_iff` 区分保留与替换，插入无输入下标。`repeated` 从两个等长 C4 中删去一个得到两种对应。`backward_edit` 将 C4–D4 逆行为 D4–C4 后与目标第二、三音 D4–D4 对齐，替换位置对应原首音，预算从一降到零即排除该轨迹。
+
 ## 加朗风格图式
 
 Open Music Theory 的 [Galant Schemas](https://viva.pressbooks.pub/openmusictheory/chapter/galant-schemas/) 引述 Robert O. Gjerdingen, Music in the Galant Style (2007) 对图式的讨论。具体骨架逐项采用 Mark Gotham 的 [Galant Schemas – Summary](https://viva.pressbooks.pub/openmusictheory/chapter/galant-schemas-summary/) 各图式分表。表内的空格区分低音阶段，括号表示同一低音上先后发声的两个旋律音。

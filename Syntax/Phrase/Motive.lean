@@ -19,15 +19,32 @@ theorem occurrence_iff (m v : Voice) (i : ℕ) : i ∈ occurrences m v ↔
     i < v.events.length ∧ sameMotive m (window v i m.events.length) = true := by
   simp [occurrences]
 
-def eventEditCost : List Event → List Event → ℕ
+namespace Edit
+
+inductive Step where
+  | keep | replace | erase | insert
+  deriving DecidableEq
+
+def charge : Step → ℕ
+  | .keep => 0
+  | _ => 1
+
+variable {α : Type} [DecidableEq α]
+
+def pair (x y : α) : Step := if x = y then .keep else .replace
+
+def distance : List α → List α → ℕ
   | [], ys => ys.length
-  | xs, [] => xs.length
+  | x :: xs, [] => xs.length + 1
   | x :: xs, y :: ys =>
-    if x = y then eventEditCost xs ys else
-      1 + min (eventEditCost xs (y :: ys))
-        (min (eventEditCost (x :: xs) ys) (eventEditCost xs ys))
+    min (distance xs ys + charge (pair x y))
+      (min (distance xs (y :: ys) + 1) (distance (x :: xs) ys + 1))
 termination_by xs ys => xs.length + ys.length
 decreasing_by all_goals simp_wf <;> omega
+
+end Edit
+
+def eventEditCost : List Event → List Event → ℕ := Edit.distance
 
 def editOccurrences (m v : Voice) (budget : ℕ) : List (ℕ × ℕ) :=
   (List.range (v.events.length + 1)).flatMap fun start =>
@@ -41,7 +58,7 @@ theorem editOccurrence_iff (m v : Voice) (budget start size : ℕ) :
       start ≤ v.events.length ∧ start + size ≤ v.events.length ∧
         eventEditCost m.events (window v start size).events ≤ budget := by
   simp [editOccurrences, List.mem_flatMap, List.mem_map, List.mem_filter,
-    List.mem_range, Nat.lt_succ_iff, Bool.and_eq_true]
+    List.mem_range, Bool.and_eq_true]
   omega
 
 def realStep (step : Interval) (a b : Voice) : Bool :=
