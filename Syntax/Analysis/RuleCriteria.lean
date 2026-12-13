@@ -308,6 +308,102 @@ theorem register_extremes {t : Tree} (hi : TSRPR3a t) (lo : TSRPR3b t) {sub : Tr
   have h₂ : -a.bass.chromatic ≤ -sub.head.bass.chromatic := lo _ hs _ ha
   omega
 
+namespace Whitehorne
+
+def choices (child : Attack) (parents : List Attack) : List Branch :=
+  parents.map fun a ↦ ⟨a, child⟩
+
+def localScore (sub : Tree) (e : Branch) : ℕ := if e.parent ∈ sub.surface then 1 else 0
+
+abbrev PRPR2 (sub : Tree) (xs : List Branch) := maxima xs (localScore sub)
+
+abbrev PRPR4 (stable : Attack → ℕ) (xs : List Branch) :=
+  maxima xs (fun e ↦ stable e.parent)
+
+theorem local_parent {t sub : Tree} {a b : Attack} {parents : List Attack}
+    (hs : sub ∈ spans t) (ha : a ∈ sub.surface) (hb : b ∈ parents)
+    (h : ∃ x ∈ parents, x ∈ sub.surface) :
+    (⟨b, a⟩ ∈ PRPR2 sub (choices a parents) ↔ b ∈ sub.surface) ∧
+    (⟨b, a⟩ ∈ PRPR2 sub (choices a parents) →
+      ∃ s ∈ spans t, a ∈ s.surface ∧ b ∈ s.surface) := by
+  have eq : ⟨b, a⟩ ∈ PRPR2 sub (choices a parents) ↔ b ∈ sub.surface := by
+    rw [PRPR2, mem_maxima]
+    obtain ⟨x, hx, hxs⟩ := h
+    constructor
+    · intro he
+      have bound := he.2 ⟨x, a⟩ (List.mem_map_of_mem hx)
+      by_contra hn
+      simp [localScore, hxs, hn] at bound
+    · intro hm
+      refine ⟨List.mem_map_of_mem hb, fun e _ ↦ ?_⟩
+      simp [localScore, hm]
+      split <;> decide
+  exact ⟨eq, fun he ↦ ⟨sub, hs, ha, eq.mp he⟩⟩
+
+theorem stable_local {sub : Tree} {xs : List Branch} {stable : Attack → ℕ} {e : Branch}
+    (hl : e ∈ PRPR2 sub xs) (hs : e ∈ PRPR4 stable xs) (b : Branch) :
+    b ∈ maxima xs (fun f ↦ localScore sub f + stable f.parent) ↔
+      b ∈ PRPR2 sub xs ∧ b ∈ PRPR4 stable xs :=
+  maxima_sum hl hs b
+
+def commonTones (tones : Attack → Finset PitchClass12) (e : Branch) :=
+  (tones e.parent ∩ tones e.child).card
+
+def melodicStep (e : Branch) := (e.child.melody.chromatic - e.parent.melody.chromatic).natAbs
+
+def ascendingFifths (a b : Attack) := ((7 : PitchClass12) * (b.root - a.root)).val
+
+def fifthStep (e : Branch) :=
+  min (ascendingFifths e.parent e.child) (ascendingFifths e.child e.parent)
+
+theorem fifth_coordinate (a b : PitchClass12) : 7 * (7 * (b - a)) = b - a := by
+  rw [← mul_assoc, show (7 : PitchClass12) * 7 = 1 by decide, one_mul]
+
+abbrev FollowsDirection (asc : Attack → Attack → Prop) (e : Branch) :=
+  e.parent.tick ≠ e.child.tick ∧ asc e.parent e.child
+
+abbrev melodicDirection := FollowsDirection (fun a b ↦ a.melody.chromatic < b.melody.chromatic)
+
+abbrev harmonicDirection := FollowsDirection (fun a b ↦ ascendingFifths a b < ascendingFifths b a)
+
+abbrev PRPR3 (tones : Attack → Finset PitchClass12) (preferred other : Branch) :=
+  other.stability ≤ preferred.stability ∧ commonTones tones other ≤ commonTones tones preferred ∧
+  melodicStep preferred ≤ melodicStep other ∧
+  (melodicDirection other → melodicDirection preferred) ∧
+  fifthStep preferred ≤ fifthStep other ∧ (harmonicDirection other → harmonicDirection preferred)
+
+theorem reversed_distances (tones : Attack → Finset PitchClass12) (a b : Attack) :
+    commonTones tones ⟨a, b⟩ = commonTones tones ⟨b, a⟩ ∧
+    melodicStep ⟨a, b⟩ = melodicStep ⟨b, a⟩ ∧ fifthStep ⟨a, b⟩ = fifthStep ⟨b, a⟩ := by
+  refine ⟨congrArg Finset.card (Finset.inter_comm _ _), ?_, min_comm _ _⟩
+  simp only [melodicStep]
+  rw [← neg_sub, Int.natAbs_neg]
+
+def shape : Tree → MusicTree Unit
+  | .event _ => .event ()
+  | .join side l r => .join side (shape l) (shape r)
+
+abbrev PRPR5 (x y : Tree) :=
+  x.surface.map Attack.length = y.surface.map Attack.length → shape x = shape y
+
+theorem same_shape {x y : Tree} (h : shape x = shape y) :
+    x.surface.length = y.surface.length ∧ headPosition x = headPosition y := by
+  induction x generalizing y with
+  | event => cases y <;> simp [shape, MusicTree.surface, headPosition] at h ⊢
+  | join side l r hl hr =>
+    cases y with
+    | event => simp [shape] at h
+    | join side2 u v =>
+      obtain ⟨rfl, hu, hv⟩ := MusicTree.join.inj h
+      obtain ⟨lu, pu⟩ := hl hu
+      obtain ⟨rv, pv⟩ := hr hv
+      cases side <;> simp [MusicTree.surface, headPosition, lu, pu, rv, pv]
+
+theorem parallel_positions {x y : Tree} (h : PRPR5 x y) : TSRPR4 x y :=
+  fun eq ↦ (same_shape (h eq)).2
+
+end Whitehorne
+
 def numberLeaves : Tree → ℕ → Tree
   | .event a, i => .event { a with tick := i }
   | .join s l r, i => .join s (numberLeaves l i) (numberLeaves r (i + l.surface.length))
@@ -343,6 +439,20 @@ theorem numbered_locations (p : Tree) (i : ℕ) :
     rw [← List.range'_append, List.zipWith_append] <;> simp
 
 namespace Example
+
+open Whitehorne
+
+theorem direction_conflict (tones : Attack → Finset PitchClass12) :
+    let r : Branch := ⟨opening, dominant⟩
+    let l : Branch := ⟨dominant, opening⟩
+    fifthStep r = 1 ∧ harmonicDirection r ∧ ¬ harmonicDirection l ∧
+      r.stability < l.stability ∧ ¬ PRPR3 tones r l ∧ ¬ PRPR3 tones l r := by
+  dsimp only
+  have h : harmonicDirection ⟨opening, dominant⟩ := by decide +kernel
+  have hn : ¬ harmonicDirection ⟨dominant, opening⟩ := by decide +kernel
+  have hs : Branch.stability ⟨opening, dominant⟩ < Branch.stability ⟨dominant, opening⟩ := by
+    decide +kernel
+  exact ⟨by decide +kernel, h, hn, hs, fun hp ↦ hs.not_ge hp.1, fun hp ↦ hn (hp.2.2.2.2.2 h)⟩
 
 theorem time_span_choice :
     TimeSpan commonTime phrase timeTree ∧ ¬ Yamakawa.TSRWFR4 timeTree ∧

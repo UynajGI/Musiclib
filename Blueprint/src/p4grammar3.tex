@@ -92,7 +92,10 @@ TSRPR 5 的名称为 \emph{Metrical Stability}。第 9.6.2 节计算主支拍强
 PRPR 1 的时间跨度重要性和 PRPR 3 的连接稳定性依 Deligne 转述原书第 220、224 页。
 本库按担任中心的次数衡量重要性。\href{https://doi.org/10.1007/s10849-025-09448-6}
 {Zaradzki，第 676 页注 15}将其跨域分组条件类比 PRPR 2，未给出该条原文。
-其余延长偏好和原书时间跨度良构条文尚待核对。分组与时间跨度的依赖沿用各分段均对应子树的条件。
+\href{https://doi.org/10.18357/tar101201918926}{Whitehorne（2019），第 44 至 47 页}
+明确将 PRPR 1 至 5 列为转述。第 2 条偏好在同一时间跨度内展开，第 4 条偏好
+从延长结构中较稳定的中心展开，第 5 条偏好平行材料作平行分析。该文第 47 页
+明述略去第六条和相互作用原则，这两项与原书时间跨度良构细目仍待核对。
 
 \begin{theorem}[四层良构与两种偏好]\label{thm:grammar3-stability}
 \uses{thm:group-intervals,thm:group-preferences}
@@ -138,6 +141,27 @@ Musiclib.Syntax.Analysis.GTTM.Example.time_span_choice}
 层数为 $n$ 的拍格步长至少为 $2^n$，等号成立当且仅当每层都是二分。
 每个已划分的时间跨度都有中心下标，二叉归约的中心继承自两个直接子树之一。
 给定两叶，山川表中的末音条件恰好选右支；原四音例中的时间跨度树含有选择左支的两叶子树。
+\end{theorem}
+
+\begin{theorem}[延长结构中的父端、方向与平行性]\label{thm:grammar3-prolongation}
+\uses{thm:grammar3-rules,thm:branch-preferences}
+\lean{Musiclib.Syntax.Analysis.GTTM.Whitehorne.local_parent,
+Musiclib.Syntax.Analysis.GTTM.Whitehorne.stable_local,
+Musiclib.Syntax.Analysis.GTTM.Whitehorne.fifth_coordinate,
+Musiclib.Syntax.Analysis.GTTM.Whitehorne.reversed_distances,
+Musiclib.Syntax.Analysis.GTTM.Whitehorne.same_shape,
+Musiclib.Syntax.Analysis.GTTM.Whitehorne.parallel_positions,
+Musiclib.Syntax.Analysis.GTTM.Example.direction_conflict}
+固定一个含子端的跨度，父端也在该跨度内时取一分，其余取零。若至少有一个候选
+符合条件，则极大集恰含跨度内的候选。延长稳定度另给；若两项有共同最大者，
+则分数和的极大集为两个极大集的交集。以时值列相同为平行，若两棵延长树忽略音符内容
+后保留相同的二叉结构和中心方向，则中心位置相同。
+
+Whitehorne 图 7 至 10 的 PRPR 3.1 至 3.4 涉及分支类别、共同音、旋律和和声。
+本库逐项比较，要求各项均不劣。十二音级中 $7^2=1$，故根音差乘 $7$ 给出
+沿五度圈上行的步数。互换父端和子端保留共同音级数、旋律半音距离与五度圈最短距离。
+右分支上行和左分支下行都要求由父端到子端上行。根音先 C 后 G 时，
+和声方向偏好右分支，进行类别偏好左分支，故两个方向在逐项比较下互不可比。
 \end{theorem}
 
 \begin{theorem}[同时起音与叶序]\label{thm:grammar3-order}
