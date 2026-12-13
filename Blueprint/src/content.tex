@@ -1035,6 +1035,36 @@ Musiclib.Syntax.Sonata.secondary_transposition}
 得到全体共享正时长区间的充要条件 $nd<L$。
 \end{theorem}
 
+\begin{theorem}[书写移调与时值比例]\label{thm:phrase-proportion}
+\uses{thm:theme-transfer}
+\lean{Musiclib.Syntax.Phrase.proportional_iff, Musiclib.Syntax.Phrase.adjacent_iff_relative,
+Musiclib.Syntax.Phrase.short_intervals, Musiclib.Syntax.Phrase.runs_rest,
+Musiclib.Syntax.Phrase.proportion_examples}
+设两列非空，首音时值为 $d,e>0$。整体移调与正伸缩唯一存在，当且仅当第一列各时值乘
+$e/d$ 后，两列的相对首音书写音程与时值逐项相同。相邻书写音程相同与相对首音音程相同
+等价。C--D 与 C--E 同为上行，音程有别。少于两音时相邻音程列为空。
+同音的轮廓值为零，休止将发音列切为独立的段。
+\end{theorem}
+
+\begin{theorem}[经过音的删除次序]\label{thm:ornament-cut}
+\lean{Musiclib.Syntax.Phrase.Ornament.terminating, Musiclib.Syntax.Phrase.Ornament.normal_form,
+Musiclib.Syntax.Phrase.Ornament.short_unique, Musiclib.Syntax.Phrase.Ornament.disjoint_steps,
+Musiclib.Syntax.Phrase.Ornament.passing_fork}
+在任一三音局部规则下，删去中间音使长度减一，每一列均可归约到不可再删的骨干。
+互不相接的两处可交换。至多三音时，一步输出唯一。取连续同向大小二度为经过音的条件，
+C--D--E--F 可分别删为 C--E--F 和 C--D--F，两者都不能再删。
+\end{theorem}
+
+\begin{theorem}[音节与音符位置]\label{thm:lyric-underlay}
+\lean{Musiclib.Syntax.Phrase.Lyrics.exists_iff, Musiclib.Syntax.Phrase.Lyrics.unique_iff,
+Musiclib.Syntax.Phrase.Lyrics.syllabic, Musiclib.Syntax.Phrase.Lyrics.melisma,
+Musiclib.Syntax.Phrase.Lyrics.tone_conflict}
+设有 $n$ 个音符和 $m$ 个音节。按顺序给每个音节分配至少一音的条件为 $m\le n$ 且
+$m=0$ 时 $n=0$。分配唯一当且仅当 $m=n$ 或 $m=1$ 且 $n>0$。
+否则在有解时可将多余音符分给首字或末字。示例的首字重读，首音跨拍，第二字为衬词。
+即使首字两音的权重都较高，G--E 仍违反指定的上行方向。
+\end{theorem}
+
 \begin{theorem}[功能语法的全部读法]\label{thm:functional-language}
 \lean{Musiclib.Syntax.Functional.Blocks, Musiclib.Syntax.Functional.predominant_iff,
 Musiclib.Syntax.Functional.dominant_iff, Musiclib.Syntax.Functional.tonic_iff,
@@ -1124,6 +1154,18 @@ Musiclib.Acoustics.wide_band_counterexample, Musiclib.Acoustics.unaligned_counte
 以频率、振幅记每个分音。取 $S=\{(1,1),(3,2)\}$，$T=\{(1,1)\}$。
 比率为一时有重合，但 $k=\log(4/3)$ 时右导数为 $-k/4$，该点没有严格局部极小。
 取两个相同的 $T$ 并把比率改为三，此时没有重合，对每个 $k>\log 2$ 右导数均为负。
+\end{theorem}
+
+\begin{theorem}[每拍秒数的积分与停顿]\label{thm:seconds-inverse}
+\lean{Musiclib.Performance.Tempo.Pieces.integrable, Musiclib.Performance.Tempo.seconds_join,
+Musiclib.Performance.Tempo.seconds_regular, Musiclib.Performance.Tempo.seconds_inverse,
+Musiclib.Performance.Tempo.stopped, Musiclib.Performance.Tempo.pause_range,
+Musiclib.Performance.Tempo.tempo_change}
+设在有限个相邻拍段上，每拍秒数函数 $f$ 在各段内部有连续延拓，全段满足 $f\ge m>0$。
+积分 $S(t)=\int_a^t f(u)\,du$ 连续、按相邻段相加，且对 $x<y$ 有
+$S(y)-S(x)\ge m(y-x)>0$，因此像上每个时刻有唯一原像。
+前两拍各一秒，后两拍各半秒，总计三秒。零密度区间会破坏单射。
+在 $a$ 处及以后把时间增加 $d>0$ 时，像中恰好缺少 $[a,a+d)$。
 \end{theorem}
 
 \begin{theorem}[折点复合和熵上界等号]\label{thm:warp-entropy}

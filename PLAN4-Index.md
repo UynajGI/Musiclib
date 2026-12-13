@@ -42,11 +42,11 @@
 | 30.1 | [节拍层](Math/Meter/LayerFamily.lean)，有限族、整数相位、正整数周期，同一计时单位 | `joint_iff`、`joint_solutions`、`first_joint_after`、`least_cycle` 给逐对相容、全解、含端点首解与最小正周期。`three_layers` 同时核对失配 |
 | 30.2 | [BeatTree](Core/Time.lean)，有理时值、拍组及弱起 | `triplet_duration` 处理等分例。待求共同最小细分，区分同格异层级与变拍边界 |
 | 30.3 | [Krebs 分组和位移](Math/Meter/Sources.md)，指定强拍和起音 | `mem_align` 给事件交集。切分量、比例细分及连音重奏差异待分开证明 |
-| 30.4 | 正下界的分段连续每拍秒数函数，有限拍段 | 待证积分连续、严格单调、像上可逆和拼接。零区间与时间跳跃分别检验单射和满射范围 |
-| 31.1 | [动机与旋律](Syntax/Phrase/Sources.md)，非空、正时值和书写音程 | `unique_transpose` 处理相同时值。待补时值比例、相邻音程、同轮廓反例和休止边界 |
+| 30.4 | [拍时积分](Math/Performance/Tempo.lean)，有限分段连续、各点有公共正下界 | `Pieces.integrable`、`seconds_regular`、`seconds_inverse` 和 `seconds_join` 给连续、严格单调、像上唯一逆与拼接。`tempo_change`、`stopped`、`pause_range` 检验变速、零段和正跳跃 |
+| 31.1 | [动机与旋律](Syntax/Phrase/Sources.md)，非空且首时值正的书写音列 | [proportional_iff、adjacent_iff_relative](Syntax/Phrase/Proportions.lean) 以首时值比及相对首音的音程刻画唯一移调伸缩。`short_intervals`、`proportion_examples`、`runs_rest` 处理最短同轮廓反例、同音及休止分段 |
 | 31.2 | Schoenberg 的动机发展，[动机窗口](Syntax/Phrase/Motive.lean)，保留原位置 | `occurrence_iff` 给现有窗口判据。待推广到插入截短、群作用稳定子及有界编辑枚举 |
-| 31.3 | [装饰](Syntax/Phrase/Ornament.lean)，分风格固定可删位置及局部音程 | 待证删除终止、重叠位置合流条件和最短分歧例 |
-| 31.4 | 有序音节及音符位置，另给重音、声调走向和衬词 | 待区分一对一和一对多，证明保序分配的存在与唯一，另查重音合规而声调失败 |
+| 31.3 | [装饰](Syntax/Phrase/Ornament.lean)，经过音与邻音的三音局部删除 | [terminating、normal_form、disjoint_steps、short_unique、passing_fork](Syntax/Phrase/Reduction.lean) 证明终止、分离可交换和最短四音不合流。倚音、回音用原有 `fits`，延留的多声部归约待补 |
+| 31.4 | 有序音符向音节的保序满射，另给重音、声调走向和衬词 | [exists_iff、unique_iff、syllabic、melisma、tone_conflict](Syntax/Phrase/Lyrics.lean) 含两列均空、首尾延长和等长分配。跨拍实例满足重音而违反指定上行 |
 | 32.1 | Rohrmeier 2011，固定大调与 [Realizes](Syntax/Functional.lean) 密集原位 I、IV、V | `tonic_iff`、`parses_iff`、`mem_analyses` 刻画含 I 且每一极大 IV 段紧接 V，`analyses_examples` 检验缺解与双中心 |
 | 32.2 | [半音和声](Syntax/Harmony/Chromatic.lean)，按大小调、转位、七和弦及离调依次扩充 | `analyses_examples` 给旧规则 IV–I 无解。待证扩充嵌入、增读及另一终止判据的差异 |
 | 32.3 | 实际拼写、低音、允许重复省略与解决方向 | `same_key` 界定等音。增六、属七、减七与那不勒斯和弦的后继消歧待证 |
