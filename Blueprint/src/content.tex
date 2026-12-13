@@ -1035,6 +1035,19 @@ Myhill 条件，相邻距离为 1 和 3。模二全集良构且最大均匀，�
 模数小于六时，至少两音的最大均匀音阶均良构。
 \end{theorem}
 
+\begin{theorem}[Myhill 条件与良构音阶]\label{thm:myhill-generator}
+\uses{thm:scale-comparison}
+\lean{Musiclib.Math.Tuning.Scale.integer_generator, Musiclib.Math.Tuning.Scale.wellFormed_of_generator,
+Musiclib.Math.Tuning.Scale.reduce_steps, Musiclib.Math.Tuning.Scale.Rescaled.myhill,
+Musiclib.Math.Tuning.Scale.myhill_reduced_even, Musiclib.Math.Tuning.Scale.Rescaled.wellFormed,
+Musiclib.Math.Tuning.Scale.wellFormed_of_myhill, Musiclib.Math.Tuning.Scale.noncoprime_myhill}
+设 $k\ge 2$，每个非零级距均有恰好两种大小。将相邻步长 $a<b$ 分别替换为 1、2，
+所得音阶仍有 Myhill 性质。同一级距的相邻跨度之差至多为一，故其两种大小必为相邻整数。
+归约后的音阶最大均匀，音数和归约后周期互素。若其整数生成链以级距 $d$、步长 $g$
+遍历音阶，原音阶可按同一级距和步长 $da+(b-a)(g-d)$ 遍历，因而良构。
+原音阶模四的 $\{0,1\}$ 与模六的 $\{0,1,2\}$ 均满足 Myhill 条件，音数与原周期有公因数。
+\end{theorem}
+
 \begin{theorem}[带主音音阶的旋转与移调]\label{thm:mode-count}
 \uses{thm:scale-comparison}
 \lean{Musiclib.Math.Tuning.Modes.transpose_iff, Musiclib.Math.Tuning.Modes.mode_eq,
