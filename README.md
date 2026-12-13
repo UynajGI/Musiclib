@@ -1,6 +1,6 @@
 # Musiclib
 
-[第三版研究进度](PLAN3.md) · [跨编号查询原谱边界、规则命中与终止标注](Services/Corpus/audit/README.md#原谱边界索引)
+[全乐理领域形式化计划](PLAN4.md) · [第三版研究进度](PLAN3.md) · [跨编号查询原谱边界、规则命中与终止标注](Services/Corpus/audit/README.md#原谱边界索引)
 
 在钢琴上，C♯4 和 D♭4 是同一个键。在谱上，C 到 C♯ 是增一度，C 到 D♭ 是小二度。Musiclib 用 Lean 4 写乐理，把这两种读谱方式都保留下来。你可以取一个音的键号来生成 MIDI，也可以保留字母和升降号，拿它检查和弦拼写或两声部的进行。[音高与音程](Core/Pitch.lean) · [试奏这两个音](Services/IO/README.md)
 
