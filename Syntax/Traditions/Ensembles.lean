@@ -16,11 +16,12 @@ theorem phase (p : Pattern n) (a b : ZMod n) :
   simp only [stabilizer, Finset.mem_filter, Finset.mem_univ, true_and]
   constructor
   · intro h
-    rw [sub_eq_add_neg, ← rotate_add, h, rotate_add, add_neg_cancel]
-    simp [rotate]
+    have e := congrArg (rotate (-b)) h
+    simpa [rotate_add] using e
   · intro h
     have e := congrArg (rotate b) h
-    rwa [rotate_add, sub_add_cancel] at e
+    rw [rotate_add, sub_add_cancel] at e
+    simpa [rotate] using e
 
 theorem unique_answer (p : Pattern n) (allowed : Set (ZMod n)) :
     Set.InjOn (fun d ↦ rotate d p) allowed ↔
