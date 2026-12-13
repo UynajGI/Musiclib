@@ -86,7 +86,7 @@ def shifted : Cocone (chain F h ⋙ F) where
   pt := c.pt
   ι := NatTrans.ofSequence (fun n ↦ c.ι.app (n + 1)) (by
     intro n
-    rw [Functor.comp_map, chain_step, Functor.const_obj_map, Category.comp_id]
+    erw [Functor.comp_map, chain_step, Functor.const_obj_map, Category.comp_id]
     exact step_leg F h c (n + 1))
 
 def foldLeg (A : Algebra F) : ∀ n, stage F X n ⟶ A.a
@@ -106,7 +106,7 @@ def foldCocone (A : Algebra F) : Cocone (chain F h) where
   pt := A.a
   ι := NatTrans.ofSequence (foldLeg F h A) (by
     intro n
-    rw [chain_step, Functor.const_obj_map, Category.comp_id]
+    erw [chain_step, Functor.const_obj_map, Category.comp_id]
     exact fold_step F h A n)
 
 variable (hc : IsColimit c) [PreservesColimit (chain F h) F]
@@ -126,7 +126,7 @@ def foldHom (A : Algebra F) : algebra F h c hc ⟶ A where
     intro n
     change F.map (c.ι.app n) ≫ F.map (hc.desc (foldCocone F h A)) ≫ A.str =
       F.map (c.ι.app n) ≫ (algebra F h c hc).str ≫ hc.desc (foldCocone F h A)
-    rw [← Functor.map_comp_assoc, hc.fac, ← Category.assoc, unfold_leg, hc.fac]
+    erw [← Functor.map_comp_assoc, hc.fac, ← Category.assoc, unfold_leg, hc.fac]
     rfl
 
 def initialAlgebra : IsInitial (algebra F h c hc) := by
@@ -139,7 +139,7 @@ def initialAlgebra : IsInitial (algebra F h c hc) := by
   induction n with
   | zero => exact h.hom_ext _ _
   | succ n ih =>
-    rw [← unfold_leg F h c hc, Category.assoc, ← m.h, ← Functor.map_comp_assoc, ih]
+    erw [← unfold_leg F h c hc, Category.assoc, ← m.h, ← Functor.map_comp_assoc, ih]
     rfl
 
 def initialIso {A B : Algebra F} (ha : IsInitial A) (hb : IsInitial B) : A ≅ B :=
