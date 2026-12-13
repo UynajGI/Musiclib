@@ -149,3 +149,4 @@ import Syntax.Styles.Polymeter
 import Syntax.Styles.Media
 import Syntax.Styles.Interpretation
 import Syntax.Styles.MediaTime
+import Syntax.Styles.Gesture

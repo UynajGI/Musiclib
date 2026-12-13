@@ -70,6 +70,48 @@
 合并后后者占优。
 \end{theorem}
 
+\begin{theorem}[支集、条件熵与观察碰撞]\label{thm:p4prob-support}
+\uses{thm:p4prob-information}
+\lean{Musiclib.Expectation.Inference.surprise_top_iff, Musiclib.Expectation.Inference.kl_top_iff,
+Musiclib.Expectation.Inference.kl_processing_iff, Musiclib.Expectation.Inference.joint_entropy,
+Musiclib.Expectation.Inference.observed_information, Musiclib.Expectation.Inference.lossless_iff,
+Musiclib.Expectation.Inference.listening_information}
+对有限字母表，惊奇度无穷当且仅当该事件的概率为零。相对熵无穷当且仅当模型在源的正概率点上取零。
+若源支集包含于模型支集，观察前后相对熵相等恰在模型的纤维条件权重能恢复源分布时成立。
+否则等号恰要求观察后仍有正源质量而模型质量为零的纤维。
+确定性观察与原变量的互信息等于观察熵，条件熵为零恰要求观察在源支集上单射。
+三音例中保留音程达到原熵，删除音区和合并节奏类别各自严格损失信息。
+\end{theorem}
+
+\begin{theorem}[谱面纤维的权重与并列众数]\label{thm:p4prob-fibres}
+\uses{thm:p4prob-ensemble}
+\lean{Musiclib.Expectation.FibreWeights.projected, Musiclib.Expectation.FibreWeights.projection_iff,
+Musiclib.Expectation.FibreWeights.support_iff, Musiclib.Expectation.FibreWeights.minimum_exists,
+Musiclib.Expectation.FibreWeights.cooling_projection, Musiclib.Expectation.FibreWeights.recovered,
+Musiclib.Expectation.FibreWeights.melody_reversal, Musiclib.Expectation.Inference.fibre_split,
+Musiclib.Expectation.Inference.mode_iff, Musiclib.Expectation.Inference.mode_image_iff}
+在同一正温度下，树与谱各自有非空有限允许集。把投向谱 $y$ 的树权相加得 $W_y$，
+谱自身权重为 $w_y$，两个配分函数为 $Z_T,Z_S$。投影律与谱面律相等当且仅当逐谱有 $W_y Z_S=w_y Z_T$。
+温度从正侧趋零时，每张谱的概率趋于其纤维内最优树数占全部最优树数的比例。
+对任意有限分布，记 $r(x)$ 为同一纤维内除 $x$ 外的总质量。$x$ 的像是众数恰当对每个 $y$ 有
+$r(y)-r(x)\leq p(x)-p(y)$。两个众数集在投影下相等还要求每个原众数满足此式，且原众数像之外的每项均有严格更大的竞争项。
+以负对数为代价、温度为一，两种分析合并后旋律 $60,62,64$ 的概率为 $7/12$，超过最优单树的 $5/12$。
+\end{theorem}
+
+\begin{theorem}[多视角回退与有限派生总质量]\label{thm:p4prob-traces}
+\uses{thm:p4prob-grammar}
+\lean{Musiclib.Expectation.Prediction.longest, Musiclib.Expectation.Prediction.key_predict,
+Musiclib.Expectation.Prediction.bounds, Musiclib.Expectation.Prediction.upper_iff,
+Musiclib.Expectation.Prediction.same_context, Musiclib.Expectation.Prediction.independent_given,
+Musiclib.Expectation.Prediction.Grammar.path_nonneg, Musiclib.Expectation.Prediction.Grammar.sum_paths,
+Musiclib.Expectation.Prediction.Grammar.grouped, Musiclib.Expectation.Prediction.Grammar.all_traces,
+Musiclib.Expectation.Prediction.Grammar.normalized_iff, Musiclib.Expectation.Prediction.Grammar.musical_rules}
+回退保留最高命中阶及对应后缀，零阶采用先验。给定各视角的这些记录，下一音与历史编号条件独立。
+用联合质量的乘积等式处理零质量条件。混合达到共同上界当且仅当每个正权视角均达到该界。
+对任意初态和有限规则集，长度 $n+1$ 的规则序列按首次终止计权，提前终止或末步仍存活的序列权重为零。
+各长度的和等于相应终止质量。所有有限派生的总质量为一当且仅当存活质量趋零。
+\end{theorem}
+
 \begin{theorem}[窗内起音与同时发声]\label{thm:p4prob-cloud}
 \lean{Musiclib.Expectation.Xenakis.texture}
 \lean{Musiclib.Expectation.Xenakis.Clock.window_mean}

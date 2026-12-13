@@ -65,6 +65,18 @@ theorem retuned (p stop x y : ℤ) :
     stoppedCents (hon p) .ni stop x = stoppedCents (niAgari p) .ni stop y ↔ x = y + 200 := by
   simp only [stoppedCents, hon, niAgari, openPitch]; omega
 
+theorem nucleus_iff (p q : ℤ) (xs : List ℤ) :
+    (inMiyako p xs = true ∧ inMiyako q xs = false) ↔
+      (∀ x ∈ xs, (x - p) % 12 ∈ miyakobushi 0) ∧
+      ∃ x ∈ xs, (x - q) % 12 ∉ miyakobushi 0 := by
+  simp only [inMiyako, decide_eq_true_eq, decide_eq_false_iff_not]
+  constructor
+  · rintro ⟨⟨hne, hp⟩, hq⟩
+    have bad : ¬ ∀ x ∈ xs, (x - q) % 12 ∈ miyakobushi 0 := fun h ↦ hq ⟨hne,h⟩
+    exact ⟨hp, by simpa only [not_forall, exists_prop] using bad⟩
+  · rintro ⟨hp, x, hx, bad⟩
+    exact ⟨⟨List.ne_nil_of_mem hx, hp⟩, fun h ↦ bad (h.2 x hx)⟩
+
 theorem nucleus : inMiyako 0 [0,1,5] = true ∧ inMiyako 7 [0,1,5] = false ∧
     inMiyako 0 [0] = true ∧ inMiyako 7 [0] = true := by decide +kernel
 

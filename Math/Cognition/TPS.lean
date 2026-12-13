@@ -225,4 +225,76 @@ theorem hidden_mode :
     ∀ i : Fin 5, i ≠ 3 → (minor false ⟨0,0⟩).levels i = (minor true ⟨0,0⟩).levels i := by
   decide +kernel
 
+structure Observation (α : Type*) where
+  read : α → Frame
+  equalSize : ∀ x y i, ((read x).levels i).card = ((read y).levels i).card
+
+namespace Observation
+variable {α : Type*} (o : Observation α)
+
+def distance (x y : α) := gap (o.read x) (o.read y)
+
+theorem zero_iff (x y : α) : o.distance x y = 0 ↔ o.read x = o.read y :=
+  gap_zero _ _ (o.equalSize x y)
+
+@[instance_reducible] noncomputable def pseudo : PseudoMetricSpace α where
+  dist x y := o.distance x y
+  dist_self x := by rw [(o.zero_iff x x).mpr rfl, Nat.cast_zero]
+  dist_comm x y := congrArg Nat.cast (gap_symm _ _ (o.equalSize x y))
+  dist_triangle x y z := by
+    exact_mod_cast gap_triangle (o.read x) (o.read y) (o.read z)
+
+theorem separates_iff : (∀ x y, o.distance x y = 0 → x = y) ↔ Function.Injective o.read := by
+  constructor
+  · exact fun h x y e ↦ h x y ((o.zero_iff x y).mpr e)
+  · exact fun h x y e ↦ h ((o.zero_iff x y).mp e)
+
+@[instance_reducible] noncomputable def metric (h : Function.Injective o.read) : MetricSpace α where
+  toPseudoMetricSpace := o.pseudo
+  eq_of_dist_eq_zero := by
+    intro x y e
+    apply (o.separates_iff.mpr h) x y
+    change (o.distance x y : ℝ) = 0 at e
+    exact_mod_cast e
+
+end Observation
+
+inductive Mode where
+  | major | naturalMinor | harmonicMinor
+  deriving DecidableEq
+
+def mixedFrame : Mode → State → Frame
+  | .major, s => ⟨s, layer s⟩
+  | .naturalMinor, s => minor false s
+  | .harmonicMinor, s => minor true s
+
+theorem mixed_card (m : Mode) (s : State) (i : Fin 5) :
+    ((mixedFrame m s).levels i).card = (![1,2,3,7,12] : Fin 5 → ℕ) i := by
+  cases m
+  · exact layer_card s i
+  · exact minor_card false s i
+  · exact minor_card true s i
+
+def mixed (visible : Fin 5 → Bool) : Observation (Mode × State) where
+  read x := ⟨x.2, fun i ↦ if visible i then (mixedFrame x.1 x.2).levels i else ∅⟩
+  equalSize x y i := by
+    change (if visible i then (mixedFrame x.1 x.2).levels i else (∅ : PcSet)).card =
+      (if visible i then (mixedFrame y.1 y.2).levels i else (∅ : PcSet)).card
+    split <;> simp [mixed_card]
+
+theorem omitted_scale :
+    let a : Mode × State := (.naturalMinor, ⟨0,0⟩)
+    let b : Mode × State := (.harmonicMinor, ⟨0,0⟩)
+    let mask := fun i : Fin 5 ↦ decide (i ≠ 3)
+    a ≠ b ∧ (mixed (fun _ ↦ true)).distance a b = 1 ∧
+      (mixed mask).distance a b = 0 ∧ ¬ Function.Injective (mixed mask).read := by
+  intro a b mask
+  have ne : a ≠ b := fun h ↦ (by decide : Mode.naturalMinor ≠ .harmonicMinor) (congrArg Prod.fst h)
+  have eq : (mixed mask).read a = (mixed mask).read b := by
+    refine congrArg₂ Frame.mk rfl (funext fun i ↦ ?_)
+    by_cases hi : i = 3
+    · simp [mask, hi]
+    · simpa [mixed, mask, hi, a, b, mixedFrame] using hidden_mode.2 i hi
+  exact ⟨ne, hidden_mode.1, ((mixed mask).zero_iff a b).mpr eq, fun h ↦ ne (h eq)⟩
+
 end Musiclib.Cognition.TPS

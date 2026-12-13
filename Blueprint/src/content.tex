@@ -654,13 +654,14 @@ Musiclib.Syntax.Phrase.Edit.expand, Musiclib.Syntax.Phrase.Edit.insertAt,
 Musiclib.Syntax.Phrase.Edit.charge_pos, Musiclib.Syntax.Phrase.Edit.cost_truncate,
 Musiclib.Syntax.Phrase.Edit.cost_expand, Musiclib.Syntax.Phrase.Edit.cost_insertAt,
 Musiclib.Syntax.Phrase.Edit.sound, Musiclib.Syntax.Phrase.Edit.Aligned.complete,
-Musiclib.Syntax.Phrase.Edit.mem_bounded, Musiclib.Syntax.Phrase.Edit.budget_iff,
+Musiclib.Syntax.Phrase.Edit.mem_bounded, Musiclib.Syntax.Phrase.Edit.zero_budget,
 Musiclib.Syntax.Phrase.Edit.Aligned.lower, Musiclib.Syntax.Phrase.Edit.attained,
 Musiclib.Syntax.Phrase.Edit.distance_iff, Musiclib.Syntax.Phrase.Edit.origin_valid,
 Musiclib.Syntax.Phrase.Edit.window_iff, Musiclib.Syntax.Phrase.Edit.allMatches_iff,
 Musiclib.Syntax.Phrase.Edit.window_position, Musiclib.Syntax.Phrase.Edit.pair_iff,
 Musiclib.Syntax.Phrase.Edit.repeated, Musiclib.Syntax.Phrase.Edit.backward_edit}
-保留计零，替换、删除、插入各计一。截短和扩充两端的指定轨迹以删去或添加的音数为代价，
+保留计零，替换、删除、插入各计一。零预算时两列必须相同，唯一轨迹逐音保留。
+截短和扩充两端的指定轨迹以删去或添加的音数为代价，
 在任一分界插入一段的指定轨迹以该段音数为代价。
 按两列剩余长度之和递归，每条对齐轨迹的代价都不小于递推距离，且有轨迹达到该距离。
 给定变换和预算，枚举恰好返回所有满足独立对齐关系和代价上界的窗起点、窗长与轨迹，包括末尾空窗。
@@ -2672,6 +2673,31 @@ Musiclib.Math.Topos.ModuleAddress.EmptyAddress.zero_selects}
 本节另约定空地址为初对象。点映射保持恒等与复合，具名函数限制到空地址后只留下名称。
 若改用同一环上的零模作源，则可用仿射变址选出目标模的任意一点。
 \end{theorem}
+
+\begin{theorem}[形式的版本、改名与依赖次序]\label{thm:p4-diagram}
+\uses{def:denotator,thm:forms}
+\lean{Musiclib.Math.Topos.Diagram.Edition, Musiclib.Math.Topos.Diagram.FormName,
+Musiclib.Math.Topos.Diagram.Body.frame, Musiclib.Math.Topos.Diagram.Body.empty_iff,
+Musiclib.Math.Topos.Diagram.identifier_iff, Musiclib.Math.Topos.Diagram.singleIso,
+Musiclib.Math.Topos.Diagram.asSingle_recovers, Musiclib.Math.Topos.Diagram.rename_coordinate,
+Musiclib.Math.Topos.Diagram.rename_iff, Musiclib.Math.Topos.Diagram.schedule_iff,
+Musiclib.Math.Topos.Diagram.Program.existsUnique, Musiclib.Math.Topos.Diagram.Program.independent,
+Musiclib.Math.Topos.Diagram.Program.resolves, Musiclib.Math.Topos.Diagram.PitchExample.swapped,
+Musiclib.Math.Topos.Diagram.PitchExample.spaces, Musiclib.Math.Topos.Diagram.PitchExample.self_reference,
+Musiclib.Math.Topos.Diagram.PitchExample.missing_coordinate}
+形式名非空且互异。按 2001 年稿，Simple 的框架取可表预层，Syn 沿用所指空间，Power 取内部幂，
+Limit 与 Colimit 分别取协调图的极限与余极限。形式空间到框架的自然变换能作标识当且仅当它是单态。
+2004 年后记省去 Syn。单点图的极限同构于原空间，改名后沿同构读回原坐标。
+一般标识使每个框架坐标都有唯一原像的充要条件是逐地址满射，二元集嵌入三元集会遗漏坐标。
+时间窗上的四种构造另取函数层、二元积、二元余积与逐窗取幂后的层化。
+
+在有限依赖集上，存在沿依赖严格递增的单射编号当且仅当没有有向环。
+给定每个条目在全部允许的前驱输入上的构造函数，要求图中每个引用都取自指定前驱且空间一致。
+沿任一编号求值得到同一个方程解。音级形式的改名与取幂可以交换求值次序，单项自指没有这样的编号。
+\end{theorem}
+
+\input{p4recursion}
+\input{p4descent}
 
 \begin{theorem}[预层的内部幂对象与逐窗取幂]\label{thm:power-classifier}
 \uses{thm:forms}

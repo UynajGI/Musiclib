@@ -68,6 +68,8 @@ import Math.Expectation.Derivations
 import Math.Expectation.ContextKeys
 import Math.Topos.EmptyAddress
 import Math.Topos.Diagram
+import Math.Topos.Descent
+import Math.Topos.Recursion
 import Math.Global.Greek
 import Math.Global.Indian
 import Math.Global.Maqam

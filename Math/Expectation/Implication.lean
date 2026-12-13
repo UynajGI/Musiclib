@@ -139,4 +139,48 @@ theorem greedy_fails : cutScore [1] < cutScore [2] ∧ cutScore [3] < cutScore [
   exact (by decide : ¬ cutScore [1,3] ≤ cutScore [2])
     ((Finset.mem_filter.mp h).2 [1,3] (by simp))
 
+def preferenceScore (rules : List (α → ℕ)) (x : α) := (rules.map (· x)).sum
+
+def locallyBest (legal : α → Prop) (adjacent : α → α → Prop) (score : α → ℕ) (x : α) :=
+  legal x ∧ ∀ y, legal y → adjacent x y → score y ≤ score x
+
+theorem preferences (s : Finset α) (hs : s.Nonempty) (rules : List (α → ℕ)) :
+    ∃ x ∈ bestCuts s (preferenceScore rules), ∀ y ∈ s,
+      y ∈ bestCuts s (preferenceScore rules) ↔ preferenceScore rules y = preferenceScore rules x := by
+  obtain ⟨x, hx⟩ := best_exists s hs (preferenceScore rules)
+  exact ⟨x, hx, fun _ hy ↦ tied hx hy⟩
+
+namespace FourNotes
+
+abbrev Cuts := Bool × Bool × Bool
+
+def legal (x : Cuts) : Bool := !(x.1 && x.2.1 || x.2.1 && x.2.2)
+
+def chosen (x : Cuts) (a b c : ℕ) :=
+  (if x.1 then a else 0) + (if x.2.1 then b else 0) + (if x.2.2 then c else 0)
+
+def added (x y : Cuts) := chosen y (!x.1).toNat (!x.2.1).toNat (!x.2.2).toNat
+
+def adjacent (x y : Cuts) := added x y ≤ 1 ∧ added y x ≤ 1
+
+def leaps (a b c d : ℤ) (x : Cuts) := chosen x (b-a).natAbs (c-b).natAbs (d-c).natAbs
+
+def rules : List (Cuts → ℕ) := [leaps 60 62 63 65, fun x ↦ chosen x 0 2 0]
+
+def middle : Cuts := (false,true,false)
+def outside : Cuts := (true,false,true)
+
+theorem local_failure :
+    locallyBest (fun x ↦ legal x = true) adjacent (preferenceScore rules) middle ∧
+    legal outside = true ∧ preferenceScore rules middle = 3 ∧
+    preferenceScore rules outside = 4 ∧
+    ¬ (∀ y, legal y = true → preferenceScore rules y ≤ preferenceScore rules middle) := by
+  refine ⟨⟨rfl, ?_⟩, rfl, by decide, by decide, fun h ↦ ?_⟩
+  · rintro ⟨a,b,c⟩
+    unfold adjacent
+    cases a <;> cases b <;> cases c <;> decide +kernel
+  · exact (by decide : ¬ preferenceScore rules outside ≤ preferenceScore rules middle)
+      (h outside rfl)
+
+end FourNotes
 end Musiclib.Expectation.Narmour
