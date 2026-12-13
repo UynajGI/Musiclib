@@ -151,7 +151,7 @@
 | [Noguchi 等，Research on an information processing system for shakuhachi tablatures](https://doi.org/10.1002/scj.20553)，Systems and Computers in Japan 38(1)，2007 年，18–27 页，2006-12-28 在线发表 | 管音与谱字对照：都山流 RO、TSU、RE、CHI、HA、HI，竹保流 FU、HO、U、E、YA、I。对应自下开启 0 至 5 孔。 |
 | [Ando、Ohyagi（1985），Measuring and calculating methods of shakuhachi input admittance](https://doi.org/10.1250/ast.6.89)，Journal of the Acoustical Society of Japan (E) 6(2) | 图 5 附近列 D、F、G、A、C、D；取一尺八寸管 D4，另记 meri、kari 修饰方向。 |
 | [吉川英史（1958），An Introductory Guidance to the Research of the Shamisen](https://doi.org/10.11446/toyoongakukenkyu1936.1958.en52)，《東洋音楽研究》 | 第 61–62 页及 §VI 图 4，本调、二上、三下，依次升二、一、三弦各一全音；地歌按滑取同弦两按位。 |
-| Burnett，Analytical Approaches to World Music 1(2)，年代待核 | 小泉文夫的都节四度音列分析，取 E–F–A、B–C–E 两个同形组。 |
+| [Burnett，Analytical Approaches to World Music 1(2)](https://journal.iftawm.org/wp-content/uploads/2022/02/Burnett_AAWM_Vol_1_2.pdf)，卷期年 2011 据[同刊同期书目，Gómez-Marín 等（2015）第 672 页文献 32](https://doi.org/10.5281/zenodo.1416285)，本篇页码待核 | 小泉文夫的都节四度音列分析，取 E–F–A、B–C–E 两个同形组。 |
 
 - [Shakuhachi](Syntax/EastAsia/Shakuhachi.lean) 与 [Editions](Syntax/EastAsia/Editions.lean)：`alignment_iff` 将两派任意两串全部位置通过与存在同一开孔数列逐表生成两串互推。`aligned_signs` 给错字和缺字例。两串都空可取空列。
 - [Versions](Syntax/EastAsia/Versions.lean) 的 `Shakuhachi.different` 对任意共同孔序列、管基音、音区和整数音分修饰：轨迹不同恰须某位的 `100×(管基音半音数+八度项)+修饰` 不同；消去共同孔差，反向取该位置。`compensation` 以 −1200 音分抵消上八度。
@@ -326,7 +326,7 @@
 
 | [文献、版本与年代](Syntax/Traditions/Sources.md) | 传统、谱型与采用范围 |
 | --- | --- |
-| [Toussaint，The Rhythm that Conquered the World；Clave Rhythm](Syntax/Traditions/Sources.md#古巴-clave)，前两项刊年与网页日期待核；[Bøhler（2021），twentieth-century music 18(2)，例 1](https://doi.org/10.1017/S1478572220000614) | son 从 0、3、6、10、12 起，rumba 把第三击推迟半拍；例 1 将 rumba 五击写作两个 4/4 小节，分 3–2、2–3 两种方向。库内取三击小节在先，每格八分音符。 |
+| [Toussaint，The Rhythm that Conquered the World](https://cgm.cs.mcgill.ca/~godfried/publications/Percussive-Notes-Web.pdf)，Percussive Notes，2011 年 11 月，52–59 页，见[作者自引文献 17](https://doi.org/10.4236/jcc.2016.415011)；[Clave Rhythm](https://makeaudio.app/clave-rhythm)，网页日期待核；[Bøhler（2021），twentieth-century music 18(2)，例 1](https://doi.org/10.1017/S1478572220000614) | son 从 0、3、6、10、12 起，rumba 把第三击推迟半拍；例 1 将 rumba 五击写作两个 4/4 小节，分 3–2、2–3 两种方向。库内取三击小节在先，每格八分音符。 |
 | [Howard（2019），Performing Rhythms of the Brazilian Bateria，General Music Today 33(1)](https://doi.org/10.1177/1048371319867426)；[Viecili 与 Vieira（2023），21(46)](https://doi.org/10.5212/rif.v.21.i46.0005) | samba 的 surdo de primeira 主击第二拍，segunda 回答，条件允许时音高较高；terceira 在两者之间加花。库内只取双鼓交替。后一篇仅作社会史背景。 |
 | [Demaine 等（2009），The distance geometry of music，Computational Geometry 42(5)，429–454 页](https://doi.org/10.1016/j.comgeo.2008.04.005)，另有[开放稿](https://arxiv.org/abs/0705.4085)；[Inayatullah（2016），Gigging on the World Stage，38(2)](https://doi.org/10.1590/S0102-8529.2016380200001) | bossa nova 循环间隔 `33334` 从第三击起读作 `33433`；后文分拇指低音和其余手指切分。取每拍低音配 0、3、6、10、13 的和弦。 |
 | [Tully，Intro to Accompaniment – Rhythm](https://www.adamtully.com/single-post/2017/04/27/intro-to-accompaniment-rhythm)，网页署期待核；[Pérez 等（2023），Revista Arte y Creación 第 1 卷](https://doi.org/10.36436/30283388.462) | 探戈 marcato、síncopa 与突出一、三拍的 yumba 分列。只取 marcato en cuatro 的低音、和弦每拍齐奏。 |
