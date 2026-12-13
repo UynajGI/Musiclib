@@ -1,5 +1,8 @@
 import Math.Sound.VirtualPitch
 import Mathlib.Algebra.GCDMonoid.Finset
+import Mathlib.Algebra.Order.Floor.Semiring
+import Mathlib.Data.Real.Archimedean
+import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Data.Int.GCD
 import Mathlib.Tactic.LinearCombination
 
@@ -74,5 +77,107 @@ theorem exact_compatibility (S : Spectrum) (g : Frequency) :
     refine ⟨n, Nat.pos_of_ne_zero ?_, by rw [hn, sub_self, abs_zero]⟩
     rintro rfl
     simp [p.1.property.ne'] at hn
+
+section Orders
+
+variable (N : Finset ℕ) (hne : N.Nonempty) (hpos : ∀ n ∈ N, 0 < n)
+  (f : Frequency) (a : ℕ → Amplitude)
+
+include hne hpos in
+theorem order_gcd_pos : 0 < N.gcd id := by
+  obtain ⟨n, hn⟩ := hne
+  have hd : N.gcd id ∣ n := Finset.gcd_dvd hn
+  apply Nat.pos_of_ne_zero
+  intro h
+  rw [h, zero_dvd_iff] at hd
+  exact (hpos n hn).ne' hd
+
+def orderSpectrum (N : Finset ℕ) (hne : N.Nonempty) (hpos : ∀ n ∈ N, 0 < n)
+    (f : Frequency) (a : ℕ → Amplitude) : Spectrum := by
+  classical
+  let part : N → Partial := fun n ↦
+    (⟨n.val * f.val, mul_pos (by exact_mod_cast hpos n.val n.property) f.property⟩, a n.val)
+  refine ⟨N.attach.image part, ?_⟩
+  obtain ⟨n, hn⟩ := hne
+  exact ⟨_, Finset.mem_image_of_mem part (Finset.mem_attach N ⟨n, hn⟩)⟩
+
+theorem order_support (x : ℝ) :
+    (∃ p ∈ (orderSpectrum N hne hpos f a).partials, p.1.val = x) ↔
+      ∃ n ∈ N, (n : ℝ) * f.val = x := by
+  classical
+  simp only [orderSpectrum, Finset.mem_image, Finset.mem_attach, true_and]
+  constructor
+  · rintro ⟨p, ⟨i, rfl⟩, eq⟩
+    exact ⟨i.val, i.property, eq⟩
+  · rintro ⟨n, hn, rfl⟩
+    exact ⟨_, ⟨⟨n, hn⟩, rfl⟩, rfl⟩
+
+theorem order_fundamental : IsFundamental (orderSpectrum N hne hpos f a)
+    (commonFrequency N f (order_gcd_pos N hne hpos)) :=
+  gcd_fundamental _ N f (order_support N hne hpos f a) (order_gcd_pos N hne hpos)
+
+theorem missing_iff : MissingFundamental (orderSpectrum N hne hpos f a)
+    (commonFrequency N f (order_gcd_pos N hne hpos)) ↔ N.gcd id ∉ N := by
+  constructor
+  · intro h hn
+    obtain ⟨p, hp, eq⟩ := (order_support N hne hpos f a _).mpr ⟨N.gcd id, hn, rfl⟩
+    exact h.2 p hp (Subtype.ext eq)
+  · intro h
+    refine ⟨order_fundamental N hne hpos f a, ?_⟩
+    intro p hp eq
+    obtain ⟨n, hn, he⟩ := (order_support N hne hpos f a _).mp ⟨p, hp, rfl⟩
+    rw [eq] at he
+    change (n : ℝ) * f.val = (N.gcd id : ℕ) * f.val at he
+    have he' : (n : ℝ) = (N.gcd id : ℕ) := mul_right_cancel₀ f.property.ne' he
+    exact h ((show n = N.gcd id by exact_mod_cast he') ▸ hn)
+
+end Orders
+
+theorem tolerance_interval (x ε : ℝ) (g : Frequency) {n : ℕ} (hn : 0 < n) :
+    |x - n * g.val| ≤ ε ↔ g.val ∈ Set.Icc ((x - ε) / n) ((x + ε) / n) := by
+  have hn' : 0 < (n : ℝ) := by exact_mod_cast hn
+  rw [abs_le, Set.mem_Icc, div_le_iff₀ hn', le_div_iff₀ hn', mul_comm g.val]
+  constructor <;> rintro ⟨l, u⟩ <;> constructor <;> linarith
+
+theorem bounded_compatibility (S : Spectrum) (ε : ℝ) (g lo : Frequency) (h : lo.val ≤ g.val) :
+    g ∈ compatibleFundamentals S ε ↔ ∀ p ∈ S.partials,
+    ∃ n ∈ Finset.Icc 1 ⌊(p.1.val + ε) / lo.val⌋₊,
+      g.val ∈ Set.Icc ((p.1.val - ε) / (n : ℝ)) ((p.1.val + ε) / (n : ℝ)) := by
+  constructor
+  · intro ok p hp
+    obtain ⟨n, hn, err⟩ := ok p hp
+    refine ⟨n, Finset.mem_Icc.mpr ⟨hn, Nat.le_floor ?_⟩, (tolerance_interval _ _ _ hn).mp err⟩
+    rw [le_div_iff₀ lo.property]
+    exact (mul_le_mul_of_nonneg_left h (Nat.cast_nonneg n)).trans
+      (by linarith [(abs_le.mp err).1])
+  · intro ok p hp
+    obtain ⟨n, hn, band⟩ := ok p hp
+    have hn' : 0 < n := (Finset.mem_Icc.mp hn).1
+    exact ⟨n, hn', (tolerance_interval _ _ _ hn').mpr band⟩
+
+theorem small_compatible (S : Spectrum) {ε : ℝ} (g : Frequency) (small : g.val ≤ ε) :
+    g ∈ compatibleFundamentals S ε := by
+  intro p _
+  have hp := div_pos p.1.property g.property
+  refine ⟨⌈p.1.val / g.val⌉₊, Nat.ceil_pos.mpr hp, abs_le.mpr ?_⟩
+  have upper := mul_lt_mul_of_pos_right (Nat.ceil_lt_add_one hp.le) g.property
+  rw [add_mul, div_mul_cancel₀ _ g.property.ne', one_mul] at upper
+  have lower := (div_le_iff₀ g.property).mp (Nat.le_ceil (p.1.val / g.val))
+  constructor <;> linarith [g.property]
+
+theorem mistuned_100Hz :
+    (⟨101, by norm_num⟩ : Frequency) ∈
+      compatibleFundamentals (overtonePair ⟨100, by norm_num⟩ 1 0) 3 ∧
+    (⟨101, by norm_num⟩ : Frequency) ∉
+      compatibleFundamentals (overtonePair ⟨100, by norm_num⟩ 1 0) 0 := by
+  constructor
+  · intro p hp
+    simp only [overtonePair, Finset.mem_insert, Finset.mem_singleton] at hp
+    rcases hp with rfl | rfl
+    · exact ⟨2, by decide, by norm_num [harmonic]⟩
+    · exact ⟨3, by decide, by norm_num [harmonic]⟩
+  · intro h
+    have le := missing_100Hz.1.2 _ ((exact_compatibility _ _).mp h)
+    norm_num at le
 
 end Musiclib.Sound
