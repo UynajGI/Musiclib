@@ -13,6 +13,7 @@ import Syntax.Global.Sayr
 import Syntax.Grammar
 import Syntax.Language
 import Syntax.Polyphony.Thematic
+import Syntax.Counterpoint.Exchange
 import Syntax.Analysis.Projectivity
 import Syntax.Conditional
 import Syntax.StyleProfile
