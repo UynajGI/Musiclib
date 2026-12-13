@@ -161,7 +161,10 @@ def HybridKind.fit (d : HybridKind) (k : SpelledPitch) (p : ParsedPhrase) : Bool
 theorem first_iff (k : SpelledPitch) (p : ParsedPhrase) :
     HybridKind.first.fit k p = true ↔ hybrid k p = true := by
   unfold HybridKind.fit hybrid
-  split <;> simp [Bool.and_eq_true, and_assoc]
+  split
+  · rename_i a b s heq
+    simp [heq, and_assoc]
+  · simp
 
 theorem excludes_sentence {d : HybridKind} {k : SpelledPitch} {p : ParsedPhrase}
     (h : d.fit k p = true) : sentence k p = false := by
