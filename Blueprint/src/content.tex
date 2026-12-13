@@ -1067,18 +1067,21 @@ Musiclib.Math.SetTheory.orbit_examples, Musiclib.Math.SetTheory.affine_not_homom
 大小三和弦可经倒影互换。乘五可将半音变为纯四度，逐差计数随之改变。
 \end{theorem}
 
-\begin{theorem}[补权与平移周期]\label{thm:weighted-periods}
-\uses{thm:cyclic-fourier, thm:scale-comparison}
+\begin{theorem}[补权与补集的自相关]\label{thm:weighted-complement}
+\uses{thm:cyclic-fourier}
 \lean{Musiclib.Math.SetTheory.weighted_complement, Musiclib.Math.SetTheory.dft_weighted,
 Musiclib.Math.SetTheory.correlation_complement, Musiclib.Math.SetTheory.half_complement,
-Musiclib.Math.SetTheory.distinct_complement, Musiclib.Math.Rhythm.period_iff,
-Musiclib.Math.Rhythm.least_period, Musiclib.Math.Rhythm.periods_card,
-Musiclib.Math.Rhythm.euclidean_periods, Musiclib.Math.Rhythm.boundary_periods,
-Musiclib.Math.Rhythm.rhythm_eight}
+Musiclib.Math.SetTheory.distinct_complement}\leanok
 任意整数权 $w$ 的自相关仍对应频谱模平方。补权的自相关为
 $r_{m-w}(t)=nm^2-2m\sum_x w(x)+r_w(t)$。取 $m=1$ 与集合指示函数，半数基数时
 逐差计数不变。十二音级中 $\{0,1,2,3,5,6\}$ 与补集分居不同的移调倒影轨道。
+\end{theorem}
 
+\begin{theorem}[最大均匀音阶的平移周期]\label{thm:weighted-periods}
+\uses{thm:scale-comparison}
+\lean{Musiclib.Math.Rhythm.period_iff, Musiclib.Math.Rhythm.least_period,
+Musiclib.Math.Rhythm.periods_card, Musiclib.Math.Rhythm.euclidean_periods,
+Musiclib.Math.Rhythm.boundary_periods, Musiclib.Math.Rhythm.rhythm_eight}
 设有 $k>0$ 个最大均匀的发声位置。把全体位置求和，平移周期 $t$ 须满足 $kt=0$。
 令 $g=\gcd(n,k)$，跨 $k/g$ 级的距离恒为 $n/g$，故最小正周期为 $n/g$，
 平移稳定子阶为 $g$。欧几里得节奏与 Bjorklund 原始输出均满足此式。八格六击的最小
@@ -1089,7 +1092,7 @@ $r_{m-w}(t)=nm^2-2m\sum_x w(x)+r_w(t)$。取 $m=1$ 与集合指示函数，半�
 \lean{Musiclib.Transformational.GIS.equivariant_iff, Musiclib.Transformational.GIS.based_unique,
 Musiclib.Transformational.GIS.Preserves.bijective_iff, Musiclib.Transformational.GIS.Preserves.comp,
 Musiclib.Transformational.GIS.left_mul, Musiclib.Transformational.GIS.left_iff,
-Musiclib.Transformational.GIS.noncommuting}
+Musiclib.Transformational.GIS.noncommuting}\leanok
 给定音程群同态，保音程等价于保持右作用，指定一处基点的像后映射唯一存在。
 映射复合对应同态复合，映射双射当且仅当同态双射。
 用 $g\cdot x=x\cdot g^{-1}$ 转为左作用后等变条件不变。
@@ -1122,7 +1125,8 @@ Musiclib.Math.Geometry.VoiceLeading.repeated_source}\leanok
 \lean{Musiclib.Math.Geometry.VoiceLeading.attained_cost,
 Musiclib.Math.Geometry.VoiceLeading.max_geodesic, Musiclib.Math.Geometry.VoiceLeading.max_match_iff,
 Musiclib.Math.Geometry.VoiceLeading.max_lift_iff, Musiclib.Math.Geometry.VoiceLeading.sum_lift_iff,
-Musiclib.Math.Geometry.VoiceLeading.tritone_arcs, Musiclib.Math.Geometry.VoiceLeading.dyad_optima}
+Musiclib.Math.Geometry.VoiceLeading.tritone_arcs,
+Musiclib.Math.Geometry.VoiceLeading.dyad_optima}\leanok
 设音级圆周期为 12，按置换取商。最大范数下，置换或八度提升达到最优值 $d$ 当且仅当各
 声部位移均至多为 $d$。连接最优提升的直线段投影后是常速测地线。单声部从 0 至 6 的
 两条最短弧在中点相异。总位移最优要求配对最优且每个声部都取最短提升。
@@ -1194,7 +1198,7 @@ Musiclib.Syntax.Sonata.secondary_transposition}
 \uses{thm:theme-transfer}
 \lean{Musiclib.Syntax.Phrase.proportional_iff, Musiclib.Syntax.Phrase.adjacent_iff_relative,
 Musiclib.Syntax.Phrase.short_intervals, Musiclib.Syntax.Phrase.runs_rest,
-Musiclib.Syntax.Phrase.proportion_examples}
+Musiclib.Syntax.Phrase.proportion_examples}\leanok
 设两列非空，首音时值为 $d,e>0$。整体移调与正伸缩唯一存在，当且仅当第一列各时值乘
 $e/d$ 后，两列的相对首音书写音程与时值逐项相同。相邻书写音程相同与相对首音音程相同
 等价。C--D 与 C--E 同为上行，音程有别。少于两音时相邻音程列为空。
@@ -1213,7 +1217,7 @@ C--D--E--F 可分别删为 C--E--F 和 C--D--F，两者都不能再删。
 \begin{theorem}[音节与音符位置]\label{thm:lyric-underlay}
 \lean{Musiclib.Syntax.Phrase.Lyrics.exists_iff, Musiclib.Syntax.Phrase.Lyrics.unique_iff,
 Musiclib.Syntax.Phrase.Lyrics.syllabic, Musiclib.Syntax.Phrase.Lyrics.melisma,
-Musiclib.Syntax.Phrase.Lyrics.tone_conflict}
+Musiclib.Syntax.Phrase.Lyrics.tone_conflict}\leanok
 设有 $n$ 个音符和 $m$ 个音节。按顺序给每个音节分配至少一音的条件为 $m\le n$ 且
 $m=0$ 时 $n=0$。分配唯一当且仅当 $m=n$ 或 $m=1$ 且 $n>0$。
 否则在有解时可将多余音符分给首字或末字。示例的首字重读，首音跨拍，第二字为衬词。
@@ -1232,12 +1236,17 @@ Musiclib.Syntax.Functional.parses_iff, Musiclib.Syntax.Functional.analyses_examp
 IV--V--I 有解，空列和 IV--I 无解。I--I 的两种中心都保留。
 \end{theorem}
 
-\begin{theorem}[八度规则与爵士替代]\label{thm:harmony-intersections}
+\begin{theorem}[上行与下行八度规则的交集]\label{thm:partimento-intersection}
 \lean{Musiclib.Syntax.Harmony.Partimento.intersection_iff,
-Musiclib.Syntax.Harmony.Partimento.table_realizable, Musiclib.Syntax.Harmony.Partimento.common_iff,
-Musiclib.Syntax.Jazz.reharmonize_iff, Musiclib.Syntax.Jazz.shared_extensions}
-八度规则的每级自然低音均可按各自方向配出表列音。固定已满足上行或下行表的四部配置。另一表也通过当且仅当级数在
-第 1、2、3、5 级中。其余级数有一表必需而另一表排除的字母音程。另在指定的爵士配置下，
+Musiclib.Syntax.Harmony.Partimento.table_realizable,
+Musiclib.Syntax.Harmony.Partimento.common_iff}\leanok
+八度规则的每级自然低音均可按各自方向配出表列音。固定已满足上行或下行表的四部配置。
+另一表也通过当且仅当级数在第 1、2、3、5 级中。其余级数有一表必需而另一表排除的字母音程。
+\end{theorem}
+
+\begin{theorem}[爵士替代与共同音]\label{thm:harmony-intersections}
+\lean{Musiclib.Syntax.Jazz.reharmonize_iff, Musiclib.Syntax.Jazz.shared_extensions}
+在指定的爵士配置下，
 两和弦不同且各自配置合规时，旋律须非空并逐音属于交集。三全音替代的属七和弦原本共用
 三音与七音，分别加入升十一音会使对应的另一个根音进入交集。
 \end{theorem}
@@ -1324,7 +1333,7 @@ Musiclib.Acoustics.wide_band_counterexample, Musiclib.Acoustics.unaligned_counte
 \lean{Musiclib.Performance.Tempo.Pieces.integrable, Musiclib.Performance.Tempo.seconds_join,
 Musiclib.Performance.Tempo.seconds_regular, Musiclib.Performance.Tempo.seconds_inverse,
 Musiclib.Performance.Tempo.stopped, Musiclib.Performance.Tempo.pause_range,
-Musiclib.Performance.Tempo.tempo_change}
+Musiclib.Performance.Tempo.tempo_change}\leanok
 设在有限个相邻拍段上，每拍秒数函数 $f$ 在各段内部有连续延拓，全段满足 $f\ge m>0$。
 积分 $S(t)=\int_a^t f(u)\,du$ 连续、按相邻段相加，且对 $x<y$ 有
 $S(y)-S(x)\ge m(y-x)>0$，因此像上每个时刻有唯一原像。

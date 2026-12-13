@@ -120,6 +120,20 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | 23.2 `4736b71` | 依据 [timeline、align](Syntax/RuleSet.lean) 的半开区间约定。[ordered、mem_align、pairs_nodup](Syntax/Alignment.lean) 从有序且不重叠的事件表推出正长交集的充要条件和索引对无重复 | 允许空声部、休止、同拍结束、零时值和不等长结尾。`sweep_examples` 保留索引对 `(1,0)`、`(2,1)` |
 | 23.3 `88a6b9b`、`bc12234` | 比较[谱树解释](Core/ScoreTree.lean)与[逐轨解释](Core/AlgebraicScore.lean)。[notes_separate、notes_trackwise、same_sound、Equivalent.combine](Core/Sounding.lean) 由谱树递归和起音平移证明 | 时值映射取正值。保留总时长与含拼写、起音和时长的多重集，忽略休止和轨号。`two_tracks` 用顺序相邻两音区分轨号，等价在顺序、并行组合下保持 |
 
+## 第四批七项
+
+以下七项在提交 [`cea07b9`](https://github.com/UynajGI/Musiclib/commit/cea07b95d1f6eb6fc1d237610e0dae0c5b80f232) 通过 218 整库审计及 [GitHub Actions 49069722224](https://github.com/UynajGI/Musiclib/actions/runs/49069722224) 构建与部署。下表与[逐项对照](PLAN4-Index.md)同编号，原始提交和证明范围见后续各行。
+
+| 编号 | 来源与范围 | 蓝图 |
+| --- | --- | --- |
+| 26.3 | 按 26.1 的有向差计数，整数权、补权及补集异轨例为库内推广 | `thm:weighted-complement` |
+| 27.1 | Fiore、Noll、Satyendra 的保音程映射，复合次序见本文资料范围。取逆转换为左作用 | `thm:gis-action` |
+| 28.3 | 周期为 12 的音级圆，置换商上的最大范数与总位移。两条三全音最短弧和二声部参数族为库内例 | `thm:max-geodesic` |
+| 30.4 | [Desain、Honing（1993）](https://doi.org/10.1080/07494469300640081) 的时间映射与速度倒数积分。库中直接对每拍秒数积分，另用正跳跃表示停顿 | `thm:seconds-inverse` |
+| 31.1 | Hutchinson 第 11 章的移调、节奏扩大与缩小。书写坐标和时值比例的充要条件由库内推导 | `thm:phrase-proportion` |
+| 31.4 | [Zhang、Cross，第 304 页 Transition of notes](https://doi.org/10.1080/09298215.2021.1974490) 的 I-I、E-E、E-I 分别比较相邻花唱组的首音与首音、末音与末音、末音与首音。库内 `Tone` 比较同一音节内的相邻音 | `thm:lyric-underlay` |
+| 33.1 | 固定 Fenaroli 版本与自然低音。各级配置的可实现性和两表共同配置的判据为库内推导 | `thm:partimento-intersection` |
+
 ## 其他分支初次登记
 
 各行记录第一批提交时的范围，随后补入的证明见上表。未列的方框保留 [PLAN4](PLAN4.md) 原编号和边界。书名有记录而章页尚未核对的条目列为书目定位。声学与认知结论中的参数约定均取自相应数学模型。
