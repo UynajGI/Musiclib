@@ -215,7 +215,7 @@ theorem correlation_complement (A : Finset (ZMod n)) (t : ZMod n) :
     funext x
     by_cases h : x ∈ A <;> simp [weight, h]
   have mass : (∑ x, weight A x) = (A.card : ℤ) := by
-    simp [weight, Finset.sum_boole]
+    simp [weight]
   rw [← weighted_indicator, flip, weighted_complement, mass, weighted_indicator]
   ring
 

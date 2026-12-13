@@ -116,7 +116,7 @@ theorem table_realizable (k : Key) (d : Degree) (dir : Direction) :
   | [a, b, c] =>
     refine ⟨⟨x.above c, x.above b, x.above a, x.bass⟩, ?_⟩
     simp [satisfiesFigures, Voicing.upper, sameSpelling, h]
-  | [] | [_] | _ :: _ :: _ :: _ :: _ => simp [h] at len <;> omega
+  | [] | [_] | _ :: _ :: _ :: _ :: _ => simp [h] at len
 
 theorem common_iff (k : Key) (d : Degree) :
     (∃ v, satisfiesFigures (rule k d .ascending) v = true ∧

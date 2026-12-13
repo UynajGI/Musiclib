@@ -79,11 +79,8 @@ theorem unique_iff : (∃! f : Fin n → Fin m, Underlay f) ↔ n = m ∨ (m = 1
 theorem melisma {f : Fin n → Fin m} (hf : Underlay f) (h : m < n) :
     ∃ i j : Fin n, i < j ∧ f i = f j := by
   by_contra! split
-  have inj : Function.Injective f := by
-    intro i j eq
-    exact le_antisymm (le_of_not_gt fun lt ↦ split j i lt eq.symm)
-      (le_of_not_gt fun lt ↦ split i j lt eq)
-  exact h.not_ge (by simpa using Fintype.card_le_of_injective inj)
+  have strict : StrictMono f := fun i j lt ↦ (hf.1 lt.le).lt_of_ne (split i j lt)
+  exact h.not_ge (by simpa using Fintype.card_le_of_injective f strict.injective)
 
 structure TextUnit where
   syllable : Syllable
