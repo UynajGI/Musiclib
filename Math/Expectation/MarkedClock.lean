@@ -30,14 +30,17 @@ theorem Clock.split_probability (u : Clock P) (a s t : ℝ≥0) (i j : ℕ) :
   have events : {ω | u.arrivals a (s + t) ω = i + j ∧ u.arrivals a s ω = i} =
       {ω | u.arrivals a s ω = i} ∩ {ω | u.arrivals (a + s) t ω = j} := by
     ext ω
-    simp only [Set.mem_setOf_eq, Set.mem_inter_iff, u.additive]
+    simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, u.additive]
     omega
   have h := (u.adjacent_indep a s t).measure_inter_preimage_eq_mul {i} {j}
     (measurableSet_singleton i) (measurableSet_singleton j)
   rw [events, ← show P.real {ω | u.arrivals a s ω = i} = mass (u.rate * (s : ℝ)) i from
     u.count_probability a s i, ← show P.real {ω | u.arrivals (a + s) t ω = j} =
     mass (u.rate * (t : ℝ)) j from u.count_probability (a + s) t j]
-  simpa only [ENNReal.toReal_mul] using congrArg ENNReal.toReal h
+  have hr := congrArg ENNReal.toReal h
+  rw [ENNReal.toReal_mul] at hr
+  unfold Measure.real
+  exact hr
 
 theorem split_mass (rate s t : ℝ) (ht : 0 < s + t) (i j : ℕ) :
     mass (rate * s) i * mass (rate * t) j = mass (rate * (s + t)) (i + j) *
@@ -52,7 +55,7 @@ theorem split_mass (rate s t : ℝ) (ht : 0 < s + t) (i j : ℕ) :
   unfold mass
   rw [ex, pow_add, ← fact]
   simp only [div_pow, mul_pow]
-  field_simp <;> ring
+  field_simp
 
 theorem Clock.conditional_split (u : Clock P) (a s t : ℝ≥0) (ht : 0 < (s : ℝ) + t) (i j : ℕ) :
     P.real {ω | u.arrivals a (s + t) ω = i + j ∧ u.arrivals a s ω = i} =
@@ -277,6 +280,68 @@ theorem distinct_mean (a T s t : ℝ≥0) (hs : s ≤ T) (ht : t ≤ T) :
       unfold distinct
       rw [mul_comm, min_comm]
     rw [e, u.distinct_of_le a T t s h ht, mul_comm]
+
+def span (T : ℝ≥0) (d : ℝ) : ℝ≥0 := ⟨max (min (T : ℝ) d) 0, le_max_right _ _⟩
+
+theorem span_le (T : ℝ≥0) (d : ℝ) : span T d ≤ T :=
+  max_le (min_le_left _ _) T.property
+
+theorem span_event (T : ℝ≥0) (d y : ℝ) (hy : 0 ≤ y) (hyT : y < T) :
+    y < span T d ↔ y < d := by
+  change y < max (min (T : ℝ) d) 0 ↔ _
+  simp only [lt_max_iff, lt_min_iff, hyT, true_and, not_lt.mpr hy, or_false]
+
+private theorem span_volume (T : ℝ≥0) (d : ℝ) :
+    (volume.restrict (Set.Ioc 0 (T : ℝ))).real (Set.Iio d) = span T d := by
+  rw [measureReal_def, Measure.restrict_apply measurableSet_Iio]
+  change volume.real (Set.Iio d ∩ Set.Ioc 0 (T : ℝ)) = max (min (T : ℝ) d) 0
+  rcases le_or_gt d (T : ℝ) with h | h
+  · have e : Set.Iio d ∩ Set.Ioc 0 (T : ℝ) = Set.Ioo 0 d := by
+      ext x
+      exact ⟨fun hx ↦ ⟨hx.2.1, hx.1⟩, fun hx ↦ ⟨hx.2, hx.1, hx.2.le.trans h⟩⟩
+    rw [e, Real.volume_real_Ioo, sub_zero, min_eq_right h]
+  · have e : Set.Iio d ∩ Set.Ioc 0 (T : ℝ) = Set.Ioc 0 (T : ℝ) := by
+      ext x
+      exact ⟨fun hx ↦ hx.2, fun hx ↦ ⟨hx.2.trans_lt h, hx⟩⟩
+    rw [e, Real.volume_real_Ioc, sub_zero, min_eq_left h.le]
+
+theorem span_integral (T : ℝ≥0) (D : Measure ℝ) [IsProbabilityMeasure D] :
+    (∫ d, (span T d : ℝ) ∂D) = ∫ y in (0 : ℝ)..T, D.real (Set.Ioi y) := by
+  let V : Measure ℝ := volume.restrict (Set.Ioc 0 (T : ℝ))
+  letI : IsFiniteMeasure V := isFiniteMeasure_restrict.mpr (by
+    rw [Real.volume_Ioc]
+    exact ENNReal.ofReal_ne_top)
+  have hr : MeasurableSet activeRegion := measurableSet_lt measurable_fst measurable_snd
+  have hd : Measurable (fun d : ℝ ↦ V (Set.Iio d)) := measurable_measure_prodMk_right hr
+  have hy : Measurable (fun y : ℝ ↦ D (Set.Ioi y)) := measurable_measure_prodMk_left hr
+  have h := integral_toReal (μ := D) hd.aemeasurable
+    (Filter.Eventually.of_forall (fun d ↦ measure_lt_top V _))
+  have k := integral_toReal (μ := V) hy.aemeasurable
+    (Filter.Eventually.of_forall (fun y ↦ measure_lt_top D _))
+  rw [intervalIntegral.integral_of_le T.property]
+  calc
+    _ = ∫ d, V.real (Set.Iio d) ∂D := by simp only [V, span_volume]
+    _ = (V.prod D).real activeRegion := by rw [measureReal_def, Measure.prod_apply_symm hr]; exact h
+    _ = ∫ y, D.real (Set.Ioi y) ∂V := by rw [measureReal_def, Measure.prod_apply hr]; exact k.symm
+
+theorem independent_lengths (a T : ℝ≥0) (D : Measure ℝ) [IsProbabilityMeasure D] :
+    let m := (u.rate : ℝ) * ∫ y in (0 : ℝ)..T, D.real (Set.Ioi y)
+    (∫ d, ∫ ω, u.recent a T (span T d) ω ∂P ∂D) = m ∧
+    (∫ z : ℝ × ℝ, ∫ ω, u.distinct a T (span T z.1) (span T z.2) ω ∂P ∂D.prod D) / 2 =
+      m^2 / 2 := by
+  let f := fun d : ℝ ↦ (u.rate : ℝ) * (span T d : ℝ)
+  have h (d : ℝ) : (∫ ω, u.recent a T (span T d) ω ∂P) = f d :=
+    (u.first_moment _ _).2
+  have e (z : ℝ × ℝ) : (∫ ω, u.distinct a T (span T z.1) (span T z.2) ω ∂P) =
+      f z.1 * f z.2 := u.distinct_mean a T _ _ (span_le _ _) (span_le _ _)
+  have k : (∫ d, f d ∂D) = (u.rate : ℝ) * ∫ y in (0 : ℝ)..T, D.real (Set.Ioi y) := by
+    unfold f
+    rw [integral_const_mul, span_integral]
+  constructor
+  · simp_rw [h]
+    exact k
+  · simp_rw [e]
+    rw [integral_prod_mul f f, k, pow_two]
 
 end Clock
 
