@@ -340,6 +340,19 @@ theorem local_parent {t sub : Tree} {a b : Attack} {parents : List Attack}
       split <;> decide
   exact ⟨eq, fun he ↦ ⟨sub, hs, ha, eq.mp he⟩⟩
 
+theorem no_local_parent {sub : Tree} {a : Attack} {parents : List Attack}
+    (h : ∀ x ∈ parents, x ∉ sub.surface) : PRPR2 sub (choices a parents) = choices a parents := by
+  apply List.filter_eq_self.mpr
+  intro e _
+  apply decide_eq_true
+  intro b hb
+  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hb
+  simp [localScore, h x hx]
+
+theorem more_stable {stable : Attack → ℕ} {a b : Attack} (h : stable b < stable a) (c : Attack) :
+    PRPR4 stable (choices c [a, b]) = [⟨a, c⟩] := by
+  simp [PRPR4, maxima, choices, h.le, h.not_ge]
+
 theorem stable_local {sub : Tree} {xs : List Branch} {stable : Attack → ℕ} {e : Branch}
     (hl : e ∈ PRPR2 sub xs) (hs : e ∈ PRPR4 stable xs) (b : Branch) :
     b ∈ maxima xs (fun f ↦ localScore sub f + stable f.parent) ↔
@@ -402,6 +415,126 @@ theorem same_shape {x y : Tree} (h : shape x = shape y) :
 theorem parallel_positions {x y : Tree} (h : PRPR5 x y) : TSRPR4 x y :=
   fun eq ↦ (same_shape (h eq)).2
 
+private def leafTrees : List Attack → List Tree
+  | [a] => [.event a]
+  | _ => []
+
+private theorem mem_leafTrees (xs : List Attack) (t : Tree) :
+    t ∈ leafTrees xs ↔ ∃ a, xs = [a] ∧ t = .event a := by
+  match xs with
+  | [] | [_] | _ :: _ :: _ => simp [leafTrees]
+
+private def treesAt : ℕ → List Attack → List Tree
+  | 0, _ => []
+  | n + 1, xs => leafTrees xs ++ (List.range (xs.length - 1)).flatMap fun i ↦
+    (treesAt n (xs.take (i + 1))).flatMap fun l ↦
+    (treesAt n (xs.drop (i + 1))).flatMap fun r ↦ [.join .left l r, .join .right l r]
+
+private theorem mem_treesAt {n : ℕ} {xs : List Attack} {t : Tree} (bound : xs.length ≤ n) :
+    t ∈ treesAt n xs ↔ t.surface = xs := by
+  induction n generalizing t xs with
+  | zero =>
+    have ht := List.length_pos_of_mem t.head_mem_surface
+    simp only [treesAt, List.not_mem_nil, false_iff]
+    rintro rfl
+    omega
+  | succ n ih =>
+    rw [treesAt, List.mem_append, mem_leafTrees]
+    simp only [List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false]
+    constructor
+    · rintro (⟨a, rfl, rfl⟩ | ⟨i, hi, l, hl, r, hr, ht⟩)
+      · rfl
+      have left := (ih (t := l) (xs := xs.take (i + 1)) (by rw [List.length_take]; omega)).mp hl
+      have right := (ih (t := r) (xs := xs.drop (i + 1)) (by rw [List.length_drop]; omega)).mp hr
+      rcases ht with rfl | rfl <;> simp [MusicTree.surface, left, right]
+    · rintro rfl
+      cases t with
+      | event a => exact Or.inl ⟨a, rfl, rfl⟩
+      | join s l r =>
+        have hl := List.length_pos_of_mem l.head_mem_surface
+        have hr := List.length_pos_of_mem r.head_mem_surface
+        simp only [MusicTree.surface, List.length_append] at bound ⊢
+        refine Or.inr ⟨l.surface.length - 1, by omega, l, ?_, r, ?_, ?_⟩
+        · rw [Nat.sub_add_cancel hl, List.take_left]
+          exact (ih (by omega)).mpr rfl
+        · rw [Nat.sub_add_cancel hl, List.drop_left]
+          exact (ih (by omega)).mpr rfl
+        · cases s <;> simp
+
+def rooted (a : Attack) (xs : List Attack) : List Tree :=
+  (treesAt xs.length xs).filter fun t ↦ decide (t.head = a)
+
+theorem mem_rooted (a : Attack) (xs : List Attack) (t : Tree) :
+    t ∈ rooted a xs ↔ t.surface = xs ∧ t.head = a := by
+  simp only [rooted, List.mem_filter, mem_treesAt le_rfl, decide_eq_true_eq]
+
+def hierarchy (t : Tree) : Finset (ℕ × ℕ) :=
+  ((branches t).map fun e ↦ (e.parent.tick, e.child.tick)).toFinset
+
+theorem same_hierarchy (a b c d : Attack) :
+    let x : Tree := .join .left (.event a)
+      (.join .left (.join .right (.event b) (.event c)) (.event d))
+    let y : Tree := .join .left (.event a)
+      (.join .right (.event b) (.join .left (.event c) (.event d)))
+    x ≠ y ∧ hierarchy x = hierarchy y := by
+  dsimp only
+  refine ⟨by simp, ?_⟩
+  ext p
+  simp [hierarchy, branches, MusicTree.head, or_comm]
+
+namespace Figures
+
+def tonic (i : ℕ) : Attack := ⟨i, 1, ⟨.C, 0, 4⟩, ⟨.C, 0, 5⟩, 0⟩
+def firstInversion (i : ℕ) : Attack := ⟨i, 1, ⟨.E, 0, 4⟩, ⟨.E, 0, 5⟩, 0⟩
+def secondInversion : Attack := ⟨1, 1, ⟨.G, 0, 4⟩, ⟨.G, 0, 5⟩, 0⟩
+
+def tones8 (a : Attack) : Finset PitchClass12 :=
+  match a.tick with
+  | 0 => {0, 4, 7}
+  | 1 => {0, 4, 9}
+  | 2 => {0, 5, 9}
+  | 3 => {2, 5, 9, 0}
+  | _ => ∅
+
+theorem figure8 :
+    let a := tonic 0
+    let b := { tonic 1 with root := 9 }
+    let c := { tonic 2 with root := 5 }
+    let d := { tonic 3 with root := 2, bass := ⟨.D, 0, 4⟩ }
+    tones8 a ∩ tones8 b = {0, 4} ∧ tones8 b ∩ tones8 c = {9, 0} ∧
+      tones8 c ∩ tones8 d = {5, 9, 0} ∧
+      [⟨a, b⟩, ⟨b, c⟩, ⟨c, d⟩].map (commonTones tones8) = [2, 2, 3] := by
+  decide +kernel
+
+theorem figure12 {stable : Attack → ℕ}
+    (hb : stable secondInversion < stable (tonic 0))
+    (hc : stable (firstInversion 2) < stable (tonic 0)) :
+    let a := tonic 0
+    let b := secondInversion
+    let c := firstInversion 2
+    let t : Tree := .join .left (.join .left (.event a) (.event b)) (.event c)
+    connection b c = .weak ∧ branches t = [⟨a, c⟩, ⟨a, b⟩] ∧
+      PRPR4 stable (choices b [a, c]) = [⟨a, b⟩] ∧ PRPR4 stable (choices c [a, b]) = [⟨a, c⟩] := by
+  dsimp only
+  exact ⟨by decide, rfl, more_stable hc _, more_stable hb _⟩
+
+def finalPair : Tree := .join .left (.event (firstInversion 2)) (.event (firstInversion 3))
+def chosen : Tree := .join .left (.join .left (.event (tonic 0)) (.event (tonic 1))) finalPair
+def rejected : Tree := .join .left (.event (tonic 0)) (.join .left (.event (tonic 1)) finalPair)
+
+theorem figure13 :
+    chosen.surface = rejected.surface ∧ chosen.surface.map (importance chosen) = [3, 1, 2, 1] ∧
+      PrefersSpan chosen chosen ∧ ¬ PrefersSpan chosen rejected ∧
+      (branches chosen).map Branch.stability = [1, 2, 2] ∧
+      (branches rejected).map Branch.stability = [2, 1, 2] := by
+  decide +kernel
+
+theorem twelve :
+    let ts := rooted (tonic 0) chosen.surface
+    ts.toFinset.card = 13 ∧ (ts.map hierarchy).toFinset.card = 12 := by
+  decide +kernel
+
+end Figures
 end Whitehorne
 
 def numberLeaves : Tree → ℕ → Tree

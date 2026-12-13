@@ -146,6 +146,8 @@ Musiclib.Syntax.Analysis.GTTM.Example.time_span_choice}
 \begin{theorem}[延长结构中的父端、方向与平行性]\label{thm:grammar3-prolongation}
 \uses{thm:grammar3-rules,thm:branch-preferences}
 \lean{Musiclib.Syntax.Analysis.GTTM.Whitehorne.local_parent,
+Musiclib.Syntax.Analysis.GTTM.Whitehorne.no_local_parent,
+Musiclib.Syntax.Analysis.GTTM.Whitehorne.more_stable,
 Musiclib.Syntax.Analysis.GTTM.Whitehorne.stable_local,
 Musiclib.Syntax.Analysis.GTTM.Whitehorne.fifth_coordinate,
 Musiclib.Syntax.Analysis.GTTM.Whitehorne.reversed_distances,
@@ -153,15 +155,45 @@ Musiclib.Syntax.Analysis.GTTM.Whitehorne.same_shape,
 Musiclib.Syntax.Analysis.GTTM.Whitehorne.parallel_positions,
 Musiclib.Syntax.Analysis.GTTM.Example.direction_conflict}
 固定一个含子端的跨度，父端也在该跨度内时取一分，其余取零。若至少有一个候选
-符合条件，则极大集恰含跨度内的候选。延长稳定度另给；若两项有共同最大者，
+符合条件，则极大集恰含跨度内的候选；若没有，所有候选并列。延长稳定度另给；
+两个父端的稳定度严格有序时，PRPR 4 只选较稳定者。若两项有共同最大者，
 则分数和的极大集为两个极大集的交集。以时值列相同为平行，若两棵延长树忽略音符内容
 后保留相同的二叉结构和中心方向，则中心位置相同。
 
 Whitehorne 图 7 至 10 的 PRPR 3.1 至 3.4 涉及分支类别、共同音、旋律和和声。
 本库逐项比较，要求各项均不劣。十二音级中 $7^2=1$，故根音差乘 $7$ 给出
 沿五度圈上行的步数。互换父端和子端保留共同音级数、旋律半音距离与五度圈最短距离。
-右分支上行和左分支下行都要求由父端到子端上行。根音先 C 后 G 时，
+右分支上行和左分支下行都要求由父端到子端上行。在库内自拟的 C 到 G 根音进行中，
 和声方向偏好右分支，进行类别偏好左分支，故两个方向在逐项比较下互不可比。
+\end{theorem}
+
+\begin{theorem}[Whitehorne 的和弦谱例与依附关系计数]\label{thm:grammar3-figures}
+\uses{thm:grammar3-prolongation,thm:grammar3-stability}
+\lean{Musiclib.Syntax.Analysis.GTTM.Whitehorne.Figures.figure8,
+Musiclib.Syntax.Analysis.GTTM.Whitehorne.Figures.figure12,
+Musiclib.Syntax.Analysis.GTTM.Whitehorne.Figures.figure13,
+Musiclib.Syntax.Analysis.GTTM.Whitehorne.mem_rooted,
+Musiclib.Syntax.Analysis.GTTM.Whitehorne.same_hierarchy,
+Musiclib.Syntax.Analysis.GTTM.Whitehorne.Figures.twelve}
+依\href{https://doi.org/10.18357/tar101201918926}{Whitehorne（2019），第 45 至 47 页}
+图 8、12、13，按谱面次序以单位时值录入。图 8 的三对相邻和弦分别共享
+$\{\mathrm{C},\mathrm{E}\}$、$\{\mathrm{A},\mathrm{C}\}$、
+$\{\mathrm{F},\mathrm{A},\mathrm{C}\}$，计数为 $2,2,3$。图 12 末两和弦之间
+为弱延长。依图注假设首和弦比其余两和弦均稳定；末两和弦各可选择另外两个和弦
+为父端时，PRPR 4 分别只选首和弦。
+
+图 13 左图的时间跨度中心次数依次为 $3,1,2,1$。中图继承左图的树形与中心方向；
+右图让第三和弦依附于第二和弦，违反 $2\leq 1$ 这一必要条件。图注指出分支条件
+单独倾向右图，计入时间跨度后采用中图。库内按根、左子树、右子树的顺序列出分支
+稳定度分别为 $(1,2,2)$ 和 $(2,1,2)$。优先比较根分支得到右图，简单相加则并列；
+这两种比较次序均为库内选取。
+
+同页的实验限定四个和弦、首和弦作延长中心、忽略展开类型，原文称有
+“a total of twelve structures”。任给事件列和中心，逐次枚举所有非空左右分段
+和两种中心方向，按中心筛选，所得恰为指定表层与中心的全部二叉树。用图 13 的
+四个不同起音得到 $13$ 棵树，按有向父子位置对的集合去重得到 $12$ 种结构。
+例如首和弦支配第三和弦，第三和弦支配第二、第四和弦；后两条边先后并入的次序
+可以交换，依附关系不变。
 \end{theorem}
 
 \begin{theorem}[同时起音与叶序]\label{thm:grammar3-order}
