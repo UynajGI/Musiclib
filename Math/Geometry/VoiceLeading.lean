@@ -61,7 +61,7 @@ theorem reorder_isometry (hp : p = ∞ ∨ 0 < p.toReal) (e : Equiv.Perm (Fin n)
     (x y : Voicing n p) : dist (reorder e x) (reorder e y) = dist x y := by
   rcases hp with rfl | h
   · rw [PiLp.dist_eq_iSup, PiLp.dist_eq_iSup]
-    exact e.iSup_comp (fun i ↦ dist (x i) (y i))
+    exact e.surjective.iSup_comp (fun i ↦ dist (x i) (y i))
   · exact reorder_dist h e x y
 
 private theorem reverse_le (hp : p = ∞ ∨ 0 < p.toReal) (x y : Voicing n p) :
@@ -190,7 +190,7 @@ private theorem fixed_le (hp : p = ∞ ∨ 0 < p.toReal) (x y : Fin n → ℝ)
   rcases hp with rfl | hp
   · rw [PiLp.dist_eq_iSup]
     cases isEmpty_or_nonempty (Fin n)
-    · simpa [liftCost] using (show 0 ≤ liftCost ∞ x y e k from dist_nonneg)
+    · simp
     · exact ciSup_le fun i ↦ (circle_le (x i) (y (e i)) (k (e i))).trans
         (PiLp.dist_apply_le (WithLp.toLp ∞ x : PiLp ∞ (fun _ : Fin n ↦ ℝ))
           (WithLp.toLp ∞ (fun j ↦ y (e j) + 12 * (k (e j) : ℝ))) i)
