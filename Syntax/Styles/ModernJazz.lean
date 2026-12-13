@@ -135,7 +135,7 @@ theorem mem_shared (p r : PC) (a b : List Extension) :
   · rintro (⟨ha, hb⟩ | ⟨rfl, ha⟩ | ⟨rfl, hb⟩)
     · exact ⟨Or.inl ha, Or.inl hb⟩
     · exact ⟨Or.inr ⟨.sharpEleven, ha, rfl⟩, Or.inl (by simp [dominant])⟩
-    · exact ⟨Or.inl (by simp [dominant]), Or.inr ⟨.sharpEleven, hb, back r⟩⟩
+    · exact ⟨Or.inl (by simp [dominant]), Or.inr ⟨.sharpEleven, hb, back p⟩⟩
 
 theorem tritone_line (rules : JazzVoicingRuleSet) (r : PC) (a b : List Extension)
     (u v : List ℕ) (line : List PC) :
@@ -162,7 +162,10 @@ theorem extension_allowed {rules : JazzVoicingRuleSet} {c : Chord} {a : List Ext
   obtain ⟨n, hn, eq⟩ := present h he
   have ok := (Bool.and_eq_true_iff.mp h).1
   simp only [accepts, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at ok
-  exact ok.1.2 e.degree (List.mem_map.mpr ⟨n, hn, eq⟩)
+  have hm : e.degree ∈ ns.map (fun i : ℕ ↦ (i : PC) - c.root) := by
+    apply List.mem_map.mpr
+    exact ⟨n, hn, eq⟩
+  exact ok.1.2 e.degree hm
 
 theorem voiced_subset {rules : JazzVoicingRuleSet} {c : Chord} {a b : List Extension}
     {ns : List ℕ} (h : voiced rules c b ns = true) (sub : a ⊆ b) :
