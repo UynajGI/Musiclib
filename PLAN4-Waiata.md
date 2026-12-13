@@ -1,6 +1,19 @@
 # 44.4 Māori waiata 的配词与旋律
 
-两份公开转录记载了旧曲配新词的做法：Rangimarie 团体改编动作歌，旅游演出者用《Little Brown Jug》的曲调演唱毛利语歌词。两例均未逐音标出各音节的起止位置。传统吟唱中换段后如何分配音符，仍需有逐段配词的谱例或演唱记录。
+Davies 所记《He Waiata Aroha》前两小节的歌词不同，逐音节的音高和时值分组相同。另有两份公开转录记载旧曲配新词的做法：Rangimarie 团体改编动作歌，旅游演出者用《Little Brown Jug》的曲调演唱毛利语歌词。后两例均未逐音标出各音节的起止位置。
+
+## 第一例的逐音配词
+
+George Grey，*Polynesian Mythology, and Ancient Traditional History of the New Zealand Race*，London: John Murray，1855 年版，附录署期 1854 年 9 月。印刷页 329–330，No. I “HE WAIATA AROHA: OR, THE BRIDE’S COMPLAINT”，署 “Reduced by James Davies”。题下的 Page 30 指脚注所列 Grey 编毛利歌曲集。两份馆藏扫描可对读：[多伦多大学，第 371 张](https://raw.githubusercontent.com/templeoflum/mythic-library/a4f099de1049f18d1547bd206d2ea4ff809e7aa5/texts/polynesian/polynesian-mythology-grey/downloads/polynesianmythol00greyuoft_Sir-George-Grey.pdf#page=371)、[印度数字图书馆，第 370 张](https://raw.githubusercontent.com/templeoflum/mythic-library/a4f099de1049f18d1547bd206d2ea4ff809e7aa5/texts/polynesian/polynesian-mythology-grey/downloads/in.ernet.dli.2015.219427_Sir-George-Grey.pdf#page=370)。下表按第 329 页首行谱下音节和末两音弧线分组。每四分音符计四格。
+
+| 小节 | 歌词 | 音节对应的音高组 | 时值组 |
+| --- | --- | --- | --- |
+| 1 | Te-ra-te | E4、E4、(E4 F4) | 4、4、(6 2) |
+| 2 | pu-ko-hu | E4、E4、(E4 F4) | 4、4、(6 2) |
+
+[Standard Ebooks 重排 MusicXML 第 60–191 行](https://github.com/standardebooks/george-grey_polynesian-mythology/blob/14b2f52dbb2b3e6e33977fe46dbe39e145604c7d/images/illustration-15.musicxml#L60-L191)可核拍号、音高、时值及弧线。第 86 行 `words` 整行保存歌词，音节对位依据原版页影。例子限同一曲内的两小节。两节完整唱词的实际分配仍须另核；后续谱面含微分音，整数半音编码只用于所取两小节。
+
+[WaiataDavies](Syntax/Traditions/WaiataDavies.lean) 的 `Line` 假定每个音都有一个正整数时值，按音节逐组对齐。`score_iff` 对任意两列和参照音 s、t 证明：忽略歌词后，逐音节的相对音高和时值均相同，恰须展平音列相差 t−s、展平时值列相同、音节的音符数列相同。`opening` 以 E4 为零核对上表。`cut_matters` 和 `duration_matters` 为合成反例：前者将第二小节改配成一、二、一音，后者将末两音均改为四分音符，仍保持各音节总时值。见[蓝图](Blueprint/src/p4waiata.tex)。
 
 ## 换词演唱的记录
 
@@ -17,6 +30,8 @@ George Grey，*Polynesian Mythology & Ancient Traditional History of the New Zea
 Maree Sheehan，[*Contemporary Popular Waiata Provide a Place of Belonging*](https://doi.org/10.20507/MAIJournal.2017.6.2.13)，*MAI Journal* 6(2)，2017，[期刊公开 PDF](https://www.journal.mai.ac.nz/sites/default/files/MAIJrnl_Powhiri_Sheehan.pdf)，第 210 页左栏将 waiata 用作总称，列举 waiata tangi、waiata aroha、waiata-ā-ringa 和 mōteatea 等；第 215 页右栏释 mōteatea 为传统吟唱等，释 rangi 为 “melody, tune”。第 212 页右栏《Tahi》的副歌反复属于当代流行歌曲分析。按公开正文作术语和体裁区分，未见另授转载许可。
 
 ## 分行与演唱停顿
+
+1855 年版第 326–327 页的记谱说明与下面转录的第 240–241 页对应。第 327 页明言 “I have, however, followed in my divisions those given in the book”。第一例在两本中分别占第 329–330 页和第 243–244 页。
 
 Davies 在同一附录[第 241 页，第 169 至 175 行](https://github.com/jonnyg23/mahabrain/blob/b00aa504cf9a7fb368a040b97ebe9cafca950489/sacred_obsidian_vault/pac/grey/grey26.md?plain=1#L169-L175)记述 “the singer seemed to stop indifferently now at one, now at another word”，随后说明分行沿用书面文本。该段是对所记歌曲的总述，未给谱例一指定停顿。
 

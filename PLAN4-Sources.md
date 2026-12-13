@@ -391,7 +391,8 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | 44.4 半行 | [McLean 1982 摘要](https://www.jstor.org/stable/30027844)，十五首所选 waiata 取八单位半行，短长元音各计一、二 | [WaiataMetre](Syntax/Traditions/WaiataMetre.lean) 的 `profiles`、`enumeration` 给数量与次序。另取每元音连续非空分组，`unbounded`、`common`、`different_cuts` 比较音符数和共同旋律。原谱逐字配音待核 |
 | 44.4 换词 | [Rangimarie 纪念册第 17 页、Sharples 讲稿与 Sheehan 的体裁区分](PLAN4-Waiata.md) | 记录共用曲调及改配行为。给定两节的音节分组，`setting_cuts_iff` 用展平相对音列与逐音节音符数列判定 `setting` 相等；`resegmented` 给展平后同移而分组不同的反例。转录未标出这些分组 |
 | 44.4 句末 | [Williams（1957）词条 Ī (ii)](PLAN4-Waiata-Text.md) 记歌行或歌节末尾的 `i` | [WaiataEnding](Syntax/Traditions/WaiataEnding.lean) 另假设保持相对音列。保留前段配词后，余段可增一音节恰须音符多于音节；只拆末组时，新增音节可占任意正数个音符且须为原音节留至少一音 |
-| 44.4 停顿 | [Davies 附录第 241 页](PLAN4-Waiata.md#分行与演唱停顿)，停顿随词改变，记谱分行沿用书面文本 | [WaiataBreaks](Syntax/Traditions/WaiataBreaks.lean) 另按给定音节分界判共同停顿。`exists_iff`、`unique_iff` 分别比较前后各段所需音数之和与音列总长，例子用合成数据 |
+| 44.4 停顿 | [Davies 附录，1855 年版第 327 页、另本转录第 241 页](PLAN4-Waiata.md#分行与演唱停顿)，停顿随词改变，记谱分行沿用书面文本 | [WaiataBreaks](Syntax/Traditions/WaiataBreaks.lean) 另按给定音节分界判共同停顿。`exists_iff`、`unique_iff` 分别比较前后各段所需音数之和与音列总长，例子用合成数据 |
+| 44.4 实谱 | [Grey（1855）第 329 页第一例](PLAN4-Waiata.md#第一例的逐音配词)，依谱下音节和弧线分组 | [WaiataDavies](Syntax/Traditions/WaiataDavies.lean) 的 `opening` 取首两小节。`score_iff` 用逐音同移、等时值与组长相等判换词后逐音节的旋律与时值保持；另造改分界和改时值两例 |
 | 41.2 | [尺八指法与 Burnett 的都节四度音列](Syntax/EastAsia/Sources.md) | [different、compensation、retuned、nucleus_iff](Syntax/EastAsia/Versions.lean) 对同开孔数序列比较音分轨迹；都节以逐音模十二归属和另一表的反例音判别两种核音。空列双拒绝 |
 | 41.4 | Choi [摘要](https://doi.org/10.46247/nf.41.6) 的七、八段读法。原段号与展开段名分开 | [Setting.converted、timing、Program.equal_sound_iff、split_trace](Syntax/EastAsia/Versions.lean) 取正时值、周期等长、可分析且终止于宫的六段，指定目标调与反复次数。七段版第 5 段含八段版第 5、6 段；同一方案去段号时逐音相等 |
 | 42.1 | [《舞论》28.21–26、Nānyadeva 14.36 与 14.60–62、Komaragiri 2010 第 8 页](Math/Global/Sources.md) | [grama_counts、pa_change、index_order、intervals、pa_slide](Syntax/Global/Grama.lean) 先按古籍计数，再接现代比值。Pa 从位置 13 到 12；严格递增表保序，全部音程相同还须正比例。对数频率插值是库内选取 |
@@ -407,7 +408,7 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | --- | --- | --- |
 | 23–29，28 项 | [音高、律制、集合、变换及节奏](PLAN4-Chapters23-29.md)，按音名、音程坐标、集合或重数分别登记 | 23.1 绝对半音相同允许异名，遗忘拼写后不能还原字母；26 与 29 需区分集合和带重数的差分计数。换用另一律制或拍格，先明确坐标映射及其核，再检验纤维上的不变量。原件及缺页逐项见册末。 |
 | 30–38，38 项 | [节拍、动机、和声、对位、曲式与归约](PLAN4-Chapters30-38.md)，区分良构、偏好、派生及表层 | 31.2 全删预算下可有无限多倍率。31.4 相邻花唱组的三种比较需独立声调输入；33.1 待核 Durante 同调同向原表。34.1 教材五音变体的三度跳进与现有级进条件冲突，Fux 原段待核。35.3 第五型开头合奏的主调限制与转调异例需分开核对。37.3 样本外蓝音比较需新演奏的主音基准、音高列和量化约定。36.2 同时起音按物理时刻与按出现顺序的投射条件有别；PRPR6 及特殊归约须核原编号、比较对象与许可条件。双事件终止保留的信息多于单一末音。 |
-| 39–44，26 项 | [中国律学及各地独立传统](PLAN4-Chapters39-44.md)，逐一指定谱本、乐器、声部与计量单位 | 39.2 原书数位与现代转写分列；39.3 五正音主音限制与七音均可取项给出不同位置数。43.4 整套与选段、间奏另计与已计入分列。44.1 键位无法区分 lima、nem。44.2 Bati、Ambassel 的音表及 44.4 实际逐音配词仍需谱本。 |
+| 39–44，26 项 | [中国律学及各地独立传统](PLAN4-Chapters39-44.md)，逐一指定谱本、乐器、声部与计量单位 | 39.2 原书数位与现代转写分列；39.3 五正音主音限制与七音均可取项给出不同位置数。43.4 整套与选段、间奏另计与已计入分列。44.1 键位无法区分 lima、nem。44.2 Bati、Ambassel 的音表待核。44.4 已核 Davies 相邻两小节，两节完整唱词的逐音配词仍需谱本。 |
 | 45–50，29 项 | [声学、听觉、表演、概率、形式语义与诠释](PLAN4-Chapters45-50.md)，分列物理量、观察、条件律、框架与坐标 | 46 的静态频谱会合并不同起音；48.6 固定总数改变独立性。49.2 空地址的标量箭头与零模取点不同；49.4 内部幂与逐窗取幂再层化可有三个与两个整体截面。50.4 相对节奏可恢复时绝对起音仍会丢失。实验参数与未核原文见册末。 |
 | 51，5 项 | [跨理论对应](Syntax/Bridges/Sources.md)，按映射、可恢复性质和反例登记 | 51.1–2 比较观察纤维和循环群映射；51.3–4 比较最短路径、对位约束、展开次序与时间映射；51.5 在像上质量守恒，两个较低概率读法合并后可改变众数。换观察时需重核纤维与并列项。 |
 

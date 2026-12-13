@@ -80,7 +80,7 @@ Musiclib.Syntax.Traditions.WaiataBreaks.unique_iff,
 Musiclib.Syntax.Traditions.WaiataBreaks.early,
 Musiclib.Syntax.Traditions.WaiataBreaks.late,
 Musiclib.Syntax.Traditions.WaiataBreaks.different_stops}
-Davies 在 Grey 所收附录第 241 页记演唱者的停顿可在不同词处，记谱时沿用书面分行。
+Davies 在 Grey 所收附录（1855 年版第 327 页，另本转录第 241 页）记演唱者的停顿可在不同词处，记谱时沿用书面分行。
 这里另设每音节配一组连续非空的音，演唱停顿由给定的音节边界表示，位置按已经唱出的音符数计。
 一节分为 $a,b$ 个音节的两段。给定 $N$ 个音，能在第 $k$ 个音之后停顿，
 恰须 $a\leq k$ 且 $k+b\leq N$；若前段空还须 $k=0$，若后段空还须 $k=N$。
@@ -91,4 +91,29 @@ Davies 在 Grey 所收附录第 241 页记演唱者的停顿可在不同词处�
 两节可共用的位置恰为 $L\leq k$ 且 $k+R\leq N$，故有解当且仅当 $L+R\leq N$，
 位置唯一当且仅当 $L+R=N$。合成例中把 ta、mi、ro 分别按一加二和二加一分段。
 三音时各自可唱但没有共同位置；四音时只能在第二音后停顿；五音时可在第二音或第三音后停顿。
+\end{theorem}
+
+\begin{theorem}[换词时保持音节分组和逐音时值的条件]\label{thm:waiata-davies}
+\uses{thm:regions-oral}
+\lean{Musiclib.Syntax.Traditions.Oral.recover_groups,
+Musiclib.Syntax.Traditions.Oral.setting_cuts_iff,
+Musiclib.Syntax.Traditions.WaiataDavies.Line,
+Musiclib.Syntax.Traditions.WaiataDavies.score,
+Musiclib.Syntax.Traditions.WaiataDavies.score_iff,
+Musiclib.Syntax.Traditions.WaiataDavies.first,
+Musiclib.Syntax.Traditions.WaiataDavies.second,
+Musiclib.Syntax.Traditions.WaiataDavies.opening,
+Musiclib.Syntax.Traditions.WaiataDavies.shiftedCut,
+Musiclib.Syntax.Traditions.WaiataDavies.cut_matters,
+Musiclib.Syntax.Traditions.WaiataDavies.evenNotes,
+Musiclib.Syntax.Traditions.WaiataDavies.duration_matters}
+每音节的非空音组逐音配正整数时值。给定参照音 $s,t$，忽略歌词后，两份逐音节的相对音高和时值完全相同，
+当且仅当展平后的音列相差固定音程 $t-s$、逐音时值列相同、逐音节音符数列相同。
+正向依次展平并取组长；反向由同一组长序列依次切出音高组和时值组。
+
+Grey（1855）第 329 页 Davies 记谱第一例的开头两小节，分别为 Te-ra-te、pu-ko-hu。
+以 E4 为零、半音为单位，每小节的音组均为 $(0)\,(0)\,(0,1)$；以四分音符为四格，
+时值组均为 $(4)\,(4)\,(6,2)$，合十六格。末两音分别配 te 和 hu。
+另造两个变体：把第二小节各组音符数改为 $(1,2,1)$，歌词、展平音列和逐音时值均不变，分组旋律已异；
+把原末两音的时值改为 $(4,4)$，分组音高与各音节总时值均不变，逐音时值已异。
 \end{theorem}

@@ -352,7 +352,9 @@
 
 - [WaiataEnding](Syntax/Traditions/WaiataEnding.lean) 以音节为单位。对任意整数吟诵音及任意给定的前段配词，`same_suffix` 消去按相同音程移调的前段。`canEnd_iff` 证明保持相对旋律而在余段另加句末音节恰须余段音节数严格少于音符数。`last_iff` 限只拆末组，`finalSize_iff` 给原组 N 音时新音节占 k 音的全部条件 `0<k<N`。`example_ending` 用同一条三音旋律分离全句重配与只拆末组。
 
-- [Davies，附录第 241 页](PLAN4-Waiata.md#分行与演唱停顿) 区分书面分行和演唱者的停顿。[WaiataBreaks](Syntax/Traditions/WaiataBreaks.lean) 的 `split_iff` 将单节配音沿给定位置拆开。两节各自按指定内部边界分段，前后段分别取音节数的最大值 L、R。`shared_iff` 对任意 N 音旋律和吟诵音给出共用位置 `L ≤ k ∧ k + R ≤ N`；`unique_iff` 要求 `L + R = N`。`different_stops` 的三音例各节分别可唱却不能共用停顿。
+- [Davies，1855 年版第 327 页、另本转录第 241 页](PLAN4-Waiata.md#分行与演唱停顿) 区分书面分行和演唱者的停顿。[WaiataBreaks](Syntax/Traditions/WaiataBreaks.lean) 的 `split_iff` 将单节配音沿给定位置拆开。两节各自按指定内部边界分段，前后段分别取音节数的最大值 L、R。`shared_iff` 对任意 N 音旋律和吟诵音给出共用位置 `L ≤ k ∧ k + R ≤ N`；`unique_iff` 要求 `L + R = N`。`different_stops` 的三音例各节分别可唱却不能共用停顿。
+
+- [Grey（1855）第 329 页第一例](PLAN4-Waiata.md#第一例的逐音配词)首两小节的末两音各配一个音节。[WaiataDavies](Syntax/Traditions/WaiataDavies.lean) 另设每音有正整数时值。对任意两列与参照音 s、t，`score_iff` 将逐音节保持相对旋律和时值等价于展平音列同移 t−s、逐音时值不变、逐音节音符数不变。`opening` 取原谱，`cut_matters`、`duration_matters` 分别改音节分界或末组内时值，构成两个反例。
 
 ### 44.5 其余四种分组解释
 
@@ -407,5 +409,5 @@
 | 44.1 | 对同一组可奏键，加入有据的终止规则后能否找到区分 lima、nem 的短句？ | 同一调律、键表及两种实际落音规则；`sounding_iff`、`pathet_observation`。 |
 | 44.2 | 若只见领答合并的击点集 U，已知领句 P 和许可延迟 D，求 `∃! d∈D, U=P∪rotate d P` 的判据。 | 合并观察另需标明同时起音如何计数；`unique_answer`、`Response.unique` 处理能单独观察回答的情形。 |
 | 44.3 | 给定一对馆藏排箫音域及一条逐音转写，两种起手中恰有一种可行吗？ | 两器音域、发音次序；`pipes`、`playable`。 |
-| 44.4 | 给定实际双人呼吸记录，是否闭合且同序号同向？给定两节 waiata，逐音节归一后是否相同？ | 原始吸呼序号、半拍延迟及分节配词、吟诵音；`duet`、`setting_iff`。 |
+| 44.4 | 给定实际双人呼吸记录，是否闭合且同序号同向？给定两节完整 waiata，逐音节归一后是否同高同长？ | 原始吸呼序号、半拍延迟及两节逐音配词、参照音和统一时基；`duet`、`setting_iff`、`score_iff`。Davies 的 `opening` 仅取相邻两小节。 |
 | 44.5 | 对一份 ʽimene tuki 分声谱，喉音层是否增加可观察起音？另三种分组解释限所选谱型及明列模型条件。 | 分声起音、共同时基；`tuki`。Yodaya 若更换格长需重新换算，powwow 若轮长可变需另给轮界。 |

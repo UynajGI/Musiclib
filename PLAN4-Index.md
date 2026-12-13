@@ -119,6 +119,7 @@
 | 44.4 | [Inuit katajjait 与 Māori waiata](Syntax/Traditions/Oral.lean)分用半拍格位、吸呼方向及每音节非空音列 | `duet_iff` 判定闭圈。`setting_iff`、`setting_cuts_iff` 以相对音列和逐音节音符数还原配词，`resegmented` 给抹去分界的反例。[Singing](Syntax/Traditions/Singing.lean) 的 `Katajjait.duo_iff`、`half_beat`、`unique` 处理两个初相及固定延迟；`Waiata.fits_iff`、`stanza` 给配音判据。[WaiataMetre](Syntax/Traditions/WaiataMetre.lean) 的 `mem_patterns`、`enumeration` 给八单位半行的 34 种次序，`common`、`different_cuts` 另取每元音连续非空分组。蓝图 `thm:regions-oral`、`thm:oral3-duo`、`thm:oral3-waiata`、`thm:waiata-metre`、`thm:waiata-setting`、`thm:waiata-cuts` |
 | 44.4 句末音节 | [WaiataEnding](Syntax/Traditions/WaiataEnding.lean) 保留前段分组与相对音列 | `same_suffix`、`canEnd_iff`、`last_iff`、`finalSize_iff` 比较全句、余段和末组重配；`example_ending` 以同一音列的两种分组检验。蓝图 `thm:waiata-ending` |
 | 44.4 共用停顿 | [WaiataBreaks](Syntax/Traditions/WaiataBreaks.lean) 区分书面分行与音符位置 | `split_iff`、`break_iff` 判前后段配音。`shared_iff`、`exists_iff`、`unique_iff`、`different_stops` 给两节共用位置的范围、存在性、唯一性和反例。蓝图 `thm:waiata-breaks` |
+| 44.4 逐音配词 | [WaiataDavies](Syntax/Traditions/WaiataDavies.lean) 逐音节记录音高和正整数时值 | `score_iff` 按组长由两条展平序列还原分组。`opening` 核 [Davies 第一例](PLAN4-Waiata.md#第一例的逐音配词)首两小节；`cut_matters`、`duration_matters` 分别改分界和时值。蓝图 `thm:waiata-davies` |
 | 44.5 | [四种分组比较](Syntax/Traditions/Sources.md#四种分组比较445)。缅甸 Yodaya、库克群岛 ʽimene tuki、Warlpiri yawulyu、北美 powwow 各取独立的分析单位 | [Oral](Syntax/Traditions/Oral.lean) 的 `yodaya` 比较四格与八格平移，`tuki`、`hidden` 判定附加喉音层何时被遮盖，`added_edges`、`feet` 区分韵律短语与音步，`honor`、`extra_mark` 对照轮界与重音。蓝图 `thm:regions-four` |
 
 ## 45–52　声音、观察和理论交叉

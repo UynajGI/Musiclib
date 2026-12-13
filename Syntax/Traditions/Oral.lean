@@ -105,7 +105,7 @@ theorem setting_flat (s t : ℤ) (xs ys : List Syllable) (h : setting s xs = set
     ys.flatMap Syllable.notes = (xs.flatMap Syllable.notes).map (· + (t-s)) := by
   rw [← waiata s t, flatten_setting, flatten_setting, h]
 
-private theorem recover_groups {α : Type} (xs ys : List (List α))
+theorem recover_groups {α : Type} (xs ys : List (List α))
     (flat : xs.flatten = ys.flatten) (sizes : xs.map List.length = ys.map List.length) :
     xs = ys := by
   induction xs generalizing ys with
