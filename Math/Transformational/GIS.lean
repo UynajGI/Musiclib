@@ -192,5 +192,37 @@ theorem Preserves.comp {U K : Type*} [Group K] {A : GIS S G} {B : GIS T H} {C : 
   intro x y
   exact (hg (f x) (f y)).trans (congrArg ψ (hf x y))
 
+def left (A : GIS S G) (g : G) (x : S) := A.step x g⁻¹
+
+theorem left_unit (A : GIS S G) (x : S) : A.left 1 x = x := by
+  rw [left, inv_one]
+  exact A.action.unit _
+
+theorem left_mul (A : GIS S G) (g h : G) (x : S) : A.left (g * h) x = A.left g (A.left h x) := by
+  simp only [left, mul_inv_rev]
+  exact (A.action.assoc x _ _).symm
+
+theorem left_iff (A : GIS S G) (B : GIS T H) (φ : G →* H) (f : S → T) :
+    A.Preserves B φ f ↔ ∀ g x, f (A.left g x) = B.left (φ g) (f x) := by
+  rw [equivariant_iff]
+  constructor
+  · intro h g x
+    rw [left, left, h, map_inv]
+  · intro h x i
+    simpa only [left, map_inv, inv_inv] using h i⁻¹ x
+
+theorem noncommuting :
+    (I 0 * Musiclib.Math.SetTheory.T 1) • (0 : PitchClass12) = 11 ∧
+    (Musiclib.Math.SetTheory.T 1 * I 0) • (0 : PitchClass12) = 1 ∧
+    (∃ x : Triad, triadGIS.left (I 0 * Musiclib.Math.SetTheory.T 1) x ≠
+      triadGIS.left (Musiclib.Math.SetTheory.T 1 * I 0) x) := by
+  refine ⟨by decide, by decide, Triad.coordinates.symm 1, ?_⟩
+  intro h
+  have unique := triadGIS.action.transitive (Triad.coordinates.symm 1)
+    (triadGIS.left (Musiclib.Math.SetTheory.T 1 * I 0) (Triad.coordinates.symm 1))
+  have e : (I 0 * Musiclib.Math.SetTheory.T 1)⁻¹ = (Musiclib.Math.SetTheory.T 1 * I 0)⁻¹ :=
+    unique.unique h rfl
+  exact absurd e (by decide)
+
 end GIS
 end Musiclib.Transformational
