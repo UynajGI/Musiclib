@@ -21,13 +21,16 @@ theorem transport {X : Type} (R : RuleSet g n) (L : Fin n → Fin n → X → Pr
     ∀ i j p, link R i j p ↔ L i j (f p) := by
   constructor
   · intro h i j p
-    simpa [link, walk, via] using h j i [(p,j)]
+    have h' := h j i [(p,j)]
+    simpa [link, walk, via] using h'
   · intro h z i xs
     induction xs generalizing i with
     | nil => simp [walk, via]
     | cons a xs ih =>
       obtain ⟨p,j⟩ := a
-      simp only [walk, Bool.and_eq_true, decide_eq_true_eq, List.map_cons, via, ih]
+      change (decide ((i,j) ∈ R.edges ∧ p ∈ (R.mode i).scale ∧ p ∈ (R.mode j).scale) &&
+        walk R z j xs = true) ↔ L i j (f p) ∧ via L z j (xs.map fun a ↦ (f a.1,a.2))
+      rw [Bool.and_eq_true, decide_eq_true_eq, ih]
       exact and_congr (h i j p) Iff.rfl
 
 theorem pivot_limits : 10 ∈ (route24.mode 0).scale ∩ (route24.mode 2).scale ∧
