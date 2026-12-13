@@ -4,7 +4,7 @@ import Syntax.Analysis.Reduction
 namespace Musiclib.Syntax.Analysis.Comparison
 open Musiclib.Core Musiclib.Syntax.Schenker GTTM Hierarchy
 
-theorem commute_iff {A : Type} (s g : A → A) (hs : Function.Idempotent s) :
+theorem commute_iff {A : Type} (s g : A → A) (hs : ∀ x, s (s x) = s x) :
     Function.Commute s g ↔ (∀ x y, s x = s y → s (g x) = s (g y)) ∧
       ∀ x, s x = x → s (g x) = g x := by
   constructor
