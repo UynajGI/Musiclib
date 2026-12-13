@@ -21,6 +21,7 @@ import Math.Topos.Basic
 import Math.Topos.CoordinationImage
 import Math.Topos.ModuleAddress
 import Math.Topos.Power
+import Math.Topos.TerminalPower
 import Math.Acoustics.Sethares
 import Math.Acoustics.Spectralism
 import Math.Transformational.GIS
