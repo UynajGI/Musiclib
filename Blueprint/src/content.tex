@@ -1680,6 +1680,97 @@ Musiclib.Syntax.Jazz.sharp_line, Musiclib.Syntax.Jazz.extended_voices}
 例中 C7、降 G7 均要求升十一音，共用两根音的旋律通过。强制根音或五音时原配置失败。
 \end{theorem}
 
+\begin{theorem}[爵士替换的调区终点与接续]\label{thm:jazz-changes}
+\uses{thm:jazz-directions}
+\lean{Musiclib.Syntax.Jazz.Changes.target_inj, Musiclib.Syntax.Jazz.Changes.period_iff,
+Musiclib.Syntax.Jazz.Changes.first_return, Musiclib.Syntax.Jazz.Changes.applied_leads,
+Musiclib.Syntax.Jazz.Changes.leads_iff, Musiclib.Syntax.Jazz.Changes.borrowed_sixth,
+Musiclib.Syntax.Jazz.Changes.play_iff, Musiclib.Syntax.Jazz.Changes.exists_iff,
+Musiclib.Syntax.Jazz.Changes.resolves, Musiclib.Syntax.Jazz.Changes.follows_iff,
+Musiclib.Syntax.Jazz.Changes.preserves, Musiclib.Syntax.Jazz.Changes.chart,
+Musiclib.Syntax.Jazz.Changes.consecutive}
+目标是给定根音的大七和弦。连续属七的根音相对后继根音高七半音，给定长度与目标便唯一确定。
+可用局部 ii--V--I、连续属七接目标、借用含降六级的 iv7 后接 V7 与目标，
+或在逐次相差大三度的中心上各奏一组 ii--V--I。后一种回归原中心恰需步数被三整除，
+上行、下行首次正回归都是三步。降 E、G、降 C 三中心仅走两步。
+在原末和弦上接续替换，恰需新目标与原目标相同且新方案闭合。
+任意有限次合法替换保持末和弦，在两侧拼入相同材料后仍然成立。
+\end{theorem}
+
+\begin{theorem}[趋近、包围、导向音与行走低音]\label{thm:bebop-landing}
+\uses{thm:style-phrases}
+\lean{Musiclib.Syntax.Styles.Bebop.mem_approaches, Musiclib.Syntax.Styles.Bebop.solo_iff,
+Musiclib.Syntax.Styles.Bebop.enclosure_iff, Musiclib.Syntax.Styles.Bebop.narrow,
+Musiclib.Syntax.Styles.Bebop.guide_iff, Musiclib.Syntax.Styles.Bebop.guide_substitute,
+Musiclib.Syntax.Styles.Bebop.mem_walks, Musiclib.Syntax.Styles.Bebop.walk_extreme,
+Musiclib.Syntax.Styles.Bebop.Landing.enclosure, Musiclib.Syntax.Styles.Bebop.Landing.unreachable}
+两强拍给定时，可行弱拍的枚举恰好给出所有单拍独奏。上下包围要求目标两侧各有可行音，
+二者之差至多为最大跳进。最大跳进仅一半音时无解。属七导向音半音解决到主大七时，
+仅有七级上行主音和四级下行三级，三全音替代仍保持此判据。
+固定首音、根音要求和下一小节首音，枚举恰好给出全部可行四拍低音。
+首末上行位移达到 $3L+2$ 时，前三步都上行最大跳进 $L$，末步上行两半音。
+若 $L=5$，G7 从 43 接 Cmaj7 的 48 有解，接 60 迫使第四拍为 58，违反趋近条件。
+\end{theorem}
+
+\begin{theorem}[蓝音的实数音高、呼应与固定低音型]\label{thm:blues-ranges}
+\uses{thm:arrangements}
+\lean{Musiclib.Syntax.Styles.Blues.translated, Musiclib.Syntax.Styles.Blues.octaves,
+Musiclib.Syntax.Styles.Blues.grid_iff, Musiclib.Syntax.Styles.Blues.measured_grid,
+Musiclib.Syntax.Styles.Blues.symmetric_iff, Musiclib.Syntax.Styles.Blues.inflection_iff,
+Musiclib.Syntax.Styles.Blues.asymmetric, Musiclib.Syntax.Styles.Blues.answer_iff,
+Musiclib.Syntax.Styles.Blues.recover_shape, Musiclib.Syntax.Styles.Blues.bass_unique,
+Musiclib.Syntax.Styles.Blues.fixed_bass}
+以十分之一音分为单位，实数音高相对主音的差可减去任意整数个八度。
+落入指定闭区间的判据在整八度移动或两音同移后不变。端点和音高均为整数、
+区间包含于 $[0,12000)$ 时，等价于八度余数落在区间内。
+以三个实测均值为中心取同一半径，无法精确得到三簇实测区间的并。
+呼句与答句非空、各音时长为正且声部不同时，存在合规的答句起点恰需两句总长不超过窗口。
+十二小节和弦表已定时，按根音移调的固定低音型可从任一小节减去根音恢复。
+\end{theorem}
+
+\begin{theorem}[循环和声与段落功能的旋转]\label{thm:pop-rotation}
+\uses{thm:arrangements}
+\lean{Musiclib.Syntax.Styles.Pop.Rotation.paired, Musiclib.Syntax.Styles.Pop.Rotation.displacement,
+Musiclib.Syntax.Styles.Pop.Rotation.anchor, Musiclib.Syntax.Styles.Pop.Rotation.heard_iff,
+Musiclib.Syntax.Styles.Pop.Rotation.labelled_iff,
+Musiclib.Syntax.Styles.Pop.Rotation.Example.three_roles,
+Musiclib.Syntax.Styles.Pop.Rotation.Example.ambiguous,
+Musiclib.Syntax.Styles.Pop.Rotation.Example.information_loss}
+给定一个将两段对齐的旋转 $k$。另一旋转 $d$ 保持全部标记，当且仅当 $d-k$ 同时保持
+原段的和声、段首重音、歌词边界及功能。若两段各有唯一段首，则两段首的位置差决定偏移。
+C--G--Am--F 两遍可分别伴奏主歌、副歌和桥段。移四小节保持和声与歌词边界，改变段首重音。
+主歌和副歌在偏移零时前三种标记均相同，加入段落功能后没有共同旋转。
+\end{theorem}
+
+\begin{theorem}[说唱的音节位置与跨小节延续]\label{thm:rap-flow}
+\uses{thm:layer-family}
+\lean{Musiclib.Syntax.Styles.Flow.mem_rhymes, Musiclib.Syntax.Styles.Flow.phase_zero,
+Musiclib.Syntax.Styles.Flow.crossing_iff, Musiclib.Syntax.Styles.Flow.phase_scale,
+Musiclib.Syntax.Styles.Flow.number_scale, Musiclib.Syntax.Styles.Flow.selected,
+Musiclib.Syntax.Styles.Flow.positions_scale, Musiclib.Syntax.Styles.Flow.count_scale,
+Musiclib.Syntax.Styles.Flow.cross_scale, Musiclib.Syntax.Styles.Flow.carries_scale,
+Musiclib.Syntax.Styles.Flow.accompaniment, Musiclib.Syntax.Styles.Flow.Example.rebar}
+音节带起音、句法编号、可选韵类和重读标记。同句相邻音节的后一个位于更晚小节，
+当且仅当两起音间的左开右闭区间含小节线。起音、伴奏击点、拍格周期与原点同乘正整数，
+韵组与重读选择不变，格内位置同比放大，每拍音节数、跨节句法编号与伴奏重合均保持。
+时刻 3 与 4 的音节在长度为 4 的小节间跨节，改为长度 3 后两者在同一小节。
+\end{theorem}
+
+\begin{theorem}[吉他、军鼓与人声重音的共同周期]\label{thm:rock-polymeter}
+\uses{thm:arrangements, thm:layer-family, thm:rap-flow}
+\lean{Musiclib.Syntax.Styles.Rock.Polymeter.period, Musiclib.Syntax.Styles.Rock.Polymeter.returns,
+Musiclib.Syntax.Styles.Rock.Polymeter.bar_iff, Musiclib.Syntax.Styles.Rock.Polymeter.hit_scale,
+Musiclib.Syntax.Styles.Rock.Polymeter.joint_scale, Musiclib.Syntax.Styles.Rock.Polymeter.all_scaled,
+Musiclib.Syntax.Styles.Rock.Polymeter.period_scale,
+Musiclib.Syntax.Styles.Rock.Polymeter.Example.ensemble,
+Musiclib.Syntax.Styles.Rock.Polymeter.Example.alignment}
+每层选一个周期标记。由一次同步处经过整数遍吉他动机后，再同步当且仅当经过时长能被
+军鼓和人声周期整除。原共同击点为 $u$、联合周期为 $P$，与相位 $a$、周期 $m$ 的小节线
+相遇当且仅当 $\gcd(m,P)$ 整除 $u-a$。等比细分非空层族时，全部共同击点和周期同比放大。
+以十六分音符计，三个周期 $12,16,10$ 配相位 $0,4,6$ 时，全部同击时刻是 $36+240\mathbb Z$。
+这些时刻可在周期 12 的零相位小节线上，无法落在周期 16 的零相位小节线上。
+\end{theorem}
+
 \begin{theorem}[归约树的分支投射性]\label{thm:ordered-structures}
 \lean{Musiclib.Syntax.Analysis.GTTM.projective_of_ordered,
 Musiclib.Syntax.Analysis.GTTM.projective_of_weak}
