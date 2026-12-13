@@ -4,6 +4,8 @@
 
 后续 [LocalReduction](Syntax/Analysis/LocalReduction.lean) 依据第 III、IV 节分别补上直接从属边和最高两层筛选。`Retention.checkDirect_iff` 检验全部给定终止标注，`different_rules` 与 `unconstrained_pair` 区分山川的两音判据。`Interaction.shortlist_iff` 把区域内严格内点按给定层级分组，取最高两个不同层级并保留同级全部候选。`maximal_survives` 给最高层必入选，`tied_levels` 比较以中心次数分级时的并列与排除。
 
+[ProlongationalRoles](Syntax/Analysis/ProlongationalRoles.lean) 按教学页第 IV 节分设四角色、五角色和任选一种的 PRPR 6 读法。`Roles.mem_reachable` 给有限边集上的可达性，`check_iff` 将检查与角色存在条件互推。`preferred_iff` 对同一有终止组的任意有限候选列保留所有满足者，若无人满足则全列保留。`tie` 处理并列。`direct_of_strict` 在沿每条边重要性严格降低时把 6e 的最重要展开收紧到直接子端，`Example.indirect` 给同级反例。第 6c 项的类别与第 6e 项的下属功能由分析者给定。`Example.alternatives` 和 `comparison` 在同一列七个和弦上分离两种读法，详见[蓝图](Blueprint/src/p4roles.tex)。
+
 ## 版本与页码
 
 Fred Lerdahl、Ray Jackendoff 的 [*A Generative Theory of Tonal Music*](https://doi.org/10.7551/mitpress/12513.001.0001) 初版于 1983 年。[全书著录](https://openalex.org/W4300914774)及下列三个电子版分项标年 1996。这里只核到分项书目和整章页码，未取得原书各条正文。文中更细的原书页码均随转引来源列出。
