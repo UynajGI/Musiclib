@@ -91,19 +91,48 @@ theorem setting_iff (s t : ℤ) (xs ys : List Syllable) :
       change relativeLine s x.notes :: setting s xs = relativeLine t y.notes :: setting t ys ↔ _
       rw [List.cons.injEq, waiata, ih, List.forall₂_cons]
 
+private theorem flatten_setting (r : ℤ) (zs : List Syllable) :
+    relativeLine r (zs.flatMap Syllable.notes) = (setting r zs).flatten := by
+  induction zs with
+  | nil => rfl
+  | cons z zs ih =>
+    change relativeLine r (z.notes ++ zs.flatMap Syllable.notes) =
+      relativeLine r z.notes ++ (setting r zs).flatten
+    rw [← ih]
+    exact List.map_append
+
 theorem setting_flat (s t : ℤ) (xs ys : List Syllable) (h : setting s xs = setting t ys) :
     ys.flatMap Syllable.notes = (xs.flatMap Syllable.notes).map (· + (t-s)) := by
-  rw [← waiata s t]
-  have flatten (a : ℤ) (zs : List Syllable) :
-      relativeLine a (zs.flatMap Syllable.notes) = (setting a zs).flatten := by
-    induction zs with
-    | nil => rfl
-    | cons z zs ih =>
-      change relativeLine a (z.notes ++ zs.flatMap Syllable.notes) =
-        relativeLine a z.notes ++ (setting a zs).flatten
-      rw [← ih]
-      exact List.map_append
-  rw [flatten, flatten, h]
+  rw [← waiata s t, flatten_setting, flatten_setting, h]
+
+private theorem recover_groups {α : Type} (xs ys : List (List α))
+    (flat : xs.flatten = ys.flatten) (sizes : xs.map List.length = ys.map List.length) :
+    xs = ys := by
+  induction xs generalizing ys with
+  | nil => cases ys <;> simp_all
+  | cons x xs ih =>
+    cases ys with
+    | nil => simp at sizes
+    | cons y ys =>
+      simp only [List.map_cons, List.cons.injEq] at sizes
+      simp only [List.flatten_cons] at flat
+      have eq := congrArg (List.take x.length) flat
+      rw [List.take_left, sizes.1, List.take_left] at eq
+      subst y
+      have rest := congrArg (List.drop x.length) flat
+      rw [List.drop_left, List.drop_left] at rest
+      exact congrArg (List.cons x) (ih ys rest sizes.2)
+
+theorem setting_cuts_iff (s t : ℤ) (xs ys : List Syllable) :
+    setting s xs = setting t ys ↔
+      relativeLine s (xs.flatMap Syllable.notes) = relativeLine t (ys.flatMap Syllable.notes) ∧
+      xs.map (fun x ↦ x.notes.length) = ys.map (fun y ↦ y.notes.length) := by
+  have sizes (r : ℤ) (zs : List Syllable) :
+      (setting r zs).map List.length = zs.map (fun z ↦ z.notes.length) := by
+    simp [setting, relativeLine, Function.comp_def]
+  rw [flatten_setting, flatten_setting, ← sizes s xs, ← sizes t ys]
+  exact ⟨fun h ↦ ⟨congrArg List.flatten h, congrArg (List.map List.length) h⟩,
+    fun h ↦ recover_groups _ _ h.1 h.2⟩
 
 theorem resegmented :
     let xs : List Syllable := [⟨"a",0,[1]⟩,⟨"e",0,[]⟩]

@@ -106,13 +106,15 @@ Musiclib.Syntax.Traditions.Ensembles.kinit_exchange}
 \lean{Musiclib.Syntax.Traditions.Oral.katajjait, Musiclib.Syntax.Traditions.Oral.waiata}
 \lean{Musiclib.Syntax.Traditions.Oral.duet_iff, Musiclib.Syntax.Traditions.Oral.duet_unique,
 Musiclib.Syntax.Traditions.Oral.duet_examples, Musiclib.Syntax.Traditions.Oral.setting_iff,
-Musiclib.Syntax.Traditions.Oral.setting_flat, Musiclib.Syntax.Traditions.Oral.resegmented}
+Musiclib.Syntax.Traditions.Oral.setting_flat, Musiclib.Syntax.Traditions.Oral.setting_cuts_iff,
+Musiclib.Syntax.Traditions.Oral.resegmented}
 katajjait 练习以半拍为一格，先声与模仿声在 $2i$ 与 $2i+d$ 处取相同的呼吸方向。
 各自逐次反转、在第 $n$ 次回到初态且相隔半拍，恰当 $n$ 为偶数且 $d=1$。
 首个方向确定两条序列。四次可行，三次或零延迟失败。
 waiata 练习为每个音节保留非空音列及重复音。两节相对吟诵音 $s,t$ 的分节旋律相同，
-恰当逐音节对应且每个音平移 $t-s$。去掉音节边界仍保持逐音关系，逆向不成立：
-$[0,1],[0]$ 与 $[5],[6,5]$ 展平后同移五级，第二个音的音节归属不同。
+恰当逐音节对应且每个音平移 $t-s$。等价地，展平后的相对音列相同，且逐音节的音符数列相同。
+按首音节的音符数取出前缀，再对余列重复，即可还原分组。只比较展平的旋律会丢失边界：
+$[0,1],[0]$ 与 $[5],[6,5]$ 展平后同移五级，音符数列却是 $[2,1]$ 与 $[1,2]$。
 \end{theorem}
 \begin{theorem}[分层与分组的四种观察]\label{thm:regions-four}
 \lean{Musiclib.Syntax.Traditions.Oral.yodaya, Musiclib.Syntax.Traditions.Oral.tuki, Musiclib.Syntax.Traditions.Oral.hidden, Musiclib.Syntax.Traditions.Oral.added_edges, Musiclib.Syntax.Traditions.Oral.feet, Musiclib.Syntax.Traditions.Oral.honor, Musiclib.Syntax.Traditions.Oral.extra_mark}

@@ -20,10 +20,10 @@ Maree Sheehan，[*Contemporary Popular Waiata Provide a Place of Belonging*](htt
 
 Forrest Panther 等，[*Morphological segmentations of Non-Māori Speaking New Zealanders match proficient speakers*](https://doi.org/10.1017/S1366728923000329)，*Bilingualism: Language and Cognition* 27（2024），1–15 页，第 13 页 §5 左栏第 3 段，文中明确提到 “a single syllable containing an optional consonant and a long vowel”。作者在 *Te Aka* 词典的双音拍（bimoraic）词中区分双音节、含双元音和含长元音的情形。一个长元音所在的音节可以占两个音拍。此处音拍（mora）为语音单位；该文研究词的切分，未规定音乐节拍或配音。第 1 页列 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 许可。
 
-按集成版本 `c4561c5` 对照：
+以下判据分别以元音、音节和音符为单位：
 
 | 对象 | 文献依据与模型条件 |
 | --- | --- |
-| 半行计量 | `Syntax/Traditions/Sources.md:103` 已核 [McLean（1982）摘要](https://www.jstor.org/stable/30027844)，所选十五首以短元音计一、长元音计二，半行共八单位。`WaiataMetre.lean:13–19` 按元音长度求和。例如四长与八短均得八单位，元音数分别为四与八。八单位本身不规定音节数或音符数。按每个元音切出连续非空音组是另加的模型条件。 |
-| 音节配音 | `Syntax/Traditions/Oral.lean:73–84` 的 `Syllable` 含文本、首音和后续音。`setting_iff` 忽略文字，要求按次序逐音节对应，每对音组长度相同且其中各音都移同一个 `t − s`。这是给定分组后的等价判据。上面两份改配记录只说明采用旧曲，未给这两列分组。 |
-| 整体旋律 | `Oral.lean:30,94,108` 的 `waiata` 比较相对音列；`setting_flat` 从保留音节分组推出展平后同移。`resegmented` 中 `[[0,1],[0]]` 与 `[[5],[6,5]]` 展平后相差五，音节边界不同。要检验具体分节变体，须逐段记录吟诵音、音节边界及各音节所配音列。 |
+| 半行计量 | [McLean（1982）摘要](https://www.jstor.org/stable/30027844)中所选十五首以短元音计一、长元音计二，半行共八单位。[WaiataMetre](Syntax/Traditions/WaiataMetre.lean) 按元音长度求和。例如四长与八短均得八单位，元音数分别为四与八。八单位本身不规定音节数或音符数。按每个元音切出连续非空音组是另加的模型条件。 |
+| 音节配音 | [Oral](Syntax/Traditions/Oral.lean) 的 `Syllable` 含文本、首音和后续音。`setting_iff` 忽略文字，要求按次序逐音节对应，每对音组长度相同且其中各音都移同一个 `t − s`。上面两份改配记录只说明采用旧曲，未给这两列分组。 |
+| 整体旋律 | `waiata` 比较相对音列；`setting_flat` 从保留音节分组推出展平后同移。`setting_cuts_iff` 证明逐音节相对旋律相同，当且仅当展平相对音列和逐音节音符数列分别相同。`resegmented` 中 `[[0,1],[0]]` 与 `[[5],[6,5]]` 展平后相差五，但音符数列 `[2,1]` 和 `[1,2]` 不同。要检验具体分节变体，须逐段记录吟诵音、音列与音节边界。 |
