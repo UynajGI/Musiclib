@@ -68,7 +68,7 @@
 
 **方向。** [Hearing](Math/Sound/Hearing.lean) 与 [Scene](Math/Sound/Scene.lean) 取含边界矩形带，带内均方根振幅平方和为 $P$。令静听功率 $Q\ge0$、比例 $c>0$、探测功率 $p$；库内掩蔽条件为 $Q<p\le Q+cP/(1+|\tau|d)$。延迟为零还原同时掩蔽，探测音较晚和较早分别用正前向、后向速率 $d$。[Masking](Math/Sound/Masking.lean) `bandPower_pos_iff`、`bandPower_strict_iff`：正功率恰需带内有分音，扩带严格增功率恰需纳入新分音。`compressed_iff`：各阈值和探测功率同时取平方根保持判定；`wider`、`masked_simultaneously`、`louder_masker` 给扩带、同时与单独增强掩蔽音的条件。`temporal_gain`：两声共同正增益 $g$ 等价于把 $Q$ 换成 $Q/g^2$。
 
-**反例。** `fixed_threshold` 取 $Q=3/4,c=1/2$，两个同频单位幅度纯音均放大两倍后失去掩蔽。`asymmetry`、`no_static_decoder` 取前后速率 1、3，同谱反序得到相反判定。
+**反例。** `fixed_threshold` 取 $Q=3/4,c=1/2$，两个同频单位幅度纯音均放大两倍后失去掩蔽。`asymmetry`、`no_static_decoder` 固定静听阈 0、系数 1/2、前后速率 1、3 和带宽 100，同谱、同探测音在延迟 −1 和 1 下得到相反判定。因此不存在只读频谱与探测音而对所有延迟都判对的函数。
 
 ### 46.4　音高、方位、共起音与音流
 
@@ -122,7 +122,7 @@
 
 **来源。** Mathlib v4.34.0 的 *PicardLindelof* 第 79–88 行、*ExistUnique* 第 70、156、278、340 行给局部存在及不同定义域上的唯一性；`Set.EqOn.closure`、`Metric.mem_closure_iff_infDist_zero` 提供闭包和距离判据。四个实坐标及按谱写起音取样来自库内演奏模型。
 
-**方向。** [Trajectories](Math/Performance/Trajectories.lean) `positive_local`：自治场在正时长初值点为 $C^1$，任意初始时刻附近有时长保持正的解。`global_solution`：逐状态时间连续、状态统一 Lipschitz、范数全局有界，则每个时刻零的初值有唯一全时解，定义域为整个四维实空间。`same_sample`：同一统一 Lipschitz 场的两全时解有一次共同采样即相同。`commute_iff`：给定全时自治流及全局 Lipschitz 生成场 $u$，处处可微变换 $g$ 与所有流时交换，当且仅当处处 $Dg(x)u(x)=u(g(x))$。显式渐强和时长缩放无全局范数上界，两者交换；`crescendo_shift` 给渐强和起音平移交换恰需至少一参数为零。
+**方向。** [Trajectories](Math/Performance/Trajectories.lean) `positive_local`：自治场在正时长初值点为 $C^1$，任意初始时刻附近有时长保持正的解。`global_solution` 对逐状态关于时间连续、逐时刻关于状态满足统一 Lipschitz 条件且范数全局有界的场，证明每个四维初态 $x$ 都有唯一全时轨迹 $\gamma:\mathbb R\to\mathrm{EventSpace}$ 满足 $\gamma(0)=x$ 和运动方程。`same_sample`：同一统一 Lipschitz 场的两全时解有一次共同采样即相同。`commute_iff`：给定全时自治流及全局 Lipschitz 生成场 $u$，处处可微变换 $g$ 与所有流时交换，当且仅当处处 $Dg(x)u(x)=u(g(x))$。显式渐强和时长缩放无全局范数上界，两者交换；`crescendo_shift` 给渐强和起音平移交换恰需至少一参数为零。
 
 **采样反例。** [Sampling](Math/Performance/Sampling.lean) `ambiguous_iff`：对任意连续自由轨迹及实数采样集，存在保时长、采样相同的另一连续轨迹恰需采样集不稠密。稠密时连续延拓唯一；反向用到非空采样集的距离，空集用常数。`smooth_alternative` 对有限集 $S$ 加力度扰动 $\prod_{a\in S}(t-a)^2$。`score_iff`、`same_score` 把整谱相等化为逐事件起音采样相等。`two_notes` 取 C4、E4 起音 0、2，力度 0、4，第 1 拍扰动值为 1。
 
@@ -197,7 +197,7 @@
 
 **原定义。** §2.2 的 identifier 为形式空间 `fun(F)` 到 `frame(F)` 的预层单态射；§2.3 的一般形式态射为形式空间间自然变换。对任意小指标范畴的预层图，[Coordination](Math/Topos/Coordination.lean) `Identifier.mono_iff` 给单态当且仅当每个地址分量单射；`Family.limitEquiv` 以名称和固定地址求值图的极限元素表示相容族。`Presentation` 仅需给相容锥，框架无须为极限。
 
-**方向与反例。** 固定地址 $A$ 和表示，[CoordinationImage](Math/Topos/CoordinationImage.lean) `injective_iff` 的必要性取标识像中两点的同名来源，锥腿逐项相等推出观察相等，再由观察单射得到两点相同；充分性从观察相同得到同名且各腿相同，用像上联合单射恢复标识值，再用标识单射恢复对象。`unique_on_image` 给每个可实现族的唯一性。`surjective_iff` 要求所有相容族均 `Realizable`，即像内有一点同时满足全部腿坐标。`SingleLeg.strict` 以 `{0,1}` 嵌入 `{0,1,2}`，腿取 `(0,1,1)`，观察双射而整个框架上失去单射。
+**方向与反例。** 固定地址 $A$ 和表示，[CoordinationImage](Math/Topos/CoordinationImage.lean) `injective_iff` 的必要性取标识像中两点的同名来源，锥腿逐项相等推出观察相等，再由观察单射得到两点相同；充分性从观察相同得到同名且各腿相同，用像上联合单射恢复标识值，再用标识单射恢复对象。`unique_on_image` 在 `Set.InjOn (p.coordinatesAt A) (p.imageAt A)` 下，对每个相容族 s 给出 `(∃! d, p.observe d = s) ↔ p.Realizable s`。`surjective_iff` 将观察满射与每个相容族都能在标识像内找到同时满足全部腿坐标的点互推。[Coordination](Math/Topos/Coordination.lean) 的 `Presentation.unique`、`existsUnique_iff` 取全框架联合单射这一充分条件。`SingleLeg.strict` 以 `{0,1}` 嵌入 `{0,1,2}`，腿取 `(0,1,1)`，观察双射而整个框架上失去单射。
 
 ### 49.2　模地址、变址与空模
 
@@ -205,9 +205,9 @@
 
 **通常模。** [ModuleAddress](Math/Topos/ModuleAddress.lean) 以 `Address`、`Change` 构造小范畴，点函数为 $x\mapsto Lx+a$。态射相等推出标量同态和点函数均相等；`Change.ext` 以二者相等推回。`same_points_distinct_scalars` 对 $\mathbb Z\times\mathbb Z\to\mathbb Z$ 取两个投影，点函数相同而标量映射不同。[Denotator](Math/Topos/Denotator.lean) `readdress_yoneda` 固定形式空间和地址后，变址保名，坐标按预合成变化。`namedEquiv`、`named_pull_yoneda` 对具名函数预层 `namedSpace` 特化这两个方向。
 
-**按环区分的空地址。** 附录 E.3 对每个有单位环 R 增加空模。`Indexed.fromEmpty` 给出从该空模到任意 S 地址的箭头与保幺同态 R → S 的双射；`no_incoming` 排除普通模到空模的箭头。`scalar_id`、`scalar_comp` 验证恒等和复合在标量上的作用。`distinct` 给出同一空点函数上的两个不同投影，故要按标量区分。`initial` 用整数环的初性，`named_pull` 与 `forget` 处理沿空源变址。§6.2.1 注 19 的整数零模另有一个点；`zeroData`、`zeroEquiv` 给出一般零模的标量与点数据、以及整数情形的点对应。`enharmonic` 比较升 F 和降 G 的同音读数。以下单一初对象构造仅作对照。
+**按环区分的空地址。** 附录 E.3 对每个有单位环 R 增加空模。`Indexed.fromEmpty` 给出从该空模到任意 S 地址的箭头与保幺同态 R → S 的双射；`no_incoming` 排除普通模到空模的箭头。`scalar_id`、`scalar_comp` 验证恒等和复合在标量上的作用。`fromEmpty_comp` 给空源箭头后接任意箭头时按先后复合的标量同态。`distinct` 给出同一空点函数上的两个不同投影，故要按标量区分。`Indexed.initial` 在 `Mod.{0}` 上用整数环的初性，`named_pull` 与 `forget` 处理沿空源变址。§6.2.1 注 19 的整数零模另有一个点。`zeroData` 要求源模为单元素模，箭头对应标量同态和目标点。`zeroEquiv` 再取整数源环、目标环 `S : Type`，箭头与目标点一一对应。`enharmonic` 比较升 F 和降 G 的同音读数。以下单一初对象构造仅作对照。
 
-**空地址。** 原稿脚注 4 另纳空模。[EmptyAddress](Math/Topos/EmptyAddress.lean) `unique_iff` 对空源点集说明箭头唯一当且仅当到点函数集的映射双射，`labels` 给同一空函数可有两个标签的反例。`no_return` 由通常模有零点排除向空集的点作用。库内另添初对象，至任意对象恰有一箭头，`act_id`、`act_comp` 验恒等与复合；`onlyName`、`forget` 表明限制到空地址只剩名称。`zero_selects` 对同一环、给定模结构上的单元素零模能以平移选取目标任意点。
+**空地址。** 原稿脚注 4 另纳空模。[EmptyAddress](Math/Topos/EmptyAddress.lean) `unique_iff` 对空源点集说明箭头唯一当且仅当到点函数集的映射双射，`labels` 给同一空函数可有两个标签的反例。`no_return` 由通常模有零点排除向空集的点作用。库内另添初对象，至任意对象恰有一箭头，`act_id`、`act_comp` 验恒等与复合；`onlyName`、`forget` 表明限制到空地址只剩名称。`functorial_iff` 给出限制满足复合律的充要条件，即对于每个普通箭头 $f:A\to B$ 都有 $b_A\circ F(f)=b_B$。`zero_selects` 对同一环、给定模结构上的单元素零模能以平移选取目标任意点。
 
 ### 49.3　形式类型、改名与无环解释
 
@@ -249,7 +249,7 @@
 
 **方向与反例。** 过渡 $g_{ji}=d_j^{-1}d_i$，`change_cut`、`cocycle` 推出限制相容和三重交上 $g_{kj}g_{ji}=g_{ki}$。`compatible_iff`、`descent`：重叠上 $g_{ji}(x_i|_W)=x_j|_W$ 当且仅当给定任一整体名后有唯一整体作品，坐标限制为各 $d_i(x_i)$。正向粘合公共坐标，反向限制整体截面。`exact_names` 另要求局部名全等于给定名。`retitle_iff`、`fits_iff_retitle` 允许逐窗独立置换名称；`distinct_names` 可选不同整体名，`unique_class` 按同坐标改名取商后唯一。[三拍例](Blueprint/src/p4descent.tex) `ThreeBeatExample.inconsistent_titles` 中 C–E 和 E–G 重叠于 E，坐标可合，保留 `opening` 与 `closing` 两个不同局部名则无解。
 
-**直接给过渡映射。** [Transition](Math/Topos/Descent.lean) 只给各交窗上的双射和对限制的自然性。`cocycle_iff` 把三重交条件与相容读数族到每个局部坐标的满射性互推。`localEquiv` 在此条件下给双射；`global_iff` 只处理窗族覆盖的部分，`realize` 再用开覆盖与公共坐标系恢复原层截面。`corrected`、`wrong_key` 对照第二窗升半音时的坐标校正和直接拼接。见[蓝图](Blueprint/src/p4forms3.tex)。
+**直接给过渡映射。** [Transition](Math/Topos/Descent.lean) 只给各交窗上的双射和对限制的自然性。`cocycle_iff` 把三重交条件与每个 $W\subseteq U_i$ 上相容读数族到第 i 个坐标的满射性互推。`localEquiv` 在此条件下给双射。`global_iff` 对给定 $U_i\subseteq V$，将两两重叠相容与存在唯一还原各窗坐标的读数族互推，无需另设覆盖或三重交条件。`realize` 再给定开覆盖、公共坐标系和名称，得到整体作品存在且唯一的充要条件。`corrected`、`wrong_key` 对照第二窗升半音时的坐标校正和直接拼接。见[蓝图](Blueprint/src/p4forms3.tex)。
 
 ## 50　符号学、诠释、媒体时间与手势
 
@@ -303,9 +303,9 @@
 | 47.1–3 | Miller 等（1994）本批未得正文；Adler 第四版、Sandell（1995）未列本库音域端点和校准式的原文定位 | 换声区、打击乐恢复时间、等级与掩蔽功率的换算均取输入。 |
 | 47.4 | Datseris 等的记录定位到式 (1)，未载年份；Honing、de Haas（2008）采用摘要 | 比率、曲内均值与速度效应须分别核对；固定折点为库内选择。 |
 | 48.1、48.2 | Lerdahl、Krumhansl（2007）只列调性空间与张力背景；Narmour（1990）未列具体章节评分表 | 混合调式取本库五层；五项量化来自 2002 年实验论文表 1、2。探测音的原始逐次评分与方差另缺。 |
-| 48.3–6 | Shannon 定位 §6；吉布斯系综为库内定义；Pearce、Wiggins 与 Last、Penrose 仅列文章或著作范围 | 逐纤维恢复、降温、派生终止、可测编号都按库内命题登记。Xenakis 的 196 格计数有独立章目。 |
+| 48.3–6 | Shannon 定位 §6；吉布斯系综为库内定义；Pearce、Wiggins 与 Last、Penrose 仅列文章或著作范围，原定理的章节及编号待核 | 逐纤维恢复、降温、派生终止、齐次时间窗内的独立标记及可测编号都按库内命题登记。Xenakis 的 196 格计数有独立章目。 |
 | 49.1–4 | 《The Topos of Music》（2002）第 62–64 页及附录 E.3 已核，第 6 章其余各页除第 86 页外仍仅目录定位 | 2001 稿、2004 同文与后记逐版列明，Montiel 只作转述。四类时间窗构造也单列。 |
-| 49.5–6 | Adámek（1974）记录论文页段；Stacks Project 定位 Definition 6.7.1 | 可数链的保持性、固定层的局部坐标及改名均为本库使用范围。 |
+| 49.5–6 | Adámek（1974）已核论文页段，原定理编号待核。Stacks Project 定位 Definition 6.7.1 | 可数链的保持性、固定层的局部坐标及改名均为本库使用范围。 |
 | 50.1–2 | Molino 经 Nattiez 英译本转述；Agawu（1991）第 2 章仅核书目，第 3 章仅列主题；Monelle 章名据书评目录 | 三分法有 Walton 等图 1 的独立参照。修辞、引用、功能、线索、许可及严格评价关系均需分析者给出。 |
 | 50.3–4 | Kramer 后文未列版年和段落；电影配乐研究与 Lee、Lee（2005）采用摘要；Mazzola、Andreatta（2007）手势部分采用摘要 | 叙事时间、取整、通道内容和时间变换是形式化参数。49.1 的同篇第 40 页有单独核对记录。 |
 
@@ -317,12 +317,13 @@
 
 | 编号 | 最小陈述或核对条件 | 依赖 |
 | --- | --- | --- |
-| 45.2、46.3–4 | 对给定实验条件和同一观察，先检验欲解码的标签在观察纤维内是否恒定。不同延迟或任务导致标签不同时须保留该条件。 | 逐试次标签、频谱、时间次序、听觉任务及 [Observation](Math/Observation.lean) 的 `unique_factor_iff`。静态频谱的普遍解码已由 `no_static_decoder` 排除。 |
+| 45.2、46.3–4 | 对给定实验条件和同一观察，先检验欲解码的标签在观察纤维内是否恒定。不同延迟或任务导致标签不同时须保留该条件。 | 逐试次标签、频谱、时间次序、听觉任务及 [Observation](Math/Observation.lean) 的 `unique_factor_iff`。`no_static_decoder` 仅排除上述掩蔽模型中对所有延迟有效的静态解码。基频、方向、音流各需另给观察函数与标签。 |
 | 45.3–4、47.3 | 若将实测记录代入模型，逐窗核实共同阻抗与交叉项、逐路径增益界、每一活跃时刻的 `Calibration` 等式；三组假设独立。 | 同步压力样本、方向与通道标定、反射增益界、探测功率和听阈。`additive_iff`、`reflection_tail`、`clear_throughout` 已给条件成立时的推论。 |
 | 47.1 | 若纳入表外规则 4，逐个连续三音比较原评分与保留前两音及指法的状态转移评分。 | Parncutt 等三音条款、评分参数、`Fingerings` 的相邻候选及 `Paths` 状态。80 到 24 只核可行性。 |
 | 47.2、47.4 | 若按完整标准接收小数半音，须在该坐标域重核正逆移调和音域对应；若估计速度相关摇摆比，须逐曲核实离拍点和均值的观测定义。 | MusicXML `semitones`、对应音高类型与 `rangeEquiv`；逐拍数据、速度与 Datseris 等式 (1)。两者不改变整数移调与固定折点的证明。 |
 | 48.1–2 | 若归于指定版本，先在相同调、级数和音级上逐层核 `layer`、`strength`、`attraction` 的定义；独立核各实验表的音程阈值和未定情形。 | 调性原文的层与张力公式、实验表 1、2 和整数半音编码。听者偏好如何合成另需评分数据。 |
-| 49.3、49.6 | 若要求后记四类与时间窗解释对应，须逐类指定框架和标识的对应；若采用更宽的作品同构，须先给同构作用及其与限制的相容条件，再检验相容局部族的整体解是否同类。 | 后记 Definition 1、`Body.frame`、`Form.interpret`、`sameCoordinate`。49.4 的三值对二值反例排除无条件替换内部幂。 |
+| 49.3 | 对后记四类与时间窗解释逐类给出框架同构，并检验与标识交换。 | 后记 Definition 1、`Body.frame`、`Form.interpret`。49.4 的三值对二值反例排除无条件替换内部幂。 |
+| 49.6 | 扩大作品同构关系后，检验每个相容局部族是否存在整体实现，以及任意两个实现是否同构。 | `sameCoordinate` 取保持坐标的改名。另需给同构作用及其与限制的相容条件。 |
 | 50.1–4 | 对指定作品，分别核过程和痕迹是否属于许可关系、各比较的端点和链长是否满足 `compatible_iff`、帧窗是否保存重数、各通道能否读出相对时距。 | 生成与接受材料、惯例和位置标注、评价判断、时钟和采样映射。现有例均固定这些输入。 |
 
 **已有形式证明的部分。** 48.3–6 的等号、支集、终止和独立时长，49.5 的良基与保持性条件，50.2–4 的比较链、异钟帧序列和镜像重参数化均已有上列声明。相应计划标记、原著核对和公共入口构建分别验收。
