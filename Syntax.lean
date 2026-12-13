@@ -125,4 +125,5 @@ import Syntax.Styles.Film
 import Syntax.Styles.Game
 import Syntax.Styles.Arrangements
 import Syntax.Styles.Inflections
+import Syntax.Styles.Rotation
 import Syntax.Styles.Media
