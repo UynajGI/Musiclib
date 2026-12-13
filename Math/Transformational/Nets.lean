@@ -61,7 +61,9 @@ theorem root_iff (tr : Tree Vertex.high) (g : TI) (b : PitchClass12) :
     rw [eq, top] at fixed axis
     exact ⟨fixed,(self_loops.1 b).mp axis⟩
   rintro ⟨hg,hb⟩
-  have sol : L.Solves (fun _ ↦ b) := (solves_iff g _).mpr ⟨rfl,hg,(self_loops.1 b).mpr hb⟩
+  have sol : L.Solves (fun _ ↦ b) := by
+    intro u v e
+    exact (solves_iff g (fun _ : Vertex ↦ b)).mpr ⟨rfl,hg,(self_loops.1 b).mpr hb⟩ e
   exact ((tr.routes L).solutions (X := PitchClass12) ⟨fun _ ↦ b,sol⟩).property
 
 theorem parallel_loops :

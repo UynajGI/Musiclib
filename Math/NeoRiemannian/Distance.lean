@@ -58,7 +58,7 @@ def walk (c : Triad) : (fs : List Flip) → graph.Walk c (perform c fs)
 theorem length_walk (c : Triad) (fs : List Flip) : (walk c fs).length = fs.length := by
   induction fs generalizing c with
   | nil => rfl
-  | cons f fs ih => simp only [walk, SimpleGraph.Walk.length_cons, ih, List.length_cons]
+  | cons f fs ih => exact congrArg Nat.succ (ih (move f c))
 
 theorem word_of_walk {c d : Triad} (p : graph.Walk c d) :
     ∃ fs, perform c fs = d ∧ fs.length = p.length := by
