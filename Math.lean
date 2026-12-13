@@ -45,6 +45,7 @@ import Math.Global.Indian
 import Math.Global.Maqam
 import Math.Global.Gamelan
 import Math.Performance.VectorField
+import Math.Performance.Breakpoints
 import Math.Cognition.TPS
 import Math.Cognition.InfoTheory
 import Math.Cognition.Projection
