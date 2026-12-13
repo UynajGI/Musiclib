@@ -174,6 +174,20 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | 34.4 | Goetschius 第十五章 §161、165、167。答题取库内属音规则，入口检查音高拼写、时值及全谱条件。多重赋格取依次呈示、插部和异声部同步再现 | `thm:theme-transfer`、`thm:fugue-entries` |
 | 34.5 | Freuder 1982 §4 定理 3 与 Cooper、Živný 2017 摘要及弧一致性定义。有限森林按秩延拓。窗口以可续接集合判定该保留的历史信息，三音规则保留末两音。Mackworth 1977 仅作书目定位 | `thm:forest-ac`、`thm:window-splice` |
 
+## 第八批七项
+
+提交 [`39d2d54`](https://github.com/UynajGI/Musiclib/commit/39d2d54f308f5c39760cdbf515ccb42ae60445c5) 通过 218 整库审计和 [GitHub Actions 49082441942](https://github.com/UynajGI/Musiclib/actions/runs/49082441942) 构建与部署。后文列原文位置及库内模型的假设。
+
+| 编号 | 来源与范围 | 蓝图 |
+| --- | --- | --- |
+| 34.1 | 据 Open Music Theory 各类对位与 Herremans、Sörensen 表 1、A.8 选取练习规则。六项硬性规则和权重一的跳进软项分开。冲突按两声部所查事件闭区间长度之和取最短，空证据长度零。Fux 原著未逐页核对 | `thm:species-valid`、`thm:species-conflict` |
+| 45.2 | 有限非空正整数阶的原始频率支集。给定正候选下界时逐分音只需检查有限个整数阶，误差为零恢复精确谐波拟合 | `thm:harmonic-gcd` |
+| 45.3 | 共同正阻抗、同一非空采样窗及面积下，强度相加要求乘积和为零。声级按正均方根压力比计算。频谱描述量按平方振幅加权，对照 Peeters 等 §III.B.2 | `thm:pressure-sum`、`thm:spectrum-gain` |
+| 45.4 | 库内因果路径有独立方向增益，有限路径给卷积等式。无穷反射另需输入有界、增益按几何级数衰减。扩散场按能量降至初值的百万分之一计时 | `thm:ray-response` |
+| 46.2 | 对照 Parncutt 等 §3.2.4–5 与 Cousineau 等图 1B 前的讨论。有限谱在正紧区间取极值，共同周期要求频率比为正有理数。双重级数的统一尾界要求两列振幅各自可和 | `thm:interval-criteria`、`thm:spectral-tail` |
+| 46.3 | 参照 Moore §2(a) 的功率谱模型，库内选择含端点的矩形频带、功率平方根与双向时间衰减。单独增强掩蔽音保持掩蔽，固定静听阈值时共同增益可改变判定 | `thm:temporal-masking` |
+| 46.4 | 双耳线索对照 Shinn-Cunningham 等式 (2)，起音效应对照 Hukin、Darwin 讨论首段。分开处理最大公约频率、方向域上单射、实际源起音单射和保持重数的两帧连接 | `thm:sound-identification`、`thm:stream-crossing` |
+
 ## 其他分支初次登记
 
 各行记录第一批提交时的范围，随后补入的证明见上表。未列的方框保留 [PLAN4](PLAN4.md) 原编号和边界。书名有记录而章页尚未核对的条目列为书目定位。声学与认知结论中的参数约定均取自相应数学模型。

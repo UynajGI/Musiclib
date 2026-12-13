@@ -8,7 +8,7 @@
 
 本版以 2026-12-13 的提交 [`86c9d15`](https://github.com/UynajGI/Musiclib/commit/86c9d1570fa280f39ed66492c24452087b6a148f) 为基线，该提交的 [CI 构建与部署](https://github.com/UynajGI/Musiclib/actions/runs/49055133312)均已通过。其父提交 `ddfc1b0` 在 218 通过 181 个正式模块、15,701 条声明的公理审计及 753 处蓝图引用检查。两版只在 PLAN3 第 9 行有差异。声明数包括定义、实例和辅助引理。PLAN3 已验收 25/32 项，其中另行约定的理论部分完成 13/13。
 
-**本版共 30 个阶段、130 项新增研究任务，已验收 39/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
+**本版共 30 个阶段、130 项新增研究任务，已验收 46/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
 
 | 统计对象 | 分母 | 分子与报告方式 |
 | --- | --- | --- |
@@ -92,6 +92,18 @@
 | 34.3 | [Polyphony.Thematic](Syntax/Polyphony/Thematic.lean) 与 [ProportionalCanon](Syntax/Polyphony/ProportionalCanon.lean) | `Canon.common_iff`、`scale_elapsed`、`reverse_elapsed`、`invert_elapsed`、`Canon.proportional_iff`、`reverse_twice`、`invert_twice`、`cumulative`、`written_cycle`、`class_cycle`、`phase_cycle`、`Example.meeting`、`Example.octave_return` |
 | 34.4 | [Polyphony.Thematic](Syntax/Polyphony/Thematic.lean) 与 [Entries](Syntax/Polyphony/Entries.lean) | `unique_transpose`、`tonal_shape`、`real_shape`、`mem_positions`、`mem_occurrences`、`at_split`、`mem_placements`、`exposition_entries`、`stretto_iff`、`presentation_iff`、`episode_iff`、`multiple_iff`、`solo_conflict` |
 | 34.5 | [Polyphony.ArcConsistency](Syntax/Polyphony/ArcConsistency.lean) 与 [Polyphony.Windows](Syntax/Polyphony/Windows.lean) | `Network.prune_iff`、`Network.decrease`、`Network.stable`、`Network.complete`、`Network.fifths_path`、`Network.odd_cycle`、`Windows.walk_append`、`Windows.mem_forward`、`Windows.mem_backward`、`Windows.splice`、`Windows.last_pair`、`Windows.summary_iff`、`Windows.last_note_fails` |
+
+第八批七项采用源码 [`39d2d54`](https://github.com/UynajGI/Musiclib/commit/39d2d54f308f5c39760cdbf515ccb42ae60445c5)，218 整库审计通过，共 4,037 个构建任务、18,770 条声明、237 个模块、1,251 处蓝图引用。负对照、Vuza、25 个模板和两组 API 检查通过。[GitHub Actions 49082441942](https://github.com/UynajGI/Musiclib/actions/runs/49082441942) 在同一提交上构建与部署成功。
+
+| 验收项 | 模块 | 主要声明 |
+| --- | --- | --- |
+| 34.1 | [Syntax.Species](Syntax/Species.lean)、[Counterpoint.Windows](Syntax/Counterpoint/Windows.lean)、[SpeciesEvidence](Syntax/Counterpoint/SpeciesEvidence.lean) 与 [Conflicts](Syntax/Counterpoint/Conflicts.lean) | `regular_iff`、`tied_iff`、`florid_iff`、`final_iff`、`rhythm_iff`、`durations_iff`、`cantus_iff`、`endpoints_iff`、`parallels_iff`、`treatment_iff`、`dissonances_iff`、`valid_iff`、`leaps_iff`、`Example.divisions`、`contextChecks_eq`、`contextChecks_iff`、`Window.mem_faults`、`Window.same_event`、`Window.interval_iff`、`Window.shortest_spec`、`Conflict.diagnostics`、`Conflict.interval_iff`、`Conflict.least_width`、`Conflict.clear_iff`、`Conflict.shortest_iff`、`Conflict.shortest_spec`、`Example.suspension`、`Example.shortest_conflict` |
+| 45.2 | [Sound.Resonance](Math/Sound/Resonance.lean) | `gcd_fundamental`、`order_examples`、`order_support`、`order_fundamental`、`missing_iff`、`exact_compatibility`、`bounded_compatibility`、`small_compatible`、`mistuned_100Hz` |
+| 45.3 | [Sound.Levels](Math/Sound/Levels.lean)、[Timbre](Math/Sound/Timbre.lean) 与 [Gain](Math/Sound/Gain.lean) | `modal_linearity`、`opposite_phase`、`PressureWindow.mean_square`、`PressureWindow.superposition`、`PressureWindow.additive_iff`、`PressureWindow.opposite_sources`、`level_equivalence`、`power_gain`、`bandPower_gain`、`centroid_gain`、`centroid_scale`、`variance_scale`、`bandwidth_gain`、`bandwidth_scale`、`descriptors_gain`、`Envelope.played_shift`、`Envelope.rise_invariant` |
+| 45.4 | [Sound.Propagation](Math/Sound/Propagation.lean) | `Scene.arrivals`、`Scene.same_direction`、`Scene.cancellation`、`geometric_error`、`Scene.reflection_tail`、`DiffuseRoom.reaches`、`DiffuseRoom.unique_time`、`DiffuseRoom.shorter_iff`、`DiffuseRoom.finite_decay_iff` |
+| 46.2 | [Acoustics.Criteria](Math/Acoustics/Criteria.lean) 与 [Tails](Math/Acoustics/Tails.lean) | `extrema`、`cross_continuous`、`finite_optima`、`tuning_iff`、`pure_roughness_iff`、`pure_harmonicity_iff`、`common_iff`、`shortest_iff`、`octave_comparison`、`rectangular_tail`、`rough_tail`、`harmonic_tail`、`rough_finite`、`harmonic_finite` |
+| 46.3 | [Sound.Masking](Math/Sound/Masking.lean) | `bandPower_pos_iff`、`bandPower_strict_iff`、`Scene.compressed_iff`、`Scene.wider`、`Scene.masked_simultaneously`、`Scene.louder_masker`、`Scene.temporal_gain`、`Scene.fixed_threshold`、`Scene.no_static_decoder` |
+| 46.4 | [Sound.Identification](Math/Sound/Identification.lean) 与 [Streams](Math/Sound/Streams.lean) | `greatest_decodes`、`octave_ambiguity`、`missing_pair`、`directions_iff`、`frontal`、`front_back`、`left_right`、`onset_partition`、`onset_collision`、`frame_iff`、`crossed_iff`、`solutions`、`unique_iff`、`coherent_iff`、`crossing` |
 
 | 提交 | 源码范围 |
 | --- | --- |
@@ -239,7 +251,7 @@
 
 已有 [种类对位](Syntax/Species.lean)、[自由对位](Syntax/Polyphony/Free.lean)、[卡农](Syntax/Polyphony/Canon.lean)的 `Canon.overlap` 和[赋格答题](Syntax/Counterpoint/Fugue.lean)的 `dominant_adjusted`。按 [复调文献](Syntax/Polyphony/Sources.md)分别处理教学体系与风格化规则。
 
-- [ ] **34.1** 对 Fux 五类对位逐类定义节奏骨架、强弱位协和、经过和挂留的许可条件。证明检查结果与独立陈述的规则逐条等价。跨小节延音与同高重奏须产生不同起音证据，冲突时指出最小事件区间。
+- [x] **34.1** 对 Fux 五类对位逐类定义节奏骨架、强弱位协和、经过和挂留的许可条件。证明检查结果与独立陈述的规则逐条等价。跨小节延音与同高重奏须产生不同起音证据，冲突时指出最小事件区间。
 - [x] **34.2** 对八、十、十二度及一般复音程交换，推导交换前后纵向音程、平行与声部交叉的关系。证明允许多次交换和转位时的联合判据。对三个以上声部给出两两合法、整体和弦或音域条件失败的例子。
 - [x] **34.3** 在 `Canon.Valid` 下，对先行部和 `n` 个等间隔追随部，证明所有主题存在正长共同交集当且仅当 `n·delay < elapsed subject`。推广到不同进入时刻与增减值，另列逆行、倒影及循环卡农的闭合条件。
 - [x] **34.4** 对当前守调答题规则证明，非空主题中相对首音的全部书写音程保持，当且仅当主题全为属音级或完全没有属音级。比较守音答题，再给出对题、密接、插部和多重赋格的入口匹配与全体同时成立的判据。
@@ -343,18 +355,18 @@
 已有[振动模态](Math/Sound/Modes.lean)、[音色](Math/Sound/Timbre.lean)、[空间传播](Math/Sound/Spatial.lean)、[房间响应](Math/Sound/Room.lean)与[缺失基频](Math/Sound/VirtualPitch.lean)的 `fundamental_of_spacing`。参数与物理假设分别见[声学文献](Math/Sound/Sources.md)。
 
 - [ ] **45.1** 从固定端弦、开管、闭管的波动方程和边界条件出发，证明候选模态满足方程与正交性。在指定函数空间中另证展开完备性和能量公式。加入弦刚度、阻尼和耦合时分别推导频率偏移、能量衰减与模态分裂的条件。
-- [ ] **45.2** 对正频率 `f` 和有限非空正整数阶集合 `N`，证明谱 `{nf | n ∈ N}` 的最大公约频率为 `gcd(N)·f`。以 `{2,3}`、`{2,4}`、`{6,10,15}` 区分相邻阶、全体互素和两两互素。再定义有误差界时相容基频的集合。
-- [ ] **45.3** 分开处理声压、能量、功率、强度与对数级。证明线性模态叠加的条件和相干声源的交叉项，用反相抵消说明直接相加强度的适用范围。刻画频谱质心、带宽与包络对增益、时移及频率伸缩的响应。
-- [ ] **45.4** 从自由场球面传播扩至带方向增益与反射的线性系统。证明有限路径模型与脉冲响应卷积的一致性、衰减级数收敛及截断误差界。对扩散场近似下的混响时间，推导吸声参数变化的单调性和公式失效的边界。
+- [x] **45.2** 对正频率 `f` 和有限非空正整数阶集合 `N`，证明谱 `{nf | n ∈ N}` 的最大公约频率为 `gcd(N)·f`。以 `{2,3}`、`{2,4}`、`{6,10,15}` 区分相邻阶、全体互素和两两互素。再定义有误差界时相容基频的集合。
+- [x] **45.3** 分开处理声压、能量、功率、强度与对数级。证明线性模态叠加的条件和相干声源的交叉项，用反相抵消说明直接相加强度的适用范围。刻画频谱质心、带宽与包络对增益、时移及频率伸缩的响应。
+- [x] **45.4** 从自由场球面传播扩至带方向增益与反射的线性系统。证明有限路径模型与脉冲响应卷积的一致性、衰减级数收敛及截断误差界。对扩散场近似下的混响时间，推导吸声参数变化的单调性和公式失效的边界。
 
 ## Stage 46　协和性、心理声学与听觉组织
 
 已有 [Sethares 模型](Math/Acoustics/Sethares.lean)的 `alignment_minimum`、`single_partial_counterexample`、[听觉滤波](Math/Sound/Hearing.lean)及[时间掩蔽](Math/Sound/Scene.lean)。核对 [Sethares 原文](https://doi.org/10.1121/1.408175)及[听觉模型的来源](Math/Sound/Sources.md)，将每个结论限于相应模型。
 
 - [x] **46.1** 从同谱推广到两个不同的有限正频、正振幅频谱。固定粗糙度核的参数范围，在正频率比处至少一对分音重合时，研究频带充分窄所给的严格局部极小。给出左右导数的显式界，并检查去掉重合或带宽条件时的反例。
-- [ ] **46.2** 分别建立粗糙度最小、谐和度最大、共同周期和调律误差最小的判据。对有限谱和紧致正频率比区间上的连续评分证明极值存在。对共同周期另列存在条件和可行域，比较各判据何时选出不同音程。无穷分音谱须另证一致收敛或提供尾项界。
-- [ ] **46.3** 在明确的听觉滤波器、响度压缩和掩蔽阈值下，证明强度重标定及频带重叠对判定的影响。区分同时、前向与后向掩蔽。用同谱、不同时间次序的例子说明何时无法从静态频谱恢复判定。
-- [ ] **46.4** 为缺失基频、双耳时差与级差、共同起音和音流分组给出各自的观察函数。证明确定声源、方向或声部划分所需的可辨识条件。对左右对称、前后混淆、倍频歧义和交叉音流分别构造多个可行解释。
+- [x] **46.2** 分别建立粗糙度最小、谐和度最大、共同周期和调律误差最小的判据。对有限谱和紧致正频率比区间上的连续评分证明极值存在。对共同周期另列存在条件和可行域，比较各判据何时选出不同音程。无穷分音谱须另证一致收敛或提供尾项界。
+- [x] **46.3** 在明确的听觉滤波器、响度压缩和掩蔽阈值下，证明强度重标定及频带重叠对判定的影响。区分同时、前向与后向掩蔽。用同谱、不同时间次序的例子说明何时无法从静态频谱恢复判定。
+- [x] **46.4** 为缺失基频、双耳时差与级差、共同起音和音流分组给出各自的观察函数。证明确定声源、方向或声部划分所需的可辨识条件。对左右对称、前后混淆、倍频歧义和交叉音流分别构造多个可行解释。
 
 ## Stage 47　乐器、配器、织体与演奏解释
 

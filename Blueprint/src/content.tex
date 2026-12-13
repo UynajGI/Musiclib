@@ -1288,7 +1288,7 @@ Musiclib.Syntax.Counterpoint.Species.parallels_iff,
 Musiclib.Syntax.Counterpoint.Species.treatment_iff,
 Musiclib.Syntax.Counterpoint.Species.dissonances_iff,
 Musiclib.Syntax.Counterpoint.Species.valid_iff, Musiclib.Syntax.Counterpoint.Species.leaps_iff,
-Musiclib.Syntax.Counterpoint.Species.Example.divisions}
+Musiclib.Syntax.Counterpoint.Species.Example.divisions}\leanok
 正时值两声部的终点须相同且非零，定旋律等时、每音一小节。末小节取单片，其余小节按
 一、二、四等分、错半小节持续、四等分网格混合分别检查。第一类只许可协和，第二类允许
 弱位新起的同向级进经过音，第三类再允许级进后返回，第四类要求强位挂留来自同一事件、
@@ -1309,7 +1309,7 @@ Musiclib.Syntax.Counterpoint.Species.Conflict.clear_iff,
 Musiclib.Syntax.Counterpoint.Species.Conflict.shortest_iff,
 Musiclib.Syntax.Counterpoint.Species.Conflict.shortest_spec,
 Musiclib.Syntax.Counterpoint.Species.Example.suspension,
-Musiclib.Syntax.Counterpoint.Species.Example.shortest_conflict}
+Musiclib.Syntax.Counterpoint.Species.Example.shortest_conflict}\leanok
 每条局部诊断对应一个前缀、当前切片及后缀。在同一实际声部中，事件索引相同当且仅当
 原事件相同。将每条硬性诊断所查的各声部事件分别包在最小闭索引区间内，空集取长度零。
 按两区间长度之和取最短者，恰在合规时无结果。定旋律 C4、G4、C4 各长两拍。
@@ -1610,7 +1610,7 @@ $a$ 与 $a+2s$。两者分裂当且仅当 $s>0$，只有 $s=0$ 时可有单侧�
 \lean{Musiclib.Sound.gcd_fundamental, Musiclib.Sound.order_examples,
 Musiclib.Sound.order_support, Musiclib.Sound.order_fundamental, Musiclib.Sound.missing_iff,
 Musiclib.Sound.exact_compatibility, Musiclib.Sound.bounded_compatibility,
-Musiclib.Sound.small_compatible, Musiclib.Sound.mistuned_100Hz}
+Musiclib.Sound.small_compatible, Musiclib.Sound.mistuned_100Hz}\leanok
 取 $f>0$，$N$ 为有限非空正整数集，分音频率为 $nf$，振幅任取正数。
 最大公约频率为 $\gcd(N)f$，恰在 $\gcd(N)\notin N$ 时缺失。对阶数 6、10、15，
 任意一对都有大于 1 的公因子，全体最大公约数仍为 1。容许误差取零就恢复精确谐波拟合。
@@ -1623,7 +1623,7 @@ Musiclib.Sound.small_compatible, Musiclib.Sound.mistuned_100Hz}
 \lean{Musiclib.Sound.modal_linearity, Musiclib.Sound.opposite_phase,
 Musiclib.Sound.PressureWindow.mean_square, Musiclib.Sound.PressureWindow.superposition,
 Musiclib.Sound.PressureWindow.additive_iff, Musiclib.Sound.PressureWindow.opposite_sources,
-Musiclib.Sound.level_equivalence}
+Musiclib.Sound.level_equivalence}\leanok
 固定有限个模态及相位，声压对叠加系数线性。设两路行波阻抗同为 $Z>0$，
 在同一面积上每隔 $\Delta t>0$ 采样一次，样本数 $N>0$。能量除以时长及面积得到强度，
 $I(p+q)=I(p)+I(q)+2\sum_i p_iq_i/(NZ)$。强度可加当且仅当乘积和为零。
@@ -1634,7 +1634,7 @@ $I(p+q)=I(p)+I(q)+2\sum_i p_iq_i/(NZ)$。强度可加当且仅当乘积和为零
 \lean{Musiclib.Sound.power_gain, Musiclib.Sound.bandPower_gain, Musiclib.Sound.centroid_gain,
 Musiclib.Sound.centroid_scale, Musiclib.Sound.variance_scale, Musiclib.Sound.bandwidth_gain,
 Musiclib.Sound.bandwidth_scale, Musiclib.Sound.descriptors_gain,
-Musiclib.Sound.Envelope.played_shift, Musiclib.Sound.Envelope.rise_invariant}
+Musiclib.Sound.Envelope.played_shift, Musiclib.Sound.Envelope.rise_invariant}\leanok
 在平方振幅加权的有限谱上，正振幅增益 $g$ 使总功率及任一固定频带功率乘 $g^2$，
 质心和带宽保持。把各频率乘 $r>0$，质心和带宽均乘 $r$，方差乘 $r^2$。
 将线性起音包络平移并施加正增益，两次到达峰值的 $10\%$ 与 $90\%$ 的时间差仍为起音长度的 $0.8$ 倍。
@@ -1645,7 +1645,7 @@ Musiclib.Sound.Envelope.played_shift, Musiclib.Sound.Envelope.rise_invariant}
 Musiclib.Sound.Scene.cancellation, Musiclib.Sound.geometric_error,
 Musiclib.Sound.Scene.reflection_tail, Musiclib.Sound.DiffuseRoom.reaches,
 Musiclib.Sound.DiffuseRoom.unique_time, Musiclib.Sound.DiffuseRoom.shorter_iff,
-Musiclib.Sound.DiffuseRoom.finite_decay_iff}
+Musiclib.Sound.DiffuseRoom.finite_decay_iff}\leanok
 离散因果输入沿任意有限列路径传播，逐路径叠加等于输入与总脉冲响应卷积。
 每一路的声压增益为方向比乘反射系数再除以正整数距离。若输入绝对值不超过 $M$，
 第 $i$ 路增益的绝对值不超过 $Ar^i$，$0\le r<1$，则每个采样的级数收敛，
@@ -1676,7 +1676,7 @@ Musiclib.Acoustics.wide_band_counterexample, Musiclib.Acoustics.unaligned_counte
 Musiclib.Acoustics.Criteria.finite_optima, Musiclib.Acoustics.Criteria.tuning_iff,
 Musiclib.Acoustics.Criteria.pure_roughness_iff, Musiclib.Acoustics.Criteria.pure_harmonicity_iff,
 Musiclib.Acoustics.Criteria.common_iff, Musiclib.Acoustics.Criteria.shortest_iff,
-Musiclib.Acoustics.Criteria.octave_comparison}
+Musiclib.Acoustics.Criteria.octave_comparison}\leanok
 取有限正频正振幅双谱与闭区间 $0<a\le r\le b$。
 以两阶数 $m,n$ 固定谐波模板，对分音对 $(f_i,g_j)$ 以振幅乘积加权，
 求和 $\exp(-(m f_i-n r g_j)^2)$，频率数值用 Hz。
@@ -1690,7 +1690,7 @@ Musiclib.Acoustics.Criteria.octave_comparison}
 \uses{thm:interval-criteria}
 \lean{Musiclib.Acoustics.Criteria.rectangular_tail, Musiclib.Acoustics.Criteria.rough_tail,
 Musiclib.Acoustics.Criteria.harmonic_tail, Musiclib.Acoustics.Criteria.rough_finite,
-Musiclib.Acoustics.Criteria.harmonic_finite}
+Musiclib.Acoustics.Criteria.harmonic_finite}\leanok
 两列正振幅可和，总和分别为 $A,B$，保留前 $m,n$ 个分音的振幅和为 $A_m,B_n$。
 任意正比率下，粗糙度与谐波模板的每一对分音贡献在零与振幅乘积之间，故双重级数可和。
 保留两列前缀组成的矩形后，误差同时受 $AB-A_m B_n$ 控制。
@@ -1702,7 +1702,10 @@ Musiclib.Acoustics.Criteria.harmonic_finite}
 Musiclib.Sound.Scene.compressed_iff, Musiclib.Sound.Scene.wider,
 Musiclib.Sound.Scene.masked_simultaneously, Musiclib.Sound.Scene.louder_masker,
 Musiclib.Sound.Scene.temporal_gain, Musiclib.Sound.Scene.fixed_threshold,
-Musiclib.Sound.Scene.no_static_decoder}
+Musiclib.Sound.Scene.no_static_decoder}\leanok
+设静听功率阈值为 $Q\ge0$，探测功率为 $P$，带内掩蔽功率为 $M$，掩蔽系数为 $a>0$。
+当延迟 $t\ge0$ 时取前向衰减率，$t<0$ 时取后向衰减率，两者均为正。记所取值为 $d$，
+掩蔽条件为 $Q<P\le Q+aM/(1+d|t|)$。
 固定矩形滤波器中心，增宽通带使带内功率严格增加当且仅当有新分音进入。
 对非负功率和阈值共同开平方保持判定。前向或后向掩蔽成立则同时掩蔽成立。
 单独增大掩蔽音振幅保持掩蔽。两音共同施加正增益 $g$ 等价于静听功率阈值除以 $g^2$。
@@ -1716,7 +1719,7 @@ Musiclib.Sound.Scene.no_static_decoder}
 Musiclib.Sound.Identification.missing_pair, Musiclib.Sound.Identification.directions_iff,
 Musiclib.Sound.Identification.frontal, Musiclib.Sound.Identification.front_back,
 Musiclib.Sound.Identification.left_right, Musiclib.Sound.Identification.onset_partition,
-Musiclib.Sound.Identification.onset_collision}
+Musiclib.Sound.Identification.onset_collision}\leanok
 只要求精确谐波拟合时，候选音高的下方八度仍能拟合。要求最大公约频率时，频率支集唯一决定音高。
 在远场平面波模型中，时差和级差联合区分方向当且仅当正弦相等的不同方向级差不同。
 前半平面上时差已足够。同级差时正前与正后可混淆，取两差绝对值后左右镜像可混淆。
@@ -1726,7 +1729,7 @@ Musiclib.Sound.Identification.onset_collision}
 \begin{theorem}[交叉音流的辨识]\label{thm:stream-crossing}
 \lean{Musiclib.Sound.Streams.frame_iff, Musiclib.Sound.Streams.crossed_iff,
 Musiclib.Sound.Streams.solutions, Musiclib.Sound.Streams.unique_iff,
-Musiclib.Sound.Streams.coherent_iff, Musiclib.Sound.Streams.crossing}
+Musiclib.Sound.Streams.coherent_iff, Musiclib.Sound.Streams.crossing}\leanok
 两帧各观察两个音并保留重数，以两条轨迹的多重集表示分声。
 已知一种匹配满足过渡条件，划分唯一当且仅当另一匹配不合条件或至少一帧两个音相同。
 取 C4、G4 至 D4、F4，若每声部最多移动五半音，两种匹配均可行。
