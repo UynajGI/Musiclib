@@ -1,4 +1,5 @@
 import Syntax.Instruments.Ensemble
+import Syntax.Alignment
 import Math.Sound.Scene
 
 namespace Musiclib.Syntax.Instruments
@@ -104,4 +105,122 @@ theorem doubling : doubles flute piccolo ⟨7,12⟩ = true ∧ doubles flute pic
   decide +kernel
 
 end Orchestra
+
+private theorem event_of_note {v : Voice} {a : Note} (ha : a ∈ line 0 v) :
+    ∃ e ∈ timeline v, a.start = e.start ∧ a.stop = e.stop ∧
+      ∀ i, ∃ b ∈ line i v, b.start = e.start := by
+  unfold line at ha
+  obtain ⟨e, he, h⟩ := List.mem_filterMap.mp ha
+  cases hp : e.pitch with
+  | none => simp [hp] at h
+  | some pitch =>
+    simp only [hp, Option.map_some, Option.some.injEq] at h
+    subst a
+    refine ⟨e, he, rfl, rfl, fun i ↦ ⟨⟨i, e.index, pitch, e.start, e.stop⟩, ?_, rfl⟩⟩
+    exact List.mem_filterMap.mpr ⟨e, he, by simp [hp]⟩
+
+private theorem active_unique {v : Voice} {a b : Note} {t : Duration}
+    (ha : a ∈ line 0 v) (hb : b ∈ line 0 v) (at' : a.active t) (bt : b.active t) :
+    a.start = b.start ∧ a.stop = b.stop := by
+  obtain ⟨x, hx, ax, ax', _⟩ := event_of_note ha
+  obtain ⟨y, hy, by', by'', _⟩ := event_of_note hb
+  have compare {xs : List TimedEvent} (ho : Alignment.Ordered xs) (h : x ∈ xs) (k : y ∈ xs) :
+      x = y ∨ x.stop ≤ y.start ∨ y.stop ≤ x.start := by
+    induction xs with
+    | nil => cases h
+    | cons z zs ih =>
+      obtain ⟨hz, hs⟩ := List.pairwise_cons.mp ho
+      rcases List.mem_cons.mp h with rfl | h <;> rcases List.mem_cons.mp k with he | k
+      · exact Or.inl he.symm
+      · exact Or.inr (Or.inl (hz y k).1)
+      · exact Or.inr (Or.inr (by rw [he]; exact (hz x h).1))
+      · exact ih hs h k
+  rcases compare (Alignment.ordered v) hx hy with eq | h | h
+  · rw [ax, ax', by', by'', eq]
+    exact ⟨rfl, rfl⟩
+  · rw [← ax', ← by'] at h
+    exact ((overlap_of_active at' bt).2.not_ge h).elim
+  · rw [← by'', ← ax] at h
+    exact ((overlap_of_active at' bt).1.not_ge h).elim
+
+private theorem start_mem {ps : List Part} {p : Part} (hp : p ∈ ps) {a : Note}
+    (ha : a ∈ line 0 p.written) : ∃ b ∈ notes (writtenScore ps), b.start = a.start := by
+  let vs := (writtenScore ps).voices
+  have fst : vs.zipIdx.map Prod.fst = vs := by apply List.ext_getElem <;> simp
+  have hv : p.written ∈ vs.zipIdx.map Prod.fst := by
+    rw [fst]
+    exact List.mem_map.mpr ⟨p, hp, rfl⟩
+  obtain ⟨⟨v,i⟩, hvi, he⟩ := List.mem_map.mp hv
+  change v = p.written at he
+  subst v
+  obtain ⟨e, _, hs, _, h⟩ := event_of_note ha
+  obtain ⟨b, hb, hb'⟩ := h i
+  exact ⟨b, List.mem_flatMap.mpr ⟨(p.written, i), hvi, hb⟩, hb'.trans hs.symm⟩
+
+private theorem sum_mono {α : Type} (xs : List α) (f g : α → ℕ) (h : ∀ x ∈ xs, f x ≤ g x) :
+    (xs.map f).sum ≤ (xs.map g).sum := by
+  induction xs with
+  | nil => exact le_rfl
+  | cons x xs ih =>
+    simp only [List.map_cons, List.sum_cons]
+    exact Nat.add_le_add (h x (by simp)) (ih fun y hy ↦ h y (List.mem_cons_of_mem _ hy))
+
+private theorem level_mono (p : Part) (band : ℕ) {s t : Duration}
+    (h : ∀ a ∈ line 0 p.written, a.active s → a.active t) : p.level s band ≤ p.level t band := by
+  unfold Part.level
+  apply sum_mono
+  intro a ha
+  by_cases hs : a.active s
+  · rw [if_pos hs, if_pos (h a ha hs)]
+  · rw [if_neg hs]
+    exact zero_le _
+
+theorem latest_onset {lead : Part} (back : List Part) (band : ℕ) {n : Note} {t : Duration}
+    (hn : n ∈ line 0 lead.written) (ht : n.active t) :
+    ∃ a ∈ notes (writtenScore (lead :: back)), n.active a.start ∧ a.start ≤ t ∧
+      mix back t band ≤ mix back a.start band ∧ lead.level a.start band ≤ lead.level t band := by
+  let starts := (notes (writtenScore (lead :: back))).toFinset.filter fun b ↦ b.start ≤ t
+  obtain ⟨b, hb, eq⟩ := start_mem (ps := lead :: back) (by simp) hn
+  have mem : b ∈ starts := Finset.mem_filter.mpr ⟨List.mem_toFinset.mpr hb, eq.le.trans ht.1⟩
+  obtain ⟨a, ha, last⟩ := starts.exists_max_image Note.start ⟨b, mem⟩
+  obtain ⟨ha', le⟩ := Finset.mem_filter.mp ha
+  have active : n.active a.start := ⟨eq.ge.trans (last b mem), le.trans_lt ht.2⟩
+  refine ⟨a, List.mem_toFinset.mp ha', active, le, ?_, ?_⟩
+  · unfold mix
+    apply sum_mono
+    intro p hp
+    apply level_mono
+    intro m hm hmt
+    obtain ⟨c, hc, ec⟩ := start_mem (List.mem_cons_of_mem lead hp) hm
+    have mc : c ∈ starts := Finset.mem_filter.mpr ⟨List.mem_toFinset.mpr hc, ec.le.trans hmt.1⟩
+    exact ⟨ec.ge.trans (last c mc), le.trans_lt hmt.2⟩
+  · apply level_mono
+    intro m hm hma
+    obtain ⟨hs, he⟩ := active_unique hm hn hma active
+    exact ⟨hs.le.trans ht.1, ht.2.trans_le he.ge⟩
+
+theorem balanced_iff (lead : Part) (back : List Part) (band margin : ℕ) :
+    Balanced lead back band margin ↔
+    ∀ n ∈ line 0 lead.written, ∀ t, n.active t → mix back t band + margin ≤ lead.level t band := by
+  constructor
+  · intro h n hn t ht
+    obtain ⟨a, ha, act, _, bg, fg⟩ := latest_onset back band hn ht
+    exact (Nat.add_le_add_right bg margin).trans ((h a ha n hn act).trans fg)
+  · exact fun h a _ n hn ht ↦ h n hn a.start ht
+
+theorem clear_throughout {lead : Part} {back : List Part} {n : Note} {band : ℕ}
+    {m : MaskingModel} {s : Duration → Spectrum} {p : Duration → Partial} {w : Duration → ℝ}
+    (hn : n ∈ line 0 lead.written) (h : Balanced lead back band 1)
+    (c : ∀ t, n.active t → Calibration lead back t band m (s t) (p t) (w t)) :
+    ∀ t, n.active t → ¬ m.Masked (s t) (p t) (w t) := by
+  intro t ht
+  have bound := (balanced_iff _ _ _ _).mp h n hn t ht
+  have cal := c t ht
+  rw [m.masked_iff _ _ _ cal.above, cal.leadScale, cal.backScale, Nat.cast_le]
+  omega
+
+theorem crescendo_missed :
+    let back := fun t : ℝ ↦ 2*t
+    back 0 < 1 ∧ (3/4 : ℝ) ∈ Set.Ico (0 : ℝ) 1 ∧ 1 < back (3/4) := by norm_num
+
 end Musiclib.Syntax.Instruments
