@@ -10,10 +10,18 @@ private def primitive (k : ℝ) : ℝ → ℝ := fun x ↦ if k = 0 then x else 
 private theorem primitive_deriv (k x : ℝ) : HasDerivAt (primitive k) (cos (k * x)) x := by
   by_cases hk : k = 0
   · subst k
-    simpa [primitive] using hasDerivAt_id' x
+    have he : primitive 0 = fun y : ℝ ↦ y := by
+      funext y
+      simp [primitive]
+    rw [he]
+    simpa using hasDerivAt_id' x
   · have h : HasDerivAt (fun t ↦ k * t) k x := by
       simpa only [mul_one] using (hasDerivAt_id' x).const_mul k
-    simpa [primitive, hk, mul_div_cancel_right₀ _ hk] using h.sin.div_const k
+    have he : primitive k = fun y : ℝ ↦ sin (k * y) / k := by
+      funext y
+      simp [primitive, hk]
+    rw [he]
+    simpa only [mul_div_cancel_right₀ _ hk] using h.sin.div_const k
 
 private theorem integral_modes (k : ℕ → ℝ) (L d a : ℝ) (j : ℤ) (hj : 2 * d = j * π)
     (pos : ∀ n, 0 < k n) (hk : ∀ n : ℕ, k n * L = n * π + d)
