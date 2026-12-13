@@ -5,6 +5,7 @@ import Math.Tuning.Temperament
 import Math.Tuning.Approximation
 import Math.Tuning.Fifths
 import Math.Tuning.Comparison
+import Math.Tuning.Modes
 import Math.Geometry.Matching
 import Math.SetTheory.Forte
 import Math.SetTheory.Orbits
