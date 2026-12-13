@@ -111,6 +111,15 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | 38.1 `24d193e` | [complete_iff、last_interval、complete_twelve、odd_seven](Math/Transformational/AllIntervals.lean) 对相邻差补零求和，用取负置换证明末首差等于自身的相反数 | 阶数大于一时，首尾互异使该差非零，故阶数为偶数且差的代表元为阶数的一半。七音失败，十二音回到 `AllInterval` |
 | 46.1 `0c96fe2` | [wide_band_counterexample、unaligned_counterexample](Math/Acoustics/Sethares.lean) 在两例中按给定核精确求右导数并证明为负 | 频率与振幅取 `(1,1),(3,2)` 对 `(1,1)`，比率 1、`k=log(4/3)` 时重合处失去严格局部极小。两个 `(1,1)` 的比率取 3 时无重合，对每个 `k>log 2` 也失去严格局部极小 |
 
+## 第三批两项
+
+以下两项在提交 [`fb05fbf`](https://github.com/UynajGI/Musiclib/commit/fb05fbfbf1a0202ccea86b91ae49b3d1cf4be071) 通过 218 验证及 [GitHub Actions 49067381675](https://github.com/UynajGI/Musiclib/actions/runs/49067381675)。两项对应蓝图 `thm:timed-structure`。
+
+| 编号及初稿 | 定理与依赖 | 范围与边界 |
+| --- | --- | --- |
+| 23.2 `4736b71` | 依据 [timeline、align](Syntax/RuleSet.lean) 的半开区间约定。[ordered、mem_align、pairs_nodup](Syntax/Alignment.lean) 从有序且不重叠的事件表推出正长交集的充要条件和索引对无重复 | 允许空声部、休止、同拍结束、零时值和不等长结尾。`sweep_examples` 保留索引对 `(1,0)`、`(2,1)` |
+| 23.3 `88a6b9b`、`bc12234` | 比较[谱树解释](Core/ScoreTree.lean)与[逐轨解释](Core/AlgebraicScore.lean)。[notes_separate、notes_trackwise、same_sound、Equivalent.combine](Core/Sounding.lean) 由谱树递归和起音平移证明 | 时值映射取正值。保留总时长与含拼写、起音和时长的多重集，忽略休止和轨号。`two_tracks` 用顺序相邻两音区分轨号，等价在顺序、并行组合下保持 |
+
 ## 其他分支初次登记
 
 各行记录第一批提交时的范围，随后补入的证明见上表。未列的方框保留 [PLAN4](PLAN4.md) 原编号和边界。书名有记录而章页尚未核对的条目列为书目定位。声学与认知结论中的参数约定均取自相应数学模型。

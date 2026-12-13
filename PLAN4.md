@@ -8,7 +8,7 @@
 
 本版以 2026-12-13 的提交 [`86c9d15`](https://github.com/UynajGI/Musiclib/commit/86c9d1570fa280f39ed66492c24452087b6a148f) 为基线，该提交的 [CI 构建与部署](https://github.com/UynajGI/Musiclib/actions/runs/49055133312)均已通过。其父提交 `ddfc1b0` 在 218 通过 181 个正式模块、15,701 条声明的公理审计及 753 处蓝图引用检查。两版只在 PLAN3 第 9 行有差异。声明数包括定义、实例和辅助引理。PLAN3 已验收 25/32 项，其中另行约定的理论部分完成 13/13。
 
-**本版共 30 个阶段、130 项新增研究任务，已验收 11/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
+**本版共 30 个阶段、130 项新增研究任务，已验收 13/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
 
 | 统计对象 | 分母 | 分子与报告方式 |
 | --- | --- | --- |
@@ -39,6 +39,13 @@
 | 29.2 | [Math.SetTheory.Fourier](Math/SetTheory/Fourier.lean) | `spectral_cover`、`tiling_iff_convolution`、`spectral_tiling`、`tiling_examples` |
 | 38.1 | [Math.Transformational.AllIntervals](Math/Transformational/AllIntervals.lean) | `complete_iff`、`last_interval`、`complete_twelve`、`odd_seven` |
 | 46.1 | [Math.Acoustics.Sethares](Math/Acoustics/Sethares.lean) | `cross_derivatives`、`cross_alignment_minimum`、`wide_band_counterexample`、`unaligned_counterexample` |
+
+第三批两项采用源码 [`fb05fbf`](https://github.com/UynajGI/Musiclib/commit/fb05fbfbf1a0202ccea86b91ae49b3d1cf4be071)，218 验证通过，[GitHub Actions 49067381675](https://github.com/UynajGI/Musiclib/actions/runs/49067381675) 成功。
+
+| 验收项 | 模块 | 主要声明 |
+| --- | --- | --- |
+| 23.2 | [Syntax.Alignment](Syntax/Alignment.lean) | `ordered`、`mem_align`、`pairs_nodup`、`sweep_examples` |
+| 23.3 | [Core.Sounding](Core/Sounding.lean) | `notes_separate`、`notes_trackwise`、`same_sound`、`Equivalent.combine`、`two_tracks` |
 
 | 提交 | 源码范围 |
 | --- | --- |
@@ -88,8 +95,8 @@
 已有 [拼写音高](Core/Pitch.lean) 的 `Interval.between_applyTo`、[时间与声部](Core/Time.lean)、[分声部解释](Core/ScoreTree.lean)及[按轨接续](Core/AlgebraicScore.lean)的时长保持定理。两种谱树解释对接续声部的处理不同。
 
 - [x] **23.1** 在升降号和八度取任意整数的定义下，构造 `SpelledPitch ≃ ℤ × ℤ`，两坐标为字母级数和绝对半音数。证明任意两音之间恰有一个书写音程把前者送到后者，连续移调对应坐标相加。刻画只保留键号、只保留音级时的两个等价关系。
-- [ ] **23.2** 对[逐声部对齐](Syntax/RuleSet.lean)的 `timeline` 和 `align`，证明输出恰为两个事件表中所有正长的半开区间交集，每对原事件只出现一次。处理休止、同拍结束、空声部、零时值和长短不等的结尾。
-- [ ] **23.3** 为正时值谱树定义带起音、时长、拼写的音符多重集。证明忘掉轨号和休止事件、保留总时长后，两种 `interpret` 的结果相同。用连续两个单音展示保留轨号时的差异，再证明这种等价对顺序与并行组合封闭。
+- [x] **23.2** 对[逐声部对齐](Syntax/RuleSet.lean)的 `timeline` 和 `align`，证明输出恰为两个事件表中所有正长的半开区间交集，每对原事件只出现一次。处理休止、同拍结束、空声部、零时值和长短不等的结尾。
+- [x] **23.3** 为正时值谱树定义带起音、时长、拼写的音符多重集。证明忘掉轨号和休止事件、保留总时长后，两种 `interpret` 的结果相同。用连续两个单音展示保留轨号时的差异，再证明这种等价对顺序与并行组合封闭。
 - [ ] **23.4** 定义连音线合并、同音重奏、装饰音和重复段展开的事件语义。证明指定连音链合并有唯一正规形，保持发声区间，区分发声相同与起音相同。给出反复记号与一、二房的终止条件及展开后位置到原位置的映射。
 
 ## Stage 24　纯律、律制、微分音与调律误差
