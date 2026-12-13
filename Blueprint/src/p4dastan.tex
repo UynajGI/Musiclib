@@ -1,0 +1,54 @@
+\section{达斯坦的逐曲转接}
+
+\begin{theorem}[歌曲与过渡曲的识别]\label{thm:p4dastan-parse}
+\lean{Musiclib.Syntax.Traditions.Dastan.ordered, Musiclib.Syntax.Traditions.Dastan.immediate,
+Musiclib.Syntax.Traditions.Dastan.pieces, Musiclib.Syntax.Traditions.Dastan.recovered,
+Musiclib.Syntax.Traditions.Dastan.readPairs_iff, Musiclib.Syntax.Traditions.Dastan.parse_iff,
+Musiclib.Syntax.Traditions.Dastan.missing_tekit, Musiclib.Syntax.Traditions.Dastan.terminal,
+Musiclib.Syntax.Traditions.Dastan.accepted_last, Musiclib.Syntax.Traditions.Dastan.ussak}
+\href{https://doi.org/10.7827/turkishstudies.77}{İnayet（2007，第 370 至 371 页，1.3 节）}
+称 Tekit 连接 Selike 与达斯坦；达斯坦有三至六首歌，每首后接一支通常无词的过渡曲 mergul。
+取一段 Selike，记录其大小类别，随后依次记 Tekit 和达斯坦。设歌曲与过渡曲的有序对列为
+$X=((a_i,b_i))_{i=1}^k$，逐对展开为歌曲 $a_i$ 紧接过渡曲 $b_i$，共 $2k$ 支曲调。
+分别读出两类曲目，均保持原序。将两列逐项配对再展开，核对与输入完全相同，恰能逆向识别所有配对列。
+全段识别器恢复给定的 Selike、Tekit 和 $X$，当且仅当输入具有上述展开形式且 $3\le k\le6$。
+Selike 后直接进入第一首歌会被拒绝。末项为过渡曲 $b$，当且仅当 $X$ 的末对为某个 $(a,b)$。
+同文第 369 页 1.2.8 节的 Uşşak 例含三个 destan、六支 ezgi、五十行唱词。
+取任意三对，达斯坦部分恰有三首歌和三支过渡曲，以第三支过渡曲结束；此前的 Selike 和 Tekit 单列。
+\end{theorem}
+
+\begin{theorem}[起拍与转接时间]\label{thm:p4dastan-time}
+\uses{thm:p4dastan-parse}
+\lean{Musiclib.Syntax.Traditions.Dastan.elapsed_append, Musiclib.Syntax.Traditions.Dastan.duration,
+Musiclib.Syntax.Traditions.Dastan.begins_cons, Musiclib.Syntax.Traditions.Dastan.pair_boundaries,
+Musiclib.Syntax.Traditions.Dastan.beats_pos, Musiclib.Syntax.Traditions.Dastan.unique_onset,
+Musiclib.Syntax.Traditions.Dastan.transition}
+以共同计拍单位给各曲任意正整数拍长 $d$，从零计时。Selike、Tekit 分别长 $u,v$ 拍，
+则 $u$ 时刻唯一开始的曲目为 Tekit；若达斯坦非空，$u+v$ 时刻唯一开始的曲目为第一首歌。
+从达斯坦起点计时，令 $D(P)=\sum_{(a,b)\in P}(d(a)+d(b))$。
+歌曲 $a$ 在 $t$ 起拍，当且仅当存在分解 $X=P\mathbin{+\!+}[(a,b)]\mathbin{+\!+}Q$ 且 $t=D(P)$。
+过渡曲 $b$ 在 $t$ 起拍，当且仅当存在这样的分解且 $t=D(P)+d(a)$。全段达斯坦的拍长为 $D(X)$。
+\end{theorem}
+
+\begin{theorem}[歌曲数、曲调数与小节数]\label{thm:p4dastan-bars}
+\uses{thm:p4dastan-time}
+\lean{Musiclib.Syntax.Traditions.Dastan.aligned_iff, Musiclib.Syntax.Traditions.Dastan.pair_alignment,
+Musiclib.Syntax.Traditions.Dastan.bars, Musiclib.Syntax.Traditions.Dastan.total_not_enough,
+Musiclib.Syntax.Traditions.Dastan.counts_example}
+额外假定从小节首开始且每小节均有 $n>0$ 拍。所有曲目边界含末端都落在小节线上，
+当且仅当各曲拍长均为 $n$ 的倍数。这时小节数等于各曲小节数之和，也等于总拍长除以 $n$。
+例如取三对，每首歌长 $n$ 拍，每支过渡曲长 $2n$ 拍，三首歌共配成六支曲调，占九小节。
+另取每小节两拍，三对分别各长一拍加三拍。总长十二拍，首支过渡曲却在第一小节内开始。
+以上拍长为算术示例，文献未指定 Uşşak 的具体拍号。
+\end{theorem}
+
+\begin{theorem}[与器乐回返的区别]\label{thm:p4dastan-return}
+\uses{thm:p4dastan-parse, thm:regions-suite}
+\lean{Musiclib.Syntax.Traditions.Dastan.alternation, Musiclib.Syntax.Traditions.Dastan.return_iff,
+Musiclib.Syntax.Traditions.Dastan.same_count}
+仅比较次序，将歌曲与过渡曲分别标为第一类和第二类，在 Shashmaqom 的器乐回返中以 xona 和 bozguy 作相同标记。
+逐次检查相邻的两项是否依次为第一类、第二类，并要求恰好读完。达斯坦配对展开总能通过。
+按\href{https://doi.org/10.5281/zenodo.12609991}{Arabov（2024，第 201 至 203 页）}的所选规则，
+一次回返由一段或多段 xona 接一段 bozguy 组成。该次回返通过检查恰须只有一段 xona。
+三对歌曲和过渡曲与五段 xona 接一段 bozguy 均有六项；前者通过，后者在第二项即失败。
+\end{theorem}
