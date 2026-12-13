@@ -28,6 +28,8 @@ Lean 教学谱例为自拟。[四重奏与赋格全曲](../../Services/Corpus/RE
 
 `window_position` 将窗内下标加起点还原到目标谱，再经 `link` 和逆行坐标还原源谱位置；`pair_iff` 区分保留与替换，插入无输入下标。`repeated` 从两个等长 C4 中删去一个得到两种对应。`backward_edit` 将 C4–D4 逆行为 D4–C4 后与目标第二、三音 D4–D4 对齐，替换位置对应原首音，预算从一降到零即排除该轨迹。
 
+[Correspondence](Correspondence.lean) 沿用上述音高、时值与编辑代价约定。`fixes_iff` 将非空列的倍率归一后再查四候选；原倍率可自由选取当且仅当总时值为零且归一候选固定原列。`source_follow` 从复合变换回查两个位置；`truncate_position`、`expand_position`、`insert_position` 给出三种轨迹的逐段下标。对每个时值为正、预算小于原列长度的情形，`Aligned.retained` 保证至少有一个音保留。保留音的时值比及书写音程与两个方向标记共同确定候选，`search_iff` 给出跨变换与全部窗口、轨迹的成员充要条件。预算达到原列长度时，`unbounded_rates` 说明全删除在空目标上允许任何变换。这些界与枚举方法属于库内推论。
+
 ## 加朗风格图式
 
 Open Music Theory 的 [Galant Schemas](https://viva.pressbooks.pub/openmusictheory/chapter/galant-schemas/) 引述 Robert O. Gjerdingen, Music in the Galant Style (2007) 对图式的讨论。具体骨架逐项采用 Mark Gotham 的 [Galant Schemas – Summary](https://viva.pressbooks.pub/openmusictheory/chapter/galant-schemas-summary/) 各图式分表。表内的空格区分低音阶段，括号表示同一低音上先后发声的两个旋律音。

@@ -173,6 +173,12 @@ abbrev MPR3 (m : Meter) (xs : List Attack) := StrongOn m xs (fun _ ↦ True)
 
 abbrev MPR4 (m : Meter) (xs : List Attack) (stress : Attack → Prop) := StrongOn m xs stress
 
+abbrev MPR5 (m : Meter) (xs : List Attack) (duration : Attack → ℕ) :=
+  ∀ a ∈ xs, ∀ b ∈ xs, duration a < duration b → m.strength a.tick < m.strength b.tick
+
+theorem mpr5a (m : Meter) (xs : List Attack) : MPR5 m xs Attack.length ↔ PrefersDuration m xs :=
+  Iff.rfl
+
 abbrev MPR5f (m : Meter) (xs : List Attack) :=
   ∀ pre a b post, xs = pre ++ a :: b :: post → a.root ≠ b.root → m.stride ∣ b.tick
 
@@ -181,6 +187,54 @@ abbrev MPR6 (m : Meter) (xs : List Attack) (bassEntry : Attack → Prop) :=
 
 abbrev MPR7 (m : Meter) (g : Group) (close : List Attack → Prop) :=
   ∀ xs ∈ g.parts, close xs → ∀ a ∈ xs.getLast?, m.stride ∣ a.tick
+
+abbrev MPR8 (m : Meter) (suspension resolution : Attack) :=
+  suspension.tick < resolution.tick ∧ m.strength resolution.tick < m.strength suspension.tick
+
+theorem suspension_conflict {m : Meter} {a b : Attack} (h : MPR8 m a b) :
+    ¬ MPR3 m [a, b] ∧ ¬ PrefersMeter m (.join .right (.event a) (.event b)) := by
+  constructor
+  · intro hm
+    have eq := (m.strong_iff _).mpr (hm b (by simp) trivial)
+    exact h.2.not_ge ((m.max_strength _).trans eq.ge)
+  · intro hm
+    exact h.2.not_ge (hm _ (whole_span _) a (by simp [MusicTree.surface]))
+
+def conflicts (m : Meter) (t : Tree) := weight (fun _ ↦ true) t - weight (meterTest m) t
+
+abbrev MPR9 (meters : List Meter) (t : Tree) (m : Meter) :=
+  m ∈ meters ∧ ∀ other ∈ meters, conflicts m t ≤ conflicts other t
+
+theorem conflict_free (m : Meter) (t : Tree) : conflicts m t = 0 ↔ PrefersMeter m t := by
+  rw [conflicts, Nat.sub_eq_zero_iff_le, ← metrical_stability]
+  exact ⟨fun h ↦ le_antisymm (full_weight _ _).1 h, fun eq ↦ eq.ge⟩
+
+theorem least_conflict {meters : List Meter} {t : Tree} {w : Meter}
+    (hw : w ∈ meters) (h : PrefersMeter w t) (m : Meter) :
+    MPR9 meters t m ↔ m ∈ meters ∧ PrefersMeter m t := by
+  rw [← conflict_free] at h ⊢
+  refine ⟨fun hm ↦ ⟨hm.1, Nat.eq_zero_of_le_zero ((hm.2 _ hw).trans h.le)⟩, ?_⟩
+  rintro ⟨hm, eq⟩
+  exact ⟨hm, fun _ _ ↦ eq.le.trans (Nat.zero_le _)⟩
+
+def MPR10 : Meter → Prop
+  | .pulse => True
+  | .duple m => MPR10 m
+  | .triple _ => False
+
+theorem binary_stride (m : Meter) : 2 ^ m.level ≤ m.stride ∧
+    (MPR10 m ↔ m.stride = 2 ^ m.level) := by
+  induction m with
+  | pulse => simp [MPR10, Meter.level, Meter.stride]
+  | duple m ih =>
+    simp only [MPR10, Meter.level, Meter.stride, pow_succ, ih.2]
+    omega
+  | triple m ih =>
+    have h := m.stride_pos
+    have bound := ih.1
+    have strict : 2 ^ m.level * 2 < m.stride * 3 := by omega
+    simp only [MPR10, Meter.level, Meter.stride, pow_succ]
+    exact ⟨strict.le, iff_of_false id (ne_of_gt strict)⟩
 
 theorem all_strong {m : Meter} {g : Group} (h : MPR3 m g.events)
     (stress bassEntry : Attack → Prop) (close : List Attack → Prop) :
@@ -206,6 +260,26 @@ def CadencedGroup (pattern : List Attack → Prop) (closes : List Attack → Lis
 
 abbrev TSRPR8 (t : Tree) := headPosition t = 0
 abbrev TSRPR9 (t : Tree) := headPosition t + 1 = t.surface.length
+
+theorem inherited_head (s : HeadSide) (l r : Tree) :
+    (MusicTree.join s l r).head = l.head ∨ (MusicTree.join s l r).head = r.head := by
+  cases s <;> simp [MusicTree.head]
+
+theorem segment_head {g : Group} {m : Meter} {t : Tree} (h : TimeSpan m g t)
+    {xs : List Attack} (hx : xs ∈ segments m g) :
+    ∃ sub ∈ spans t, sub.surface = xs ∧ xs[headPosition sub]? = some sub.head := by
+  obtain ⟨sub, hs, rfl⟩ := List.mem_map.mp (h.2 xs hx)
+  exact ⟨sub, hs, rfl, head_at_position sub⟩
+
+namespace Yamakawa
+
+abbrev TSRWFR4 (t : Tree) := ∀ sub ∈ spans t, sub.surface.length = 2 → TSRPR9 sub
+
+theorem two_leaves (s : HeadSide) (a b : Attack) :
+    TSRWFR4 (.join s (.event a) (.event b)) ↔ s = .right := by
+  cases s <;> simp [TSRWFR4, spans, MusicTree.surface, TSRPR9, headPosition]
+
+end Yamakawa
 
 theorem cadential_head {m : Meter} {g : Group} {t : Tree}
     {pattern : List Attack → Prop} {closes : List Attack → List Attack → Prop}
@@ -269,6 +343,13 @@ theorem numbered_locations (p : Tree) (i : ℕ) :
     rw [← List.range'_append, List.zipWith_append] <;> simp
 
 namespace Example
+
+theorem time_span_choice :
+    TimeSpan commonTime phrase timeTree ∧ ¬ Yamakawa.TSRWFR4 timeTree ∧
+    Yamakawa.TSRWFR4 cadence ∧ MPR8 commonTime opening inversion ∧
+    MPR9 [commonTime, .triple .pulse] cadence commonTime ∧
+    ¬ MPR9 [commonTime, .triple .pulse] cadence (.triple .pulse) := by
+  decide +kernel
 
 theorem independent_preference :
     FourLayers 1 bass upper phrase commonTime timeTree firstRoot ∧

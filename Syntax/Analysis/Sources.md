@@ -89,6 +89,17 @@ Fred Lerdahl 与 Ray Jackendoff，[*A Generative Theory of Tonal Music*](https:/
 - `branches` 从另一棵树导出依附边。`head_and_children` 证明根与各边从属音恰好重排原事件，`connected` 证明按 PRWFR 3 每个事件都能沿依附边追溯至根。`connection` 依 PRWFR 2 按根音、低声部与旋律的相同程度区分强延长、弱延长和进行。`Projective` 逐边检查 PRWFR 4 对内部事件父节点的约束。`Branch.stability` 只取 PRPR 3 的分支方向排序。`importance` 统计事件在时间跨度树中担当中心事件的节点数，`PrefersSpan` 用这一计数具体化 PRPR 1，数值由模型约定。
 - 同一休止谱例的两棵树保留相同的原音符和首尾次序。延长树让 G–D 直接依附起始 C–E，时间跨度树让 G–D 与末尾 C–C 组成一组。交换树的用途会漏掉这一组。
 
+### 归约规则的判据与来源（36.2）
+
+[RuleCriteria](RuleCriteria.lean) 在二叉树中分别检验良构条件和偏好。以下页码对应实际核对的转引文献，书中页码依该文献标注。
+
+- [Dodson（2002）第 6 节附录 1，PDF 第 15–16 页与注 89](https://doi.org/10.30535/mto.8.1.1) 说明其节拍规则表包含 GTTM 第 347–348 页的全部节拍规则，新增规则另注段落，含作者自拟的 MPR 5.5。本库沿用 MWFR 1–4 的固定拍格版本；MPR 1–4 依次取平行组拍强序列相同、组首强拍、全体起音强拍、标记重音强拍。MPR 5a–f 依次涉及音、力度、连线、奏法、归约音、归约和声的持续时间。`MPR5` 接受分析者给出的持续时间，`mpr5a` 对接原有音长比较。`MPR5f` 另按 [Temperley 图 2](https://doi.org/10.1017/S0261143000008710) 的简写，以根音变化近似和声变化。MPR 6、7 的低音与终止稳定取标记的低音进入和终止组尾处于最高层强拍。
+- 同一附录第 16 页列 MPR 8（Suspension）、9（Time-Span Interaction）、10（Binary Regularity）。第 8 条要求延留音比解决音处于更强的拍位，本库由分析者指定两音；`suspension_conflict` 证明其与两音皆在最强拍、两音跨度偏好解决音为强拍中心分别冲突。第 9 条偏好减少时间跨度归约冲突；本库在给定拍格表上最小化未达标分支的权重。第 10 条偏好每层隔拍为强，本库在零相位固定网格中要求每层都二分。
+- [Hamanaka、Hirata 与 Tojo，第九章](https://doi.org/10.1007/978-3-319-25931-4_9) 第 9.5.2.2 至 9.5.2.6 节给 TSRPR 1、3a、3b、4、8、9。第 9.6 节转引 GPR 7（原书第 52 页）和 TSRPR 5（第 165 页，Metrical Stability），第 9.6.2 节以主支拍强不低于次支的跨度长度平方占比计分。`weight` 用叶数代替跨度长度，`metrical_stability` 和 `least_conflict` 给出取满及零冲突候选存在时的判据。`prefersSpan_iff`、`prefersSpan_paths` 对应 [Deligne](https://doi.org/10.7202/1013901ar) 转述的 PRPR 1 的库内计数版本，`joint_stability` 取两种偏好均满足；原有四层良构保留独立定义。
+- [山川峻，第 10 页表 2.5](https://doi.org/10.5281/zenodo.6015095)（PDF 第 19 页）引東条敏与平田圭二《音楽・数学・言語》（2017）第 129–167 页，列 TSRWFR 1 有中心、2 叶为音符、3 从下位子树选中心、4 两音中末音较重要。前三项取单事件二叉归约，`segment_head` 给任一已划分跨度的中心位置，`inherited_head` 给直接子树继承。`Yamakawa.TSRWFR4` 仅作该表的附加判据；`time_span_choice` 给满足原有时间跨度条件而不满足该判据的例子。表 2.6 的 TSRPR 5 依强拍与和声不稳定的取舍表述，本库采用上引第九章的节拍稳定版本。
+- [Clarke 第 5.4、7.4、7.8 节](https://doi.org/10.30535/mto.23.3.3) 说明 TSRPR 2、6b 的和声条件、7 的跨传统改写和 9 的结构终止偏好。`CadencedGroup` 只取终止进行是更大组的真后缀且有结束功能的情形。[Zaradzki（2025）第 676 页注 15](https://doi.org/10.1007/s10849-025-09448-6) 把跨域分组条件类比 PRPR 2，未列原文。PRPR 2 及其余未核的延长偏好保留缺项。
+- `numbered_locations`、`numbered_projective` 以叶序号区分同时起音的每次出现，`tied_order` 给次序改变破坏投射性的反例。按物理时刻检查分支的严格内点时，原有 `projective_of_weak` 只要求非降。
+
 ## 申克分析
 
 William Drabkin，[“Heinrich Schenker”](https://eprints.soton.ac.uk/37510/1/Cambridge_Drabkin_HeinrichSchenker.pdf)，收于 *The Cambridge History of Western Music Theory*，2002，812–843 页。Mart Humal，[“The Voice-Leading Matrix as an Archetype of Tonal Counterpoint”](https://zurnalai.lmta.lt/wp-content/uploads/2022/12/MKP-VIII_Mart-Humal.pdf)，谱例 6 列出三度、五度与八度下行基本线。背景的两条外声部分别取基本线与低音分解。

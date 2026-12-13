@@ -64,6 +64,19 @@ MPR 2 的早强拍见\href{https://doi.org/10.1111/musa.12133}{Rawbone 与 Jan �
 本库分别取外部重音标记、已有的长音比较、根音变化和低音进入标记。
 MPR 7 的终止稳定见上述第九章讨论规则反馈的段落，本库取已标明终止的组末落强拍。
 
+\href{https://doi.org/10.30535/mto.8.1.1}{Dodson，第 6 节附录 1，第 15 至 16 页与注 89}
+转列原书第 347 至 348 页节拍规则；作者另加的 MPR 5.5 标明了自引段落。
+该表的 MPR 5a 至 5f 分别比较音、力度、连线、奏法、时间跨度归约中的音与和声
+持续时间。本库允许逐项给出持续时间，前述以变化点近似和声持续时间的做法依
+Temperley 的简写。MPR 8 要求延留音比解决音处在较强的拍位；MPR 9 的转引为
+“Prefer a metrical analysis that minimizes conflict in the time-span reduction.”
+MPR 10 偏好每层隔拍为强。本库分别取给定两音的严格比较、固定归约树后在候选拍格中
+最小化不合规分支的权重、固定零相位网格的逐层二分。
+
+\href{https://doi.org/10.5281/zenodo.6015095}{山川峻，第 10 页表 2.5}
+通过东条敏与平田圭二的教材列出 TSRWFR 1 有中心、2 叶为音符、3 由下位子树选择中心、
+4 两音中末音更重要。第四项在此按两叶子树取右端的附加条件检验，保留该表的适用范围。
+
 时间跨度：上述第九章第 9.5.2.2 至 9.5.2.6 节转述 TSRPR 1 较强拍、3a 较高的旋律音、
 3b 较低的低音、4 平行位置、8 接近开头、9 接近结尾。本库对 1 和 3 取跨度内的极值，
 对 8 和 9 取恰在首位和末位。第 9.6 节转引原书第 165 页，
@@ -77,8 +90,9 @@ TSRPR 5 的名称为 \emph{Metrical Stability}。第 9.6.2 节计算主支拍强
 延长：PRWFR 1 至 4 对应唯一中心、直接分支类别、递归连通与分支内部的依赖条件，见
 \href{https://doi.org/10.3389/fpsyg.2019.02828}{Gallagher 对原书第 214 至 215 页的概述}。
 PRPR 1 的时间跨度重要性和 PRPR 3 的连接稳定性依 Deligne 转述原书第 220、224 页。
-本库按担任中心的次数衡量重要性。时间跨度良构规则的原编号、其余节拍与延长偏好
-尚待核对。分组与时间跨度的依赖沿用各分段均对应子树的条件。
+本库按担任中心的次数衡量重要性。\href{https://doi.org/10.1007/s10849-025-09448-6}
+{Zaradzki，第 676 页注 15}将其跨域分组条件类比 PRPR 2，未给出该条原文。
+其余延长偏好和原书时间跨度良构条文尚待核对。分组与时间跨度的依赖沿用各分段均对应子树的条件。
 
 \begin{theorem}[四层良构与两种偏好]\label{thm:grammar3-stability}
 \uses{thm:group-intervals,thm:group-preferences}
@@ -109,6 +123,21 @@ Musiclib.Syntax.Analysis.GTTM.Example.parallel_tie}
 两音同强时可各取不同中心。若旋律最高和低音最低同时满足，则中心的外声部间距最大。
 首位与末位同时为中心当且仅当恰有一叶。上述终止组若取末位为中心且符合 MPR 7，
 则中心在强拍上，并与首位相异。
+\end{theorem}
+
+\begin{theorem}[节拍冲突与两音跨度]\label{thm:grammar3-meter}
+\uses{thm:grammar3-stability,thm:grammar3-rules}
+\lean{Musiclib.Syntax.Analysis.GTTM.mpr5a, Musiclib.Syntax.Analysis.GTTM.suspension_conflict,
+Musiclib.Syntax.Analysis.GTTM.conflict_free, Musiclib.Syntax.Analysis.GTTM.least_conflict,
+Musiclib.Syntax.Analysis.GTTM.binary_stride, Musiclib.Syntax.Analysis.GTTM.inherited_head,
+Musiclib.Syntax.Analysis.GTTM.segment_head, Musiclib.Syntax.Analysis.GTTM.Yamakawa.two_leaves,
+Musiclib.Syntax.Analysis.GTTM.Example.time_span_choice}
+持续时间取音长时得到原来的长音偏好。延留音严格强于解决音时，二者不能同时落在
+最高层拍点，也不能取解决音为符合强拍偏好的两音中心。若候选拍格中已有零冲突者，
+则冲突权重最小的拍格恰是使每个时间跨度中心达到局部最大拍强的候选。
+层数为 $n$ 的拍格步长至少为 $2^n$，等号成立当且仅当每层都是二分。
+每个已划分的时间跨度都有中心下标，二叉归约的中心继承自两个直接子树之一。
+给定两叶，山川表中的末音条件恰好选右支；原四音例中的时间跨度树含有选择左支的两叶子树。
 \end{theorem}
 
 \begin{theorem}[同时起音与叶序]\label{thm:grammar3-order}
