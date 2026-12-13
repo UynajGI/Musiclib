@@ -8,7 +8,7 @@
 
 本版以 2026-12-13 的提交 [`86c9d15`](https://github.com/UynajGI/Musiclib/commit/86c9d1570fa280f39ed66492c24452087b6a148f) 为基线，该提交的 [CI 构建与部署](https://github.com/UynajGI/Musiclib/actions/runs/49055133312)均已通过。其父提交 `ddfc1b0` 在 218 通过 181 个正式模块、15,701 条声明的公理审计及 753 处蓝图引用检查。两版只在 PLAN3 第 9 行有差异。声明数包括定义、实例和辅助引理。PLAN3 已验收 25/32 项，其中另行约定的理论部分完成 13/13。
 
-**本版共 30 个阶段、130 项新增研究任务，已验收 100/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
+**本版共 30 个阶段、130 项新增研究任务，已验收 115/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
 
 | 统计对象 | 分母 | 分子与报告方式 |
 | --- | --- | --- |
@@ -229,6 +229,31 @@
 | 51.3 | [Motion](Syntax/Bridges/Motion.lean) | `compatible_iff`、`permitted_path_iff`、`restricted_iff` 对两列单位时值四声部共用一个置换，联合检查逐声部平移、最大位移最短、外声部对位和前三部主功能。`parallel_forbidden`、`inner_resolution`、`tonic_centers` 分别给平行五度、七音解决和中心位置分歧。 |
 | 51.4 | [Time](Syntax/Bridges/Time.lean) | `marked_commute`、`origin_commute` 比较任意比例分点、反复和非降时间映射。`record_recovery` 要求同一演奏时点上原标签相同，`weight_scale` 保持强拍阈值。`nonlinear` 给中点反例，`xipi_cycles`、`tihai_marked`、`alternating_marked` 检查西皮、十六拍三叠句和互锁。 |
 
+第二十一批七项采用 [`7072acd`](https://github.com/UynajGI/Musiclib/commit/7072acd9cc4a2fa827f600528f478817c29993b2)。218 增量 3,173 项、整库 4,304 项，公理审计 331 个模块、25,866 条声明，负对照检出 `foreignAssumption`，Vuza、蓝图渲染和 2,476 处引用检查通过。[GitHub Actions 49151948937](https://github.com/UynajGI/Musiclib/actions/runs/49151948937) 同一提交成功。各项来源、定义与蓝图见[逐号索引](PLAN4-Index.md)。
+
+| 验收项 | 模块 | 主要声明与适用范围 |
+| --- | --- | --- |
+| 31.2 | [Transform](Syntax/Phrase/Transform.lean)、[Stabilizer](Syntax/Phrase/Stabilizer.lean)、[Edit](Syntax/Phrase/Edit.lean)、[Correspondence](Syntax/Phrase/Correspondence.lean) | `composition`、`source_follow`、`fixes_iff` 与三种编辑的位置对应。`allMatches_iff` 对给定变换和任意预算判定全部窗口与轨迹；逐音正时值且预算小于源长时 `search_iff` 还穷尽变换。`repeated`、`backward_edit` 检查重复音与逆行，`unbounded_rates` 给允许全删时任意倍率的空窗匹配。 |
+| 44.5 | [Oral](Syntax/Traditions/Oral.lean) | 缅甸 Yodaya 的 `yodaya` 对照四格、八格移位；库克群岛的 `tuki`、`hidden` 判定新增喉音层能否从合并击点辨出；Warlpiri 的 `added_edges`、`feet` 比较短语与音步；北美 powwow 的 `honor`、`extra_mark` 检验重音是否恰标出轮界。格长、标记及合成例依[四组来源](Syntax/Traditions/Sources.md)分列。 |
+| 48.4 | [Ensemble](Math/Cognition/Ensemble.lean)、[FibreWeights](Math/Expectation/FibreWeights.lean) | `free_energy_minimum`、`minimum_iff` 对有限非空允许集和合法支集给唯一极小解。`zero_temperature` 在全体最低代价解上均分，`projection_iff`、`cooling_projection` 分别比较纤维权重和最优树数占比；`unequal_readings`、`melody_reversal` 给等代价和不同代价例。 |
+| 48.5 | [Prediction](Math/Expectation/Prediction.lean)、[ContextKeys](Math/Expectation/ContextKeys.lean)、[Derivations](Math/Expectation/Derivations.lean) | `markov`、`longest`、`key_predict` 给有界后缀回退和预测分布；`bounds`、`upper_iff`、`independent_given` 给混合界、取等和给定全部视角记录的条件独立。`sum_paths`、`normalized_iff` 按首次终止求和，归一恰需存活质量趋零。`musical_rules` 给单树众数投影后失去最优的旋律。 |
+| 50.2 | [Interpretation](Syntax/Styles/Interpretation.lean) | `cues_mono`、`permission_mono`、`exclusion_anti` 及 `Examples.contrast` 比较固定位置与惯例的解释集。`compatible_iff` 给评价端点属于许可集和各终点链长有界的判据，`plural`、`tied`、`conflicting` 分别检验多解、并列和冲突。 |
+| 50.3 | [Media](Syntax/Styles/Media.lean)、[MediaTime](Syntax/Styles/MediaTime.lean) | `weak_order_iff`、`loss_iff`、`frame_loss_iff`、`collision_iff` 区分时间变换、帧量化和截断。`sequence_collision_iff` 对非降列逐帧比较窗内重数；`unordered_frames` 给乱序反例，`screening`、`independent` 分离主题与叙事回归。 |
+| 50.4 | [Gesture](Syntax/Styles/Gesture.lean) | `joined_iff`、`reverse_retimed`、`reverse_same_clock_iff` 比较端点、镜像时钟和单射路径，`sync_iff` 对非空合奏给两两容差判据。`recoverable_iff`、`rhythm_iff`、`duet_sync`、`absolute_lost` 对照三种通道的相对时距和绝对起音。 |
+
+第二十二批八项采用 [`799e101`](https://github.com/UynajGI/Musiclib/commit/799e1018f28feeb9ab624e39dea3b186702fa0ef)。218 增量 3,472 项、整库 4,309 项，公理审计 336 个模块、26,367 条声明，负对照检出 `foreignAssumption`，Vuza、蓝图渲染和 2,550 处引用检查通过。[GitHub Actions 49154716519](https://github.com/UynajGI/Musiclib/actions/runs/49154716519) 同一提交成功。文献版本与库内条件见[来源表](PLAN4-Sources.md)。
+
+| 验收项 | 模块 | 主要声明与适用范围 |
+| --- | --- | --- |
+| 40.3 | [Opera](Syntax/EastAsia/Opera.lean)、[Editions](Syntax/EastAsia/Editions.lean)、[Practice](Syntax/EastAsia/Practice.lean)、[Transmission](Syntax/EastAsia/Transmission.lean) | `verified_iff`、`robe_grouping` 检验昆曲联套与配字。`phase`、`bars`、`turn_expand` 对正整数扩拍双向保持相位、句界、落板和转板间隔。`xipi_gap`、`caHua_displaced` 比较西皮常格与错位。`strip_embellish`、`cut_restore` 及两个丢失例比较带标记加花和前缀减字。 |
+| 40.5 | [Practice](Syntax/EastAsia/Practice.lean)、[Transmission](Syntax/EastAsia/Transmission.lean) | 从江高低声部、众低独高和持续低部的[依据](Syntax/EastAsia/Sources.md)分列。`feasible`、`together_iff`、`relay_feasible` 区分三起点、指定共同时间线和时间线存在性；`held_then_changed`、`separate_pairs` 比较持续与换音、相邻可行与整体冲突。逐窗覆盖和无缝衔接为库内条件。 |
+| 41.3 | [Gugak](Syntax/EastAsia/Gugak.lean)、[Transmission](Syntax/EastAsia/Transmission.lean)、[Versions](Syntax/EastAsia/Versions.lean) | 据 Yi 对《乐学轨范》玄琴谱的分析分列弦、品、音名与调式。`readDegree_iff` 对任意按音表逆查，`tuning_ambiguity` 比较同宫异定弦。`merge_cell` 给正有理细分合并后恰保留的起音；`split_beat`、`order_iff`、`layout_erased` 给格内失点与忘序例。 |
+| 48.1 | [TPS](Math/Cognition/TPS.lean)、[ModeLayers](Math/Cognition/ModeLayers.lean) | `delta_shift`、`attraction_shift`、`tension_shift` 给五度坐标与音级联动平移。`gap_triangle`、`gap_symm`、`mixed_zero_iff`、`separates_modes_iff` 对大调、自然小调和和声小调给伪度量与度量的分界；`omitted_scale` 检验隐藏七音层。 |
+| 48.2 | [Implication](Math/Expectation/Implication.lean)、[Rescaling](Math/Expectation/Rescaling.lean) | `profile_neg`、`profile_ratio` 逐项比较同时反号与倍率改变，前后均取整数半音。`ratio_three_halves` 检查非整数倍率。`preferences` 给非空有限候选的最优与并列条件，`FourNotes.local_failure` 给单切点邻域的反例。 |
+| 48.3 | [InfoTheory](Math/Cognition/InfoTheory.lean)、[Processing](Math/Cognition/Processing.lean)、[Conditioning](Math/Cognition/Conditioning.lean)、[Inference](Math/Expectation/Inference.lean) | `entropy_max_iff`、`conditional_chain`、`mutual_nonneg`、`mutual_processing_eq` 给熵界等号、三观察链式法则和信息处理条件。`surprise_top_iff`、`kl_top_iff`、`kl_processing_iff` 分辨零概率与支集遗漏。`listening_information` 比较音程、删音区和合并时值。 |
+| 48.6 | [Xenakis](Math/Expectation/Xenakis.lean)、[MarkedClock](Math/Expectation/MarkedClock.lean)、[Integration](Math/Expectation/Integration.lean) | `enumerate`、`expectations` 取本窗起音、独立同分布时长，窗尾存活积分乘强度为 m，三期望为 λT、m、m²/2。`superpose` 要求同窗两声部独立、互不相交窗之间的计数对独立。`texture`、`boundary`、`copy_event`、`fixed_total` 给离散谱例、零边界与两种依赖。 |
+| 51.5 | [Projection](Math/Cognition/Projection.lean)、[Inference](Math/Expectation/Inference.lean)、[SharedScore](Syntax/Bridges/SharedScore.lean) | `project` 在有限像上给总质量、条件熵损失与无损条件。`mode_iff`、`mode_image_iff` 允许并列，`common_fibres`、`same_statistics` 比较七种观察。`reversal` 中质量 4/12 与 3/12 的两种解释合并后超过 5/12。 |
+
 | 提交 | 源码范围 |
 | --- | --- |
 | `f1d79d7`、`b391bf2` | 23.1 书写坐标与移调、39.1 三分损益与八度等价 |
@@ -349,7 +374,7 @@
 已有 [动机窗口](Syntax/Phrase/Motive.lean)的 `occurrence_iff`、[旋律](Syntax/Phrase/Melody.lean)和[装饰](Syntax/Phrase/Ornament.lean)。从[乐句文献](Syntax/Phrase/Sources.md)中分别提取 Schoenberg 的动机发展与各类装饰规则。
 
 - [x] **31.1** 比较音高轮廓、相邻音程列、相对首音音程列和节奏比例。对非空正时值旋律证明整体书写移调与正比例伸缩存在唯一的充要条件。给出相同轮廓而音程列不同的最短例子，处理同音与休止分段。
-- [ ] **31.2** 将模进、倒影、逆行、增减值、截短、扩充与插入定义成带位置对应的关系。证明可逆变换的复合律，计算给定动机的稳定子，并证明有界编辑代价下全部匹配的判定正确。
+- [x] **31.2** 将模进、倒影、逆行、增减值、截短、扩充与插入定义成带位置对应的关系。证明可逆变换的复合律，计算给定动机的稳定子，并证明有界编辑代价下全部匹配的判定正确。
 - [x] **31.3** 按所选风格区分经过、邻接、倚音、回音和延留。证明删除装饰音的终止性，检查两处可删音互相影响时能否得到相同骨干。保留不合流的最小乐句及两条完整归约路径。
 - [x] **31.4** 表达一字一音、一字多音、衬词、重读音节与跨拍延长。对两个有序位置列证明保序分配的存在和唯一条件。分别处理语音重音与声调轮廓，给出满足节奏重音却破坏指定声调走向的实例。
 
@@ -433,9 +458,9 @@
 
 - [x] **40.1** 给定两张谱字表，证明两份逐字译谱相差一次整体移调的充要条件是所用谱字的译音差恒定。固定相同的「上」字音高，对昆曲和粤曲两表都能译的非空工尺字串，证明能将昆曲译谱整体移到粤曲译谱当且仅当全为「乙」或不含「乙」，移调量分别为 −12 和 0 个半音。空串的移调量不唯一。再处理借字、异体字和有歧义的指法。
 - [x] **40.2** 在同弦、理想弦长倒数和十三正徽条件下，证明镜像按音同高当且仅当位于七徽，与镜像泛音比较。对散、按、泛、调弦、滑移和减字谱指法建立多值关系，判定同音异位和给定音列可否由一条合法指法路径实现。
-- [ ] **40.3** 按指定曲种分别定义曲牌联套、句格、字位、板眼、板腔和转板。把二倍扩拍推广到任意正整数，证明相位、起止、句界和落板条件何时共同保持。对加花和减字分别检验可逆性。
+- [x] **40.3** 按指定曲种分别定义曲牌联套、句格、字位、板眼、板腔和转板。把二倍扩拍推广到任意正整数，证明相位、起止、句界和落板条件何时共同保持。对加花和减字分别检验可逆性。
 - [x] **40.4** 从[单音加饰](Syntax/EastAsia/Melody.lean)的 `reduce_grace` 推广到整句。保留各组边界和本音标记，每组加一个时值严格介于零和原时值之间的上倚音，证明逐组归约恢复骨干音序与原时值。去掉标记后另求唯一恢复的条件。对南音润腔和丝竹支声分别规定加饰规则，构造骨干一致、总长相等而骨干起音错位的两条支声。
-- [ ] **40.5** 为[侗族大歌](https://ich.unesco.org/en/RL/grand-song-of-the-dong-ethnic-group-00202)等多声部传统分别查找公开的本地理论与分析。选定一套有明文依据的声部进入和持续关系，证明声部相互衔接能否由共同时间线实现。将领唱、众和与持续声部的区别保留在对象中。
+- [x] **40.5** 为[侗族大歌](https://ich.unesco.org/en/RL/grand-song-of-the-dong-ethnic-group-00202)等多声部传统分别查找公开的本地理论与分析。选定一套有明文依据的声部进入和持续关系，证明声部相互衔接能否由共同时间线实现。将领唱、众和与持续声部的区别保留在对象中。
 
 ## Stage 41　日本与韩国的谱字、调弦与段落结构
 
@@ -443,7 +468,7 @@
 
 - [x] **41.1** 对[雅乐](Syntax/EastAsia/Gagaku.lean)的指定换调规则，证明逐段移调与反复展开何时交换。以《越天乐》为特例，固定律类、目标调和遍数，分析目标版本的存在与唯一条件。
 - [x] **41.2** 对[尺八](Syntax/EastAsia/Shakuhachi.lean)与[三味线](Syntax/EastAsia/Shamisen.lean)分别引入指法、调弦和音高修饰。证明同一开孔序列可对应不同音高轨迹的条件。对都节类音阶求不同核音或分组选择导致的分析差异。
-- [ ] **41.3** 依据《乐学轨范》及[玄琴模型](Syntax/EastAsia/Gugak.lean)区分弦、徽位、音名与调式。对井间谱建立格内细分的有理时值解释，证明细分合并保持哪些拍点与起音，同格并记时给出次序歧义。
+- [x] **41.3** 依据《乐学轨范》及[玄琴模型](Syntax/EastAsia/Gugak.lean)区分弦、徽位、音名与调式。对井间谱建立格内细分的有理时值解释，证明细分合并保持哪些拍点与起音，同格并记时给出次序歧义。
 - [x] **41.4** 对[散调](Syntax/EastAsia/Sanjo.lean)的长短周期、调式转换与反复规定，求两种划段展开为相同演奏序列的充要条件。比较七段、八段读法中可恢复的段号和被合并的边界，区分逐音相等与段落来源相同。
 
 ## Stage 42　南亚的音级、拉格、塔拉与装饰
@@ -472,7 +497,7 @@
 - [ ] **44.2** 对西非指定钟型和领答分别处理时间线、交叉节奏与回答的来源。复用 30.1 处理多层击点，再证明固定领句与轮换规则下答句分解何时唯一。为中非交织复调、埃塞俄比亚调式和南部非洲循环另立理论条目，逐项检验移位与声部交换。
 - [x] **44.3** 对指定 son、rumba、samba、bossa nova 与探戈型分别求循环轨道和稳定子，区分保留段首与允许任意旋转。构造相邻间隔多重集相同但循环词不等价的例子。另按[安第斯乐器资料](https://guides.loc.gov/indigenous-andes-folklife/music)选定排箫分声规则，检验可演奏音域怎样限制互锁分配。
 - [ ] **44.4** 分别以 [Inuit katajjait 的结构研究](https://www.cambridge.org/core/journals/canadian-journal-of-linguistics-revue-canadienne-de-linguistique/article/abs/morphology-and-phonology-of-katajjait-inuit-throat-games/C5ACC4D4136999DE159B3020B1138AF4)和 [Māori waiata 的文献入口](https://teara.govt.nz/en/1966/maori-music/page-4)扩展歌唱理论。选取公开的呼吸交替和音节配旋律规则，分别证明交替关系可满足的条件、分节变体保持共同旋律的条件。各自保留当地术语和分析单位。
-- [ ] **44.5** 为本阶段其余分支建立独立清单，优先补大陆东南亚乐队的时值层、太平洋多声歌唱、澳大利亚原住民公开歌种分析与美洲原住民的节奏分组。每个分支至少提出一对可区分的结构解释并形式化其成立条件。只用公开可引用的理论描述，未经来源支持的假设标为库内模型。
+- [x] **44.5** 为本阶段其余分支建立独立清单，优先补大陆东南亚乐队的时值层、太平洋多声歌唱、澳大利亚原住民公开歌种分析与美洲原住民的节奏分组。每个分支至少提出一对可区分的结构解释并形式化其成立条件。只用公开可引用的理论描述，未经来源支持的假设标为库内模型。
 
 ## Stage 45　音乐声学、共振与音色
 
@@ -506,12 +531,12 @@
 
 已有 [TPS](Math/Cognition/TPS.lean) 的 `tps_triangle_inequality`、[信息论](Math/Cognition/InfoTheory.lean)的 `entropy_eq_zero_iff`、[有限吉布斯分布](Math/Cognition/Ensemble.lean)的 `free_energy_minimum` 及[条件选择](Syntax/Conditional.lean)的 `mode_iff_optimal`。参照 Lerdahl、Narmour、Pearce 及[相应来源](Math/Expectation/Sources.md)。
 
-- [ ] **48.1** 在现有十二大调、各七个调内级数的空间中，证明五度坐标整体加 `k`、音级加 `7k` 时距离、吸引力和层级张力的变换律。扩至小调和混合调式时，分别检查零距判据、对称性与三角不等式，记录何时只得到伪度量。
-- [ ] **48.2** 从[暗示与实现](Math/Expectation/Implication.lean)的 `assess_transpose` 出发，检验音程同时反号和等比例扩大对各项评分的影响。对多条偏好共存的旋律分段，证明最佳分段存在、并列条件和局部最优无法推出全局最优的例子。
-- [ ] **48.3** 对有限字母表补齐熵上界等号、条件熵链式法则、互信息非负、数据处理不等式与等号条件。对惊奇度和相对熵显式区分零概率事件及支集不包含的情形。把结果应用到保留音程、删除音区、合并节奏类别三种观察。
-- [ ] **48.4** 对有限非空允许集、实值固定代价、正温度及支集合法的分布，证明自由能极小值唯一。证明温度从正侧趋于零时概率收敛到全体最低代价解上的均匀分布。比较先按分析树赋权再投影与直接按乐谱赋权，刻画多重分析带来的差异。
-- [ ] **48.5** 对有限阶马尔可夫链、变长上下文和多视角条件模型证明归一化、回退终止、条件独立及混合的界。对概率语法证明给定终止条件下所有有限派生的总质量为 1。以同一旋律的多棵分析树为例，区分最概然派生与最概然表层。
-- [ ] **48.6** 区分离散事件、连续时间点过程和带时长的随机音群。对有限强度的齐次泊松起音过程，给定独立同分布且独立于起音的正时长，推导有限时间窗内的起音数、指定时刻同时发声的音数和音对数的期望，并证明独立泊松声部的叠加定理。对相关声部和条件化的固定总音数给出独立性失效的反例。
+- [x] **48.1** 在现有十二大调、各七个调内级数的空间中，证明五度坐标整体加 `k`、音级加 `7k` 时距离、吸引力和层级张力的变换律。扩至小调和混合调式时，分别检查零距判据、对称性与三角不等式，记录何时只得到伪度量。
+- [x] **48.2** 从[暗示与实现](Math/Expectation/Implication.lean)的 `assess_transpose` 出发，检验音程同时反号和等比例扩大对各项评分的影响。对多条偏好共存的旋律分段，证明最佳分段存在、并列条件和局部最优无法推出全局最优的例子。
+- [x] **48.3** 对有限字母表补齐熵上界等号、条件熵链式法则、互信息非负、数据处理不等式与等号条件。对惊奇度和相对熵显式区分零概率事件及支集不包含的情形。把结果应用到保留音程、删除音区、合并节奏类别三种观察。
+- [x] **48.4** 对有限非空允许集、实值固定代价、正温度及支集合法的分布，证明自由能极小值唯一。证明温度从正侧趋于零时概率收敛到全体最低代价解上的均匀分布。比较先按分析树赋权再投影与直接按乐谱赋权，刻画多重分析带来的差异。
+- [x] **48.5** 对有限阶马尔可夫链、变长上下文和多视角条件模型证明归一化、回退终止、条件独立及混合的界。对概率语法证明给定终止条件下所有有限派生的总质量为 1。以同一旋律的多棵分析树为例，区分最概然派生与最概然表层。
+- [x] **48.6** 区分离散事件、连续时间点过程和带时长的随机音群。对有限强度的齐次泊松起音过程，给定独立同分布且独立于起音的正时长，推导有限时间窗内的起音数、指定时刻同时发声的音数和音对数的期望，并证明独立泊松声部的叠加定理。对相关声部和条件化的固定总音数给出独立性失效的反例。
 
 ## Stage 49　音乐拓扑斯、形式语义与局部作品
 
@@ -529,9 +554,9 @@
 已有[符号解释](Syntax/Analysis/Semiotics.lean)的 `obstructs_decoding`、[音乐时间](Syntax/Analysis/MusicalTime.lean)的 `simultaneous_return` 和[画面播放次序](Syntax/Styles/Media.lean)的 `Screening.displayed_order`。对照 [Nattiez、Agawu、Kramer 等原文定位](Syntax/Analysis/Sources.md)。
 
 - [x] **50.1** 对允许的生成过程、可观察痕迹和意图，证明在可实现痕迹上存在正确的单值解码当且仅当相同痕迹的所有过程意图相同。引入语境后证明歧义如何收缩，比较生成者意图与接受者解释的不同关系。
-- [ ] **50.2** 分开表达音乐话题、修辞音型、引用、指涉、期待与叙事功能。给定惯例与段落位置，证明解释关系对增加线索、增加许可和增加排斥条件各自的单调性或反例。为审美偏好和情绪解释保留多个相容评价序。
-- [ ] **50.3** 区分谱面次序、演奏时间、叙事时间、画面帧及循环时间。证明非严格单调变换保持弱序的条件、严格次序何时丢失，以及有限帧量化和观察截断产生的碰撞。对[媒体结构](Syntax/Styles/Media.lean)给出主题回归与叙事回归不相随的例子。
-- [ ] **50.4** 以带参数的路径表示手势、指挥、舞步和演奏动作。定义保向重参数化和同步约束，证明分段连接、反向及合奏同步的条件。允许视觉、触觉和听觉采用不同的观察映射，分析哪些节奏结构能从任一通道恢复。
+- [x] **50.2** 分开表达音乐话题、修辞音型、引用、指涉、期待与叙事功能。给定惯例与段落位置，证明解释关系对增加线索、增加许可和增加排斥条件各自的单调性或反例。为审美偏好和情绪解释保留多个相容评价序。
+- [x] **50.3** 区分谱面次序、演奏时间、叙事时间、画面帧及循环时间。证明非严格单调变换保持弱序的条件、严格次序何时丢失，以及有限帧量化和观察截断产生的碰撞。对[媒体结构](Syntax/Styles/Media.lean)给出主题回归与叙事回归不相随的例子。
+- [x] **50.4** 以带参数的路径表示手势、指挥、舞步和演奏动作。定义保向重参数化和同步约束，证明分段连接、反向及合奏同步的条件。允许视觉、触觉和听觉采用不同的观察映射，分析哪些节奏结构能从任一通道恢复。
 
 ## Stage 51　跨理论的等价、保留与冲突
 
@@ -541,7 +566,7 @@
 - [x] **51.2** 连接 24、25、26、29、39。对有限循环群的音阶与节奏，证明支集平移、稳定子、差分计数和谱模在同构下的变换律。再用调律商映射构造合并不同音差的实例，比较按集合投影与按重数投影所得的差异。
 - [x] **51.3** 连接 27、28、31–36。对一份带拼写的多声部片段，比较群作用、和弦空间最短路径、对位许可与功能推导。给出几何最短但对位不合法、外声部终止相同但内声部解决不同、相同表层有两个层级中心的见证。证明增加哪些约束后结论可传递。
 - [x] **51.4** 连接 30、40–44、47、50。证明节奏细分、反复展开与单调演奏变换按不同次序执行时的相容条件。至少分别处理一个有板眼的乐句、一个 tāla 终止和一个互锁声部。保留原理论的强拍、循环原点及重音定义。
-- [ ] **51.5** 连接 32、36、45–50。对含多种推导的乐谱，将有限概率分布沿遗忘映射求和。证明投影后的总概率守恒、条件熵的损失公式和最大概率选择可否与投影交换。用两个不同代价的解释合并后反超单个最优解释的例子，说明比较对象的影响。
+- [x] **51.5** 连接 32、36、45–50。对含多种推导的乐谱，将有限概率分布沿遗忘映射求和。证明投影后的总概率守恒、条件熵的损失公式和最大概率选择可否与投影交换。用两个不同代价的解释合并后反超单个最优解释的例子，说明比较对象的影响。
 
 ## Stage 52　按原著核对理论范围，补充新分支
 
