@@ -8,7 +8,7 @@
 
 本版以 2026-12-13 的提交 [`86c9d15`](https://github.com/UynajGI/Musiclib/commit/86c9d1570fa280f39ed66492c24452087b6a148f) 为基线，该提交的 [CI 构建与部署](https://github.com/UynajGI/Musiclib/actions/runs/49055133312)均已通过。其父提交 `ddfc1b0` 在 218 通过 181 个正式模块、15,701 条声明的公理审计及 753 处蓝图引用检查。两版只在 PLAN3 第 9 行有差异。声明数包括定义、实例和辅助引理。PLAN3 已验收 25/32 项，其中另行约定的理论部分完成 13/13。
 
-**本版共 30 个阶段、130 项新增研究任务，已验收 68/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
+**本版共 30 个阶段、130 项新增研究任务，已验收 75/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
 
 | 统计对象 | 分母 | 分子与报告方式 |
 | --- | --- | --- |
@@ -172,6 +172,18 @@
 | 37.3 | [Styles.Blues](Syntax/Styles/Blues.lean)、[Inflections](Syntax/Styles/Inflections.lean)、[Pop](Syntax/Styles/Pop.lean)、[Arrangements](Syntax/Styles/Arrangements.lean) 与 [Rotation](Syntax/Styles/Rotation.lean) | `Blues.quick_turn`、`Blues.chorus_form`、`Blues.translated`、`Blues.octaves`、`Blues.grid_iff`、`Blues.measured_grid`、`Blues.symmetric_iff`、`Blues.inflection_iff`、`Blues.asymmetric`、`Blues.answer_iff`、`Blues.recover_shape`、`Blues.bass_unique`、`Blues.fixed_bass`、`Pop.hook_returns`、`Pop.complete_bars`、`Rotation.paired`、`Rotation.displacement`、`Rotation.anchor`、`Rotation.heard_iff`、`Rotation.labelled_iff`、`Rotation.Example.three_roles`、`Rotation.Example.ambiguous`、`Rotation.Example.information_loss` |
 | 37.4 | [Styles.Flow](Syntax/Styles/Flow.lean)、[Rock](Syntax/Styles/Rock.lean)、[Arrangements](Syntax/Styles/Arrangements.lean)、[Meter.LayerFamily](Math/Meter/LayerFamily.lean) 与 [Polymeter](Syntax/Styles/Polymeter.lean) | `Flow.mem_rhymes`、`Flow.phase_zero`、`Flow.crossing_iff`、`Flow.phase_scale`、`Flow.number_scale`、`Flow.selected`、`Flow.positions_scale`、`Flow.count_scale`、`Flow.cross_scale`、`Flow.carries_scale`、`Flow.accompaniment`、`Flow.Example.rebar`、`Rock.different_groupings`、`Rock.common_boundary`、`Meter.joint_iff`、`Meter.joint_solutions`、`Polymeter.period`、`Polymeter.returns`、`Polymeter.bar_iff`、`Polymeter.hit_scale`、`Polymeter.joint_scale`、`Polymeter.all_scaled`、`Polymeter.period_scale`、`Polymeter.Example.ensemble`、`Polymeter.Example.alignment` |
 
+第十六批七项采用源码 [`bd99878`](https://github.com/UynajGI/Musiclib/commit/bd998783d1d0f0aa983be7565e76111f96165c48)。218 整库构建完成 4,119 个任务，公理审计通过 293 个模块、22,390 条声明，蓝图核对 1,718 处引用。负对照检出 `hiddenDependency` 间接依赖 `foreignAssumption`，另有 25 个模板声明通过审计。[GitHub Actions 49107710946](https://github.com/UynajGI/Musiclib/actions/runs/49107710946) 在同一提交上构建与部署成功。
+
+| 验收项 | 模块 | 主要声明与适用范围 |
+| --- | --- | --- |
+| 25.3 | [Greek](Math/Global/Greek.lean)、[Chant](Syntax/Global/Chant.lean) | `Greek.span`、`Greek.divisions` 给出四音列的复合跨度与三种内部分割。`Chant.both`、`Chant.basic_iff` 刻画共用终止音时两格并存的条件。未指定吟诵音时基础表的共同音域为 [0,4]。圣咏采用[来源表](PLAN4-Sources.md)列出的现代研究，Guido 原文另待核。 |
+| 25.4 | [Solmization](Syntax/Global/Solmization.lean)、[Mensural](Syntax/Global/Mensural.lean) | `Solmization.mem_paths` 刻画三个六声音阶中的全部合法路径。降 B 与还原 B 无法同音转唱。`Mensural.total`、`Mensural.replace`、`Mensural.division_dot` 处理四层时值替换和分割点导致的两种解释。 |
+| 27.2 | [Spanning](Math/Transformational/Spanning.lean)、[Nets](Math/Transformational/Nets.lean) | `KNet.Labels.soundings`、`KNet.Labels.weak_iff` 将弱连通图的赋音与基本回路的公共不动点一一对应。`KNet.Labels.Example.parallel_loops` 的两解为 0、6，改变平行边标签可使图无解。 |
+| 27.3 | [CommonTones](Math/NeoRiemannian/CommonTones.lean)、[Reflection](Syntax/Harmony/Reflection.lean) | `Triad.transitive_iff`、`Triad.plr_common`、`Triad.reflections` 处理大小三和弦作用、共同音与反射复合。`Reflection.roots`、`Reflection.subdominant`、`Reflection.plagal` 检验大调 V–I 反射后的小调 iv–i。 |
+| 27.4 | [Lattice](Math/NeoRiemannian/Lattice.lean)、[Distance](Math/NeoRiemannian/Distance.lean)、[Invariants](Math/NeoRiemannian/Invariants.lean) | `Tonnetz.lattice_kernel`、`Tonnetz.latticeQuotient`、`Tonnetz.shortest_path` 给出格投影及最短翻面词。`Invariants.dimension` 按轨道计维，给三和弦加独立固定标记可将维数从 1 增至 2。 |
+| 28.1 | [Shapes](Math/Geometry/Shapes.lean)、[OrbitDistance](Math/Geometry/OrbitDistance.lean)、[Symmetries](Math/Geometry/Symmetries.lean) | `Shapes.stages`、`Shapes.separation_zero`、`Shapes.fixing_iff` 分步取商并刻画零距与稳定子。三全音交换声部后再移调六半音可复原。 |
+| 28.4 | [Paths](Math/Geometry/Paths.lean)、[Pinned](Math/Geometry/Pinned.lean)、[Entries](Math/Geometry/Entries.lean) | `Paths.optimal_iff`、`Paths.memoryless`、`Paths.pinned_iff` 刻画逐段最优配对的拼接。双音例固定首末标号后最小代价由 5 增至 7。`Entries.minimizer`、`Entries.agrees` 处理带独立进入费和退出费的部分匹配。 |
+
 | 提交 | 源码范围 |
 | --- | --- |
 | `f1d79d7`、`b391bf2` | 23.1 书写坐标与移调、39.1 三分损益与八度等价 |
@@ -239,8 +251,8 @@
 
 - [x] **25.1** 对循环群中的生成步长、截取长度与起点，刻画无重复条件及循环相邻步长。分开定义最大均匀、良构、每种级距恰有两种大小等性质，逐对证明蕴含成立的参数范围或给出最小反例。
 - [x] **25.2** 对带主音的非空音阶分别定义旋转、移调与倒影。以移调为等价关系，证明依次取各音为主音得到的互异调式数等于循环步长序列的最小正周期。由非平凡平移稳定子推出有限移位条件，保留梅西安所列七种调式之外的集合。
-- [ ] **25.3** 区分古希腊四音列的边界音程、内部划分、接合与分离。对指定律比表证明复合音域的乘积公式，列出同一外框下不同内部音程排列。另按版本处理中古教会调式的终止音、音域、吟诵音与变音，证明这些条件何时仍允许多种调式。
-- [ ] **25.4** 为六声音阶唱名转换和变音记谱建立有限关系，证明给定谱线上的全部合法唱名路径可判定。为有量记谱的比例、二分与三分、减值和增值规定上下文，证明限定语法下的时值解释与现代有理拍表示相容，展示省略上下文造成的歧义。
+- [x] **25.3** 区分古希腊四音列的边界音程、内部划分、接合与分离。对指定律比表证明复合音域的乘积公式，列出同一外框下不同内部音程排列。另按版本处理中古教会调式的终止音、音域、吟诵音与变音，证明这些条件何时仍允许多种调式。
+- [x] **25.4** 为六声音阶唱名转换和变音记谱建立有限关系，证明给定谱线上的全部合法唱名路径可判定。为有量记谱的比例、二分与三分、减值和增值规定上下文，证明限定语法下的时值解释与现代有理拍表示相容，展示省略上下文造成的歧义。
 
 ## Stage 26　音级集合、同音程关系与离散傅里叶分析
 
@@ -256,18 +268,18 @@
 已有 [GIS](Math/Transformational/GIS.lean) 的 `gisEquiv`、[K-net](Math/Transformational/KNet.lean) 的 `path_sound` 和[三和弦对偶群](Math/NeoRiemannian/Duality.lean)的 `dualCentralizers`。对照 Lewin 的 *Generalized Musical Intervals and Transformations*、[Fiore 等](https://doi.org/10.1080/17459737.2013.785724)及 [Buchler 对 K-net 的讨论](https://www.mtosmt.org/issues/mto.07.13.2/mto.07.13.2.buchler.html)。
 
 - [x] **27.1** 对两个非空 GIS 及给定音程群同态，证明保音程映射与相应的右等变映射等价。指定一个基点的像后证明映射存在且唯一，推导复合律和左右作用的转换。证明映射可逆当且仅当所给群同态为同构，保留非交换群例子。
-- [ ] **27.2** 从带可逆变换标签、尚未赋音的有限弱连通图出发。选根和生成树，逆行取逆变换，证明存在赋音当且仅当所有基本回路在根处有公共不动点。证明解集与公共不动点集一一对应。`I₀` 自环可取音级 0 或 6，故要求回路变换全为恒等会漏解。
-- [ ] **27.3** 在指定三和弦或七和弦词汇中比较 P、L、R、上下文倒影与移调倒影群。证明作用何时封闭、传递或单传递。给出稳定子非平凡时音程唯一性失败的例子，并判定哪些变换保持共同音数。对负和声选定十二音级上的反射 `I_a(x) = a − x`，证明同轴反射两次复原，先后施行 `I_a`、`I_b` 等于移调 `b − a`。另按第 32 阶段的功能规则检验反射后能否保留原终止类型。
-- [ ] **27.4** 对 [Tonnetz](Math/NeoRiemannian/Tonnetz.lean) 的生成音程求格点投影的核与商。给出最短变换词与图距离的对应。对有限群作用的置换表示，证明不变函数维数与轨道数相等，并据此比较不同标记下的分类。
+- [x] **27.2** 从带可逆变换标签、尚未赋音的有限弱连通图出发。选根和生成树，逆行取逆变换，证明存在赋音当且仅当所有基本回路在根处有公共不动点。证明解集与公共不动点集一一对应。`I₀` 自环可取音级 0 或 6，故要求回路变换全为恒等会漏解。
+- [x] **27.3** 在指定三和弦或七和弦词汇中比较 P、L、R、上下文倒影与移调倒影群。证明作用何时封闭、传递或单传递。给出稳定子非平凡时音程唯一性失败的例子，并判定哪些变换保持共同音数。对负和声选定十二音级上的反射 `I_a(x) = a − x`，证明同轴反射两次复原，先后施行 `I_a`、`I_b` 等于移调 `b − a`。另按第 32 阶段的功能规则检验反射后能否保留原终止类型。
+- [x] **27.4** 对 [Tonnetz](Math/NeoRiemannian/Tonnetz.lean) 的生成音程求格点投影的核与商。给出最短变换词与图距离的对应。对有限群作用的置换表示，证明不变函数维数与轨道数相等，并据此比较不同标记下的分类。
 
 ## Stage 28　和弦空间、度量与声部进行
 
 已有[声部进行](Math/Geometry/VoiceLeading.lean)、[稳定子](Math/Geometry/Stabilizer.lean)、[局部图册](Math/Geometry/Atlas.lean)和[有限指数的测地线](Math/Geometry/Geodesics.lean)。对照 Tymoczko 的 *A Geometry of Music*，明确每次取商所遗忘的信息。
 
-- [ ] **28.1** 分步处理八度、声部置换、整体移调与倒影等价。证明所选距离能下降到商空间的条件、商距离为零的判据，分析重复音与额外对称性对稳定子的影响。
+- [x] **28.1** 分步处理八度、声部置换、整体移调与倒影等价。证明所选距离能下降到商空间的条件、商距离为零的判据，分析重复音与额外对称性对稳定子的影响。
 - [x] **28.2** 对两组等声部数的和弦、阈值 `r ≥ 0`，以距离不超过 `r` 的音对建二分图。证明最大声部位移可控制在 `r` 内当且仅当 Hall 条件成立。重复音按出现位置区分，保留匹配失败的子集证据。
 - [x] **28.3** 补上最大范数的常速测地线。刻画最优配对和八度提升的并列情况，证明单声部从 0 到 6 有两条等长最短弧。比较最小总位移与最小最大位移的最优解集。
-- [ ] **28.4** 给定多和弦路径，分别研究无记忆配对和带固定声部、音域、交叉约束的配对。证明独立逐段最优可拼接的条件，构造加上跨段约束后局部最优不可拼接的实例。声部增减时须显式定义进入与退出代价。
+- [x] **28.4** 给定多和弦路径，分别研究无记忆配对和带固定声部、音域、交叉约束的配对。证明独立逐段最优可拼接的条件，构造加上跨段约束后局部最优不可拼接的实例。声部增减时须显式定义进入与退出代价。
 
 ## Stage 29　循环节奏、节奏卡农与铺砌
 
