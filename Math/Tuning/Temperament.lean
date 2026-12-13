@@ -70,8 +70,12 @@ theorem kill_columns {ι κ τ : Type*} [Fintype ι] [Fintype κ]
       rw [Matrix.range_mulVecLin]
       exact Submodule.subset_span ⟨j, rfl⟩
     ext i j
-    exact congrFun (LinearMap.mem_ker.mp (h ((mem_saturation _ _).mpr
-      ⟨1, one_ne_zero, by simpa using all j⟩))) i
+    have hc : A.col j ∈ saturation (LinearMap.range A.mulVecLin) := by
+      apply (mem_saturation _ (A.col j)).mpr
+      refine ⟨1, one_ne_zero, ?_⟩
+      rw [one_smul]
+      exact all j
+    exact congrFun (LinearMap.mem_ker.mp (h hc)) i
   · intro h x hx
     obtain ⟨d, hd, c, he⟩ := (mem_saturation _ _).mp hx
     have hz : d • B.mulVecLin x = 0 := by
