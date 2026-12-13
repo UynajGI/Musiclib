@@ -7,6 +7,8 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Fin.VecNotation
+import Mathlib.Data.Fintype.Perm
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.FinCases
 
 noncomputable section
@@ -1111,6 +1113,117 @@ theorem given_counts {n : ℕ} (hn : 0 < P.real (x.level n)) (hT : 0 < (T : ℝ)
       (x.given_suffix hn hT (Clock.span_le T d))
   · exact (integral_congr_ae (x.given_ae n (x.two_count (d,e)))).trans
       (x.given_distinct hn hT (Clock.span_le T d) (Clock.span_le T e))
+
+end Enumeration
+
+namespace Label
+
+variable {n : ℕ}
+
+def mean (f : Equiv.Perm (Fin n) → ℝ) :=
+  (∑ σ, f σ) / (Fintype.card (Equiv.Perm (Fin n)) : ℝ)
+
+private theorem mean_sum (S : Finset (Fin n)) (f : Fin n → Equiv.Perm (Fin n) → ℝ) :
+    (∑ i ∈ S, mean (f i)) = mean (fun σ ↦ ∑ i ∈ S, f i σ) := by
+  unfold mean
+  rw [← Finset.sum_div, Finset.sum_comm]
+
+private theorem invariant (f : Equiv.Perm (Fin n) → ℝ) (τ : Equiv.Perm (Fin n)) :
+    mean (fun σ ↦ f (σ * τ)) = mean f := by
+  unfold mean
+  exact congrArg (fun y : ℝ ↦ y / (Fintype.card (Equiv.Perm (Fin n)) : ℝ))
+    (Equiv.sum_comp (Equiv.mulRight τ) f)
+
+theorem single (i : Fin n) (f : Fin n → ℝ) :
+    mean (fun σ ↦ f (σ i)) = (∑ k, f k) / n := by
+  have hn : 0 < n := Nat.zero_lt_of_lt i.isLt
+  have same (j : Fin n) : mean (fun σ ↦ f (σ j)) = mean (fun σ ↦ f (σ i)) := by
+    simpa only [Equiv.Perm.mul_apply, Equiv.swap_apply_left] using
+      invariant (fun σ ↦ f (σ i)) (Equiv.swap i j)
+  apply (eq_div_iff (by positivity : (n : ℝ) ≠ 0)).mpr
+  calc
+    _ = ∑ j : Fin n, mean (fun σ ↦ f (σ j)) := by simp_rw [same]; simp [mul_comm]
+    _ = mean (fun σ ↦ ∑ j, f (σ j)) := mean_sum _ (fun j σ ↦ f (σ j))
+    _ = _ := by
+      simp_rw [fun σ : Equiv.Perm (Fin n) ↦ Equiv.sum_comp σ f]
+      have hc : (Fintype.card (Equiv.Perm (Fin n)) : ℝ) ≠ 0 := by positivity
+      simp only [mean, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+      field_simp
+
+theorem pair (i j : Fin n) (hij : i ≠ j) (f g : Fin n → ℝ) :
+    mean (fun σ ↦ f (σ i) * g (σ j)) =
+      ((∑ k, f k) * (∑ k, g k) - ∑ k, f k * g k) / ((n : ℝ) * (n - (1 : ℝ))) := by
+  have hn : 1 < n := by
+    have hi := i.isLt
+    have hj := j.isLt
+    have hne : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
+    omega
+  have hr : (1 : ℝ) < n := by exact_mod_cast hn
+  let F (k : Fin n) (σ : Equiv.Perm (Fin n)) := f (σ i) * g (σ k)
+  let h (k : Fin n) := f k * ((∑ l, g l) - g k)
+  have same (k : Fin n) (hk : k ∈ Finset.univ.erase i) : mean (F k) = mean (F j) := by
+    have hik := (Finset.mem_erase.mp hk).1.symm
+    simpa only [F, Equiv.Perm.mul_apply, Equiv.swap_apply_left,
+      Equiv.swap_apply_of_ne_of_ne hij hik] using invariant (F j) (Equiv.swap j k)
+  have row (σ : Equiv.Perm (Fin n)) : (∑ k ∈ Finset.univ.erase i, F k σ) = h (σ i) := by
+    have er := Finset.sum_erase_add Finset.univ (fun k ↦ g (σ k)) (Finset.mem_univ i)
+    rw [Equiv.sum_comp σ g] at er
+    unfold F h
+    rw [← Finset.mul_sum, ← er, add_sub_cancel_right]
+  have e : ((n : ℝ) - 1) * mean (F j) = (∑ k, h k) / n := by
+    calc
+      _ = ∑ _k ∈ Finset.univ.erase i, mean (F j) := by
+        simp [Finset.card_erase_of_mem, Nat.cast_sub hn.le]
+      _ = ∑ k ∈ Finset.univ.erase i, mean (F k) :=
+        Finset.sum_congr rfl fun k hk ↦ (same k hk).symm
+      _ = mean (fun σ ↦ h (σ i)) := by rw [mean_sum]; simp_rw [row]
+      _ = _ := single i h
+  have hsum : (∑ k, h k) = (∑ k, f k) * (∑ k, g k) - ∑ k, f k * g k := by
+    simp only [h, mul_sub, Finset.sum_sub_distrib, Finset.sum_mul]
+  rw [← hsum, div_mul_eq_div_div, ← e]
+  exact (mul_div_cancel_left₀ (mean (F j)) (sub_pos.mpr hr).ne').symm
+
+end Label
+
+namespace Enumeration
+
+variable {u : Clock P} {a T : ℝ≥0} (x : Enumeration u a T) {n : ℕ}
+
+def relabel (i : Fin n) (ω : Ω) (σ : Equiv.Perm (Fin n)) := x.age (σ i).val ω
+
+theorem label_single (hn : 0 < P.real (x.level n)) (hT : 0 < (T : ℝ))
+    (i : Fin n) (d : ℝ) :
+    (∫ ω, Label.mean (fun σ ↦ hit (x.relabel i ω σ) d) ∂x.given n) =
+      (Clock.span T d : ℝ) / T := by
+  have h : 0 < n := Nat.zero_lt_of_lt i.isLt
+  have e : (fun ω ↦ Label.mean (fun σ ↦ hit (x.relabel i ω σ) d)) =ᵐ[x.given n]
+      fun ω ↦ x.one ω d / n := by
+    filter_upwards [x.given_size n] with ω hw
+    rw [one, hw, Finset.sum_range]
+    exact Label.single i (fun k ↦ hit (x.age k.val ω) d)
+  rw [integral_congr_ae e, integral_div, (x.given_counts hn hT d d).1,
+    mul_div_cancel_left₀ _ (by positivity : (n : ℝ) ≠ 0)]
+
+theorem label_pair (hn : 0 < P.real (x.level n)) (hT : 0 < (T : ℝ))
+    (i j : Fin n) (hij : i ≠ j) (d e : ℝ) :
+    (∫ ω, Label.mean (fun σ ↦ hit (x.relabel i ω σ) d * hit (x.relabel j ω σ) e) ∂x.given n) =
+      ((Clock.span T d : ℝ) / T) * ((Clock.span T e : ℝ) / T) := by
+  have h : 1 < n := by
+    have hi := i.isLt
+    have hj := j.isLt
+    have hne : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
+    omega
+  have hr : (1 : ℝ) < n := by exact_mod_cast h
+  have hpos : 0 < (n : ℝ) * (n - (1 : ℝ)) := mul_pos (by positivity) (sub_pos.mpr hr)
+  have he : (fun ω ↦ Label.mean (fun σ ↦
+      hit (x.relabel i ω σ) d * hit (x.relabel j ω σ) e)) =ᵐ[x.given n]
+      fun ω ↦ x.two ω (d,e) / ((n : ℝ) * (n - (1 : ℝ))) := by
+    filter_upwards [x.given_size n] with ω hw
+    have k := Label.pair i j hij (fun k ↦ hit (x.age k.val ω) d) (fun k ↦ hit (x.age k.val ω) e)
+    rw [x.two_eq]
+    simpa only [relabel, one, hw, Finset.sum_range, hit_min] using k
+  rw [integral_congr_ae he, integral_div, (x.given_counts hn hT d e).2,
+    mul_div_cancel_left₀ _ hpos.ne']
 
 end Enumeration
 
