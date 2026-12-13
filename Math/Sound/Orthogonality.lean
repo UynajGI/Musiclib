@@ -5,7 +5,7 @@ noncomputable section
 open Real MeasureTheory
 namespace Musiclib.Sound.Waves
 
-private def primitive (k x : ℝ) := if k = 0 then x else sin (k * x) / k
+private def primitive (k : ℝ) : ℝ → ℝ := fun x ↦ if k = 0 then x else sin (k * x) / k
 
 private theorem primitive_deriv (k x : ℝ) : HasDerivAt (primitive k) (cos (k * x)) x := by
   by_cases hk : k = 0
@@ -75,7 +75,6 @@ theorem half_orthogonal {L : ℝ} (hl : 0 < L) (n m : ℕ) :
   · intro i
     unfold half
     field_simp
-    ring
   · unfold tone
     fun_prop
   · intro x
