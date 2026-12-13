@@ -1,6 +1,6 @@
 import Math.Topos.Forms
 import Math.Topos.ModuleAddress
-import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
+import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import Mathlib.CategoryTheory.Limits.Types.Limits
 
 namespace Musiclib.Math.Topos
@@ -237,4 +237,14 @@ theorem overlap_conflict : ¬ ∃ m : Fin 3 → PitchClass12,
   exact (by decide +kernel : (4 : PitchClass12) ≠ 5) bad
 
 end ModuleAddress
+
+theorem Identifier.mono_iff (η : F ⟶ G) :
+    Mono η ↔ ∀ A : C, Function.Injective (fun x : Coordinate F A ↦ η.app (op A) x) := by
+  rw [NatTrans.mono_iff_mono_app]
+  exact ⟨fun h A ↦ (mono_iff_injective (η.app (op A))).mp (h (op A)),
+    fun h A ↦ (mono_iff_injective (η.app A)).mpr (h A.unop)⟩
+
+theorem Identifier.mono (e : Identifier F G) : Mono e.embed :=
+  (Identifier.mono_iff e.embed).mpr e.faithful
+
 end Musiclib.Math.Topos
