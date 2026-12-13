@@ -36,4 +36,44 @@ theorem enharmonic_loss :
   exact ⟨fun _ _ h ↦ congrArg (fun c : ℤ ↦ (c : PitchClass12)) h,
     fun h ↦ absurd (h ⟨.C, 1, 4⟩ ⟨.D, -1, 4⟩ (by decide)) (by decide)⟩
 
+def possible (q : X → Y) (P : X → Z) (y : Y) : Set Z :=
+  {z | ∃ x, q x = y ∧ P x = z}
+
+theorem possible_refinement (q : X → Y) (context : X → W) (P : X → Z) (y : Y) (w : W) :
+    possible (fun x ↦ (q x, context x)) P (y, w) ⊆ possible q P y := by
+  rintro z ⟨x, h, hz⟩
+  exact ⟨x, congrArg Prod.fst h, hz⟩
+
+theorem allows_iff (q : X → Y) (P : X → Z) (R : Y → Set Z) :
+    (∀ x, P x ∈ R (q x)) ↔ ∀ y, possible q P y ⊆ R y := by
+  constructor
+  · rintro h _ _ ⟨x, rfl, rfl⟩
+    exact h x
+  · exact fun h x ↦ h _ ⟨x, rfl, rfl⟩
+
+theorem reception_iff (q : X → Y) (P : X → Z) (R : Y → Set Z) :
+    (∀ x, (R (q x)).Nonempty ∧ R (q x) ⊆ {P x}) ↔
+    ∃! f, Factors q P f ∧ ∀ y : Set.range q, R y.val = {f y} := by
+  constructor
+  · intro h
+    have one (x : X) : R (q x) = {P x} := by
+      obtain ⟨⟨z, hz⟩, sub⟩ := h x
+      have he : z = P x := sub hz
+      exact Set.Subset.antisymm sub (Set.singleton_subset_iff.mpr (he ▸ hz))
+    have unique := (unique_factor_iff q P).mpr (by
+      intro x x' e
+      have hx : P x ∈ R (q x) := by rw [one]; exact Set.mem_singleton _
+      rw [e] at hx
+      exact (h x').2 hx)
+    obtain ⟨f, hf, uniq⟩ := unique
+    refine ⟨f, ⟨hf, ?_⟩, fun g hg ↦ uniq g hg.1⟩
+    rintro ⟨_, x, rfl⟩
+    exact (one x).trans (congrArg (fun z ↦ ({z} : Set Z)) (hf x).symm)
+  · rintro ⟨f, ⟨hf, hr⟩, _⟩ x
+    have he := hr ⟨q x, x, rfl⟩
+    change R (q x) = {f ⟨q x, x, rfl⟩} at he
+    rw [hf x] at he
+    rw [he]
+    exact ⟨Set.singleton_nonempty _, Set.Subset.rfl⟩
+
 end Musiclib.Math.Observation

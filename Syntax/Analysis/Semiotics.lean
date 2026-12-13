@@ -189,4 +189,50 @@ theorem context_resolves :
     cases p <;> cases q <;> simp_all only [isSignal, intended, Plan.intention,
       Bool.false_eq_true, Bool.true_eq_false]
 
+def readings (c : Convention) (v : Voice) : Set Sense := {m | Interprets c v m}
+
+theorem intention_allowed (c : Convention) :
+    (∀ p : Origin, Interprets c (traceOf p) (intended p)) ↔
+    ∀ v, possible traceOf intended v ⊆ readings c v :=
+  allows_iff traceOf intended (readings c)
+
+theorem reception_exact (c : Convention) :
+    (∀ p : Origin, (readings c (traceOf p)).Nonempty ∧ readings c (traceOf p) ⊆ {intended p}) ↔
+    ∃! f, Factors traceOf intended f ∧ ∀ v : Set.range traceOf, readings c v.val = {f v} :=
+  reception_iff traceOf intended (readings c)
+
+theorem empty_convention :
+    (∀ p : Origin, readings [] (traceOf p) ⊆ {intended p}) ∧
+    ¬ ∃! f, Factors traceOf intended f := by
+  refine ⟨?_, context_resolves.1⟩
+  intro p m h
+  obtain ⟨t, _, ht⟩ := h
+  cases ht
+
+namespace Example
+
+theorem strict_refinement :
+    possible (fun p ↦ (traceOf p, isSignal p)) intended (call, true) ⊂
+      possible traceOf intended call := by
+  refine ⟨possible_refinement _ _ _ _ _, ?_⟩
+  intro sub
+  have hm : Sense.procession ∈ possible traceOf intended call :=
+    ⟨⟨procession, march_origin.1⟩, march_origin.2, rfl⟩
+  obtain ⟨⟨p, hp⟩, eq, hs⟩ := sub hm
+  have hc := congrArg Prod.snd eq
+  cases p with
+  | signal => cases hs
+  | parade => cases hc
+
+theorem receiver_disagrees :
+    ¬ possible traceOf intended call ⊆ readings court call ∧
+    ¬ readings court call ⊆ possible traceOf intended call := by
+  constructor
+  · intro h
+    exact interpretations.2.2.2.2 (h ⟨⟨announcement, signal_origin.1⟩, signal_origin.2, rfl⟩)
+  · intro h
+    obtain ⟨⟨p, _⟩, _, he⟩ := h interpretations.2.2.1
+    cases p <;> cases he
+
+end Example
 end Musiclib.Syntax.Analysis.Semiotics
