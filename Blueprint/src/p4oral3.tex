@@ -1,0 +1,132 @@
+\section{合奏中的移位与歌唱中的分节}
+
+\begin{theorem}[爪哇七音调律、键位与锣周期]\label{thm:oral3-java}
+\uses{thm:regions-gamelan}
+\lean{Musiclib.Syntax.Traditions.Ensembles.sounding_iff,
+Musiclib.Syntax.Traditions.JavaCycle.instrument,
+Musiclib.Syntax.Traditions.JavaCycle.common,
+Musiclib.Syntax.Traditions.JavaCycle.indistinguishable,
+Musiclib.Syntax.Traditions.JavaCycle.measured,
+Musiclib.Syntax.Traditions.JavaCycle.Gongan.skeleton,
+Musiclib.Syntax.Traditions.JavaCycle.Gongan.kenong_iff,
+Musiclib.Syntax.Traditions.JavaCycle.Gongan.kenong_origin,
+Musiclib.Syntax.Traditions.JavaCycle.Gongan.extra}
+巴厘互补分声在 $s$ 个休止格有 $2^s$ 种掩码。爪哇 pélog 另依
+\href{https://doi.org/10.1163/22134379-90003652}{Ishida，第 479 页}取七音及两套乐器键位。
+任意严格递增调律下，第 $i$ 音可奏当且仅当乐器含该键。三种 pathet 共用第
+$2,3,5,6$ 音。仅凭可奏音无法区分 lima 与 nem。一件乐器可奏齐 $S$ 中各音，当且仅当
+$S\subseteq\{1,2,3,5,6,7\}$ 且 $1,7$ 不同时属于 $S$。以 M0408 的序号配键，
+1098 音分由 barang 的乐器奏出，575 音分在七音表中却不在 lima 的键位中。
+
+依\href{https://doi.org/10.2307/3350625}{Heins，第 114 页注 22}选每锣四个 kenong。
+四段长为正整数，总长为 $L$。库内将 balungan 每单位细分为 $k>0$ 格。
+细网格位置 $x$ 属骨干层当且仅当 $x\le kL$ 且 $k\mid x$。
+每个细分后的段界唯一来自原段界 $j$，且 $x=kj$；$k>1$ 时第 1 格是新增分点。
+\end{theorem}
+
+\begin{theorem}[西非时间线与答句分解]\label{thm:oral3-response}
+\uses{thm:layer-family,thm:regions-africa}
+\lean{Musiclib.Syntax.Traditions.VoiceCycles.Timeline.compatible_stroke,
+Musiclib.Syntax.Traditions.VoiceCycles.Timeline.coincidence,
+Musiclib.Syntax.Traditions.VoiceCycles.Response.same,
+Musiclib.Syntax.Traditions.VoiceCycles.Response.unique,
+Musiclib.Syntax.Traditions.VoiceCycles.Response.attack,
+Musiclib.Syntax.Traditions.VoiceCycles.Response.ambiguous}
+以任意整数 $a$ 为起点，给\href{https://doi.org/10.1250/ast.25.433}{七击钟型}
+的每一击 $i$ 配周期 12、相位 $a+i$ 的网格。它与相位 $a$、周期 3 和 2 的
+两层脉冲可同击恰当 $6\mid i$。原型 $0,2,4,5,7,9,11$ 仅第零格符合，
+故全部同击时刻为 $a+12\mathbb Z$。
+
+另取\href{https://doi.org/10.3390/h8020095}{Agbe 领答}为参照。库内固定领句 $P$，
+记录每个有标签声部的起音集，允许的移位向量组成集合 $A$。
+每个可实现的答句有唯一分解，当且仅当任意 $f,g\in A$ 满足
+$\forall i,\ f_i-g_i\in\operatorname{Stab}(P)$ 时必有 $f=g$。
+给定移位后，答句每个起音有唯一来源。将一个声部移动三格，规则主拍的答句不变，
+七击钟型的答句改变。
+\end{theorem}
+
+\begin{theorem}[Aka 声部交换与 Shumba 的低音应答]\label{thm:oral3-voices}
+\uses{thm:oral3-response}
+\lean{Musiclib.Syntax.Traditions.Ensembles.joint_phase,
+Musiclib.Syntax.Traditions.Ensembles.swap_delay,
+Musiclib.Syntax.Traditions.VoiceCycles.Aka.fixed,
+Musiclib.Syntax.Traditions.VoiceCycles.Aka.labels,
+Musiclib.Syntax.Traditions.VoiceCycles.Shumba.origin,
+Musiclib.Syntax.Traditions.VoiceCycles.Shumba.bass}
+两声部的共同稳定子是各自稳定子的交集。若后声部由前声部移 $d$ 格得到，
+同移 $d$ 格恰能交换两部当且仅当 $2d$ 稳定前声部。
+\href{https://doi.org/10.1093/acprof:oso/9780195177893.003.0006}{Fürniss 图 5.3 至 5.6}
+中，取 ngúé wà lémbò 变体 a 的第 7 至 12 拍为发声段。mòtángòlè 第 1 拍发声、
+第 12 拍休止。两部共同稳定相位只有零；可由平移交换恰当移六拍且主声部恰占前六拍。
+
+\href{https://doi.org/10.1515/sem-2018-0057}{Perman 图 3、4}所列 Shumba 根音序列
+$351361462457$ 在一轮内只有原位保持全序。低音等格例取 $\{0,3\}$ 和 $\{1,4\}$。
+kushaura 的低音移一格或四格得到 kutsinhira 的低音，反向则移两格或五格。
+\end{theorem}
+
+\begin{theorem}[Shumba 的双手互锁与主拍]\label{thm:oral3-interlock}
+\uses{thm:oral3-voices}
+\lean{Musiclib.Syntax.Traditions.VoiceCycles.Shumba.page239,
+Musiclib.Syntax.Traditions.VoiceCycles.Shumba.periods,
+Musiclib.Syntax.Traditions.VoiceCycles.Shumba.recover,
+Musiclib.Syntax.Traditions.VoiceCycles.Shumba.right_phase}
+另取\href{https://doi.org/10.31091/mudra.v25i3.1560}{Peterman，第 239 页右栏末图}，
+从领奏左手首击起算，领奏左右手为 $\{0,1,3,4\}$、$\{1,3,5\}$，
+跟奏左右手为 $\{1,2,4,5\}$、$\{0,2,4\}$。两人左手各以三格为周期，右手各以两格为周期。
+同时保持双手的位移只有模六的零元，任何位移都无法交换领奏的左右手。
+
+领奏两手同时移 $d$ 格作为跟奏。两左手覆盖全部六格且两右手恰好互补，当且仅当
+$d=1$ 或 $5$。再要求两左手恰在 hosho 主拍 $\{1,4\}$ 同击，便唯一确定 $d=1$，
+反向还原领奏须移 $5$ 格。保持领奏左手并把右手换成偶数格须移 $3$ 格。
+固定主拍后，领奏右手与主拍的交点从 $1$ 变为 $4$。
+\end{theorem}
+
+\begin{theorem}[埃塞俄比亚 bagana 指位与音高]\label{thm:oral3-bagana}
+\uses{thm:regions-africa}
+\lean{Musiclib.Syntax.Traditions.VoiceCycles.Bagana.shift,
+Musiclib.Syntax.Traditions.VoiceCycles.Bagana.swap,
+Musiclib.Syntax.Traditions.VoiceCycles.Bagana.tuning,
+Musiclib.Syntax.Traditions.VoiceCycles.Bagana.example_line,
+Musiclib.Syntax.Traditions.VoiceCycles.Bagana.distinction,
+Musiclib.Syntax.Traditions.VoiceCycles.Bagana.strings,
+Musiclib.Syntax.Traditions.VoiceCycles.Bagana.krar}
+依\href{https://doi.org/10.1007/978-3-319-25931-4_16}{Conklin 与 Weisser 表 16.2}，
+以 C2 为零，用最接近的平均律音近似五个指位。tezeta 为 $(4\text{ 或 }5,0,2,9,7)$，
+anchihoye 为 $(5,0,1,9,6)$。两表内部都无重复，第 2 指到第 3 指的音程为 $2$ 个半音
+和 $1$ 个半音，故任意移调后两表仍不同。Bati 与 Ambassel 的五音表为显式参数。
+统一移调与逐指读音交换次序。把两个指位分给有标签的两部，交换后音高对不变恰当两指相同。
+
+六条发声弦的弦号为 $1,3,4,6,8,10$，对应指号为 $1,2,2,3,4,5$。
+两弦交换且统一移调后仍得到原音对的同一移调，当且仅当两弦相同或弦号恰为 $3,4$。
+另据\href{https://doi.org/10.18535/ijsrm/v8i01.sh02}{Sinshaw，SH-2019-594}，
+六弦 krar 的 tizita 例为 C、D、E、G、A、高八度 C，模十二后得到 tezeta 取 E 时的
+上行指序 $2,3,1,5,4$ 再接首音。
+\end{theorem}
+
+\begin{theorem}[Inuit katajjait 的双人呼吸]\label{thm:oral3-duo}
+\uses{thm:regions-oral}
+\lean{Musiclib.Syntax.Traditions.Singing.Katajjait.determined,
+Musiclib.Syntax.Traditions.Singing.Katajjait.duo_iff,
+Musiclib.Syntax.Traditions.Singing.Katajjait.half_beat,
+Musiclib.Syntax.Traditions.Singing.Katajjait.unique}
+按\href{https://doi.org/10.4000/itineraires.2765}{Stévance 转引 Cavanagh 第 44 至 45 页}
+区分吸气和呼气。库内每半拍交替，设二人初相为 $a,b$，第二人迟 $d$ 格模仿第一人。
+两条序列在 $n$ 格后同时回到初相，当且仅当 $n$ 偶且从 $b$ 反转 $d$ 次得到 $a$。
+此时两序列由初相唯一确定。延迟半拍时，初相必须相反。
+\end{theorem}
+
+\begin{theorem}[Māori waiata 中的音节与分节变体]\label{thm:oral3-waiata}
+\uses{thm:regions-oral}
+\lean{Musiclib.Syntax.Traditions.Singing.Waiata.capacity,
+Musiclib.Syntax.Traditions.Singing.Waiata.fits_iff,
+Musiclib.Syntax.Traditions.Singing.Waiata.same_iff,
+Musiclib.Syntax.Traditions.Singing.Waiata.stanza,
+Musiclib.Syntax.Traditions.Singing.Waiata.changed_syllables}
+参照\href{https://teara.govt.nz/en/1966/maori-music/page-4}{Te Ara 的吟诵音和辅助音}。
+本库给每个音节分配一个连续非空音组。给定文本和旋律，可按原次序配音恰当音节数
+不超过音数，且空文本只配空旋律。充分性由前面的音节各取一个音、末音节取余下各音得到。
+保留重复音，去掉音节边界，设两节吟诵音依次为 $s,t$。两节相对旋律相同当且仅当
+后一条旋律由前一条逐音平移 $t-s$ 得到。
+因此给另一节文本保持原相对旋律的条件仍为上述长度条件。例中 $5,6,5$ 配两音节，
+$8,9,8$ 配三音节，分别以 $5,8$ 为吟诵音；改为 $8,7,8$ 则破坏相对旋律。
+\end{theorem}

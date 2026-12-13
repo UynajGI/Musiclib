@@ -77,3 +77,22 @@
 - [Performing Rhythms of the Brazilian Bateria](https://doi.org/10.1177/1048371319867426) 描述 Samba 的 surdo de primeira 主击第二拍，较高的 surdo de segunda 应答。`samba` 选用两鼓交替的练习，低鼓固定在 4、12，高鼓在 0、8，省略第三面鼓和学校间的加花差异。桑巴在巴西的社会史背景见 [Samba: da margem social a identidade nacional](https://doi.org/10.5212/rif.v.21.i46.0005)。
 - Demaine 等的 [The distance geometry of music](https://doi.org/10.1016/j.comgeo.2008.04.005)（*Computational Geometry*，[开放稿](https://arxiv.org/abs/0705.4085)）列出 Bossa Nova 循环间隔 `33334`，从第三击开始得到 `33433`。[Gigging on the World Stage](https://doi.org/10.1590/S0102-8529.2016380200001) 描述拇指弹低音、其他手指弹切分节奏的分工。`bossaNova` 选用每拍低音和 0、3、6、10、13 的和弦起点，限于这一种固定伴奏练习。
 - Adam Tully 的 [Intro to Accompaniment – Rhythm](https://www.adamtully.com/single-post/2017/04/27/intro-to-accompaniment-rhythm) 介绍探戈伴奏的 marcato 与 síncopa。[关于 Pugliese 等人风格改编的研究](https://revistas.ucundinamarca.edu.co/index.php/arteycreacion/article/download/462/452) 讨论 marcato en cuatro 及突出第一、三拍的 yumba 变体。`tangoMarcato` 取基本四拍的齐奏练习，低音与和弦均在 0、4、8、12 起音，省略力度变化、拖拍及切分变体。
+
+## 爪哇乐器与骨干层（44.1 补核）
+
+- [Ishida 2008，第 479 页](https://doi.org/10.1163/22134379-90003652)（[Brill 公开版](https://brill.com/downloadpdf/journals/bki/164/4/article-p475_6.pdf)，OpenAlex 标注 CC BY-NC）。篇名依[2009 年勘误，第 127 页](https://doi.org/10.1163/22134379-90003645)为 *The texture of Central Javanese gamelan music; From prenotation to notation*。pélog 七音依次为 panunggul、gulu、dada、pélog、lima、nem、barang。供 pathet lima 和 nem 使用的 gendèr 或 gambang 具有第 1、2、3、5、6 音，供 barang 使用的另一件乐器具有第 2、3、5、6、7 音。作者另述曲调有时经过其余两音。`JavaCycle.instrument` 检查同一件乐器的可奏键。`measured` 将序号配给 [Ellis 表 M0408](../../Math/Global/Sources.md) 的实测音分，配法由库指定。
+- [Heins 第 114 页注 22](https://doi.org/10.2307/3350625) 的每 gong 四个 kenong 见[项目来源表](../../PLAN4-Sources.md)。`JavaCycle.Gongan` 取四段任意正整数长度，累计点包含首末边界。`skeleton`、`kenong_origin`、`extra` 依库内统一细分规则检验 balungan 骨干层、原段界的唯一来源和新增分点。
+
+## 领答、双手互锁与指位（44.2 补核）
+
+- [VoiceCycles](VoiceCycles.lean) 的 `Timeline` 取上列西非时间线型，给每一击配周期 12 的网格，与周期 3、2 的脉冲共用原点，应用 [LayerFamily](../../Math/Meter/LayerFamily.lean)。`Response` 另取有标签的多个声部，在任意允许的移位向量集合上比较起音。`ambiguous` 用规则主拍和七击钟型构造对照领句。`Aka` 取上述 Fürniss 图 5.3 至 5.6 的低声部变体 a 第 7 至 12 拍，主声部只固定第 1 拍发声、第 12 拍休止。使 `labels` 中交换成立的其余起音是推导结果。
+- [Tony Perman 2020，第 64 至 65 页图 3、4](https://doi.org/10.1515/sem-2018-0057)（[公开版](https://www.degruyter.com/document/doi/10.1515/sem-2018-0057/pdf)，CC BY 4.0）列 Shumba 根音序号 `351361462457`。kushaura 低音在拍上，kutsinhira 低音在后一脉冲。`Shumba.origin` 保留根音顺序，`bass` 把两组低音单独取成六格等距起点，忽略微时差。
+- [Lewis Peterman 2010，Mudra 25(3)](https://doi.org/10.31091/mudra.v25i3.1560)（OpenAIRE 公开版，OpenAlex 标注 CC BY-NC-SA）。第 237 页图例 H 为 hosho 主拍。第 239 页右栏末幅 Shumba 图据 Luken Pasipamire 2004 年 7 月授曲，x 表示拨弦，Rt、Lt 各记右、左手；第 240 页左栏依次给领奏、跟奏与合奏。按领奏左手首击为零，六格内领奏左右手取 `{0,1,3,4}`、`{1,3,5}`，跟奏左右手取 `{1,2,4,5}`、`{0,2,4}`，H 行为 `{1,4}`。`page239`、`periods`、`recover` 检验双手周期与互锁。`right_phase` 把领奏整体移三格与 `Ensembles.shumba` 的偶数格右手比较；固定 H 行后主拍交点不同。
+- [Retta 等，导言](https://doi.org/10.1371/journal.pone.0284560) 列四种 kiñit：Tizita、Bati、Ambassel、Anchi-hoye。[Emiru 等 2025](https://doi.org/10.3934/aci.2025007)（CC BY 4.0）第 95 页列四类，第 98 页表 2 将录音分成六类。`Bagana.table` 中 Bati 与 Ambassel 的五音表仍需外给；录音标签只用于核对名称。
+- [Conklin 与 Weisser，第 16.2 节表 16.2](https://doi.org/10.1007/978-3-319-25931-4_16) 按 bagana 指号 1 至 5 列最接近的平均律音。tezeta 为 E2 或 F2、C2、D2、A2、G2，anchihoye 为 F2、C2、D♭2、A2、G♭2。实际调律为非均分音程。`Bagana` 取 C2 为零，将文中 tezeta 上行指序 `[2,3,1,5,4]` 改为零起算；对另一表取同一指序是库内比较。表中六条发声弦依次为 1、3、4、6、8、10，第 3、4 弦同指同音。该章开放授权待核。
+- [Sinshaw 2020，SH-2019-594](https://doi.org/10.18535/ijsrm/v8i01.sh02)（[期刊公开版](https://ijsrm.in/index.php/ijsrm/article/download/2493/1969)，OpenAlex 标注 CC BY）页首另列六弦 krar 的 tizita 为 C、D、E、G、A、高八度 C。`krar` 仅比较音级。该页 begena 条目另述第 3、4 弦由食指弹奏。
+
+## 双人呼吸与音节配音（44.4 补核）
+
+- [Bagemihl 1988，标题和摘要](https://doi.org/10.1017/S0008413100012640) 给 Inuit 的 katajjait（单数 katajjaq）一名。[Stévance 2015，第 5 段](https://doi.org/10.4000/itineraires.2765)（[公开版](https://journals.openedition.org/itineraires/pdf/2765)，OpenAlex 标注 CC BY-NC-ND）转引 Cavanagh 1976 第 44 至 45 页的 “patterns of inhalation and exhalation”。[Velička，第 9 页](https://doi.org/10.3389/fpsyg.2024.1285394) 描述两人交替。依据上述 Inuit Vocal Games 的半拍模仿，`Singing.Katajjait.Duo` 另行规定每格严格交替、双方初相、固定延迟和整圈回到初相。这里只考察气流方向。
+- [Te Ara，Māori Music，第 4 页](https://teara.govt.nz/en/1966/maori-music/page-4) 的吟诵音和上下辅助音见[项目来源表](../../PLAN4-Sources.md)。`Singing.Waiata.Group` 给每个音节一个起音和任意多个后续音。`fits_iff`、`stanza` 仅涉及保持文本次序、连续非空分组的配音假设；`Same` 保留全部重复音，忽略时值和音节边界。`changed_syllables` 为合成例，具体音节分组法待原谱核对。
