@@ -59,7 +59,7 @@ theorem more_air {cap : ℚ} {amount : A → ℚ} {take allowed : A → Bool} {r
     have le : (if take a then cap else r) ≤ (if allowed a then cap else s) := by
       by_cases h : take a = true
       · simp only [h, ok h, ↓reduceIte, le_refl]
-      · rw [if_neg h]
+      · rw [ite_eq_right h]
         split
         · exact hrs.trans hs
         · exact hrs
@@ -120,8 +120,9 @@ theorem Schedule.run_iff (h : Schedule l p last ns) (r : ℚ) {take : Note → B
 theorem refill_iff (v : Voice) (h : Schedule l p 0 (line 0 v)) :
     (∃ take, Permitted take p.refill (line 0 v) ∧ Feasible l { p with refill := take } v) ↔
       Bounded l.capacity (segments (cost p) p.refill 0 (line 0 v)) := by
-  rw [← full_iff l.capacity.2 _ _ _ h.nonneg]
-  exact exists_congr fun _ ↦ and_congr_right fun ht ↦ h.run_iff l.capacity ht
+  refine Iff.trans ?_ (full_iff (cap := (l.capacity : ℚ)) l.capacity.2
+    (cost p) p.refill (line 0 v) h.nonneg)
+  exact exists_congr fun take ↦ and_congr_right fun ht ↦ h.run_iff (take := take) l.capacity ht
 
 namespace Wind.Example
 
