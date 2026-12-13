@@ -10,7 +10,7 @@ def Rescaled (s : Cyclic k n) (y : Cyclic k m) (a δ : ℤ) :=
 
 theorem reduce_steps (s : Cyclic k n) (a b : ℤ) (lt : a < b)
     (steps : ∀ i, span s i 1 = a ∨ span s i 1 = b) :
-    ∃ m (y : Cyclic k m), Rescaled s y a (b-a) ∧ ∀ i, span y i 1 = 1 ∨ span y i 1 = 2 := by
+    ∃ m : ℕ, ∃ y : Cyclic k m, Rescaled s y a (b-a) ∧ ∀ i, span y i 1 = 1 ∨ span y i 1 = 2 := by
   let f (i : ℕ) : ℤ := if span s i 1 = a then 1 else 2
   let y (i : ℕ) := ∑ j ∈ range i, f j
   have succ (i : ℕ) : y (i+1) = y i + f i := sum_range_succ f i
