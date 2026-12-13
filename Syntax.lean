@@ -11,6 +11,7 @@ import Syntax.Form.Sonata
 import Syntax.Form.Derivation
 import Syntax.Form.Sections
 import Syntax.Form.Rotations
+import Syntax.Form.Parsing
 import Syntax.SATB
 import Syntax.BachSATB
 import Syntax.Global.Raga
