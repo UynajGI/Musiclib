@@ -29,7 +29,9 @@ private theorem gcd_distributes {a b c : ℕ} (ha : 0 < a) (hb : 0 < b) (hc : 0 
   rw [Nat.factorization_gcd ha.ne' (Nat.lcm_pos hb hc).ne',
     Nat.factorization_lcm hb.ne' hc.ne', Nat.factorization_lcm hab.ne' hac.ne',
     Nat.factorization_gcd ha.ne' hb.ne', Nat.factorization_gcd ha.ne' hc.ne']
-  exact inf_sup_left _ _ _
+  ext p
+  simp only [Finsupp.inf_apply, Finsupp.sup_apply]
+  exact inf_sup_left (a.factorization p) (b.factorization p) (c.factorization p)
 
 theorem joint_solutions {xs : List Grid} {u : ℤ} (hu : Joint xs u) (t : ℤ) :
     Joint xs t ↔ (cycleLength xs : ℤ) ∣ t - u := by
@@ -85,7 +87,7 @@ theorem joint_iff (xs : List Grid) :
 theorem first_joint_after {xs : List Grid} {u : ℤ} (hu : Joint xs u) (a : ℤ) :
     IsLeast {t : ℤ | a ≤ t ∧ Joint xs t} (a + (u - a) % (cycleLength xs : ℤ)) := by
   let p : ℤ := cycleLength xs
-  have hp : 0 < p := by exact_mod_cast cycle_pos xs
+  have hp : 0 < p := by unfold p; exact_mod_cast cycle_pos xs
   have hrem := Int.emod_nonneg (u - a) hp.ne'
   have hlt := Int.emod_lt_of_pos (u - a) hp
   have hit : Joint xs (a + (u - a) % p) := by
@@ -122,6 +124,7 @@ theorem three_layers : (∀ t, Joint (threeLayers 0) t ↔ (36 : ℤ) ∣ t - 9)
   constructor
   · intro t
     rw [joint_solutions h, show cycleLength (threeLayers 0) = 36 by decide]
+    norm_num
   · rw [joint_iff]
     intro hbad
     have e := hbad ⟨6, 3, by decide⟩ (by simp [threeLayers])

@@ -95,7 +95,8 @@ private def orderedWord (k : SpelledPitch) (f : Region) (xs : List Triad) : Prop
   | .dominant => Blocks k xs ∧ ¬ HasTonic k xs
   | .tonic => Blocks k xs
 
-private theorem excludes_tonic {c : Triad} (h : Realizes k .predominant c ∨ Realizes k .dominant c) :
+private theorem excludes_tonic {c : Triad}
+    (h : Realizes k .predominant c ∨ Realizes k .dominant c) :
     ¬ Realizes k .tonic c := by
   intro ht
   have a := ht.1

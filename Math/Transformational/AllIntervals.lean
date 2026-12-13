@@ -19,7 +19,8 @@ theorem alternating_val (i : Fin n) :
       have e := congrArg ZMod.val eq
       rw [ZMod.val_natCast_of_lt lt, ZMod.val_zero] at e
       omega
-    rw [ZMod.val_neg_of_ne_zero ne, ZMod.val_natCast_of_lt lt]
+    have : NeZero ((i.val / 2 : ℕ) : ZMod n) := ⟨ne⟩
+    rw [ZMod.val_neg_of_ne_zero, ZMod.val_natCast_of_lt lt]
   · omega
   · exact ZMod.val_natCast_of_lt (by omega)
 
@@ -33,6 +34,7 @@ theorem alternating_bijective : Function.Bijective (alternating (n := n)) := by
 
 def alternatingDelta (n i : ℕ) := if i % 2 = 0 then i + 1 else n - (i + 1)
 
+omit [NeZero n] in
 theorem adjacent_delta (i : ℕ) (hi : i + 1 < n) :
     alternating (n := n) ⟨i + 1, hi⟩ - alternating (n := n) ⟨i, by omega⟩ =
     (alternatingDelta n i : ZMod n) := by
@@ -54,11 +56,12 @@ theorem even_all_intervals (even : n % 2 = 0) (d : ZMod n) (hd : d ≠ 0) :
     unfold alternatingDelta j
     split_ifs <;> omega
   refine ⟨⟨j, hj⟩, ?_, ?_⟩
-  · rw [adjacent_delta j (by omega), e, ZMod.natCast_zmod_val]
+  · exact (adjacent_delta (n := n) j (by omega)).trans (by rw [e, ZMod.natCast_zmod_val])
   · intro i hi
-    rw [adjacent_delta i.val (by omega)] at hi
+    have eq : (alternatingDelta n i.val : ZMod n) = d :=
+      (adjacent_delta (n := n) i.val (by omega)).symm.trans hi
     have bound : alternatingDelta n i.val < n := by unfold alternatingDelta; split <;> omega
-    have he := congrArg ZMod.val hi
+    have he := congrArg ZMod.val eq
     rw [ZMod.val_natCast_of_lt bound] at he
     apply Fin.ext
     change i.val = j

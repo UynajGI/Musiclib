@@ -102,7 +102,7 @@ private theorem dft_constant (m : ℕ) (k : ZMod n) :
   by_cases hk : k = 0
   · subst k
     simp [dft_apply_zero, ZMod.card]
-  simp only [dft_apply, smul_eq_mul, ← Finset.sum_mul, if_neg hk]
+  simp only [dft_apply, smul_eq_mul, ← Finset.sum_mul, ite_eq_right hk]
   have h : ∑ i : ZMod n, stdAddChar (-k * i) = 0 :=
     sum_eq_zero_of_ne_one (isPrimitive_stdAddChar n (neg_ne_zero.mpr hk))
   simp only [neg_mul, mul_comm k] at h
@@ -120,10 +120,10 @@ theorem spectral_cover (A B : Finset (ZMod n)) (m : ℕ) :
     simp only [h, dft_constant] at e
     constructor
     · have h0 := e 0
-      rw [if_pos rfl, atZero, atZero] at h0
+      rw [ite_eq_left rfl, atZero, atZero] at h0
       exact_mod_cast h0.symm
     · intro k hk
-      exact (e k).symm.trans (if_neg hk)
+      exact (e k).symm.trans (ite_eq_right hk)
   · rintro ⟨hc, hz⟩ t
     have e : (fun x ↦ (convolution A B x : ℂ)) = fun _ : ZMod n ↦ (m : ℂ) := by
       apply dft.injective

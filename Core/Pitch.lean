@@ -125,7 +125,7 @@ def SpelledPitch.coordinates : SpelledPitch ≃ ℤ × ℤ where
   toFun p := (p.diatonic, p.chromatic)
   invFun x := ofCoordinates x.1 x.2
   left_inv := ofCoordinates_self
-  right_inv x := Prod.ext (diatonic_ofCoordinates _ _) (chromatic_ofCoordinates _ _)
+  right_inv _ := Prod.ext (diatonic_ofCoordinates _ _) (chromatic_ofCoordinates _ _)
 
 @[simp] theorem Interval.applyTo_between (p q : SpelledPitch) : (between p q).applyTo p = q := by
   apply SpelledPitch.ext_coordinates

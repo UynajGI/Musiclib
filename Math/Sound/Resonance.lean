@@ -1,6 +1,7 @@
 import Math.Sound.VirtualPitch
 import Mathlib.Algebra.GCDMonoid.Finset
 import Mathlib.Data.Int.GCD
+import Mathlib.Tactic.LinearCombination
 
 noncomputable section
 namespace Musiclib.Sound
@@ -8,7 +9,7 @@ open Musiclib.Core Musiclib.Acoustics
 
 private theorem integer_combination (N : Finset ℕ) (f g : ℝ)
     (h : ∀ n ∈ N, ∃ m : ℤ, (n : ℝ) * f = m * g) :
-    ∃ m : ℤ, (N.gcd id : ℝ) * f = m * g := by
+    ∃ m : ℤ, ((N.gcd id : ℕ) : ℝ) * f = m * g := by
   induction N using Finset.induction_on with
   | empty => exact ⟨0, by simp⟩
   | @insert a N ha ih =>
@@ -37,7 +38,7 @@ theorem gcd_fundamental (S : Spectrum) (N : Finset ℕ) (f : Frequency)
     have hd : N.gcd id ∣ n := Finset.gcd_dvd hn
     obtain ⟨m, hm⟩ := hd
     refine ⟨m, ?_⟩
-    change p.1.val = (m : ℝ) * ((N.gcd id : ℝ) * f.val)
+    change p.1.val = (m : ℝ) * (((N.gcd id : ℕ) : ℝ) * f.val)
     rw [← he, hm, Nat.cast_mul]
     ring
   · intro g h
@@ -46,12 +47,12 @@ theorem gcd_fundamental (S : Spectrum) (N : Finset ℕ) (f : Frequency)
       obtain ⟨m, hm⟩ := h p hp
       exact ⟨m, by simpa only [Int.cast_natCast] using he.symm.trans hm⟩
     obtain ⟨m, hm⟩ := integer_combination N f.val g.val ints
-    have mp : 0 < (m : ℝ) := pos_of_mul_pos_left
-      (hm ▸ (commonFrequency N f pos).property) g.property.le
+    have hg : 0 < (m : ℝ) * g.val := by rw [← hm]; exact (commonFrequency N f pos).property
+    have mp : 0 < (m : ℝ) := pos_of_mul_pos_left hg g.property.le
     have one : 1 ≤ (m : ℝ) := by
       have : 0 < m := by exact_mod_cast mp
       exact_mod_cast (show (1 : ℤ) ≤ m by omega)
-    change g.val ≤ (N.gcd id : ℝ) * f.val
+    change g.val ≤ ((N.gcd id : ℕ) : ℝ) * f.val
     rw [hm]
     exact le_mul_of_one_le_left g.property.le one
 

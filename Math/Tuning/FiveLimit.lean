@@ -55,13 +55,14 @@ theorem generated_injective {n : ℕ} [NeZero n] (start step : ZMod n) (k : ℕ)
   · intro h
     by_contra! lt
     have eq := h (show generated start step k ⟨addOrderOf step, lt⟩ =
-        generated start step k ⟨0, by omega⟩ by simp [generated, addOrderOf_nsmul_eq_zero])
+        generated start step k ⟨0, by omega⟩ by
+      simp only [generated, addOrderOf_nsmul_eq_zero, zero_smul])
     exact pos.ne' (congrArg Fin.val eq)
   · intro hk i j h
     have bound (x y : Fin k) (hlt : x.val < y.val) (he : x.val • step = y.val • step) :
         False := by
       have d : addOrderOf step ∣ y.val - x.val := by
-        rw [addOrderOf_dvd_iff_nsmul_eq_zero, tsub_nsmul _ hlt.le, he, sub_self]
+        rw [addOrderOf_dvd_iff_nsmul_eq_zero, sub_nsmul _ hlt.le, he, add_neg_cancel]
       have := Nat.le_of_dvd (by omega : 0 < y.val - x.val) d
       omega
     have he : i.val • step = j.val • step := add_left_cancel h

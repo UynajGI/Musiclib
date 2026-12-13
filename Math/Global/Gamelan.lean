@@ -113,6 +113,6 @@ theorem split_count {p q target : Part n α} (h : Complementary p q target) :
     Nat.card {m // Splits p q target m} = 2 ^ Nat.card {i // target i = none} := by
   classical
   rw [Nat.card_congr (restChoices h)]
-  simp [Nat.card_eq_fintype_card, Fintype.card_fun]
+  simp [Nat.card_eq_fintype_card]
 
 end Musiclib.Global.Gamelan

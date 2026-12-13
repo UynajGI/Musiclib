@@ -1,3 +1,4 @@
+import Mathlib.Tactic.Abel
 import Syntax.Polyphony.Canon
 import Syntax.Form.Sonata
 
@@ -71,7 +72,11 @@ theorem tonal_shape (tonic : PitchClass12) (s : Subject) :
 
 theorem real_shape (tonic : PitchClass12) (s : Subject) :
     shape (answer tonic .real s) = shape s := by
-  simpa [answer, response, transpose] using transpose_shape ⟨4, 7⟩ s
+  have eq : response tonic .real = (⟨4, 7⟩ : Interval).applyTo := by
+    funext p
+    simp [response]
+  rw [answer, eq]
+  exact transpose_shape ⟨4, 7⟩ s
 
 theorem Canon.common_iff {c : Canon} {s : Score} (valid : c.Valid s) :
     (∃ a b : Duration, a < b ∧ c.leader.onset s ≤ a ∧ b ≤ c.leader.onset s + elapsed c.subject ∧
@@ -81,22 +86,25 @@ theorem Canon.common_iff {c : Canon} {s : Score} (valid : c.Valid s) :
   have entry (i : ℕ) (hi : i < c.followers.length) :
       c.followers[i].entry.onset s = c.leader.onset s + (i + 1 : Duration) * c.delay := by
     apply (valid.2.2.2.2.2.2 (c.followers[i], i) _).2
-    exact List.mem_iff_getElem.mpr ⟨i, by simpa using hi, by simp [hi]⟩
+    exact List.mem_iff_getElem.mpr ⟨i, by simpa using hi, by simp⟩
   constructor
   · rintro ⟨a, b, hab, _, hb, h⟩
     have hn := valid.2.2.2.2.1
     let i := c.followers.length - 1
     have hi : i < c.followers.length := by unfold i; omega
     have ha := (h _ (List.getElem_mem hi)).1
-    rw [entry i hi, ← Nat.cast_succ, show i + 1 = c.followers.length by unfold i; omega] at ha
+    rw [entry i hi, ← Nat.cast_succ, show i.succ = c.followers.length by unfold i; omega] at ha
     exact lt_of_add_lt_add_left (ha.trans_lt (hab.trans_le hb))
   · intro h
-    refine ⟨_, _, add_lt_add_right h (c.leader.onset s), le_add_self, le_rfl, ?_⟩
+    refine ⟨_, _, add_lt_add_right h (c.leader.onset s),
+      le_add_of_nonneg_right (zero_le _), le_rfl, ?_⟩
     intro f hf
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hf
     rw [entry i hi, transpose, remap_elapsed, ← Nat.cast_succ]
-    exact ⟨add_le_add_right (mul_le_mul_of_nonneg_right (by exact_mod_cast hi) (zero_le _)) _,
-      add_le_add_left le_add_self _⟩
+    have bound : (i.succ : Duration) ≤ c.followers.length := by
+      exact_mod_cast Nat.succ_le_of_lt hi
+    exact ⟨add_le_add_right (mul_le_mul_of_nonneg_right bound (zero_le _)) _,
+      add_le_add_left (le_add_of_nonneg_right (zero_le _)) _⟩
 
 end Musiclib.Syntax.Polyphony
 
@@ -117,6 +125,9 @@ theorem secondary_transposition (k l : Key) (p q : SpelledPitch) (d e : Duration
   · rintro ⟨h, eq⟩
     refine ⟨_, ⟨⟨h, rfl⟩, ?_⟩, fun _ hi ↦ hi.1.2⟩
     rw [pc] at eq
-    linear_combination (norm := abel) -eq
+    calc
+      l = p.pitchClass + ((Interval.between p q).chromatic : PitchClass12) -
+          (p.pitchClass + ((Interval.between p q).chromatic : PitchClass12) - l) := by abel
+      _ = _ := by rw [eq]; abel
 
 end Musiclib.Syntax.Sonata

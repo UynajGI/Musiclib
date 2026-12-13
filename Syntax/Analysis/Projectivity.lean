@@ -23,13 +23,13 @@ private theorem ends {t : Tree} {e : Branch} (he : e ∈ branches t) :
     · exact ⟨List.mem_append_left _ (hl h).1, List.mem_append_left _ (hl h).2⟩
     · exact ⟨List.mem_append_right _ (hr h).1, List.mem_append_right _ (hr h).2⟩
 
-private theorem side_of_head {t : Tree} (h : Ordered t) {e : Branch} (he : e ∈ branches t) :
+private theorem side_of_head {t : Tree} (ordered : Ordered t) {e : Branch} (he : e ∈ branches t) :
     (t.head.tick < e.child.tick → t.head.tick ≤ e.parent.tick) ∧
     (e.child.tick < t.head.tick → e.parent.tick ≤ t.head.tick) := by
   induction t with
   | event => cases he
   | join s l r hl hr =>
-    obtain ⟨ol, or', sep⟩ := List.pairwise_append.mp h
+    obtain ⟨ol, or', sep⟩ := List.pairwise_append.mp ordered
     rw [join_links, List.mem_cons, List.mem_append] at he
     rcases he with rfl | h | h
     · cases s <;> simp [MusicTree.head, link]

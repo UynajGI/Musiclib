@@ -60,7 +60,11 @@ theorem octave_ratio (i j : ℕ) (k : ℤ) :
 
 theorem octave_equiv_iff (i j : ℕ) :
     (∃ k : ℤ, (pipe i).val⁻¹ / (pipe j).val⁻¹ = 2 ^ k) ↔ i = j := by
-  simp [octave_ratio]
+  constructor
+  · rintro ⟨k, hk⟩
+    exact ((octave_ratio i j k).mp hk).1
+  · intro eq
+    exact ⟨0, (octave_ratio i j 0).mpr ⟨eq, rfl⟩⟩
 
 theorem jingfang_octaves (i j : Fin 60) :
     (∃ k : ℤ, (jingfang i).val / (jingfang j).val = 2 ^ k) ↔ i = j :=

@@ -85,7 +85,7 @@ theorem shift_iff {a b : Reading} {s : ℤ} {xs : List Char} {k y : List ℤ}
     k.map (fun p ↦ t + p) = y ↔
       ∀ c ∈ xs, ∀ u v, offset a c = some u → offset b c = some v → v - u = t := by
   induction xs generalizing k y with
-  | nil => simp [readLine] at hk hy; simp [← hk, ← hy]
+  | nil => simp [readLine] at hk hy; simp [hk, hy]
   | cons c cs ih =>
     obtain ⟨dk, tk, hdk, htk, rfl⟩ := readLine_cons.mp hk
     obtain ⟨dy, ty, hdy, hty, rfl⟩ := readLine_cons.mp hy
@@ -93,13 +93,13 @@ theorem shift_iff {a b : Reading} {s : ℤ} {xs : List Char} {k y : List ℤ}
     simp only [hdk, hdy, Option.some.injEq]
     apply and_congr_left
     intro _
-    exact ⟨by rintro u v rfl rfl; omega, fun h ↦ by have := h dk dy rfl rfl; omega⟩
+    exact ⟨by intro _ _ _ _ _; omega, fun h ↦ by have := h dk dy rfl rfl; omega⟩
 
 theorem shared_shift {s : ℤ} {xs : List Char} {k y : List ℤ}
     (hk : readLine .kunqu s xs = some k) (hy : readLine .yuequ s xs = some y) (t : ℤ) :
     k.map (fun p ↦ t + p) = y ↔ ∀ c ∈ xs, t = if c = '乙' then -12 else 0 := by
   induction xs generalizing k y with
-  | nil => simp [readLine] at hk hy; simp [← hk, ← hy]
+  | nil => simp [readLine] at hk hy; simp [hk, hy]
   | cons c cs ih =>
     obtain ⟨dk, tk, hdk, htk, rfl⟩ := readLine_cons.mp hk
     obtain ⟨dy, ty, hdy, hty, rfl⟩ := readLine_cons.mp hy
@@ -128,8 +128,8 @@ theorem uniform_iff {s : ℤ} {xs : List Char} {k y : List ℤ}
       omega
     · exact Or.inr he
   · rintro (h | h)
-    · exact ⟨-12, fun c hc ↦ by rw [if_pos (h c hc)]⟩
-    · exact ⟨0, fun c hc ↦ by rw [if_neg (show c ≠ '乙' by rintro rfl; contradiction)]⟩
+    · exact ⟨-12, fun c hc ↦ by rw [ite_eq_left (h c hc)]⟩
+    · exact ⟨0, fun c hc ↦ by rw [ite_eq_right (show c ≠ '乙' by rintro rfl; contradiction)]⟩
 
 theorem shared_classes {shang : SpelledPitch} {xs : List Char} {k y : List ℤ}
     (hk : readLine .kunqu shang.chromatic xs = some k)
