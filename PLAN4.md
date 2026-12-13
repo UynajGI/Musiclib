@@ -8,7 +8,7 @@
 
 本版以 2026-12-13 的提交 [`86c9d15`](https://github.com/UynajGI/Musiclib/commit/86c9d1570fa280f39ed66492c24452087b6a148f) 为基线，该提交的 [CI 构建与部署](https://github.com/UynajGI/Musiclib/actions/runs/49055133312)均已通过。其父提交 `ddfc1b0` 在 218 通过 181 个正式模块、15,701 条声明的公理审计及 753 处蓝图引用检查。两版只在 PLAN3 第 9 行有差异。声明数包括定义、实例和辅助引理。PLAN3 已验收 25/32 项，其中另行约定的理论部分完成 13/13。
 
-**本版共 30 个阶段、130 项新增研究任务，已验收 46/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
+**本版共 30 个阶段、130 项新增研究任务，已验收 47/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
 
 | 统计对象 | 分母 | 分子与报告方式 |
 | --- | --- | --- |
@@ -104,6 +104,12 @@
 | 46.2 | [Acoustics.Criteria](Math/Acoustics/Criteria.lean) 与 [Tails](Math/Acoustics/Tails.lean) | `extrema`、`cross_continuous`、`finite_optima`、`tuning_iff`、`pure_roughness_iff`、`pure_harmonicity_iff`、`common_iff`、`shortest_iff`、`octave_comparison`、`rectangular_tail`、`rough_tail`、`harmonic_tail`、`rough_finite`、`harmonic_finite` |
 | 46.3 | [Sound.Masking](Math/Sound/Masking.lean) | `bandPower_pos_iff`、`bandPower_strict_iff`、`Scene.compressed_iff`、`Scene.wider`、`Scene.masked_simultaneously`、`Scene.louder_masker`、`Scene.temporal_gain`、`Scene.fixed_threshold`、`Scene.no_static_decoder` |
 | 46.4 | [Sound.Identification](Math/Sound/Identification.lean) 与 [Streams](Math/Sound/Streams.lean) | `greatest_decodes`、`octave_ambiguity`、`missing_pair`、`directions_iff`、`frontal`、`front_back`、`left_right`、`onset_partition`、`onset_collision`、`frame_iff`、`crossed_iff`、`solutions`、`unique_iff`、`coherent_iff`、`crossing` |
+
+第九批一项采用源码 [`c3085ba`](https://github.com/UynajGI/Musiclib/commit/c3085ba36f6f0e3a865ac040f143795f8e1c7d19)，218 整库审计通过，共 4,041 个构建任务、18,846 条声明、241 个模块、1,280 处蓝图引用。负对照、Vuza、25 个模板和两组 API 检查通过。[GitHub Actions 49084729199](https://github.com/UynajGI/Musiclib/actions/runs/49084729199) 在同一提交上构建与部署成功。
+
+| 验收项 | 模块 | 主要声明 |
+| --- | --- | --- |
+| 45.1 | [Sound.Waves](Math/Sound/Waves.lean)、[Orthogonality](Math/Sound/Orthogonality.lean)、[Expansion](Math/Sound/Expansion.lean)、[Stiffness](Math/Sound/Stiffness.lean)、[Oscillator](Math/Sound/Oscillator.lean) 与 [Scene](Math/Sound/Scene.lean) | `mode_equation`、`wave`、`string_shape`、`fixed`、`open_pipe`、`stopped_pipe`、`full_orthogonal`、`half_orthogonal`、`sine_expansion`、`stopped_expansion`、`pair_values`、`stiff`、`pinned`、`round_string`、`angular_frequency`、`stiff_string`、`first_partial`、`ratio_to_first`、`first_shift`、`energy_deriv`、`dissipative`、`strict_iff`、`damped_mode`、`mode_decay`、`initial_loss`、`normal_iff`、`mode_values`、`split_iff`、`single_motion` |
 
 | 提交 | 源码范围 |
 | --- | --- |
@@ -354,7 +360,7 @@
 
 已有[振动模态](Math/Sound/Modes.lean)、[音色](Math/Sound/Timbre.lean)、[空间传播](Math/Sound/Spatial.lean)、[房间响应](Math/Sound/Room.lean)与[缺失基频](Math/Sound/VirtualPitch.lean)的 `fundamental_of_spacing`。参数与物理假设分别见[声学文献](Math/Sound/Sources.md)。
 
-- [ ] **45.1** 从固定端弦、开管、闭管的波动方程和边界条件出发，证明候选模态满足方程与正交性。在指定函数空间中另证展开完备性和能量公式。加入弦刚度、阻尼和耦合时分别推导频率偏移、能量衰减与模态分裂的条件。
+- [x] **45.1** 从固定端弦、开管、闭管的波动方程和边界条件出发，证明候选模态满足方程与正交性。在指定函数空间中另证展开完备性和能量公式。加入弦刚度、阻尼和耦合时分别推导频率偏移、能量衰减与模态分裂的条件。
 - [x] **45.2** 对正频率 `f` 和有限非空正整数阶集合 `N`，证明谱 `{nf | n ∈ N}` 的最大公约频率为 `gcd(N)·f`。以 `{2,3}`、`{2,4}`、`{6,10,15}` 区分相邻阶、全体互素和两两互素。再定义有误差界时相容基频的集合。
 - [x] **45.3** 分开处理声压、能量、功率、强度与对数级。证明线性模态叠加的条件和相干声源的交叉项，用反相抵消说明直接相加强度的适用范围。刻画频谱质心、带宽与包络对增益、时移及频率伸缩的响应。
 - [x] **45.4** 从自由场球面传播扩至带方向增益与反射的线性系统。证明有限路径模型与脉冲响应卷积的一致性、衰减级数收敛及截断误差界。对扩散场近似下的混响时间，推导吸声参数变化的单调性和公式失效的边界。
