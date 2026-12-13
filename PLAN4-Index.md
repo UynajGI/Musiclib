@@ -147,7 +147,7 @@
 | 51.3 | 27、28、31–36。拼写四部共用目标置换，外声部查对位，前三部查功能 | [Motion](Syntax/Bridges/Motion.lean) 的 `action_iff`、`geodesic_iff`、`permitted_path_iff`、`restricted_iff` 比较平移、商空间测地线与许可最优；`compatible_iff`、`exists_compatible` 给联合判据。`parallel_forbidden`、`inner_resolution`、`tonic_centers` 对照平行五度、内声部七音解决和两次主和弦的中心位置。蓝图 `thm:p4cross-four` |
 | 51.4 | 30、40–44、47、50。有理时间、有限格、给定周期和标签 | [Time](Syntax/Bridges/Time.lean) 的 `marked_commute`、`origin_commute`、`record_recovery`、`weight_scale` 分别比较细分与反复的交换、原点和重音恢复。`xipi_bars`、`xipi_phases`、`sam_return`、`embedded_pulse` 连接板眼、末击和互锁；`xipi_cycles`、`tihai_marked`、`alternating_marked` 为二倍格实例。蓝图 `thm:p4cross-marked` |
 | 51.5 | 有限推导分布、遗忘映射与纤维求和，目标类型任意，在观察的像上赋权 | [Projection](Math/Cognition/Projection.lean) 的 `Distribution.push`、`entropy_chain` 与 [Inference](Math/Expectation/Inference.lean) 的 `mode_iff`、`mode_image_iff` 给归一、熵损失与一般并列众数判据。[SharedScore](Syntax/Bridges/SharedScore.lean) 的 `project`、`same_statistics`、`common_fibres`、`reversal` 对照七种观察：两次主和弦的两棵树以 $4/12+3/12$ 超过单树的 $5/12$。蓝图 `thm:p4stat-image`、`thm:p4stat-score` |
-| 52.1 | 23–50 各阶段，原著正文、二手引文与目录页分列 | [来源对照](PLAN4-Sources.md) 列出首批六项版本和模型差异。余下未定位原文的版本仍待核 |
-| 52.2 | 按作品章节、方向、原量词和反例拆分 | 首批六项已按方向登记。其他章节待取得正文后补原命题与逐条对应 |
-| 52.3 | 公共入口 `Musiclib`、正式声明与新增假设 | 本表逐号列现有范围和待证方向，验收仍需远端构建、公理与蓝图检查 |
-| 52.4 | 现有传统目录、可引用资料和独立理论问题 | 40.5、43.4、44.3、44.4 已列文献入口。44.5 的材料、新领域编号和结项清单待核 |
+| 52.1 | 第 23–50 阶段的来源、版本与理论传统 | [23–29](PLAN4-Chapters23-29.md) 28 项、[30–38](PLAN4-Chapters30-38.md) 38 项、[39–44](PLAN4-Chapters39-44.md) 26 项、[45–50](PLAN4-Chapters45-50.md) 29 项。正文、摘要、转引和目录分别登记 |
+| 52.2 | 按各版取用章节分解定义、方向、量词和反例 | 各分册按原编号列出取用范围、库内条件和声明。未得正文的部分在册末单列；[首批六项](PLAN4-Sources.md)另给原始版本对照 |
+| 52.3 | [公共入口](Musiclib.lean)、形式命题、实例及依据 | 本表按编号定位声明，四册末尾给出仍需检验的最小命题和所需输入。[本版清单](PLAN4-Sources.md#本版清单)分列冲突条件和已有反例 |
+| 52.4 | 领域目录、独立传统与当期研究 | [新增方向](PLAN4-Sources.md#新增方向)按 52.4a–c 追踪低视力读谱、交互音乐段落重排、巴厘合奏实演提示。各项分别记录观察对象、证明目标与文献缺项 |
