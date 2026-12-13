@@ -189,7 +189,7 @@
 
 | [著作、版本与年代](Math/Global/Sources.md) | 体系、章节与原规则 |
 | --- | --- |
-| 《舞论》Haresh Bakshi 转写本 `d9eb44f`，年代待核 | 第 28 章第 21 颂列七 svara；22–23 颂分音间关系和 grāma；24 颂从 Sa 向上计 śruti 为 3、2、4、4、3、2、4；25–26 颂把 Ni 至 Sa 的四份置首。 |
+| [《舞论》Haresh Bakshi 转写、校订本 `d9eb44f`](https://github.com/lalitaalaalitah/sanskrit-documents-dump/blob/d9eb44f9a48d2c40aa994479e00689d5b7476c07/sanskritdocuments.org/doc_z_misc_major_works/natya28.html#L525-L557)，文本更新 2006-12-10，网页更新 2020-06-10 | 第 28 章第 21 颂列七 svara；22–23 颂分音间关系和 grāma；24 颂从 Sa 向上计 śruti 为 3、2、4、4、3、2、4；25–26 颂把 Ni 至 Sa 的四份置首。 |
 | Nānyadeva《Bharatabhāṣyam》Part I，Desāī 编，1961，转录 `ddad637` | 后世注本 14.36 列三类 grāma；14.60–62 将 Pa 所辖一份移至 Dha。 |
 | Komaragiri（2010）第 8 页 | 现代音准表 Modern Values 列。表的八度端点与古籍份数分开处理。 |
 
@@ -210,7 +210,7 @@
 
 | [文献、版本与年代](Math/Global/Sources.md) | 体系、章节与原规则 |
 | --- | --- |
-| Imai 作者稿，arXiv:2109.12475，刊年待核 | §1 的 mēḷakarta 分组，固定 C、G，F 和 F♯ 二选一，另两个四音区各选二。 |
+| [Yusuke Imai，General Theory of Music by Icosahedron 3: Musical invariant and Melakarta raga](https://doi.org/10.48550/arXiv.2109.12475)，2021-09-26 作者稿 | §1 的 mēḷakarta 分组，固定 C、G，F 和 F♯ 二选一，另两个四音区各选二。 |
 | Koduri 等（2014） | §1.1 图 1 邻段，十六个 svara 音名对应十二位置，相同 svara 仍可因 gamaka 区分 rāga。 |
 
 - [Carnatic](Math/Global/Carnatic.lean) 的 `exhaustive`：任意自然数 r、g、a、d、n，母表 `[0,r,g,a,7,d,n]` 必有 `1≤r<g≤4, a∈{5,6}, 8≤d<n≤11`；反向按两对下标和中项构造。`distinct` 给升序音列的单射，`count` 给参数及像各 72。`fibers` 逐位置计音名原像：2、3、9、10 各二，余各一。
@@ -242,9 +242,9 @@
 
 | [著作或条目、版本](Syntax/Traditions/Sources.md) | 体系、章节与原规则 |
 | --- | --- |
-| İsmail Hakkı Özkan，RAST，年代待核 | 土耳其 makam 的上行倾向、Nevâ 半终止、下行改用 Acem 的变体。 |
+| İsmail Hakkı Özkan，[RAST](https://islamansiklopedisi.org.tr/rast)，TDV İslâm Ansiklopedisi 第 34 卷，2007 年，461–462 页，卷页据 [Yüzlüer（2024）书目](https://doi.org/10.32704/erdem.2024.87.231) | 土耳其 makam 的上行倾向、Nevâ 半终止、下行改用 Acem 的变体。 |
 | Modeling and Measuring of the Oriental Musical Scale；World Scales Atlas，Rast 条目，年代待核 | 前者区分理论音程和实测；后者给 Rast、Bûselik 四音列格距。库内用 53 格近似。 |
-| Özkan，SOFYAN；Türk Mûsıkîsi Usûlleri，Sofyan 条目，年代待核 | 前者给四拍三击与力度次序；后者的 4/4 基本型 Düm、Tek、Kâ 依次 2、1、1 拍。 |
+| Özkan，[SOFYAN](https://islamansiklopedisi.org.tr/sofyan)，同百科第 37 卷，2009 年，卷年据 [Genç（2024）书目](https://openalex.org/W7132775783)；[Türk Mûsıkîsi Usûlleri，Sofyan](https://turkmuzigiusulleri.com/usul/sofyan.html)，网页年代待核 | 前者给四拍三击与力度次序；后者的 4/4 基本型 Düm、Tek、Kâ 依次 2、1、1 拍。 |
 
 - [Turkish](Syntax/Traditions/Turkish.lean) 的 `rast_pitches` 取下五音列 `9,8,5,9`，上四音列 `9,8,5`，下行可换 `9,4,9`。库内限两升一降、段内严格单向。`neva_junction`、`opening_separation`：任意合格三段在 31 接续，首段必经 17；同主音的阿拉伯 `rast53` 含 16 而无 17。`mapped_opening` 给映入该表必须改动 17 的必要条件。
 - [RoutesWest](Syntax/Traditions/RoutesWest.lean) 的 `common`、`coverage` 从两支表的像皆入目标表推出合格旋律的音级归属。`collision`：将 44 改为 40 会合并同支两音。`retune_tables`、`common_path` 给充分构造：相对整数格位 17 改 16，44 与 48 各改 47，保留八度 53；两支分别严格保序，得到 0→31→53→0、必经 16、47、47。两支合看时 44 与 48 同像。
@@ -254,8 +254,8 @@
 
 | [来源与版本](Syntax/Traditions/Sources.md) | 波斯旋法、章节与原规则 |
 | --- | --- |
-| Jean During，DASTGĀH、FORŪD，年代待核 | 两条分别给主调式、曲调单元次序和返回起始调式的收束。 |
-| Bruno Nettl，ČAHĀRGĀH，刊年待核 | 第二、第六级各降四分之一音，动机级数 `6,5,6,5,6,5,6,1,6,1`；1960 至 1970 年代录音常见 Darāmad、Zābol 次序，后续可变。 |
+| Jean During，[DASTGĀH](https://doi.org/10.1163/2330-4804_eiro_com_8142)、[FORŪD (1)](https://doi.org/10.1163/2330-4804_eiro_com_1679)，Encyclopaedia Iranica Online，Brill 网络版 2020-11-09 | 两条分别给主调式、曲调单元次序和返回起始调式的收束。 |
+| Bruno Nettl，[ČAHĀRGĀH](https://doi.org/10.1163/2330-4804_eiro_com_7258)，同百科 Brill 网络版 2020-11-09 | 第二、第六级各降四分之一音，动机级数 `6,5,6,5,6,5,6,1,6,1`；1960 至 1970 年代录音常见 Darāmad、Zābol 次序，后续可变。 |
 | 波斯文《چهارگاه》条目，版次与年代待核 | 各曲调中心部分列 Zābol 第三级、Moḵālef 第六级。 |
 
 - [Persian](Syntax/Traditions/Persian.lean) 每八度 24 格，选 `Darāmad,Zābol,Moḵālef` 及独立收束，输入已分句。`opening_location` 从匹配成功取得连续动机位置，忽略八度。[Modal](Syntax/Traditions/Modal.lean) 的 `focus` 另取指定音区累计时值严格胜过每一其他音，`different_centres` 排除同句同时以 8、17 为此种中心。
@@ -266,9 +266,9 @@
 
 | 文献、版本与年代 | 传统、章节与原规则 |
 | --- | --- |
-| [UNESCO，Shashmaqom music，条目年代待核](PLAN4-Sources.md) | 器乐引子及 nasr 的两组歌曲。 |
+| [UNESCO，Shashmaqom music，00089](https://ich.unesco.org/en/RL/shashmaqom-music-00089)，2003 年宣布，2008 年列入代表作名录 | 器乐引子及 nasr 的两组歌曲。 |
 | [Arabov（2024）第 201–203 页](Syntax/Traditions/Sources.md) | Mushkilot 与 Nasr，器乐起 Tasnif；传统 Iroq 缺 Gardun，作者另有补入版本。Muxammas、Saqil 的 do(y)ra usul 分别占 16、24 个 2/4 小节。一次或多次 xona 后回 bozguy，所列两式中二者等长。 |
-| [中国非物质文化遗产网十二木卡姆条目，年代待核](PLAN4-Sources.md) | 穹乃额曼、达斯坦、麦西热甫，整套 20–30 首。 |
+| [新疆维吾尔木卡姆艺术（十二木卡姆）](https://www.ihchina.cn/project_details/12595.html)，Ⅱ-70，[第一批国家级名录（2006 年）](https://github.com/jialewang17/international-agent/blob/ab9a3354254e7cfdc1a832fe85e4ca43806417b9/obsidian-vault/10%20国家级名录/传统音乐/第一批（2006）/国家名录·新疆维吾尔木卡姆艺术（十二木卡姆）.md#L16-L23) | 穹乃额曼、达斯坦、麦西热甫，整套 20–30 首。 |
 | [Yimamu 与 Aimaiti（2018）第 577–578 页](https://doi.org/10.2991/icelaic-18.2018.122) | 序唱后可接三段之一，快速麦西热甫与慢速自由收束分列。穹乃额曼、达斯坦、麦西热甫分别列 10–15、3–10、1–3；间奏计数区分两种读法。 |
 
 - [RoutesWest](Syntax/Traditions/RoutesWest.lean) 的 `ordered` 对任意标题和曲长列保留段首标记，读回全部标题等于原序。`final_section` 保末段标题，`final_piece`：展开末项为末段曲长 t 恰须末段原列以 t 结束。`cycle_limits` 给空末段只剩标题的反例。
@@ -371,7 +371,7 @@
 
 ## 正文未得或原谱未核
 
-下表只登记既有材料明确限于摘要、目录、转录、二手引述或仍缺具体版本的部分。各节标为「年代待核」的网页和表项仍按所列片段使用。没有正文记录的其他章节未计入本次核对。
+下表只登记既有材料明确限于摘要、目录、转录、二手引述或仍缺具体版本的部分。未核署期或版次的网页和表项限于所列片段。名录年份指公布或列入时间，百科网络版日期依 DOI 著录，纸本初刊另核。没有正文记录的其他章节未计入本次核对。
 
 | 编号 | 已有材料 | 所缺正文、谱本或演奏资料 |
 | --- | --- | --- |
