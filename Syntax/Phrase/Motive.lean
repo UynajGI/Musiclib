@@ -19,6 +19,31 @@ theorem occurrence_iff (m v : Voice) (i : ℕ) : i ∈ occurrences m v ↔
     i < v.events.length ∧ sameMotive m (window v i m.events.length) = true := by
   simp [occurrences]
 
+def eventEditCost : List Event → List Event → ℕ
+  | [], ys => ys.length
+  | xs, [] => xs.length
+  | x :: xs, y :: ys =>
+    if x = y then eventEditCost xs ys else
+      1 + min (eventEditCost xs (y :: ys))
+        (min (eventEditCost (x :: xs) ys) (eventEditCost xs ys))
+termination_by xs ys => xs.length + ys.length
+decreasing_by all_goals simp_wf <;> omega
+
+def editOccurrences (m v : Voice) (budget : ℕ) : List (ℕ × ℕ) :=
+  (List.range (v.events.length + 1)).flatMap fun start =>
+    ((List.range (v.events.length + 1)).filter fun size =>
+      decide (start + size ≤ v.events.length) &&
+        decide (eventEditCost m.events (window v start size).events ≤ budget)).map
+      fun size => (start,size)
+
+theorem editOccurrence_iff (m v : Voice) (budget start size : ℕ) :
+    (start,size) ∈ editOccurrences m v budget ↔
+      start ≤ v.events.length ∧ start + size ≤ v.events.length ∧
+        eventEditCost m.events (window v start size).events ≤ budget := by
+  simp [editOccurrences, List.mem_flatMap, List.mem_map, List.mem_filter,
+    List.mem_range, Nat.lt_succ_iff, Bool.and_eq_true]
+  omega
+
 def realStep (step : Interval) (a b : Voice) : Bool :=
   match pitches a, pitches b with
   | p :: _, q :: _ => step.chromatic != 0 && Interval.between p q == step && sameMotive a b
@@ -104,6 +129,9 @@ example : exchange (join cell altered) 2 = join altered cell ∧
 example : augmentation 2 cell (stretch 2 secondCell) = true ∧
     diminution (NNRat.divNat 1 2) (stretch 2 cell) cell = true ∧
     diminution (NNRat.divNat 1 2) extended altered = false := by decide +kernel
+
+example : eventEditCost cell.events (window (join cell secondCell) 0 3).events = 1 ∧
+    (0,3) ∈ editOccurrences cell (join cell secondCell) 1 := by decide +kernel
 end
 
 end Musiclib.Syntax.Phrase
