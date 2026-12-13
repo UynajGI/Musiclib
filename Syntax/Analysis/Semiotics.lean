@@ -1,3 +1,4 @@
+import Math.Observation
 import Syntax.Schenker
 import Core.Time
 import Mathlib.Algebra.Order.Ring.NNRat
@@ -153,4 +154,39 @@ theorem return_of_call : Occurs ⟨call.events ++ steps.events ++ call.events⟩
   framing call (by decide) steps.events
 
 end Example
+open Musiclib.Math.Observation
+
+abbrev Origin := {p : Plan // p.admissible}
+
+def traceOf (p : Origin) := p.val.trace
+
+def intended (p : Origin) := p.val.intention
+
+theorem decoder_iff : (∃! read, Factors traceOf intended read) ↔
+    ∀ p q : Plan, p.admissible → q.admissible → p.trace = q.trace → p.intention = q.intention := by
+  rw [unique_factor_iff]
+  exact ⟨fun h p q hp hq ↦ h ⟨p, hp⟩ ⟨q, hq⟩,
+    fun h p q ↦ h p.val q.val p.property q.property⟩
+
+theorem context_iff {W : Type*} (c : Origin → W) :
+    (∃! read, Factors (fun p ↦ (traceOf p, c p)) intended read) ↔
+    ∀ p q, traceOf p = traceOf q → c p = c q → intended p = intended q := by
+  simp only [unique_factor_iff, Prod.mk.injEq, and_imp]
+
+def isSignal (p : Origin) : Bool := match p.val with
+  | .signal .. => true
+  | .parade .. => false
+
+theorem context_resolves :
+    (¬ ∃! read, Factors traceOf intended read) ∧
+    ∃! read, Factors (fun p ↦ (traceOf p, isSignal p)) intended read := by
+  rw [decoder_iff, context_iff]
+  constructor
+  · intro h
+    exact absurd (h _ _ Example.signal_origin.1 Example.march_origin.1
+      (Example.signal_origin.2.trans Example.march_origin.2.symm)) (by decide)
+  · rintro ⟨p, hp⟩ ⟨q, hq⟩ _ hc
+    cases p <;> cases q <;> simp_all only [isSignal, intended, Plan.intention,
+      Bool.false_eq_true, Bool.true_eq_false]
+
 end Musiclib.Syntax.Analysis.Semiotics
