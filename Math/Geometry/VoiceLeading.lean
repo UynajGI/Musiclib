@@ -183,7 +183,7 @@ private theorem circle_le (x y : ℝ) (k : ℤ) :
       congr 1; dsimp [a]; ring
 
 omit [Fact (1 ≤ p)] in
-private theorem fixed_le (hp : p = ∞ ∨ 0 < p.toReal) (x y : Fin n → ℝ)
+theorem fixed_le (hp : p = ∞ ∨ 0 < p.toReal) (x y : Fin n → ℝ)
     (e : Equiv.Perm (Fin n)) (k : Fin n → ℤ) :
     dist (pitchClasses p x) (reorder e (pitchClasses p y)) ≤ liftCost p x y e k := by
   unfold liftCost
@@ -202,7 +202,7 @@ private theorem fixed_le (hp : p = ∞ ∨ 0 < p.toReal) (x y : Fin n → ℝ)
   exact Real.rpow_le_rpow dist_nonneg (circle_le (x i) (y (e i)) (k (e i))) hp.le
 
 omit [Fact (1 ≤ p)] in
-private theorem fixed_attains (hp : p = ∞ ∨ 0 < p.toReal) (x y : Fin n → ℝ)
+theorem fixed_attains (hp : p = ∞ ∨ 0 < p.toReal) (x y : Fin n → ℝ)
     (e : Equiv.Perm (Fin n)) :
     dist (pitchClasses p x) (reorder e (pitchClasses p y)) = liftCost p x y e (octaves x y e) := by
   have eq (i : Fin n) : dist (x i : AddCircle (12 : ℝ)) (y (e i)) =
