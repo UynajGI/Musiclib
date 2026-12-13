@@ -46,6 +46,7 @@ import Math.Global.Maqam
 import Math.Global.Gamelan
 import Math.Performance.VectorField
 import Math.Performance.Breakpoints
+import Math.Performance.Transform
 import Math.Cognition.TPS
 import Math.Cognition.InfoTheory
 import Math.Cognition.Projection
