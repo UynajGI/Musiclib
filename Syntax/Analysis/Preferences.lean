@@ -47,8 +47,13 @@ def cueCount (a b c d : Attack) : ℕ :=
   (if a.length = b.length ∧ b.length ≠ c.length ∧ c.length = d.length then 1 else 0)
 
 theorem cueCount_pos (a b c d : Attack) : 0 < cueCount a b c d ↔ BoundaryCue a b c d := by
-  unfold cueCount BoundaryCue
-  split_ifs <;> simp_all
+  have count (p q r s : Prop) [Decidable p] [Decidable q] [Decidable r] [Decidable s] :
+      0 < (if p then 1 else 0) + (if q then 1 else 0) +
+        (if r then 1 else 0) + (if s then 1 else 0) ↔ p ∨ q ∨ r ∨ s := by
+    split_ifs <;> simp_all
+  exact count (LocalMaximum silence a b c d) (LocalMaximum onsetDistance a b c d)
+    (LocalMaximum registerDistance a b c d)
+    (a.length = b.length ∧ b.length ≠ c.length ∧ c.length = d.length)
 
 def prominence : Group → ℕ
   | .block _ _ => 0

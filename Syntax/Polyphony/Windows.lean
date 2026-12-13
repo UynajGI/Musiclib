@@ -103,5 +103,6 @@ theorem last_note_fails : ¬ ∃! f, Factors Prod.snd (Continue [returns]) f := 
   intro h
   have eq := h (0, 1) (1, 1) rfl [0]
   simp [Continue, returns] at eq
+  exact (by decide : (1 : PitchClass12) ≠ 0) eq
 
 end Musiclib.Syntax.Polyphony.JointChoice.Windows

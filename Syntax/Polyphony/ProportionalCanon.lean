@@ -131,7 +131,7 @@ theorem written_cycle (cs : List Change) (a : SpelledPitch) {d : Duration} (hd :
     rw [hp] at eq
     exact ⟨eq.symm.trans (by simp [Interval.between]), ratio_one hd (congrArg Prod.snd first)⟩
   rintro ⟨hs, hr⟩
-  simp [Change.act, hs, hr, transpose, remapPitch, scaleTime, Function.comp_def, Interval.applyTo]
+  simp [Change.act, hs, hr, transpose, remapPitch, scaleTime, Interval.applyTo]
 
 theorem class_cycle (cs : List Change) (a : SpelledPitch) {d : Duration} (hd : 0 < d)
     (s : Subject) : classes (cs.foldl (fun t c ↦ c.act t) ((a, d) :: s)) = classes ((a, d) :: s) ↔

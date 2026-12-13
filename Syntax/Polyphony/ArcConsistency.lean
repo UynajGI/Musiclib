@@ -28,6 +28,10 @@ def prune (D : V → Finset A) (i : V) : Finset A :=
     (∀ j, p.edge i j = true → ∃ b ∈ D j, p.compatible i j a b = true) ∧
     (∀ j, p.edge j i = true → ∃ b ∈ D j, p.compatible j i b a = true)
 
+theorem mem_prune (D : V → Finset A) (i : V) (a : A) : a ∈ p.prune D i ↔
+    a ∈ D i ∧ (∀ j, p.edge i j = true → ∃ b ∈ D j, p.compatible i j a b = true) ∧
+    (∀ j, p.edge j i = true → ∃ b ∈ D j, p.compatible j i b a = true) := Finset.mem_filter
+
 theorem prune_subset (D : V → Finset A) (i : V) : p.prune D i ⊆ D i :=
   Finset.filter_subset _ _
 
@@ -110,7 +114,7 @@ private theorem extend {rank : V → ℕ} (tree : p.Forest rank) {D : V → Fins
     have hi := tree.earlier i j he
     change p.compatible i j (if rank i = k then y i else x i)
       (if rank j = k then y j else x j) = true
-    rw [if_neg (show rank i ≠ k by omega)]
+    rw [ite_eq_right (show rank i ≠ k by omega)]
     split
     · exact good j i he
     · exact ok i j (by omega) he
@@ -137,7 +141,7 @@ theorem odd_cycle :
   · funext i
     ext a
     have valid : a ≠ !a ∧ (!a) ≠ a := by cases a <;> decide
-    exact ⟨fun _ ↦ Finset.mem_univ _, fun _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+    exact ⟨fun _ ↦ Finset.mem_univ _, fun _ ↦ (triangle.mem_prune D i a).mpr ⟨Finset.mem_univ _,
       fun _ _ ↦ ⟨!a, Finset.mem_univ _, decide_eq_true valid.1⟩,
       fun _ _ ↦ ⟨!a, Finset.mem_univ _, decide_eq_true valid.2⟩⟩⟩
   rintro ⟨x, _, ok⟩
