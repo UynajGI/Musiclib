@@ -24,6 +24,7 @@ import Syntax.Harmony.PartWriting
 import Syntax.Harmony.Score
 import Syntax.Harmony.Modulation
 import Syntax.Harmony.FiguredBass
+import Syntax.Harmony.Realizations
 import Syntax.Harmony.Partimento
 import Syntax.Harmony.Routes
 import Syntax.Harmony.Continuo
