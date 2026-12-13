@@ -6,6 +6,10 @@
 
 `yanYueName` 依《新唐書》卷二十二《禮樂十二》列七宮、七商、七角、七羽。`name_tables_nodup` 分别验证两张表内的名字没有重复。这里的组内列次不指定绝对音高。十二律与五声、七声组合的 60 和 84 个位置是另一项计数。
 
+[Lu.lean](Lu.lean) 的 `root_octave` 以正实十二次方根表示等分半音。`zhu25` 取十进制数 1.059463094359295264561825，`zhu25_bound` 证明它在精确值下方且差小于十的负二十四次方；`truncation`、`historical_gap` 和 `cent_drift` 分别给出幂差界、十二步误差区间和音分漂移。该数与《律吕精义》具体版本、原书位数和页码的对应待核。
+
+本库以宫为零，五声取 0、2、4、7、9，清乐增 5、11，雅乐增 6、11，燕乐增 5、10。`change_mode`、`shift_roles`、`tables` 比较固定表内的主音、音集和职能；表名的不同历史用法待分版本核对。`counts`、`orbit_iff`、`representatives` 计算具名位置和忘去绝对宫位的轨道。燕乐名表另用 `anchored` 和 `name_ambiguity` 比较给定绝对参照和仅给相对差的两种假设。`distinguish` 把骨干音、终止音和偏音许可作为输入，`shared_evidence` 给出共同许可例。这些判据是库内推论。
+
 ## 印度音级与走向
 
 `Indian.ratio` 采用 Komaragiri（2010）[论文第 8 页](http://www.madhumohan.com/Articles/Music%20Academy%202010%20Paper.pdf) 的 Modern Values 一列。用低音 1 代替上方八度 2，第 13 个位置为 64/45。`Raga.frequency` 另外保留八度 2。

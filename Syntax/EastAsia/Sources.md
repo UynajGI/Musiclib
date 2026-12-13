@@ -21,6 +21,8 @@
 
 [《御定曲谱》卷五《皁羅袍》](../../Services/Corpus/audit/world/README.md#文渊阁本的页标目录和句读)开头是陈大声的「翠被今宵寒重」，与《牡丹亭》的「原来」唱词不同。曲牌名称的对应只用于目录定位。两传本的开头谱字只用于《牡丹亭》所引段落。
 
+[Practice.lean](Practice.lean) 的 `table_shift` 和 `unique_shift` 对任意整数音高字表证明逐字差与整体移调的等价性及非空串的唯一性。`shift_iff`、`shared_shift` 和 `uniform_iff` 另处理两份教学表中可能缺字的情形。`candidate_iff` 将异体候选与译音表合成；`variants` 对照「四、士」同音与假定借读「一、乙」相差八度。后者是人工候选。`independent` 允许逐位选择，`inconsistent_loan` 说明全篇同字同读需另加一致性条件。
+
 ## 减字谱与琴律 `Qin`
 
 - 戴群锋、林清海、连嘉俊[《古琴減字譜的輸入與呈現》](http://chur.chu.edu.tw/bitstream/987654321/42164/3/%E5%8F%A4%E7%90%B4%E6%B8%9B%E5%AD%97%E8%AD%9C%E8%BC%B8%E5%85%A5%E8%88%87%E5%91%88%E7%8F%BE.pdf)，第 2-5、2-6 节及图七。按《梅庵琴谱》指法分类取散、按、泛与单声八法，图七为大指九徽勾二弦。`readSign` 处理已拆分的指法与弦序。右手朝向据香港记忆[《弹奏技巧》](https://www.hkmemory.hk/sc/collections-qin_story-on_the_qin-basic_techniques.html)的通行解释，向内指向演奏者。
@@ -29,16 +31,26 @@
 
 [GQ39 的原谱和实演标注](../../Services/Corpus/audit/world/README.md#古琴谱面和实演标注)按原表保留弦、徽位和左右手技法。《憶故人》第七段有两种调式标注，《玉樓春曉》第六段演奏簿的谱面可由第三、四谱段接成。这里按作者标注核对版本，`Qin` 的正徽频率比仍按上述理想弦长模型计算。
 
+[Practice.lean](Practice.lean) 中 `pressed` 用正弦频和十三正徽证明镜像按音仅七徽同高，徽位下标从零计。`unison_iff` 的位置由弦、散按泛和徽位决定，仅换手指仍在同一位置。`fingerings_iff` 逐音检查给定调弦下的频率比、候选谱字及转接规则，起始前态可空；`two_positions` 以正调二弦九徽按音和五弦散音接二弦九徽泛音。`possible_iff` 和 `disconnected` 另限同弦同指连续按滑。以上转接条件由模型指定。
+
 ## 曲牌联套与板腔体 `Opera`
 
 - [《粟廬曲譜·牡丹亭·遊園》](https://gongchepu.net/reader/284/print/)小工调。`garden` 校验这一折的六支曲牌及首音，`openings` 依次节取「梦回、袅晴、你道、原来、遍青、观之」的工尺谱，去掉节奏和指示符号。`vary` 允许改动首音以后的音列，`readSuite` 另行校验谱字并译谱。
 - 央视戏曲频道[西皮慢板](http://www.cctv.cn/opera/20040217/100172.shtml)与[二黄原板](https://www.cctv.com/opera/20031023/100564.shtml)。以板位为第 0 拍，取西皮原板眼起板落、慢板中眼起板落的常格。`stretch_xipi` 证明加倍拍号内的拍位及总拍数保持该结构。二黄原板取板起板落，按所列老生与旦角区分上下句落音。`Fin 7` 下标 0 至 6 对应简谱 1 至 7，未纳入变格。
+
+`Opera.bars` 将周期、起止和指定句界相位同时乘任意正整数，`collapse` 检查零倍率。`strip_embellish` 把加花定义为每个原字后插入任意标记字列，`unmarked_loss` 比较「上」后添「尺」与原有「上尺」。`cut_restore` 和 `cut_loss` 对前缀减字分别给精确复原条件及无标记损失例。上述加减规则为库内模型。
 
 ## 旋法、润腔与支声复调 `Melody`
 
 - [《多版本民歌〈茉莉花〉的艺术特色分析》](https://www.fx361.com/page/2022/1124/11518062.shtml)讨论的江苏版本以 D 为宫、A 为徵，以级进为主。`cadence` 检验五声音列与末音，`stepwiseZhi` 把「级进为主」具体化为五声音列相邻音级之间的进行严格超过全部进行的一半。该阈值由模型选定，按音级类计算，忽略八度。
 - [福建南音网《南音乐理》](http://www.fjnanyin.com/index.do?id=30&method=musicTheoryLink)列举前后倚音及高于本音大二度的前倚音。`upperGrace` 采用这一种润腔，从本音分出指定的整数时值。判据要求倚音和本音各自占有正时值。
 - 徐英辉[《广东音乐及江南丝竹》](https://www.edb.gov.hk/attachment/tc/curriculum-development/kla/arts-edu/resources/mus-curri/guangdongyinyue-jiangnan-sizhu-c.pdf)讨论支声复调与加花，另见[《江南丝竹传统乐曲旋律音——主干音、支干音》](https://cqvip.com/QK/80261X/201411/662979583.html)。`heterophony` 取严格对齐的情形，输入已标明骨干音的分段，各段的骨干音、起音偏移和时值均须对应，实际演奏音列须有差异。`synchronized` 推出两声部总长相等。
+
+`Melody.phrase` 把上倚音的时值条件逐组用于整句。去掉组界后，`unmarked` 仍要求每组恰为两音；若单音也能独立成组，`Reading` 允许逐音保留，或把两个正时值、相隔下行大二度的音合成一音。`unique_iff` 证明骨干唯一恰须没有可合并的相邻音对。`displaced` 的两条支声用相同骨干和总长，放宽 `heterophony` 的偏移相等条件，分别从首音分出一拍和两拍。这是检查对齐条件的构造例。
+
+## 侗族大歌 `Dong`
+
+[来源登记](../../PLAN4-Sources.md) 的 40.5 条列出 Ingram 对常见持续低声部的描述。`Entries` 分列领唱、众和与低声部的起点，`feasible` 取三个相邻起点差及低声部覆盖众和的条件，`short_bass` 给出覆盖失败例。整段覆盖是库内假设，所对应的演唱版本与谱段待核。
 
 ## 日本雅乐 `Gagaku`
 

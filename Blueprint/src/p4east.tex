@@ -2,16 +2,18 @@
 \begin{theorem}[密率与相生]\label{thm:east-root}
 \lean{Musiclib.Global.Chinese.twelve_step, Musiclib.Global.Chinese.root_octave,
 Musiclib.Global.Chinese.fifths_open, Musiclib.Global.Chinese.truncation,
-Musiclib.Global.Chinese.historical_gap, Musiclib.Global.Chinese.cent_drift}
+Musiclib.Global.Chinese.zhu25_bound, Musiclib.Global.Chinese.historical_gap,
+Musiclib.Global.Chinese.cent_drift}
 十二律取京房相生前十二项。相生十二步保留因子三，不能与起点相差整数个八度。
 密率 $r=2^{1/12}$ 的十二次幂恰为二。若 $0\le q\le r$ 且 $r-q\le e$，
-逐步分解幂差得 $0\le r^{n+1}-q^{n+1}\le(n+1)er^n$。取《律吕精义》所记数，
+逐步分解幂差得 $0\le r^{n+1}-q^{n+1}\le(n+1)er^n$。取库内截位值
+$q=1.059463094359295264561825$（《律吕精义》原书页码与写法待核），
 十二步短少量乘 $10^{27}$ 落在 $[6681,6682)$。音分差随步数线性增长。
 \end{theorem}
 \begin{theorem}[同宫与移调]\label{thm:east-roles}
 \lean{Musiclib.Global.Chinese.change_mode, Musiclib.Global.Chinese.shift_roles,
 Musiclib.Global.Chinese.tables, Musiclib.Global.Chinese.orbit_iff,
-Musiclib.Global.Chinese.representatives}
+Musiclib.Global.Chinese.representatives, Musiclib.Global.Chinese.counts}
 音级表单射时，同宫不同级的主音不同，音集只依赖宫和表。整体移调保留相对职能。
 按所选半音表，雅乐移五、燕乐移七与清乐同集。带名位置按宫位平移，每轨唯一以零为宫，
 五声与七声各由六十和八十四个位置归为五和七轨。
@@ -24,25 +26,39 @@ Musiclib.Global.Chinese.distinguish, Musiclib.Global.Chinese.shared_evidence}
 只出现宫音而无偏音时，两套不同限制可同时满足。
 \end{theorem}
 \begin{theorem}[借字与琴徽]\label{thm:east-glide}
-\lean{Musiclib.Syntax.EastAsia.Gongche.independent,
+\lean{Musiclib.Syntax.EastAsia.Gongche.table_shift, Musiclib.Syntax.EastAsia.Gongche.unique_shift,
+Musiclib.Syntax.EastAsia.Gongche.empty_shift, Musiclib.Syntax.EastAsia.Gongche.shared_shift,
+Musiclib.Syntax.EastAsia.Gongche.uniform_iff, Musiclib.Syntax.EastAsia.Gongche.candidate_iff,
+Musiclib.Syntax.EastAsia.Gongche.variants, Musiclib.Syntax.EastAsia.Gongche.independent,
 Musiclib.Syntax.EastAsia.Gongche.inconsistent_loan, Musiclib.Syntax.EastAsia.Qin.pressed,
-Musiclib.Syntax.EastAsia.Qin.possible_iff, Musiclib.Syntax.EastAsia.Qin.disconnected}
+Musiclib.Syntax.EastAsia.Qin.possible_iff, Musiclib.Syntax.EastAsia.Qin.disconnected,
+Musiclib.Syntax.EastAsia.Qin.mirror_harmonic, Musiclib.Syntax.EastAsia.Qin.sound_retune,
+Musiclib.Syntax.EastAsia.Qin.position_iff, Musiclib.Syntax.EastAsia.Qin.unison_iff,
+Musiclib.Syntax.EastAsia.Qin.Plays, Musiclib.Syntax.EastAsia.Qin.fingerings_iff,
+Musiclib.Syntax.EastAsia.Qin.two_positions}
+任意两张整数音高表在所用各字上的译音差恒定，恰好可以整体移调。非空串的移调量唯一，空串任意。
+昆粤两表同定「上」且共译时，全为「乙」下移十二半音，不含「乙」原位，混用无解。
 逐位独立时，共同移调量须在每位候选音差中，反向逐位选取即可。借字全篇一致另需约束。
-正弦频下消去同弦因子，镜像按音仅七徽同高。对同弦同指连续按滑，递归枚举恰好判定路径存在；
-散音虽合目标音高，却无法用连续按滑进入。
+弦频为正时消去同弦因子，镜像按音仅七徽同高，泛音在镜像徽位同高。
+给定调弦、逐音候选和转接规则，枚举恰得所有合法路径。二弦九徽按音和五弦散音的比值均为 $27/16$，
+在允许重新发音时可接同一泛音。若要求同弦同指连续按滑，便无法滑入散音。
 \end{theorem}
 \begin{theorem}[扩拍与整句加花]\label{thm:east-bars}
 \lean{Musiclib.Syntax.EastAsia.Opera.phase, Musiclib.Syntax.EastAsia.Opera.bars,
 Musiclib.Syntax.EastAsia.Opera.collapse, Musiclib.Syntax.EastAsia.Opera.cut_loss,
+Musiclib.Syntax.EastAsia.Opera.strip_embellish, Musiclib.Syntax.EastAsia.Opera.cut_restore,
+Musiclib.Syntax.EastAsia.Opera.unmarked_loss, Musiclib.Syntax.EastAsia.Melody.unique_iff,
 Musiclib.Syntax.EastAsia.Melody.phrase, Musiclib.Syntax.EastAsia.Melody.unmarked,
 Musiclib.Syntax.EastAsia.Melody.optional_pair, Musiclib.Syntax.EastAsia.Melody.displaced}
 周期、起止、字位和句界相位同乘正整数，余数也同比放大，原判据等价。零倍丢失起止，删首字丢失字音。
+加花保留本字标记时可恢复原字列；删去前若干字后，恰须补回原前缀才复原。
 各组固定一个上倚音，分时严格介于零与本音时值之间，则逐组归约及去标记后按两音一组解码均恢复原句。
-允许单音另成组则可歧解。两条支声从四拍中分出一拍与两拍，骨干与总时长相同，本音起点相异。
+允许单音独立成组时，骨干读法唯一当且仅当没有相邻两音均为正时值且前音高两半音。
+两条支声从四拍中分出一拍与两拍，骨干与总时长相同，本音起点相异。
 \end{theorem}
 \begin{theorem}[持续低声部的覆盖条件]\label{thm:east-bass}
 \lean{Musiclib.Syntax.EastAsia.Dong.feasible, Musiclib.Syntax.EastAsia.Dong.short_bass}
-设领唱、众和、低声部循环相邻起音差为 $u,v,w$，众和长 $d$、低声部长 $s$。
+以下为库内覆盖模型，具体谱段待核。设领唱、众和、低声部循环相邻起音差为 $u,v,w$，众和长 $d$、低声部长 $s$。
 满足低声部覆盖众和的时间线存在，恰当 $u+v+w=0$、$v\le0$ 且 $d\le v+s$。
 取起点 $0,u,u+v$ 即得。等长而低声部提前一拍时覆盖失败。
 \end{theorem}
