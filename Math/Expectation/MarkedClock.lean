@@ -855,4 +855,71 @@ theorem fixed_total (v : Clock P) (hv : v.rate = u.rate)
 
 end Clock
 
+namespace Enumeration
+
+variable {u : Clock P} {a T : ℝ≥0} (x : Enumeration u a T)
+
+def level (n : ℕ) : Set Ω := {ω | x.size ω = n}
+
+theorem measurable_level (n : ℕ) : MeasurableSet (x.level n) :=
+  x.measurable_size (measurableSet_singleton n)
+
+theorem level_mass (n : ℕ) : P.real (x.level n) = mass (u.rate * (T : ℝ)) n := by
+  have eq : x.level n =ᵐ[P] {ω | u.arrivals a T ω = n} := by
+    filter_upwards [x.size_eq] with ω he
+    have h : x.size ω = u.arrivals a T ω := Nat.cast_injective (R := ℝ) he
+    exact propext (by simp only [level, Set.mem_ofPred_eq, h])
+  simp only [measureReal_congr eq, u.count_probability, mass]
+
+def given (n : ℕ) : Measure Ω := ProbabilityTheory.cond P (x.level n)
+
+theorem given_probability {n : ℕ} (hn : 0 < P.real (x.level n)) :
+    IsProbabilityMeasure (x.given n) := by
+  letI := (u.stationary a T).isProbabilityMeasure
+  exact cond_isProbabilityMeasure (fun h ↦ hn.ne (by simp [measureReal_def, h]))
+
+theorem weighted (n : ℕ) (f : Ω → ℝ) :
+    P.real (x.level n) * (∫ ω, f ω ∂x.given n) = ∫ ω in x.level n, f ω ∂P := by
+  letI := (u.stationary a T).isProbabilityMeasure
+  by_cases h : P (x.level n) = 0
+  · rw [Measure.restrict_eq_zero.mpr h]
+    simp [measureReal_def, h]
+  have hp := mt (measureReal_eq_zero_iff (measure_ne_top P (x.level n))).mp h
+  rw [given, ProbabilityTheory.cond, integral_smul_measure, ENNReal.toReal_inv, smul_eq_mul]
+  rw [← measureReal_def, ← mul_assoc, mul_inv_cancel₀ hp, one_mul]
+
+theorem total_expectation (f : Ω → ℝ) (hf : Integrable f P) :
+    HasSum (fun n ↦ P.real (x.level n) * (∫ ω, f ω ∂x.given n)) (∫ ω, f ω ∂P) := by
+  have hd : Pairwise (fun i j ↦ Disjoint (x.level i) (x.level j)) := by
+    intro i j hij
+    exact Set.disjoint_left.mpr fun ω hi hj ↦ hij ((show x.size ω = i from hi).symm.trans hj)
+  have he : (⋃ n, x.level n) = Set.univ := by
+    exact Set.eq_univ_of_forall fun ω ↦ Set.mem_iUnion.mpr ⟨x.size ω, rfl⟩
+  have h := hasSum_integral_iUnion x.measurable_level hd (hf.integrableOn (s := ⋃ n, x.level n))
+  rw [he, Measure.restrict_univ] at h
+  simp_rw [x.weighted]
+  exact h
+
+variable {Ξ : Type*} [MeasurableSpace Ξ] {R : Measure Ξ} {D : Measure ℝ} [IsProbabilityMeasure D]
+
+theorem marked_total (L : ℕ → Ξ → ℝ) (hm : ∀ i, Measurable (L i))
+    (law : ∀ i, HasLaw (L i) D R) (ind : iIndepFun L R) :
+    let m := (u.rate : ℝ) * ∫ y in (0 : ℝ)..(T : ℝ), D.real (Set.Ioi y)
+    HasSum (fun n ↦ P.real (x.level n) * (∫ ω, ∫ ξ, x.singles L (ω, ξ) ∂R ∂x.given n)) m ∧
+    HasSum (fun n ↦ P.real (x.level n) * (∫ ω, ∫ ξ, x.pairs L (ω, ξ) ∂R ∂x.given n)) (m^2/2) := by
+  letI := ind.isProbabilityMeasure
+  letI := (u.stationary a T).isProbabilityMeasure
+  have hs := x.singles_integrable R L hm
+  have hp : Integrable (x.pairs L) (P.prod R) := (x.ordered_integrable R L L hm hm).div_const 2
+  obtain ⟨_, h₁, h₂⟩ := x.expectations L hm law ind
+  rw [integral_prod _ hs] at h₁
+  rw [integral_prod _ hp] at h₂
+  constructor
+  · rw [← h₁]
+    exact x.total_expectation _ hs.integral_prod_left
+  · rw [← h₂]
+    exact x.total_expectation _ hp.integral_prod_left
+
+end Enumeration
+
 end Musiclib.Expectation.Xenakis
