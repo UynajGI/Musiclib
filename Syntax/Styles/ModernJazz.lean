@@ -162,10 +162,11 @@ theorem extension_allowed {rules : JazzVoicingRuleSet} {c : Chord} {a : List Ext
   obtain ⟨n, hn, eq⟩ := present h he
   have ok := (Bool.and_eq_true_iff.mp h).1
   simp only [accepts, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at ok
-  have hm : e.degree ∈ ns.map (fun i : ℕ ↦ (i : PC) - c.root) := by
-    apply List.mem_map.mpr
-    exact ⟨n, hn, eq⟩
-  exact ok.1.2 e.degree hm
+  apply ok.1.2 e.degree
+  apply List.mem_map.mpr
+  refine ⟨(n : PC), ?_, eq⟩
+  change (n : PC) ∈ ns.flatMap (fun i : ℕ ↦ [(i : PC)])
+  exact List.mem_flatMap.mpr ⟨n, hn, List.mem_singleton_self _⟩
 
 theorem voiced_subset {rules : JazzVoicingRuleSet} {c : Chord} {a b : List Extension}
     {ns : List ℕ} (h : voiced rules c b ns = true) (sub : a ⊆ b) :
