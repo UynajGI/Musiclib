@@ -46,6 +46,7 @@ import Syntax.Polyphony.Canon
 import Syntax.Polyphony.ProportionalCanon
 import Syntax.Polyphony.DoubleFugue
 import Syntax.Polyphony.Combination
+import Syntax.Polyphony.Entries
 import Syntax.Polyphony.JointChoice
 import Syntax.Polyphony.ArcConsistency
 import Syntax.Polyphony.Windows
