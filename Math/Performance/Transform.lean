@@ -31,7 +31,8 @@ theorem gate_reattack {x y : EventSpace} (h : Reattack x y) (hd : 0 < x.2.2.1) (
   · intro hp
     have eq := hp.2.trans h.2.symm
     change x.2.1 + x.2.2.1 * exp t = x.2.1 + x.2.2.1 at eq
-    apply Real.exp_eq_one_iff.mp
+    apply Real.exp_injective
+    rw [Real.exp_zero]
     apply mul_left_cancel₀ hd.ne'
     rw [mul_one]
     exact add_left_cancel eq
@@ -91,7 +92,8 @@ theorem ratio (r : Ratio) : (splitPoint r).val / (1 - (splitPoint r).val) = r.va
   have hr := zero_lt_one.trans_le r.2.1
   rw [div_eq_iff (sub_pos.mpr (splitPoint r).2.2).ne']
   simp only [splitPoint]
-  field_simp <;> ring
+  field_simp
+  ring
 
 theorem ticks (p : ℕ) :
     let x : ℝ := (p % 960 : ℕ) / (960 : ℝ)
