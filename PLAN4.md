@@ -8,7 +8,7 @@
 
 本版以 2026-12-13 的提交 [`86c9d15`](https://github.com/UynajGI/Musiclib/commit/86c9d1570fa280f39ed66492c24452087b6a148f) 为基线，该提交的 [CI 构建与部署](https://github.com/UynajGI/Musiclib/actions/runs/49055133312)均已通过。其父提交 `ddfc1b0` 在 218 通过 181 个正式模块、15,701 条声明的公理审计及 753 处蓝图引用检查。两版只在 PLAN3 第 9 行有差异。声明数包括定义、实例和辅助引理。PLAN3 已验收 25/32 项，其中另行约定的理论部分完成 13/13。
 
-**本版共 30 个阶段、130 项新增研究任务，已验收 58/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
+**本版共 30 个阶段、130 项新增研究任务，已验收 62/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
 
 | 统计对象 | 分母 | 分子与报告方式 |
 | --- | --- | --- |
@@ -140,6 +140,17 @@
 | 33.3 | [Harmony.Cadences](Syntax/Harmony/Cadences.lean) | `Cadences.full_iff`、`Cadences.bass`、`Cadences.outer_iff`、`Cadences.ending_append`、`Cadences.closes_iff`、`Cadences.shared_event`、`Cadences.next_phrase`、`Cadences.Example.limits`、`Cadences.Example.soprano_from_five`、`Cadences.Example.other_endings` |
 | 33.4 | [Harmony.Labels](Syntax/Harmony/Labels.lean) 与 [Phrase.Elaboration](Syntax/Phrase/Elaboration.lean) | `Labels.agrees_iff`、`Labels.label_readings`、`Labels.collisions`、`Labels.spelling_shift`、`Labels.bass_shift`、`Labels.above_shift`、`Labels.figures_shift`、`Schema.fit_move`、`Schema.replace_bass`、`Schema.bass_length`、`Schema.passing_bass`、`Schema.meyer_passing`、`Figured.head_iff`、`Figured.replace_iff`、`Figured.insert_iff`、`Figured.prefix_iff`、`Figured.passing_column` |
 | 37.1 | [Jazz](Syntax/Jazz.lean) 与 [Styles.ModernJazz](Syntax/Styles/ModernJazz.lean) | `tritone_substitution`、`JazzVoicingRuleSet`、`rootless_shell`、`present`、`common_melody`、`reharmonize_iff`、`shared_extensions`、`mem_dominant_content`、`mem_shared`、`tritone_line`、`extension_allowed`、`voiced_subset`、`shell_exists`、`sharp_exists`、`sharp_line`、`extended_voices` |
+
+第十三批四项采用源码 [`7536371`](https://github.com/UynajGI/Musiclib/commit/7536371fddb3ee68f89e2a98a7522b1de8e48743)，218 整库审计通过，共 4,072 个构建任务、20,791 条声明、267 个模块、1,506 处蓝图引用。负对照、Vuza、25 个模板和两组 API 检查通过。[GitHub Actions 49095717365](https://github.com/UynajGI/Musiclib/actions/runs/49095717365) 在同一提交上构建与部署成功。
+
+35.1 固定主音，要求内部扩缩之后的后段独立有终止。35.2 逐列保留来源，反复另记遍次，重叠段只奏一次。35.3 副题非空，五种类型的划界例均允许过渡以主部材料开头。35.4 允许空终结片段，有限规则表中同长子边须严格降秩。
+
+| 验收项 | 模块 | 主要声明 |
+| --- | --- | --- |
+| 35.1 | [Phrase.Classical](Syntax/Phrase/Classical.lean) 与 [Functions](Syntax/Phrase/Functions.lean) | `Passage.aligned_span`、`Passage.aligned_append`、`Passage.cadence_append`、`Insertion.cadences`、`rewrite_preserves`、`revision_chain`、`Functions.cadential`、`Functions.phrase`、`Functions.sentence_or_hybrid`、`Functions.disjoint`、`Functions.HybridKind.fit`、`Functions.first_iff`、`Functions.excludes_sentence`、`Functions.Example.grouping`、`Functions.Example.hybrids`、`Functions.Example.endpoint` |
+| 35.2 | [Phrase.Forms](Syntax/Phrase/Forms.lean)、[Coverage](Syntax/Phrase/Coverage.lean)、[Form.Derivation](Syntax/Form/Derivation.lean) 与 [Sections](Syntax/Form/Sections.lean) | `Rondo.refrains`、`Tree.forget`、`Tree.locate`、`Tree.same_origins`、`Derives.length`、`Derives.cover`、`Form.of_cover`、`Form.coverage_iff`、`Form.repeated_source`、`Form.Example.overlap_and_repeat`、`Ternary.bridge`、`Form.no_return`、`Form.tutti_contour`、`Form.turns_roles`、`Design.check_iff`、`Form.Example.forms`、`Form.Example.nested`、`Form.Example.torelli_bars` |
+| 35.3 | [Form.Sonata](Syntax/Form/Sonata.lean)、[Phrase.Development](Syntax/Phrase/Development.lean)、[Polyphony.Thematic](Syntax/Polyphony/Thematic.lean) 与 [Form.Rotations](Syntax/Form/Rotations.lean) | `Rotation.trace`、`readRegions`、`Sonata.trace_iff`、`rotation_valid_iff`、`valid_traces`、`accepted_trace`、`accepted_recap`、`trace_examples`、`Piece.developed`、`Sonata.Valid`、`sonata_principle`、`secondary_return`、`Sonata.example_valid`、`Sonata.reject_relabel`、`Sonata.development_present`、`Sonata.other_designs`、`Sonata.refrain_closes`、`secondary_transposition`、`Sonata.degrees_shift`、`Sonata.secondary_iff`、`Sonata.unique_recap`、`Kind.exposition`、`Sonata.opening_trace`、`two_boundaries`、`Sonata.all_five`、`Sonata.missing_pause` |
+| 35.4 | [Form.Parsing](Syntax/Form/Parsing.lean) 与 [Readings](Syntax/Form/Readings.lean) | `Ranking.decreases`、`Parsing.sound`、`Parsing.complete`、`Parsing.mem_parses`、`Parsing.no_loss`、`Parsing.translates_iff`、`Cycle.arbitrary`、`Cycle.no_finite_list`、`Readings.boundary_iff`、`Readings.common_iff`、`Readings.equivalent_iff`、`Readings.Example.divergence`、`Readings.Example.multiple` |
 
 | 提交 | 源码范围 |
 | --- | --- |
@@ -297,10 +308,10 @@
 
 已有[乐句发展](Syntax/Phrase/Development.lean)、[曲式覆盖](Syntax/Phrase/Coverage.lean)与[副题回归](Syntax/Form/Sonata.lean)的 `secondary_return`。分别对照 Caplin 的 *Classical Form*、Hepokoski 与 Darcy 的 *Elements of Sonata Theory* 及[库内来源](Syntax/Phrase/Sources.md)。
 
-- [ ] **35.1** 建立乐句、乐段、乐句型、混合型、呈示、继续和终止功能的独立判据。证明固定主音且每步只在规定内部位置扩缩时终止类别保持。比较延长内部材料与移动终止点的差异。
-- [ ] **35.2** 为二部、三部、变奏、回旋、复三部、通作形式及协奏曲的 ritornello 结构规定材料关系、调性次序和可省略段落。证明派生树与带来源的段落覆盖之间的双向关系，处理重叠、嵌套与反复回读。
-- [ ] **35.3** 对非空副题，证明何时存在唯一书写移调同时保持相对音程、时值和相对调性位置。将奏鸣曲的旋转、过渡、中间休止、结束、展开及再现分列，给出五种类型中同一材料次序仍可出现多种划界的反例。
-- [ ] **35.4** 给不同形式功能理论建立各自的派生语法。限定有限输入和无空循环条件，证明解析终止及全部读法的完备性。对同一串材料证明哪些分段可互译、哪些分歧来自终止或回归定义。
+- [x] **35.1** 建立乐句、乐段、乐句型、混合型、呈示、继续和终止功能的独立判据。证明固定主音且每步只在规定内部位置扩缩时终止类别保持。比较延长内部材料与移动终止点的差异。
+- [x] **35.2** 为二部、三部、变奏、回旋、复三部、通作形式及协奏曲的 ritornello 结构规定材料关系、调性次序和可省略段落。证明派生树与带来源的段落覆盖之间的双向关系，处理重叠、嵌套与反复回读。
+- [x] **35.3** 对非空副题，证明何时存在唯一书写移调同时保持相对音程、时值和相对调性位置。将奏鸣曲的旋转、过渡、中间休止、结束、展开及再现分列，给出五种类型中同一材料次序仍可出现多种划界的反例。
+- [x] **35.4** 给不同形式功能理论建立各自的派生语法。限定有限输入和无空循环条件，证明解析终止及全部读法的完备性。对同一串材料证明哪些分段可互译、哪些分歧来自终止或回归定义。
 
 ## Stage 36　申克分析、GTTM 与多层结构
 

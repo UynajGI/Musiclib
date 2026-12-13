@@ -1299,7 +1299,7 @@ Musiclib.Syntax.Polyphony.real_shape, Musiclib.Syntax.Polyphony.Canon.common_iff
 
 \begin{theorem}[副题的移调与调中心]\label{thm:secondary-transposition}
 \uses{thm:theme-transfer}
-\lean{Musiclib.Syntax.Sonata.secondary_transposition}
+\lean{Musiclib.Syntax.Sonata.secondary_transposition}\leanok
 副题移调另要求首音相对于调中心的音级位置相同。
 \end{theorem}
 
@@ -1588,7 +1588,7 @@ Musiclib.Syntax.Phrase.Functions.phrase, Musiclib.Syntax.Phrase.Functions.senten
 Musiclib.Syntax.Phrase.Functions.disjoint, Musiclib.Syntax.Phrase.Functions.HybridKind.fit,
 Musiclib.Syntax.Phrase.Functions.first_iff, Musiclib.Syntax.Phrase.Functions.excludes_sentence,
 Musiclib.Syntax.Phrase.Functions.Example.grouping, Musiclib.Syntax.Phrase.Functions.Example.hybrids,
-Musiclib.Syntax.Phrase.Functions.Example.endpoint}
+Musiclib.Syntax.Phrase.Functions.Example.endpoint}\leanok
 两个各自节奏对齐、无休止且低音严格低于上声部的段落，拼接后仍对齐。固定主音，
 若后段独立有终止，则每次在其前插入或删去一个对齐的正时长内部段落都保持终止类别。
 对任意有限次改写结论仍成立。把同一插入段移到句末，总时长相等，完全正格可变成半终止。
@@ -1601,7 +1601,7 @@ Musiclib.Syntax.Phrase.Functions.Example.endpoint}
 \uses{thm:tree-coverage, thm:ties-repeats, thm:phrase-functions}
 \lean{Musiclib.Syntax.Phrase.Form.Derives.length, Musiclib.Syntax.Phrase.Form.Derives.cover,
 Musiclib.Syntax.Phrase.Form.of_cover, Musiclib.Syntax.Phrase.Form.coverage_iff,
-Musiclib.Syntax.Phrase.Form.repeated_source, Musiclib.Syntax.Phrase.Form.Example.overlap_and_repeat}
+Musiclib.Syntax.Phrase.Form.repeated_source, Musiclib.Syntax.Phrase.Form.Example.overlap_and_repeat}\leanok
 每个来源指向一列高低声部事件。叶子须对齐并逐列吻合。两个子段落可共享严格短于两者的
 连续边界，共享列在整谱中只出现一次。若左段有 $n$ 列、共享 $k$ 列，覆盖检查取前
 $n$ 列及跳过 $n-k$ 列的后缀。此检查通过当且仅当能将整谱分为左侧、共享、右侧，
@@ -1614,7 +1614,7 @@ $n$ 列及跳过 $n-k$ 列的后缀。此检查通过当且仅当能将整谱分
 \lean{Musiclib.Syntax.Phrase.Form.Ternary.bridge, Musiclib.Syntax.Phrase.Form.no_return,
 Musiclib.Syntax.Phrase.Form.tutti_contour, Musiclib.Syntax.Phrase.Form.turns_roles,
 Musiclib.Syntax.Phrase.Form.Design.check_iff, Musiclib.Syntax.Phrase.Form.Example.forms,
-Musiclib.Syntax.Phrase.Form.Example.nested, Musiclib.Syntax.Phrase.Form.Example.torelli_bars}
+Musiclib.Syntax.Phrase.Form.Example.nested, Musiclib.Syntax.Phrase.Form.Example.torelli_bars}\leanok
 二部各段可分别反复。三部中段的起调与首段末调不同时，须有以中段调半终止的过渡。
 三部按对比与回归关系嵌套为复三部。变奏保留低音，回旋按主调叠部和对比插部交替，
 通作要求各段动机两两不同。协奏曲的独奏与合奏交替，合奏动机保持轮廓，中间可移调，
@@ -1627,7 +1627,7 @@ Torelli 例的七段小节数为 $19,2,15,11,16,14,16$，合计 $93$。
 \lean{Musiclib.Syntax.Sonata.degrees_shift, Musiclib.Syntax.Sonata.secondary_iff,
 Musiclib.Syntax.Sonata.unique_recap, Musiclib.Syntax.Sonata.Kind.exposition,
 Musiclib.Syntax.Sonata.opening_trace, Musiclib.Syntax.Sonata.two_boundaries,
-Musiclib.Syntax.Sonata.all_five, Musiclib.Syntax.Sonata.missing_pause}
+Musiclib.Syntax.Sonata.all_five, Musiclib.Syntax.Sonata.missing_pause}\leanok
 原副题非空时，存在同时移动调性和旋律的唯一书写移调，当且仅当相对首音的书写音程、
 时值及相对主音的音级位置逐音相等。原奏鸣曲判据中的再现满足这一条件。
 五型各自规定展开、主调副题再现、叠部或合奏与独奏次序。呈示部都须给出合规的过渡、
@@ -1639,7 +1639,7 @@ Musiclib.Syntax.Sonata.all_five, Musiclib.Syntax.Sonata.missing_pause}
 \lean{Musiclib.Syntax.Parsing.Ranking.decreases, Musiclib.Syntax.Parsing.sound,
 Musiclib.Syntax.Parsing.complete, Musiclib.Syntax.Parsing.mem_parses,
 Musiclib.Syntax.Parsing.no_loss, Musiclib.Syntax.Parsing.translates_iff,
-Musiclib.Syntax.Parsing.Cycle.arbitrary, Musiclib.Syntax.Parsing.Cycle.no_finite_list}
+Musiclib.Syntax.Parsing.Cycle.arbitrary, Musiclib.Syntax.Parsing.Cycle.no_finite_list}\leanok
 每个标签有可判终结条件和有限的一元、二元产生式表。终结片段可以为空。每个标签的秩
 小于 $M$，一元规则必须降秩，二元规则中若一支可导出空串，则另一支必须降秩。
 输入长为 $n$、标签为 $q$ 时，$nM+\operatorname{rank}(q)+1$ 严格大于子问题的界。
@@ -1652,7 +1652,7 @@ Musiclib.Syntax.Parsing.Cycle.arbitrary, Musiclib.Syntax.Parsing.Cycle.no_finite
 \uses{thm:bounded-parsing, thm:phrase-functions, thm:form-sections}
 \lean{Musiclib.Syntax.Phrase.Readings.boundary_iff, Musiclib.Syntax.Phrase.Readings.common_iff,
 Musiclib.Syntax.Phrase.Readings.equivalent_iff, Musiclib.Syntax.Phrase.Readings.Example.divergence,
-Musiclib.Syntax.Phrase.Readings.Example.multiple}
+Musiclib.Syntax.Phrase.Readings.Example.multiple}\leanok
 两种二分读法都要求前组以指定首段开始，且两组各段的声部对齐。末组一法要求从主和弦
 开始并以完全正格结束，另一法要求其首段上声部复现开头动机。两法分界集合相等当且仅当
 每个合规前组之后这两项末组判据同值。把 C--E--D--C 改为 C--G--D--C 可只保留终止，
