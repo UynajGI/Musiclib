@@ -273,22 +273,32 @@
 \section{有址坐标与时间窗口上的层}
 \begin{definition}[Denotator 的有址坐标]\label{def:denotator}
 \lean{Musiclib.Math.Topos.FormSpace, Musiclib.Math.Topos.Denotator, Musiclib.Math.Topos.coordinateEquiv, Musiclib.Math.Topos.Denotator.readdress_yoneda}\leanok
-Mazzola 把从哪个对象观察音乐形式称作地址。这里取小范畴为地址范畴，取预层 $F$ 为形式空间；对地址 $A$，它给出可取的坐标集合 $F(A)$。一个 denotator 保存名字和其中一个坐标。Yoneda 对应把这个坐标识别为从 $A$ 的可表预层到 $F$ 的自然变换，沿另一个地址读取坐标对应于预合成。原著使用模地址；下一条专为旋律选用时间窗口，研究局部片段的拼接。
+Mazzola 在 \emph{Mathematical Music Theory---Status Quo 2000}（2001 年 10 月 15 日稿，第 13--15 页，Definition 1 及前文）取模为地址。地址态射由环同态、相应的半线性映射和目标模上的平移给出。形式名是非空的 Unicode 字串，语义映射为它指定类型、标识和协调图。第 14 页的标识从形式空间到框架，是预层单态射。一般形式间的态射为形式空间间的自然变换。
+
+第 17--18 页的 denotator 由名称、地址、形式和坐标四项组成。这里以小范畴 $C$ 为地址范畴，固定地址 $A$ 与形式空间 $F$ 后，记录对象名和坐标 $c\in F(A)$。Yoneda 对应把 $c$ 识别为从可表预层 $\operatorname{Hom}(-,A)$ 到 $F$ 的自然变换。沿 $B\to A$ 变址保留对象名，坐标的限制对应于预合成。
 \end{definition}
 
 \begin{theorem}[时间窗口上的唯一粘合]\label{thm:time-gluing}
 \uses{def:denotator,def:pitch}\lean{Musiclib.Math.Topos.timeTopology, Musiclib.Math.Topos.time_cover_iff, Musiclib.Math.Topos.pitchForm_isSheaf, Musiclib.Math.Topos.existsUnique_pitch_gluing, Musiclib.Math.Topos.ThreeBeats.unique_melody}\leanok
-前两拍写 C--E，后两拍写 E--G，共有的第二拍都是 E，所以三拍旋律唯一确定。在本库的时间模型里，地址是时间的开窗口，态射表示一个窗口包含在另一个窗口中。在覆盖整个窗口的每个小窗口上写一份十二音音级赋值，只要它们在每个重叠时刻相等，就恰有一份全窗赋值能同时还原它们。这就是这里用到的层粘合条件。
+本库以时间空间 $X$ 的开集为地址，以包含为态射。对任意目标开窗 $V$ 及其开覆盖，在覆盖的每个开窗上给定一份十二音音级赋值。若各赋值在所有交叠时刻相等，则恰有一份 $V$ 上的赋值能同时还原它们。三拍例子中，前两拍写 C--E，后两拍写 E--G，共有的第二拍都是 E，故唯一确定 C--E--G。
 \end{theorem}
 
 \begin{theorem}[组合形式与具名局部作品]\label{thm:forms}
 \uses{thm:time-gluing}\lean{Musiclib.Math.Topos.Form.interpret, Musiclib.Math.Topos.limitForm, Musiclib.Math.Topos.colimitForm, Musiclib.Math.Topos.unique_work, Musiclib.Math.Topos.rawSum_not_sheaf, Musiclib.Math.Topos.rawPower_not_sheaf, Musiclib.Math.Topos.ThreeBeats.gluedPhrase, Musiclib.Math.Topos.ThreeBeats.doubledWork, Musiclib.Math.Topos.ThreeBeats.choiceWork, Musiclib.Math.Topos.ThreeBeats.powerWork}\leanok
-单条音级赋值是简单形式，即时间窗上的函数层。要在同一拍同时记录两声部，可取层的积；要给各个选择保留标签，可取余积。还可以把截面集合按直接像得到的幂预层层化，以记录一组备选旋律，或给小图指定任意极限、余极限。为何在层范畴里取这些构造？若直接在每个窗口取余积，即使空窗也还能区分两个标签；直接取幂集，空窗也会区分空集合和单元素集合。两者都不满足空覆盖的唯一粘合。给作品一个固定名称后，相容的局部坐标在任意开覆盖上唯一粘合。三拍例子由此给出同度二重奏、带标签的变奏、备选旋律，以及由头尾片段共同确定的具名作品。
+2001 年稿第 15 页 Definition 1 (iv) 按类型规定协调图和框架的条件。Simple 的唯一顶点为空词，赋可表预层 $@M$。第 18 页的 $[M]$ 例子以 $@M$ 为框架。其余顶点由已有形式名 $X$ 标记，取值 $\mathrm{fun}(X)$。Syn 与 Power 各有一个顶点 $G$ 且无箭头，框架分别为 $\mathrm{fun}(G)$ 和 $\Omega^{\mathrm{fun}(G)}$。Limit 与 Colimit 取图的极限与余极限，离散时分别给出积与余积。极限投影从框架指向顶点，余锥箭头从顶点指向框架。
+
+时间窗模型中，简单形式在窗口 $U$ 上给出全部函数 $U\to A$，一个赋值是其中的截面。二元积、余积均在层范畴中取，另可对一般小图取极限、余极限。原文第 13 页的幂对象在地址 $A$ 上给出 $\operatorname{Sub}(@A\times F)$。本库为记录备选旋律，逐窗取截面集的幂集，沿限制取直接像，再将所得预层层化。对音级层，直接逐窗取两个副本的和，在空窗仍区分两个标签。逐窗取幂集则区分空集与单元素集。两者都违反空覆盖的唯一粘合。
+
+给定全局名称后，粘合只涉及局部坐标。三拍例子允许头尾片段各有其名，并为粘合所得作品指定名称 C--E--G。每个局部片段经对角映射得到同度二重奏，二重奏再经左注入进入余积。原片段坐标构成的单元素集经层化单位给出局部备选旋律。
 \end{theorem}
 
 \begin{theorem}[坐标相容与变址]\label{thm:coordination}
-\uses{thm:forms}\lean{Musiclib.Math.Topos.Family.restrict_id, Musiclib.Math.Topos.Family.restrict_comp, Musiclib.Math.Topos.Family.evaluated, Musiclib.Math.Topos.Family.sectionsEquiv, Musiclib.Math.Topos.Family.limitEquiv, Musiclib.Math.Topos.Family.limitEquiv_π, Musiclib.Math.Topos.Family.restrict_limitEquiv_π, Musiclib.Math.Topos.Identifier.lift_iff, Musiclib.Math.Topos.Presentation.natural, Musiclib.Math.Topos.Presentation.unique, Musiclib.Math.Topos.Presentation.exists_iff, Musiclib.Math.Topos.Presentation.realizable_restrict, Musiclib.Math.Topos.Presentation.existsUnique_iff, Musiclib.Math.Topos.project_left, Musiclib.Math.Topos.project_right, Musiclib.Math.Topos.inject_left, Musiclib.Math.Topos.inject_right, Musiclib.Math.Topos.restrict_choices, Musiclib.Math.Topos.ModuleAddress.sample, Musiclib.Math.Topos.ModuleAddress.opening, Musiclib.Math.Topos.ModuleAddress.overlap_conflict}\leanok
-Mazzola 与 Andreatta（2007，印刷第 40 页 Fact 7.5 及前一段）在地址模 $A$ 上对顶点的可表函子求值，把局部网络解释为所得集合图的极限元素。这里推广到小地址范畴上的任意预层图 $D$。对每个固定地址 $A$，具名相容坐标族与名称和 $\lim_j D(j)(A)$ 的元素一一对应。各极限投影还原给定坐标，沿 $B\to A$ 变址后的投影等于相应预层从 $A$ 到 $B$ 的限制。恒等与复合变址保持此结构。原著的标识方向与对应页码仍待核对。本库的标识逐地址单射，故恰好在像中有唯一原像。若标识的目标带相容投影，沿标识取得坐标族与变址交换。具名坐标族有来源，当且仅当标识的像中存在投影到该族的坐标。这一条件在变址下保持。若投影联合区分坐标，满足该条件的具名坐标族有唯一来源。积的投影、余积的注入和幂预层到层化的映射与限制交换。若时间采样与模地址变换构成交换方块，预合成得到同一旋律。C--E 与 F--G 在重叠拍给出不同音级，故无全局赋值。
+\uses{thm:forms}\lean{Musiclib.Math.Topos.Family.restrict_id, Musiclib.Math.Topos.Family.restrict_comp, Musiclib.Math.Topos.Family.evaluated, Musiclib.Math.Topos.Family.sectionsEquiv, Musiclib.Math.Topos.Family.limitEquiv, Musiclib.Math.Topos.Family.limitEquiv_π, Musiclib.Math.Topos.Family.restrict_limitEquiv_π, Musiclib.Math.Topos.Identifier.mono_iff, Musiclib.Math.Topos.Identifier.mono, Musiclib.Math.Topos.Identifier.lift_iff, Musiclib.Math.Topos.Presentation.natural, Musiclib.Math.Topos.Presentation.unique, Musiclib.Math.Topos.Presentation.exists_iff, Musiclib.Math.Topos.Presentation.realizable_restrict, Musiclib.Math.Topos.Presentation.existsUnique_iff, Musiclib.Math.Topos.project_left, Musiclib.Math.Topos.project_right, Musiclib.Math.Topos.inject_left, Musiclib.Math.Topos.inject_right, Musiclib.Math.Topos.restrict_choices, Musiclib.Math.Topos.ModuleAddress.sample, Musiclib.Math.Topos.ModuleAddress.opening, Musiclib.Math.Topos.ModuleAddress.overlap_conflict}\leanok
+原文的协调图是有限有向多重图，边取自然变换。可取该图的自由范畴为索引范畴 $J$。本库允许任意小范畴 $J$ 索引地址范畴 $C$ 上的预层图 $D$。Mazzola 与 Andreatta（2007，印刷第 40 页 Fact 7.5 及前一段）在地址模 $A$ 上对顶点的可表函子求值，把局部网络解释为所得集合图的极限元素。这里对每个固定地址 $A$，具名相容坐标族与一个名称和 $\lim_j D(j)(A)$ 中一个元素的配对一一对应。各极限投影还原相应坐标，沿 $B\to A$ 变址后还原各坐标的限制。变址满足恒等律与复合律。
+
+自然变换 $\eta\colon F\to G$ 为预层单态射，当且仅当每个地址上的分量均为单射。因此从空间 $F$ 到框架 $G$ 的标识是单态射。框架坐标有唯一原像，当且仅当它属于标识像。给定相容锥腿 $G\to D(j)$，先用标识再沿各锥腿取坐标，保留对象名，所得具名族与变址相容。此处无须假设 $G$ 为极限。给定具名族有来源，当且仅当标识在地址 $A$ 的像中有一个 $y$，使每条锥腿把 $y$ 送到相应坐标。该条件在变址下保持。若锥腿在整个 $G(A)$ 上联合单射，则满足该条件时来源唯一。
+
+积的投影、余积的注入和层化单位均与限制交换。若时间采样与模地址变换构成交换方块，两种预合成得到同一旋律。首两拍可用移高两半音的变换核对。C--E 与 F--G 在重叠拍给出不同音级，故无全局赋值。
 \end{theorem}
 
 \chapter{检查对位、分析声部与配写旋律}

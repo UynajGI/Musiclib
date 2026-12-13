@@ -65,7 +65,7 @@ python -m unittest discover -s Services/Formalization -p test_reviews.py -v
 | 9 世界乐理 · [comma](examples/comma/Target.lean) | 式 (3) 的十二个纯五度与七个八度之比为 531441/524288，大于 1。 | [`zhonglu_comma`](../../Math/Global/Chinese.lean#L54) 按三分损益模型另把该音差与第十二步管长的倒数相联。 |
 | 10 演奏 · [swing](examples/swing/Target.lean) | 原文讨论长短时值比与强拍延迟。 | [`triplet_offbeat`](../../Math/Performance/Groove.lean#L99) 给定 2∶1，半拍移至 2/3 拍。强拍延迟及听感效应另需演奏和听者记录。 |
 | 11 认知 · [shannon](examples/shannon/Target.lean) | 订正本 PDF 第 11 页 §6 图 7 后第 1 条给出零熵充要条件，第 2 条指出均匀分布达到最大值。 | 固定目标用 [`entropy_nonneg_and_bounded`](../../Math/Cognition/InfoTheory.lean#L104) 和 [`uniform_value`](examples/shannon/Target.lean#L10) 核对有限非空字母表上的上下界及均匀值 log₂ n。第 1 条的等号条件见下文。 |
-| 本轮数学 · 15、16、18 | 节拍回归、协调图、方向辐射均按库内模型推导。 | [`joint_advance`](../../Math/Meter/Layers.lean#L50) 从共同拍点推算回归。[`Family.limitEquiv`](../../Math/Topos/Coordination.lean#L83) 对照 Mazzola 与 Andreatta（2007）第 40 页的固定地址图极限。[`Presentation.existsUnique_iff`](../../Math/Topos/Coordination.lean#L156) 要求投影联合区分坐标，标识态射方向与原著定义页码待核。[`Radiation.farther`](../../Math/Sound/Scene.lean#L71) 固定方向响应，距离加倍时声强减至四分之一。 |
+| 本轮数学 · 15、16、18 | 节拍回归、协调图、方向辐射均按库内模型推导。 | [`joint_advance`](../../Math/Meter/Layers.lean#L50) 从共同拍点推算回归。[`Family.limitEquiv`](../../Math/Topos/Coordination.lean#L83) 对照 Mazzola 与 Andreatta（2007）第 40 页的固定地址图极限。[`Identifier.mono_iff`](../../Math/Topos/Coordination.lean#L241) 刻画[2001 年稿第 14 页的标识单态射](#音乐拓扑斯的定义与证明)。[`Presentation.existsUnique_iff`](../../Math/Topos/Coordination.lean#L156) 在锥腿联合单射时用标识像刻画唯一存在。[`Radiation.farther`](../../Math/Sound/Scene.lean#L71) 固定方向响应，距离加倍时声强减至四分之一。 |
 | 本轮乐理 · 13–15 | BWV 436 归约、末句低音支撑及曲式树的原谱索引。 | [`reduction_endpoints`](../../Syntax/Analysis/Hierarchy.lean#L108) 保留首尾音高，[`first_pitch_obstruction`](../../Syntax/Analysis/FullScore.lean#L153) 排除 E3 为主音时以 E4 起唱的三种基本线。[`octave_descent`](../../Syntax/Harmony/Bach.lean#L193) 的末句虽下行八度，首低音缺主音支撑。[`Tree.locate`](../../Syntax/Phrase/Coverage.lean#L28) 要求树展开后与原谱一致。 |
 | 本轮乐理 · 19 | 工尺谱读法、散调段号和尺八谱字。 | [`shared_readings`](../../Syntax/EastAsia/Gongche.lean) 在「上」相同且昆曲和粤曲两表都能译出字串时证明音级序列相同，音高序列相同恰好要求没有「乙」。[`origins_iff`](../../Syntax/EastAsia/Editions.lean#L139) 刻画任意散调段落表中展开段与原段号的对应。[`origins_expand`](../../Syntax/EastAsia/Editions.lean#L149) 证明删去段号得到逐段展开再拼接的序列。[`compare_outlines`](../../Syntax/EastAsia/Editions.lean#L159) 比较所列两种划段。[`alignment_iff`](../../Syntax/EastAsia/Editions.lean#L194) 证明尺八谱字逐位核对全部通过当且仅当两列谱字来自同一开孔数序列，含两列皆空的情形。音色与口传装饰待核。 |
 | 本轮乐理 · 19、20 | 击点变化和音画同步。 | [`changed_attacks`](../../Syntax/Traditions/Performance.lean#L157) 只比较所列实例。[`two_readings`](../../Syntax/Analysis/Narrative.lean#L129) 保留两种解释。[`displayed_order`](../../Syntax/Styles/Media.lean#L95) 要求两次出现都满足 `Displayed` 且时间变换单调。按原刻度排序时，秒数和帧号均不递减。[实际回调和频峰](../Media/README.md)逐次测量。 |
@@ -75,16 +75,45 @@ python -m unittest discover -s Services/Formalization -p test_reviews.py -v
 
 ### 音乐拓扑斯的定义与证明
 
-[文献定位](../../Math/Topos/Basic.lean#L8-L23)沿用 Mazzola 2001 年 10 月 15 日稿 §2.2、§2.4 的术语。固定地址上的求值图另据 Mazzola 与 Andreatta（2007）[第 40 页 Fact 7.5 及前一段](https://doi.org/10.1080/17459730601137716)。下表中的箭头均按 Lean 声明书写。2001 年稿和 2002 年[专著第 6 章](https://doi.org/10.1007/978-3-0348-8141-8_6)的定义页码、标识方向和各类形式的完整定义仍待原页核对。
+Guerino Mazzola 的 [*Mathematical Music Theory—Status Quo 2000*](https://www.epos.uni-osnabrueck.de/books/m/ma_nl004/pages/42.htm) 收入 *Perspectives in Mathematical and Computational Music Theory*（2004），第 42–77 页。下表列出[署期 2001 年 10 月 15 日的稿本](http://repmus.ircam.fr/_media/mamux/documents/mazzola-status-2001.pdf)（[同文](http://recherche.ircam.fr/equipes/repmus/mamux/documents/status.pdf)）与正式出版文本的印刷页码。
 
-| 对象 | Lean 中的类型或映射 | 已证性质与适用条件 |
+| 章节与内容 | 2001 年稿 | 2004 年正式版 |
 | --- | --- | --- |
-| 模地址 | [`Change`](../../Math/Topos/ModuleAddress.lean#L10) 给出环同态 `R →+* S`、半线性映射 `M → N` 和平移量。 | [变址](../../Math/Topos/ModuleAddress.lean#L53-L62)把 `N → α` 预合成为 `M → α`，保持恒等和复合。 |
-| 形式空间与具名对象 | [`FormSpace`](../../Math/Topos/Denotator.lean#L18) 为预层 `Cᵒᵖ ⥤ Type u`。`Denotator F A` 包含名称和 `F(A)` 中的坐标。 | [`coordinateEquiv`](../../Math/Topos/Denotator.lean#L31) 给出自然变换 `yoneda.obj A ⟶ F` 与坐标之间的双射。沿 `B ⟶ A` 变址时名称不变，坐标按 `F(A) → F(B)` 限制。 |
-| 标识 | [`Identifier`](../../Math/Topos/Coordination.lean#L17) 取逐地址单射的自然变换 `F ⟶ G`。 | [`Identifier.lift_iff`](../../Math/Topos/Coordination.lean#L23) 给出唯一原像的条件，即给定坐标属于该地址上标识映射的像。 |
-| 协调图 | `D : J ⥤ FormSpace C`。[`Family.limitEquiv`](../../Math/Topos/Coordination.lean#L83) 将固定地址上的具名相容族对应到名称和集合图的极限元素。 | [投影](../../Math/Topos/Coordination.lean#L88-L96)还原各节点坐标，并与变址相容。这里允许任意预层图，原文所引段落处理可表函子。 |
-| 从坐标族恢复对象 | [`Presentation`](../../Math/Topos/Coordination.lean#L100) 先用标识 `F ⟶ G`，再沿各投影 `G ⟶ D.obj j` 取坐标。 | [存在性](../../Math/Topos/Coordination.lean#L142-L149)要求标识的像中有一个坐标能产生给定族。若各投影联合区分坐标，则存在时[唯一](../../Math/Topos/Coordination.lean#L156)。 |
-| 时间窗口 | 库内特例以开集为地址，以包含为态射，坐标为 `U → PitchClass12`。 | [唯一粘合](../../Math/Topos/TimeSite.lean#L40)要求窗口覆盖全域，局部音级在所有交叠处一致。[空窗口反例](../../Math/Topos/Forms.lean#L34-L48)说明直接逐窗取和类型或幂集可能破坏层条件。 |
+| §2.2 地址、态射与协调图 | 第 13–14 页 | [第 52 页](https://www.epos.uni-osnabrueck.de/books/m/ma_nl004/pages/52.htm) |
+| §2.2 Definition 1 形式、标识与五类框架 | 第 14–15 页 | [第 53 页](https://www.epos.uni-osnabrueck.de/books/m/ma_nl004/pages/53.htm) |
+| §2.3 Example 1 简单形式的恒等标识 | 第 16 页 | [第 54 页](https://www.epos.uni-osnabrueck.de/books/m/ma_nl004/pages/54.htm)，同页明确一般形式态射为形式空间之间的自然变换。 |
+| §2.4 具名对象的四元组与坐标的 Yoneda 对应 | 第 17–18 页 | [第 56 页](https://www.epos.uni-osnabrueck.de/books/m/ma_nl004/pages/56.htm) |
+
+2002 年专著 *The Topos of Music* 仅作[章节定位](../../Math/Topos/Basic.lean#L38-L41)。Springer 所列[第 6 章 *Denotators*](https://doi.org/10.1007/978-3-0348-8141-8_6)为第 47–102 页，[目录](http://autodidactproject.org/quote/category_theory_music_mazzola.html)中 §6.2.1、§6.2.2、§6.2.3、§6.3.1 分别起于第 61、63、66、67 页。
+
+下文的五类形式按 2001 年稿列出。2004 年论文集另收 Mazzola 的 [*Towards a Galois Theory of Concepts*](https://www.epos.uni-osnabrueck.de/books/m/ma_nl004/pages/78.htm)。作者在第 78 页称该文为 2002 年专著的后记（postscriptum），[第 80 页](https://www.epos.uni-osnabrueck.de/books/m/ma_nl004/pages/80.htm)至[第 81 页](https://www.epos.uni-osnabrueck.de/books/m/ma_nl004/pages/81.htm)改用一般拓扑斯与地址子范畴，第 81 页写作 “a set of four type symbols”。[第 82 页 Remark 2](https://www.epos.uni-osnabrueck.de/books/m/ma_nl004/pages/82.htm) 说明此前的 Synonymy（Syn）用于更换形式名，单点图也能实现这一用途，故后记省去该类型。本库 `Form` 的四个构造子按时间窗口上的层构造选取，未与后记的类型符号建立对应。
+
+后记[第 81 页 Definition 1](https://www.epos.uni-osnabrueck.de/books/m/ma_nl004/pages/81.htm) 第 2 条沿用 2001 年稿的标识方向，称定义域为形式空间（“we call the domain the form’s space”），余域为框架（“the codomain is called the form’s frame (space)”）。第 5、6 条分别给出具名对象和简单形式的定义。同卷 [Montiel 的文章（第 89 页）](https://www.epos.uni-osnabrueck.de/books/m/ma_nl004/pages/89.htm)依据 Mazzola（2002），在[第 91 页](https://www.epos.uni-osnabrueck.de/books/m/ma_nl004/pages/91.htm)至[第 92 页](https://www.epos.uni-osnabrueck.de/books/m/ma_nl004/pages/92.htm)的 Definition 1 中重列五类形式，并将形式空间列为标识的定义域。
+
+| 对象 | 2001 年稿的定义 | Lean 中的对应范围 |
+| --- | --- | --- |
+| 地址与态射 | 第 13 页。`Mod` 取有单位结合环上的左模，脚注 4 另含空模。`M@N` 为 diaffine 态射 `M → N` 的集合，由环同态 `R → S`、相应半线性映射和平移构成。 | [`ModuleAddress.Change`](../../Math/Topos/ModuleAddress.lean#L10-L22) 对通常的模取 `x ↦ linear x + offset`，模含零元。另设 [`Named M α`](../../Math/Topos/ModuleAddress.lean#L47-L62) 记录名称与函数 `M → α`，按预合成变址，保持恒等与复合。 |
+| 空间与求值 | 第 13 页。`Mod@` 为集合值预层范畴，`@M = Hom(−, M)`，在模地址 `A` 上有 `A@F = F(A)`。 | [`FormSpace C`](../../Math/Topos/Denotator.lean#L18-L23) 取任意小地址范畴 `C` 上的预层 `Cᵒᵖ ⥤ Type u`。`Coordinate F A` 为 `F.obj (op A)`。 |
+| 形式与名称 | 第 13–15 页 Definition 1 及前文。`Names` 为 Unicode 字母表上的自由幺半群，`FORMS ⊂ Names` 排除空词。形式 `(F, sem)` 由形式名及语义映射 `sem : FORMS → Types × Mono(Mod@) × Dia(Names/Mod@)` 给出。 | [`Form`](../../Math/Topos/Forms.lean#L52-L62) 只描述时间窗上的组合构造，未编码形式名、标识、协调图或 Syn。[`Presentation`](../../Math/Topos/Coordination.lean#L100-L113) 另存 `formName : String`，`observe` 只传递对象名。 |
+| 标识与形式态射 | 第 14 页写明 “domain(id(F)) = fun(F)” 和 “codomain(id(F)) = frame(F)”。标识从形式空间到框架，是预层单态射。一般形式态射为形式空间间的自然变换，允许非单态射。 | [`Identifier F G`](../../Math/Topos/Coordination.lean#L17-L19) 中 `F` 代表空间，`G` 代表框架。[`Identifier.mono_iff` 与 `Identifier.mono`](../../Math/Topos/Coordination.lean#L241-L248) 证明 `η : F ⟶ G` 为单态射当且仅当各地址分量单射，由此得到 `Mono e.embed`。 |
+| 协调图 | 第 13–15 页。有限有向多重图的顶点具名，除 Simple 的空词顶点外，以已有形式名 `X` 标记，取值 `fun(X)`。每条边赋相应预层之间的自然变换。 | [`D : J ⥤ FormSpace C`](../../Math/Topos/Coordination.lean#L37-L42) 用小范畴 `J` 索引预层，允许取底图的自由范畴。`D` 无顶点命名条件。 |
+| 具名对象 | 第 17–18 页。denotator 的四项为 Unicode 名称、地址 `A`、形式 `F`、坐标 `c ∈ A@fun(F)`。只有 `c` 经 Yoneda 对应给出 `@A ⟶ fun(F)`。 | [`Denotator F A`](../../Math/Topos/Denotator.lean#L26-L36) 在类型中固定空间和地址，保存名称与坐标。沿 `B ⟶ A` 变址保留名称，[`readdress_yoneda`](../../Math/Topos/Denotator.lean#L48-L51) 将坐标限制对应到沿 `@B ⟶ @A` 的预合成。 |
+
+[五类框架](../../Math/Topos/Basic.lean#L25-L32)见第 15 页 Definition 1 (iv) 和第 18 页例子。下表右列采用本库的时间窗口模型。[地址 `TimeWindow X`](../../Math/Topos/TimeSite.lean#L14-L23) 取 `Opens X`，箭头为包含，覆盖由开覆盖给出。[`Form.interpret`](../../Math/Topos/Forms.lean#L58-L62) 在这个空间的集合值层范畴中解释组合形式。
+
+| 类型 | 协调图与框架 | 时间窗口特例 |
+| --- | --- | --- |
+| Simple | 第 15 页规定唯一顶点为空词，赋可表预层 `@M`。第 16 页 Example 1 把 `OnMod_m` 写作 `Simple(Z_m)`，标识取恒等态射。第 18 页的 `[M]` 例子以 `@M` 为框架。 | `simple A` 给出全函数层，在 `U` 上取所有 `U → A`。一个音级赋值是取 `A = PitchClass12` 时的截面。 |
+| Syn | 恰有一个顶点 `G` 且无箭头，框架为 `fun(G)`。 | `Form` 未设此构造子。 |
+| Power | 恰有一个顶点 `G` 且无箭头，框架为 `Ω^{fun(G)}`。第 13 页给出 `(Ω^F)(A) = Sub(@A × F)`，即预层乘积的子对象集。 | `power` 将 [`rawPower`](../../Math/Topos/Forms.lean#L15-L19) 层化。后者逐窗取截面集的幂集，沿限制取直接像。此构造用于局部备选旋律，未给出与原著幂对象的等价。 |
+| Limit | 框架取协调图的极限，投影从框架到顶点。离散图给出积。 | `limit` 取二元积。[`limitForm`](../../Math/Topos/Forms.lean#L65) 取一般小图的极限。 |
+| Colimit | 框架取协调图的余极限，余锥箭头从顶点到框架。离散图给出余积。 | `colimit` 取二元余积。[`colimitForm`](../../Math/Topos/Forms.lean#L68) 取一般小图的余极限。 |
+
+**相容坐标族。** Mazzola 与 Andreatta（2007）[印刷第 40 页 Fact 7.5 及前一段](https://doi.org/10.1080/17459730601137716)把局部网络识别为可表函子图在地址模上求值后的极限元素。对任意预层图 `D`，[`Family.limitEquiv`](../../Math/Topos/Coordination.lean#L73-L86) 给出 `Family D A ≃ String × limit (evaluated D A)`。极限在固定地址 `A` 的集合图上取，[各投影](../../Math/Topos/Coordination.lean#L88-L96)还原相应坐标，并与变址交换。
+
+**从给定族恢复对象。** [`Presentation.observe`](../../Math/Topos/Coordination.lean#L100-L122) 先用标识 `F ⟶ G`，再沿相容锥腿 `G ⟶ D.obj j` 取坐标。`G` 无须为极限。给定 `y ∈ G(A)` 有[唯一原像](../../Math/Topos/Coordination.lean#L23-L30)当且仅当它属于标识像。给定具名族 `s` 有来源，当且仅当标识像中有一个 `y`，使每条锥腿在 `A` 上都满足 `(leg j).app (op A) y = s.coord j`。[该条件在变址下保持](../../Math/Topos/Coordination.lean#L137-L154)。若锥腿在整个 `G(A)` 上联合单射，则来源至多一个，[同一条件刻画唯一存在](../../Math/Topos/Coordination.lean#L156-L165)。
+
+**开覆盖与三拍例子。** 对任意目标开窗 `V`，覆盖 `V` 的各开窗上若音级在所有交叠处一致，则[唯一粘合](../../Math/Topos/TimeSite.lean#L40-L51)到 `V`。对 `pitchForm`，[空窗反例](../../Math/Topos/Forms.lean#L34-L49)中 `rawSum` 仍有左右两个标签，`rawPower` 仍区分空集与单元素集，均违反空覆盖的唯一粘合。[`unique_work`](../../Math/Topos/Forms.lean#L71-L83) 固定全局名称，只粘合坐标。[三拍例子](../../Math/Topos/Forms.lean#L91-L112)把 C–E 和 E–G 粘合为 C–E–G。每个局部片段经对角映射得到同度二重奏 `doubledWork`，二重奏经余积左注入得到 `choiceWork`，原片段坐标的单元素集经层化单位得到 `powerWork`。
 
 ## 从 PDF 准备待审蓝图草稿
 
