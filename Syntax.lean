@@ -19,6 +19,11 @@ import Syntax.Global.Chant
 import Syntax.Global.Solmization
 import Syntax.Global.Mensural
 import Syntax.Global.Raga
+import Syntax.Global.Grama
+import Syntax.EastAsia.Practice
+import Syntax.EastAsia.Versions
+import Syntax.Bridges.Time
+import Syntax.Bridges.Readings
 import Syntax.Global.Sayr
 import Syntax.Grammar
 import Syntax.Language
