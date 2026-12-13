@@ -36,7 +36,7 @@ theorem inverse (g : Move n b) (x : Voicing n p) : run (undo g) (run g x) = x :=
   ext i
   rw [coord,coord]
   simp only [undo, Equiv.apply_symm_apply]
-  cases g.1.2.val <;> simp [orient] <;> abel
+  cases g.1.2.val <;> simp [orient]
 
 def combine (g h : Move n b) : Move n b :=
   ((g.1.1.trans h.1.1,⟨decide (g.1.2.val ≠ h.1.2.val), by
@@ -101,8 +101,9 @@ theorem attained (b : Bool) (x y : Voicing n p) :
       dist x (run (m,t) y) ≤ dist x (run (m,u) y) := by
     have ct : Continuous (fun t : PC ↦ (WithLp.toLp p (fun _ ↦ t) : Voicing n p)) :=
       (PiLp.continuous_toLp p (fun _ : Fin n ↦ PC)).comp (continuous_pi fun _ ↦ continuous_id)
+    have c : Continuous (fun _ : PC ↦ orient m.2.val (reorder m.1 y)) := continuous_const
     have cont : Continuous (fun t : PC ↦ dist x (run (m,t) y)) :=
-      continuous_const.dist (continuous_const.add ct)
+      (show Continuous (fun _ : PC ↦ x) from continuous_const).dist (c.add ct)
     obtain ⟨t,_,ht⟩ := isCompact_univ.exists_isMinOn Set.univ_nonempty cont.continuousOn
     exact ⟨t,fun u ↦ ht (Set.mem_univ u)⟩
   choose t ht using best
