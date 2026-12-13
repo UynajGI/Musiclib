@@ -74,6 +74,18 @@ Fred Lerdahl、Ray Jackendoff 的 [*A Generative Theory of Tonal Music*](https:/
 
 [CadentialRetention](Syntax/Analysis/CadentialRetention.lean) 的 `Retention.retain` 取指定二叉分界两侧的中心。`origins` 与 `accounts_for_surface` 对任意左右子树证明两位置严格有序、按位取回原事件，两个中心与两侧从属事件共同保留表层重数。`final_iff` 对普通单中心父树证明末位条件等价于选择右子树且右子树满足末位条件。`single_head_loss` 对任何允许 `(a,c)` 和 `(b,c)` 且 `a ≠ b` 的许可关系，排除仅凭表层与单中心恢复所有满足末位条件的许可对。`Retention.Example.repeated_dominant` 用自拟 V–V–I 举例，采用根音音级 7 到 0 和严格起音先后。3d 的许可由 `Policy.keep` 指定；第四条的两条直接边见 `Retention.Direct`，TSRPR 7 的原书偏好条文待核。
 
+## 分组与节拍偏好
+
+[教学页第 75 行](https://github.com/chromatone/chromatone.center/blob/e7a14e12ca0b42ff9573d5892090b6899d824a73/content/theory/composition/generative/index.md?plain=1#L75)的 GPR 7 对两种归约使用 “and/or”。[GroupContext](Syntax/Analysis/GroupContext.lean) 固定拍格和起音列，允许同一分组有多种合法的归约树对。以违规分支的叶数平方和度量两类冲突，分别比较时间跨度树中的拍强与延长树中的中心次数。`conflict_iff` 刻画两项严格反向排序，`tie_iff` 刻画两项分别相等。`mem_preferred` 和 `grouping_iff` 取至少一项达到全列最小的读法及其分组。`ExamplePair.strict_extension` 中两项冲突权为 (0,4)、(4,0)、(0,0)、(4,4)，前三项入选；原联合条件仅保留第三项。权重及取极小值属于库内比较方法。
+
+[第 97 行](https://github.com/chromatone/chromatone.center/blob/e7a14e12ca0b42ff9573d5892090b6899d824a73/content/theory/composition/generative/index.md?plain=1#L97)与 [Dodson 附录 1](https://doi.org/10.30535/mto.8.1.1) 分列 MPR 5a–f。`MPR5b` 至 `MPR5e` 依次按力度、连线、奏法及归约音的标记取起点。`marked_iff` 只比较同类有标记的起点，时长较长者要求拍强严格较高。标记缺失与时长为零不同。`marked_longest` 另要求根中心有标记且满足强拍偏好；`incompatible` 排除同一对起点上两个严格反向的时长次序同时合规。谱例及两种拍格的判别见[蓝图](Blueprint/src/p4groupcontext.tex)。
+
+## 时间跨度中心与结构角色
+
+[教学页第 127、133–134 行](https://github.com/chromatone/chromatone.center/blob/e7a14e12ca0b42ff9573d5892090b6899d824a73/content/theory/composition/generative/index.md?plain=1#L127-L134) 对应 [SpanContext](Syntax/Analysis/SpanContext.lean)。TSRPR 2a 与 2b 分别在同一候选列比较内在协和度和与局部主音的亲近度。`common_iff`、`conflict_iff` 区分共同最优和冲突；存在共同最优时，`sum_iff` 才把两项相加的最优集等同于交集。两种评分及主音均外给。
+
+TSRPR 8 要求至少一个较大的组在指定位置连续包含当前跨度，且有候选中心可作该组的结构开端。`eight_iff` 在适用时保留所有中心序号最小的候选，否则保留原列。`eight_endpoint` 另要求存在首位中心。TSRPR 9 只比较给定全曲的结构结尾与结构开端。`nine_iff` 在有结尾候选时淘汰只标开端的候选，保留没有标记或兼有两种角色的读法。`Example.relative_position` 和 `Example.structural_ending` 分别使优选中心不在首位和末位。参见[蓝图](Blueprint/src/p4spancontext.tex)。
+
 ## 时间跨度偏好的次序
 
 [教学页第 126–134 行](https://github.com/chromatone/chromatone.center/blob/e7a14e12ca0b42ff9573d5892090b6899d824a73/content/theory/composition/generative/index.md?plain=1#L126-L134) 的 TSRPR 6 偏好使延长结构更稳定的中心。[SpanPreference](Syntax/Analysis/SpanPreference.lean) 固定拍格和分组，逐项给出合法时间跨度树与延长树的配对。`six_iff` 保留延长树得分最高的全部读法，`head_iff` 取其中心。配对和自然数评分外给。Clarke §5.4 的第 6b 条另比较和声进行；`Example.harmonic_tie` 给和声评分相同而延长稳定度不同的两棵树。
