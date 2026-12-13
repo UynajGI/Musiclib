@@ -1,5 +1,6 @@
 import Core.Pitch
 import Mathlib.Data.Finset.Max
+import Mathlib.Tactic.CongrExclamation
 
 namespace Musiclib.Expectation.Narmour
 open Musiclib.Core
@@ -90,6 +91,7 @@ theorem profile_neg (x y : ℤ) : profile (-x) (-y) = profile x y := by
   have r : ((-x < 0 ∧ 0 < -y) ∨ (-y < 0 ∧ 0 < -x)) ↔
       ((x < 0 ∧ 0 < y) ∨ (y < 0 ∧ 0 < x)) := by omega
   simp only [profile, similar, shrinks, tolerance, d, neg_inj, r, ← neg_add, Int.natAbs_neg]
+  congr!
 
 theorem profile_scale (x y k : ℤ) (hk : 0 < k) :
     let a := k.natAbs * x.natAbs
@@ -108,6 +110,7 @@ theorem profile_scale (x y k : ℤ) (hk : 0 < k) :
     exact ⟨fun h ↦ lt_of_not_ge fun e ↦ h.not_ge (mul_nonneg hk.le e), mul_neg_of_pos_of_neg hk⟩
   simp only [profile, similar, shrinks, tolerance, direction, pos, neg, ← mul_add,
     Int.natAbs_mul]
+  congr!
 
 theorem enlarged : profile (-3) 1 = ⟨some false, some true, 1, 5, 1⟩ ∧
     profile (-6) 2 = ⟨none, none, 0, 4, 2⟩ := by decide

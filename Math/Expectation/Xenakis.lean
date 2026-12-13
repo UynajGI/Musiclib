@@ -139,13 +139,19 @@ theorem mass_step (r : ℝ) (n : ℕ) :
   rw [mass, mass, pow_succ, Nat.factorial_succ]
   push_cast
   field_simp
-  <;> ring
 
+private theorem shift_sum {f : ℕ → ℝ} {s : ℝ} (hz : f 0 = 0)
+    (hs : HasSum (fun n ↦ f (n+1)) s) : HasSum f s := by
+  have h : HasSum f (s + ∑ n ∈ Finset.range 1, f n) := (hasSum_nat_add_iff 1).mp hs
+  simpa [hz] using h
+
+open Real in
 theorem attacks (r : ℝ) : HasSum (fun n : ℕ ↦ mass r n * n) r := by
-  have h : HasSum (mass r) 1 := by
-    simpa [mass, ← mul_div_assoc, ← Real.exp_add] using
-      (Real.hasSum_pow_div_factorial r).mul_left (Real.exp (-r))
-  rw [← hasSum_nat_add_iff 1]
+  have h : HasSum (fun n : ℕ ↦ mass r n) 1 := by
+    convert! (NormedSpace.expSeries_div_hasSum_exp r).mul_left (exp (-r)) using 1
+    · simp_rw [mass, mul_div_assoc]
+    · simp [← exp_eq_exp_ℝ, ← exp_add]
+  apply shift_sum (by simp)
   simpa [mass_step] using h.mul_left r
 
 theorem sounding (r p : ℝ) :
@@ -153,8 +159,9 @@ theorem sounding (r p : ℝ) :
     HasSum (fun n : ℕ ↦ mass r n * (n * ((n : ℝ)-1) / 2 * p^2)) ((r*p)^2 / 2) := by
   refine ⟨by simpa [mul_assoc] using (attacks r).mul_right p, ?_⟩
   have h : HasSum (fun n : ℕ ↦ mass r n * n * ((n : ℝ)-1)) (r*r) := by
-    rw [← hasSum_nat_add_iff 1]
-    simpa [mass_step, ← mul_assoc] using (attacks r).mul_left r
+    apply shift_sum (by simp)
+    simpa only [Nat.cast_add, Nat.cast_one, add_sub_cancel_right, mass_step, mul_assoc] using
+      (attacks r).mul_left r
   convert h.mul_right (p^2 / 2) using 1
   · funext n; ring
   · ring
@@ -178,7 +185,7 @@ theorem conditional_counts {n : ℕ} (p : ℝ) (onset duration : Fin n → Ω �
     rw [event, ← marginal i]
     congr 1
     ext ω
-    simp only [Set.mem_setOf_eq, positive, true_and, sub_lt_iff_lt_add, add_comm]
+    simp only [Set.mem_ofPred_eq, positive, true_and, sub_lt_iff_lt_add, add_comm]
   constructor
   · simp [e]
   have row (i : Fin n) : (∑ j ∈ Finset.univ.erase i, P.real (alive i ∩ alive j)) =
