@@ -12,6 +12,8 @@
 
 本库以宫为零，五声取 0、2、4、7、9，清乐增 5、11，雅乐增 6、11，燕乐增 5、10。`change_mode`、`shift_roles`、`tables` 比较固定表内的主音、音集和职能；表名的不同历史用法待分版本核对。`counts`、`orbit_iff`、`representatives` 计算具名位置和忘去绝对宫位的轨道。燕乐名表另用 `anchored` 和 `name_ambiguity` 比较给定绝对参照和仅给相对差的两种假设。`distinguish` 把骨干音、终止音和偏音许可作为输入，`shared_evidence` 给出共同许可例。这些判据是库内推论。
 
+四表采用 [Wang 等，ISMIR 2022](https://doi.org/10.5281/zenodo.7316669) *Automatic Chinese National Pentatonic Modes Recognition Using Convolutional Neural Network*，第 345 页图 1、第 346 页表 1、正文与注 2，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。取五声及三种七声，略去另两种六声。表内宫、商、角、徵、羽为可作主音的正音；燕乐闰又名清羽。转为宫音相对坐标后，[Zheng](Zheng.lean) 用 `degree_note`、`unique_degree` 给出正音取项和各项互异，`valid_iff` 将主音许可与唯一位置对应，`valid_count` 每表得到 60 个具名位置。`same_set_other_tonic` 比较同集异主音，`run_excluded` 给闰属于燕乐音集却不能作正音主音的例子。蓝图 `thm:east-zheng`。
+
 ## 印度音级与走向
 
 [《舞论》28.21–26，Haresh Bakshi 转写本](https://github.com/lalitaalaalitah/sanskrit-documents-dump/blob/d9eb44f9a48d2c40aa994479e00689d5b7476c07/sanskritdocuments.org/doc_z_misc_major_works/natya28.html#L117-L135) 第 21 颂列七个 svara，22–23 颂区分音间关系及 grāma。第 24 颂从 Sa 向上计 śruti 为 3、2、4、4、3、2、4；25–26 颂把 Ni 到 Sa 的四份移到首项。[Nānyadeva《Bharatabhāṣyam》Part I，Desāī 编，1961，14.36](https://github.com/vishvAsa/kAvyam/blob/ddad637ef8c8a6df3bd3f9041d048bef19f8e394/laxaNam/kalAvisheShaH/sangItam/nAnyadevaH_bharatabhAShyam/sarva-prastutiH/02.md#L1509-L1521) 另列三类 grāma；同篇第 1703–1746 行 14.60–62 将 Pa 所辖一份移至 Dha。`grama_counts` 以 Sa 为零，两表仅 Pa 从 13 变 12。下文现代比值与 `glide` 对数线性插值由库内另选，计数本身不指定频率。
