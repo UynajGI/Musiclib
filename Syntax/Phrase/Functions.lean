@@ -1,4 +1,4 @@
-import Syntax.Phrase.Classical
+import Syntax.Phrase.Development
 import Mathlib.Logic.Relation
 
 namespace Musiclib.Syntax.Phrase
@@ -76,6 +76,24 @@ theorem rewrite_preserves {k : SpelledPitch} {p q : Passage}
     | expand i hi => exact (i.cadences k hi).2.trans (i.cadences k hi).1.symm
     | contract i hi => exact (i.cadences k hi).1.trans (i.cadences k hi).2.symm
 
+theorem revision_chain {k : SpelledPitch} {p q : Passage} {edits : List (Insertion × Bool)}
+    (h : revision k edits p q = true) : Relation.ReflTransGen (Rewrite k) p q := by
+  induction edits generalizing p with
+  | nil =>
+    simp [revision] at h
+    exact h ▸ Relation.ReflTransGen.refl
+  | cons edit edits ih =>
+    obtain ⟨i, choice⟩ := edit
+    cases choice <;>
+      simp only [revision, List.map_cons, List.all_cons, Bool.and_eq_true, beq_iff_eq,
+        List.cons_append, List.cons.injEq, Bool.false_eq_true, if_false, if_true] at h
+    · rw [h.2.1]
+      exact (ih (p := i.short) (Bool.and_eq_true_iff.mpr
+        ⟨h.1.2, beq_iff_eq.mpr h.2.2⟩)).head (.contract i h.1.1)
+    · rw [h.2.1]
+      exact (ih (p := i.long) (Bool.and_eq_true_iff.mpr
+        ⟨h.1.2, beq_iff_eq.mpr h.2.2⟩)).head (.expand i h.1.1)
+
 namespace Functions
 
 def cadential (k : SpelledPitch) (s : Subphrase) : Bool :=
@@ -83,14 +101,6 @@ def cadential (k : SpelledPitch) (s : Subphrase) : Bool :=
 
 def phrase (k : SpelledPitch) (p : ParsedPhrase) : Bool :=
   p.valid && p.body.opens k && (p.body.cadence? k).isSome
-
-def antecedent (k : SpelledPitch) (a b : Idea) : Bool :=
-  a.valid && b.valid && a.body.opens k && !relatedIdeas a b &&
-    [some Cadence.half, some Cadence.imperfect].contains ((a.body.append b.body).cadence? k)
-
-def hybrid (k : SpelledPitch) (p : ParsedPhrase) : Bool := match p.groups with
-  | [⟨[a,b]⟩, s] => antecedent k a b && continuation a s && cadential k s
-  | _ => false
 
 theorem sentence_or_hybrid (k : SpelledPitch) (p : ParsedPhrase)
     (h : sentence k p = true ∨ hybrid k p = true) :
@@ -106,14 +116,15 @@ theorem sentence_or_hybrid (k : SpelledPitch) (p : ParsedPhrase)
   · unfold hybrid at h
     split at h
     · rename_i a b s eq
-      simp only [Bool.and_eq_true] at h
-      exact ⟨a, b, s, eq, h.1.2, h.2⟩
+      simp only [Bool.and_eq_true, beq_iff_eq] at h
+      refine ⟨a, b, s, eq, h.1.2, ?_⟩
+      simp [cadential, (Bool.and_eq_true_iff.mp h.1.2).1, h.2]
     · cases h
 
 theorem disjoint (k : SpelledPitch) (p : ParsedPhrase) (h : hybrid k p = true) :
     sentence k p = false := by
   obtain ⟨a, b, s, e, _, _⟩ := sentence_or_hybrid k p (Or.inr h)
-  simp only [hybrid, e, antecedent, Bool.and_eq_true, Bool.not_eq_true] at h
+  simp only [hybrid, e, Bool.and_eq_true, Bool.not_eq_true] at h
   simp [sentence, e, presentation, h.1.1.1.2]
 
 namespace Example
