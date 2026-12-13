@@ -127,8 +127,7 @@ theorem fm_sampling :
   refine ⟨sidebands f g (by norm_num) (by norm_num [f, g]), ?_⟩
   intro h
   have pair := ringMod_mem_fm f g 1 (by decide)
-  have a : (330 : ℝ) ∈ fm f g 1 := by simpa [ringMod, f, g] using pair.1
-  have b : (110 : ℝ) ∈ fm f g 1 := by simpa [ringMod, f, g] using pair.2
-  exact (by norm_num : (330 : ℝ) ≠ 110) (h a b fm_alias_across_band.1.symm)
+  norm_num [ringMod, f, g] at pair
+  exact (by norm_num : (330 : ℝ) ≠ 110) (h pair.1 pair.2 fm_alias_across_band.1.symm)
 
 end Musiclib.Modern
