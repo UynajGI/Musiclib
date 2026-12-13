@@ -41,6 +41,19 @@ theorem neva_junction {tonic : ℤ} {a b c : Melody} (h : seyir tonic a b c = tr
   simp only [seyir, rises, Bool.and_eq_true, decide_eq_true_eq] at h
   exact ⟨h.1.1.2.2.1, h.1.2.2.1⟩
 
+theorem opening_separation {tonic : ℤ} {a b c : Melody} (h : seyir tonic a b c = true) :
+    17 ∈ heights (relative tonic a) ∧
+      ¬ ∀ x ∈ heights (relative tonic a), (x : PC .comma) ∈ rast53.scale := by
+  simp only [seyir, rises, Bool.and_eq_true, decide_eq_true_eq] at h
+  have h17 : 17 ∈ heights (relative tonic a) := h.1.1.2.2.2.1
+  exact ⟨h17, fun hin ↦ rast_pitches.2.2 (by simpa using hin 17 h17)⟩
+
+theorem mapped_opening {tonic : ℤ} {a b c : Melody} (h : seyir tonic a b c = true)
+    (f : ℤ → PC .comma) (ok : ∀ x ∈ heights (relative tonic a), f x ∈ rast53.scale) :
+    f 17 ≠ 17 := by
+  intro eq
+  exact rast_pitches.2.2 (eq ▸ ok 17 (opening_separation h).1)
+
 structure DrumKeys where
   dum : SpelledPitch
   tek : SpelledPitch

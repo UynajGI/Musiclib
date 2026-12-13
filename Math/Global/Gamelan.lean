@@ -65,4 +65,54 @@ theorem pulse_iff {p q target : Part n α} (h : Complementary p q target) (i : Z
   · simp [hp]
   · cases hpi : p i <;> simp [hq]
 
+def Splits (p q target : Part n α) (mask : ZMod n → Bool) :=
+  polos mask target = p ∧ sangsih mask target = q
+
+theorem splits_iff {p q target : Part n α} (h : Complementary p q target)
+    (mask : ZMod n → Bool) :
+    Splits p q target mask ↔ ∀ i, target i ≠ none → mask i = (p i).isSome := by
+  constructor
+  · rintro ⟨rfl, rfl⟩ i hi
+    cases hm : mask i <;> cases ht : target i <;> simp_all [polos]
+  · intro hm
+    have atIndex (i : ZMod n) : polos mask target i = p i ∧ sangsih mask target i = q i := by
+      have e := h i
+      have m := hm i
+      cases ep : p i <;> cases eq : q i <;> cases et : target i <;> cases em : mask i <;>
+        simp [polos, sangsih, ep, eq, et, em] at e m ⊢ <;> grind
+    exact ⟨funext fun i ↦ (atIndex i).1, funext fun i ↦ (atIndex i).2⟩
+
+theorem complementary_iff (p q target : Part n α) :
+    Complementary p q target ↔ ∃ mask, Splits p q target mask := by
+  constructor
+  · intro h
+    exact ⟨fun i ↦ (p i).isSome, (splits_iff h _).mpr (fun _ _ ↦ rfl)⟩
+  · rintro ⟨m, rfl, rfl⟩
+    exact kotekan m target
+
+noncomputable def restChoices {p q target : Part n α} (h : Complementary p q target) :
+    {m // Splits p q target m} ≃ ({i // target i = none} → Bool) := by
+  classical
+  refine {
+    toFun := fun m i ↦ m.val i.val
+    invFun := fun f ↦ ⟨fun i ↦ if e : target i = none then f ⟨i, e⟩ else (p i).isSome,
+      (splits_iff h _).mpr (fun i hi ↦ by simp [hi])⟩
+    left_inv := ?_
+    right_inv := ?_ }
+  · intro m
+    apply Subtype.ext
+    funext i
+    by_cases e : target i = none
+    · simp [e]
+    · simp [e, (splits_iff h m.val).mp m.property i e]
+  · intro f
+    funext i
+    simp [i.property]
+
+theorem split_count {p q target : Part n α} (h : Complementary p q target) :
+    Nat.card {m // Splits p q target m} = 2 ^ Nat.card {i // target i = none} := by
+  classical
+  rw [Nat.card_congr (restChoices h)]
+  simp [Nat.card_eq_fintype_card, Fintype.card_fun]
+
 end Musiclib.Global.Gamelan

@@ -80,6 +80,57 @@ theorem shared_readings {s : ℤ} {xs : List Char} {k y : List ℤ}
     · simp only [List.map_cons, Int.cast_add, headClass, tailClass]
     · simp only [List.cons.injEq, same, tailEq, List.mem_cons, not_or]
 
+theorem shift_iff {a b : Reading} {s : ℤ} {xs : List Char} {k y : List ℤ}
+    (hk : readLine a s xs = some k) (hy : readLine b s xs = some y) (t : ℤ) :
+    k.map (fun p ↦ t + p) = y ↔
+      ∀ c ∈ xs, ∀ u v, offset a c = some u → offset b c = some v → v - u = t := by
+  induction xs generalizing k y with
+  | nil => simp [readLine] at hk hy; simp [← hk, ← hy]
+  | cons c cs ih =>
+    obtain ⟨dk, tk, hdk, htk, rfl⟩ := readLine_cons.mp hk
+    obtain ⟨dy, ty, hdy, hty, rfl⟩ := readLine_cons.mp hy
+    rw [List.map_cons, List.cons.injEq, ih htk hty, List.forall_mem_cons]
+    simp only [hdk, hdy, Option.some.injEq]
+    apply and_congr_left
+    intro _
+    exact ⟨by rintro u v rfl rfl; omega, fun h ↦ by have := h dk dy rfl rfl; omega⟩
+
+theorem shared_shift {s : ℤ} {xs : List Char} {k y : List ℤ}
+    (hk : readLine .kunqu s xs = some k) (hy : readLine .yuequ s xs = some y) (t : ℤ) :
+    k.map (fun p ↦ t + p) = y ↔ ∀ c ∈ xs, t = if c = '乙' then -12 else 0 := by
+  induction xs generalizing k y with
+  | nil => simp [readLine] at hk hy; simp [← hk, ← hy]
+  | cons c cs ih =>
+    obtain ⟨dk, tk, hdk, htk, rfl⟩ := readLine_cons.mp hk
+    obtain ⟨dy, ty, hdy, hty, rfl⟩ := readLine_cons.mp hy
+    rw [List.map_cons, List.cons.injEq, ih htk hty, List.forall_mem_cons]
+    by_cases he : c = '乙'
+    · subst c
+      simp [offset] at hdk hdy
+      simp [← hdk, ← hdy]
+      omega
+    · have eq := (shared_offset hdk hdy).2.mpr (Ne.symm he)
+      simp [he, eq]
+
+theorem uniform_iff {s : ℤ} {xs : List Char} {k y : List ℤ}
+    (hk : readLine .kunqu s xs = some k) (hy : readLine .yuequ s xs = some y) :
+    (∃ t : ℤ, k.map (fun p ↦ t + p) = y) ↔ (∀ c ∈ xs, c = '乙') ∨ '乙' ∉ xs := by
+  simp only [shared_shift hk hy]
+  constructor
+  · rintro ⟨t, h⟩
+    by_cases he : '乙' ∈ xs
+    · left
+      intro c hc
+      by_contra ne
+      have ht := h '乙' he
+      have hx := h c hc
+      simp [ne] at ht hx
+      omega
+    · exact Or.inr he
+  · rintro (h | h)
+    · exact ⟨-12, fun c hc ↦ by rw [if_pos (h c hc)]⟩
+    · exact ⟨0, fun c hc ↦ by rw [if_neg (show c ≠ '乙' by rintro rfl; contradiction)]⟩
+
 theorem shared_classes {shang : SpelledPitch} {xs : List Char} {k y : List ℤ}
     (hk : readLine .kunqu shang.chromatic xs = some k)
     (hy : readLine .yuequ shang.chromatic xs = some y) :

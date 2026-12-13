@@ -73,6 +73,63 @@ def edition (m n : Choshi) (extra : Fin 3) (xs ys : List Passage) : Bool :=
   perform m extra xs && perform n extra ys && (xs.zip ys).all fun ab ↦
     watashimono m n ab.1.melody == some ab.2.melody
 
+def transfer (m n : Choshi) (x : Passage) : Passage :=
+  ⟨moveEnding m n x.endingMark, x.melody.map (move m n)⟩
+
+private theorem transfer_valid {m n : Choshi} {extra : Fin 3} {xs : List Passage}
+    (h : perform m extra xs = true) (hn : family n = .ritsu) :
+    perform n extra (xs.map (transfer m n)) = true := by
+  obtain ⟨hm, ok⟩ := Bool.and_eq_true_iff.mp h
+  have hf := (of_decide_eq_true hm).1
+  have hs : (scale m).map (move m n) = scale n := by
+    simpa [watashimono, hf.trans hn.symm] using modal_transfer m n (hf.trans hn.symm)
+  refine Bool.and_eq_true_iff.mpr ⟨?_, List.all_eq_true.mpr ?_⟩
+  · simpa [List.map_map, Function.comp_def, transfer] using preserve_etenraku m n extra _ hm hn
+  intro y hy
+  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
+  have valid := List.all_eq_true.mp ok x hx
+  simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.contains_iff_mem] at valid ⊢
+  constructor
+  · simp [transfer, moveEnding, List.getLast?_map, valid.1]
+  · intro p hp
+    rw [← hs]
+    obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
+    exact List.mem_map.mpr ⟨q, valid.2 q hq, rfl⟩
+
+private theorem transfer_zip (m n : Choshi) (hf : family m = family n)
+    (xs ys : List Passage)
+    (marks : ys.map Passage.endingMark = (xs.map Passage.endingMark).map (moveEnding m n)) :
+    ((xs.zip ys).all fun ab ↦ watashimono m n ab.1.melody == some ab.2.melody) = true ↔
+      ys = xs.map (transfer m n) := by
+  induction xs generalizing ys with
+  | nil => cases ys <;> simp_all
+  | cons x xs ih =>
+    cases ys with
+    | nil => simp at marks
+    | cons y ys =>
+      simp only [List.map_cons, List.cons.injEq] at marks
+      rw [List.zip_cons_cons, List.all_cons, Bool.and_eq_true, ih _ marks.2]
+      cases y
+      simp [watashimono, hf, transfer, marks.1, eq_comm]
+
+theorem edition_unique (m n : Choshi) (extra : Fin 3) (xs : List Passage) :
+    (∃! ys, edition m n extra xs ys = true) ↔ perform m extra xs = true ∧ family n = .ritsu := by
+  constructor
+  · rintro ⟨ys, h, _⟩
+    simp only [edition, Bool.and_eq_true] at h
+    exact ⟨h.1.1, (of_decide_eq_true (Bool.and_eq_true_iff.mp h.1.2).1).1⟩
+  · rintro ⟨h, hn⟩
+    have hm := of_decide_eq_true (Bool.and_eq_true_iff.mp h).1
+    have hf := hm.1.trans hn.symm
+    refine ⟨xs.map (transfer m n), ?_, ?_⟩
+    · simp only [edition, Bool.and_eq_true]
+      exact ⟨⟨h, transfer_valid h hn⟩, (transfer_zip m n hf _ _
+        (by simp [transfer, Function.comp_def])).mpr rfl⟩
+    · intro ys hy
+      simp only [edition, Bool.and_eq_true] at hy
+      have ht := of_decide_eq_true (Bool.and_eq_true_iff.mp hy.1.2).1
+      exact (transfer_zip m n hf xs ys (by rw [ht.2, hm.2, move_plan])).mp hy.2
+
 theorem transfer_phrases :
     let original := (sectionPlan .hyojo 0).map fun e ↦ Passage.mk e [4,9,4]
     let target := fun (p : PitchClass12) ↦

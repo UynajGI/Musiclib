@@ -63,35 +63,38 @@ theorem fixed_gap (N G : ℕ) : (∃ L, NextSam N L G) ↔
   · rintro ⟨L,hL,e⟩; omega
   · intro h; exact ⟨(N+1-2*G)/3,by unfold NextSam; omega⟩
 
-/-- 固定空拍数时允许跨越若干轮。右端用整数，避免 `1 - 2*G` 被截成零。-/
-theorem fixed_gap_mod (N G : ℕ) (hN : 0 < N) : (∃ L, OnSam N L G) ↔
-    (Nat.gcd 3 N : ℤ) ∣ 1 - 2*(G : ℤ) := by
+theorem repeated_return (N r G : ℕ) (hN : 0 < N) :
+    (∃ L : ℕ, 0 < L ∧ r * L + (r - 1) * G ≡ 1 [MOD N]) ↔
+    (Nat.gcd r N : ℤ) ∣ 1 - ((r - 1 : ℕ) : ℤ) * G := by
   constructor
-  · rintro ⟨L,_,h⟩
+  · rintro ⟨L, _, h⟩
     have hd := Int.modEq_iff_dvd.mp (Int.natCast_modEq_iff.mpr h)
     push_cast at hd
-    have d₃ : (Nat.gcd 3 N : ℤ) ∣ 3 := by exact_mod_cast Nat.gcd_dvd_left 3 N
-    have dN : (Nat.gcd 3 N : ℤ) ∣ N := by exact_mod_cast Nat.gcd_dvd_right 3 N
-    convert dvd_add (dN.trans hd) (dvd_mul_of_dvd_left d₃ (L : ℤ)) using 1
+    have dr : (Nat.gcd r N : ℤ) ∣ r := by exact_mod_cast Nat.gcd_dvd_left r N
+    have dN : (Nat.gcd r N : ℤ) ∣ N := by exact_mod_cast Nat.gcd_dvd_right r N
+    convert dvd_add (dN.trans hd) (dvd_mul_of_dvd_left dr (L : ℤ)) using 1
     ring
-  · rintro ⟨k,hk⟩
+  · rintro ⟨k, hk⟩
     rw [Nat.gcd_eq_gcd_ab] at hk
-    push_cast at hk
-    let x := Nat.gcdA 3 N * k
-    have h : 3*x + 2*(G:ℤ) ≡ 1 [ZMOD (N:ℤ)] := by
+    let x := Nat.gcdA r N * k
+    have h : r * x + ((r - 1 : ℕ) : ℤ) * G ≡ 1 [ZMOD (N : ℤ)] := by
       apply Int.modEq_iff_dvd.mpr
-      refine ⟨Nat.gcdB 3 N * k, ?_⟩
+      refine ⟨Nat.gcdB r N * k, ?_⟩
       unfold x
       calc
-        _ = 1 - 2*(G:ℤ) - 3*(Nat.gcdA 3 N * k) := by ring
+        _ = 1 - ((r - 1 : ℕ) : ℤ) * G - r * (Nat.gcdA r N * k) := by ring
         _ = _ := by rw [hk]; ring
-    have pos : 0 < (N:ℤ) := by exact_mod_cast hN
+    have pos : 0 < (N : ℤ) := by exact_mod_cast hN
     have nn := Int.emod_nonneg x pos.ne'
     refine ⟨(x % N).toNat + N, by omega, Int.natCast_modEq_iff.mp ?_⟩
     push_cast
     rw [Int.toNat_of_nonneg nn]
-    have r := Int.add_modEq_right.trans (Int.mod_modEq x N)
-    exact ((r.mul_left 3).add_right _).trans h
+    have rem := Int.add_modEq_right.trans (Int.mod_modEq x N)
+    exact ((rem.mul_left (r : ℤ)).add_right _).trans h
+
+theorem fixed_gap_mod (N G : ℕ) (hN : 0 < N) : (∃ L, OnSam N L G) ↔
+    (Nat.gcd 3 N : ℤ) ∣ 1 - 2*(G : ℤ) := by
+  simpa [OnSam] using repeated_return N 3 G hN
 
 theorem not_every_gap : (¬ ∃ L, NextSam 16 L 0) ∧ (¬ ∃ L, OnSam 12 L 0) ∧
     OnSam 16 11 0 ∧ ¬ NextSam 16 11 0 := by

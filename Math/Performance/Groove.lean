@@ -66,6 +66,20 @@ theorem warp_inverse (a b : Point) (t : ℝ) : warp b a (warp a b t) = t := by
   rw [warp, floor_warp, warp, add_sub_cancel_left, phase_inverse]
   ring
 
+theorem phase_comp (a b c : Point) (x : ℝ) : phase b c (phase a b x) = phase a c x := by
+  by_cases h : x ≤ a.val
+  · rw [phase, ite_eq_left (phase_le a b h), phase, ite_eq_left h, phase, ite_eq_left h]
+    field_simp [a.2.1.ne', b.2.1.ne']
+  · rw [phase, ite_eq_right (phase_gt a b (lt_of_not_ge h)).not_ge, phase, ite_eq_right h,
+      phase, ite_eq_right h]
+    field_simp [(sub_pos.mpr a.2.2).ne', (sub_pos.mpr b.2.2).ne']
+    ring
+
+theorem warp_comp (a b c : Point) : warp b c ∘ warp a b = warp a c := by
+  funext t
+  rw [Function.comp_apply, warp, floor_warp, warp, add_sub_cancel_left, phase_comp]
+  rfl
+
 theorem warp_strict (a b : Point) : StrictMono (warp a b) := by
   intro x y h
   rcases (Int.floor_mono h.le).eq_or_lt with he|hl
