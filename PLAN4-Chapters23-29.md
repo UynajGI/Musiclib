@@ -91,7 +91,7 @@
 - 任取正模数 `n`、起点 `a`、步长 `s`、自然数 `k`。[generated_injective](Math/Tuning/FiveLimit.lean) 对 `a+is` 的前 `k` 项：互异要求 `k≤n/gcd(s,n)`，反向此界内无重复。模十二步长 7 可遍历，步长 4 到第四项重复。至少两项且互异时，[forward_eq、cyclic_neighbor](Math/Tuning/Comparison.lean) 以最小正向距离唯一确定后继，距离与起点无关。
 - [Scale](Math/Tuning/Scale.lean) 的 `MaximallyEven`（E）要求每个 `0<r<k` 的跨度彼此相差至多一；`Myhill`（M）要求每个此类级距恰有两种大小；`WellFormed`（W）要求存在起点、与 `k` 互素的固定级距和固定半音步长，沿链走遍全部音。
 - 以下取 `k≥2`。E 下 `myhill_iff_coprime` 给 M 推出 `gcd(k,n)=1`，互素反向给 M，`wellFormed_of_coprime` 还给 W。[reduce_steps、myhill_reduced_even、wellFormed_of_myhill](Math/Tuning/Myhill.lean) 从 M 出发将相邻小、大步换成 1、2，得到最大均匀且音数与新周期互素的音阶；还原整数生成链得 M 推 W。`noncoprime_myhill` 中模四 `{0,1}`、模六 `{0,1,2}` 均满足 M，原音数与原周期各有公因数。
-- [最小反例](Math/Tuning/Comparison.lean)：`filled_pair` 的模二全集同时有 E、W 而无 M，排除 E 推 M 和 W 推 M。`pair_properties` 的模四 `{0,1}` 有 W、M 而无 E，排除 W 推 E 和 M 推 E，`dense_even` 处理 `n≤k+1`。`four_six` 的模六 `{0,1,3,4}` 有 E 而无 W，`small_wellFormed` 处理更小模数。[蓝图](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1083)
+- [最小反例](Math/Tuning/Comparison.lean)：`filled_pair` 的模二全集同时有 E、W 而无 M，排除 E 推 M 和 W 推 M。`pair_properties` 的模四 `{0,1}` 有 W、M 而无 E，排除 W 推 E 和 M 推 E，`dense_even` 处理 `n≤k+1`。`four_six` 的模六 `{0,1,3,4}` 有 E 而无 W，`small_wellFormed` 处理更小模数。蓝图见[生成步长与截取长度](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1083)、[循环后继与音阶性质](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1090)及 [Myhill 条件与良构音阶](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1104)。
 
 ### 25.2　带主音的旋转与有限移位
 
@@ -141,7 +141,7 @@ Mandereau、Ghisi、Amiot、Andreatta、Agon，*Z-relation and homometry in musi
 - [PrimeForm](Math/SetTheory/Orders.lean) 优先含零、最大音级最小，再按升序列从左或从右比较。`unique`、`equal_iff` 各自给唯一代表和双向判据，`same_orbit` 保证跨方法同轨。`complement_iff` 取补保持 T/I 等价，再取补给逆向。`five_twenty`、`six_partners` 核对 5-20 与 7-20 互补、6-Z3 与 6-Z36 互补异轨。
 - [Cardinality](Math/SetTheory/Cardinality.lean) 的 `fixed_count` 将不动集与整循环之并双向对应，对选定总长度计数。`burnside`、`all_sizes` 对 24 个变换取平均，按基数 0–12 得 `1,1,6,12,29,38,50,38,29,12,6,1,1`，共 224 类。[catalog、classification_card](Math/SetTheory/Numbering.lean) 给规范表与轨道商双射。
 - `serial_iff`、`serial_inj_iff`、`consecutive`：给定同基数表和每项后置标志，两个不同同向量项若不分组就重号，全部分开即单射且连续编号。`four_note_order` 中 4-10 的 0235 按音级列排在 4-11 的 0135 之后，按向量递减排在之前；`z_pair` 比较 4-Z15、4-Z29。
-- 独立软件复核枚举 4095 个非空集合，223 行恰覆盖 223 轨，23 对伙伴；主项由软件表给出。升序列从左比较吻合全表，从右比较改变 5-20、6-29、6-31、7-18、7-20、8-26 六行。Lean 的编号结论保留后置标志为参数。[蓝图](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1191)
+- 独立软件复核枚举 4095 个非空集合，223 行恰覆盖 223 轨，23 对伙伴；主项由软件表给出。升序列从左比较吻合全表，从右比较改变 5-20、6-29、6-31、7-18、7-20、8-26 六行。Lean 的编号结论保留后置标志为参数。蓝图见[定基数的规范代表](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1191)、[规范排列与互补轨道](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1203)、[按循环长度计算固定基数轨道数](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1216)及[向量次序与同向量伙伴的编号](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1231)。
 
 ### 26.3　补集与组合性
 
@@ -160,7 +160,7 @@ Mandereau、Ghisi、Amiot、Andreatta、Agon，*Z-relation and homometry in musi
 - `zero_ambiguity`：在同一相关相等前提下，对每个 `k`，`F_A(k)=0 ⇔ ∀ z:ℂ, F_B(k)=z F_A(k)`。正向用等模，反向分别取 `z=1,0`。
 - `phase_extension_iff` 对任意 `A,B`，无需假设相关相等。平移等价于存在 `q:ℤ/nℤ→ℂ` 满足 `q(0)=1`、`∀ j k, q(−j−k)q(j)q(k)=1`、`∀ k, F_B(k)=q(k)F_A(k)`。正向取平移特征，反向由特征及反演恢复平移。
 - `tiling_zeros`：若 `Tiling A B`、`k≠0` 且 `∀ x∈B, xk=0`，则 `F_B(k)=F_B(0)≠0`，由 29.2 的 `spectral_tiling` 得 `F_A(k)=0`。
-- `same_triple`、`missing_phases`：模十二 `{0,1,3,4,5,8}` 与 `{0,3,4,5,7,8}` 的 144 项三阶计数相同，非零偶频消失，两者由 `I₈` 相连而无平移。`third_distinguishes` 在 `(1,3)` 给 26.1 两组四音集计数 0、1。[蓝图](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L982)
+- `same_triple`、`missing_phases`：模十二 `{0,1,3,4,5,8}` 与 `{0,3,4,5,7,8}` 的 144 项三阶计数相同，非零偶频消失，两者由 `I₈` 相连而无平移。`third_distinguishes` 在 `(1,3)` 给 26.1 两组四音集计数 0、1。蓝图见[三阶相关与平移](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L982)及[谱零点的相位与三阶相关的歧义](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L991)。
 
 ## 27　广义音程系统、变换网络与新里曼理论
 
@@ -176,7 +176,7 @@ Mandereau、Ghisi、Amiot、Andreatta、Agon，*Z-relation and homometry in musi
 [Buchler，2007，*Reconsidering Klumpenhouwer Networks*](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L224) 的摘要列双重变换、关系多样性、感知和递归层级。下述可解性命题取自库内 [K-net](Math/Transformational/KNet.lean)，去掉预设赋音。弱连通即可，允许平行边、自环和无限图；群作用给可逆边标，逆行取逆。
 
 - 设根为 `r`，到 `v` 的路径积为 `Pᵥ`，根处取单位元。对每条 `e:u→v` 要求 `aᵥ=gₑ·aᵤ`。[Route.sound、Routes.solutions、Routes.solvable](Math/Transformational/Holonomy.lean)：每个解有 `aᵥ=Pᵥ·aᵣ`，故根音被所有 `Pᵥ⁻¹gₑPᵤ` 固定。反向从任意公共不动点按路径赋音，逐边满足规则；取根音和重建互逆。
-- [Shortest.incoming、spanning、Tree.coherent、soundings、weak_iff](Math/Transformational/Spanning.lean) 为每个非根点取最短路末边，父点距离少一，构成生成树。树边回路自动满足，只检验非树边基本回路。`self_loops` 中 `I₀` 非恒等但有 0、6 两解，`T₁` 无解。[root_iff、parallel_loops](Math/Transformational/Nets.lean) 给两点三边例，第二条平行边由恒等改为 `T₁` 后两解变为无解。[蓝图](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1288)
+- [Shortest.incoming、spanning、Tree.coherent、soundings、weak_iff](Math/Transformational/Spanning.lean) 为每个非根点取最短路末边，父点距离少一，构成生成树。树边回路自动满足，只检验非树边基本回路。`self_loops` 中 `I₀` 非恒等但有 0、6 两解，`T₁` 无解。[root_iff、parallel_loops](Math/Transformational/Nets.lean) 给两点三边例，第二条平行边由恒等改为 `T₁` 后两解变为无解。蓝图见[根处的公共不动点与图的赋音](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1288)及[弱连通图上的生成树与平行边](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1300)。
 
 ### 27.3　PLR、共同音与反射终止
 
@@ -185,7 +185,7 @@ Mandereau、Ghisi、Amiot、Andreatta、Agon，*Z-relation and homometry in musi
 - [plr_major、plr_minor、plr_involutions](Math/NeoRiemannian/Basic.lean) 给具体作用。[ti_simplyTransitive、plr_simplyTransitive、dualCentralizers](Math/NeoRiemannian/Duality.lean) 给单传递和互为中央化子。对任意单传递群，[full_vocabulary、transitive_iff](Math/NeoRiemannian/CommonTones.lean) 给非空闭合词汇必为全集，子群传递当且仅当等于全群。`augmented_stabilizer` 中 `{0,4,8}` 被恒等及 `T₄` 固定，始末相同仍有不同变换。
 - `exchange_voices`、`exchange_axis`、`exchange_member`：任取 `d`，大三和弦根 `r` 换成小三和弦根 `r+d`，小转大取 `r−d`，轴分别为 `2r+7+d`、`2r+7−d`，均属 PLR。`exchange_plr` 取 `d=0,4,−3` 分别为 P、L、R。
 - `global_common` 对任意一对和弦同时施行同一 T/I，交集基数不变。`plr_common` 在 PLR 内由保持所有和弦对的共同音数推出恒等或 `T₆`，两者反向均保持。`common_loss`：P 使 C 大、升 C 小的共同音从 1 减至 0；L、R 各使 C 大、C 小的共同音从 2 减至 0。
-- `reflection_twice`、`reflections` 对任意 `Iₐ(x)=a−x` 有 `Iₐ²=id`、`I_bIₐ=T_{b−a}`。依 [32 的四声部规则](Syntax/Harmony/Cadences.lean)，[roots、subdominant](Syntax/Harmony/Reflection.lean) 将主音 `r` 的大调 V–I 反射为主音 `s=a−r−7` 的小调 iv–i，前根 `s+5` 不合完全正格的属功能。`revoiced`、`plagal` 在 `a=7,r=0` 另配声部，C 大调完全正格变为 C 小调变格。[蓝图](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1320)
+- `reflection_twice`、`reflections` 对任意 `Iₐ(x)=a−x` 有 `Iₐ²=id`、`I_bIₐ=T_{b−a}`。依 [32 的四声部规则](Syntax/Harmony/Cadences.lean)，[roots、subdominant](Syntax/Harmony/Reflection.lean) 将主音 `r` 的大调 V–I 反射为主音 `s=a−r−7` 的小调 iv–i，前根 `s+5` 不合完全正格的属功能。`revoiced`、`plagal` 在 `a=7,r=0` 另配声部，C 大调完全正格变为 C 小调变格。蓝图见[三和弦词汇的闭合性与上下文倒影](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1320)、[任意两和弦的共同音数](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1336)及[音级反射与终止类型](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1348)。
 
 ### 27.4　Tonnetz、最短词与不变函数
 
@@ -193,7 +193,7 @@ Mandereau、Ghisi、Amiot、Andreatta、Agon，*Z-relation and homometry in musi
 
 - [latticePitch、lattice_kernel、latticeQuotient](Math/NeoRiemannian/Lattice.lean) 将整数格 `(x,y)` 映到 `7x+4y mod 12`。落入核当且仅当 `3` 整除 `x+y` 且 `4` 整除 `x`；满射给格模核同构于十二音级群。`label_toGrid`、`flipFace_projects` 连接格点、标号与翻面。[格点蓝图](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L117)
 - [length_walk、word_of_walk、length_iff](Math/NeoRiemannian/Distance.lean) 对任意长度将 P、L、R 词逐步变为步行，反向从共享边步行读出同长词。`shortest`、`shortest_path` 给最短词长等于图距离。`two_steps` 中 C 大经 L 到 E 小再经 P 到 E 大，两端不邻接。
-- [fixed_iff、descend、dimension](Math/NeoRiemannian/Invariants.lean) 对任意域、任意群作用于有限集：不变函数在每轨常值，下降至轨道集；轨道函数拉回即不变，线性同构给维数等于轨道数。`marked_iff`、`marked_dimension`、`two_labels` 中 T/I 固定独立标记，标记有一种或两种值时维数为 1 或 2。[蓝图](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1363)
+- [fixed_iff、descend、dimension](Math/NeoRiemannian/Invariants.lean) 对任意域、任意群作用于有限集：不变函数在每轨常值，下降至轨道集；轨道函数拉回即不变，线性同构给维数等于轨道数。`marked_iff`、`marked_dimension`、`two_labels` 中 T/I 固定独立标记，标记有一种或两种值时维数为 1 或 2。蓝图见[音网上的最短变换词](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1363)及[置换表示的不变函数与标记](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1379)。
 
 ## 28　和弦空间、度量与声部进行
 
@@ -203,7 +203,7 @@ Mandereau、Ghisi、Amiot、Andreatta、Agon，*Z-relation and homometry in musi
 
 - [fixed_le、fixed_attains、minDist_zero、metricFor](Math/Geometry/VoiceLeading.lean) 与 [ordered_octaves、octave_zero](Math/Geometry/Symmetries.lean)：逐位换八度取最小得音级圆距离；零距要求且只要求各位置相差整数个八度。允许置换后忘掉声部次序，保留重数。
 - [shape_iff、stages、isometric、attained](Math/Geometry/Shapes.lean) 进一步忘掉整体移调量和方向。每种作用等距，紧致圆上整体移调取得最小，再取有限置换及方向的最小值。[representative、separation_zero、open_iff、metric、monotone](Math/Geometry/OrbitDistance.lean) 给代表无关性；同轨给零距，零距由取到最小的变换给同轨；度量开集与商拓扑开集双向对应，各步距离非增。
-- [collision_iff](Math/Geometry/Stabilizer.lean)、`plain_stabilizer`：仅置换时，非平凡稳定子恰对应重复音。`fixing_iff`、`anchored` 固定置换 `e`、方向 `s=±1` 和声部 `a`，对所有 `i` 有 `xᵢ−xₐ=s(x_{e(i)}−x_{e(a)})` 当且仅当存在唯一保持和弦的移调量。`extra_symmetry` 的三全音无重复，交换后再移调六半音仍固定。[蓝图](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1396)
+- [collision_iff](Math/Geometry/Stabilizer.lean)、`plain_stabilizer`：仅置换时，非平凡稳定子恰对应重复音。`fixing_iff`、`anchored` 固定置换 `e`、方向 `s=±1` 和声部 `a`，对所有 `i` 有 `xᵢ−xₐ=s(x_{e(i)}−x_{e(a)})` 当且仅当存在唯一保持和弦的移调量。`extra_symmetry` 的三全音无重复，交换后再移调六半音仍固定。蓝图见[八度、声部顺序、移调与倒影](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1396)及[保持和弦的移调量](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1419)。
 
 ### 28.2　Hall 条件
 
@@ -224,7 +224,7 @@ Mandereau、Ghisi、Amiot、Andreatta、Agon，*Z-relation and homometry in musi
 
 - [extend、splice、optimal_iff、memoryless](Math/Geometry/Paths.lean) 对任意等人数有限路径和初始标号，逐段合计正有限指数或最大位移的代价。重排等距，故可以逐段延拓。总和达到独立下界推出各段最优，反向各段最优给取等。
 - `mem_endings`、`pinned_iff` 沿最优置换传播标号，用实际音高检验音域、上下次序及固定位置。存在可行最优路径则末标号集与许可集相交，从交点可回溯合规路径。[independent、pinned、ranges](Math/Geometry/Pinned.lean)：`(0,4)→(1,5)→(1,−1)` 取每段最大位移，先直配后交换合计 5；另要求首末标号相同，只能取两次直配 7 或两次交换 9。
-- [Pairing、charge、counts、unavoidable、minimizer](Math/Geometry/Entries.lean) 对 `n` 个源位置、`m` 个目标位置取部分双射，若有 `k` 对，收移动总和及 `(n−k)a+(m−k)b`，退出费 `a`、进入费 `b` 独立非负。最小值存在，至少为 `max(n−m,0)a+max(m−n,0)b`。`agrees` 限等人数全配对与原 L¹ 代价一致，`empty_source`、`empty_target` 取到下界，`single` 取移动与先退后进两者较小值。[蓝图](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1457)
+- [Pairing、charge、counts、unavoidable、minimizer](Math/Geometry/Entries.lean) 对 `n` 个源位置、`m` 个目标位置取部分双射，若有 `k` 对，收移动总和及 `(n−k)a+(m−k)b`，退出费 `a`、进入费 `b` 独立非负。最小值存在，至少为 `max(n−m,0)a+max(m−n,0)b`。`agrees` 限等人数全配对与原 L¹ 代价一致，`empty_source`、`empty_target` 取到下界，`single` 取移动与先退后进两者较小值。蓝图见[多和弦路径的标号与最小代价](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1457)及[声部进入与退出](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1480)。
 
 ## 29　循环节奏、节奏卡农与铺砌
 
@@ -233,7 +233,7 @@ Mandereau、Ghisi、Amiot、Andreatta、Agon，*Z-relation and homometry in musi
 [组合节奏理论来源](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L233)：Morrill，§4 页 365 推论 4.2，欧几里得节奏由最短周期重复 `gcd(k,N)` 次组成；Gómez、Taslakian、Toussaint，§3 定理 3.4、3.5，主型与尾型的旋转。这里另用 [Bjorklund.phaseCut_spec、word_maximallyEven](Math/Rhythm/Bjorklund.lean) 及 [onset_floorPitch](Math/Rhythm/Basic.lean) 比较发声位置。
 
 - 取 `0<k≤n`、`g=gcd(n,k)`。[period_iff、least_period、periods_card](Math/Rhythm/MetricalPeriods.lean) 对最大均匀支集，若平移 `t` 固定支集，求和得 `kt=0 mod n`；反向跨 `k/g` 级恒走 `n/g` 格，故最小正周期为 `n/g`，平移稳定子阶为 `g`。`euclidean_periods` 同时用于欧几里得节奏和 Bjorklund 词。`rhythm_eight` 八格六击得周期四、稳定子阶二；`boundary_periods` 中全休止、全击点允许全部平移。
-- [maximallyEven_iff_rotation、common_rotation、bjorklund_rotations](Math/Rhythm/ScaleRotation.lean) 依赖 25.1、25.2。任意非空最大均匀音阶可选主音，使第 `r` 级相对音高为 `⌊rn/k⌋`，故为同参数节奏的平移；反向由归一化音集恢复有序音高及全部跨度。`rotations_eight` 八格三击正序、逆序各平移 6、7 格，四格两击无法平移成 `{0,1}`。[蓝图](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1253)
+- [maximallyEven_iff_rotation、common_rotation、bjorklund_rotations](Math/Rhythm/ScaleRotation.lean) 依赖 25.1、25.2。任意非空最大均匀音阶可选主音，使第 `r` 级相对音高为 `⌊rn/k⌋`，故为同参数节奏的平移；反向由归一化音集恢复有序音高及全部跨度。`rotations_eight` 八格三击正序、逆序各平移 6、7 格，四格两击无法平移成 `{0,1}`。蓝图见[最大均匀音阶的平移周期](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1253)及[最大均匀性与欧几里得节奏的旋转](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Blueprint/src/content.tex#L1264)。
 
 ### 29.2　唯一和表示与固定重数覆盖
 
@@ -257,7 +257,7 @@ Mandereau、Ghisi、Amiot、Andreatta、Agon，*Z-relation and homometry in musi
 
 ## 正文未得或尚未逐条核对的材料
 
-下表按现有核对记录区分书目、摘要、间接材料和已核片段外的缺项。未记年代的资料保留原定位号，不以 DOI、预印本编号或软件版本推算刊年。
+本册以各节列出的版本、章页和条文为清点范围。未清点章节包括 Macran 校本卷三第 149 页所引片段以外的内容、Gilles 录文所引唱名与转唱条文以外的内容，以及 Cochlaeus 第二篇第八章所引三行以外的内容。仅有书目或摘要的著作，其正文章节均待清点。下表另列转引材料、已定位章节中尚缺的定义、假设和版本对照。未记年代的资料保留原定位号。
 
 | 编号 | 作品、版本和理论传统 | 缺项及当前采用范围 |
 | --- | --- | --- |
@@ -265,7 +265,7 @@ Mandereau、Ghisi、Amiot、Andreatta、Agon，*Z-relation and homometry in musi
 | 24.4 | [Nyhoff 等](Services/Formalization/examples/comma/source.json) | 核对记录未列刊年。 |
 | 24.4 | [Farup 2014](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L206) 转述 Neidhardt 一号良律 | Neidhardt 原典版本、页码、起算音、五度顺序、偏差方向和单位待核。 |
 | 25.1 | [Carey、Clampitt 1989 良构音阶研究及勘误；Clough、Douthett 1991 最大均匀集研究](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Index.md#L17) | 两文仅有书目，正文未得。[Carey、Clampitt 勘误](https://doi.org/10.2307/746152) 亦仅书目，所改条文及其适用条件待核。 |
-| 25.1 | Harasim 等 2020 在线稿 §§2、5、7 | 上表核对所列原定义与命题；版本间异文、定理 7.6 引用的 Carey、Clampitt（1996）原文待核。 |
+| 25.1 | Harasim 等 2020 在线稿 §§2、5、7 | 已对照定义 2.2–2.3、5.1、5.3–5.5、5.7 和 §7 的 7.1–7.6。其余条目、版本间异文及定理 7.6 引用的 Carey、Clampitt（1996）原文待核。 |
 | 25.2、25.3 | [梅西安《我的音乐语言技法》、Euclid 传统《正典分割》、Guido《Micrologus》](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4.md#L295) | 原著版次、年代、章页与原条文待核。七种调式依库内掩码；四音列据 Macran 校本及 Williams；圣咏据 Parncutt、Cornelissen 等。后三项现代研究中 Williams、Parncutt、Cornelissen 等的刊年未列。 |
 | 25.4 | [Sultanova、Bariseri 2012；Ijzerman 2024](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L215)，唱名史与教学 | 前者只定位 Guido 和赞美诗行首唱名，后者仅摘要提及音域、六声音阶、圭多手与唱名。MEI 版本按提交固定，未逐时代拆出全部适用层级。 |
 | 26.2 | [Forte 1973 原书附表、Nuño 的集合类研究](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L218) | 原书附表未取得；Nuño 刊年未列。两种规范排列、音程向量次序和后置标志分别依据 Nuño 与软件表，不把软件逐行复核归入原书核对。 |
@@ -283,14 +283,18 @@ Mandereau、Ghisi、Amiot、Andreatta、Agon，*Z-relation and homometry in musi
 | --- | --- | --- |
 | 23.4 | 若扩展到任意回跳，给定初始状态后，证明每条合法展开轨迹有限，并能取回每个输出的原位置。 | 先给回跳状态、轮次更新、出口与严格下降的良基量；现有 `Passage.read_position` 只覆盖有限嵌套。 |
 | 24.4 | 逐个五度核对 Neidhardt 原表与 `neidhardt_amounts` 的偏差是否相同。 | 需原典版本、页码、起算音、顺序、偏差方向及单位换算。`neidhardt_closes` 证明 Farup 所列配置的闭合，原表同值后可复用。 |
-| 25.1 引理 7.1 | 对 `d≥2` 的循环嵌入，验证选起点提升后 `spec(i)` 与 `span` 的取值集相同，再比较 `c=n,d=k` 下的互素条件。 | 依定义 2.3、5.1、5.5。`noncoprime_myhill` 给原周期无条件推论的库内反例。归约后的 `gcd(k,m)=1` 依赖引理 7.3 对应的最大均匀性。 |
-| 25.1 良构 | 按定义 5.7 判定 `k≥2`、良构且 `gcd(k,n)=1` 是否推出 `Myhill`。另核 Carey、Clampitt（1989）原条文与勘误改动。 | 前项依 `WellFormed` 的生成链和逐级距谱；后项需原文与勘误正文，分别定位修改前后的假设和方向。 |
+| 25.1 定义 2.3、5.1 | 取 `d=k≥2`、`c=n`。对任意循环嵌入选起点，构造严格递增的整数提升 `p`，使 `p(j+k)=p(j)+n`。对 `0≤i<k` 证明 `spec(i)` 恰为所有 `span s j i` 的取值集。 | 先用定义 2.2、2.3 的单射和循环序在一个周期内排列像，再按周期延拓为 `Scale.Cyclic`。需逐起点验证顺向音程与提升之差一致。 |
+| 25.1 引理 7.1 | 将 `noncoprime_myhill` 的模四、模六音阶投回循环有序集，逐例验证原定义 5.5 并比较原周期互素条件。 | 依上行的谱对应和投影保持循环序。引理 7.3 处理归约周期 `m`，由 `myhill_reduced_even` 与 `myhill_iff_coprime` 得 `gcd(k,m)=1`。 |
+| 25.1 引理 7.5 | 两音阶定义域相同且有共同的 *interval word*，分别核对 `Myhill` 和 `WellFormed` 在两个方向的传递。 | 依定义 7.4 对齐起点，比较相邻步长的升序编号。`Rescaled.myhill` 用正比例差从原列传到归约列，`Rescaled.wellFormed` 从满足 Myhill 性质且最大均匀的归约列还原良构性。一般共同词条件下，须分别比较逐级距谱的大小和生成链的等距条件。 |
+| 25.1 定理 7.6 | 按定义 5.7 判定 `k≥2`、良构且 `gcd(k,n)=1` 是否推出 `Myhill`。另一方向的 `wellFormed_of_myhill` 只给出良构性，原周期互素另见引理 7.1。 | 依 `WellFormed` 的生成链、`wellFormed_iff_links` 与逐级距谱。原文对照需取定理 7.6 引用的 Carey、Clampitt（1996）正文。 |
+| 25.1 早期文献 | 分别核对 Carey、Clampitt（1989）良构条件的勘误前后差异，以及 Clough、Douthett（1991）的最大均匀条件与 `MaximallyEven` 是否双向相符。 | 需两篇正文及勘误，先对齐音阶基数、周期、级距范围及是否排除退化情形。 |
 | 25.2–25.3 | 原著七种音阶逐一归一化后是否与 `historical` 同轨；给定原典两列是否满足 `Greek.bridge` 的接续；每条指定圣咏及调式是否同时满足该版终止音、音域、吟诵音、变音规则。 | 分别需梅西安谱表、对应版本的四音列关系和 Guido 的规则表。七种调式使用 [Messiaen.SameOrbit](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Math/Transformational/Messiaen.lean#L46) 的移调等价；圣咏复用 `Chant.both`。 |
 | 25.4 | 给定时代与记谱上下文，逐个读法核对其许可层级、比例及分割点是否产生规定的时值序列。 | 需 MEI 各时代的规则及上下文到 `Mensural.Reading` 的映射；`total`、`replace` 已处理选定读法后的时长。 |
 | 26.2 | 对原书附表的每个条目，核对代表所属 T/I 轨道、同基数序号及 Z 伙伴是否与模型一致。 | 需原书表项、规范比较方向和每对主项选择；依赖 `equal_iff`、`serial_inj_iff`、`consecutive`。 |
+| 26.4 集合重构 | 核对 Keleti、Kolountzakis（2006）所用的群、集合类别、相关函数和允许的等价变换，确定哪些结论可与 `triple_iff_translate` 逐项比较。 | 需原文的章节、定理编号及假设。库内判据取正阶循环群、集合指示函数和非零谱条件。 |
 | 26.4 重构 | 对紧群 `G` 及 `r,s∈L¹(G)`，若每个不可约酉表示的 `R(α)` 可逆，且 `a₃,s=a₃,r` 在 `G×G` 上几乎处处成立，验证存在 `x∈G` 使 `s(g)=r(xg)` 在 `G` 上几乎处处成立。 | 此处按 Haar 测度及其积测度取等价类，需积分可积性、双谱变换和表示重构。若要求原文逐点结论，另需控制代表元，例如两函数连续。`triple_iff_translate` 限有限循环群的指示函数。 |
 | 26.4 平移 | 对上述 `G,r,s`，若存在 `x∈G` 使 `s(g)=r(xg)` 几乎处处成立，验证两三阶相关在积测度下几乎处处相等。 | 依 Haar 测度的左不变性及换元，不用可逆性。 |
 | 29.2 | 对有限交换群 `G` 的任意子集 `A,B`，验证每个元素有唯一和表示 ⇔ 两集基数积为群阶且对偶群中每个非平凡特征 `χ` 满足 `F_A(χ)F_B(χ)=0`。 | 取计数测度，正向由卷积恒一分平凡和非平凡特征求值，反向由对偶群上的傅里叶反演恢复卷积。现有 `spectral_tiling` 限正阶循环群。 |
 | 27.1–27.2 | 核对 Lewin 所用乘法次序换成库内次序后是否给同一保音程条件。若考察感知判断，须为每个已定位判断列出刺激、被试任务及判定指标。 | 需 Lewin 原定义和 Buchler 正文。`equivariant_iff`、`weak_iff` 只涉及结构与赋音，感知部分待有明确观察量后再定命题。 |
-| 28.1、28.4 | 逐项比较给定原定义与 `Shapes` 的轨道关系；对不同基数和弦，先确定两种模型是否保留重数、允许空集、如何收费，再比较指定实例的距离。 | 需 Tymoczko 章节与 Genuys §§3–4 的精确定义。现有 `Entries.single` 给单声部对照值 `min(d,a+b)`，`empty_source`、`empty_target` 给边界值。 |
+| 28.1、28.4 | 逐项比较给定原定义与 `Shapes` 的轨道关系；对不同基数和弦，先确定两种模型是否保留重数、允许空集、如何收费，再比较指定实例的距离。 | 需定位 Tymoczko 的取商步骤，按 Genuys §2 核对离散群作用条件和库内连续移调的差异，按 §§3–4 分别核对 Hausdorff 距离和 `ω` 伪距离。`Entries.single` 给单声部对照值 `min(d,a+b)`，`empty_source`、`empty_target` 给边界值。 |
 | 29.1、29.3 | 在原文参数域内，分别检验主型与尾型是否可转成库内支集的旋转，原仿射等价与 `related_equivalence` 是否双向相容。 | 需两种词的起点、方向和仿射参数约束。已证 `bjorklund_rotations`、`canonical_iff` 使用本节明确的约定。 |
