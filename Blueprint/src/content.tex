@@ -1553,9 +1553,50 @@ $\gcd(r,N)\mid 1-(r-1)G$。在两张 53 格音表下，土耳其 Rast 首段必�
 
 \begin{theorem}[谐波与公约频率]\label{thm:harmonic-gcd}
 \lean{Musiclib.Sound.gcd_fundamental, Musiclib.Sound.order_examples,
-Musiclib.Sound.exact_compatibility}
-频率支集恰为 $nf$、$n\in N$ 时，最大公约频率为 $\gcd(N)f$。对阶数 6、10、15，
-任意一对都有公因子，全体最大公约数仍为 1。容许误差取零就恢复精确谐波拟合。
+Musiclib.Sound.order_support, Musiclib.Sound.order_fundamental, Musiclib.Sound.missing_iff,
+Musiclib.Sound.exact_compatibility, Musiclib.Sound.bounded_compatibility,
+Musiclib.Sound.small_compatible, Musiclib.Sound.mistuned_100Hz}
+取 $f>0$，$N$ 为有限非空正整数集，分音频率为 $nf$，振幅任取正数。
+最大公约频率为 $\gcd(N)f$，恰在 $\gcd(N)\notin N$ 时缺失。对阶数 6、10、15，
+任意一对都有大于 1 的公因子，全体最大公约数仍为 1。容许误差取零就恢复精确谐波拟合。
+若候选基频 $g\ge l>0$，则对每一分音 $x$，存在正整数 $n\le\lfloor(x+\varepsilon)/l\rfloor$
+使 $g\in [(x-\varepsilon)/n,(x+\varepsilon)/n]$，是误差不超过 $\varepsilon$ 的充要条件。
+所有 $0<g\le\varepsilon$ 均相容。对 200、300 Hz，101 Hz 在容差 3 Hz 时可行，零容差时排除。
+\end{theorem}
+
+\begin{theorem}[相干声压的叠加]\label{thm:pressure-sum}
+\lean{Musiclib.Sound.modal_linearity, Musiclib.Sound.opposite_phase,
+Musiclib.Sound.PressureWindow.mean_square, Musiclib.Sound.PressureWindow.superposition,
+Musiclib.Sound.PressureWindow.additive_iff, Musiclib.Sound.PressureWindow.opposite_sources,
+Musiclib.Sound.level_equivalence}
+固定有限个模态及相位，声压对叠加系数线性。设两路行波阻抗同为 $Z>0$，
+在同一面积上每隔 $\Delta t>0$ 采样一次，样本数 $N>0$。能量除以时长及面积得到强度，
+$I(p+q)=I(p)+I(q)+2\sum_i p_iq_i/(NZ)$。强度可加当且仅当乘积和为零。
+反相等幅信号完全抵消。同阻抗下取正均方根压力比 $u$，强度级差为 $20\log_{10}u$。
+\end{theorem}
+
+\begin{theorem}[频谱与包络变换]\label{thm:spectrum-gain}
+\lean{Musiclib.Sound.power_gain, Musiclib.Sound.bandPower_gain, Musiclib.Sound.centroid_gain,
+Musiclib.Sound.centroid_scale, Musiclib.Sound.variance_scale, Musiclib.Sound.bandwidth_gain,
+Musiclib.Sound.bandwidth_scale, Musiclib.Sound.descriptors_gain,
+Musiclib.Sound.Envelope.played_shift, Musiclib.Sound.Envelope.rise_invariant}
+在平方振幅加权的有限谱上，正振幅增益 $g$ 使总功率及任一固定频带功率乘 $g^2$，
+质心和带宽保持。把各频率乘 $r>0$，质心和带宽均乘 $r$，方差乘 $r^2$。
+将线性起音包络平移并施加正增益，两次到达峰值的 $10\%$ 与 $90\%$ 的时间差仍为起音长度的 $0.8$ 倍。
+\end{theorem}
+
+\begin{theorem}[反射路径与混响时间]\label{thm:ray-response}
+\lean{Musiclib.Sound.Scene.arrivals, Musiclib.Sound.Scene.same_direction,
+Musiclib.Sound.Scene.cancellation, Musiclib.Sound.geometric_error,
+Musiclib.Sound.Scene.reflection_tail, Musiclib.Sound.DiffuseRoom.reaches,
+Musiclib.Sound.DiffuseRoom.unique_time, Musiclib.Sound.DiffuseRoom.shorter_iff,
+Musiclib.Sound.DiffuseRoom.finite_decay_iff}
+离散因果输入沿任意有限列路径传播，逐路径叠加等于输入与总脉冲响应卷积。
+每一路的声压增益为方向比乘反射系数再除以正整数距离。若输入绝对值不超过 $M$，
+第 $i$ 路增益的绝对值不超过 $Ar^i$，$0\le r<1$，则每个采样的级数收敛，
+保留前 $n$ 路的误差至多 $AMr^n/(1-r)$。
+在扩散场模型下，吸声系数 $\alpha\in[0,1]$ 时，有限时间内达到百万分之一能量比
+当且仅当 $\alpha>0$。此时精确到阈值的时刻唯一，并随吸声系数严格递减。
 \end{theorem}
 
 \begin{theorem}[双谱粗糙度的严格局部极小]\label{thm:spectral-models}
@@ -1573,6 +1614,20 @@ Musiclib.Acoustics.wide_band_counterexample, Musiclib.Acoustics.unaligned_counte
 以频率、振幅记每个分音。取 $S=\{(1,1),(3,2)\}$，$T=\{(1,1)\}$。
 比率为一时有重合，但 $k=\log(4/3)$ 时右导数为 $-k/4$，该点没有严格局部极小。
 取两个相同的 $T$ 并把比率改为三，此时没有重合，对每个 $k>\log 2$ 右导数均为负。
+\end{theorem}
+
+\begin{theorem}[听觉通带与时间掩蔽]\label{thm:temporal-masking}
+\uses{thm:spectrum-gain}
+\lean{Musiclib.Sound.bandPower_pos_iff, Musiclib.Sound.bandPower_strict_iff,
+Musiclib.Sound.Scene.compressed_iff, Musiclib.Sound.Scene.wider,
+Musiclib.Sound.Scene.masked_simultaneously, Musiclib.Sound.Scene.louder_masker,
+Musiclib.Sound.Scene.temporal_gain, Musiclib.Sound.Scene.fixed_threshold,
+Musiclib.Sound.Scene.no_static_decoder}
+固定矩形滤波器中心，增宽通带使带内功率严格增加当且仅当有新分音进入。
+对非负功率和阈值共同开平方保持判定。前向或后向掩蔽成立则同时掩蔽成立。
+单独增大掩蔽音振幅保持掩蔽。两音共同施加正增益 $g$ 等价于静听功率阈值除以 $g^2$。
+取前后向衰减率 1 和 3、静听阈值零、掩蔽系数 $1/2$，
+相同两音在延迟 $1$ 和 $-1$ 时判定不同，因此频谱和探测分音无法单独确定时间掩蔽。
 \end{theorem}
 
 \begin{theorem}[每拍秒数的积分与停顿]\label{thm:seconds-inverse}

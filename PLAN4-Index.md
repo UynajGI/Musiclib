@@ -114,12 +114,12 @@
 | 编号 | 假设与依据 | 声明、范围与待证方向 |
 | --- | --- | --- |
 | 45.1 | [模态](Math/Sound/Modes.lean)，固定端弦、开闭管及相应边界 | 待分开验证波动方程、正交、完备和能量公式，另查刚度、阻尼与耦合 |
-| 45.2 | [虚拟音高](Math/Sound/VirtualPitch.lean)，正频率、有限正整数阶、精确频率支集 | [gcd_fundamental](Math/Sound/Resonance.lean) 给最大公约频率，`order_examples` 区分相邻、全体和两两互素。`compatibleFundamentals` 定义误差集合，`exact_compatibility` 处理零误差 |
-| 45.3 | [音色](Math/Sound/Timbre.lean)，幅值、功率、强度与对数级分别计量 | 待证相干交叉项、反相抵消、频谱特征在增益与时频缩放下的变换 |
-| 45.4 | [传播](Math/Sound/Spatial.lean)及[房间响应](Math/Sound/Room.lean)，有限路径或衰减级数、扩散近似 | 待证卷积一致、尾项误差、吸声单调及模型失效边界 |
+| 45.2 | [虚拟音高](Math/Sound/VirtualPitch.lean)，正频率、有限非空正整数阶、任意正振幅。近似拟合逐分音限绝对误差 | [gcd_fundamental、order_fundamental、missing_iff、order_examples](Math/Sound/Resonance.lean) 给最大公约频率、缺失条件及三组阶数。`exact_compatibility` 处理零误差，`bounded_compatibility` 对有正下界的候选给有限区间检验，`small_compatible` 与 `mistuned_100Hz` 给小基频和失谐例 |
+| 45.3 | 线性模态固定频率、相位及阻尼。同介质同向行波、共同正阻抗、正面积、非空等时采样窗。分音权重另按均方根振幅平方归一化 | [modal_linearity、opposite_phase、PressureWindow.mean_square、superposition、additive_iff、opposite_sources、level_equivalence](Math/Sound/Levels.lean) 给交叉项、抵消及正参考值声级。[centroid_gain、variance_scale、bandwidth_gain、bandwidth_scale、descriptors_gain、Envelope.rise_invariant](Math/Sound/Gain.lean) 规定正增益、正频率比及任意时移，沿用 [centroid_scale](Math/Sound/Timbre.lean) |
+| 45.4 | [房间响应](Math/Sound/Room.lean) 的因果离散卷积。逐路径正整距离、非负方向声压比，输入有界、路径增益绝对值受几何列控制。扩散场弱吸收近似，体积、面积及声速为正 | [arrivals、same_direction、cancellation、reflection_tail、reaches、unique_time、shorter_iff、finite_decay_iff](Math/Sound/Propagation.lean) 给叠加、相消、逐采样统一尾界、混响时间与吸声反序。吸声系数在闭区间 `[0,1]` 内，有限过阈当且仅当吸声严格为正 |
 | 46.1 | [Sethares](Math/Acoustics/Sethares.lean) 的指定 `narrow` 核族，双谱有限、振幅频率为正，比率正且至少一对重合 | `cross_derivatives`、`cross_alignment_minimum` 给充分窄带下的双侧导数界和严格极小。`wide_band_counterexample` 与 `unaligned_counterexample` 分别删去一个条件 |
 | 46.2 | 有限谱、紧致正比率区间、连续评分。共同周期另定可行域 | `alignment_minimum` 为局部判据。待比较四种全局目标及无穷谱尾界 |
-| 46.3 | [滤波](Math/Sound/Hearing.lean)及[掩蔽](Math/Sound/Scene.lean)，压缩函数与判定阈值固定 | 待证增益和频带重叠影响，分开同时、前向与后向掩蔽，比较同谱异序 |
+| 46.3 | [矩形通带](Math/Sound/Hearing.lean) 包含边界，功率平方根压缩。静听功率非负，掩蔽系数与[前后向衰减率](Math/Sound/Scene.lean) 为正 | [bandPower_pos_iff、bandPower_strict_iff、compressed_iff、wider、masked_simultaneously、louder_masker、temporal_gain](Math/Sound/Masking.lean) 给严格增量、压缩与增益条件。`fixed_threshold` 给共同放大后失去掩蔽，`no_static_decoder` 用 `asymmetry` 的同谱异序反驳静态解码 |
 | 46.4 | [听觉模型](Math/Sound/Sources.md)，分别给观测频率、双耳证据、起音和音流 | `unique_factor_iff` 给抽象判据。待核倍频、前后与左右混淆、交叉声部的多解 |
 | 47.1 | [乐器依据](Syntax/Instruments/Sources.md)，分层状态，初始满气、间隔补满和非负耗气 | [呼吸模型](Syntax/Instruments/Breath.lean) 为基础。各乐器路径等价和换气段容量条件待证 |
 | 47.2 | [移调与配器](Syntax/Instruments/Orchestration.lean)，分开谱写音、实音、八度与音域 | `Interval.undo`、`same_sound` 处理逆移调和重数。调弦、倍奏、声部独立性另核 |
