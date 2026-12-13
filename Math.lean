@@ -55,6 +55,7 @@ import Math.Transformational.Messiaen
 import Math.Transformational.Serialism
 import Math.Transformational.AllIntervals
 import Math.Global.Chinese
+import Math.Global.Greek
 import Math.Global.Indian
 import Math.Global.Maqam
 import Math.Global.Gamelan
