@@ -1494,10 +1494,22 @@ Musiclib.Syntax.Harmony.Partimento.common_iff}\leanok
 \end{theorem}
 
 \begin{theorem}[爵士替代与共同音]\label{thm:harmony-intersections}
-\lean{Musiclib.Syntax.Jazz.reharmonize_iff, Musiclib.Syntax.Jazz.shared_extensions}
-在指定的爵士配置下，
-两和弦不同且各自配置合规时，旋律须非空并逐音属于交集。三全音替代的属七和弦原本共用
-三音与七音，分别加入升十一音会使对应的另一个根音进入交集。
+\lean{Musiclib.Syntax.Jazz.reharmonize_iff, Musiclib.Syntax.Jazz.shared_extensions,
+Musiclib.Syntax.Jazz.mem_dominant_content, Musiclib.Syntax.Jazz.mem_shared,
+Musiclib.Syntax.Jazz.tritone_line}
+根音为 $r,r+6$ 的两个属七和弦互换三音与七音。两列扩展音各自任取九音、升十一音、
+十三音，允许重复。共同音恰为 $r+4,r+10$，另在前一列含升十一音时加 $r+6$，
+后一列含升十一音时加 $r$。旋律适用当且仅当两组实际配音分别合规，旋律非空且逐音属于交集。
+\end{theorem}
+
+\begin{theorem}[省略根音、五音与扩展音的实奏]\label{thm:jazz-shell}
+\lean{Musiclib.Syntax.Jazz.extension_allowed, Musiclib.Syntax.Jazz.voiced_subset,
+Musiclib.Syntax.Jazz.shell_exists, Musiclib.Syntax.Jazz.sharp_exists,
+Musiclib.Syntax.Jazz.sharp_line, Musiclib.Syntax.Jazz.extended_voices}
+指定扩展须实奏，须在和弦音阶内并避开禁音。允许省略根音和五音时，默认属七音阶有解
+当且仅当扩展列中没有升十一音。给音阶加入相对根音的第六半音后总有解。
+对每个根音平移相对音程 $2,4,6,9,10$ 给出统一构造，其中省去 $6$ 即给默认版本。
+例中 C7、降 G7 均要求升十一音，共用两根音的旋律通过。强制根音或五音时原配置失败。
 \end{theorem}
 
 \begin{theorem}[归约树的分支投射性]\label{thm:ordered-structures}

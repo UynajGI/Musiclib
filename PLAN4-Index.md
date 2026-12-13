@@ -68,7 +68,7 @@
 | 36.2 | [二手文献的 GWFR1–5、GPR1–7、MWFR1–4、MPR5、TSRPR1、5、PRWFR1–4、PRPR1、3](PLAN4-Sources.md)。[分组](Syntax/Analysis/GroupIntervals.lean) 按列表位置取半开区间，[二叉归约树](Syntax/Analysis/Projectivity.lean) 按时刻取严格内点，固定二分或三分拍格 | `Group.nested`、`Group.partition`、`four_layers_iff` 给良构依赖。`projective_of_ordered`、`projective_of_weak` 覆盖严格递增与非降时刻，同时起音无需另排序。[偏好](Syntax/Analysis/Preferences.lean) 取边界线索计数、时值平行、严格长音强拍、父端重要性与稳定度。`group_preferences`、`common_maxima`、`maxima_sum` 刻画各组中心与共同最优分支。`duration_conflict`、`attachment_conflict` 给冲突例。原书逐页、TSRPR5 与其余偏好待核 |
 | 36.3 | 非空有限读法，严格改善关系无环，另定硬约束和权重 | 待证极大元、并列冲突和保持最优集的权重区间 |
 | 36.4 | 固定起音与声部，[归约文献](Syntax/Analysis/Sources.md)及 Clarke 的 ālāp 分析 | 待查两种层级投影交换条件及最小分歧例，跨传统前提另列 |
-| 37.1 | [爵士规则](Syntax/Styles/ModernJazz.lean)，两组实际合规配置与非空旋律 | `tritone_substitution`、`reharmonize_iff`、`shared_extensions` 给三七音、交集及升十一音例，其他扩展待补 |
+| 37.1 | [属七与省略规则](Syntax/Jazz.lean)和[实际配音](Syntax/Styles/ModernJazz.lean)。十二音级，根音相距六半音，两列指定扩展各任取九、升十一、十三音，可重复。旋律非空，指定扩展须实奏，两组配置均按同一规则检查 | `tritone_substitution` 给三音与七音交换。`mem_dominant_content`、`mem_shared`、`tritone_line` 给逐音充要条件，只有升十一音能增加对方根音。`reharmonize_iff`、`shared_extensions` 给一般和弦判据及特例。`extension_allowed`、`voiced_subset`、`shell_exists`、`sharp_exists` 刻画省去根、五音时的存在性。`sharp_line`、`extended_voices` 核实奏、必奏根音或五音和错误旋律 |
 | 37.2 | [爵士](Syntax/Jazz.lean)，指定目标调区与允许趋近音 | 待证明 ii–V–I、次属链、借用、大三度循环的终点以及 Bebop 与行走低音的落点条件 |
 | 37.3 | [蓝调](Syntax/Styles/Blues.lean)与[流行](Syntax/Styles/Pop.lean)，分别保留重音和歌词边界 | 待证明和声循环的旋转条件及同循环异功能的歧义 |
 | 37.4 | Adams 说唱节奏分析及[摇滚](Syntax/Styles/Rock.lean)，各声部周期与韵脚另给 | `joint_iff` 给共同击点。跨节拍相位、韵组和重记谱不变量待核 |
