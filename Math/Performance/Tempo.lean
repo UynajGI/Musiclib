@@ -173,5 +173,34 @@ theorem pause_range (a : ℝ) {d : ℝ} (hd : 0 < d) :
       · exact ⟨x, ite_eq_left h⟩
       · exact ⟨x - d, by rw [pause, ite_eq_right (by linarith), sub_add_cancel]⟩
 
+inductive Pieces (f : ℝ → ℝ) : ℝ → ℝ → Prop
+  | segment {a b : ℝ} (ordered : a ≤ b) (g : ℝ → ℝ) (smooth : ContinuousOn g (uIcc a b))
+      (agrees : EqOn g f (uIoo a b)) : Pieces f a b
+  | join {a b c : ℝ} (left : Pieces f a b) (right : Pieces f b c) : Pieces f a c
+
+theorem Pieces.integrable {f : ℝ → ℝ} {a b : ℝ} (h : Pieces f a b) :
+    IntervalIntegrable f volume a b := by
+  induction h with
+  | segment _ _ continuous agrees => exact continuous.intervalIntegrable.congr_uIoo agrees
+  | join _ _ l r => exact l.trans r
+
+theorem tempo_change :
+    let f : ℝ → ℝ := fun t ↦ if t < 2 then 1 else 1 / 2
+    Pieces f 0 4 ∧ seconds f 0 4 = 3 := by
+  let f : ℝ → ℝ := fun t ↦ if t < 2 then 1 else 1 / 2
+  have left : EqOn (fun _ ↦ 1) f (uIoo 0 2) := by
+    rw [uIoo_of_le (by norm_num : (0 : ℝ) ≤ 2)]
+    exact fun _ ht ↦ by simp [f, ht.2]
+  have right : EqOn (fun _ ↦ 1 / 2) f (uIoo 2 4) := by
+    rw [uIoo_of_le (by norm_num : (2 : ℝ) ≤ 4)]
+    exact fun _ ht ↦ by simp [f, ht.1.not_gt]
+  have a : Pieces f 0 2 := .segment (by norm_num) _ continuousOn_const left
+  have b : Pieces f 2 4 := .segment (by norm_num) _ continuousOn_const right
+  refine ⟨.join a b, ?_⟩
+  change seconds f 0 4 = 3
+  rw [← seconds_join a.integrable b.integrable, seconds, seconds,
+    ← intervalIntegral.integral_congr_uIoo left, ← intervalIntegral.integral_congr_uIoo right]
+  norm_num [intervalIntegral.integral_const, smul_eq_mul]
+
 end Tempo
 end Musiclib.Performance
