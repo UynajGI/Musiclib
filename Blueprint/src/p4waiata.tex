@@ -66,3 +66,29 @@ $0<k<N$ 的所有整数，按前 $N-k$ 音与后 $k$ 音切分即可。
 $(8)\,(9)\,(8)$。若保留第一组的两音则无解；原分组改为 $(5)\,(6,5)$ 时，
 只拆末组即可，且新增音节恰占一音。词典只给句末位置，此处音高和分组均为检验用例。
 \end{theorem}
+
+\begin{theorem}[两节共用旋律时的停顿位置]\label{thm:waiata-breaks}
+\uses{thm:oral3-waiata}
+\lean{Musiclib.Syntax.Traditions.WaiataBreaks.AtBreak,
+Musiclib.Syntax.Traditions.WaiataBreaks.split_iff,
+Musiclib.Syntax.Traditions.WaiataBreaks.break_iff,
+Musiclib.Syntax.Traditions.WaiataBreaks.Division,
+Musiclib.Syntax.Traditions.WaiataBreaks.Shared,
+Musiclib.Syntax.Traditions.WaiataBreaks.shared_iff,
+Musiclib.Syntax.Traditions.WaiataBreaks.exists_iff,
+Musiclib.Syntax.Traditions.WaiataBreaks.unique_iff,
+Musiclib.Syntax.Traditions.WaiataBreaks.early,
+Musiclib.Syntax.Traditions.WaiataBreaks.late,
+Musiclib.Syntax.Traditions.WaiataBreaks.different_stops}
+Davies 在 Grey 所收附录第 241 页记演唱者的停顿可在不同词处，记谱时沿用书面分行。
+这里另设每音节配一组连续非空的音，演唱停顿由给定的音节边界表示，位置按已经唱出的音符数计。
+一节分为 $a,b$ 个音节的两段。给定 $N$ 个音，能在第 $k$ 个音之后停顿，
+恰须 $a\leq k$ 且 $k+b\leq N$；若前段空还须 $k=0$，若后段空还须 $k=N$。
+沿给定位置拆开音列，分别应用两段的配音判据，反向连接两段的配音即得。
+
+两节各有非空的前段与后段，第二节的音列按吟诵音之差同移。
+前段音节数的较大值记为 $L$，后段的较大值记为 $R$。
+两节可共用的位置恰为 $L\leq k$ 且 $k+R\leq N$，故有解当且仅当 $L+R\leq N$，
+位置唯一当且仅当 $L+R=N$。合成例中把 ta、mi、ro 分别按一加二和二加一分段。
+三音时各自可唱但没有共同位置；四音时只能在第二音后停顿；五音时可在第二音或第三音后停顿。
+\end{theorem}

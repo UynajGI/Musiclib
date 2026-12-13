@@ -42,6 +42,7 @@ import Syntax.Traditions.VoiceCycles
 import Syntax.Traditions.Singing
 import Syntax.Traditions.WaiataMetre
 import Syntax.Traditions.WaiataEnding
+import Syntax.Traditions.WaiataBreaks
 import Syntax.Global.Sayr
 import Syntax.Grammar
 import Syntax.Language

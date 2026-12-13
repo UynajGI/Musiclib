@@ -391,6 +391,7 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | 44.4 半行 | [McLean 1982 摘要](https://www.jstor.org/stable/30027844)，十五首所选 waiata 取八单位半行，短长元音各计一、二 | [WaiataMetre](Syntax/Traditions/WaiataMetre.lean) 的 `profiles`、`enumeration` 给数量与次序。另取每元音连续非空分组，`unbounded`、`common`、`different_cuts` 比较音符数和共同旋律。原谱逐字配音待核 |
 | 44.4 换词 | [Rangimarie 纪念册第 17 页、Sharples 讲稿与 Sheehan 的体裁区分](PLAN4-Waiata.md) | 记录共用曲调及改配行为。给定两节的音节分组，`setting_cuts_iff` 用展平相对音列与逐音节音符数列判定 `setting` 相等；`resegmented` 给展平后同移而分组不同的反例。转录未标出这些分组 |
 | 44.4 句末 | [Williams（1957）词条 Ī (ii)](PLAN4-Waiata-Text.md) 记歌行或歌节末尾的 `i` | [WaiataEnding](Syntax/Traditions/WaiataEnding.lean) 另假设保持相对音列。保留前段配词后，余段可增一音节恰须音符多于音节；只拆末组时，新增音节可占任意正数个音符且须为原音节留至少一音 |
+| 44.4 停顿 | [Davies 附录第 241 页](PLAN4-Waiata.md#分行与演唱停顿)，停顿随词改变，记谱分行沿用书面文本 | [WaiataBreaks](Syntax/Traditions/WaiataBreaks.lean) 另按给定音节分界判共同停顿。`exists_iff`、`unique_iff` 分别比较前后各段所需音数之和与音列总长，例子用合成数据 |
 | 41.2 | [尺八指法与 Burnett 的都节四度音列](Syntax/EastAsia/Sources.md) | [different、compensation、retuned、nucleus_iff](Syntax/EastAsia/Versions.lean) 对同开孔数序列比较音分轨迹；都节以逐音模十二归属和另一表的反例音判别两种核音。空列双拒绝 |
 | 41.4 | Choi [摘要](https://doi.org/10.46247/nf.41.6) 的七、八段读法。原段号与展开段名分开 | [Setting.converted、timing、Program.equal_sound_iff、split_trace](Syntax/EastAsia/Versions.lean) 取正时值、周期等长、可分析且终止于宫的六段，指定目标调与反复次数。七段版第 5 段含八段版第 5、6 段；同一方案去段号时逐音相等 |
 | 42.1 | [《舞论》28.21–26、Nānyadeva 14.36 与 14.60–62、Komaragiri 2010 第 8 页](Math/Global/Sources.md) | [grama_counts、pa_change、index_order、intervals、pa_slide](Syntax/Global/Grama.lean) 先按古籍计数，再接现代比值。Pa 从位置 13 到 12；严格递增表保序，全部音程相同还须正比例。对数频率插值是库内选取 |

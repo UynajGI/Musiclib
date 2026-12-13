@@ -352,6 +352,8 @@
 
 - [WaiataEnding](Syntax/Traditions/WaiataEnding.lean) 以音节为单位。对任意整数吟诵音及任意给定的前段配词，`same_suffix` 消去按相同音程移调的前段。`canEnd_iff` 证明保持相对旋律而在余段另加句末音节恰须余段音节数严格少于音符数。`last_iff` 限只拆末组，`finalSize_iff` 给原组 N 音时新音节占 k 音的全部条件 `0<k<N`。`example_ending` 用同一条三音旋律分离全句重配与只拆末组。
 
+- [Davies，附录第 241 页](PLAN4-Waiata.md#分行与演唱停顿) 区分书面分行和演唱者的停顿。[WaiataBreaks](Syntax/Traditions/WaiataBreaks.lean) 的 `split_iff` 将单节配音沿给定位置拆开。两节各自按指定内部边界分段，前后段分别取音节数的最大值 L、R。`shared_iff` 对任意 N 音旋律和吟诵音给出共用位置 `L ≤ k ∧ k + R ≤ N`；`unique_iff` 要求 `L + R = N`。`different_stops` 的三音例各节分别可唱却不能共用停顿。
+
 ### 44.5 其余四种分组解释
 
 | [作品、版本与年代](Syntax/Traditions/Sources.md) | 传统、章节与原规则 | [Oral](Syntax/Traditions/Oral.lean) 的参数、方向与反例 |

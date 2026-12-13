@@ -16,6 +16,12 @@ George Grey，*Polynesian Mythology & Ancient Traditional History of the New Zea
 
 Maree Sheehan，[*Contemporary Popular Waiata Provide a Place of Belonging*](https://doi.org/10.20507/MAIJournal.2017.6.2.13)，*MAI Journal* 6(2)，2017，[期刊公开 PDF](https://www.journal.mai.ac.nz/sites/default/files/MAIJrnl_Powhiri_Sheehan.pdf)，第 210 页左栏将 waiata 用作总称，列举 waiata tangi、waiata aroha、waiata-ā-ringa 和 mōteatea 等；第 215 页右栏释 mōteatea 为传统吟唱等，释 rangi 为 “melody, tune”。第 212 页右栏《Tahi》的副歌反复属于当代流行歌曲分析。按公开正文作术语和体裁区分，未见另授转载许可。
 
+## 分行与演唱停顿
+
+Davies 在同一附录[第 241 页，第 169 至 175 行](https://github.com/jonnyg23/mahabrain/blob/b00aa504cf9a7fb368a040b97ebe9cafca950489/sacred_obsidian_vault/pac/grey/grey26.md?plain=1#L169-L175)记述 “the singer seemed to stop indifferently now at one, now at another word”，随后说明分行沿用书面文本。该段是对所记歌曲的总述，未给谱例一指定停顿。
+
+[WaiataBreaks](Syntax/Traditions/WaiataBreaks.lean) 另取给定音节分界，要求每个音节对应连续非空音组。`split_iff`、`break_iff` 将配音拆成停顿前后两段，包括空段边界。两节都在内部停顿，按吟诵音之差移调，前段与后段的音节数分别取两节中的最大值 L、R。`shared_iff` 给共用位置 k 的全部条件 `L ≤ k ∧ k + R ≤ N`，N 为音符数。`exists_iff`、`unique_iff` 分别对应 `L + R ≤ N` 和 `L + R = N`，唯一性只涉及位置。`different_stops` 的音高和分段均为合成例。见[蓝图](Blueprint/src/p4waiata.tex)。
+
 ## 音节、计量元音与音符
 
 Forrest Panther 等，[*Morphological segmentations of Non-Māori Speaking New Zealanders match proficient speakers*](https://doi.org/10.1017/S1366728923000329)，*Bilingualism: Language and Cognition* 27（2024），1–15 页，第 13 页 §5 左栏第 3 段，文中明确提到 “a single syllable containing an optional consonant and a long vowel”。作者在 *Te Aka* 词典的双音拍（bimoraic）词中区分双音节、含双元音和含长元音的情形。一个长元音所在的音节可以占两个音拍。此处音拍（mora）为语音单位；该文研究词的切分，未规定音乐节拍或配音。第 1 页列 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 许可。
