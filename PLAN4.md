@@ -8,7 +8,7 @@
 
 本版以 2026-12-13 的提交 [`86c9d15`](https://github.com/UynajGI/Musiclib/commit/86c9d1570fa280f39ed66492c24452087b6a148f) 为基线，该提交的 [CI 构建与部署](https://github.com/UynajGI/Musiclib/actions/runs/49055133312)均已通过。其父提交 `ddfc1b0` 在 218 通过 181 个正式模块、15,701 条声明的公理审计及 753 处蓝图引用检查。两版只在 PLAN3 第 9 行有差异。声明数包括定义、实例和辅助引理。PLAN3 已验收 25/32 项，其中另行约定的理论部分完成 13/13。
 
-**本版共 30 个阶段、130 项新增研究任务，已验收 96/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
+**本版共 30 个阶段、130 项新增研究任务，已验收 100/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
 
 | 统计对象 | 分母 | 分子与报告方式 |
 | --- | --- | --- |
@@ -219,6 +219,15 @@
 | 43.1 | [Sayr](Syntax/Global/Sayr.lean)、[RoutesWest](Syntax/Traditions/RoutesWest.lean) | `pivot_notes`、`pivot_limits` 区分共音、许可边与终点。`preserves`、`transport`、`ratio_exact` 分别判定单向与双向换标。`fifth_paths`、`false_pivot` 比较两格制与有理比。 |
 | 43.2 | [Turkish](Syntax/Traditions/Turkish.lean)、[RoutesWest](Syntax/Traditions/RoutesWest.lean) | `opening_separation`、`mapped_opening` 给同主音两表的 17 障碍。`collision`、`common_path`、`keep_usul` 区分音集归属、分支严格保序与伴奏时值。 |
 | 43.3 | [Persian](Syntax/Traditions/Persian.lean)、[RoutesWest](Syntax/Traditions/RoutesWest.lean) | `path_shift`、`different_centres`、`forud_shift` 比较同移、停驻和收束。`discriminate` 在前段合规时归结为末段差异。`order_matters` 给同音集同末音而走向不同的例子。 |
+
+第二十批四项复核 [`bb59233`](https://github.com/UynajGI/Musiclib/commit/bb592337c1b93da07beed7bb76354d31e9b305f9) 的公共导入、声明和谱例。沿用第十九批同一提交的 218 整库、公理、负对照、Vuza、蓝图检查和 [GitHub Actions 49147781724](https://github.com/UynajGI/Musiclib/actions/runs/49147781724) 成功记录。版本与假设分别见[东亚](Syntax/EastAsia/Sources.md)及[跨理论](Syntax/Bridges/Sources.md)的来源说明。
+
+| 验收项 | 模块 | 主要声明与适用范围 |
+| --- | --- | --- |
+| 41.2 | [Versions](Syntax/EastAsia/Versions.lean) | `Shakuhachi.different` 对任意同孔序列比较管基音、音区和音分修饰，`compensation` 给八度抵消。`Shamisen.retuned` 判定二上调与本调的第二弦补偿，`nucleus_iff`、`nucleus` 对任意两核音给出都节归属分歧的判据和同判、异判例。 |
+| 41.4 | [Editions](Syntax/EastAsia/Editions.lean)、[Versions](Syntax/EastAsia/Versions.lean) | 崔玉三流七段、八段按 `origins_iff`、`origins_expand`、`compare_outlines` 核对原段号。`Setting.converted`、`timing` 保持音级换调往返和长短周期。`Program.equal_sound_iff` 逐音比较两套独立方案及越界，`split_trace` 证明同一方案去段号后相等、保留段号时有别。 |
+| 51.3 | [Motion](Syntax/Bridges/Motion.lean) | `compatible_iff`、`permitted_path_iff`、`restricted_iff` 对两列单位时值四声部共用一个置换，联合检查逐声部平移、最大位移最短、外声部对位和前三部主功能。`parallel_forbidden`、`inner_resolution`、`tonic_centers` 分别给平行五度、七音解决和中心位置分歧。 |
+| 51.4 | [Time](Syntax/Bridges/Time.lean) | `marked_commute`、`origin_commute` 比较任意比例分点、反复和非降时间映射。`record_recovery` 要求同一演奏时点上原标签相同，`weight_scale` 保持强拍阈值。`nonlinear` 给中点反例，`xipi_cycles`、`tihai_marked`、`alternating_marked` 检查西皮、十六拍三叠句和互锁。 |
 
 | 提交 | 源码范围 |
 | --- | --- |
@@ -433,9 +442,9 @@
 已有[版本关系](Syntax/EastAsia/Editions.lean)的 `transfer_phrases`、`origins_iff`、`origins_expand` 和 `alignment_iff`。参照[各流派的记谱与调式依据](Syntax/EastAsia/Sources.md)，区别同一音、同一指法、同一段落和同一流派版本。
 
 - [x] **41.1** 对[雅乐](Syntax/EastAsia/Gagaku.lean)的指定换调规则，证明逐段移调与反复展开何时交换。以《越天乐》为特例，固定律类、目标调和遍数，分析目标版本的存在与唯一条件。
-- [ ] **41.2** 对[尺八](Syntax/EastAsia/Shakuhachi.lean)与[三味线](Syntax/EastAsia/Shamisen.lean)分别引入指法、调弦和音高修饰。证明同一开孔序列可对应不同音高轨迹的条件。对都节类音阶求不同核音或分组选择导致的分析差异。
+- [x] **41.2** 对[尺八](Syntax/EastAsia/Shakuhachi.lean)与[三味线](Syntax/EastAsia/Shamisen.lean)分别引入指法、调弦和音高修饰。证明同一开孔序列可对应不同音高轨迹的条件。对都节类音阶求不同核音或分组选择导致的分析差异。
 - [ ] **41.3** 依据《乐学轨范》及[玄琴模型](Syntax/EastAsia/Gugak.lean)区分弦、徽位、音名与调式。对井间谱建立格内细分的有理时值解释，证明细分合并保持哪些拍点与起音，同格并记时给出次序歧义。
-- [ ] **41.4** 对[散调](Syntax/EastAsia/Sanjo.lean)的长短周期、调式转换与反复规定，求两种划段展开为相同演奏序列的充要条件。比较七段、八段读法中可恢复的段号和被合并的边界，区分逐音相等与段落来源相同。
+- [x] **41.4** 对[散调](Syntax/EastAsia/Sanjo.lean)的长短周期、调式转换与反复规定，求两种划段展开为相同演奏序列的充要条件。比较七段、八段读法中可恢复的段号和被合并的边界，区分逐音相等与段落来源相同。
 
 ## Stage 42　南亚的音级、拉格、塔拉与装饰
 
@@ -530,8 +539,8 @@
 
 - [x] **51.1** 给定观察 `q : X → Y` 与属性 `P : X → Z`，证明 `P` 可以唯一地经 `q` 的像分解，当且仅当 `q x = q x'` 蕴含 `P x = P x'`。用于等音拼写与终止、集合与轨道、曲谱与意图、声源与听觉观察。每项给出能恢复和无法恢复的属性各一项。
 - [x] **51.2** 连接 24、25、26、29、39。对有限循环群的音阶与节奏，证明支集平移、稳定子、差分计数和谱模在同构下的变换律。再用调律商映射构造合并不同音差的实例，比较按集合投影与按重数投影所得的差异。
-- [ ] **51.3** 连接 27、28、31–36。对一份带拼写的多声部片段，比较群作用、和弦空间最短路径、对位许可与功能推导。给出几何最短但对位不合法、外声部终止相同但内声部解决不同、相同表层有两个层级中心的见证。证明增加哪些约束后结论可传递。
-- [ ] **51.4** 连接 30、40–44、47、50。证明节奏细分、反复展开与单调演奏变换按不同次序执行时的相容条件。至少分别处理一个有板眼的乐句、一个 tāla 终止和一个互锁声部。保留原理论的强拍、循环原点及重音定义。
+- [x] **51.3** 连接 27、28、31–36。对一份带拼写的多声部片段，比较群作用、和弦空间最短路径、对位许可与功能推导。给出几何最短但对位不合法、外声部终止相同但内声部解决不同、相同表层有两个层级中心的见证。证明增加哪些约束后结论可传递。
+- [x] **51.4** 连接 30、40–44、47、50。证明节奏细分、反复展开与单调演奏变换按不同次序执行时的相容条件。至少分别处理一个有板眼的乐句、一个 tāla 终止和一个互锁声部。保留原理论的强拍、循环原点及重音定义。
 - [ ] **51.5** 连接 32、36、45–50。对含多种推导的乐谱，将有限概率分布沿遗忘映射求和。证明投影后的总概率守恒、条件熵的损失公式和最大概率选择可否与投影交换。用两个不同代价的解释合并后反超单个最优解释的例子，说明比较对象的影响。
 
 ## Stage 52　按原著核对理论范围，补充新分支
