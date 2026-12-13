@@ -1,0 +1,61 @@
+# PLAN4 36.2　GTTM 特殊归约与延长偏好
+
+[分册第 36 阶段](PLAN4-Chapters30-38.md#L80)所列缺项中，公开教学页可定位 **TSRWFR 3b 融合、3c 变换、3d 保留终止、4 两事件终止的直接从属关系，以及 PRPR 6 的四项或五项结构偏好**。下列编号按教学页记录。1983 年原书与 MIT Press 电子版的逐字校勘仍缺原页。现有证明按集成提交 `57b815ef1d62c5265b43a3b67f7c260a7dd3fc50` 核对，名称空间为 `Musiclib.Syntax.Analysis.GTTM`。
+
+## 版本与页码
+
+Fred Lerdahl、Ray Jackendoff 的 [*A Generative Theory of Tonal Music*](https://doi.org/10.7551/mitpress/12513.001.0001) 初版于 1983 年。[全书著录](https://openalex.org/W4300914774)及下列三个电子版分项标年 1996。这里只核到分项书目和整章页码，未取得原书各条正文。文中更细的原书页码均随转引来源列出。
+
+| MIT Press 分项 | 电子版页码 | 对照事项 |
+|---|---|---|
+| [第七章 Formalization of Time-Span Reduction](https://doi.org/10.7551/mitpress/12513.003.0009) | [146–178](https://openalex.org/W4248845609) | 时间跨度中心的形成、两事件终止的从属、终止偏好 |
+| [第九章 Formalization of Prolongational Reduction](https://doi.org/10.7551/mitpress/12513.003.0011) | [211–249](https://openalex.org/W4242912301) | 延长区域、偏好及交互原则 |
+| [Rule Index](https://doi.org/10.7551/mitpress/12513.003.0016) | [345–352](https://openalex.org/W4246896242) | 规则总索引，分条页码待核 |
+
+公开教学资料为 Chromatone 的 [*Generative theory of tonal music*](https://github.com/chromatone/chromatone.center/blob/e7a14e12ca0b42ff9573d5892090b6899d824a73/content/theory/composition/generative/index.md?plain=1#L1-L8)。页面标注 2021-11-13，所核文件固定在 2023-07-11 的提交 `e7a14e1`。首段指向英语维基百科并提及 1983 年原书。下文引号内的教学页措辞只归于该页，转录疑点按原样保留。
+
+## PRPR 6 与交互原则
+
+[教学页第 IV 节，第 145–157 行](https://github.com/chromatone/chromatone.center/blob/e7a14e12ca0b42ff9573d5892090b6899d824a73/content/theory/composition/generative/index.md?plain=1#L145-L157)将 PRPR 6 称为 *Normative prolongational structure*。原句开头为 “A cadenced group preferably contains four (five) elements in its prolongational structure”。适用对象为有终止的组，比较该组的延长结构。`preferably` 表示偏好。四项和五项指下表中的结构角色，不能据此规定表层起音数或叶数。
+
+| 教学页分项 | 角色、方向与相对重要性 |
+|---|---|
+| 6a | 延长结构的开端。 |
+| 6b | 延长结构的结尾，由终止的一个成分构成。该项未指明取哪一个成分。 |
+| 6c | 教学页将本项括起。开端的最重要直接展开向右分支。原文出现 “a right-branching prolongational” 和 “direct elaboration direct”，具体类别、措辞与选用条件待核。 |
+| 6d | 开端的右分支进行，作为开端最重要或次重要的直接展开。页上写作 “(next) most important”。 |
+| 6e | 终止第一成分最重要的展开为向左分支的“下属”进行。该项只写展开，未加 6c、6d 的直接性限定。 |
+
+[Clarke（2017）§7.3、§10.6 注 36](https://doi.org/10.30535/mto.23.3.3)以具有结构开端与结构结尾的组解释 *cadenced group*，指向原书第 168–170 页。注 36 将 PRPR 6 的评论定位到第 248 页，所引句讨论时间跨度归约相对表层的抽象程度。[Whitehorne（2019）第 44–47 页](https://doi.org/10.18357/tar101201918926)明示转述 PRPR 1–5，第 47 页略去第六条与交互原则。
+
+[RuleCriteria](Syntax/Analysis/RuleCriteria.lean#L257-L299) 的 `CadencedGroup pattern closes parent` 要求存在非空前缀和长度至少为二的后缀，二者拼成 `parent`，且后缀满足外给的终止型和结束功能。`cadential_head` 还假设 MPR 7、表层属于组的分段、该段满足 `CadencedGroup` 和 `TSRPR9`，由此推出中心起音在最高拍层且不满足 `TSRPR8`。PRPR 6 另需在延长树上识别开端、结尾、终止第一成分及各展开之间的重要性次序。现有 `CadencedGroup` 未记录这些角色。
+
+### 交互原则的量化范围
+
+- [Célestin Deliège（1983）第 170 页](https://doi.org/10.7202/1013901ar)将 PRPR 1 的时间跨度重要性与 PRPR 3 连接到区域某一端点的稳定性并列，分别引原书第 220、224 页。文中把交互讨论定位到第 227–232 页，例 13、14 对照莫扎特 K.331 第 1–4 小节。作者名据论文书目。
+- 教学页第 157 行另列 *Interaction principle*。为形成足够稳定的延长连接，候选事件 `eₖ` 必须来自区域 `(eᵢ, eⱼ)` 内时间跨度归约所呈现的 “two most important levels”。这给出必要条件。区域中出现哪些层、同级如何并列、何谓足够稳定及原文有无例外，仍待原页。
+- [Interaction.mem_links、all_weights、competing](Syntax/Analysis/RuleCriteria.lean#L626-L679) 取两端点之间严格按起音时刻居中的每个表层事件，分别连向两个端点。对任意候选边，在所有正整数权重下都使加权和最大的充要条件为两项各自达到最大。两项采用[中心出现次数与分支稳定分](Syntax/Analysis/Reduction.lean#L154-L164)。`competing` 在权重 1∶2、2∶1 时选出不同分支，1∶1 时并列。候选集尚无最高两个层级的筛选，计数最大与层级筛选的关系待核。
+
+## 时间跨度良构规则与特殊归约
+
+[教学页第 III 节，第 112–122 行](https://github.com/chromatone/chromatone.center/blob/e7a14e12ca0b42ff9573d5892090b6899d824a73/content/theory/composition/generative/index.md?plain=1#L112-L122) 把时间跨度良构规则列为 TSRWFR 1–4。第 3 条以原书第 159 页为定位，只列各分项名称及共同前提。
+
+| 教学页编号 | 已核对象和条件 | 现有证明与缺项 |
+|---|---|---|
+| TSRWFR 1、2 | 每一跨度 `T` 有中心，可为单事件或事件序列 `e₁–e₂`。若 `T` 不再包含下级跨度，中心取其中发生的事件。 | [segment_head](Syntax/Analysis/RuleCriteria.lean#L268-L272) 在 `TimeSpan` 假设下为每一已划分片段给出子树、单中心及其出现位置。双事件表示另见下文。 |
+| TSRWFR 3 | 若 `T` 含下级跨度，取其全部直接下级常规或增广跨度 `T₁,…,Tₙ` 和相应中心 `e₁,…,eₙ`。教学页未将 `n` 限为二。 | [segments、TimeSpan](Syntax/Analysis/Reduction.lean#L9-L44) 取常规片段和二叉细分。教学页分段规则 2c 另列增广跨度，组界若在同层前一拍与本拍之间，增广跨度自该组界延至本拍常规跨度的终点。 |
+| 3a *ordinary reduction* | 普通归约。现有[分册](PLAN4-Chapters30-38.md#L89)据 Kietz 第 113–116 页采用从直接子树继承单中心的情形。 | [inherited_head](Syntax/Analysis/RuleCriteria.lean#L264-L266) 对任意二叉连接证明父中心等于左或右子树中心。 |
+| 3b *fusion* | 融合。 | 缺输入中心的选择条件、融合后事件的构成和依附关系。 |
+| 3c *transformation* | 变换。 | 缺允许的变换、作用对象及变换后中心与下级中心的关系。 |
+| 3d *cadential retention* | 保留终止。 | 有两事件合为一个单位的图示依据。选取哪两个事件、何时允许保留、向上继承和与其他归约的取舍待核。 |
+| 4 | 若两事件终止直接从属于跨度 `T` 的中心 `e`，末事件直接从属于 `e`，倒数第二事件直接从属于末事件。 | 按[父端在前的边约定](Syntax/Analysis/Reduction.lean#L87-L97)，结论需要两条直接边 `e → final` 和 `final → penult`。现有末音判据未含此条件。 |
+
+[山川峻（2022）第 10 页表 2.5](https://doi.org/10.5281/zenodo.6015095)的第四条依[已有核验记录](Syntax/Analysis/Sources.md#L99)取两音中的末音较重要。[Yamakawa.TSRWFR4、two_leaves](Syntax/Analysis/RuleCriteria.lean#L274-L282) 对树中每一表层长度为二的子树要求选末音，在双叶树上等价于选右。[Example.time_span_choice](Syntax/Analysis/RuleCriteria.lean#L590-L595) 给出满足 `TimeSpan` 且违反该要求的四和弦树。教学页第四条的前提要求两事件已有终止功能且整个终止直接从属于上级中心。两种表述所量化的对象和所需的边均有差异。
+
+### 保留终止与偏好规则的区别
+
+[Marsden（2005）第 412 页](https://doi.org/10.1080/09298210600578295)并列融合、变换和保留终止。[Rizo、Marsden（2016）§4 图 12 前段和图注](https://doi.org/10.1145/2970044.2970046)以两分支之间的连接表示保留终止，图注指向原书图 8.14。[Marsden、Tojo、Hirata（2018）§2 图 1 图示约定第 2 项](https://doi.org/10.1145/3273024.3273037)写明 “two pitch events are paired and treated as one event”。
+
+[教学页第 132–134 行](https://github.com/chromatone/chromatone.center/blob/e7a14e12ca0b42ff9573d5892090b6899d824a73/content/theory/composition/generative/index.md?plain=1#L132-L134) 另列 TSRPR 7 *Cadential retention*，只标第 170 页。[Clarke §7.8](https://doi.org/10.30535/mto.23.3.3)引第 167 页的初步表述，在跨度中心候选中强烈偏好形成终止的事件。§7.4 明示改写第 170 页的条件，要求至少两事件构成终止进行，末事件在跨度末尾或延至末尾，且存在可由该进行充当结构结尾的较大组。TSRPR 9 的比较对象为全曲中心候选中的结构结尾与结构开端，Clarke 引至第 174 页。库内 `TSRPR9` 检验给定树的中心是否恰在表层末位。
+
+[CadentialRetention](Syntax/Analysis/CadentialRetention.lean) 的 `Retention.retain` 取指定二叉分界两侧的中心。`origins` 与 `accounts_for_surface` 对任意左右子树证明两位置严格有序、按位取回原事件，两个中心与两侧从属事件共同保留表层重数。`final_iff` 对普通单中心父树证明末位条件等价于选择右子树且右子树满足末位条件。`single_head_loss` 对任何允许 `(a,c)` 和 `(b,c)` 且 `a ≠ b` 的许可关系，排除仅凭表层与单中心恢复所有满足末位条件的许可对。`Retention.Example.repeated_dominant` 用自拟 V–V–I 举例，采用根音音级 7 到 0 和严格起音先后。双事件模型尚缺 3d 的许可条件、第四条的两条直接边和 TSRPR 7 的原书偏好条文。
