@@ -1,5 +1,5 @@
 import Math.Geometry.Geodesics
-import Syntax.Species
+import Syntax.Counterpoint.SpeciesEvidence
 import Syntax.Bridges.Recovery
 import Syntax.Bridges.Readings
 
@@ -75,6 +75,65 @@ theorem inner : outer authentic = outer wrongSeventh ∧
 theorem centers : Readings.tree 1 ≠ Readings.tree 2 ∧
     (Readings.tree 1).surface = (Readings.tree 2).surface :=
   ⟨Readings.distinct.1, Readings.distinct.2.1⟩
+
+abbrev Four := Fin 4 → SpelledPitch
+abbrev Assignment := Equiv.Perm (Fin 4)
+
+def points (x : Four) : Voicing 4 ∞ :=
+  pitchClasses ∞ (fun i ↦ ((x i).chromatic : ℝ))
+
+def line (x y : Four) (σ : Assignment) (i : Fin 4) : Voice :=
+  ⟨[.note (x i) 1, .note (y (σ i)) 1]⟩
+
+def chords (x y : Four) (σ : Assignment) : List Functional.Triad :=
+  [⟨x 0, x 1, x 2⟩, ⟨y (σ 0), y (σ 1), y (σ 2)⟩]
+
+variable (x y : Four) (δ : Fin 4 → PitchClass12) (k : Species) (key : SpelledPitch)
+
+def Liftable (σ : Assignment) : Prop :=
+  ∃ d : Fin 4 → Interval, ∀ i,
+    (d i).applyTo (x i) = y (σ i) ∧ ((d i).chromatic : PitchClass12) = δ i
+
+theorem liftable_iff (σ : Assignment) :
+    Liftable x y δ σ ↔ ∀ i, (y (σ i)).pitchClass = (x i).pitchClass + δ i := by
+  constructor
+  · rintro ⟨d, hd⟩ i
+    rw [← (hd i).1, Interval.pitchClass_applyTo, (hd i).2]
+  · intro h
+    refine ⟨fun i ↦ Interval.between (x i) (y (σ i)), fun i ↦ ⟨Interval.applyTo_between _ _, ?_⟩⟩
+    apply add_left_cancel (a := (x i).pitchClass)
+    rw [← Interval.pitchClass_applyTo, Interval.applyTo_between, h i]
+
+def Compatible (σ : Assignment) : Prop :=
+  Liftable x y δ σ ∧ minDist (points x) (points y) = dist (points x) (reorder σ (points y)) ∧
+  ValidCounterpoint (speciesRules k) (line x y σ 0) (line x y σ 3) ∧
+  ∃ t, t ∈ Functional.analyses key .tonic (chords x y σ)
+
+def Conditions (σ : Assignment) : Prop :=
+  (∀ i, (y (σ i)).pitchClass = (x i).pitchClass + δ i) ∧
+  (∀ i, dist (points x i) (points y (σ i)) ≤ minDist (points x) (points y)) ∧
+  Species.Conforms k (CounterpointInput.ofVoices (line x y σ 0) (line x y σ 3)) ∧
+  Functional.Blocks key (chords x y σ) ∧ Functional.HasTonic key (chords x y σ)
+
+theorem compatible_iff (σ : Assignment) :
+    Compatible x y δ k key σ ↔ Conditions x y δ k key σ := by
+  unfold Compatible Conditions
+  rw [liftable_iff, max_match_iff, Species.valid_iff, Functional.parses_iff]
+
+theorem exists_compatible :
+    (∃ σ, Compatible x y δ k key σ) ↔ ∃ σ, Conditions x y δ k key σ :=
+  exists_congr (compatible_iff x y δ k key)
+
+def tonicFour : Four := ![low, ⟨.E, 0, 4⟩, high, ⟨.C, 0, 5⟩]
+
+theorem tonic_repeat :
+    Compatible tonicFour tonicFour (fun _ ↦ 0) .first low (Equiv.refl _) := by
+  refine ⟨(liftable_iff _ _ _ _).mpr ?_, ?_, ?_, Readings.tree 1, ?_⟩
+  · intro i
+    exact (add_zero _).symm
+  · rw [reorder_id, dist_self, minDist_zero]
+  · decide +kernel
+  · exact (Functional.mem_analyses _ _ _ _).mpr ⟨rfl, (Readings.pages 1).2⟩
 
 end
 end Musiclib.Syntax.Bridges.Motion
