@@ -91,38 +91,108 @@ private def cantusErrors (x : CounterpointInput) : List Finding :=
   | bar :: _ => (x.cantus.filter fun e => e.pitch.isNone || e.event.duration != bar.event.duration).map
       fun e => ⟨e.start,some e.index,none⟩
 
-private def silent (s : Slice) := s.cp.pitch.isNone
+namespace Species
 
-private def rhythmErrors (kind : Species) (x : CounterpointInput) : List Finding := Id.run do
-  let mut errors := []
-  for bar in x.cantus do
-    let group := x.slices.filter fun s => s.cf.index == bar.index
-    let lastBar := bar.index + 1 == x.cantus.length
-    let regular (parts : Nat) := group.length == parts && group.all fun s =>
-      (!silent s || (parts > 1 && bar.index == 0 && s.start == 0)) &&
-        s.start == s.cp.start && s.stop == s.cp.stop &&
-        NNRat.divNat parts 1 * s.cp.event.duration == bar.event.duration
-    let tiedBar := match group with
-      | [a,b] => a.stop - a.start == b.stop - b.start && b.cp.start == b.start && !silent b &&
-          (if bar.index == 0 then silent a else a.cp.start < bar.start && !silent a) &&
-          (b.cp.stop > bar.stop || (bar.index + 2 == x.cantus.length && b.cp.stop == bar.stop))
-      | _ => false
-    let florid := !group.isEmpty && group.all fun s =>
-      let offset := s.start - bar.start
-      (!silent s || (bar.index == 0 && s.start == 0)) &&
-        ([0,1,2,3] : List Nat).any fun j => 4 * offset == NNRat.divNat j 1 * bar.event.duration
-    let fullFinal := match group with
-      | [s] => !silent s && s.cp.stop == bar.stop &&
-          (s.cp.start == bar.start || ((kind == .fourth || kind == .fifth) && s.cp.start < bar.start))
-      | _ => false
-    let valid := if lastBar then fullFinal else match kind with
-      | .first => regular 1
-      | .second => regular 2
-      | .third => regular 4
-      | .fourth => tiedBar
-      | .fifth => florid
-    if !valid then errors := ⟨bar.start,some bar.index,group.head?.map (fun s => s.cp.index)⟩ :: errors
-  return errors.reverse
+def group (x : CounterpointInput) (bar : TimedEvent) :=
+  x.slices.filter fun s ↦ s.cf.index == bar.index
+
+def regular (parts : ℕ) (bar : TimedEvent) (g : List Slice) :=
+  g.length == parts && g.all fun s ↦
+    (!s.cp.pitch.isNone || (parts > 1 && bar.index == 0 && s.start == 0)) &&
+    s.start == s.cp.start && s.stop == s.cp.stop &&
+    NNRat.divNat parts 1 * s.cp.event.duration == bar.event.duration
+
+def tiedBar (n : ℕ) (bar : TimedEvent) : List Slice → Bool
+  | [a, b] => a.stop - a.start == b.stop - b.start && b.cp.start == b.start &&
+    !b.cp.pitch.isNone &&
+    (if bar.index == 0 then a.cp.pitch.isNone else a.cp.start < bar.start && !a.cp.pitch.isNone) &&
+    (b.cp.stop > bar.stop || (bar.index + 2 == n && b.cp.stop == bar.stop))
+  | _ => false
+
+def florid (bar : TimedEvent) (g : List Slice) :=
+  !g.isEmpty && g.all fun s ↦
+    (!s.cp.pitch.isNone || (bar.index == 0 && s.start == 0)) &&
+    ([0, 1, 2, 3] : List ℕ).any fun j ↦
+      4 * (s.start - bar.start) == NNRat.divNat j 1 * bar.event.duration
+
+def fullFinal (k : Species) (bar : TimedEvent) : List Slice → Bool
+  | [s] => !s.cp.pitch.isNone && s.cp.stop == bar.stop &&
+    (s.cp.start == bar.start || ((k == .fourth || k == .fifth) && s.cp.start < bar.start))
+  | _ => false
+
+def barCheck (k : Species) (n : ℕ) (bar : TimedEvent) (g : List Slice) :=
+  if bar.index + 1 == n then fullFinal k bar g else match k with
+    | .first => regular 1 bar g
+    | .second => regular 2 bar g
+    | .third => regular 4 bar g
+    | .fourth => tiedBar n bar g
+    | .fifth => florid bar g
+
+def rhythmErrors (k : Species) (x : CounterpointInput) : List Finding :=
+  x.cantus.filterMap fun bar ↦
+    let g := group x bar
+    if barCheck k x.cantus.length bar g then none
+    else some ⟨bar.start, some bar.index, g.head?.map fun s ↦ s.cp.index⟩
+
+abbrev Regular (parts : ℕ) (bar : TimedEvent) (g : List Slice) :=
+  g.length = parts ∧ ∀ s ∈ g,
+    (s.cp.pitch ≠ none ∨ 1 < parts ∧ bar.index = 0 ∧ s.start = 0) ∧
+    s.start = s.cp.start ∧ s.stop = s.cp.stop ∧
+    NNRat.divNat parts 1 * s.cp.event.duration = bar.event.duration
+
+abbrev Tied (n : ℕ) (bar : TimedEvent) (g : List Slice) :=
+  ∃ a b : Slice, g = [a, b] ∧ a.stop - a.start = b.stop - b.start ∧
+    b.cp.start = b.start ∧ b.cp.pitch ≠ none ∧
+    (if bar.index = 0 then a.cp.pitch = none else a.cp.start < bar.start ∧ a.cp.pitch ≠ none) ∧
+    (bar.stop < b.cp.stop ∨ bar.index + 2 = n ∧ b.cp.stop = bar.stop)
+
+abbrev Florid (bar : TimedEvent) (g : List Slice) :=
+  g ≠ [] ∧ ∀ s ∈ g, (s.cp.pitch ≠ none ∨ bar.index = 0 ∧ s.start = 0) ∧
+    ∃ j ∈ ([0, 1, 2, 3] : List ℕ),
+      4 * (s.start - bar.start) = NNRat.divNat j 1 * bar.event.duration
+
+abbrev Final (k : Species) (bar : TimedEvent) (g : List Slice) :=
+  ∃ s : Slice, g = [s] ∧ s.cp.pitch ≠ none ∧ s.cp.stop = bar.stop ∧
+    (s.cp.start = bar.start ∨ (k = .fourth ∨ k = .fifth) ∧ s.cp.start < bar.start)
+
+def Rhythm (k : Species) (n : ℕ) (bar : TimedEvent) (g : List Slice) : Prop :=
+  if bar.index + 1 = n then Final k bar g else match k with
+    | .first => Regular 1 bar g
+    | .second => Regular 2 bar g
+    | .third => Regular 4 bar g
+    | .fourth => Tied n bar g
+    | .fifth => Florid bar g
+
+theorem regular_iff (parts : ℕ) (bar : TimedEvent) (g : List Slice) :
+    regular parts bar g = true ↔ Regular parts bar g := by
+  simp [Regular, regular, and_assoc]
+
+theorem tied_iff (n : ℕ) (bar : TimedEvent) (g : List Slice) :
+    tiedBar n bar g = true ↔ Tied n bar g := by
+  match g with
+  | [] | [_] | _ :: _ :: _ :: _ => simp [tiedBar, Tied]
+  | [a, b] => by_cases h : bar.index = 0 <;> simp [tiedBar, Tied, h, and_assoc]
+
+theorem florid_iff (bar : TimedEvent) (g : List Slice) :
+    florid bar g = true ↔ Florid bar g := by
+  simp [florid, Florid]
+
+theorem final_iff (k : Species) (bar : TimedEvent) (g : List Slice) :
+    fullFinal k bar g = true ↔ Final k bar g := by
+  match g with
+  | [] | [_] | _ :: _ :: _ => simp [fullFinal, Final, and_assoc]
+
+theorem bar_iff (k : Species) (n : ℕ) (bar : TimedEvent) (g : List Slice) :
+    barCheck k n bar g = true ↔ Rhythm k n bar g := by
+  by_cases h : bar.index + 1 = n
+  · simpa [barCheck, Rhythm, h] using final_iff k bar g
+  cases k <;> simp [barCheck, Rhythm, h, regular_iff, tied_iff, florid_iff]
+
+theorem rhythm_iff (k : Species) (x : CounterpointInput) : rhythmErrors k x = [] ↔
+    ∀ bar ∈ x.cantus, Rhythm k x.cantus.length bar (group x bar) := by
+  simp [rhythmErrors, bar_iff]
+
+end Species
 
 private def dissonances (kind : Species) (x : CounterpointInput) :=
   contextChecks x.slices fun previous s following => Id.run do
@@ -163,7 +233,7 @@ private def crossing (x : CounterpointInput) := selected x.slices fun s => match
 def speciesRules (kind : Species) : CounterpointRuleSet := ⟨[
   ⟨"positive-equal-duration",.hard,durationErrors⟩,
   ⟨"cantus-bars",.hard,cantusErrors⟩,
-  ⟨"species-rhythm",.hard,rhythmErrors kind⟩,
+  ⟨"species-rhythm",.hard,Species.rhythmErrors kind⟩,
   ⟨"perfect-endpoints",.hard,endpoints⟩,
   ⟨"parallel-perfect",.hard,parallels⟩,
   ⟨"dissonance-treatment",.hard,dissonances kind⟩,
