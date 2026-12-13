@@ -1,0 +1,80 @@
+\section{调式分离、音程伸缩与同谱解释}
+
+\begin{theorem}[分离调式所需的层]\label{thm:p4stat-modes}
+\uses{thm:p4prob-tps}
+\lean{Musiclib.Cognition.TPS.scale_injective, Musiclib.Cognition.TPS.mixed_zero_iff,
+Musiclib.Cognition.TPS.separates_modes_iff, Musiclib.Cognition.TPS.mixedMetric}
+对大调、自然小调和和声小调，共用十二个调坐标和七个级数。任取固定的可见层，
+距离为零当且仅当两坐标以及每个可见层的音级集分别相同。
+这个伪度量能分离全部标签，当且仅当可见层包含七音音阶层。
+该层在同一坐标下区分三种调式；删除它后，原点两种小调的主和弦在其余每层均相同。
+\href{https://doi.org/10.1525/mp.2007.24.4.329}{Lerdahl 与 Krumhansl（2007）}
+将音高空间、吸引力和延长结构纳入调性张力模型。上述五层音级集、三种调式与可见层判据沿用本库的离散定义。
+\end{theorem}
+
+\begin{theorem}[按任意实数比例放大整半音音程]\label{thm:p4stat-ratio}
+\uses{thm:p4prob-cuts}
+\lean{Musiclib.Expectation.Narmour.profile_ratio, Musiclib.Expectation.Narmour.enlargement,
+Musiclib.Expectation.Narmour.ratio_three_halves}
+采用\href{https://doi.org/10.1037/0096-3445.131.4.511}{Schellenberg 等（2002，表 1、2）}
+的五项评分。设 $u=kx,v=ky$，四个有向音程均为整数半音。
+对任意实数 $k>0$，方向关系和容差不变，前两项以 $|u|$ 判定小音程、三全音或大音程，
+再以 $|u|,|v|$ 比较大小。若 $k\ge 1$，放大后相似蕴含原来相似，原来缩小蕴含放大后仍缩小，
+音区回归与邻近性分数不增加，闭合度不降低。
+例：$(4,-2)$ 按 $3/2$ 放大为 $(6,-3)$，前两项从不符合、符合变为均未定，后三项从 $(1,4,1)$ 变为 $(0,3,2)$。
+\end{theorem}
+
+\begin{theorem}[三个有限观察的条件熵]\label{thm:p4stat-chain}
+\uses{thm:p4prob-support}
+\lean{Musiclib.Cognition.InfoTheory.given, Musiclib.Cognition.InfoTheory.given_chain,
+Musiclib.Cognition.InfoTheory.given_nonneg, Musiclib.Cognition.InfoTheory.given_zero_iff,
+Musiclib.Cognition.InfoTheory.conditional_chain, Musiclib.Cognition.InfoTheory.mutual_given,
+Musiclib.Cognition.InfoTheory.given_refinement}
+任取同一有限概率空间上的三个有限值随机变量。对联合律 $(X,Y)$ 遗忘第一坐标所得的条件熵为
+$H(X\mid Y)=H(X,Y)-H(Y)\ge 0$，取零恰好要求正概率点上相同的 $Y$ 决定相同的 $X$。
+由三元组的两种括号给出
+\[
+ H(X,Y\mid Z)=H(X\mid Y,Z)+H(Y\mid Z).
+\]
+又由 $I(Y;X)=H(X)-H(X\mid Y)$ 和数据处理不等式，
+任意确定性合并 $t$ 都满足 $H(X\mid Y)\le H(X\mid t(Y))$。
+熵按比特计，参见\href{https://doi.org/10.1002/j.1538-7305.1948.tb01338.x}{Shannon（1948）第 6 节}。
+\end{theorem}
+
+\begin{theorem}[不同观察的纤维相同]\label{thm:p4stat-image}
+\uses{thm:p4cross-readings,thm:p4prob-support,thm:p4prob-fibres}
+\lean{Musiclib.Syntax.Bridges.SharedScore.imageLaw, Musiclib.Syntax.Bridges.SharedScore.image_mass,
+Musiclib.Syntax.Bridges.SharedScore.project, Musiclib.Syntax.Bridges.SharedScore.SameFibres,
+Musiclib.Syntax.Bridges.SharedScore.same_mass, Musiclib.Syntax.Bridges.SharedScore.same_statistics}
+有限推导集 $D$ 上给定分布 $p$。观察 $q$ 的值域可以无限，推前分布定义在有限像 $q(D)$ 上。
+逐点质量为 $p_q(q(i))=\sum_{j:q(j)=q(i)}p(j)$，总质量为一，熵损失为条件熵，
+零损失等价于观察在正概率点上单射。若对一切 $i,j$ 都有 $q(i)=q(j)\iff r(i)=r(j)$，
+则对应像点的质量相等，两推前分布的熵相等，且 $q(i)$ 为众数当且仅当 $r(i)$ 为众数。
+\end{theorem}
+
+\begin{theorem}[同一分解和弦的七种观察]\label{thm:p4stat-score}
+\uses{thm:p4stat-image,thm:p4prob-traces,thm:p4cross-recovery}
+\lean{Musiclib.Syntax.Bridges.SharedScore.analyses, Musiclib.Syntax.Bridges.SharedScore.heads,
+Musiclib.Syntax.Bridges.SharedScore.intentions, Musiclib.Syntax.Bridges.SharedScore.distinct_plans,
+Musiclib.Syntax.Bridges.SharedScore.playable, Musiclib.Syntax.Bridges.SharedScore.performance,
+Musiclib.Syntax.Bridges.SharedScore.acoustic_ambiguity, Musiclib.Syntax.Bridges.SharedScore.sound_fibres,
+Musiclib.Syntax.Bridges.SharedScore.coordinates, Musiclib.Syntax.Bridges.SharedScore.common_fibres,
+Musiclib.Syntax.Bridges.SharedScore.masses, Musiclib.Syntax.Bridges.SharedScore.reversal}
+把 C 大调主三和弦依次奏为 C4、E4、G4，时值为一、一、二拍。
+推导 $0$ 用一组，推导 $1,2$ 各用两组，分别以前组、后组为中心。
+按\href{https://doi.org/10.1080/17459737.2011.573676}{Rohrmeier（2011，3.2.1 节）}
+选取的主区规则核对功能树。依\href{https://direct.mit.edu/books/monograph/4673/A-Generative-Theory-of-Tonal-Music}{Lerdahl 与 Jackendoff（1983，第 158 至 159 页）}
+的普通归约选头，在和弦层按每组四拍构造时间跨度树，中心位置分别为第 $0,4$ 拍。
+
+两次重复的右手指法取 $024024$ 与 $024124$，拇指编号为零，
+均满足\href{https://github.com/UynajGI/Musiclib/blob/main/Syntax/Instruments/Fingerings.lean}{库内右手相邻跨度表}。
+逐音给定任意正频率 $f$，取分音 $2f,3f$。两者的最大公约频率为 $f$，$f/2$ 也能整除两者；
+按音符顺序只记分音频率集合，三音与六音仍可由序列长度区分。
+生成计划分别用宣告和行进解释同一串音符；具名观察固定名称，标识取恒等，图中唯一坐标只记是否重复。
+这三项推导中，和弦列、时间跨度树叶列、逐音分音集、去指法音列、重复标志、具名坐标和计划痕迹，
+都与完整乐谱给出相同的两条纤维 $\{0\},\{1,2\}$。谱例及各解释之间的配对为库内构造。
+
+任取三项概率，第一张谱为众数恰当 $p_0\ge p_1+p_2$，等号时并列。
+取 $(5,4,3)/12$，用负自然对数作代价，最优单项为推导 $0$。后两项代价不同，合并后占 $7/12$，
+第一张谱失去众数地位，且观察熵严格下降。三项权重沿用有限系综和单步语法的例子。
+\end{theorem}
