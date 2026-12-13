@@ -1,0 +1,21 @@
+# 43.4 布哈拉与喀什的 Segah
+
+两地文献都用 `Segah` 作套曲名。布哈拉一侧见 Botirova（2025）第 38 页的 `Shashmaqom Segah`，喀什一侧见 De Zorzi（2019）第 234 页的 `On Ikki Muqam` 第十一项 `Segah`。De Zorzi 本人的布哈拉名单写作 `Segoh`。以下按印刷页码定位。
+
+## 名称与层次
+
+| 传统 | 原文位置与拼写 | 对应对象 |
+| --- | --- | --- |
+| 布哈拉、撒马尔罕 `Shash Maqom` | [Giovanni De Zorzi，*La musica d’arte (maqom) tra Herat, Bukhara e Kashgar*](https://doi.org/10.30687/978-88-6969-340-3/011)，*Eurasiatica* 12，2019，219–236 页，CC BY 4.0。第 233 页 §9 首段六个主调依次为 “Buzruk, Rost, Navo, Dugoh, Segoh, Iroq”。下文指出 “una suite che prende il nome dal modo musicale iniziale”。 | 第五项 `Segoh`。作者明确说套曲以起始调命名；第 233 页编号 1、2 列器乐部 `mushkilot` 和声乐部 `nasr`。 |
+| 布哈拉 `Shashmaqom` 的另一种拼写 | [Botirova Nilufar Akhad qizi，*Segah Maqam and Its Equivalents in Bukhara and Kashmir*](https://doi.org/10.29013/EJA-25-2-38-43)，*The European Journal of Arts* 2025 年第 2 期，38–43 页，[期刊 PDF](https://ppublishing.org/media/uploads/journals/article/Arts-2_p38-43.pdf#page=1)，首页标 CC BY。第 38 页摘要作 “the ‘Segoh’ maqom”，左栏正文作 “Shashmaqom Segah”，右栏末句作 “The instrumental section of Segah in Shashmaqom comprises eight independent parts”。 | 同一论文在布哈拉套曲上直接使用 `Segah`。第 39 页左栏续列八曲，以 `Tasnifi Segah` 开始；右栏说明器乐部后接 `Nasr`。该文的另一比较对象为克什米尔，喀什的证据取自下一行。 |
+| 喀什 `On Ikki Muqam` | De Zorzi 第 234 页 §9，费尔干纳拍号表后以 “Proseguendo da Occidente verso Oriente” 起首的段落，先称 “dodici modi, o suites modali”，名单末四项为 “Bayat, Nava, Segah, Iraq”。下段写喀什与叶尔羌的套曲 “perlopiù sono suddivise in tre sezioni principali”；第 235 页图 3 下首行续称实际会选段演出。 | 第十一项 `Segah`。三大部分是作者对当地套曲通常形态的概述，未逐曲列举这一套的所有乐段。 |
+
+按 De Zorzi 两份名单逐字比较，`Buzruk`、`Rost` 仅列于布哈拉；`Navo` 与 `Nava`、`Iroq` 与 `Iraq` 在两份名单中拼法有别。本例用 Botirova 的布哈拉正文和 De Zorzi 的喀什正文直接对读 `Segah`，不需要设定通用的元音替换规则。
+
+## 拍号与转接
+
+**布哈拉有可定位到曲目和转录版本的拍号。** Botirova [第 40 页右栏首段](https://ppublishing.org/media/uploads/journals/article/Arts-2_p38-43.pdf#page=3)指明 1954 年据 Borukh Zikriyev 演唱转录的 `Sarakhbori Segah`（原文 “V 664–671”）：“The piece was originally transcribed in 2/4 time signature.” 同段记载 1962–1963 年教学时发现记谱问题，后来修订旋律，另引正式版第五卷第 26–31 页。可将 `2/4` 登记到 1954 年原转录的这首声乐曲；文中没有给出修订版拍号。该页表 1 的 `Measures (Takt)` 栏列小节编号，未逐段另标拍号。
+
+[第 41 页左栏首段](https://ppublishing.org/media/uploads/journals/article/Arts-2_p38-43.pdf#page=4)改拼 `Saraxbori Segah`，记其后接七首 `tarona`，第七首又称 `suporish`，引向 `Talqini Segah`，再接 `Nasri Segah`、`Ufari Segah`。该段写及 `Talqini Segah` 的 `doira` 节奏，未给出七首过渡曲和后续各曲的数字拍号。
+
+**喀什的同名信息只到套曲层。** 若替换要求保留上述声乐曲的身份、原转录的 `2/4` 或第七首 `tarona` 的转接位置，就还要核对喀什对应曲目、拍号和转接点。De Zorzi 第 234 页的 `Mugulcha`（5/4）、`Talqincha`（3/8 + 3/4）、`Qashqartka`（4/4）、`Soqinoma`（4/4）、`Ufar`（6/8）属于费尔干纳 `Chahôr Maqom` 的四套曲，不能移作喀什 `Segah` 或布哈拉 `Ufari Segah` 的拍号。
