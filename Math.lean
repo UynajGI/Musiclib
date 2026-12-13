@@ -35,6 +35,7 @@ import Math.Geometry.OrbitDistance
 import Math.Geometry.Symmetries
 import Math.Geometry.Paths
 import Math.Geometry.Pinned
+import Math.Geometry.Entries
 import Math.Observation
 import Math.Topos.Basic
 import Math.Topos.CoordinationImage
