@@ -56,10 +56,10 @@
 | 33.3 | [四部写作](Syntax/EnsembleChecks.lean)，终止低音、旋律位置和解决要求分列 | `inner_parts_matter` 给内声部差异。正格、变格、半终止、阻碍、回避、重叠仍需逐类比较 |
 | 33.4 | [和声惯例](Syntax/Harmony/Sources.md)，固定标记版本及实奏低音 | `unique_factor_iff` 给一般恢复判据。待落实各标签及替换、经过低音下的保持条件 |
 | 34.1 | [Fux 种类对位](Syntax/Species.lean)，固定拍位和起音，延音与同高重奏分开 | `pairs_nodup` 保留索引。待逐类核规则等价、冲突最小区间及延音证据 |
-| 34.2 | [复调文献](Syntax/Polyphony/Sources.md)，指定复音程及交换次数 | 待证纵向音程、平行、交叉联合条件及三声部局部合规而整体失败 |
-| 34.3 | [Canon.Valid](Syntax/Polyphony/Canon.lean)，等进入间隔和主题等时长 | `Canon.common_iff` 给全体共有正长区间恰要求追随数乘延迟小于主题时长。不等进入和循环闭合待证 |
+| 34.2 | [半音跨度](Syntax/Counterpoint/Exchange.lean)，整声部移调或将原低声部升降指定半音数后互换，固定上下界、弱位经过处理与平行纯音程规则 | `standard`、`complementary`、`crosses`、`twice`、`parallel_perform`、`all_stages_iff` 按变换序列每个前缀给出联合判据。`intermediate_crossing` 说明只查首尾会遗漏交叉。`three_octaves` 中三个 C 两两合规却违反完整三和弦要求 |
+| 34.3 | [Canon.Valid](Syntax/Polyphony/Canon.lean) 固定进入间隔与时长。[比例卡农](Syntax/Polyphony/ProportionalCanon.lean) 要求非空有限入口族在实际声部上匹配，比例为正 | `Canon.common_iff` 取追随数乘延迟小于主题时长。`Canon.proportional_iff` 取每个起点严格早于每个终点。`reverse_twice`、`invert_twice` 给逆行和倒影复合。`cumulative`、`written_cycle`、`class_cycle`、`phase_cycle` 对有限移调增减值链分别按拼写、音级和周期判定，前两者要求首音时长为正 |
 | 34.4 | [答题](Syntax/Counterpoint/Fugue.lean)，仅属音级作守调调整 | `tonal_shape` 给全为属音或全非属音，`real_shape` 给守音恒同形。待查密接、插部及多重入口 |
-| 34.5 | 有限树、有限候选域与二元约束，连续窗口另指定边界状态 | 待证双向弧一致性终止后非空域与存在性等价，另给有环失败例 |
+| 34.5 | [有限森林](Syntax/Polyphony/ArcConsistency.lean)，二元边按秩严格递增，每点至多一父，候选域有限。[窗口](Syntax/Polyphony/Windows.lean) 的边界状态集有限 | `Network.prune_iff`、`stable`、`complete` 给同步双向删值保解、候选总数轮内稳定及终域逐个非空的充要条件。`odd_cycle` 是全域非空却无解的三点环。`Windows.splice` 取前向与后向边界集的交，`last_pair`、`summary_iff`、`last_note_fails` 证明三音规则保留末两音充分，并刻画可省略的历史信息 |
 | 35.1 | Caplin，[乐句发展](Syntax/Phrase/Development.lean)，固定主音与许可扩缩位置 | 待分别定义形式功能，比较内部延展与移动终止时的保持性 |
 | 35.2 | [曲式覆盖](Syntax/Phrase/Coverage.lean)，带段落来源及调性次序 | 待分别核二部、三部、变奏、回旋、复三部、通作及 ritornello 的派生与覆盖等价 |
 | 35.3 | [副题再现](Syntax/Form/Sonata.lean)，非空副题、相对调性位置和时值 | `secondary_transposition` 证明移调唯一性。Hepokoski 与 Darcy 的五类型划界反例待补 |

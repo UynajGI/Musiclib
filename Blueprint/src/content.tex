@@ -1241,6 +1241,61 @@ Musiclib.Syntax.Sonata.secondary_transposition}
 得到全体共享正时长区间的充要条件 $nd<L$。
 \end{theorem}
 
+\begin{theorem}[声部交换与移调的逐步判据]\label{thm:repeated-exchange}
+\lean{Musiclib.Syntax.Fugue.Exchange.standard, Musiclib.Syntax.Fugue.Exchange.complementary,
+Musiclib.Syntax.Fugue.Exchange.crosses, Musiclib.Syntax.Fugue.Exchange.twice,
+Musiclib.Syntax.Fugue.Exchange.treated_perform, Musiclib.Syntax.Fugue.Exchange.parallel_perform,
+Musiclib.Syntax.Fugue.Exchange.all_stages_iff, Musiclib.Syntax.Fugue.Exchange.three_octaves,
+Musiclib.Syntax.Fugue.Exchange.intermediate_crossing}
+把低声部升高 $K$ 个半音后互换，跨度 $d$ 变为 $K-d$，在 $K<d$ 时交叉。
+再以 $L$ 交换，跨度变为 $d+L-K$。整体移调保持跨度。两种变换均保持经过处理与同向关系。
+依次变换后每步均合规，当且仅当对每个前缀，变换所得音高在音域内，跨度非负，
+不协和列原有经过处理，相邻同向列无相同的纯五度或同度类跨度。
+两次八度交换可以仅在中途交叉。三个八度位置上的 C 两两合规但未构成完整三和弦。
+\end{theorem}
+
+\begin{theorem}[比例卡农的共同发声与循环闭合]\label{thm:proportional-canon}
+\uses{thm:theme-transfer}
+\lean{Musiclib.Syntax.Polyphony.Canon.scale_elapsed, Musiclib.Syntax.Polyphony.Canon.reverse_elapsed,
+Musiclib.Syntax.Polyphony.Canon.invert_elapsed, Musiclib.Syntax.Polyphony.Canon.proportional_iff,
+Musiclib.Syntax.Polyphony.Canon.reverse_twice, Musiclib.Syntax.Polyphony.Canon.invert_twice,
+Musiclib.Syntax.Polyphony.Canon.cumulative, Musiclib.Syntax.Polyphony.Canon.written_cycle,
+Musiclib.Syntax.Polyphony.Canon.class_cycle, Musiclib.Syntax.Polyphony.Canon.phase_cycle,
+Musiclib.Syntax.Polyphony.Canon.Example.meeting, Musiclib.Syntax.Polyphony.Canon.Example.octave_return}
+设实际声部上匹配了非空有限个入口，起点为 $a_i$，正时值比为 $r_i$，主题时长为 $L$。
+全体共有正时长区间当且仅当对每个 $i,j$ 有 $a_i<a_j+r_jL$。逆行两次复原，
+两次倒影产生两倍轴差的移调。对首音时长为正的主题，有限移调和时值缩放的复合
+保持书写序列当且仅当总比例为一、两坐标净位移为零。只比较音级和时长时，
+位移条件放宽为半音数被十二整除。时间相位另要求延迟之和为周期的自然数倍。
+\end{theorem}
+
+\begin{theorem}[有限森林的双向弧一致性]\label{thm:forest-ac}
+\lean{Musiclib.Syntax.Polyphony.JointChoice.Network.prune_iff,
+Musiclib.Syntax.Polyphony.JointChoice.Network.decrease,
+Musiclib.Syntax.Polyphony.JointChoice.Network.stable,
+Musiclib.Syntax.Polyphony.JointChoice.Network.complete,
+Musiclib.Syntax.Polyphony.JointChoice.Network.fifths_path,
+Musiclib.Syntax.Polyphony.JointChoice.Network.odd_cycle}
+给定有限候选域和二元约束，每轮从每个域同步删除在某个邻点无支持的值。
+每轮保留全部整体解，发生变化时各域基数之和严格下降，故至多运行初始候选总数轮即稳定。
+若每点至多有一个父点且沿边秩严格递增，则存在整体解当且仅当终域均非空。
+反向按秩逐层选择父值的支持。三个二值变量两两不等时全部候选有支持却无解。
+\end{theorem}
+
+\begin{theorem}[窗口边界与历史信息]\label{thm:window-splice}
+\lean{Musiclib.Syntax.Polyphony.JointChoice.Windows.walk_append,
+Musiclib.Syntax.Polyphony.JointChoice.Windows.mem_forward,
+Musiclib.Syntax.Polyphony.JointChoice.Windows.mem_backward,
+Musiclib.Syntax.Polyphony.JointChoice.Windows.splice,
+Musiclib.Syntax.Polyphony.JointChoice.Windows.last_pair,
+Musiclib.Syntax.Polyphony.JointChoice.Windows.summary_iff,
+Musiclib.Syntax.Polyphony.JointChoice.Windows.last_note_fails}
+两段有限窗口序列能接通指定的首尾候选集当且仅当左段前向可达集和右段后向可延拓集相交。
+每个窗口约束连续三音时，保留末两音足以判定能否续写。压缩后可恢复全部续写条件
+当且仅当压缩值相同的两段历史允许完全相同的续写。若要求三音首尾相等，
+音级对 $(0,1)$ 与 $(1,1)$ 的末音相同，却只有前者可续音级零。
+\end{theorem}
+
 \begin{theorem}[书写移调与时值比例]\label{thm:phrase-proportion}
 \uses{thm:theme-transfer}
 \lean{Musiclib.Syntax.Phrase.proportional_iff, Musiclib.Syntax.Phrase.adjacent_iff_relative,
