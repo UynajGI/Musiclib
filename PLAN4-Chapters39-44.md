@@ -261,10 +261,14 @@
 | [UNESCO，Shashmaqom music，条目年代待核](PLAN4-Sources.md) | 器乐引子及 nasr 的两组歌曲。 |
 | [Arabov（2024）第 201–203 页](Syntax/Traditions/Sources.md) | Mushkilot 与 Nasr，器乐起 Tasnif；传统 Iroq 缺 Gardun，作者另有补入版本。Muxammas、Saqil 的 do(y)ra usul 分别占 16、24 个 2/4 小节。一次或多次 xona 后回 bozguy，所列两式中二者等长。 |
 | [中国非物质文化遗产网十二木卡姆条目，年代待核](PLAN4-Sources.md) | 穹乃额曼、达斯坦、麦西热甫，整套 20–30 首。 |
+| [Yimamu 与 Aimaiti（2018）第 577–578 页](https://doi.org/10.2991/icelaic-18.2018.122) | 序唱后可接三段之一，快速麦西热甫与慢速自由收束分列。穹乃额曼、达斯坦、麦西热甫分别列 10–15、3–10、1–3；间奏计数区分两种读法。 |
 
 - [RoutesWest](Syntax/Traditions/RoutesWest.lean) 的 `ordered` 对任意标题和曲长列保留段首标记，读回全部标题等于原序。`final_section` 保末段标题，`final_piece`：展开末项为末段曲长 t 恰须末段原列以 t 结束。`cycle_limits` 给空末段只剩标题的反例。
 - `shashForm`、`muqamForm` 分别给三段顺序，另要求每段非空、每曲正长且为指定正周期的整倍，木卡姆另限总曲数。`Suite.finish` 从合格推出标题次序及存在合规末曲。`suite_counts`：任意正周期下三段各一曲只通过前一模型。`muqam_length` 将前两段各一曲、末段 k+1 曲且各长一周期的木卡姆合格条件双向化为 `17≤k≤27`。
 - `return_group` 取额外重复数 e 和等长小节数 b，末段 bozguy，总长 `(e+2)b`。`cycle_transfer` 对任意正 n、m，若所有满足 n 整周期的片段也满足 m，取单段 `[n]` 得 `m∣n`；反向由整除传递。`mushkilot` 同时满足 16、24 恰须满足 48，单独 16、24 不能互换。库内终止指最后一曲及其长度，实际终止音另需谱本。
+
+- [Muqam2018](Syntax/Traditions/Muqam.lean) 的 `fast_entry` 判定快速入口为麦西热甫。`shash_entry` 对任意把首段映到器乐部的单射证明通过整套判据的入口只能为穹乃额曼；`selected_not_full` 取快速选段反例。`recover`、`section_order` 对任意段列删去收束标记恢复原展开。`ends_iff` 对末段麦西热甫给末曲为 t 且另标慢速自由收束的充要条件。`metered_return` 取计量回返作反例。
+- `totals` 对独立整数区间给全部总数 14–28。间奏计入中段时，`joint_totals` 与整套单位一致才得 20–28。另计时 `extra_tracks` 给新增曲数的上下界。`full_comparison` 固定相同曲长与按段位对应的周期，在分段计数合规时，木卡姆模型恰比 Shashmaqom 模型多出总数至少 20 的要求；`full_separation` 取 10、3、1 曲。仅核[谱本目录与论文描述](Syntax/Traditions/Sources.md)，具体节奏型另需原谱。
 
 ## 44 东南亚、非洲、美洲与大洋洲的合奏和歌唱
 

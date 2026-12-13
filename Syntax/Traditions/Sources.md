@@ -30,6 +30,10 @@
 
 [Arabov，2024，第 201–203 页](https://doi.org/10.5281/zenodo.12609991) 分 Mushkilot 和 Nasr。Tasnif 开始器乐部，传统 Iroq 缺 Gardun；作者另有补入版本。按 2/4 小节计，Muxammas 与 Saqil 的 do(y)ra usul 分别为 16、24 小节。一次或多次 xona 后回 bozguy，所列两种曲式中二者等长。此处为器乐段内部的回返，另见 [套曲层次](../../PLAN4-Sources.md#传统音乐的文献和模型)。
 
+[Yimamu 与 Aimaiti（2018）§II.A–B，第 577–578 页](https://doi.org/10.2991/icelaic-18.2018.122)列序唱后可接 Naghma、Dastan、Mashrap 的选段方式；第 578 页左栏区分快速 Mashrap 和慢速自由节奏的整套收束。[Muqam2018](Muqam.lean) 只取序唱后首个段名，把收束另作不计曲数的标记。`ends_iff` 同时检查末曲和收束。按段位映射到 Shashmaqom、共用周期参数及其整倍条件为本库比较设定。`metered_return` 区分器乐段内回返与整套收束。
+
+同文列三段曲数 10–15、3–10、1–3，中段原文为 “3 to 10 tunes and interludes”。[中国非物质文化遗产网](https://www.ihchina.cn/project_details/12595/)列整套 20–30 首。`joint_totals` 只在间奏已计入、各项单位相同时取交集，`extra_tracks` 对间奏另计给出补入数的界。[Imin 等（2019）第 78–79 页](https://doi.org/10.2991/icassee-19.2019.15)和 [Tursun 等（2019）第 180–181 页](https://doi.org/10.2991/icassee-19.2019.35)定位 1960、1993、1997 年谱本。各曲实记拍号、鼓点及终止音待核。蓝图 `thm:p4muqam-entry`、`thm:p4muqam-end`、`thm:p4muqam-counts`。
+
 [Fürniss 2006，第 177–182 页，图 5.3–5.6](https://doi.org/10.1093/acprof:oso/9780195177893.003.0006) 采用相对 D、E、G、A、C 五音和十二拍。主声部 mòtángòlè 首词定第 1 拍，低声部 ngúé wà lémbò 的记谱周期由主声部第 6 拍起。按图示拍号相减得偏移 5；低声部变体 a 的发声段为第 7–12 拍。主声部七个变体的第 12 拍都休止。下列西非应答模型另有独立来源。
 
 ## 西非合奏与应答

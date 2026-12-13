@@ -30,6 +30,7 @@ import Syntax.Bridges.Recovery
 import Syntax.Bridges.Cycles
 import Syntax.Bridges.Motion
 import Syntax.Traditions.RoutesWest
+import Syntax.Traditions.Muqam
 import Syntax.Traditions.Ensembles
 import Syntax.Traditions.Oral
 import Syntax.Traditions.JavaCycle
