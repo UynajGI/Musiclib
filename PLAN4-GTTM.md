@@ -67,3 +67,11 @@ Fred Lerdahl、Ray Jackendoff 的 [*A Generative Theory of Tonal Music*](https:/
 [教学页第 132–134 行](https://github.com/chromatone/chromatone.center/blob/e7a14e12ca0b42ff9573d5892090b6899d824a73/content/theory/composition/generative/index.md?plain=1#L132-L134) 另列 TSRPR 7 *Cadential retention*，只标第 170 页。[Clarke §7.8](https://doi.org/10.30535/mto.23.3.3)引第 167 页的初步表述，在跨度中心候选中强烈偏好形成终止的事件。§7.4 明示改写第 170 页的条件，要求至少两事件构成终止进行，末事件在跨度末尾或延至末尾，且存在可由该进行充当结构结尾的较大组。TSRPR 9 的比较对象为全曲中心候选中的结构结尾与结构开端，Clarke 引至第 174 页。库内 `TSRPR9` 检验给定树的中心是否恰在表层末位。
 
 [CadentialRetention](Syntax/Analysis/CadentialRetention.lean) 的 `Retention.retain` 取指定二叉分界两侧的中心。`origins` 与 `accounts_for_surface` 对任意左右子树证明两位置严格有序、按位取回原事件，两个中心与两侧从属事件共同保留表层重数。`final_iff` 对普通单中心父树证明末位条件等价于选择右子树且右子树满足末位条件。`single_head_loss` 对任何允许 `(a,c)` 和 `(b,c)` 且 `a ≠ b` 的许可关系，排除仅凭表层与单中心恢复所有满足末位条件的许可对。`Retention.Example.repeated_dominant` 用自拟 V–V–I 举例，采用根音音级 7 到 0 和严格起音先后。3d 的许可由 `Policy.keep` 指定；第四条的两条直接边见 `Retention.Direct`，TSRPR 7 的原书偏好条文待核。
+
+## 时间跨度偏好的次序
+
+[教学页第 126–134 行](https://github.com/chromatone/chromatone.center/blob/e7a14e12ca0b42ff9573d5892090b6899d824a73/content/theory/composition/generative/index.md?plain=1#L126-L134) 的 TSRPR 6 偏好使延长结构更稳定的中心。[SpanPreference](Syntax/Analysis/SpanPreference.lean) 固定拍格和分组，逐项给出合法时间跨度树与延长树的配对。`six_iff` 保留延长树得分最高的全部读法，`head_iff` 取其中心。配对和自然数评分外给。Clarke §5.4 的第 6b 条另比较和声进行；`Example.harmonic_tie` 给和声评分相同而延长稳定度不同的两棵树。
+
+第 7 条取上引第 167 页的初步表述。`seven_present` 在存在终止中心时只保留这些读法，`seven_absent` 在没有终止中心时保留全列。另按 Clarke §7.4 的改写，`marked_iff` 要求与中心关联的某一片段含同声部起音严格递增的至少两个音，音级列符合指定进行，末音在终点前起音、延续至终点或更晚，且末音位置有较大组结束标记。`Example.duration_boundary` 中末音从时刻 3 延续到 5；将终点改为 6 或移除标记都会改变筛选结果。
+
+`six_nonempty`、`seven_nonempty` 分别证明筛后非空与输入非空等价。给定非空候选列，`order_iff` 证明两种先后次序保留相同成员恰当有共同最优读法；此时 `intersection` 给出两个最优集的交集。空列两种结果均空且无共同最优读法。四和弦例中首、末中心得分为 4、2，只有末中心带终止标记。`Example.conflict` 交换次序改变所选中心，`Example.tied` 另给末中心配一棵得 4 分的树后，两个次序都保留该读法。见[蓝图](Blueprint/src/p4spanpreference.tex)。
