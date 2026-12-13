@@ -1122,6 +1122,19 @@ Musiclib.Math.Rhythm.boundary_periods, Musiclib.Math.Rhythm.rhythm_eight}
 周期为四，稳定子阶为二。全休止与全击点允许所有平移。
 \end{theorem}
 
+\begin{theorem}[最大均匀性与欧几里得节奏的旋转]\label{thm:scale-rotation}
+\uses{thm:mode-count, thm:weighted-periods}
+\lean{Musiclib.Math.Tuning.Modes.mode_eq_between, Musiclib.Math.Rhythm.mode_floor,
+Musiclib.Math.Rhythm.scale_rotation, Musiclib.Math.Rhythm.maximallyEven_iff_rotation,
+Musiclib.Math.Rhythm.common_rotation, Musiclib.Math.Rhythm.bjorklund_rotations,
+Musiclib.Math.Rhythm.rotations_eight}
+设 $0<k\le n$。循环音阶最大均匀当且仅当其音集为同参数欧几里得节奏的平移。
+正向取适当主音后第 $r$ 级的相对音高为 $\lfloor rn/k\rfloor$。
+逆向以平移量为主音，从归一化音集的唯一有序排列恢复这些相对音高。
+Bjorklund 词的正序和逆序支集均与该音集相差平移。八格三击的正序与逆序
+分别由欧几里得节奏平移 6 和 7 格得到。四格两击的平移无法给出 $\{0,1\}$。
+\end{theorem}
+
 \begin{theorem}[保音程映射]\label{thm:gis-action}
 \lean{Musiclib.Transformational.GIS.equivariant_iff, Musiclib.Transformational.GIS.based_unique,
 Musiclib.Transformational.GIS.Preserves.bijective_iff, Musiclib.Transformational.GIS.Preserves.comp,
