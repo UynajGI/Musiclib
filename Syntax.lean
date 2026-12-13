@@ -52,6 +52,7 @@ import Syntax.Instruments.Strings
 import Syntax.Instruments.Breath
 import Syntax.Instruments.Expression
 import Syntax.Analysis.Grouping
+import Syntax.Analysis.GroupIntervals
 import Syntax.Analysis.Reduction
 import Syntax.Analysis.Hierarchy
 import Syntax.Analysis.Continuity
