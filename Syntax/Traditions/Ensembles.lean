@@ -17,11 +17,15 @@ theorem phase (p : Pattern n) (a b : ZMod n) :
   constructor
   · intro h
     have e := congrArg (rotate (-b)) h
-    simpa [rotate_add] using e
+    rw [rotate_add, rotate_add] at e
+    have hz : b + -b = (0 : ZMod n) := add_neg_cancel b
+    rw [hz, show rotate 0 p = p by simp [rotate]] at e
+    have he : a + -b = a-b := by abel
+    simpa [he] using e
   · intro h
     have e := congrArg (rotate b) h
     rw [rotate_add, sub_add_cancel] at e
-    simpa [rotate] using e
+    exact e.symm
 
 theorem unique_answer (p : Pattern n) (allowed : Set (ZMod n)) :
     Set.InjOn (fun d ↦ rotate d p) allowed ↔
