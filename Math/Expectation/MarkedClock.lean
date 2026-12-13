@@ -610,6 +610,134 @@ theorem suffix_approx {s : ℝ≥0} (hs : s ≤ T) (hpos : 0 < s) :
     exact lt_of_le_of_lt (le_max_right _ _) hq
   linarith [Real.add_one_le_exp (-((u.rate : ℝ) * ((s : ℝ) - t))), NNReal.coe_lt_coe.mpr ht]
 
+private def countVersion (s : ℝ≥0) : Ω → ℕ :=
+  (u.stationary (a + (T - s)) s).aemeasurable.mk (u.suffix a T s)
+
+private theorem countVersion_measurable (s : ℝ≥0) : Measurable (u.countVersion a T s) :=
+  (u.stationary (a + (T - s)) s).aemeasurable.measurable_mk
+
+private theorem countVersion_eq (s : ℝ≥0) :
+    ∀ᵐ ω ∂P, u.countVersion a T s ω = u.suffix a T s ω :=
+  (u.stationary (a + (T - s)) s).aemeasurable.ae_eq_mk.symm
+
+private def threshold (i : ℕ) (q : ℚ) (ω : Ω) : ℝ :=
+  if i < u.countVersion a T (q : ℝ).toNNReal ω then ((q : ℝ).toNNReal : ℝ) else (T : ℝ)
+
+def rankAge (i : ℕ) (ω : Ω) : ℝ := ⨅ q : ℚ, u.threshold a T i q ω
+
+theorem rankAge_measurable (i : ℕ) : Measurable (u.rankAge a T i) := by
+  refine Measurable.iInf (f := u.threshold a T i) ?_
+  intro q
+  let t := (q : ℝ).toNNReal
+  exact (measurable_of_countable (fun n : ℕ ↦ if i < n then (t : ℝ) else (T : ℝ))).comp
+    (u.countVersion_measurable a T t)
+
+private theorem threshold_nonneg (i : ℕ) (q : ℚ) (ω : Ω) : 0 ≤ u.threshold a T i q ω := by
+  unfold threshold
+  split <;> exact NNReal.zero_le_coe
+
+theorem rankAge_nonneg (i : ℕ) (ω : Ω) : 0 ≤ u.rankAge a T i ω :=
+  le_ciInf fun q ↦ u.threshold_nonneg a T i q ω
+
+theorem rankAge_lt {s : ℝ≥0} (hs : s ≤ T) :
+    ∀ᵐ ω ∂P, ∀ i, u.rankAge a T i ω < (s : ℝ) ↔ i < u.suffix a T s ω := by
+  rcases eq_or_lt_of_le (show 0 ≤ s from bot_le) with h | h
+  · subst s
+    exact Filter.Eventually.of_forall fun ω i ↦ by
+      simp [u.suffix_zero, not_lt_of_ge (u.rankAge_nonneg a T i ω)]
+  have versions : ∀ᵐ ω ∂P, ∀ q : ℚ,
+      u.countVersion a T (q : ℝ).toNNReal ω = u.suffix a T (q : ℝ).toNNReal ω :=
+    ae_all_iff.mpr fun q ↦ u.countVersion_eq a T (q : ℝ).toNNReal
+  filter_upwards [versions, u.suffix_approx a T hs h] with ω hv hw
+  intro i
+  constructor
+  · intro hi
+    obtain ⟨q, hq⟩ := exists_lt_of_ciInf_lt (f := fun q ↦ u.threshold a T i q ω) hi
+    rw [threshold, hv q] at hq
+    split at hq
+    · rename_i hcount
+      exact hcount.trans_le (u.suffix_mono a T (NNReal.coe_lt_coe.mp hq).le hs ω)
+    · exact (not_lt_of_ge (NNReal.coe_le_coe.mpr hs) hq).elim
+  · intro hi
+    obtain ⟨q, hq, eq⟩ := hw
+    have hb : BddBelow (Set.range (fun q ↦ u.threshold a T i q ω)) := by
+      refine ⟨0, ?_⟩
+      rintro _ ⟨r, rfl⟩
+      exact u.threshold_nonneg a T i r ω
+    apply lt_of_le_of_lt (ciInf_le hb q)
+    rw [threshold, hv q, eq, if_pos hi]
+    exact NNReal.coe_lt_coe.mpr hq
+
+private def valid : Set Ω :=
+  ⋂ i : ℕ, ({ω | u.countVersion a T T ω ≤ i} ∪ {ω | u.rankAge a T i ω < (T : ℝ)})
+
+private theorem valid_measurable : MeasurableSet (u.valid a T) := by
+  unfold valid
+  apply MeasurableSet.iInter
+  intro i
+  apply MeasurableSet.union
+  · exact measurableSet_le (u.countVersion_measurable a T T) measurable_const
+  · exact measurableSet_lt (u.rankAge_measurable a T i) measurable_const
+
+private def rankSize := (u.valid a T).indicator (u.countVersion a T T)
+
+private theorem rankSize_eq : ∀ᵐ ω ∂P, u.rankSize a T ω = u.suffix a T T ω := by
+  filter_upwards [u.rankAge_lt a T le_rfl, u.countVersion_eq a T T] with ω ha hc
+  have h : ω ∈ u.valid a T := by
+    unfold valid
+    apply Set.mem_iInter.mpr
+    intro i
+    change u.countVersion a T T ω ≤ i ∨ u.rankAge a T i ω < (T : ℝ)
+    rcases le_or_gt (u.countVersion a T T ω) i with hi | hi
+    · exact Or.inl hi
+    · exact Or.inr ((ha i).mpr (hc ▸ hi))
+  rw [rankSize, Set.indicator_of_mem h, hc]
+
+private theorem rank_window (ω : Ω) (i : ℕ) (hi : i < u.rankSize a T ω) :
+    u.rankAge a T i ω ∈ Set.Ico 0 (T : ℝ) := by
+  by_cases h : ω ∈ u.valid a T
+  · rw [rankSize, Set.indicator_of_mem h] at hi
+    unfold valid at h
+    have hiT : u.countVersion a T T ω ≤ i ∨ u.rankAge a T i ω < (T : ℝ) := Set.mem_iInter.mp h i
+    exact ⟨u.rankAge_nonneg a T i ω, hiT.resolve_left (not_le.mpr hi)⟩
+  · rw [rankSize, Set.indicator_of_notMem h] at hi
+    exact (Nat.not_lt_zero _ hi).elim
+
+theorem rank_counts (s : ℝ≥0) (hs : s ≤ T) :
+    ∀ᵐ ω ∂P, ∑ i ∈ Finset.range (u.rankSize a T ω), hit (u.rankAge a T i ω) s =
+      u.recent a T s ω := by
+  filter_upwards [u.rankSize_eq a T, u.rankAge_lt a T hs] with ω hn ha
+  have hle := u.suffix_mono a T hs le_rfl ω
+  rw [hn]
+  calc
+    _ = ∑ i ∈ Finset.range (u.suffix a T s ω), hit (u.rankAge a T i ω) s := by
+      symm
+      apply Finset.sum_subset (Finset.range_mono hle)
+      intro i _ hi
+      exact (hit_eq _ _).trans (if_neg fun h ↦ hi (Finset.mem_range.mpr ((ha i).mp h)))
+    _ = ∑ _i ∈ Finset.range (u.suffix a T s ω), (1 : ℝ) := by
+      apply Finset.sum_congr rfl
+      intro i hi
+      exact (hit_eq _ _).trans (if_pos ((ha i).mpr (Finset.mem_range.mp hi)))
+    _ = _ := by simp [suffix, recent, total]
+
+def enumerate : Enumeration u a T where
+  size := u.rankSize a T
+  age := u.rankAge a T
+  measurable_size := (u.countVersion_measurable a T T).indicator (u.valid_measurable a T)
+  measurable_age := u.rankAge_measurable a T
+  window := u.rank_window a T
+  counts := u.rank_counts a T
+
+theorem expectations {Ξ : Type*} [MeasurableSpace Ξ] {R : Measure Ξ}
+    {D : Measure ℝ} [IsProbabilityMeasure D] (L : ℕ → Ξ → ℝ) (hm : ∀ i, Measurable (L i))
+    (law : ∀ i, HasLaw (L i) D R) (ind : iIndepFun L R) :
+    let m := (u.rate : ℝ) * ∫ y in (0 : ℝ)..(T : ℝ), D.real (Set.Ioi y)
+    (∫ ω, (u.arrivals a T ω : ℝ) ∂P) = (u.rate : ℝ) * T ∧
+    (∫ w, (u.enumerate a T).singles L w ∂P.prod R) = m ∧
+    (∫ w, (u.enumerate a T).pairs L w ∂P.prod R) = m^2 / 2 :=
+  ⟨(u.first_moment a T).2, ((u.enumerate a T).expectations L hm law ind).2⟩
+
 end Clock
 
 end Musiclib.Expectation.Xenakis
