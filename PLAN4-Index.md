@@ -14,13 +14,13 @@
 | 24.2 | 整数矩阵、音差整数张成与饱和化 | `temperament_kernel` 适用于调律映射的核。待比较给定生成表与饱和子群、商群挠元及换基不变性 |
 | 24.3 | [误差区间](Math/Tuning/WeightedRanges.lean)，周期比大于一、非负权重 | 待证任意周期的半步上界、等距双解及有限候选最优区间，另查无界域下确界 |
 | 24.4 | [等分律](Math/Tuning/EqualTemperament.lean)，沿五度圈取带符号误差 | `meantone19_syntonic` 为指定律制例。待证五度偏差和、固定纯五度后的下界及和声环路零漂移 |
-| 25.1 | [音阶](Math/Tuning/Scale.lean)。Carey 与 Clampitt（1989）[良构](https://doi.org/10.1525/mts.1989.11.2.02a00030)及[勘误](https://doi.org/10.2307/746152)，Clough 与 Douthett（1991）[最大均匀](https://doi.org/10.2307/843811)，均为书目定位 | `generated_injective` 给任意正模数下截取互异的充要条件。`myhill_iff_coprime` 针对所选构造。待查相邻步长及三性质的最小反例 |
+| 25.1 | [音阶](Math/Tuning/Scale.lean)。Carey 与 Clampitt（1989）[良构](https://doi.org/10.1525/mts.1989.11.2.02a00030)及[勘误](https://doi.org/10.2307/746152)，Clough 与 Douthett（1991）[最大均匀](https://doi.org/10.2307/843811)，均为书目定位 | `generated_injective` 给截取互异的充要条件。[cyclic_neighbor、dense_even、small_wellFormed、pair_properties、four_six、filled_pair](Math/Tuning/Comparison.lean) 给相邻正步长、模 2、4、6 的反例及小模数排除。`myhill_iff_coprime` 与 `wellFormed_of_coprime` 适用于至少两音的最大均匀音阶 |
 | 25.2 | 非空带主音音阶，只取移调等价。[有限移位](Math/Transformational/Messiaen.lean) | 待证调式数等于循环步长最小周期，分类时区分梅西安所列七种与额外集合 |
 | 25.3 | Euclid 传统与 Guido 的《Micrologus》，依版本分开外框、接合、终止与吟诵音 | 待选律比表并证明跨度乘积和内部分割歧义，另查教会调式的重叠许可 |
 | 25.4 | 六声音阶唱名及有量记谱，固定谱线、比例、二分三分与减值语境 | 待证全部唱名路径判定、有理拍解释和删去语境的歧义 |
 | 26.1 | Mandereau 等 2011，正阶循环群、计数测度、未归一化负指数 [DFT](Math/SetTheory/Fourier.lean) | `dft_correlation`、`homometric_iff`、`correlation_twelve` 双向联系逐差计数和逐频等模。`spectral_tetrachords` 排除移调倒影同轨 |
 | 26.2 | [Forte](Math/SetTheory/Forte.lean)，分别固定移调、移调倒影、仿射操作与集合基数 | 待分开各轨道规范化正确性、空集全集边界、计数和 Forte 编号约定 |
-| 26.3 | 正阶循环群，补集公式在整数中计算。[六音组合性](Math/SetTheory/HexachordalCombinatoriality.lean) | `pairCount_sum` 计入重复差。待证补集公式，比较半数音集的同距与互补变换，另建加权版本 |
+| 26.3 | 正阶循环群，补集公式在整数中计算。[六音组合性](Math/SetTheory/HexachordalCombinatoriality.lean) | [correlation_complement、half_complement、distinct_complement、weighted_complement、dft_weighted](Math/SetTheory/Fourier.lean) 给出整数及加权公式，六音集与补集同距而移调倒影异轨 |
 | 26.4 | Keleti 与 Kolountzakis（2006）[书目定位](https://doi.org/10.61091/ojac-104)。有限循环群，第一个指示函数的变换处处非零 | [bispectrum、triple_iff_translate](Math/SetTheory/Triple.lean) 从三阶相关的双重变换恢复平移轨道。谱零点会使比值无定义，待分类零点情形 |
 | 27.1 | Fiore 等 2013，[GIS](Math/Transformational/GIS.lean) 与群同态 | `equivariant_iff`、`based_unique`、`Preserves.comp`、`Preserves.bijective_iff` 给右作用、基点延拓、复合与可逆条件。待补左作用和非交换例 |
 | 27.2 | [K-net](Math/Transformational/KNet.lean)，有限弱连通图、可逆边标签及指定根 | `path_sound` 处理给定路径。待用生成树比较赋音和基本回路公共不动点，检验倒影自环 |
@@ -30,7 +30,7 @@
 | 28.2 | Hall 1935 定理 1，两配置声部数相同，位置保留重音，阈值非负 | [bounded_iff_hall、obstruction_iff、minDist_iff_hall](Math/Geometry/Matching.lean) 处理存在性、阻碍和最大距离。`unison_tritone` 的临界值为 6 |
 | 28.3 | [测地线](Math/Geometry/Geodesics.lean)，圆周周期 12，分别取总位移和最大位移 | 28.2 给最大位移阈值。待补常速路径、0 至 6 的两条弧、最优解集差异 |
 | 28.4 | 多和弦路径，固定声部、音域、交叉与增减员代价须分别标明 | `minDist_le` 给单段最优。待证无记忆拼接条件及有跨段约束的失败例 |
-| 29.1 | [Bjorklund](Math/Rhythm/Bjorklund.lean)，正周期、击点数在一与周期之间 | `word_maximallyEven` 给最大均匀性。待求原始字及支集的最小周期、稳定子阶和旋转对应，另列全休止 |
+| 29.1 | [Bjorklund](Math/Rhythm/Bjorklund.lean)，正周期、击点数在一与周期之间 | `phaseCut_spec` 给旋转，`word_maximallyEven` 给最大均匀性。[euclidean_periods、boundary_periods、rhythm_eight](Math/Rhythm/MetricalPeriods.lean) 给两种支集最小正周期及稳定子阶，另列全休止与全击点。文献见 [Morrill 推论 4.2](https://doi.org/10.1017/S0004972722000909) |
 | 29.2 | [Vuza](Math/Rhythm/Vuza.lean) 两个子集，任意正阶与自然数覆盖重数 | `tiling_iff_convolution`、`spectral_tiling`、`spectral_cover` 连接唯一表示、零频基数与其余频率乘积。模四见 `tiling_examples` |
 | 29.3 | 独立平移、同一单位倍乘与交换两因子，保留非周期条件 | `tiling_iff_unique` 和 `aperiodic_iff` 是判据。待证操作不变、字典序规范化及等大小异轨例 |
 | 29.4 | 循环群铺砌、局部替换及多因子复合 | `spectral_cover` 处理两因子计数。待比较替换前后唯一覆盖与周期性，给多因子整体重叠例 |
@@ -51,7 +51,7 @@
 | 32.2 | [半音和声](Syntax/Harmony/Chromatic.lean)，按大小调、转位、七和弦及离调依次扩充 | `analyses_examples` 给旧规则 IV–I 无解。待证扩充嵌入、增读及另一终止判据的差异 |
 | 32.3 | 实际拼写、低音、允许重复省略与解决方向 | `same_key` 界定等音。增六、属七、减七与那不勒斯和弦的后继消歧待证 |
 | 32.4 | [调区路线](Syntax/Harmony/Routes.lean)，连续乐句、枢纽和终止证据 | 待证划分与带边界图路径对应，分别检验唯一、多解、无解 |
-| 33.1 | [Fenaroli 表](Syntax/Harmony/Sources.md)，固定大调自然低音且同一配置通过一表 | `only_three_changes` 给表差异。`intersection_iff` 证明反向合规恰排除第 4、6、7 级，配置存在性另核 |
+| 33.1 | [Fenaroli 表](Syntax/Harmony/Sources.md)，固定大调自然低音且同一配置通过一表 | `only_three_changes` 给表差异。`intersection_iff`、`table_realizable` 和 `common_iff` 证明两方向各级均有配置，若同时通过两表则恰排除第 4、6、7 级 |
 | 33.2 | [数字低音](Syntax/Harmony/FiguredBass.lean)，有限音域、固定低音和声部数 | 待证数字及变音与配置集合的双向关系，另加跨拍延留的无解例 |
 | 33.3 | [四部写作](Syntax/EnsembleChecks.lean)，终止低音、旋律位置和解决要求分列 | `inner_parts_matter` 给内声部差异。正格、变格、半终止、阻碍、回避、重叠仍需逐类比较 |
 | 33.4 | [和声惯例](Syntax/Harmony/Sources.md)，固定标记版本及实奏低音 | `unique_factor_iff` 给一般恢复判据。待落实各标签及替换、经过低音下的保持条件 |

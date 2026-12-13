@@ -973,6 +973,19 @@ $81/80$ 对应 $(-4,4,-1)$，消去条件为 $4b=4a+c$。在正模数 $n$ 下，
 在十二音级中，步长 7 可走遍全体，步长 4 的第四项已经重复。
 \end{theorem}
 
+\begin{theorem}[循环后继与音阶性质]\label{thm:scale-comparison}
+\uses{thm:integer-tuning}
+\lean{Musiclib.Math.Tuning.forward_eq, Musiclib.Math.Tuning.cyclic_neighbor,
+Musiclib.Math.Tuning.Scale.dense_even, Musiclib.Math.Tuning.Scale.small_wellFormed,
+Musiclib.Math.Tuning.Scale.pair_properties, Musiclib.Math.Tuning.Scale.filled_pair,
+Musiclib.Math.Tuning.Scale.four_six}
+截取互异且至少两音时，每个音的循环后继由最小正向距离唯一确定，距离与起点无关。
+在 $n\le k+1$ 时，任一 $k$ 音音阶均最大均匀。模四的 $\{0,1\}$ 良构且满足
+Myhill 条件，相邻距离为 1 和 3。模二全集良构且最大均匀，级距只有一种大小。
+模六的 $\{0,1,3,4\}$ 最大均匀，却既不良构也不满足 Myhill 条件。
+模数小于六时，至少两音的最大均匀音阶均良构。
+\end{theorem}
+
 \begin{theorem}[自相关与固定重数覆盖]\label{thm:cyclic-fourier}
 \uses{def:iv}
 \lean{Musiclib.Math.SetTheory.pairCount_sum, Musiclib.Math.SetTheory.correlation,
@@ -985,6 +998,24 @@ $\widehat r_A(k)=|\widehat{1_A}(k)|^2$。反演给出逐差相同与逐频率等
 十二音级时这就是有向计数。四音集 $\{0,1,4,6\}$ 与 $\{0,1,3,7\}$ 谱模相同，
 移调倒影轨道不同。两集合之和均匀覆盖每点 $m$ 次当且仅当 $|A||B|=nm$ 且每个非零频率处
 $\widehat{1_A}(k)\widehat{1_B}(k)=0$。
+\end{theorem}
+
+\begin{theorem}[补权与平移周期]\label{thm:weighted-periods}
+\uses{thm:cyclic-fourier, thm:scale-comparison}
+\lean{Musiclib.Math.SetTheory.weighted_complement, Musiclib.Math.SetTheory.dft_weighted,
+Musiclib.Math.SetTheory.correlation_complement, Musiclib.Math.SetTheory.half_complement,
+Musiclib.Math.SetTheory.distinct_complement, Musiclib.Math.Rhythm.period_iff,
+Musiclib.Math.Rhythm.least_period, Musiclib.Math.Rhythm.periods_card,
+Musiclib.Math.Rhythm.euclidean_periods, Musiclib.Math.Rhythm.boundary_periods,
+Musiclib.Math.Rhythm.rhythm_eight}
+任意整数权 $w$ 的自相关仍对应频谱模平方。补权的自相关为
+$r_{m-w}(t)=nm^2-2m\sum_x w(x)+r_w(t)$。取 $m=1$ 与集合指示函数，半数基数时
+逐差计数不变。十二音级中 $\{0,1,2,3,5,6\}$ 与补集分居不同的移调倒影轨道。
+
+设有 $k>0$ 个最大均匀的发声位置。把全体位置求和，平移周期 $t$ 须满足 $kt=0$。
+令 $g=\gcd(n,k)$，跨 $k/g$ 级的距离恒为 $n/g$，故最小正周期为 $n/g$，
+平移稳定子阶为 $g$。欧几里得节奏与 Bjorklund 原始输出均满足此式。八格六击的最小
+周期为四，稳定子阶为二。全休止与全击点允许所有平移。
 \end{theorem}
 
 \begin{theorem}[保音程映射与位置匹配]\label{thm:interval-matching}
@@ -1079,8 +1110,9 @@ IV--V--I 有解，空列和 IV--I 无解。I--I 的两种中心都保留。
 
 \begin{theorem}[八度规则与爵士替代]\label{thm:harmony-intersections}
 \lean{Musiclib.Syntax.Harmony.Partimento.intersection_iff,
+Musiclib.Syntax.Harmony.Partimento.table_realizable, Musiclib.Syntax.Harmony.Partimento.common_iff,
 Musiclib.Syntax.Jazz.reharmonize_iff, Musiclib.Syntax.Jazz.shared_extensions}
-选定八度规则的自然低音，固定已满足上行或下行表的四部配置。另一表也通过当且仅当级数在
+八度规则的每级自然低音均可按各自方向配出表列音。固定已满足上行或下行表的四部配置。另一表也通过当且仅当级数在
 第 1、2、3、5 级中。其余级数有一表必需而另一表排除的字母音程。另在指定的爵士配置下，
 两和弦不同且各自配置合规时，旋律须非空并逐音属于交集。三全音替代的属七和弦原本共用
 三音与七音，分别加入升十一音会使对应的另一个根音进入交集。
