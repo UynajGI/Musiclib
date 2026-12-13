@@ -68,6 +68,7 @@ import Math.Sound.Modes
 import Math.Sound.Expansion
 import Math.Sound.Waves
 import Math.Sound.Orthogonality
+import Math.Sound.Stiffness
 import Math.Sound.Hearing
 import Math.Sound.VirtualPitch
 import Math.Sound.Timbre
