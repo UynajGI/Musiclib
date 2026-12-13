@@ -192,9 +192,8 @@ theorem wellFormed_iff_links : WellFormed s ↔ ∃ j d : ℕ, d.Coprime k ∧ �
     | zero => simp
     | succ t ih => intro ht; rw [h t ht, ih (by omega), succ_nsmul]; abel
 
-/-- Every coprime maximally even scale is well-formed. Its chromatic generator is the
-quotient of `Nd` by `k`, where `d` is the inverse of `N` modulo `k`. -/
-theorem wellFormed_of_coprime (hk : 2 ≤ k) (hc : k.Coprime N) (h : MaximallyEven s) : WellFormed s := by
+theorem integer_generator (hk : 2 ≤ k) (hc : k.Coprime N) (h : MaximallyEven s) :
+    ∃ j d : ℕ, d.Coprime k ∧ ∃ g : ℤ, ∀ t < k, span s j (t*d) = t*g := by
   obtain ⟨j, _, hj⟩ := normalForm s h
   obtain ⟨d, _, hd⟩ := Nat.exists_mul_mod_eq_one_of_coprime hc.symm hk
   have hc' : (N*d).Coprime k := by
@@ -202,7 +201,7 @@ theorem wellFormed_of_coprime (hk : 2 ≤ k) (hc : k.Coprime N) (h : MaximallyEv
     rw [Nat.gcd_comm, Nat.gcd_rec, hd]; simp
   let g := N*d/k
   have hg : N*d = 1 + k*g := by simpa [g, hd] using (Nat.mod_add_div (N*d) k).symm
-  refine ⟨j, d, (Nat.coprime_mul_iff_left.mp hc').2, (g : ZMod N), fun t ht => ?_⟩
+  refine ⟨j, d, (Nat.coprime_mul_iff_left.mp hc').2, (g : ℤ), fun t ht => ?_⟩
   have hfloor : floorPitch k N (t*d) = (t : ℤ)*g := by
     have z : (N : ℤ)*d = 1 + (k : ℤ)*g := by exact_mod_cast hg
     unfold floorPitch
@@ -210,7 +209,21 @@ theorem wellFormed_of_coprime (hk : 2 ≤ k) (hc : k.Coprime N) (h : MaximallyEv
       show (t : ℤ)*(1+k*g) = t+(t*g)*k by ring,
       Int.add_mul_ediv_right _ _ (by exact_mod_cast s.positive.ne'),
       Int.ediv_eq_zero_of_lt (by positivity) (by exact_mod_cast ht), zero_add]
-  rw [extendForm s j hj, hfloor]; push_cast; simp [nsmul_eq_mul]
+  rw [span, extendForm s j hj, hfloor, add_sub_cancel_left]
+
+theorem wellFormed_of_generator {j d : ℕ} (hd : d.Coprime k) (g : ℤ)
+    (h : ∀ t < k, span s j (t*d) = t*g) : WellFormed s := by
+  refine ⟨j, d, hd, (g : ZMod N), fun t ht ↦ ?_⟩
+  have e : s.pitch (j+t*d) - s.pitch j = (t : ℤ)*g := h t ht
+  rw [sub_eq_iff_eq_add.mp e, add_comm ((t : ℤ)*g)]
+  simp [nsmul_eq_mul]
+
+/-- Every coprime maximally even scale is well-formed. Its chromatic generator is the
+quotient of `Nd` by `k`, where `d` is the inverse of `N` modulo `k`. -/
+theorem wellFormed_of_coprime (hk : 2 ≤ k) (hc : k.Coprime N) (h : MaximallyEven s) :
+    WellFormed s := by
+  obtain ⟨_, _, hd, g, gen⟩ := integer_generator s hk hc h
+  exact wellFormed_of_generator s hd g gen
 
 /-- A translated lower mechanical scale as an actual increasing cyclic pitch sequence. -/
 def mechanical (k N : ℕ) (hk : 0 < k) (hkN : k ≤ N) (a : ℤ) : Cyclic k N where
