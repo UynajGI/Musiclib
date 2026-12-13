@@ -1,6 +1,6 @@
 # PLAN4 第 45–50 阶段：文献章节与证明范围
 
-按集成提交 `c543f94` 核对 [52.1–3 的要求](PLAN4.md)、[来源对照](PLAN4-Sources.md)和[逐号索引](PLAN4-Index.md)，共 29 项。正式声明按 [Musiclib](Musiclib.lean) 经 [Math](Math.lean)、[Syntax](Syntax.lean) 导入的模块定位。此处按命题登记覆盖范围，计划勾选和构建验收另计。
+按集成提交 `c543f94` 核对 [52.1–3 的要求](PLAN4.md)、[来源对照](PLAN4-Sources.md)和[逐号索引](PLAN4-Index.md)，共 29 项。泊松计数按 `799e101`、形式语义按 `528affc` 补核。正式声明按 [Musiclib](Musiclib.lean) 经 [Math](Math.lean)、[Syntax](Syntax.lean) 导入的模块定位。此处按命题登记覆盖范围，计划勾选和构建验收另计。
 
 各项的「来源」只复述库内记录已定位的定义、公式或经验论述。题名、原术语、版次、年代、页码和学派归属仅列有记录者，省略的字段均为未载。阶段下列出所用理论或研究传统；未见独立学派记载的教材、标准和论文按研究对象分类。正文以外的摘要、书目、目录及二手引文分别标明。原文只给定义或实验描述时，以下量词、双向判据及反例均属库内推导，例中参数仅适用于该例。文末分列正文缺项与待证条件。
 
@@ -188,7 +188,7 @@
 | 作品与版本 | 章节和原定义范围 |
 | --- | --- |
 | Mazzola《Mathematical Music Theory—Status Quo 2000》，2001 年 10 月 15 日稿；同文收入 2004 年《Perspectives in Mathematical and Computational Music Theory》，第 42–77 页 | §2.2 稿 13–14 页对应印刷 52 页，地址、态射、协调图；Definition 1 稿 14–15 页对应 53 页，形式、标识和五类框架；§2.3 Example 1 稿 16 页对应 54 页，简单形式的恒等标识及一般形式态射；§2.4 稿 17–18 页对应 56 页，具名对象及坐标。 |
-| Mazzola《The Topos of Music》（2002） | 第 6 章 *Denotators* 第 47–102 页，§6.2.1、§6.2.2、§6.2.3、§6.3.1 起页 61、63、66、67，仅目录定位。 |
+| [Mazzola《The Topos of Music》（2002）](Math/Topos/Sources.md) | 第 6 章 *Denotators* 第 47–102 页，已核 §6.2.1 第 62 页注 19、63 页图 6.9，§6.2.2 第 63–64 页 Definition 3 和 §6.5 第 86 页；附录 E.3 第 1090–1091 页 Definition 140、Sorite 13 及空模段。其余页仅目录定位。 |
 | Mazzola《Towards a Galois Theory of Concepts》（2004） | 第 78 页自称专著后记，80–81 页改用一般拓扑斯与地址子范畴。81 页 Definition 1 第 2、5、6 条为标识、具名对象和简单形式，四类符号；82 页 Remark 2 以单点图替代 Synonymy 的改名用途。 |
 | 同卷 Montiel（2004），89 页起 | 91–92 页 Definition 1 转述 2002 专著的五类，列形式空间为标识定义域。属二手依据。 |
 | Mazzola、Andreatta（2007）*Diagrams, gestures and formulae in music*，*Journal of Mathematics and Music* 1(1)，23–46 页 | 40 页 Fact 7.5 及前段：局部网络对应可表函子图在地址模求值后的极限元素；手势另见 50.4。 |
@@ -204,6 +204,8 @@
 **原定义。** §2.2 稿 13 页，`Mod` 取有单位结合环上的左模，`M@N` 为 diaffine 态射集，数据为环同态、半线性映射及平移。`Mod@` 是集合值预层范畴，`@A` 表示可表预层，`A@F` 为求值。§2.4 的 denotator 有名称、地址、形式和坐标四项；坐标 $c\in A@\mathrm{fun}(F)$ 给 Yoneda 对应的自然变换。
 
 **通常模。** [ModuleAddress](Math/Topos/ModuleAddress.lean) 以 `Address`、`Change` 构造小范畴，点函数为 $x\mapsto Lx+a$。态射相等推出标量同态和点函数均相等；`Change.ext` 以二者相等推回。`same_points_distinct_scalars` 对 $\mathbb Z\times\mathbb Z\to\mathbb Z$ 取两个投影，点函数相同而标量映射不同。[Denotator](Math/Topos/Denotator.lean) `readdress_yoneda` 固定形式空间和地址后，变址保名，坐标按预合成变化。`namedEquiv`、`named_pull_yoneda` 对具名函数预层 `namedSpace` 特化这两个方向。
+
+**按环区分的空地址。** 附录 E.3 对每个有单位环 R 增加空模。`Indexed.fromEmpty` 给出从该空模到任意 S 地址的箭头与保幺同态 R → S 的双射；`no_incoming` 排除普通模到空模的箭头。`scalar_id`、`scalar_comp` 验证恒等和复合在标量上的作用。`distinct` 给出同一空点函数上的两个不同投影，故要按标量区分。`initial` 用整数环的初性，`named_pull` 与 `forget` 处理沿空源变址。§6.2.1 注 19 的整数零模另有一个点；`zeroData`、`zeroEquiv` 给出一般零模的标量与点数据、以及整数情形的点对应。`enharmonic` 比较升 F 和降 G 的同音读数。以下单一初对象构造仅作对照。
 
 **空地址。** 原稿脚注 4 另纳空模。[EmptyAddress](Math/Topos/EmptyAddress.lean) `unique_iff` 对空源点集说明箭头唯一当且仅当到点函数集的映射双射，`labels` 给同一空函数可有两个标签的反例。`no_return` 由通常模有零点排除向空集的点作用。库内另添初对象，至任意对象恰有一箭头，`act_id`、`act_comp` 验恒等与复合；`onlyName`、`forget` 表明限制到空地址只剩名称。`zero_selects` 对同一环、给定模结构上的单元素零模能以平移选取目标任意点。
 
@@ -223,6 +225,8 @@
 
 `schedule_iff`：有限依赖图有拓扑排序当且仅当无环。取非空且互异的形式名、逐条许可条件和对所有合法前驱输入有定义的构造函数，`Program.existsUnique`、`Program.independent`、`Program.resolves` 给唯一解、任两排序同值及引用空间一致性。`PitchExample.swapped` 将改名和取幂交换排序而同值，`self_reference` 排除自环的排序。
 
+**版本转换。** 2002 年 Definition 3 第 (iii) 项给标识方向，第 (iv) 项给各类图。按 2004 年后记第 82 页 Remark 2，`Body.revise` 只把 Syn 改为单点 Limit。沿框架同构，`Entry.recover` 取回原标识，`Entry.image_iff` 双向保留像成员资格，无须标识满射。`Program.revise_resolves` 保留已求值程序的引用和空间。
+
 ### 49.4　内部幂与逐窗取幂
 
 **来源。** §2.2 稿 13 页写 $(\Omega^F)(A)=\mathrm{Sub}(@A\times F)$。数学依据为 Mathlib v4.34.0 的预层指数伴随与子对象分类子。[Power](Math/Topos/Power.lean) `powerSubobject` 对任意小范畴上的类型值预层 $F,H$ 给双向对应 $\mathrm{Hom}(H,\Omega^F)\simeq\mathrm{Sub}(H\times F)$；`power_natural` 对任意 $k:K\to H$ 把预合成对应到沿 $k\times1_F$ 拉回。`powerSections` 取 $H=@A$ 还原原式。
@@ -237,11 +241,15 @@
 
 **反例。** `SelfReference.no_solution`、`multiple_solutions` 固定名称，二元常值预层的交换自指无坐标解，恒等自指有两个。这里的唯一性指坐标方程的解；前述同构比较带结构的代数或余代数。
 
+**互相引用的音列。** 专著第 86 页以无穷乘积解 `Limit(Pitch,PitchSequence)`。库内对任意小指标集、后继函数 σ 和预层族 P 取 `(FX)ᵢ = Pᵢ × X_{σ(i)}`。`Sequence.terminal` 直接构造终余代数，`trace_natural` 保证逐项读数与变址交换，`Duet.period`、`notes_read` 从两个方向读出交替的 C 和 E。此处允许一个名称引用另一名称，区别于上面的逐分量构造。
+
 ### 49.6　局部作品、重叠和名称
 
 **来源。** Stacks Project Definition 6.7.1 给开覆盖上截面相容及唯一粘合。库内[局部作品](Math/Topos/Descent.lean)固定时间窗形式层 $S$ 和开覆盖 $V=\bigcup U_i$；每个 $W\subseteq U_i$ 上给到公共坐标系的双射 $d_i(W)$，须与所有限制交换。
 
 **方向与反例。** 过渡 $g_{ji}=d_j^{-1}d_i$，`change_cut`、`cocycle` 推出限制相容和三重交上 $g_{kj}g_{ji}=g_{ki}$。`compatible_iff`、`descent`：重叠上 $g_{ji}(x_i|_W)=x_j|_W$ 当且仅当给定任一整体名后有唯一整体作品，坐标限制为各 $d_i(x_i)$。正向粘合公共坐标，反向限制整体截面。`exact_names` 另要求局部名全等于给定名。`retitle_iff`、`fits_iff_retitle` 允许逐窗独立置换名称；`distinct_names` 可选不同整体名，`unique_class` 按同坐标改名取商后唯一。[三拍例](Blueprint/src/p4descent.tex) `ThreeBeatExample.inconsistent_titles` 中 C–E 和 E–G 重叠于 E，坐标可合，保留 `opening` 与 `closing` 两个不同局部名则无解。
+
+**直接给过渡映射。** [Transition](Math/Topos/Descent.lean) 只给各交窗上的双射和对限制的自然性。`cocycle_iff` 把三重交条件与相容读数族到每个局部坐标的满射性互推。`localEquiv` 在此条件下给双射；`global_iff` 只处理窗族覆盖的部分，`realize` 再用开覆盖与公共坐标系恢复原层截面。`corrected`、`wrong_key` 对照第二窗升半音时的坐标校正和直接拼接。见[蓝图](Blueprint/src/p4forms3.tex)。
 
 ## 50　符号学、诠释、媒体时间与手势
 
@@ -296,14 +304,14 @@
 | 47.4 | Datseris 等的记录定位到式 (1)，未载年份；Honing、de Haas（2008）采用摘要 | 比率、曲内均值与速度效应须分别核对；固定折点为库内选择。 |
 | 48.1、48.2 | Lerdahl、Krumhansl（2007）只列调性空间与张力背景；Narmour（1990）未列具体章节评分表 | 混合调式取本库五层；五项量化来自 2002 年实验论文表 1、2。探测音的原始逐次评分与方差另缺。 |
 | 48.3–6 | Shannon 定位 §6；吉布斯系综为库内定义；Pearce、Wiggins 与 Last、Penrose 仅列文章或著作范围 | 逐纤维恢复、降温、派生终止、可测编号都按库内命题登记。Xenakis 的 196 格计数有独立章目。 |
-| 49.1–4 | 《The Topos of Music》（2002）第 6 章仅目录；特设空模的具体箭头与复合规则待核 | 2001 稿、2004 同文与后记逐版列明，Montiel 只作转述。四类时间窗构造也单列。 |
+| 49.1–4 | 《The Topos of Music》（2002）第 62–64 页及附录 E.3 已核，第 6 章其余各页除第 86 页外仍仅目录定位 | 2001 稿、2004 同文与后记逐版列明，Montiel 只作转述。四类时间窗构造也单列。 |
 | 49.5–6 | Adámek（1974）记录论文页段；Stacks Project 定位 Definition 6.7.1 | 可数链的保持性、固定层的局部坐标及改名均为本库使用范围。 |
 | 50.1–2 | Molino 经 Nattiez 英译本转述；Agawu（1991）第 2 章仅核书目，第 3 章仅列主题；Monelle 章名据书评目录 | 三分法有 Walton 等图 1 的独立参照。修辞、引用、功能、线索、许可及严格评价关系均需分析者给出。 |
 | 50.3–4 | Kramer 后文未列版年和段落；电影配乐研究与 Lee、Lee（2005）采用摘要；Mazzola、Andreatta（2007）手势部分采用摘要 | 叙事时间、取整、通道内容和时间变换是形式化参数。49.1 的同篇第 40 页有单独核对记录。 |
 
 ## 52.3　最小待证陈述和依赖
 
-**原任务尚待定式的部分。** 49.2 的空模见[原定义定位](Services/Formalization/README.md#音乐拓扑斯的定义与证明)和[空地址声明](Math/Topos/EmptyAddress.lean)。先从原版确定空模 $E$ 与每个通常地址 $A$ 间的 `Hom(E,A)`、`Hom(A,E)`、`Hom(E,E)`，以及箭头相等是否还比较标签或标量。最小核对为：逐类给出原允许箭头与所用类型的双向对应；对每个对象核恒等，对每对可复合箭头核对应保持复合。依赖原文的箭头、相等及复合规则和 `ModuleAddress.Change`。若采用本库初对象解释，还须逐个验证从 $E$ 出发的箭头唯一；`labels` 已说明空函数唯一这一条件单独不够。
+**空地址的范围。** 49.2 已按附录 E.3 核对标量同态、箭头方向、恒等与复合。若将所有环的空地址合并为一个附加初对象，须逐个目标检查标量同态是否唯一。`Indexed.distinct` 排除无条件合并后仍能恢复全部箭头的说法。
 
 **文献规则与库内模型的适用边界。** 下表列从现有形式化扩大到相应原规则时的最小核对条件，独立于上文已证结论。未经原文确定的公式和实测参数保留为输入。
 

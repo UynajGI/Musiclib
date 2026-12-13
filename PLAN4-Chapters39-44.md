@@ -2,7 +2,7 @@
 
 按 [52.1–52.3](PLAN4.md) 核对 [39.1–44.5](PLAN4.md) 共 26 项。依据为[逐项索引](PLAN4-Index.md)、[既有核对记录](PLAN4-Sources.md)及下列分支资料。表中列出取用的章、节、页、谱段或表项；只给条目名时范围限于所述规则。年代随版本、论文或录音分别注明；「待核」表示记录没有给出该项。学派栏按资料所载流派、曲种或理论体系填写。未载原文量词的谱例按单例，描述按原有限定登记。命题段的全称量词、存在量词、等价关系和构造反例均属库内结论。
 
-**版本与导入。** 以 `plan4-resume` 的 `c543f94` 为集成基线。[Musiclib](Musiclib.lean) 经 [Math](Math.lean) 与 [Syntax](Syntax.lean) 导入下列模块。`0773634` 中 [Lu](Math/Global/Lu.lean) 的五条新增定理及 [Transmission](Syntax/EastAsia/Transmission.lean) 的全部声明标「东亚增补」；基线有 Lu 的旧版，尚无 Transmission。43.4、44.1、44.2、44.4、44.5 按基线已导入的 [RoutesWest](Syntax/Traditions/RoutesWest.lean)、[Ensembles](Syntax/Traditions/Ensembles.lean)、[Oral](Syntax/Traditions/Oral.lean) 核对。声明按所链文件和命名空间列短名，蓝图仅供定位：[东亚](Blueprint/src/p4east.tex)、[东亚增补](Blueprint/src/p4east3.tex)、[南亚至大洋洲](Blueprint/src/p4regions.tex)。
+**版本与导入。** 以 `c543f94` 为基线，按 `57b815e` 补核。[Musiclib](Musiclib.lean) 经 [Math](Math.lean) 与 [Syntax](Syntax.lean) 导入下列模块。「东亚增补」指 `799e101` 已导入的 [Lu](Math/Global/Lu.lean) 和 [Transmission](Syntax/EastAsia/Transmission.lean)。声明按所链文件和命名空间列短名。蓝图：[东亚](Blueprint/src/p4east.tex)、[东亚增补](Blueprint/src/p4east3.tex)、[五正音](Blueprint/src/p4zheng.tex)、[南亚至大洋洲](Blueprint/src/p4regions.tex)、[分声与歌唱](Blueprint/src/p4oral3.tex)、[半行计量](Blueprint/src/p4waiata.tex)。
 
 ## 39 中国律学、宫调与旋法
 
@@ -36,11 +36,13 @@
 
 ### 39.3 宫位、主音与音级职能
 
-[四表的采用范围](Math/Global/Sources.md)：历史版本、年代、学派与逐级原文待核。库内以十二音级类计律位，宫为相对零。宫商角徵羽取 0、2、4、7、9；清乐另加清角 5、变宫 11，雅乐加变徵 6、变宫 11，燕乐加清角 5、闰 10。此处「雅乐」和 41.1 的日本雅乐分列。
+[四表的采用范围](Math/Global/Sources.md)：[Wang 等（ISMIR 2022）](https://doi.org/10.5281/zenodo.7316669)第 345 页图 1、第 346 页表 1 与注 2，按现代五声性调式取五声及三种七声，另两种六声未取。以十二音级类计律位，宫为相对零。宫商角徵羽取 0、2、4、7、9；清乐另加清角 5、变宫 11，雅乐加变徵 6、变宫 11，燕乐加清角 5、闰 10。闰又称清羽。此处「雅乐」和 41.1 的日本雅乐分列。
 
 - [Chinese](Math/Global/Chinese.lean) 的 `Mode n` 记录宫位 g 与音级 i。[Lu](Math/Global/Lu.lean) 的 `tonic` 为 `g+a(i)`，`collection` 取全表移 g 的像，`functionName` 读律位相对宫的差。任意单射表 a，同宫时不同级推出不同主音，反向由同级必同音得 `change_mode`；音集不随 i 改变。
 - `rotate` 改宫而保留 i。`shift_roles` 对任意表、任意移量 t 和律位 x：主音加 t，x 在旧集当且仅当 x+t 在新集，职能不变。`rename_transpose` 给指定音级偏移的换名与移调交换。
 - `Repertory.same_collection` 对任意两表 A、B 和宫位 g、h：同集推出音数相同且 `g−h=oA−oB`，这两项也足以恢复同集。偏移按五声、清乐、雅乐、燕乐取 0、0、5、7。`Repertory.different_tonic` 在此条件下把异主音双向归结为 `oA+A(i)≠oB+B(j)`。`tables`、`Repertory.common_example`：雅乐宫 5、燕乐宫 7 同集，同取第一级时异主音，改取雅乐第二级时同主音。
+
+- [Zheng](Math/Global/Zheng.lean) 的 `table_names`、`degree_note` 将正音的五个位置逐一对应到各表。`valid_iff` 对任一带宫位的音级，主音在五正音中当且仅当它唯一来自一个宫位与正音序号对。`valid_count` 每表得 60 个合法位置，`run_excluded` 表明闰在燕乐音集中却不在主音候选中。`same_gong`、`recover_gong` 给同宫同主音判据及给定主音与正音序号的唯一宫位。`same_set_other_tonic` 将上面的异主音条件限制到正音位置。
 
 ### 39.4 律调计数、燕乐异读和犯调
 
@@ -272,11 +274,14 @@
 | --- | --- |
 | [Capung Gantung，图 6，年代待核](Syntax/Traditions/Sources.md) | 巴厘 kotekan 的 polos、sangsi 合成。逐格互斥及休止另设。 |
 | [Ellis，On the Musical Scales of Various Nations（1885）](Math/Global/Sources.md) | DaMuSc `9a4589b` 的 `measured_scales.csv`，M0404 五音与 M0408 七音的相邻音分。两列各和为 1200，未给拉伸指数。 |
-| [Heins，第 114 页注 22，年代待核](Syntax/Traditions/Sources.md) | 爪哇一个 gong 分四个 kenong。pathet 的可奏键表独立给定。 |
+| [Heins，第 114 页注 22，年代待核](Syntax/Traditions/Sources.md) | 爪哇一个 gong 分四个 kenong。各段正整数长度由模型给定。 |
+| [Ishida（2008）第 479 页](https://doi.org/10.1163/22134379-90003652)，篇名依 [2009 年勘误](https://doi.org/10.1163/22134379-90003645) | pélog 的两套 gendèr 或 gambang 用键。lima、nem 共一套，barang 用另一套。曲中可有经过音。 |
 
 - [Gamelan](Math/Global/Gamelan.lean) 的 `Complementary` 逐格分配同一目标音，每格至多一部发声。`kotekan` 从任意布尔掩码生成互补分声；`complementary_iff` 反向以第一部是否发声造掩码。给定互补三列，`splits_iff`：生成该分声必在每个发声格取指定声部，反向满足这些格即够。`restChoices`、`split_count` 把原像与休止格的布尔选择配对，s 个休止格有 `2^s` 解；有一个休止即失唯一。
 - `measured_steps`、`unequal_steps` 取上述两列，区分实测音分与等分。[Ensembles](Syntax/Traditions/Ensembles.lean) 的 `keys` 取 lima、nem 均为 `{1,2,3,5,6}`，barang 取 `{2,3,5,6,7}`。`shared_keys`：任意键集三表皆允恰须包含于 `{2,3,5,6}`。`pathet_observation` 表明仅凭键位无法区分前两表。`sounding_iff` 对任意严格递增七键表，由同音分推出同一键号，反向取该键。`tuned_example` 的 1098 音分属 barang 不属 nem，0 音分相反。
 - `gong` 对任意四个自然段长及自然倍率给累计再扩拍与逐段扩拍再累计相等。任意边界集 E、自然数 i、`0≤r<k`，`gong_boundary` 从 `ik+r∈kE` 推出 `i∈E` 且 `r=0`；反向代入。因此段内新增细格与原边界分开。
+
+- [JavaCycle](Syntax/Traditions/JavaCycle.lean) 的 `instrument` 对任意键号集合检验同一件乐器是否可奏，`common` 给三种 pathet 共有的四键，`indistinguishable` 说明只观察键位时 lima 与 nem 同判。任取四个正段长与正整数细分倍率 k，`skeleton` 证明骨干格恰是范围内 k 的倍数，`kenong_origin` 证明每个细分后的段界都在骨干层且有唯一原像，`extra` 给 k 大于一时的非骨干格。
 
 ### 44.2 钟型、领答和其他非洲分支
 
@@ -286,12 +291,16 @@
 | Comparing Timeline Rhythms in Pygmy and Bushmen Music，年代及页码待核 | 三对二交叉节奏、舞步与鼓的分工；叠置同一钟型为库内练习。 |
 | Music of the Tabom: An Emblem of Identity，年代及页码待核 | 加纳塔博姆人 Agbe 领唱、合唱。等长模仿和半周期延迟另设。 |
 | Fürniss（2006），第 177–182 页，图 5.3–5.6 | 中非 Aka，D、E、G、A、C 相对五音，十二拍。主声部 mòtángòlè 首词为第 1 拍，低声部 ngúé wà lémbò 从主部第 6 拍起算。变体 a 发声段在主部第 7–12 拍，七个主部变体均在末拍休止。 |
-| 埃塞俄比亚 kinit 与南部非洲 Shumba，版本、年代、谱段待核 | tizita、bati、ambassel、anchiHoye 仅作四个表名。六格双手循环仅作构造。 |
+| [Conklin 与 Weisser §16.2 表 16.2](https://doi.org/10.1007/978-3-319-25931-4_16)；[Sinshaw 2020，SH-2019-594](https://doi.org/10.18535/ijsrm/v8i01.sh02) | bagana 的 tezeta 与 anchihoye 按最接近的平均律音记录，3、4 弦同指同音。krar 的 tizita 为 C、D、E、G、A、高八度 C。Bati、Ambassel 保留输入表。 |
+| [Perman（2020）第 64–65 页图 3、4](https://doi.org/10.1515/sem-2018-0057)；[Peterman（2010）第 237、239、240 页](https://doi.org/10.31091/mudra.v25i3.1560) | 前者取 Shumba 的低音和根音序列。后者取 Luken Pasipamire 授曲版本，以领左首击为零，领左右手为 0134、135，跟左右手为 1245、024，hosho 主拍 H 为 14。 |
 
 - [WestAfrica](Syntax/Traditions/WestAfrica.lean) 的 `bell_phase`、`three_over_two` 取主拍每三格、交叉拍每两格。[Ensembles](Syntax/Traditions/Ensembles.lean) 中 `WestAfrica.joint_bell` 调用 [30.1 的 joint_iff](Math/Meter/LayerFamily.lean)：任意整数相位 a、c，有共同击点当且仅当有一个候选钟击 b 的三层两两相容。`joint_bell_iff` 从共同点相减得 `3∣b−a`、`2∣b−c`；反向取时刻 b。`bell_phases` 原位只有 0；`shifted_bell` 的 5 适合 `(2,1)`，不适合 `(2,0)`。
 - `WestAfrica.answer_origin` 在非空领句起音均在前六格、答句逐击延后六格、双方各占一周期时，把每个答句起音追溯到一个领句起音。`Ensembles.phase` 改观察为任意正周期 n 的起音集合 P：两次旋转相同恰须延迟差落在稳定子 H。`unique_answer` 对任意许可延迟集 D，延迟到答句的映射单射，恰须任意 a、b 属 D 且 `a−b∈H` 时 `a=b`；`unique_finite` 推出有限候选数保持。音高、时值、同格重数已略去。
 - `swap_delay` 对反向应答给两延迟之和属于 H 的充要条件；`joint_phase` 对有序两声部给两共同移量之差属于两稳定子交集的充要条件。`aka_entry` 的低部零基格 1 至 6 正移 5 到 6 至 11，再移 5 不能返回，逆移量为 7。`aka` 对任意两整数音域，所有可归属的音都只能来自一部恰须两域不交；交集中任一点会有两个标签。
 - `kinit_shift` 对每个输入的单射五音表与任意整数移量保持互异。`kinit_exchange`：同移后交换有序两音所得与未交换相同当且仅当级号相同。`shumba` 的六格 `{0,1,3,4}`、`{0,2,4}` 共同稳定相位只有 0；另例 `{0,3}` 移 1 得 `{1,4}`，交换后移 1 失败、移 2 成功。
+
+- [VoiceCycles](Syntax/Traditions/VoiceCycles.lean) 的 `Timeline.coincidence` 对任一共同原点给出三层同击恰在整十二格。`Response.unique` 对任意许可移位向量族，把带标签的全体回答唯一分解与逐声部模稳定子的映射单射互推；`attack` 给每击唯一来源，`ambiguous` 给不同移位同答句的反例。`Aka.labels` 在主声部首击、末休的条件下给交换判据：位移六格且主部恰占前六格。
+- `Bagana.distinction` 区分两张指序表的同移，`strings` 对任意单射指音表给同音弦交换条件。`Shumba.bass` 取低音，跟奏可为一格或四格；`recover` 另取 Peterman 双手互锁，有一格与五格两解，固定 H 行后仅一格。`right_phase` 检出前述六格练习与原谱的右手相位差。
 
 ### 44.3 美洲的循环词与排箫轮奏
 
@@ -313,9 +322,13 @@
 | --- | --- |
 | The Canadian Encyclopedia，Inuit Vocal Games，年代待核 | Inuit 声乐游戏中的半拍模仿、吸气与呼气交替。 |
 | Te Ara，Māori music（1966）第 4 页 | Māori 歌唱的吟诵音及上下辅助音。音节内容、分组与吟诵音作为输入。 |
+| [McLean（1982），The “Rule of Eight” and Text/Music Relationships in Traditional Maori Waiata](https://www.jstor.org/stable/30027844)，摘要 | 所选十五首 waiata 每半行八单位，短元音计一，长元音计二。未列逐音分节。 |
 
 - [Oral](Syntax/Traditions/Oral.lean) 的 `katajjait`：任意自然 n，每步反转的布尔呼吸序列在第 n 次回到初态必有 n 偶；反向按奇偶构造。`duet_iff` 另假设两人同序号同方向、起点 `2i,2i+d`、两人都闭圈，存在双序列恰须 n 偶且自然延迟 d=1，含 n=0。`duet_unique` 由首个方向定两列。`duet_examples` 中 `(4,1)` 可行，`(3,1),(4,0)` 失败。
 - `waiata` 对任意整数吟诵音 s、t 和两列，减掉各自吟诵音后相等，当且仅当后列逐音移 `t−s`。`setting_iff` 对所有每音节非空的分节列，保留顺序和重复、允许换词，逐节相对音列相同与逐节对应同移互推。`setting_flat` 推出展平后同移。`resegmented` 中 `[0,1],[0]` 与 `[5],[6,5]` 展平同移 5 而音节界不同。
+
+- [Singing](Syntax/Traditions/Singing.lean) 的 `Katajjait.duo_iff` 给初相 a、b 与任意固定延迟 d 的可行条件：周期为偶数且第二人在第 d 格的方向等于 a。`half_beat` 取 d=1，要求初相相反。`Waiata.fits_iff` 对连续非空配音给出文本长度不超过音符数、空文本须配空列的双向条件。
+- [WaiataMetre](Syntax/Traditions/WaiataMetre.lean) 的 `mem_patterns` 对任意计量值证明递推枚举的双向条件；`enumeration` 给八单位的 34 种无重复序列。库内另取一个元音一个非空音组，`unbounded` 证明音符数无上界。对元音数 m、k 的合格两行，`common` 证明给定相对旋律共用恰需音符数 N 至少为二者的最大值；`different_cuts` 另要求 m≠k 或 N>m 才有不同分组。`synthetic` 用四长元音、五个音符示例。
 
 ### 44.5 其余四种分组解释
 
@@ -334,7 +347,7 @@
 | --- | --- | --- |
 | 39.1、39.4 | 《後漢書》《新唐書》的名表，以及蓝图记录的异文与分布 | 四库本异文所在页及两写上下文；《宋史》蔡元定原表卷页；《夢溪筆談》卷六逐律原表和所据底本。 |
 | 39.2 | 《律學》算法转录及现代小数表 | 朱载堉《律吕精义》原书的版本、卷页、单位、记数法与有效位。 |
-| 39.3、39.4 | 四张半音表和两类读法输入 | 分别指认清乐、雅乐、燕乐的原始音级表及犯调、转调的许可依据。 |
+| 39.3、39.4 | Wang 等所列现代四表和两类读法输入 | 若转用其他历史版本，需重核清乐、雅乐、燕乐的音名及犯调、转调许可依据。 |
 | 40.1–40.4 | 教学表、图七、曲谱节录、唱词转录及润腔描述 | 借字的一致性约定与具体指法表；GQ39 未公开录音；《採花》有板眼的逐字谱和过门；可逐音核对支声起点的版本。 |
 | 40.5 | [UNESCO 名录入口](PLAN4.md)、从江转录、Ingram 的一般描述、论文引言与题干 | 具体歌种和演唱版本中上下部对应的角、省、领唱者、起止时码、低部保持及换音位置。 |
 | 41.1、41.2 | 网上曲式、指法与调弦表 | 逐段实奏的装饰、跨流派音高修饰与孔位的对应。 |
@@ -342,7 +355,7 @@
 | 41.4 | Choi 摘要及 GADC 片段表 | Choi 所据 1971 年演奏、两套分段的全谱、逐音时码及各长短的边界标注。 |
 | 42.1–42.4 | 古籍指定颂、现代比值、简化例句与分组文献 | 具体流派派生拉格的禁行与装饰轨迹、具体南印度乐句的指定击偏移。古籍计数、现代比值与实奏分列。 |
 | 43.1–43.4 | 升序近似、百科条目、套曲概述与 Arabov 的器乐规则 | 各自谱例的对应枢纽、分句及变体；维吾尔木卡姆原谱的各段节奏型、衔接和终止音。 |
-| 44.1、44.2 | 分声图、实测表、锣周期、钟型及 Aka 变体 a | 各 pathet 的走向、落音及键功能；四种 kinit 各自的音表版本；Shumba 演奏版本与双手转谱。 |
+| 44.1、44.2 | 分声图、实测表、锣周期、键位、钟型、Aka 变体 a、两张 bagana 音表、两份 Shumba 记录 | 各 pathet 的走向与落音；Bati 和 Ambassel 的五音表；跨版本的微时差。 |
 | 44.3 | [美国国会图书馆目录](PLAN4.md)、Horniman 藏品说明 | 两支排箫的实际音域和逐音分配；五种伴奏所对应的录音、时码和转写者。 |
 | 44.4、44.5 | 百科条目、公开摘要和指定谱表 | [Morphology and Phonology of Katajjait](PLAN4.md) 仅作定位；具体呼吸轮次和 waiata 音节谱待核。Goldsworthy 仅有摘要，缺各声部起音谱。其余三项限所引表、节、例。 |
 
@@ -353,7 +366,7 @@
 | 编号 | 最小待证陈述或待判问题 | 前提与依赖 |
 | --- | --- | --- |
 | 39.2 | 所据原书应钟数按原单位化为 q 后，判定它是否为精确根在该位数的向下截位；若是，给该 q 的十二步误差界。 | 原书数字与位权、单位换算；`successive_roots`、`truncation`、`cent_truncation`。 |
-| 39.3 | 给定一个有据的版本，逐级折算后是否与所标 `Repertory.notes` 一致？ | 该版本音级名、宫位、律高到十二音级的映射和取整约定；`functionName`、`same_collection`。 |
+| 39.3 | 给定另一历史版本，逐级折算后是否与现代四表的音名及主音许可同时一致？ | 该版本音级名、宫位、律高到十二音级的映射、取整和主音条件；`table_names`、`valid_iff`。 |
 | 39.4 | 给定两版名表、相对律差及一处绝对参照，判定指定同名项是否同高；给定一段骨干、终止和偏音，判定哪种读法独占。 | 原表和同名映射、两个许可集及实际观测；`anchored`、`distinguish`。 |
 | 40.1、40.2 | 对一个给定谱段，是否存在同一借字表使逐位译高相符并能选出合法指法列？ | 每字允许借读、实际调弦、候选指法及转接规则；`candidate_iff`、`fingerings_iff`。逐位独立选择不足以推出同字同读。 |
 | 40.3 | 《採花》指定版本两句的实记拍点是否满足 `turn`，若满足，间隔为何值？ | 逐字拍点、周期和句界的统一单位，原谱过门；`sings`、`xipi_gap`、`turn_expand`。 |
@@ -367,7 +380,7 @@
 | 43.1–43.3 | 对指定版本换标，逐边的枢纽许可是否恒定？对给定的土耳其、波斯谱段，分别检查三段走向和独立收束是否合规。 | 有向图、频率比映射、实际分句与时值；`ratio_exact`、`seyir`、`forud_iff`。 |
 | 43.4 | 给定一个木卡姆谱本，末段末曲是否满该段节奏周期，实际末音是否符合所载收束？ | 各段有据的节奏型、曲长、音高与收束规则；`Suite.finish`、`final_piece` 只处理次序与曲长，需另记末音。 |
 | 44.1 | 对同一组可奏键，加入有据的终止规则后能否找到区分 lima、nem 的短句？ | 同一调律、键表及两种实际落音规则；`sounding_iff`、`pathet_observation`。 |
-| 44.2 | 若只见领答合并的击点集 U，已知领句 P 和许可延迟 D，求 `∃! d∈D, U=P∪rotate d P` 的判据。另在有据的 kinit 表与 Shumba 双手谱上检验同移及交换。 | 合并观察另需标明同时起音如何计数；`unique_answer` 只处理答句可单独观察的情形。具体五音表与双手击点；`kinit_exchange`、`joint_phase`、`swap_delay`。 |
+| 44.2 | 若只见领答合并的击点集 U，已知领句 P 和许可延迟 D，求 `∃! d∈D, U=P∪rotate d P` 的判据。 | 合并观察另需标明同时起音如何计数；`unique_answer`、`Response.unique` 处理能单独观察回答的情形。 |
 | 44.3 | 给定一对馆藏排箫音域及一条逐音转写，两种起手中恰有一种可行吗？ | 两器音域、发音次序；`pipes`、`playable`。 |
 | 44.4 | 给定实际双人呼吸记录，是否闭合且同序号同向？给定两节 waiata，逐音节归一后是否相同？ | 原始吸呼序号、半拍延迟及分节配词、吟诵音；`duet`、`setting_iff`。 |
 | 44.5 | 对一份 ʽimene tuki 分声谱，喉音层是否增加可观察起音？另三种分组解释限所选谱型及明列模型条件。 | 分声起音、共同时基；`tuki`。Yodaya 若更换格长需重新换算，powwow 若轮长可变需另给轮界。 |

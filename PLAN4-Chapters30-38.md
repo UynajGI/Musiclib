@@ -2,22 +2,22 @@
 
 按 `c543f942400d08c906fe05f2b96c5d042d07fa90` 的[任务](PLAN4.md)、[索引](PLAN4-Index.md)和[来源对照](PLAN4-Sources.md)登记 38 项，供 52.1–3 复核。范围以各条列出的章节、规则、表格和谱例为界。文献年份、版本、原术语及原量词只取仓库已有记录；未录的版本或出版年记为未详。各节标明采用的理论传统，未细分学派时按研究对象归类。段末另列缺少正文的来源与待证问题。
 
-下表“来源”列给原定义、规则或定位。只见书目、摘要、转引时标明层次。“证明”列的全称量词限于所列模型，`A ⇔ B` 分别登记 `A → B` 的必要条件和 `B → A` 的充分条件，例证只及给定输入。除明确引述的命题外，表内数学结论、数值参数与反例均为库内推论或选例。OMT 指 *Open Music Theory*；带源文件名和行号的条目沿用[快照 `a907aa0`](PLAN4-Sources.md#L239)，网页章节另列。
+下表“来源”列给原定义、规则或定位。只见书目、摘要、转引时标明层次。“证明”列的全称量词限于所列模型，`A ⇔ B` 分别登记 `A → B` 的必要条件和 `B → A` 的充分条件，例证只及给定输入。除明确引述的命题外，表内数学结论、数值参数与反例均为库内推论或选例。OMT 指 *Open Music Theory*；带源文件名和行号的条目沿用[快照 `a907aa0`](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L239)，网页章节另列。
 
 ## 30 节拍层、拍组与速度
 
-参见[节拍文献和谱例](Math/Meter/Sources.md)、[首批 30.1](PLAN4-Sources.md#L57)及[细分至速度](PLAN4-Sources.md#L238)。
+参见[节拍文献和谱例](Math/Meter/Sources.md)、[首批 30.1](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L57)及[细分至速度](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L238)。
 
 | 编号 | 来源、原定义或规则 | 证明、量词与条件 | 边界或反例 |
 | --- | --- | --- | --- |
-| 30.1 | Krebs，*Fantasy Pieces*（1999）第 2 章，22–62 页：节拍不协和的分组与位移。另据 [MATHS 714 第 3 讲定理 2](PLAN4-Sources.md#L17)，同余式各模数至少为 2。 | [LayerFamily](Math/Meter/LayerFamily.lean) 令任意有限族共享整数格，周期为正整数，相位为整数。`joint_iff` 从共同击点推出每对周期的最大公约数整除相位差；反向以最小公倍数逐层合并。给一解 u，`joint_solutions` 得全解 u 加共同周期的整数倍；`first_joint_after` 含起点，`least_cycle` 在有解时取最小正周期。 | `three_layers` 为 9 + 36ℤ；第三相位 0 改为 1 使 6、9 两层失配。允许周期 1、重复层和空族，空族解为 ℤ，周期 1。 |
+| 30.1 | Krebs，*Fantasy Pieces*（1999）第 2 章，22–62 页：节拍不协和的分组与位移。另据 [MATHS 714 第 3 讲定理 2](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L17)，同余式各模数至少为 2。 | [LayerFamily](Math/Meter/LayerFamily.lean) 令任意有限族共享整数格，周期为正整数，相位为整数。`joint_iff` 从共同击点推出每对周期的最大公约数整除相位差；反向以最小公倍数逐层合并。给一解 u，`joint_solutions` 得全解 u 加共同周期的整数倍；`first_joint_after` 含起点，`least_cycle` 在有解时取最小正周期。 | `three_layers` 为 9 + 36ℤ；第三相位 0 改为 1 使 6、9 两层失配。允许周期 1、重复层和空族，空族解为 ℤ，周期 1。 |
 | 30.2 | OMT `meter.md` 6–19 行及 Gotham、Hamm、Shaffer 的 *Simple Meter and Time Signatures*、*Other Rhythmic Essentials*：三拍二分与二拍三分。数学依据为 Mathlib 4.34.0 `Rat.den_dvd`。 | [Subdivision](Math/Meter/Subdivision.lean) 对任意有限有理位置列，`integral_iff`、`valid_iff`：落格 ⇔ 各既约分母整除格数；`least` 取分母最小公倍数。另有正位置 t 时，`scaled`、`greatest` 以 t 为单位取最少 k 格，最大公步长为 t/k。[Grouping](Math/Meter/Grouping.lean) `uniform`、`same_grid`、`fills`、`replace`、`anacrusis`、`boundary` 比较树的叶时值、正 n 连音填满原段、从负时刻至零的弱起和后小节接收边界。 | 空列每拍最少一格；−1/2、1/3、3/4 需 12 格，2/3、4/3 最大步长 2/3。`six_eighths` 的 2+2+2 与 3+3 起音格相同、强弱不同；`uneven` 涵盖 2+2+3。 |
 | 30.3 | OMT `rhythmicValues.md` 24 行、`syncopation.md` 6、10、14–16 行：同高延音与节拍预期错位。MusicXML 4.0 `tie` 记录声音延续起止。Krebs 同章：同构层错位和不相容分组。 | [Syncopation](Math/Meter/Syncopation.lean) `plan_iff`、`exclusive`、`held_scale`、`silent_scale`、`gains_scale`：任意正有理缩放同施于音符和拍格，延音跨严格内点，休止按外定阈值取左闭右开，强度差序列不变。等距层限归一相位；同周期异相为位移，周期互不整除为分组；`hit_scale`、`grouping_scale`、`displacement_scale` 比较同乘正整数前后。 | `tied` 同高两音连奏与在强位置重奏的发声区间相同，跨越判定相反；`rests` 比较休止端点。 |
-| 30.4 | Desain、Honing（1993，[时间映射](PLAN4-Sources.md#L136)）：对速度倒数积分。库中直接取每拍秒数，停顿另设跳跃。 | [Tempo](Math/Performance/Tempo.lean) `Pieces.integrable` 对有限拼接、段内有连续延拓而分点任取的函数给可积性。任意闭拍段上可积且有公共正下界，`seconds_regular` 给连续严格递增，`seconds_inverse` 给像上存在且唯一的原像；`seconds_join` 给积分拼接。 | `tempo_change` 核变速；`stopped` 零速率段失单射；`pause_range` 在 a 处正跳 d 后严格递增，像排除 [a,a+d)。 |
+| 30.4 | Desain、Honing（1993，[时间映射](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L136)）：对速度倒数积分。库中直接取每拍秒数，停顿另设跳跃。 | [Tempo](Math/Performance/Tempo.lean) `Pieces.integrable` 对有限拼接、段内有连续延拓而分点任取的函数给可积性。任意闭拍段上可积且有公共正下界，`seconds_regular` 给连续严格递增，`seconds_inverse` 给像上存在且唯一的原像；`seconds_join` 给积分拼接。 | `tempo_change` 核变速；`stopped` 零速率段失单射；`pause_range` 在 a 处正跳 d 后严格递增，像排除 [a,a+d)。 |
 
 ## 31 动机、装饰与歌词
 
-参见[动机和演奏版本](Syntax/Phrase/Sources.md)、[词曲约束](Syntax/Instruments/Sources.md)、[Zhang 与 Cross 的比较单位](PLAN4-Sources.md#L138)及[归约对照](PLAN4-Sources.md#L242)。
+参见[动机和演奏版本](Syntax/Phrase/Sources.md)、[词曲约束](Syntax/Instruments/Sources.md)、[Zhang 与 Cross 的比较单位](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L138)及[归约对照](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L242)。
 
 | 编号 | 来源、原定义或规则 | 证明、量词与条件 | 边界或反例 |
 | --- | --- | --- | --- |
@@ -28,7 +28,7 @@
 
 ## 32 功能语法、半音和声与调区
 
-参见[功能语法的分向证明](PLAN4-Sources.md#L69)、[扩展和声](PLAN4-Sources.md#L246)、[和弦、声部与调区](Syntax/Harmony/Sources.md#L44)。
+参见[功能语法的分向证明](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L69)、[扩展和声](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L246)、[和弦、声部与调区](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Syntax/Harmony/Sources.md#L44)。
 
 | 编号 | 来源、原定义或规则 | 证明、量词与条件 | 边界或反例 |
 | --- | --- | --- | --- |
@@ -39,7 +39,7 @@
 
 ## 33 通奏低音、Partimento 与终止
 
-参见[Fenaroli 原表定位](PLAN4-Sources.md#L18)、[采用的补音表](Syntax/Harmony/Sources.md#L75)、[数字低音及终止](PLAN4-Sources.md#L250)与[加朗风格图式](Syntax/Phrase/Sources.md#L33)。
+参见[Fenaroli 原表定位](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L18)、[采用的补音表](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Syntax/Harmony/Sources.md#L75)、[数字低音及终止](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L250)与[加朗风格图式](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Syntax/Phrase/Sources.md#L33)。
 
 | 编号 | 来源、原定义或规则 | 证明、量词与条件 | 边界或反例 |
 | --- | --- | --- | --- |
@@ -50,7 +50,7 @@
 
 ## 34 种类对位、模仿与约束
 
-参见[教材版本和冲突诊断](PLAN4-Sources.md#L254)、[自由对位、卡农与赋格](Syntax/Polyphony/Sources.md)和[分项声明](PLAN4-Index.md)。
+参见[教材版本和冲突诊断](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L254)、[自由对位、卡农与赋格](Syntax/Polyphony/Sources.md)和[分项声明](PLAN4-Index.md)。
 
 | 编号 | 来源、原定义或规则 | 证明、量词与条件 | 边界或反例 |
 | --- | --- | --- | --- |
@@ -65,7 +65,7 @@
 
 ## 35 古典曲式与形式功能
 
-参见[古典乐句与段落](Syntax/Phrase/Sources.md#L48)、[教材、作品表格与五型转述](PLAN4-Sources.md#L262)。
+参见[古典乐句与段落](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Syntax/Phrase/Sources.md#L48)、[教材、作品表格与五型转述](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L262)。
 
 | 编号 | 来源、原定义或规则 | 证明、量词与条件 | 边界或反例 |
 | --- | --- | --- | --- |
@@ -77,11 +77,11 @@
 
 ## 36 申克分析与生成理论
 
-版本依据：[申克分析](Syntax/Analysis/Sources.md#L108)、[GTTM 转引文献](Syntax/Analysis/Sources.md#L78)、[规则与谱例逐项核对](PLAN4-Sources.md#L268)、[Clarke 引文定位](PLAN4-Sources.md#L339)。Lerdahl、Jackendoff，*A Generative Theory of Tonal Music*（MIT Press，1983）第七、九章及原书索引供定位，规则内容沿用 Hirata、Tojo、Hamanaka 的 ISMIR 2007 教程、Kietz 所录规则及下表分项转引。区分良构与偏好，评分不参与良构定义。
+版本依据：[申克分析](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Syntax/Analysis/Sources.md#L108)、[GTTM 转引文献](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Syntax/Analysis/Sources.md#L78)、[规则与谱例逐项核对](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L268)、[Clarke 引文定位](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L339)。Lerdahl、Jackendoff，*A Generative Theory of Tonal Music*（MIT Press，1983）第七、九章及原书索引供定位，规则内容沿用 Hirata、Tojo、Hamanaka 的 ISMIR 2007 教程、Kietz 所录规则及下表分项转引。区分良构与偏好，评分不参与良构定义。
 
 | 编号 | 来源、原定义或规则 | 证明、量词与条件 | 边界或反例 |
 | --- | --- | --- | --- |
-| 36.1 | Drabkin，*Heinrich Schenker*（2002）812–843 页；Humal，*The Voice-Leading Matrix as an Archetype of Tonal Counterpoint* 例 6，三、五、八度基本线和低音分解。Marsden（2010）§3.2–3.3、第 273 页表 1：二分与原子展开，可用概念休止、缩短和延迟，中断第二段要求 V 或 V7。 | [Hierarchy](Syntax/Analysis/Hierarchy.lean)、[Continuity](Syntax/Analysis/Continuity.lean) 与 [Register](Syntax/Analysis/Register.lean) 的 `Contract.retained`、`retained`、`support_order`、`origin`、`structural_support` 追溯任意合法收缩链的原号、次序、同帧低音与支撑。`decode_iff`、`fixed` 限拼写能确定八度时唯一恢复音高；单个非低音声部八度往返作耦合，中断限 3–2 接 3–2–1，两次二级配属低音及七级与五或四级内声。 | `transfer_loss`、`two_registers`、`paired`、`interrupted` 分开音高与来源：E4、E3 可有两种保留。未用概念休止。[BWV 436](Syntax/Analysis/Sources.md#L116) 第 5–6 小节 R278 另核外声部原号，错开 G3 与 D4 会破坏重叠支撑。 |
+| 36.1 | Drabkin，*Heinrich Schenker*（2002）812–843 页；Humal，*The Voice-Leading Matrix as an Archetype of Tonal Counterpoint* 例 6，三、五、八度基本线和低音分解。Marsden（2010）§3.2–3.3、第 273 页表 1：二分与原子展开，可用概念休止、缩短和延迟，中断第二段要求 V 或 V7。 | [Hierarchy](Syntax/Analysis/Hierarchy.lean)、[Continuity](Syntax/Analysis/Continuity.lean) 与 [Register](Syntax/Analysis/Register.lean) 的 `Contract.retained`、`retained`、`support_order`、`origin`、`structural_support` 追溯任意合法收缩链的原号、次序、同帧低音与支撑。`decode_iff`、`fixed` 限拼写能确定八度时唯一恢复音高；单个非低音声部八度往返作耦合，中断限 3–2 接 3–2–1，两次二级配属低音及七级与五或四级内声。 | `transfer_loss`、`two_registers`、`paired`、`interrupted` 分开音高与来源：E4、E3 可有两种保留。未用概念休止。[BWV 436](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Syntax/Analysis/Sources.md#L116) 第 5–6 小节 R278 另核外声部原号，错开 G3 与 D4 会破坏重叠支撑。 |
 | 36.2 GWFR 1–5 | Hamanaka、Hirata、Tojo 第九章 §9.2 转引原书 345 页：事件连续、全曲成组、可含子组、相交则嵌套、子组穷尽划分。 | [GroupIntervals](Syntax/Analysis/GroupIntervals.lean) `contiguous`、`whole`、`split`、`locate`、`bounds`、`nested`、`partition` 对任意非空二叉分组按出现位置取半开区间，推出嵌套或不交、左右组无遗漏。`four_layers_iff` 分解四层条件。 | `repeated_position` 同内容同起音仍有不同位置；`Matches` 要求严格时序。 |
 | 36.2 GPR 1–7 | Deligne（1983）141–183 页转述：避免小组、邻近性、变化、上层突出、对称、平行、归约稳定。Hamanaka §9.2 及 Miura 等（2010）表 1、2 区分 2a 休止或连线、2b 起音间隔、3a–d 音区、力度、奏法、时值。 | [Grouping](Syntax/Analysis/Grouping.lean) `BoundaryCue` 对四音中间休止、起音间隔、音区距离取严格局部最大；3d 左右各自同值、中间异值。`noSingleton_split`、`cueCount_pos`、`salient_descendant`、`parallel_symmetric` 用等权计数、事件数与时值列。`group_preferences` 在 GPR7 取两种稳定性共同成立。 | 2a 仅用自然数截断休止，3b、3c 需附标签，少于四音计零。原转引 GPR7 允许任一或两种稳定。 |
 | 36.2 MWFR 1–4 | Fiorin、Delfitto（2024）转列起音落最小层、上层脉冲属于下层、二或三拍一强、层内等距。Rawbone、Jan 的转述区分基本拍及上一级全曲等距、下层相邻强拍间等距。 | `Meter.pulse`、`duple`、`triple`、`nesting` 取自然数刻度、零相位固定层及全段等距；`strong_iff` 最强层命中 ⇔ 步长整除。 | 局部等距但全段变速的拍格不在该版本内。 |
@@ -90,13 +90,15 @@
 | 36.2 TSRPR | Hamanaka 等 §§9.5.2.2–6、9.6.2 转引 1、3a/b、4、5、8、9。原书 165 页 5 为 *Metrical Stability*；山川表 2.6 另作强拍与和声不稳定取舍。Clarke（2017）§§5.4、6.3、7.3–4、7.8 及注 24 涉及 1、2、2b、3b、4、5、6b、7–9。 | `PrefersMeter` 每子树选最强拍中心；`metrical_stability` 用叶数代替跨度长度加平方权，满分 ⇔ 每分支主支拍强不低于次支。`joint_stability` 在四层良构上另加两项偏好。 | 2、6b 和声评分外给，3a/b 极值与 8、9 端点由库选。7 在 ālāp 经改写。 |
 | 36.2 PRWFR 1–4 | Gallagher（2019）转述原书 214–215 页：唯一中心、直接延长类型、递归连通、分支内部事件的依附限制。 | `head_and_children`、`connection`、`connected` 给原事件重排、强弱延长或进行及至根连通。[Projectivity](Syntax/Analysis/Projectivity.lean) `projective_of_ordered`、`projective_of_weak` 以严格内点核投射性，叶时刻严格递增或仅非降均足够。 | `numbered_projective`、`tied_order` 同时起音按物理时刻无需加序，按出现次数编号时交换编号可失败。 |
 | 36.2 PRPR 1–5 | Whitehorne（2019）44–47 页图 7–12 转述重要性、同跨度、稳定连接、稳定父端和平行归约；3.1–3.4 取分支类型、共同音高、旋律距离方向、五度圈距离方向。Deligne 第 170 页及原书 220、224、227–232 页转述 1、3 的冲突，例 13、14 为 K.331 第 1–4 小节。 | [Preferences](Syntax/Analysis/Preferences.lean) 和 `RuleCriteria` 用中心次数、`Branch.stability`、音级交集、半音与五度圈最短距离。`prefersSpan_paths` 比较依赖链，`Whitehorne.stable_local` 要共同最优父端，`parallel_positions` 取同节奏同中心树形。`common_maxima`、`maxima_sum` 有共同最大值时和的最优集为交集。 | `attachment_conflict`、`direction_conflict` 分离各项。`Whitehorne.mem_rooted` 枚举给定表层与中心的树。图 13 限四音、首音为根、忽略展开类型；`Figures.twelve` 得 13 棵树、12 种有向依附，`same_hierarchy` 给同依附异树。 |
+| 36.2 相互作用 | Deligne（1983）第 170 页联系 PRPR1 和 3；数值权重为本库参数。 | [RuleCriteria](Syntax/Analysis/RuleCriteria.lean) 的 `Interaction.all_weights` 对任意候选，所有正整数权重下均最优，当且仅当重要性和稳定性分别最优。 | `competing` 取两项评分 (1,2) 与 (2,1)，交换权重选择不同，等权时并列。 |
+| 36.2 保留终止 | [Rizo 与 Marsden（2016）§4 图 12、Marsden 等（2018）§2 图 1](Syntax/Analysis/Sources.md) 给分支关联和双事件图示。 | [CadentialRetention](Syntax/Analysis/CadentialRetention.lean) 的 `origins`、`accounts_for_surface` 在任意指定分界保留两中心的先后及事件重数。普通单中心满足末音偏好恰须取右中心且右侧满足该偏好，见 `final_iff`。 | `single_head_loss` 假设同一末音可配两个不同起始事件，推出不能从表层与末中心唯一恢复终止对。`repeated_dominant` 以两个属和弦为例。原书的许可关系、编号仍待核。 |
 | 36.3 | Deligne 上引 PRPR1、3；权重、词典序与极大元为库内推导。 | [Optimal](Syntax/Analysis/Optimal.lean) `feasible_iff` 先筛硬约束；任意非空有限可行集上严格改善无环则 `maximal_exists`。`lex_iff` 两项有理评分逐次最优；`unchanged`、`interval` 保最优集 ⇔ 旧最优仍并列且其余严格落后。 | `threshold`、`tie` 比较 3 与 2+2w，w=1/2 并列；调换优先级或排除首候选会改变选择。 |
 | 36.4 投影 | 同一跨度及声部，对照申克带原号归约和 TSRPR1 时间跨度中心。 | [Comparison](Syntax/Analysis/Comparison.lean) `commute_iff` 对幂等 s，s 与 g 交换 ⇔ g 保 s 的纤维关系及不动点集；`projects_iff` 常值中心投影 ⇔ 背景头与映回的树头原号相同。`same_tree` 或 `unique_beat` 的额外条件分别足够。 | `singleton` 单起音必交换；`two_attacks` 重奏 E4 可保留后音而拍格选首音；`two_pitches` E4–F4 可选跨度头却不能同法缩成一音。 |
 | 36.4 ālāp | Clarke，MTO 23(3)，2017，Vijay Rajput 演唱 Rāg Yaman，10–12 页 §§5.3–5.10，APR1–3 依次比较可感时长、有 Sa 选 Sa、无 Sa 比功能。例 6 低 Ni 与 Sa 听感等长；§6.2 允许 Ni 依附前后 Sa。第 14 页 §7.4 论旋律终止。 | [Alap](Syntax/Analysis/Alap.lean) 无拍格，取同声部正时长候选。`longest`、`has_sa`、`no_sa` 对各偏好最优集取交；`final_tone` 外给旋律模式及外层终止原号，至少两音，末音位于或延至跨度末端。 | `conflict` 低 Ni、Sa 取 3、1 冲突，3、3 共同选 Sa；`melodic` 的自拟两音与原文 Ga–Re–Sa、低 Ni–低 Dha–Sa 分列。 |
 
 ## 37 爵士、蓝调与流行音乐
 
-参见[爵士与流行音乐书目](Syntax/Styles/Sources.md#L11)、[实测区间、表格与谱例](PLAN4-Sources.md#L283)。
+参见[爵士与流行音乐书目](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Syntax/Styles/Sources.md#L11)、[实测区间、表格与谱例](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L283)。
 
 | 编号 | 来源、原定义或规则 | 证明、量词与条件 | 边界或反例 |
 | --- | --- | --- | --- |
@@ -110,7 +112,7 @@
 
 ## 38 十二音、频谱、随机音乐与电子音乐
 
-参见[原书及论文定位](PLAN4-Sources.md#L20)、[行变换与电子音乐](Math/Modern/Sources.md)、[全参数序列](Syntax/TheorySources.md#L23)、[随机声群](Math/Expectation/Sources.md)和[房间响应](Math/Sound/Sources.md)。
+参见[原书及论文定位](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L20)、[行变换与电子音乐](Math/Modern/Sources.md)、[全参数序列](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Syntax/TheorySources.md#L23)、[随机声群](Math/Expectation/Sources.md)和[房间响应](Math/Sound/Sources.md)。
 
 | 编号 | 来源、原定义或规则 | 证明、量词与条件 | 边界或反例 |
 | --- | --- | --- | --- |
@@ -124,7 +126,7 @@
 
 ## 正文未得与转引范围
 
-以下按[已有核对说明](PLAN4-Sources.md#L7)区分资料状态。“未录”指冻结提交没有给出逐页正文判断。没有原文陈述的项目不补拟原作者量词。
+以下按[已有核对说明](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Sources.md#L7)区分资料状态。“未录”指冻结提交没有给出逐页正文判断。没有原文陈述的项目不补拟原作者量词。
 
 | 编号 | 资料状态与缺项 |
 | --- | --- |
