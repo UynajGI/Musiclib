@@ -290,9 +290,9 @@
 
 | 文献、版本与年代 | 传统、章节与原规则 |
 | --- | --- |
-| [Capung Gantung，图 6，年代待核](Syntax/Traditions/Sources.md) | 巴厘 kotekan 的 polos、sangsi 合成。逐格互斥及休止另设。 |
+| [Gaining Insight into Cultural Geography through the Study of Musical Instruments（2010），6(1)，图 6](https://doi.org/10.21977/d96110016) | 巴厘乐曲 Capung Gantung 片段，骨干旋律 pokok 上方的 polos、sangsi 合成。逐格互斥及休止另设。 |
 | [Ellis，On the Musical Scales of Various Nations（1885）](Math/Global/Sources.md) | DaMuSc `9a4589b` 的 `measured_scales.csv`，M0404 五音与 M0408 七音的相邻音分。两列各和为 1200，未给拉伸指数。 |
-| [Heins，第 114 页注 22，年代待核](Syntax/Traditions/Sources.md) | 爪哇一个 gong 分四个 kenong。各段正整数长度由模型给定。 |
+| [Heins（1970），Cueing the Gamelan in Javanese Wayang Performance，Indonesia 第 9 期，第 114 页注 22](https://doi.org/10.2307/3350625) | 所述爪哇皮影戏片段中一个 gong 对应四个 kenong。各段正整数长度由模型给定。 |
 | [Ishida（2008）第 479 页](https://doi.org/10.1163/22134379-90003652)，篇名依 [2009 年勘误](https://doi.org/10.1163/22134379-90003645) | pélog 的两套 gendèr 或 gambang 用键。lima、nem 共一套，barang 用另一套。曲中可有经过音。 |
 
 - [Gamelan](Math/Global/Gamelan.lean) 的 `Complementary` 逐格分配同一目标音，每格至多一部发声。`kotekan` 从任意布尔掩码生成互补分声；`complementary_iff` 反向以第一部是否发声造掩码。给定互补三列，`splits_iff`：生成该分声必在每个发声格取指定声部，反向满足这些格即够。`restChoices`、`split_count` 把原像与休止格的布尔选择配对，s 个休止格有 `2^s` 解；有一个休止即失唯一。
@@ -324,11 +324,11 @@
 
 | [文献、版本与年代](Syntax/Traditions/Sources.md) | 传统、谱型与采用范围 |
 | --- | --- |
-| Toussaint，The Rhythm that Conquered the World；Clave Rhythm；古巴 timba 研究，年代待核 | son 从 0、3、6、10、12 起，rumba 把第三击推迟半拍；双 4/4 的两种小节方向。取三击小节在先，每格八分音符。 |
-| Performing Rhythms of the Brazilian Bateria，年代待核 | samba 的 surdo de primeira 击第二拍，较高的 surdo de segunda 回答。库内只取双鼓交替。Samba: da margem social a identidade nacional 仅为社会史背景。 |
-| Demaine 等，The distance geometry of music，Computational Geometry 版、开放稿 arXiv:0705.4085；Gigging on the World Stage，刊年待核 | bossa nova 循环间隔 `33334` 从第三击起读作 `33433`；后文分拇指低音和其余手指切分。取每拍低音配 0、3、6、10、13 的和弦。 |
-| Tully，Intro to Accompaniment – Rhythm；Pugliese 等风格改编研究，年代待核 | 探戈 marcato、síncopa 与突出一、三拍的 yumba 分列。只取 marcato en cuatro 的低音、和弦每拍齐奏。 |
-| [Horniman 馆藏 M25-1990 说明，年代待核](PLAN4-Sources.md) | 安第斯排箫两器逐音交替。美国国会图书馆原住民乐器目录只作定位。 |
+| [Toussaint，The Rhythm that Conquered the World；Clave Rhythm](Syntax/Traditions/Sources.md#古巴-clave)，前两项刊年与网页日期待核；[Bøhler（2021），twentieth-century music 18(2)，例 1](https://doi.org/10.1017/S1478572220000614) | son 从 0、3、6、10、12 起，rumba 把第三击推迟半拍；例 1 将 rumba 五击写作两个 4/4 小节，分 3–2、2–3 两种方向。库内取三击小节在先，每格八分音符。 |
+| [Howard（2019），Performing Rhythms of the Brazilian Bateria，General Music Today 33(1)](https://doi.org/10.1177/1048371319867426)；[Viecili 与 Vieira（2023），21(46)](https://doi.org/10.5212/rif.v.21.i46.0005) | samba 的 surdo de primeira 主击第二拍，segunda 回答，条件允许时音高较高；terceira 在两者之间加花。库内只取双鼓交替。后一篇仅作社会史背景。 |
+| [Demaine 等（2009），The distance geometry of music，Computational Geometry 42(5)，429–454 页](https://doi.org/10.1016/j.comgeo.2008.04.005)，另有[开放稿](https://arxiv.org/abs/0705.4085)；[Inayatullah（2016），Gigging on the World Stage，38(2)](https://doi.org/10.1590/S0102-8529.2016380200001) | bossa nova 循环间隔 `33334` 从第三击起读作 `33433`；后文分拇指低音和其余手指切分。取每拍低音配 0、3、6、10、13 的和弦。 |
+| [Tully，Intro to Accompaniment – Rhythm](https://www.adamtully.com/single-post/2017/04/27/intro-to-accompaniment-rhythm)，网页署期待核；[Pérez 等（2023），Revista Arte y Creación 第 1 卷](https://doi.org/10.36436/30283388.462) | 探戈 marcato、síncopa 与突出一、三拍的 yumba 分列。只取 marcato en cuatro 的低音、和弦每拍齐奏。 |
+| [Horniman 馆藏 M25-1990](https://www.horniman.ac.uk/object/M25-1990/)，说明页署期待核 | 安第斯排箫两器逐音交替。M25-1990 为藏品编号。美国国会图书馆原住民乐器目录只作定位。 |
 
 - [Clave](Syntax/Traditions/Clave.lean) 与 [Accompaniment](Syntax/Traditions/Accompaniment.lean) 各取十六格。巴西两小节 2/4、探戈一小节 4/4 均按十六分音符计。[Ensembles](Syntax/Traditions/Ensembles.lean) 的 `fixed_origin` 对任意正周期两型，固定段首的零移匹配当且仅当原型相等。
 - `latin` 同步旋转有序两层：son、rumba 各自稳定子 `{0}`，轨长各 16；samba 两鼓各 `{0,8}`，轨长 8；bossa nova 低音 `{0,4,8,12}`、切分 `{0}`，轨长 16；探戈两层各 `{0,4,8,12}`，轨长 4。`same_gaps` 的 `[3,3,4,2,4]`、`[3,4,3,2,4]` 同多重集，五种词旋转和十六种格旋转均不相配。
@@ -362,7 +362,7 @@
 
 | [作品、版本与年代](Syntax/Traditions/Sources.md) | 传统、章节与原规则 | [Oral](Syntax/Traditions/Oral.lean) 的参数、方向与反例 |
 | --- | --- | --- |
-| Phaksuchon 与 Rungrueang，§4.2 第 67 页第二张 Plengching / Plengcha 表，刊年待核 | 缅甸 Yodaya 伴奏。四栏各解为四等格，略大小写。Chau Loung Pat 取 4、7、12、15；Sa Khun 取 1、3、6、9、11、14。 | `yodaya` 逐一验十六种移量：两鼓各自及并集只在 0、8 稳定，两栏平移可行，单栏 4 失败。 |
+| [Phaksuchon 与 Rungrueang（2017），Yodaya: Thai Classical Music in Myanmar Culture，Manusya 20(2)，§4.2 第 67 页](https://doi.org/10.1163/26659077-02002003) | 缅甸 Yodaya 伴奏，第二张 Plengching / Plengcha 表。四栏各解为四等格，略大小写。零基位置：Chau Loung Pat 取 4、7、12、15；Sa Khun 取 1、3、6、9、11、14。 | `yodaya` 逐一验十六种移量：两鼓各自及并集只在 0、8 稳定，两栏平移可行，单栏 4 失败。 |
 | Goldsworthy（2008）公开摘要 | 库克群岛 ʽimene tuki，多声赞美诗中的节奏性喉音。 | `tuki` 对同一周期的任意有限起音集 V、W、G：加 G 后并集不变推出 G 全含于 V、W 的并集；反向由包含恢复相等。`hidden` 取 `{0,2}`、`{1}`，新增 `{1,2}` 与两层均异却被并集遮盖。 |
 | Turpin 与 Laughren（2013）§1 | 澳大利亚 Warlpiri yawulyu，每音节对应一个节奏音，韵律短语边界落在节奏单元边界。 | `yawulyu` 按序号配对等数音节与音符。`added_edges`：对任意计数和边界集，加入音步边界后通过恰须原判据通过且所有新增边界也落在节奏边界。`feet` 六音例中 `{3}` 可落在 `{2,3}`，加 1 后失败。 |
 | Hofmann（1997）第 262 页；Goertzen（2001）第 74 页例 1 | 北美 powwow。前者述 honor beats 可标记多轮交接；后者讨论重音位置、加速和偏离鼓拍的起音。 | `honor` 另设等长正整数轮长 n，标记集 M 各项小于 n。对每个自然时刻重音与轮界一致，取轮内代表得 `M={0}`；反向按余数判定。`extra_mark` 四格轮取 `{0,1}`，1 是重音而非轮界。 |

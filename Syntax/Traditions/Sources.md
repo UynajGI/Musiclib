@@ -54,7 +54,7 @@
 
 ## 巴厘与爪哇（44.1）
 
-[Capung Gantung 图 6](https://doi.org/10.21977/d96110016) 的 polos、sangsi 提供分声背景。[Gamelan](../../Math/Global/Gamelan.lean) 的逐格互斥、允许休止和掩码计数为库内条件。Ellis（1885）经 DaMuSc 转录的 M0404 与 M0408 仅用于音分表。[Heins 第 114 页注 22](https://doi.org/10.2307/3350625) 记每个 gong 分四个 kenong。
+[Gaining Insight into Cultural Geography through the Study of Musical Instruments（2010）图 6](https://doi.org/10.21977/d96110016) 取 Capung Gantung 片段，标出 pokok 上方的 polos 与 sangsi。[Gamelan](../../Math/Global/Gamelan.lean) 的逐格互斥、允许休止和掩码计数为库内条件。Ellis（1885）经 DaMuSc 转录的 M0404 与 M0408 仅用于音分表。[Heins（1970）第 114 页注 22](https://doi.org/10.2307/3350625) 限定所述片段：“In this specific case there are four kenong to one gong beat.”
 
 `Ensembles.keys` 采用一基键号，lima、nem 同取 {1,2,3,5,6}，barang 取 {2,3,5,6,7}。这是可奏键的库内选择，未编码旋律走向、终止和各键功能。`sounding_iff` 对任意严格递增七键表成立，M0408 的第一与第七键用于区分。`gong` 对四段任意自然数长度成立；`gong_boundary` 按统一正整数细分比较骨干边界与细分格，排除段内新格。
 
@@ -74,28 +74,28 @@
 
 ## 四种分组比较（44.5）
 
-- [Phaksuchon 与 Rungrueang，§4.2 第 67 页](https://doi.org/10.1163/26659077-02002003) 的 Yodaya 第二张 Plengching / Plengcha 伴奏表。四栏各解释为四个等长位置，忽略击音大小写。Chau Loung Pat 取 4、7、12、15，Sa Khun 取 1、3、6、9、11、14。`Oral.yodaya` 比较按一栏与两栏平移。
+- [Phaksuchon 与 Rungrueang（2017），§4.2 第 67 页](https://doi.org/10.1163/26659077-02002003) 的 Yodaya 第二张 Plengching / Plengcha 伴奏表。四栏各解释为四个等长位置，忽略击音大小写。从 0 起，Chau Loung Pat 取 4、7、12、15，Sa Khun 取 1、3、6、9、11、14。`Oral.yodaya` 比较按一栏与两栏平移。
 - [Goldsworthy 2008，公开摘要](https://openalex.org/W2285233461) 将库克群岛的 ʽimene tuki 描述为有节奏性喉音的多声赞美诗。`tuki` 比较新增节奏层前后合并的起音集，`hidden` 用合成谱区分起音集相同与声部标签相同。取同一周期和只观察起音属库内约定。
 - [Turpin 与 Laughren 2013，§1](https://doi.org/10.1080/07268602.2013.857569) 中 Warlpiri yawulyu 的每个音节对应一个节奏音，韵律短语边界落在节奏单元边界。`yawulyu` 以序号配对。`added_edges` 比较要求音步边界也对齐的附加规则；`feet` 的六音和边界序号为库内例。
 - [Hofmann 1997，第 262 页](https://doi.org/10.2307/40240274) 述 honor beats 可标记多轮交接。[Goertzen 2001，第 74 页例 1](https://doi.org/10.2307/852634) 讨论重音位置、加速与偏离鼓拍的起音。`honor` 在等长轮次上比较按轮次分组与按全部重音分组；`extra_mark` 的四格两重音为库内例。
 
 ## 古巴 clave
 
-- Godfried Toussaint 的 [The Rhythm that Conquered the World](https://cgm.cs.mcgill.ca/~godfried/publications/Percussive-Notes-Web.pdf) 给出 son 的起点 0、3、6、10、12。[Clave Rhythm](https://makeaudio.app/clave-rhythm) 将 rumba 的第三击从第四拍移至第四拍后半拍。[关于古巴 timba 的研究](https://doi.org/10.1017/S1478572220000614) 讨论把五击记作两个 4/4 小节时的两种方向。
+- Godfried Toussaint 的 [The Rhythm that Conquered the World](https://cgm.cs.mcgill.ca/~godfried/publications/Percussive-Notes-Web.pdf) 给出 son 的起点 0、3、6、10、12。[Clave Rhythm](https://makeaudio.app/clave-rhythm) 将 rumba 的第三击从第四拍移至第四拍后半拍。[Bøhler（2021）例 1](https://doi.org/10.1017/S1478572220000614) 把 rumba 的五击记作两个 4/4 小节，按各小节击数区分 3–2 与 2–3。
 - `Clave.plays` 每格取八分音符，`son` 与 `rumba` 从三击小节开始，`swapBars` 将整小节顺序交换得到二击在先的方向。这里选定等分的二拍细分版本，省略三连音格的变体。
 
 ## 巴西与阿根廷伴奏
 
 `Accompaniment` 每格取十六分音符，巴西谱例为两个 2/4 小节，探戈谱例为一个 4/4 小节。吉他与钢琴练习用 `Core.Score` 的独立声部表示和弦，至少两个上声部同节奏发音。低音与各上声部按音区从低到高输入，全程音域互不交叠。和弦音选择留给调用者。
 
-- [Performing Rhythms of the Brazilian Bateria](https://doi.org/10.1177/1048371319867426) 描述 Samba 的 surdo de primeira 主击第二拍，较高的 surdo de segunda 应答。`samba` 选用两鼓交替的练习，低鼓固定在 4、12，高鼓在 0、8，省略第三面鼓和学校间的加花差异。桑巴在巴西的社会史背景见 [Samba: da margem social a identidade nacional](https://doi.org/10.5212/rif.v.21.i46.0005)。
-- Demaine 等的 [The distance geometry of music](https://doi.org/10.1016/j.comgeo.2008.04.005)（*Computational Geometry*，[开放稿](https://arxiv.org/abs/0705.4085)）列出 Bossa Nova 循环间隔 `33334`，从第三击开始得到 `33433`。[Gigging on the World Stage](https://doi.org/10.1590/S0102-8529.2016380200001) 描述拇指弹低音、其他手指弹切分节奏的分工。`bossaNova` 选用每拍低音和 0、3、6、10、13 的和弦起点，限于这一种固定伴奏练习。
-- Adam Tully 的 [Intro to Accompaniment – Rhythm](https://www.adamtully.com/single-post/2017/04/27/intro-to-accompaniment-rhythm) 介绍探戈伴奏的 marcato 与 síncopa。[关于 Pugliese 等人风格改编的研究](https://revistas.ucundinamarca.edu.co/index.php/arteycreacion/article/download/462/452) 讨论 marcato en cuatro 及突出第一、三拍的 yumba 变体。`tangoMarcato` 取基本四拍的齐奏练习，低音与和弦均在 0、4、8、12 起音，省略力度变化、拖拍及切分变体。
+- [Howard（2019），Performing Rhythms of the Brazilian Bateria](https://doi.org/10.1177/1048371319867426) 描述 samba 的 surdo de primeira 主击第二拍，surdo de segunda 应答，条件允许时音高较高。`samba` 选用两鼓交替的练习，低鼓固定在 4、12，高鼓在 0、8，省略第三面鼓和学校间的加花差异。桑巴在巴西的社会史背景见 [Viecili 与 Vieira（2023），Samba: da margem social a identidade nacional](https://doi.org/10.5212/rif.v.21.i46.0005)。
+- Demaine 等的 [The distance geometry of music](https://doi.org/10.1016/j.comgeo.2008.04.005)（*Computational Geometry* 42(5)，2009，第 429–454 页；[OpenAlex](https://openalex.org/W1497963486) 著录日期为 2008-12-25；另见[开放稿](https://arxiv.org/abs/0705.4085)）列出 Bossa Nova 循环间隔 `33334`，从第三击开始得到 `33433`。[Inayatullah（2016），Gigging on the World Stage](https://doi.org/10.1590/S0102-8529.2016380200001) 描述 Gilberto 用拇指弹低音、其他手指弹切分节奏的分工。`bossaNova` 选用每拍低音和 0、3、6、10、13 的和弦起点，限于这一种固定伴奏练习。
+- Adam Tully 的 [Intro to Accompaniment – Rhythm](https://www.adamtully.com/single-post/2017/04/27/intro-to-accompaniment-rhythm) 介绍探戈伴奏的 marcato 与 síncopa。[Pérez 等（2023）](https://doi.org/10.36436/30283388.462) 的[风格改编研究](https://revistas.ucundinamarca.edu.co/index.php/arteycreacion/article/download/462/452) 讨论 marcato en cuatro 及突出第一、三拍的 yumba 变体。`tangoMarcato` 取基本四拍的齐奏练习，低音与和弦均在 0、4、8、12 起音，省略力度变化、拖拍及切分变体。
 
 ## 爪哇乐器与骨干层（44.1 补核）
 
 - [Ishida 2008，第 479 页](https://doi.org/10.1163/22134379-90003652)（[Brill 公开版](https://brill.com/downloadpdf/journals/bki/164/4/article-p475_6.pdf)，OpenAlex 标注 CC BY-NC）。篇名依[2009 年勘误，第 127 页](https://doi.org/10.1163/22134379-90003645)为 *The texture of Central Javanese gamelan music; From prenotation to notation*。pélog 七音依次为 panunggul、gulu、dada、pélog、lima、nem、barang。供 pathet lima 和 nem 使用的 gendèr 或 gambang 具有第 1、2、3、5、6 音，供 barang 使用的另一件乐器具有第 2、3、5、6、7 音。作者另述曲调有时经过其余两音。`JavaCycle.instrument` 检查同一件乐器的可奏键。`measured` 将序号配给 [Ellis 表 M0408](../../Math/Global/Sources.md) 的实测音分，配法由库指定。
-- [Heins 第 114 页注 22](https://doi.org/10.2307/3350625) 的每 gong 四个 kenong 见[项目来源表](../../PLAN4-Sources.md)。`JavaCycle.Gongan` 取四段任意正整数长度，累计点包含首末边界。`skeleton`、`kenong_origin`、`extra` 依库内统一细分规则检验 balungan 骨干层、原段界的唯一来源和新增分点。
+- [Heins（1970）第 114 页注 22](https://doi.org/10.2307/3350625) 所举片段的一锣四段见[项目来源表](../../PLAN4-Sources.md)。`JavaCycle.Gongan` 取四段任意正整数长度，累计点包含首末边界。`skeleton`、`kenong_origin`、`extra` 依库内统一细分规则检验 balungan 骨干层、原段界的唯一来源和新增分点。
 
 ## 领答、双手互锁与指位（44.2 补核）
 
