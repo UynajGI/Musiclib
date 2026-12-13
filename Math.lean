@@ -60,6 +60,8 @@ import Math.Global.Carnatic
 import Math.Modern.Rows
 import Math.Modern.Spectral
 import Math.Modern.Tape
+import Math.Modern.Chance
+import Math.Expectation.Prediction
 import Math.Topos.EmptyAddress
 import Math.Global.Greek
 import Math.Global.Indian

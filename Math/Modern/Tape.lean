@@ -50,7 +50,7 @@ theorem stretch_fir {m : ℤ} (hm : 0 < m) (d : ι → ℤ) (a : ι → ℝ) (x 
     stretch m (fir d a x) = fir (fun i ↦ m * d i) a (stretch m x) := by
   funext t
   simp only [fir, ← scaled hm]
-  by_cases h : m ∣ t <;> simp [stretch, h]
+  by_cases h : m ∣ t <;> simp [stretch, h, fir]
 
 theorem causal_fir (d : ι → ℤ) (a : ι → ℝ) (hd : ∀ i, 0 ≤ d i)
     (x y : Signal) (t : ℤ) (h : ∀ u ≤ t, x u = y u) : fir d a x t = fir d a y t := by
@@ -73,12 +73,17 @@ decreasing_by omega
 
 variable {d : ℕ} (hd : 0 < d) (a : ℝ)
 
+private theorem echo_step (x : ℕ → ℝ) (t : ℕ) :
+    echo hd a x t = (if d ≤ t then x t + a * echo hd a x (t - d) else x t) := by
+  rw [echo]
+  split <;> rfl
+
 include hd in
 theorem causal (x y : ℕ → ℝ) (t : ℕ) (h : ∀ u ≤ t, x u = y u) :
     echo hd a x t = echo hd a y t := by
   induction t using Nat.strong_induction_on with
   | h t ih =>
-    rw [echo, echo hd a y, h t le_rfl]
+    rw [echo_step hd a x t, echo_step hd a y t, h t le_rfl]
     split
     · rw [ih (t - d) (by omega) (fun u hu ↦ h u (by omega))]
     · rfl
@@ -88,7 +93,7 @@ theorem linear (x y : ℕ → ℝ) (c : ℝ) (t : ℕ) :
     echo hd a (fun u ↦ c * x u + y u) t = c * echo hd a x t + echo hd a y t := by
   induction t using Nat.strong_induction_on with
   | h t ih =>
-    rw [echo, echo hd a x, echo hd a y]
+    rw [echo_step hd a _ t, echo_step hd a x t, echo_step hd a y t]
     split
     · rw [ih (t - d) (by omega)]
       ring

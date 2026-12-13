@@ -20,8 +20,11 @@ theorem forced (g : Transform) (x : Tone) (s : Subject) (h : 0 < elapsed (x :: s
     (eq : act g (x :: s) = x :: s) : candidate x s (g.backward,g.reflected) = g := by
   have rate := fixed_rate g _ h eq
   have hp := position g (x :: s) 0 (by simp)
-  rw [eq,List.getElem_cons_zero] at hp
-  have first := congrArg Prod.fst hp
+  have h0 := congrArg (fun l : Subject ↦ l[0]?) eq
+  have hlen : 0 < (act g (x :: s)).length := by simp [size]
+  change (act g (x :: s))[0]? = some x at h0
+  rw [List.getElem?_eq_getElem hlen,hp] at h0
+  have first := congrArg Prod.fst (Option.some.inj h0).symm
   let i := source g.backward (x :: s).length 0
   let y := (x :: s)[i]'(valid_source _ (by simp))
   change x.1 = g.shift.applyTo (mirror g.reflected y.1) at first

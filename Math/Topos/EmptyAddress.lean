@@ -22,7 +22,7 @@ theorem no_return (A : Address.{u}) {E H : Type*} [IsEmpty E] (point : H → A.s
 
 theorem labels : ¬ Function.Injective (fun _ : Bool ↦ (Empty.elim : Empty → ℤ)) := by
   intro h
-  exact Bool.false_ne_true (h (a := false) (b := true) rfl)
+  exact Bool.false_ne_true (@h false true rfl)
 
 abbrev Extended := WithInitial Address.{u}
 
