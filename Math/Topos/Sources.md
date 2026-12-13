@@ -12,4 +12,6 @@ Jiří Adámek，[《Free algebras and automata realizations in the language of 
 
 ## 局部作品的下降（49.6）
 
+`retitle_iff` 以字符串全体的置换给出可逆改名。给定同坐标的两件作品，交换它们的名称即可；任何置换也都保留坐标。`retitle_readdress` 说明改名与限制交换，`fits_iff_retitle` 允许对每个局部窗口独立选择置换。
+
 [Stacks Project，Definition 6.7.1](https://stacks.math.columbia.edu/tag/006S) 给出开覆盖上截面的相容与唯一粘合。[Descent.lean](Descent.lean) 固定 [Forms.lean](Forms.lean) 解释出的时间窗层。每个局部坐标系到公共坐标系的双射在所有子窗上给定且与限制交换。`change_cut` 和 `cocycle` 由这些双射推得，`compatible_iff` 把过渡等式化成同一层里的截面相容。任意覆盖下的 `descent` 对每个整体名给出存在唯一判据。`exact_names` 另查局部名称是否都与整体名一致。`unique_class` 的等价关系只允许改名并保持坐标相同。三拍 C–E、E–G 为库内例，`inconsistent_titles` 表示两个不同的局部名无法同时作为同一作品限制后的名称。蓝图 `thm:p4-descent`。

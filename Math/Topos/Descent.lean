@@ -1,4 +1,5 @@
 import Math.Topos.Forms
+import Mathlib.Logic.Equiv.Basic
 
 namespace Musiclib.Math.Topos.Descent
 open CategoryTheory Opposite TopologicalSpace
@@ -98,6 +99,26 @@ theorem exact_names (cover : V ≤ iSup U) (name : String) :
 def sameCoordinate (f : Form) (V : TimeWindow X) : Setoid (LocalWork f V) where
   r d e := d.coordinate = e.coordinate
   iseqv := ⟨fun _ ↦ rfl, fun h ↦ h.symm, fun a b ↦ a.trans b⟩
+
+def retitle (σ : Equiv.Perm String) (d : LocalWork f V) : LocalWork f V :=
+  ⟨σ d.name, d.coordinate⟩
+
+theorem retitle_readdress (σ : Equiv.Perm String) (d : LocalWork f V) (h : W ≤ V) :
+    (retitle σ d).readdress (homOfLE h) = retitle σ (d.readdress (homOfLE h)) := rfl
+
+theorem retitle_iff (d e : LocalWork f V) :
+    d.coordinate = e.coordinate ↔ ∃ σ : Equiv.Perm String, retitle σ d = e := by
+  constructor
+  · intro h
+    exact ⟨Equiv.swap d.name e.name,
+      congrArg₂ Denotator.mk (Equiv.swap_apply_left d.name e.name) h⟩
+  · rintro ⟨σ, rfl⟩
+    rfl
+
+theorem fits_iff_retitle (d : LocalWork f V) : Fits c p inc d ↔
+    ∀ i, ∃ σ : Equiv.Perm String,
+      retitle σ (d.readdress (homOfLE (inc i))) = decoded c p i := by
+  exact forall_congr' fun i ↦ retitle_iff (d.readdress (homOfLE (inc i))) (decoded c p i)
 
 theorem unique_class (cover : V ≤ iSup U) (h : Overlaps c p) :
     ∃! q : Quotient (sameCoordinate f V),
