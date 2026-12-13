@@ -1,0 +1,86 @@
+\section{调性、旋律预期与概率}
+
+\begin{theorem}[调性平移与调式区别]\label{thm:p4prob-tps}
+\lean{Musiclib.Cognition.TPS.layer_shift}
+\lean{Musiclib.Cognition.TPS.delta_shift}
+\lean{Musiclib.Cognition.TPS.attraction_shift}
+\lean{Musiclib.Cognition.TPS.tension_shift}
+五度坐标同加 $k$ 时，各层音级同加 $7k$。调性距离、对应音级间的吸引力和整棵树的张力保持不变。
+\lean{Musiclib.Cognition.TPS.gap_triangle}
+\lean{Musiclib.Cognition.TPS.gap_symm}
+\lean{Musiclib.Cognition.TPS.gap_zero}
+\lean{Musiclib.Cognition.TPS.minor_card}
+\lean{Musiclib.Cognition.TPS.hidden_mode}
+混合调式的距离取两项圆周距离加各层新增音级数。三角不等式总成立；对应层等势时距离对称，
+零距恰好表示坐标及各层相同。自然小调与和声小调的主和弦相距一；删去全调音集层后，
+这两个标签的其余记录相同。保留标签时，删层所得距离只能区分记录，构成伪度量。
+\end{theorem}
+
+\begin{theorem}[旋律倒影与分段]\label{thm:p4prob-cuts}
+\lean{Musiclib.Expectation.Narmour.profile_neg}
+\lean{Musiclib.Expectation.Narmour.profile_scale}
+\lean{Musiclib.Expectation.Narmour.enlarged}
+\lean{Musiclib.Expectation.Narmour.best_exists}
+\lean{Musiclib.Expectation.Narmour.tied}
+\lean{Musiclib.Expectation.Narmour.greedy_fails}
+两个音程同时反号保持五项评分。正整数倍扩大保留方向关系，大小阈值仍以半音计。
+例如 $(-3,1)$ 扩大为 $(-6,2)$，前两项均变为未定，后三项由 $(1,5,1)$ 变为 $(0,4,2)$。
+非空有限分段集有最高分；合法方案与最优方案并列恰当两者同分。三个相邻边界依次得 $2,3,2$ 分时，
+禁止同时取相邻边界，取两端比只取中间多一分。
+\end{theorem}
+
+\begin{theorem}[观察保留的信息]\label{thm:p4prob-information}
+\lean{Musiclib.Cognition.InfoTheory.entropy_max_iff}
+\lean{Musiclib.Cognition.InfoTheory.entropy_chain}
+\lean{Musiclib.Cognition.InfoTheory.impossible}
+\lean{Musiclib.Cognition.InfoTheory.missing_support}
+\lean{Musiclib.Cognition.InfoTheory.mutual_nonneg}
+\lean{Musiclib.Cognition.InfoTheory.mutualInfo_eq_zero_iff}
+\lean{Musiclib.Cognition.InfoTheory.mutual_processing_eq}
+\lean{Musiclib.Cognition.InfoTheory.Listening.interval_information}
+\lean{Musiclib.Cognition.InfoTheory.Listening.observations}
+有限分布的熵在均匀分布处达到上界。原熵等于观察熵加条件熵。零概率事件的惊奇度为无穷，
+模型遗漏正概率事件时相对熵为无穷。互信息非负，独立时且仅此时为零。
+把第一项观察合并后，互信息保持的充要条件是用原边缘乘积在合并纤维上的条件权重可恢复联合质量。
+从中央 C 到 E4、D4、D5 的三个音程可区分三例；删除音区或只记时值是否超过一拍都会损失熵。
+\end{theorem}
+
+\begin{theorem}[降温与分析树重数]\label{thm:p4prob-ensemble}
+\lean{Musiclib.Cognition.Ensemble.Model.minimum_iff}
+\lean{Musiclib.Cognition.Ensemble.Model.zero_temperature}
+\lean{Musiclib.Cognition.Ensemble.Model.fibre_mass}
+\lean{Musiclib.Cognition.Ensemble.Model.projection_iff}
+\lean{Musiclib.Cognition.Ensemble.Model.unequal_readings}
+有限非空允许集上，固定实代价与正温度，吉布斯分布唯一极小化合法分布的自由能。
+温度从正侧趋于零时，最低代价的 $d$ 个解各得 $1/d$，其余为零。
+若树代价与许可都由谱面决定，先给树赋权再合并，相当于把谱面权重乘上分析数再归一化。
+两种赋权相同恰好要求各允许谱的分析数相等。两张等代价谱分别有一棵、两棵树时，投影偏向后者。
+\end{theorem}
+
+\begin{theorem}[上下文与派生终止]\label{thm:p4prob-grammar}
+\lean{Musiclib.Expectation.Prediction.backoff_source}
+\lean{Musiclib.Expectation.Prediction.markov}
+\lean{Musiclib.Expectation.Prediction.conditional_independence}
+\lean{Musiclib.Expectation.Prediction.mixture}
+\lean{Musiclib.Expectation.Prediction.Grammar.finite_mass}
+\lean{Musiclib.Expectation.Prediction.ambiguous}
+回退返回阶数上限以内的命中分布或先验。给定相同的截断后缀，下一音的分布归一化且与历史编号独立。
+两个视角的凸混合逐点介于两者之间。有限规则语法按首次终止步数分组，若继续派生的质量趋零，
+各组质量之和为一。单音 $60$ 的分析得 $5/12$，旋律 $60,62,64$ 的两种括号各得 $4/12,3/12$，
+合并后后者占优。
+\end{theorem}
+
+\begin{theorem}[窗内起音与同时发声]\label{thm:p4prob-cloud}
+\lean{Musiclib.Expectation.Xenakis.texture}
+\lean{Musiclib.Expectation.Xenakis.Clock.window_mean}
+\lean{Musiclib.Expectation.Xenakis.conditional_counts}
+\lean{Musiclib.Expectation.Xenakis.marked_pairs}
+\lean{Musiclib.Expectation.Xenakis.superpose}
+\lean{Musiclib.Expectation.Xenakis.copied}
+\lean{Musiclib.Expectation.Xenakis.fixed_one}
+离散谱按半开区间计数。齐次泊松起音在长度 $t$ 的窗口内平均有 $\lambda t$ 次。
+空初始、$t>0$ 时，设给定起音数后各音存活事件两两独立，共同概率为
+$p=t^{-1}\int_0^t P(D>u)\,du$。记 $m=\lambda tp$，按起音数求和得发声音数均值 $m$、
+无序音对均值 $m^2/2$。同窗独立且不交窗计数对独立时，两声部叠加强度相加。
+复制同一声部只会得到偶数；等正强度独立声部给定总数一时，两声部各以一半概率起音，无法同时起音。
+\end{theorem}
