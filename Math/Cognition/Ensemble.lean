@@ -162,10 +162,10 @@ theorem zero_temperature (a : α) (ha : m.allowed a)
         tendsto_inv_nhdsGT_zero.comp tendsto_comap
       have neg := inv.const_mul_atTop_of_neg (sub_neg.mpr e)
       simpa [w, weight, winners, hy, e.ne', ← exp_add, neg_div, ← sub_eq_add_neg,
-        ← sub_div, div_eq_mul_inv, Function.comp_def] using Real.tendsto_exp_atBot.comp neg
+        div_eq_mul_inv, sub_mul, Function.comp_def] using Real.tendsto_exp_atBot.comp neg
     · simp [w, weight, hy, winners, tendsto_const_nhds]
   have den : Tendsto (fun u ↦ ∑ y, w u y) L (𝓝 ((m.winners a).card : ℝ)) := by
-    simpa [← Finset.sum_filter] using tendsto_finset_sum Finset.univ (fun y _ ↦ lim y)
+    simpa [← Finset.sum_filter] using tendsto_finsetSum Finset.univ (fun y _ ↦ lim y)
   have pos : 0 < (m.winners a).card := Finset.card_pos.mpr ⟨a, by simp [winners, ha]⟩
   refine (Tendsto.div (lim x) den (by exact_mod_cast pos.ne')).congr' ?_
   filter_upwards with u
@@ -180,7 +180,8 @@ theorem fibre_mass (f : β → α) (hf : ∃ b, (m.liftScore f).allowed b) (x : 
     (((m.liftScore f).law t hf).push f).prob x =
       ((Finset.univ.filter fun b ↦ f b = x).card : ℝ) *
         (m.weight t x / (m.liftScore f).partition t) := by
-  rw [Distribution.push, ← Finset.sum_filter]
+  simp only [Distribution.push]
+  rw [← Finset.sum_filter]
   rw [← nsmul_eq_mul, ← Finset.sum_const]
   apply Finset.sum_congr rfl
   intro b hb
@@ -216,7 +217,7 @@ theorem projection_iff (f : β → α) (hf : ∃ b, (m.liftScore f).allowed b) :
     apply Distribution.ext
     funext x
     change p.prob x = m.weight t x / m.partition t
-    rw [pt, div_eq_iff z]
+    rw [pt, eq_div_iff z]
     linear_combination m.weight t x * s
 
 theorem unequal_readings (u : Temperature) :
