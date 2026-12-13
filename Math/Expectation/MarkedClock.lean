@@ -922,4 +922,129 @@ theorem marked_total (L : ℕ → Ξ → ℝ) (hm : ∀ i, Measurable (L i))
 
 end Enumeration
 
+private theorem discrete_integral {B : Type*} [Countable B] [MeasurableSpace B]
+    [MeasurableSingletonClass B] (μ : Measure B) [IsFiniteMeasure μ] (f : B → ℝ) :
+    (∫ b, f b ∂μ) = ∑' b, μ.real {b} * f b := by
+  have h := integral_sum_dirac (x := fun b : B ↦ b) (c := fun b ↦ μ {b}) (f := f)
+    (fun b ↦ measure_ne_top μ {b})
+  simpa only [Measure.sum_smul_dirac, measureReal_def, smul_eq_mul] using h
+
+private theorem poisson_shift {B : Type*} [Countable B] [MeasurableSpace B]
+    [MeasurableSingletonClass B] [IsProbabilityMeasure P] {X : Ω → ℕ} {Y : Ω → B}
+    {r : ℝ≥0} (hx : HasLaw X (poissonMeasure r) P) (hy : AEMeasurable Y P)
+    (hind : IndepFun X Y P) (f : ℕ → B → ℝ) :
+    (∫ ω, (X ω : ℝ) * f (X ω) (Y ω) ∂P) = (r : ℝ) * ∫ ω, f (X ω + 1) (Y ω) ∂P := by
+  let ν := P.map Y
+  letI : IsProbabilityMeasure ν := (hasLaw_map hy).isProbabilityMeasure_iff.mp inferInstance
+  have law : HasLaw (fun ω ↦ (X ω, Y ω)) ((poissonMeasure r).prod ν) P :=
+    hind.hasLaw_prod hx (hasLaw_map hy)
+  let F (z : ℕ × B) := (z.1 : ℝ) * f z.1 z.2
+  let G (z : ℕ × B) := f (z.1 + 1) z.2
+  have int (g : ℕ × B → ℝ) : (∫ ω, g (X ω, Y ω) ∂P) =
+      ∑' z : ℕ × B, mass r z.1 * ν.real {z.2} * g z := by
+    refine (law.integral_comp (measurable_of_countable g).aestronglyMeasurable).trans ?_
+    rw [discrete_integral]
+    apply tsum_congr
+    rintro ⟨i, b⟩
+    rw [← Set.singleton_prod_singleton, measureReal_prod_prod, poissonMeasure_real_singleton]
+    <;> rfl
+  change (∫ ω, F (X ω, Y ω) ∂P) = (r : ℝ) * (∫ ω, G (X ω, Y ω) ∂P)
+  rw [int F, int G]
+  let succ (z : ℕ × B) := (z.1 + 1, z.2)
+  have inj : Function.Injective succ := by
+    rintro ⟨i, b⟩ ⟨j, c⟩ h
+    simpa [succ] using h
+  have supp : Function.support (fun z : ℕ × B ↦ mass r z.1 * ν.real {z.2} * F z) ⊆
+      Set.range succ := by
+    rintro ⟨_ | i, b⟩ h
+    · simp [Function.mem_support, F] at h
+    · exact ⟨(i, b), rfl⟩
+  rw [← inj.tsum_eq supp, ← tsum_mul_left]
+  apply tsum_congr
+  rintro ⟨i, b⟩
+  change mass r (i+1) * ν.real {b} * (((i+1 : ℕ) : ℝ) * f (i+1) b) =
+    (r : ℝ) * (mass r i * ν.real {b} * f (i+1) b)
+  rw [Nat.cast_succ]
+  calc
+    _ = mass r (i+1) * ((i : ℝ) + 1) * ν.real {b} * f (i+1) b := by ring
+    _ = _ := by rw [mass_step]; ring
+
+namespace Clock
+variable (u : Clock P) (a T : ℝ≥0)
+
+theorem suffix_shift {s : ℝ≥0} (hs : s ≤ T) (f : ℕ → ℝ) :
+    (∫ ω, u.recent a T s ω * f (u.arrivals a T ω) ∂P) =
+      (u.rate : ℝ) * s * ∫ ω, f (u.arrivals a T ω + 1) ∂P := by
+  letI := (u.stationary a T).isProbabilityMeasure
+  have h := poisson_shift (r := u.rate * s) (u.stationary (a + (T - s)) s)
+    (u.stationary a (T - s)).aemeasurable (u.adjacent_indep a (T - s) s).symm
+    (fun i j ↦ f (j + i))
+  have e (ω : Ω) : u.arrivals a T ω = u.arrivals a (T - s) ω + u.suffix a T s ω := by
+    simpa only [tsub_add_cancel_of_le hs] using u.additive a (T - s) s ω
+  simp_rw [e]
+  simpa only [recent, total, suffix, NNReal.coe_mul, add_assoc] using h
+
+private theorem triple_indep (b c d : ℝ≥0) :
+    IndepFun (u.arrivals (a + b + c) d)
+      (fun ω ↦ (u.arrivals a b ω, u.arrivals (a + b) c ω)) P := by
+  let starts : Fin 3 → ℝ≥0 := ![a, a + b, a + b + c]
+  let widths : Fin 3 → ℝ≥0 := ![b, c, d]
+  have disjoint : ∀ i j : Fin 3, i ≠ j →
+      starts i + widths i ≤ starts j ∨ starts j + widths j ≤ starts i := by
+    intro i j hij
+    fin_cases i <;> fin_cases j <;> simp [starts, widths] at hij ⊢
+  have hm (i : Fin 3) := (u.stationary (starts i) (widths i)).aemeasurable
+  exact ((u.independent starts widths disjoint).indepFun_prodMk₀ hm 0 1 2
+    (by decide) (by decide)).symm
+
+private theorem distinct_shift_le {s t : ℝ≥0} (ht : t ≤ s) (hs : s ≤ T) (f : ℕ → ℝ) :
+    (∫ ω, u.distinct a T s t ω * f (u.arrivals a T ω) ∂P) =
+      (u.rate : ℝ) * t * ((u.rate : ℝ) * s * ∫ ω, f (u.arrivals a T ω + 2) ∂P) := by
+  letI := (u.stationary a T).isProbabilityMeasure
+  let X := u.arrivals a (T - s)
+  let Y := u.arrivals (a + (T - s)) (s - t)
+  let Z := u.suffix a T t
+  have hind : IndepFun Z (fun ω ↦ (X ω, Y ω)) P := by
+    have k := u.triple_indep a (T - s) (s - t) t
+    rw [suffix_start a ht hs] at k
+    exact k
+  have hm : AEMeasurable (fun ω ↦ (X ω, Y ω)) P :=
+    (u.stationary a (T - s)).aemeasurable.prodMk
+      (u.stationary (a + (T - s)) (s - t)).aemeasurable
+  have h := poisson_shift (X := Z) (r := u.rate * t) (u.stationary (a + (T - t)) t) hm hind
+    (fun i z ↦ ((z.2 : ℝ) + i - 1) * f (z.1 + (z.2 + i)))
+  have hS (ω : Ω) : u.suffix a T s ω = Y ω + Z ω := u.suffix_add a T ht hs ω
+  have hN (ω : Ω) : u.arrivals a T ω = X ω + (Y ω + Z ω) := by
+    have e := u.additive a (T - s) s ω
+    rw [tsub_add_cancel_of_le hs] at e
+    exact e.trans (congrArg (X ω + ·) (hS ω))
+  have hR (ω : Ω) : u.recent a T s ω = (Y ω : ℝ) + Z ω := by
+    change (u.suffix a T s ω : ℝ) = _
+    rw [hS, Nat.cast_add]
+  calc
+    _ = ∫ ω, (Z ω : ℝ) * (((Y ω : ℝ) + Z ω - 1) * f (X ω + (Y ω + Z ω))) ∂P := by
+      apply integral_congr_ae
+      refine Filter.Eventually.of_forall fun ω ↦ ?_
+      rw [distinct, min_eq_right ht, hN, hR]
+      change (((Y ω : ℝ) + Z ω) * Z ω - Z ω) * _ = _
+      ring
+    _ = (u.rate : ℝ) * t * (∫ ω, u.recent a T s ω * f (u.arrivals a T ω + 1) ∂P) := by
+      simpa only [NNReal.coe_mul, Nat.cast_succ, hR, hN, add_assoc, add_sub_cancel_right,
+        add_sub_assoc, sub_self, add_zero] using h
+    _ = _ := by rw [u.suffix_shift a T hs (fun n ↦ f (n + 1))]
+
+theorem distinct_shift {s t : ℝ≥0} (hs : s ≤ T) (ht : t ≤ T) (f : ℕ → ℝ) :
+    (∫ ω, u.distinct a T s t ω * f (u.arrivals a T ω) ∂P) =
+      ((u.rate : ℝ) * s) * (u.rate * (t : ℝ)) * ∫ ω, f (u.arrivals a T ω + 2) ∂P := by
+  rcases le_total t s with h | h
+  · rw [u.distinct_shift_le a T h hs f]; ring
+  · have e : u.distinct a T s t = u.distinct a T t s := by
+      funext ω
+      unfold distinct
+      rw [mul_comm, min_comm]
+    rw [e, u.distinct_shift_le a T h ht f]
+    ring
+
+end Clock
+
 end Musiclib.Expectation.Xenakis
