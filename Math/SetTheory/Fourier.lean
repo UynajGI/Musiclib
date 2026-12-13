@@ -1,0 +1,139 @@
+import Math.SetTheory.Basic
+import Mathlib.Analysis.Fourier.ZMod
+
+noncomputable section
+namespace Musiclib.Math.SetTheory
+open Musiclib.Core ZMod AddChar
+open scoped ComplexConjugate Pointwise
+
+variable {n : ℕ} [NeZero n]
+
+def pulse (A : Finset (ZMod n)) (x : ZMod n) : ℂ := if x ∈ A then 1 else 0
+
+def pairCount (A B : Finset (ZMod n)) (f : ZMod n → ZMod n) : ℕ :=
+  (Finset.univ.filter fun x ↦ x ∈ A ∧ f x ∈ B).card
+
+theorem pairCount_sum (A B : Finset (ZMod n)) (f : ZMod n → ZMod n) :
+    (pairCount A B f : ℂ) = ∑ x, pulse A x * pulse B (f x) := by
+  unfold pairCount
+  rw [← Finset.sum_boole]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  by_cases h : x ∈ A <;> simp [pulse, h]
+
+def correlation (A : Finset (ZMod n)) (t : ZMod n) := pairCount A A (fun x ↦ x + t)
+
+def convolution (A B : Finset (ZMod n)) (t : ZMod n) := pairCount A B (fun x ↦ t - x)
+
+theorem dft_convolution (A B : Finset (ZMod n)) (k : ZMod n) :
+    dft (fun t ↦ (convolution A B t : ℂ)) k = dft (pulse A) k * dft (pulse B) k := by
+  simp only [dft_apply, convolution, pairCount_sum, smul_eq_mul]
+  rw [Finset.sum_mul]
+  simp only [Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  symm
+  refine Fintype.sum_equiv (Equiv.addLeft x) _ _ fun y ↦ ?_
+  change _ = stdAddChar (-((x + y) * k)) * (pulse A x * pulse B (x + y - x))
+  rw [add_sub_cancel_left, add_mul, neg_add, map_add_eq_mul]
+  ring
+
+private theorem conj_char (x : ZMod n) : conj (stdAddChar (-x)) = stdAddChar x := by
+  rw [stdAddChar_apply, stdAddChar_apply, map_neg_eq_inv, Circle.coe_inv_eq_conj]
+  simp
+
+theorem dft_correlation (A : Finset (ZMod n)) (k : ZMod n) :
+    dft (fun t ↦ (correlation A t : ℂ)) k = (↑(‖dft (pulse A) k‖ ^ 2) : ℂ) := by
+  rw [Complex.ofReal_pow, ← Complex.conj_mul']
+  have realPulse (x : ZMod n) : conj (pulse A x) = pulse A x := by
+    unfold pulse
+    split <;> simp
+  simp only [dft_apply, correlation, pairCount_sum, smul_eq_mul, map_sum, map_mul,
+    conj_char, realPulse]
+  rw [Finset.sum_mul]
+  simp only [Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  refine Fintype.sum_equiv (Equiv.addLeft x) _ _ fun t ↦ ?_
+  change _ = stdAddChar (x * k) * pulse A x *
+    (stdAddChar (-((x + t) * k)) * pulse A (x + t))
+  rw [show -(t * k) = x * k + -((x + t) * k) by ring, map_add_eq_mul]
+  ring
+
+theorem homometric_iff (A B : Finset (ZMod n)) :
+    (∀ t, correlation A t = correlation B t) ↔ ∀ k, ‖dft (pulse A) k‖ = ‖dft (pulse B) k‖ := by
+  constructor
+  · intro h k
+    have e := dft_correlation A k
+    rw [funext h, dft_correlation, Complex.ofReal_inj] at e
+    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp e.symm
+  · intro h t
+    have e : (fun x ↦ (correlation A x : ℂ)) = fun x ↦ (correlation B x : ℂ) := by
+      apply dft.injective
+      funext k
+      rw [dft_correlation, dft_correlation, h]
+    exact_mod_cast congrFun e t
+
+theorem correlation_twelve (A : PcSet) (k : PitchClass12) :
+    correlation A k = directedCount A k := by
+  rw [← directedCount_neg, directedCount, correlation, pairCount]
+  congr 1
+  ext x
+  simp only [Finset.mem_inter, Finset.mem_filter, Finset.mem_univ, true_and,
+    Finset.mem_smul_finset, T_smul]
+  apply and_congr_right
+  intro _
+  constructor
+  · intro h
+    exact ⟨x + k, h, by abel⟩
+  · rintro ⟨y, hy, rfl⟩
+    simpa using hy
+
+theorem spectral_tetrachords :
+    let A : PcSet := {0, 1, 4, 6}
+    let B : PcSet := {0, 1, 3, 7}
+    (∀ k, ‖dft (pulse A) k‖ = ‖dft (pulse B) k‖) ∧ (∀ g : TI, g • A ≠ B) := by
+  refine ⟨(homometric_iff _ _).mp ?_, directed_tetrachords.2⟩
+  intro k
+  rw [correlation_twelve, correlation_twelve]
+  exact (directed_tetrachords.1 k).2
+
+private theorem dft_constant (m : ℕ) (k : ZMod n) :
+    dft (fun _ : ZMod n ↦ (m : ℂ)) k = if k = 0 then (n : ℂ) * m else 0 := by
+  by_cases hk : k = 0
+  · subst k
+    simp [dft_apply_zero, ZMod.card]
+  simp only [dft_apply, smul_eq_mul, ← Finset.sum_mul, if_neg hk]
+  have h : ∑ i : ZMod n, stdAddChar (-k * i) = 0 :=
+    sum_eq_zero_of_ne_one (isPrimitive_stdAddChar n (neg_ne_zero.mpr hk))
+  simp only [neg_mul, mul_comm k] at h
+  rw [h, zero_mul]
+
+theorem spectral_cover (A B : Finset (ZMod n)) (m : ℕ) :
+    (∀ t, convolution A B t = m) ↔ A.card * B.card = n * m ∧
+      ∀ k : ZMod n, k ≠ 0 → dft (pulse A) k * dft (pulse B) k = 0 := by
+  have atZero (S : Finset (ZMod n)) : dft (pulse S) 0 = (S.card : ℂ) := by
+    rw [dft_apply_zero]
+    simp [pulse]
+  constructor
+  · intro h
+    have e (k : ZMod n) := dft_convolution A B k
+    simp only [h, dft_constant] at e
+    constructor
+    · have h0 := e 0
+      rw [if_pos rfl, atZero, atZero] at h0
+      exact_mod_cast h0.symm
+    · intro k hk
+      exact (e k).symm.trans (if_neg hk)
+  · rintro ⟨hc, hz⟩ t
+    have e : (fun x ↦ (convolution A B x : ℂ)) = fun _ : ZMod n ↦ (m : ℂ) := by
+      apply dft.injective
+      funext k
+      rw [dft_convolution, dft_constant]
+      split_ifs with hk
+      · subst k
+        rw [atZero, atZero]
+        exact_mod_cast hc
+      · exact hz k hk
+    exact_mod_cast congrFun e t
+
+end Musiclib.Math.SetTheory

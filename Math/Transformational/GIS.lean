@@ -128,4 +128,69 @@ theorem euclidean_interval {n : ℕ} [NeZero n] (k : ℕ) (i : ZMod n) :
   rw [rhythm_interval, empty_rhythm]
   simp [rhythm]
 
+namespace GIS
+
+variable {T H : Type*} [Group H]
+
+def Preserves (A : GIS S G) (B : GIS T H) (φ : G →* H) (f : S → T) : Prop :=
+  ∀ x y, B.int (f x) (f y) = φ (A.int x y)
+
+theorem equivariant_iff (A : GIS S G) (B : GIS T H) (φ : G →* H) (f : S → T) :
+    A.Preserves B φ f ↔ ∀ x i, f (A.step x i) = B.step (f x) (φ i) := by
+  constructor
+  · intro h x i
+    symm
+    rw [B.step_iff, h x, (A.step_iff x _ i).mp rfl]
+  · intro h x y
+    apply (B.step_iff _ _ _).mp
+    rw [← h, (A.step_iff x y _).mpr rfl]
+
+theorem based_unique (A : GIS S G) (B : GIS T H) (φ : G →* H) (s : S) (t : T) :
+    ∃! f : S → T, f s = t ∧ A.Preserves B φ f := by
+  let f := fun x ↦ B.step t (φ (A.int s x))
+  have coord (x : S) : B.int t (f x) = φ (A.int s x) := (B.step_iff _ _ _).mp rfl
+  have unit : A.int s s = 1 := mul_left_cancel (a := A.int s s) (by rw [A.int_trans, mul_one])
+  refine ⟨f, ⟨?_, ?_⟩, ?_⟩
+  · unfold f
+    rw [unit, map_one]
+    exact B.action.unit t
+  · intro x y
+    apply mul_left_cancel (a := B.int t (f x))
+    rw [B.int_trans, coord, coord, ← map_mul, A.int_trans]
+  · rintro g ⟨hg, hp⟩
+    funext x
+    symm
+    apply (B.step_iff _ _ _).mpr
+    rw [← hg, hp s x]
+
+theorem Preserves.bijective_iff {A : GIS S G} {B : GIS T H} {φ : G →* H} {f : S → T}
+    (h : A.Preserves B φ f) : Function.Bijective f ↔ Function.Bijective φ := by
+  obtain ⟨s⟩ := A.inhabited
+  have eq := (A.equivariant_iff B φ f).mp h
+  constructor
+  · rintro ⟨inj, onto⟩
+    constructor
+    · intro i j hij
+      have he : A.step s i = A.step s j := inj (by rw [eq, eq, hij])
+      exact ((A.step_iff _ _ _).mp he).symm.trans ((A.step_iff _ _ _).mp rfl)
+    · intro i
+      obtain ⟨x, hx⟩ := onto (B.step (f s) i)
+      exact ⟨A.int s x, by rw [← h s x, hx]; exact (B.step_iff _ _ _).mp rfl⟩
+  · rintro ⟨inj, onto⟩
+    constructor
+    · intro x y hxy
+      have he : A.int s x = A.int s y := inj (by rw [← h s x, ← h s y, hxy])
+      exact ((A.step_iff s x _).mpr he).symm.trans ((A.step_iff s y _).mpr rfl)
+    · intro y
+      obtain ⟨i, hi⟩ := onto (B.int (f s) y)
+      exact ⟨A.step s i, by rw [eq, hi]; exact (B.step_iff _ _ _).mpr rfl⟩
+
+theorem Preserves.comp {U K : Type*} [Group K] {A : GIS S G} {B : GIS T H} {C : GIS U K}
+    {φ : G →* H} {ψ : H →* K} {f : S → T} {g : T → U}
+    (hg : B.Preserves C ψ g) (hf : A.Preserves B φ f) :
+    A.Preserves C (ψ.comp φ) (g ∘ f) := by
+  intro x y
+  exact (hg (f x) (f y)).trans (congrArg ψ (hf x y))
+
+end GIS
 end Musiclib.Transformational

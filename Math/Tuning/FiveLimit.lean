@@ -1,0 +1,77 @@
+import Math.Tuning.EqualTemperament
+import Math.Rhythm.StandardPeriods
+
+namespace Musiclib.Math.Tuning
+
+abbrev Exponents := ℤ × ℤ × ℤ
+
+def steps (a b c : ℤ) : Exponents →+ ℤ where
+  toFun v := a * v.1 + b * v.2.1 + c * v.2.2
+  map_zero' := by simp
+  map_add' := by intros; simp only [Prod.fst_add, Prod.snd_add]; ring
+
+theorem steps_image (a b c d : ℤ) :
+    (∃ v, steps a b c v = d) ↔ (Int.gcd (Int.gcd a b) c : ℤ) ∣ d := by
+  constructor
+  · rintro ⟨⟨x, y, z⟩, rfl⟩
+    have h := Int.gcd_dvd_left (Int.gcd a b) c
+    exact dvd_add (dvd_add (dvd_mul_of_dvd_left (h.trans (Int.gcd_dvd_left a b)) x)
+      (dvd_mul_of_dvd_left (h.trans (Int.gcd_dvd_right a b)) y))
+      (dvd_mul_of_dvd_left (Int.gcd_dvd_right _ _) z)
+  · rintro ⟨k, rfl⟩
+    let m := Int.gcdA (Int.gcd a b) c * k
+    refine ⟨(Int.gcdA a b * m, Int.gcdB a b * m, Int.gcdB (Int.gcd a b) c * k), ?_⟩
+    change a * (Int.gcdA a b * m) + b * (Int.gcdB a b * m) +
+      c * (Int.gcdB (Int.gcd a b) c * k) = _
+    rw [Int.gcd_eq_gcd_ab (Int.gcd a b) c]
+    conv_rhs => lhs; lhs; lhs; rw [Int.gcd_eq_gcd_ab]
+    unfold m
+    ring
+
+theorem kernel_saturated {V : Type*} [AddCommGroup V] (f : V →+ ℤ) (v : V)
+    {m : ℕ} (hm : 0 < m) : f (m • v) = 0 ↔ f v = 0 := by
+  rw [map_nsmul, nsmul_eq_mul, mul_eq_zero]
+  simp [hm.ne']
+
+theorem syntonic_steps (a b c : ℤ) : steps a b c (-4, 4, -1) = 0 ↔ 4 * b = 4 * a + c := by
+  change a * -4 + b * 4 + c * -1 = 0 ↔ _
+  omega
+
+theorem syntonic_comparison :
+    syntonicComma.val = (2 : ℚ) ^ (-4 : ℤ) * 3 ^ 4 * 5 ^ (-1 : ℤ) ∧
+    steps 12 19 28 (-4, 4, -1) = 0 ∧ steps 53 84 123 (-4, 4, -1) = 1 := by
+  norm_num [syntonicComma, steps]
+
+def generated {n : ℕ} (start step : ZMod n) (k : ℕ) (i : Fin k) : ZMod n :=
+  start + i.val • step
+
+theorem generated_injective {n : ℕ} [NeZero n] (start step : ZMod n) (k : ℕ) :
+    Function.Injective (generated start step k) ↔ k ≤ n / Nat.gcd step.val n := by
+  have ord : addOrderOf step = n / Nat.gcd step.val n := by
+    simpa [Nat.gcd_comm] using ZMod.addOrderOf_coe step.val (NeZero.ne n)
+  rw [← ord]
+  have pos := addOrderOf_pos step
+  constructor
+  · intro h
+    by_contra! lt
+    have eq := h (show generated start step k ⟨addOrderOf step, lt⟩ =
+        generated start step k ⟨0, by omega⟩ by simp [generated, addOrderOf_nsmul_eq_zero])
+    exact pos.ne' (congrArg Fin.val eq)
+  · intro hk i j h
+    have bound (x y : Fin k) (hlt : x.val < y.val) (he : x.val • step = y.val • step) :
+        False := by
+      have d : addOrderOf step ∣ y.val - x.val := by
+        rw [addOrderOf_dvd_iff_nsmul_eq_zero, tsub_nsmul _ hlt.le, he, sub_self]
+      have := Nat.le_of_dvd (by omega : 0 < y.val - x.val) d
+      omega
+    have he : i.val • step = j.val • step := add_left_cancel h
+    exact Fin.ext (le_antisymm (le_of_not_gt (fun t ↦ bound j i t he.symm))
+      (le_of_not_gt (fun t ↦ bound i j t he)))
+
+theorem generated_examples :
+    Function.Injective (generated (0 : ZMod 12) 7 12) ∧
+    ¬ Function.Injective (generated (0 : ZMod 12) 4 4) := by
+  rw [generated_injective, generated_injective]
+  decide
+
+end Musiclib.Math.Tuning

@@ -1,3 +1,6 @@
+import Math.SetTheory.Fourier
+import Math.Tuning.FiveLimit
+import Math.Geometry.Matching
 import Math.SetTheory.Forte
 import Math.SetTheory.HexachordalCombinatoriality
 import Math.NeoRiemannian.Duality
