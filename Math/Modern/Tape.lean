@@ -108,6 +108,13 @@ theorem two_takes :
   rw [commute_iff (by decide : (0 : ℤ) < 2)]
   norm_num [loop, fir, shift, impulse, Fin.sum_univ_two]
 
+theorem old_delay_fails :
+    stretch 2 (shift 3 impulse) 6 = 1 ∧
+      shift 3 (stretch 2 impulse) 6 = 0 ∧ shift 3 (stretch 2 impulse) 3 = 1 := by
+  have hm : (0 : ℤ) < 2 := by decide
+  rw [scaled hm, stretch_impulse hm]
+  norm_num [shift, impulse]
+
 def gain (w x : Signal) : Signal := fun t ↦ w t * x t
 
 theorem gain_linear (w x y : Signal) (c : ℝ) :

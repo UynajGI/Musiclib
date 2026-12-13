@@ -54,10 +54,21 @@ def blocks (b : ι → α) : Subgroup (Equiv.Perm ι) where
 
 def reblock (b : ι → α) (π : blocks b) (x : ι → β) (i : ι) := x (π.val.symm i)
 
+theorem reblock_comp (b : ι → α) (π ρ : blocks b) (x : ι → β) :
+    reblock b π (reblock b ρ x) = reblock b (π * ρ) x := rfl
+
 @[instance_reducible] def blockAction (b : ι → α) : MulAction (blocks b) (ι → β) where
   smul := reblock b
-  one_smul x := by funext i; simp [reblock]
-  mul_smul π ρ x := by funext i; simp [reblock]
+  one_smul _ := rfl
+  mul_smul π ρ x := (reblock_comp b π ρ x).symm
+
+open Musiclib.Transformational.Serialism Musiclib.Math.SetTheory in
+theorem reblock_forms (b : Fin 12 → α) (π : blocks b) (x : ToneRow) (i : Fin 12) :
+    reblock b π (transform P x) i = reblock b π x i ∧
+    reblock b π (transform I x) i = -reblock b π x i ∧
+    reblock b π (transform R x) i = x (π.val.symm i).rev ∧
+    reblock b π (transform RI x) i = -x (π.val.symm i).rev :=
+  forms x (π.val.symm i)
 
 theorem same_block (b : ι → α) (π : blocks b) (i j : ι) :
     reblock b π b i = reblock b π b j ↔ b i = b j :=

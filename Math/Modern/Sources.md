@@ -1,27 +1,33 @@
 # 现代风格与媒介音乐的形式模型
 
-本目录区分来源中的作曲技法或信号处理概念，以及本库额外选定的离散数学模型。章节所用音列、阈值、概率和信号均为可核验的教学构造，不作为原作或实验记录的转写。
+本目录以文献中的作曲技法和信号处理概念为背景。下列分块、步长、量化网格、概率和信号实例均为本库的数学构造。
 
 ## 38.2 序列、分组与相位
 
-Milton Babbitt, [“Some Aspects of Twelve-Tone Composition (1955)”](https://doi.org/10.1515/9781400841226.38), 收录于 *The Collected Essays of Milton Babbitt*, Princeton University Press, 2011, pp. 38–47。用于十二音行的序列语境；`Math/Transformational/Serialism.lean` 的 P/I/R/RI 则明确选用固定零倒影轴和有限列反转，不声称穷尽十二音理论中全部移调、倒影与组合操作。
+Milton Babbitt，[“Some Aspects of Twelve-Tone Composition (1955)”](https://doi.org/10.1515/9781400841226.38)，收录于 *The Collected Essays of Milton Babbitt*，Princeton University Press，2011，第 38–47 页。十二音行采用 [Serialism](../Transformational/Serialism.lean) 的 `rowAction` 和 `forms`。原形 P 保持原列，倒影 I 关于零轴取负，逆行 R 反转位置，逆行倒影 RI 同时进行这两种操作。[TotalSerialism](../Transformational/TotalSerialism.lean) 为各参数设置独立的位置置换。
 
-Steve Reich, [“Music as a Gradual Process (1968)”](https://doi.org/10.1093/acprof:oso/9780195151152.003.0004), 收录于 *Writings on Music 1965–2000*, Oxford University Press, 2004, pp. 34–36；以及 Russell Hartenberger, [“Clapping Music”](https://doi.org/10.1017/cbo9781316584965.014), 收录于 *Performance Practice in the Music of Steve Reich*, Cambridge University Press, 2016, pp. 153–167。它们提供渐进过程、相位偏移与《Clapping Music》的音乐语境。`Rows.lean` 的 `period`、`first_sync`、`interlock` 是有限循环群上首返与同步的精确算术模型；`interlock` 用 12 位移 2 与 8 位移 1 构造首个共同回归为 24 轮的例子。`blocks`、`same_block` 将保持既定等价类关系的置换刻画为子群；`two_blocks` 给出保留两组相邻索引的反转及跨组交换反例。它们不分析具体录音中的速度漂移或演奏误差。
+[Rows](Rows.lean) 的 `blocks` 只要求保持位置是否同块的等价关系，允许整块交换。`reblock` 按置换的逆像读取列，`reblock_comp` 和 `blockAction` 给复合律与群作用，`reblock_forms` 把上述四种行变换应用到逆像位置。`same_block` 保持同块判据。`two_blocks` 将四个位置两两相邻分组，整体反转保块，交换中间两项破坏分块。`marginal_iff` 和 `pairing` 在单射假设下分别刻画边缘计数不变与逐项联合配对不变。
+
+Steve Reich，[“Music as a Gradual Process (1968)”](https://doi.org/10.1093/acprof:oso/9780195151152.003.0004)，收录于 *Writings on Music 1965–2000*，Oxford University Press，2004，第 34–36 页。Russell Hartenberger，[“Clapping Music”](https://doi.org/10.1017/cbo9781316584965.014)，收录于 *Performance Practice in the Music of Steve Reich*，Cambridge University Press，2016，第 153–167 页。两篇文献提供渐进过程和相位偏移的音乐背景。`first` 给出每轮偏移 d 格的 n 格循环相位首返周期 n/gcd(n,d)。`sync` 和 `first_sync` 给共同回归的整除条件和最小正轮数。`interlock` 取 12 格移 2 和 8 格移 1，两个周期分别为 6、8，首次同步在第 24 轮。
 
 ## 38.3 量化、分音与采样
 
-John Chowning, [“The Synthesis of Complex Audio Spectra by Means of Frequency Modulation”](https://doi.org/10.17743/jaes.1973.21.7.526), *Journal of the Audio Engineering Society* 21(7), 1973, pp. 526–534。文章讨论频率调制合成及其控制频谱的应用。`Math.Acoustics.Spectralism.fm` 采用有限阶对称边带集合；`Spectral.lean` 的 `sidebands` 证明满足正采样率和带宽上界时，该有限候选集中的复指数采样唯一。
+John Chowning，[“The Synthesis of Complex Audio Spectra by Means of Frequency Modulation”](https://doi.org/10.17743/jaes.1973.21.7.526)，*Journal of the Audio Engineering Society* 21(7)，1973，第 526–534 页。频率调制合成的候选频率沿用 [Spectralism](../Acoustics/Spectralism.lean) 的 `fm`，取有限阶对称边带频率的绝对值。`quantize` 以 200 音分作一全音，等分后取最近格点，半格取上。[Spectral](Spectral.lean) 的 `merge`、`pitch_strict_iff` 给同格合并和严格保序条件。`quarter_grid` 每全音分四格，0 与 24 音分同格，25 音分量化到 50。`partial_order` 要求基频大于相邻两分音的共同误差上界的两倍。
 
-Miller Puckette, [*The Theory and Technique of Electronic Music*](https://doi.org/10.1142/6277), World Scientific, 2007。用于采样与数字信号处理背景。`alias_iff` 直接刻画本库复指数采样的频差等价类，`in_band` 限制在宽度为采样率的左闭右开频带，`fm_sampling` 以 440 Hz 载频、110 Hz 调制和一阶边带展示：8,000 Hz 下可辨识，220 Hz 下 330 Hz 与 550 Hz 混叠。`Spectral.lean` 的 `quarter_grid` 与 `pitch_strict_iff` 是以 200 音分等分的最近格点模型，含半格向上取整；参考频率、格点数和偏差条件由命题显式给定，不将量化近似说成知觉普遍规律。
+Miller Puckette，[*The Theory and Technique of Electronic Music*](https://doi.org/10.1142/6277)，World Scientific，2007。`alias_iff` 刻画复指数采样序列相等的充要条件，即两频率相差采样率的整数倍。`in_band` 限制到宽度恰为采样率的左闭右开区间，`sidebands` 给有限 FM 候选集的充分条件。`fm_sampling` 取载频 220 Hz、调制频率 110 Hz 和一阶边带，8000 Hz 采样时可辨。`fm_alias_across_band` 取采样率 220 Hz，110 Hz 在 `[0,220)` 内，330 Hz 在带外，两频率相差一个采样率，采样序列相同。
 
 ## 38.4 有限随机过程与声群
 
-Iannis Xenakis, [*Formalized Music: Thought and Mathematics in Composition*](https://monoskop.org/images/7/74/Xenakis_Iannis_Formalized_Music_Thought_and_Mathematics_in_Composition.pdf), revised edition, Pendragon Press, 1992, Chapter 1, “Free Stochastic Music”。`Math/Expectation/Xenakis.lean` 的 `duet`、`adjacent_windows`、`timbre_cells` 和 `sustained_note_adds_no_attack` 以起音而非持续声部计数；既有 `Math/Expectation/Sources.md` 登记 *Achorripsis* 的 196 格、每格平均事件数 0.6 的文献例及其模型限制。
+[随机音乐与声群来源](../Expectation/Sources.md#随机音乐与声群)列出 Iannis Xenakis 的 *Formalized Music* 修订版第 1 章 “Free Stochastic Music” 及 Last 与 Penrose 的 [*Lectures on the Poisson Process*](https://doi.org/10.1017/9781316104477)。[Xenakis](../Expectation/Xenakis.lean) 在半开时间窗内按起音点计数，窗前起音而延续至窗内的长音不产生新起音。[Chance](Chance.lean) 把方差结论推广到任意平方可积的实值随机变量。`correlated` 给全部有序对的协方差和，`independent` 在两两独立条件下给各层方差和。`two_clouds` 比较同方差的两独立声群与重复一层。`duplicate_count` 只取一份计数 X，假设其方差 v 为正，复制两次的总计数 X + X 方差为 4v，与独立两层的 2v 不同。
 
-Günter Last and Mathew Penrose, [*Lectures on the Poisson Process*](https://doi.org/10.1017/9781316104477), Cambridge University Press, 2017。`Xenakis.lean` 的 `Clock` 采用齐次泊松窗计数，`attacks`、`sounding`、`conditional_counts` 与 `marked_pairs` 在相应独立、同分布和可积条件下给出均值、二阶阶乘矩及声群配对关系。
+James R. Norris，[*Markov Chains*](https://doi.org/10.1017/CBO9780511810633)，Cambridge University Press，1997。库内 `Form` 用非负、行和不超过一的有限次随机矩阵表达曲段选择。行和缺额为当步终止概率。`reachable` 以正权路径刻画恰经指定步数到达指定终点的正概率，`rule_iff` 另要求每条许可边都有正权。`termination` 和 `total_probability` 说明所有初态均几乎必然终止当且仅当每个初态都能沿正权路径抵达缺额行。
 
-James R. Norris, [*Markov Chains*](https://doi.org/10.1017/CBO9780511810633), Cambridge University Press, 1997。用作有限状态转移过程的一般背景。`Chance.lean` 的 `Form` 是有限状态、非负、行和不超过一的次随机矩阵；行和缺额解释为终止概率。`reach`、`reachable` 按起点、终点和步数刻画正概率路径，`rule_iff` 另要求每条许可边都有正权；`termination` 和 `total_probability` 证明所有初态的存活概率趋零当且仅当可达缺额行，并把有限时段累计终止概率与存活概率互补联系起来。`refrain_coda` 给两状态终止例，`unbounded` 给概率趋零却无统一有限步上界的单状态反例。`two_clouds` 在二阶可积条件下比较独立且方差相等的两群与完全重复同一计数的总方差。路径权重、声群独立性和状态转移均属于本库的离散概率模型。
+`refrain_coda` 中主段自返概率为 1/2，进入尾声和当步终止的概率各为 1/4，尾声没有后继。从主段出发，恰在 0 次转移后终止的概率为 1/4，恰在 1 次转移后终止的概率为 (1/2) × (1/4) + 1/4 = 3/8。`refrain_terminates` 验证两个初态都可到达缺额行。`unbounded` 的单状态过程每次以概率 1/2 继续，几乎必然终止且终止步数无统一有限上界。
 
 ## 38.5 磁带与离散信号算子
 
-Miller Puckette, [*The Theory and Technique of Electronic Music*](https://doi.org/10.1142/6277), World Scientific, 2007；另参 Julius O. Smith III, [*Physical Audio Signal Processing*](https://www.dsprelated.com/freebooks/pasp/)。两者提供电子音乐及数字信号处理背景。`Tape.lean` 将信号定义为整数时间到实数的函数，`splice_assoc` 给固定拼接段的结合律，`rewind` 给固定反转轴的二次复原；`fir`、`shift_fir`、`stretch_fir`、`causal_fir` 分别描述有限抽头卷积的时移相容、抽头同步伸缩和因果性。`commute_iff` 精确给出一般时移与按正整数倍插零伸缩交换的条件，`two_takes` 用单位脉冲核对间隔三的双次回放并展示不交换。正延迟递归 `echo` 的 `causal`、`linear` 和 `stable` 对应有限过去依赖、线性叠加和绝对值小于一时的几何稳定界；`singular` 与 `signal_nonlinear` 分别给零延迟反馈无解和信号依赖增益破坏叠加的例子。所有结论限于所定义的离散算子，不涵盖连续磁带动力学、带噪设备或一般非线性反馈。
+Puckette 的 [*The Theory and Technique of Electronic Music*](https://doi.org/10.1142/6277) 和 Julius O. Smith III 的 [*Physical Audio Signal Processing*](https://www.dsprelated.com/freebooks/pasp/) 提供电子音乐与数字信号处理背景。[房间响应与混响](../Sound/Sources.md#房间响应与混响)列出 Allen 与 Berkley（1979）的脉冲响应卷积及库内离散延迟模型。
+
+[Tape](Tape.lean) 在整数时轴上定义剪接、倒放、加窗颗粒、时移和插零伸缩。`splice_assoc` 要求中段时长非负，`rewind` 固定倒放轴。有限抽头卷积与时移交换，插零伸缩时各抽头延迟须同步伸缩，延迟全非负时满足因果性，分别见 `shift_fir`、`stretch_fir`、`causal_fir`。`commute_iff` 给出对任意信号沿用原延迟 d 的条件 md = d，m 为正整数伸缩倍数。`two_takes` 以间隔三格叠加两次回放。`old_delay_fails` 中单位脉冲延迟三格再伸缩两倍落在第六格，先伸缩再延迟三格则落在第三格，第六格信号为零。
+
+正延迟反馈 `echo` 在非负整数时刻递归，`causal`、`linear`、`stable` 分别给因果性、线性及反馈系数绝对值小于一时的稳定界。`singular` 取零延迟单位反馈给出无解的标量方程。`signal_nonlinear` 以输入的绝对值作为增益，两份单位脉冲叠加后在原点的输出为 4，分别处理再叠加为 2。

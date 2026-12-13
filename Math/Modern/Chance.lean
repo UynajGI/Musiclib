@@ -214,17 +214,25 @@ theorem total_probability : (∀ i, p.Exit i) ↔
     exact hlim
 
 def refrain : Form Bool where
-  allowed i j := i = false ∧ j = true
-  q i j := if i = false ∧ j = true then 1 / 2 else 0
+  allowed i _ := i = false
+  q i j := if i = false then (if j = false then 1 / 2 else 1 / 4) else 0
   legal i _ h := by cases i <;> norm_num at *
-  nn i _ := by cases i <;> norm_num
+  nn i j := by cases i <;> cases j <;> norm_num
   row i := by cases i <;> norm_num [Fintype.sum_bool]
 
 theorem refrain_coda :
-    refrain.reach 1 false false = 0 ∧ refrain.reach 1 false true = 1 / 2 ∧
-    refrain.reach 1 true false = 0 ∧ refrain.stopAt 0 false = 1 / 2 ∧
-    refrain.stopAt 1 false = 1 / 2 := by
+    refrain.reach 1 false false = 1 / 2 ∧ refrain.reach 1 false true = 1 / 4 ∧
+    refrain.reach 1 true false = 0 ∧ refrain.stopAt 0 false = 1 / 4 ∧
+    refrain.stopAt 1 false = 3 / 8 := by
   norm_num [reach, refrain, stopAt, tail, Fintype.sum_bool]
+
+theorem refrain_terminates : ∀ i, refrain.Exit i := by
+  intro i
+  cases i with
+  | false =>
+    exact .step false true (by norm_num [refrain])
+      (.stop true (by norm_num [refrain, Fintype.sum_bool]))
+  | true => exact .stop true (by norm_num [refrain, Fintype.sum_bool])
 
 def coin : Form Unit where
   allowed _ _ := True
@@ -264,5 +272,13 @@ theorem two_clouds {x y : Ω → ℝ} (hx : MemLp x 2 μ) (hy : MemLp y 2 μ)
   · rw [IndepFun.variance_add hx hy h, equal, two_mul]
   · rw [variance_add hx hx, covariance_self hx.aemeasurable]
     ring
+
+theorem duplicate_count {x : Ω → ℝ} (hx : MemLp x 2 μ) (nontrivial : 0 < variance x μ) :
+    variance (x + x) μ = 4 * variance x μ ∧ variance (x + x) μ ≠ variance x μ + variance x μ := by
+  constructor
+  · rw [variance_add hx hx, covariance_self hx.aemeasurable]
+    ring
+  · rw [variance_add hx hx, covariance_self hx.aemeasurable]
+    nlinarith [nontrivial]
 
 end Musiclib.Modern

@@ -112,8 +112,14 @@ theorem sidebands (f g : Frequency) (hr : 0 < r) (h : f.val + n * g.val < r) :
   · linarith [f.2, mul_le_mul_of_nonneg_right l g.2.le]
   · linarith [mul_le_mul_of_nonneg_right u g.2.le]
 
+theorem fm_alias_across_band :
+    samples 220 110 = samples 220 330 ∧
+      (110 : ℝ) ∈ Set.Ico 0 220 ∧ ¬ (330 : ℝ) ∈ Set.Ico 0 220 := by
+  refine ⟨(alias_iff (by norm_num : (0 : ℝ) < 220)).mpr ⟨-1, by norm_num⟩, ?_⟩
+  norm_num [Set.mem_Ico]
+
 theorem fm_sampling :
-    let f : Frequency := ⟨440, by norm_num⟩
+    let f : Frequency := ⟨220, by norm_num⟩
     let g : Frequency := ⟨110, by norm_num⟩
     Set.InjOn (samples 8000) (↑(fm f g 1) : Set ℝ) ∧
       ¬ Set.InjOn (samples 220) (↑(fm f g 1) : Set ℝ) := by
@@ -121,10 +127,8 @@ theorem fm_sampling :
   refine ⟨sidebands f g (by norm_num) (by norm_num [f, g]), ?_⟩
   intro h
   have pair := ringMod_mem_fm f g 1 (by decide)
-  have a : (550 : ℝ) ∈ fm f g 1 := by norm_num [ringMod, f, g] at pair ⊢; exact pair.1
-  have b : (330 : ℝ) ∈ fm f g 1 := by norm_num [ringMod, f, g] at pair ⊢; exact pair.2
-  have e : samples 220 550 = samples 220 330 :=
-    (alias_iff (by norm_num : (0 : ℝ) < 220)).mpr ⟨1, by norm_num⟩
-  exact (by norm_num : (550 : ℝ) ≠ 330) (h a b e)
+  have a : (330 : ℝ) ∈ fm f g 1 := by simpa [ringMod, f, g] using pair.1
+  have b : (110 : ℝ) ∈ fm f g 1 := by simpa [ringMod, f, g] using pair.2
+  exact (by norm_num : (330 : ℝ) ≠ 110) (h a b fm_alias_across_band.1.symm)
 
 end Musiclib.Modern
