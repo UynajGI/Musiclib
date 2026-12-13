@@ -81,11 +81,11 @@ theorem index_unique {xs : List TimedEvent} (h : Alignment.Ordered xs)
   | nil => cases ha
   | cons x xs ih =>
     obtain ⟨first, tail⟩ := List.pairwise_cons.mp h
-    rcases List.mem_cons.mp ha with rfl | ha <;> rcases List.mem_cons.mp hb with rfl | hb
+    rcases List.mem_cons.mp ha with rfl | haTail <;> rcases List.mem_cons.mp hb with rfl | hbTail
     · rfl
-    · exact ((first b hb).2.ne eq).elim
-    · exact ((first a ha).2.ne eq.symm).elim
-    · exact ih tail ha hb
+    · exact ((first b hbTail).2.ne eq).elim
+    · exact ((first a haTail).2.ne eq.symm).elim
+    · exact ih tail haTail hbTail
 
 theorem same_event {cf cp : Voice} {l c : Slice}
     (hl : l ∈ (CounterpointInput.ofVoices cf cp).slices)
@@ -133,7 +133,8 @@ theorem minimize_spec {α : Type} (cost : α → ℕ) (x : α) (xs : List α) :
   | nil => simp [minimize]
   | cons y ys ih =>
     rw [minimize]
-    simp only [List.mem_cons, List.forall_mem_cons] at ih ⊢
+    simp only [List.forall_mem_cons] at ih ⊢
+    simp only [List.mem_cons] at ih ⊢
     split
     next le => exact ⟨(ih x).1.imp_right Or.inr, (ih x).2.1, (ih x).2.1.trans le, (ih x).2.2⟩
     next lt =>
