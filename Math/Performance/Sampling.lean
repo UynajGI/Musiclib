@@ -21,6 +21,11 @@ theorem lift_eq (γ : Curve) (u : ℝ → ℝ) (t : ℝ) :
   · intro h
     simp [liftGain, h]
 
+theorem lift_add (γ : Curve) (u : ℝ → ℝ) :
+    liftGain γ u = γ + (fun t ↦ (0, 0, 0, u t) : Curve) := by
+  funext t
+  ext <;> simp [liftGain]
+
 theorem ambiguous_iff (γ : Curve) (hc : Continuous γ) (s : Set ℝ) :
     (∃ η : Curve, Continuous η ∧ EqOn η γ s ∧ η ≠ γ ∧
       ∀ t, (η t).2.2.1 = (γ t).2.2.1) ↔ ¬ Dense s := by
@@ -33,13 +38,13 @@ theorem ambiguous_iff (γ : Curve) (hc : Continuous γ) (s : Set ℝ) :
     by_cases hs : s.Nonempty
     · change ¬ ∀ t : ℝ, t ∈ closure s at h
       obtain ⟨a, ha⟩ := not_forall.mp h
-      exact ⟨fun t ↦ Metric.infDist t s, Metric.continuous_infDist_pt,
+      exact ⟨fun t ↦ Metric.infDist t s, Metric.continuous_infDist_pt s,
         fun _ ht ↦ Metric.infDist_zero_of_mem ht, a,
         fun he ↦ ha ((Metric.mem_closure_iff_infDist_zero hs).mpr he)⟩
     exact ⟨fun _ ↦ 1, continuous_const, fun t ht ↦ False.elim (hs ⟨t, ht⟩), 0, one_ne_zero⟩
   refine ⟨liftGain γ u, ?_, fun {t} ht ↦ (lift_eq _ _ _).mpr (hz t ht), ?_, fun _ ↦ rfl⟩
-  · unfold liftGain
-    fun_prop
+  · rw [lift_add]
+    exact hc.add (continuous_const.prodMk (continuous_const.prodMk (continuous_const.prodMk hu)))
   · exact fun e ↦ ha ((lift_eq _ _ _).mp (congrFun e a))
 
 def pulse (s : Finset ℝ) (t : ℝ) := ∏ a ∈ s, (t - a) ^ 2
@@ -58,9 +63,9 @@ theorem smooth_alternative (s : Finset ℝ) (γ : Curve) (h : ContDiff ℝ ∞ �
     (∀ t, (liftGain γ (pulse s) t).2.2.1 = (γ t).2.2.1) ∧
     ∀ t, (γ t).2.2.2 ≤ (liftGain γ (pulse s) t).2.2.2 := by
   refine ⟨?_, fun t ↦ (lift_eq _ _ _).trans (pulse_zero s t), fun _ ↦ rfl, ?_⟩
-  · have := pulse_smooth s
-    unfold liftGain
-    fun_prop
+  · rw [lift_add]
+    exact h.add (contDiff_const.prodMk (contDiff_const.prodMk (contDiff_const.prodMk
+      (pulse_smooth s))))
   · intro t
     change (γ t).2.2.2 ≤ (γ t).2.2.2 + ∏ a ∈ s, (t - a) ^ 2
     exact le_add_of_nonneg_right (Finset.prod_nonneg fun _ _ ↦ sq_nonneg _)
