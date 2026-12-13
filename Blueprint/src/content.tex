@@ -956,7 +956,7 @@ $\widehat f(-j-k)\widehat f(j)\widehat f(k)$。若 $\widehat f$ 处处非零，
 \lean{Musiclib.Core.SpelledPitch.coordinates, Musiclib.Core.SpelledPitch.ofCoordinates_self,
 Musiclib.Core.Interval.unique_between, Musiclib.Core.Interval.applyTo_comp,
 Musiclib.Core.Interval.undo, Musiclib.Core.Interval.same_key,
-Musiclib.Core.Interval.same_class, Musiclib.Core.Interval.written_examples}
+Musiclib.Core.Interval.same_class, Musiclib.Core.Interval.written_examples}\leanok
 用 C0 起算字母级数、C 负一组起算半音，任意整数坐标对唯一指定一处拼写。
 从任意音到另一音恰有一个书写音程。相继施行时两坐标分别相加，取相反数可还原。
 同键要求半音差为零，同音级只要求差被 12 整除。从 C4 到升 C4 与降 D4，
@@ -978,7 +978,7 @@ $81/80$ 对应 $(-4,4,-1)$，消去条件为 $4b=4a+c$。在正模数 $n$ 下，
 \lean{Musiclib.Math.SetTheory.pairCount_sum, Musiclib.Math.SetTheory.correlation,
 Musiclib.Math.SetTheory.dft_correlation, Musiclib.Math.SetTheory.homometric_iff,
 Musiclib.Math.SetTheory.correlation_twelve, Musiclib.Math.SetTheory.spectral_tetrachords,
-Musiclib.Math.SetTheory.dft_convolution, Musiclib.Math.SetTheory.spectral_cover}
+Musiclib.Math.SetTheory.dft_convolution, Musiclib.Math.SetTheory.spectral_cover}\leanok
 在 $\mathbb Z/n\mathbb Z$ 上取负指数、未归一化的离散傅里叶变换。置
 $r_A(t)=\sum_x 1_A(x)1_A(x+t)$，以 $y=x+t$ 换元得到
 $\widehat r_A(k)=|\widehat{1_A}(k)|^2$。反演给出逐差相同与逐频率等模的等价性。
@@ -1002,7 +1002,7 @@ Musiclib.Math.Geometry.VoiceLeading.repeated_source}
 \begin{theorem}[任意有限族的共同击点]\label{thm:layer-family}
 \lean{Musiclib.Meter.Joint, Musiclib.Meter.cycleLength, Musiclib.Meter.joint_iff,
 Musiclib.Meter.joint_solutions, Musiclib.Meter.first_joint_after,
-Musiclib.Meter.least_cycle, Musiclib.Meter.three_layers}
+Musiclib.Meter.least_cycle, Musiclib.Meter.three_layers}\leanok
 对于正周期 $p_i$ 和整数相位 $a_i$，共同击点存在当且仅当每对的 $\gcd(p_i,p_j)$ 整除相位差。
 合并时周期取最小公倍数。已有一解 $u$ 时，全解是 $u+P\mathbb Z$，$P$ 为全体周期的
 最小公倍数，也是最小正周期。从 $a$ 起含端点的首解为 $a+((u-a)\bmod P)$。
@@ -1039,7 +1039,7 @@ Musiclib.Syntax.Sonata.secondary_transposition}
 \lean{Musiclib.Syntax.Functional.Blocks, Musiclib.Syntax.Functional.predominant_iff,
 Musiclib.Syntax.Functional.dominant_iff, Musiclib.Syntax.Functional.tonic_iff,
 Musiclib.Syntax.Functional.trees, Musiclib.Syntax.Functional.mem_analyses,
-Musiclib.Syntax.Functional.parses_iff, Musiclib.Syntax.Functional.analyses_examples}
+Musiclib.Syntax.Functional.parses_iff, Musiclib.Syntax.Functional.analyses_examples}\leanok
 固定大调和密集原位三和弦。下属区生成非空 IV 串，属区生成一个或多个 $\mathrm{IV}^*\mathrm V$
 块。主区由这些块与 I 排列而成，至少含一个 I。故每个极大 IV 段后必须紧接 V。
 逆向取首个 I，把此前的属区解决到 I，再按顺序附加其余材料。
@@ -1078,7 +1078,7 @@ Musiclib.Transformational.Serialism.odd_seven}
 
 \begin{theorem}[三分损益的任意两步]\label{thm:pipe-octaves}
 \lean{Musiclib.Global.Chinese.octave_ratio, Musiclib.Global.Chinese.octave_equiv_iff,
-Musiclib.Global.Chinese.jingfang_octaves, Musiclib.Global.Chinese.octave_examples}
+Musiclib.Global.Chinese.jingfang_octaves, Musiclib.Global.Chinese.octave_examples}\leanok
 记第 $i$ 步管长倒数为 $f_i$。对自然步号 $i,j$ 和整数 $k$，$f_i/f_j=2^k$ 当且仅当
 $i=j$ 且 $k=0$。消去折合八度的因子后，取 3 的赋值确定步号。六十律的折合结果互异。
 第 0、12、60 步适用同一定理，第 60 步使用递推延拓。
@@ -1137,7 +1137,8 @@ Musiclib.Cognition.InfoTheory.cross_strict, Musiclib.Cognition.InfoTheory.entrop
 \begin{theorem}[标识像上的观察与恢复]\label{thm:image-recovery}
 \lean{Musiclib.Math.Topos.Presentation.coordinatesAt, Musiclib.Math.Topos.Presentation.imageAt,
 Musiclib.Math.Topos.Presentation.injective_iff, Musiclib.Math.Topos.Presentation.surjective_iff,
-Musiclib.Math.Topos.Presentation.unique_on_image, Musiclib.Math.Topos.Presentation.SingleLeg.strict}
+Musiclib.Math.Topos.Presentation.unique_on_image,
+Musiclib.Math.Topos.Presentation.SingleLeg.strict}\leanok
 固定地址后，观察单射等价于所有锥腿在标识像上联合单射。正向取同名原对象，
 用各坐标相等推出具名观察族相等。逆向由具名观察族相等得到同名及逐点坐标相等，
 再用联合单射性与标识的单射性恢复原对象。满射当且仅当每个相容族均可实现。

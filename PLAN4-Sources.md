@@ -1,6 +1,6 @@
 # 第四版理论来源与命题对照
 
-本表登记 [PLAN4](PLAN4.md) 第 52 阶段的第一轮范围。[逐项对照](PLAN4-Index.md)给出 23.1 至 52.4 各编号的假设、声明与待证部分。以 `86c9d15` 为旧接口基线。各项声明名链接到正式源码，蓝图标签见[蓝图](Blueprint/src/content.tex)。下表给出待复验的源码命题。远端构建、公理审计和蓝图检查由提交号另行记录，现有七份审阅记录沿用原状态。
+本表登记 [PLAN4](PLAN4.md) 第 52 阶段的第一轮范围。[逐项对照](PLAN4-Index.md)给出 23.1 至 52.4 各编号的假设、声明与待证部分。以 `86c9d15` 为旧接口基线。各项声明名链接到正式源码，蓝图标签见[蓝图](Blueprint/src/content.tex)。下列首批六项在提交 [`2c67035`](https://github.com/UynajGI/Musiclib/commit/2c670354e699ccd07f9b108737d9cf15fd3f2de0) 通过 218 验证及 [GitHub Actions 49062751214](https://github.com/UynajGI/Musiclib/actions/runs/49062751214)。其余命题按提交分别登记，现有七份审阅记录沿用原状态。
 
 ## 资料范围
 
