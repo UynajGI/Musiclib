@@ -282,6 +282,8 @@
 - [İnayet（2007）§1.2.8、§1.3](PLAN4-Muqam-Check.md) 分别记 Uşşak 三首叙事歌、六支曲调，以及 Selike 经 Tekit 到达斯坦、每首歌后接一支 mergul。按[达斯坦](Syntax/Traditions/Dastan.lean)的 `parse_iff`，任意输入可识别为指定片段恰须完全按此前缀和配对次序展开且有 3–6 对。`ordered` 对任意对列分别保持两类顺序，`terminal` 以末对判末支过渡曲，`missing_tekit` 省接续曲时失败。这里 3–6 计歌曲，2018 年文献另计曲目与间奏。
 - 共同计拍单位下每曲长度为正整数，`pair_boundaries` 用前缀总时长确定任一歌曲起拍，加该曲时长确定其过渡曲起拍。正整数 n 拍一小节，从小节首开始，`aligned_iff`、`pair_alignment` 给全部边界对齐恰须逐曲长被 n 整除。三对各一拍、三拍的总长能被二整除而内部错位。将两类标记对照 xona、bozguy，`return_iff` 给一次器乐回返能逐对读完恰须仅一段 xona。`same_count` 取三对与五段 xona 后接 bozguy，同为六项而次序不同。
 
+- [两地同名的 Segah](PLAN4-Muqam-Names.md) 依 De Zorzi 第 233–235 页、Botirova 第 38–41 页分开处理。布哈拉选段的 [Segah](Syntax/Traditions/Segah.lean) `ordered`、`parse_iff`、`bridge_iff`、`finish_iff` 给十一项次序、第七首过渡和末曲时间；`first_barline` 只按首曲原转录检验第一处边界。若保留 Talqini、Nasri 的相邻歌曲角色，`incompatible` 排除嵌入任意达斯坦逐对展开，`equal_counts` 以六项同数异序作证。此比较取两套规则，喀什同名套曲只核到套曲名。
+
 ## 44 东南亚、非洲、美洲与大洋洲的合奏和歌唱
 
 ### 44.1 巴厘互锁、爪哇调律和锣周期

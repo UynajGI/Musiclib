@@ -19,3 +19,9 @@
 [第 41 页左栏首段](https://ppublishing.org/media/uploads/journals/article/Arts-2_p38-43.pdf#page=4)改拼 `Saraxbori Segah`，记其后接七首 `tarona`，第七首又称 `suporish`，引向 `Talqini Segah`，再接 `Nasri Segah`、`Ufari Segah`。该段写及 `Talqini Segah` 的 `doira` 节奏，未给出七首过渡曲和后续各曲的数字拍号。
 
 **喀什的同名信息只到套曲层。** 若替换要求保留上述声乐曲的身份、原转录的 `2/4` 或第七首 `tarona` 的转接位置，就还要核对喀什对应曲目、拍号和转接点。De Zorzi 第 234 页的 `Mugulcha`（5/4）、`Talqincha`（3/8 + 3/4）、`Qashqartka`（4/4）、`Soqinoma`（4/4）、`Ufar`（6/8）属于费尔干纳 `Chahôr Maqom` 的四套曲，不能移作喀什 `Segah` 或布哈拉 `Ufari Segah` 的拍号。
+
+## 选段对应与反例
+
+[Segah](Syntax/Traditions/Segah.lean) 按 Botirova 第 41 页的次序取十一项。`parse_iff`、`ordered` 证明输入可还原为指定选段恰当它是该段的逐项展开，第七首兼作 `suporish`，仍只计一次。给每项赋正整数时长；`bridge_iff` 判定第七首与 `Talqini` 的交界，`finish_iff` 判定 `Ufari` 及选段总时长。`rejected` 分别漏去第七首或在末尾追加项目。`first_barline` 另取四分音符为单位，从小节首起，第一首 `tarona` 落在小节线上恰须首曲拍数为偶数。
+
+与 [İnayet 的达斯坦转接](PLAN4-Muqam-Check.md#本轮形式化)比较时，只取成对展开的部分。`incompatible` 对任意角色映射证明：若将 `Talqini`、`Nasri` 都视作歌曲且保持紧邻，则没有任何一段歌与 `mergul` 交替的序列可容纳这两项。`equal_counts` 把选段末六项的前三项标为过渡曲，后三项标为歌曲；同样六项依次重配为三对，曲目数据、总时长及每种角色的计数均相同，角色次序不同。角色映射是库内假设，喀什同名套曲的逐曲关系仍待当地谱本。见[蓝图](Blueprint/src/p4segah.tex)。

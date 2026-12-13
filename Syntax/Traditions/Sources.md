@@ -40,6 +40,8 @@
 
 [İnayet（2007）第 369–371 页](../../PLAN4-Muqam-Check.md)另以歌曲为单位计 3–6 首，每首后有一支 mergul。[Dastan](Dastan.lean) 采用 Selike 经 Tekit 接达斯坦的次序。`parse_iff` 检查歌曲与过渡曲的逐对展开，`pair_boundaries` 另取共同拍长单位，`return_iff` 对照 Shashmaqom 的一次器乐回返。蓝图 `thm:p4dastan-parse`、`thm:p4dastan-time`、`thm:p4dastan-bars`、`thm:p4dastan-return`。
 
+[De Zorzi（2019）第 233–235 页和 Botirova（2025）第 38–41 页](../../PLAN4-Muqam-Names.md)给出布哈拉与喀什的套曲名。[Segah](Segah.lean) 只在布哈拉声乐选段使用七首 tarona 及末首 suporish 的次序。`parse_iff`、`bridge_iff`、`finish_iff` 判展开、转接与终点，`first_barline` 只用 1954 年首曲转录的 2/4。`incompatible`、`equal_counts` 另按指定角色比较达斯坦的成对展开。蓝图 `thm:p4segah-parse`、`thm:p4segah-time`、`thm:p4segah-roles`。
+
 [Fürniss 2006，第 177–182 页，图 5.3–5.6](https://doi.org/10.1093/acprof:oso/9780195177893.003.0006) 采用相对 D、E、G、A、C 五音和十二拍。主声部 mòtángòlè 首词定第 1 拍，低声部 ngúé wà lémbò 的记谱周期由主声部第 6 拍起。按图示拍号相减得偏移 5；低声部变体 a 的发声段为第 7–12 拍。主声部七个变体的第 12 拍都休止。下列西非应答模型另有独立来源。
 
 ## 西非合奏与应答

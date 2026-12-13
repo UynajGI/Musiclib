@@ -37,6 +37,8 @@ Aktoty Toleugaliyeva、Timur Vural，[《Uygur Halkının Kültürü ve Müziği
 
 ## 整套展开与替换
 
+两地同名例见 [Segah 的版本和转接](PLAN4-Muqam-Names.md)。[角色反例](PLAN4-Muqam-Names.md#选段对应与反例)比较布哈拉声乐选段与达斯坦逐对展开的相邻约束。下文改为比较整套的段名、曲长与总曲数。
+
 [MuqamTransfer](Syntax/Traditions/MuqamTransfer.lean) 沿用 [RoutesWest](Syntax/Traditions/RoutesWest.lean) 的整套条件。`decode_expand` 对任意段列恢复原分段，`accepted_iff` 对任意带段名输入证明合格等价于有唯一完整原像。检查重新展开与输入逐项相等，排除标题前的曲目和段名错标。`accepted_end` 双向还原末曲；`performed_iff` 另检验慢速自由收束，投影会删去这一标记。
 
 `transfer_iff` 量化任意两套正周期及段名映射。保持所有曲长、只替换段名时，全部合格木卡姆段列都能替换恰须按位置映射，且每一目标周期整除对应的来源周期。`probe_iff` 只需检查一套自拟的 10、9、1 曲，每曲一个来源周期。分段计数是该例的附加性质，普遍量词采用整套 20–30 曲与各段非空。`swapped` 交换两组 nasr，`no_reverse` 各段仅一曲，`one_bar_failure` 将第一段周期取为任一所列拍号的单小节。三例分别检验位置、总数和整除。按段位对应及共同计量单位均为库内假设，实际转接另见[达斯坦规则](#本轮形式化)。
