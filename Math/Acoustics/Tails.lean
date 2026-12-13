@@ -37,7 +37,7 @@ theorem rectangular_tail {p q : ℕ → Partial} (hp : Summable (amplitude p))
   obtain ⟨hs, err⟩ := comparison (f := weighted p q k) hab (fun z ↦ hk (p z.1) (q z.2))
   refine ⟨hs, fun m n ↦ ?_⟩
   have h := err (Finset.range m ×ˢ Finset.range n)
-  rw [Finset.sum_product, Finset.sum_product, ← tsum_mul_tsum_of_summable_norm hp.norm hq.norm,
+  rw [Finset.sum_product, Finset.sum_product, ← hp.tsum_mul_tsum hq hab,
     ← Finset.sum_mul_sum] at h
   exact h
 
