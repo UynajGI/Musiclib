@@ -500,9 +500,9 @@ private theorem integrable_hit (D : Measure ℝ) [IsProbabilityMeasure D] (y : �
 theorem average_single (L : ℕ → Ξ → ℝ) (law : ∀ i, HasLaw (L i) D R) (ω : Ω) :
     (∫ ξ, x.singles L (ω, ξ) ∂R) = ∫ d, x.one ω d ∂D := by
   have hs (i : ℕ) := integrable_hit D (x.age i ω)
-  unfold singles one
-  rw [integral_finsetSum _ (fun i _ ↦ (law i).integrable_comp (hs i)),
-    integral_finsetSum _ (fun i _ ↦ hs i)]
+  let S := Finset.range (x.size ω)
+  refine (integral_finsetSum S (fun i _ ↦ (law i).integrable_comp (hs i))).trans ?_
+  refine Eq.trans ?_ (integral_finsetSum S (fun i _ ↦ hs i)).symm
   exact Finset.sum_congr rfl fun i _ ↦ (law i).integral_comp (hs i).aestronglyMeasurable
 
 theorem average_pair (L : ℕ → Ξ → ℝ) (law : ∀ i, HasLaw (L i) D R)
@@ -518,12 +518,13 @@ theorem average_pair (L : ℕ → Ξ → ℝ) (law : ∀ i, HasLaw (L i) D R)
   have hi (i j : ℕ) (hj : j ∈ S.erase i) :
       Integrable (fun ξ ↦ hit (x.age i ω) (L i ξ) * hit (x.age j ω) (L j ξ)) R :=
     (h i j hj).integrable_comp (hp i j)
-  unfold ordered two
-  rw [integral_finsetSum _ (fun i _ ↦ integrable_finsetSum (S.erase i) (hi i)),
-    integral_finsetSum _ (fun i _ ↦ integrable_finsetSum (S.erase i) (fun j _ ↦ hp i j))]
+  refine (integral_finsetSum S (fun i _ ↦ integrable_finsetSum (S.erase i) (hi i))).trans ?_
+  refine Eq.trans ?_ (integral_finsetSum S (fun i _ ↦
+    integrable_finsetSum (S.erase i) (fun j _ ↦ hp i j))).symm
   apply Finset.sum_congr rfl
   intro i _
-  rw [integral_finsetSum _ (hi i), integral_finsetSum _ (fun j _ ↦ hp i j)]
+  refine (integral_finsetSum (S.erase i) (hi i)).trans ?_
+  refine Eq.trans ?_ (integral_finsetSum (S.erase i) (fun j _ ↦ hp i j)).symm
   exact Finset.sum_congr rfl fun j hj ↦ (h i j hj).integral_comp (hp i j).aestronglyMeasurable
 
 def pairs (L : ℕ → Ξ → ℝ) (w : Ω × Ξ) := x.ordered L L w / 2
