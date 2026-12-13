@@ -48,6 +48,7 @@ import Syntax.Harmony.Bach
 import Syntax.Phrase.Coverage
 import Syntax.Phrase.Melody
 import Syntax.Phrase.Motive
+import Syntax.Phrase.Transform
 import Syntax.Phrase.Proportions
 import Syntax.Phrase.Schema
 import Syntax.Phrase.Elaboration
