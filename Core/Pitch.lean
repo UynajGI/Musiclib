@@ -103,4 +103,65 @@ def Interval.applyTo (i : Interval) (p : SpelledPitch) : SpelledPitch :=
     (i.applyTo p).pitchClass = p.pitchClass + (i.chromatic : PitchClass12) := by
   simp [applyTo, SpelledPitch.pitchClass]
 
+theorem SpelledPitch.ext_coordinates {p q : SpelledPitch}
+    (hd : p.diatonic = q.diatonic) (hc : p.chromatic = q.chromatic) : p = q := by
+  obtain ⟨l, a, x⟩ := p
+  obtain ⟨m, b, y⟩ := q
+  have bound (s : Letter) : 0 ≤ s.degree ∧ s.degree < 7 := by cases s <;> decide
+  have := bound l
+  have := bound m
+  change 7 * x + l.degree = 7 * y + m.degree at hd
+  have h : l.degree = m.degree := by omega
+  have eq : l = m := by
+    cases l <;> cases m <;> first | rfl | exact absurd h (by decide)
+  subst m
+  change 12 * (x + 1) + l.semitones + a = 12 * (y + 1) + l.semitones + b at hc
+  congr 1 <;> omega
+
+@[simp] theorem SpelledPitch.ofCoordinates_self (p : SpelledPitch) :
+    ofCoordinates p.diatonic p.chromatic = p := ext_coordinates (by simp) (by simp)
+
+def SpelledPitch.coordinates : SpelledPitch ≃ ℤ × ℤ where
+  toFun p := (p.diatonic, p.chromatic)
+  invFun x := ofCoordinates x.1 x.2
+  left_inv := ofCoordinates_self
+  right_inv x := Prod.ext (diatonic_ofCoordinates _ _) (chromatic_ofCoordinates _ _)
+
+@[simp] theorem Interval.applyTo_between (p q : SpelledPitch) : (between p q).applyTo p = q := by
+  apply SpelledPitch.ext_coordinates
+  · simp only [applyTo, SpelledPitch.diatonic_ofCoordinates, between, SpelledPitch.diatonic]
+    omega
+  · simp [applyTo, between]
+
+theorem Interval.unique_between (p q : SpelledPitch) : ∃! i : Interval, i.applyTo p = q := by
+  refine ⟨between p q, applyTo_between _ _, ?_⟩
+  rintro i rfl
+  exact (between_applyTo _ _).symm
+
+theorem Interval.applyTo_comp (i j : Interval) (p : SpelledPitch) :
+    j.applyTo (i.applyTo p) =
+      applyTo ⟨i.diatonic + j.diatonic, i.chromatic + j.chromatic⟩ p := by
+  simp [applyTo, add_assoc]
+
+@[simp] theorem Interval.undo (i : Interval) (p : SpelledPitch) :
+    applyTo ⟨-i.diatonic, -i.chromatic⟩ (i.applyTo p) = p := by
+  rw [applyTo_comp]
+  simp [applyTo]
+
+theorem Interval.same_key (p q : SpelledPitch) :
+    p.chromatic = q.chromatic ↔ (between p q).chromatic = 0 := by
+  change _ ↔ q.chromatic - p.chromatic = 0
+  omega
+
+theorem Interval.same_class (p q : SpelledPitch) :
+    p.pitchClass = q.pitchClass ↔ (12 : ℤ) ∣ (between p q).chromatic := by
+  rw [SpelledPitch.pitchClass, SpelledPitch.pitchClass, ZMod.intCast_eq_intCast_iff']
+  change _ ↔ (12 : ℤ) ∣ q.chromatic - p.chromatic
+  omega
+
+theorem Interval.written_examples :
+    between ⟨.C, 0, 4⟩ ⟨.C, 1, 4⟩ = ⟨0, 1⟩ ∧ between ⟨.C, 0, 4⟩ ⟨.D, -1, 4⟩ = ⟨1, 1⟩ ∧
+    applyTo ⟨-7, -12⟩ ⟨.B, 2, 0⟩ = ⟨.B, 2, -1⟩ ∧
+    between ⟨.D, -2, -3⟩ ⟨.D, 2, -3⟩ = ⟨0, 4⟩ := by decide +kernel
+
 end Musiclib.Core

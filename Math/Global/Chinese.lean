@@ -38,18 +38,44 @@ theorem pythagorean (n : ℕ) : ∃ m : ℕ, (pipe n).val⁻¹ = (3/2)^n / 2^m :
     · exact ⟨m, by ring⟩
     · exact ⟨m+1, by rw [pow_succ]; ring⟩
 
+theorem octave_ratio (i j : ℕ) (k : ℤ) :
+    (pipe i).val⁻¹ / (pipe j).val⁻¹ = 2 ^ k ↔ i = j ∧ k = 0 := by
+  have hn := inv_ne_zero (pipe j).property.ne'
+  constructor
+  · intro h
+    obtain ⟨a, ha⟩ := pythagorean i
+    obtain ⟨b, hb⟩ := pythagorean j
+    have eq : (3 : ℚ) ^ ((i : ℤ) - j) = 2 ^ (k + (((i + a : ℕ) : ℤ) - (j + b : ℕ))) := by
+      rw [ha, hb, div_pow, div_pow] at h
+      rw [zpow_sub₀ (by norm_num), zpow_add₀ (by norm_num), zpow_sub₀ (by norm_num)]
+      simp only [zpow_natCast, pow_add]
+      field_simp at h ⊢
+      linarith
+    have ij : i = j := by have := (three_two_independent _ _ eq).1; omega
+    subst i
+    rw [div_self hn] at h
+    exact ⟨rfl, (three_two_independent 0 k (by simpa using h)).2⟩
+  · rintro ⟨hij, hk⟩
+    rw [hij, hk, div_self hn, zpow_zero]
+
+theorem octave_equiv_iff (i j : ℕ) :
+    (∃ k : ℤ, (pipe i).val⁻¹ / (pipe j).val⁻¹ = 2 ^ k) ↔ i = j := by
+  simp [octave_ratio]
+
+theorem jingfang_octaves (i j : Fin 60) :
+    (∃ k : ℤ, (jingfang i).val / (jingfang j).val = 2 ^ k) ↔ i = j :=
+  (octave_equiv_iff i.val j.val).trans Fin.val_injective.eq_iff
+
 theorem jingfang_distinct : Function.Injective jingfang := by
   intro i j h
-  obtain ⟨a,ha⟩ := pythagorean i.val
-  obtain ⟨b,hb⟩ := pythagorean j.val
-  have he : (pipe i.val).val⁻¹ = (pipe j.val).val⁻¹ := congrArg Subtype.val h
-  rw [ha, hb, div_pow, div_pow] at he
-  have eq : (3:ℚ) ^ ((i.val:ℤ) - j.val) = 2 ^ (((i.val+a:ℕ):ℤ) - (j.val+b:ℕ)) := by
-    rw [zpow_sub₀ (by norm_num), zpow_sub₀ (by norm_num)]
-    simp only [zpow_natCast, pow_add]
-    field_simp at he ⊢
-    linarith
-  exact Fin.ext (by have := (three_two_independent _ _ eq).1; omega)
+  apply (jingfang_octaves i j).mp
+  exact ⟨0, by rw [h, div_self (jingfang j).property.ne', zpow_zero]⟩
+
+theorem octave_examples :
+    (∀ i ∈ [0, 12, 60], ∀ j ∈ [0, 12, 60], ∀ k : ℤ,
+      (pipe i).val⁻¹ / (pipe j).val⁻¹ = 2 ^ k ↔ i = j ∧ k = 0) ∧
+    ¬ ∃ k : ℤ, (pipe 60).val⁻¹ / (pipe 12).val⁻¹ = 2 ^ k := by
+  exact ⟨fun i _ j _ ↦ octave_ratio i j, mt (octave_equiv_iff 60 12).mp (by decide)⟩
 
 theorem zhonglu_comma : (pipe 12).val⁻¹ = pythagoreanComma.val ∧ (pipe 12).val⁻¹ ≠ 1 := by
   decide +kernel
