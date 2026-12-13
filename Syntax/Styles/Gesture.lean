@@ -175,6 +175,41 @@ theorem threeBeatInterval :
       (fun g ↦ onset g 2 - onset g 0) :=
   recovers_intervals (0 : Fin 3) (fun _ : Action (Fin 3) Unit ↦ 440) 0 2
 
+def duet (delay : ℝ) (player : Bool) : Action (Fin 3) I where
+  role := if player then .playing else .conducting
+  origin := 0
+  finish := 1
+  motion := Path.id
+  mark := threeBeatGesture.mark
+  start := if player then delay else 0
+  span := 2
+  positive := by norm_num
+
+theorem duet_sync (delay r : ℝ) :
+    Synchronous (duet delay) (fun _ ↦ r) ↔ |delay| ≤ r + r := by
+  rw [sync_iff, abs_le]
+  constructor
+  · intro h
+    have a := h 0 false true
+    have b := h 0 true false
+    simp only [onset, duet, Bool.false_eq_true, if_false, if_true] at a b
+    constructor <;> linarith only [a, b]
+  · rintro ⟨a, b⟩ m i j
+    cases i <;> cases j <;>
+      simp only [onset, duet, Bool.false_eq_true, if_false, if_true] <;> linarith only [a, b]
+
+theorem absolute_lost (frequency : Action (Fin 3) I → ℝ) :
+    ¬ Recoverable (channels (0 : Fin 3) frequency) (fun g ↦ onset g 0) := by
+  rw [rhythm_iff, unique_factor_iff]
+  intro h
+  have same : relative 0 (duet 1 false) = relative 0 (duet 1 true) := by
+    funext m
+    simp only [relative, onset, duet, Bool.false_eq_true, if_false, if_true]
+    linarith
+  have e := h _ _ same
+  simp only [onset, duet, Bool.false_eq_true, if_false, if_true] at e
+  linarith
+
 end Example
 
 end Musiclib.Syntax.Styles.Gesture

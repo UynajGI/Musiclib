@@ -74,6 +74,8 @@ Mazzola 与 Andreatta，[《Diagrams, gestures and formulae in music》](https:/
 
 三种通道记录的信息是库内假设。`recoverable_iff` 对任意观察映射复用 [Observation.unique_factor_iff](../../Math/Observation.lean)，只在实际输出范围上要求唯一读出。`rhythm_iff` 指定视觉为起音列加姿态列、触觉为减去基准拍的起音列、听觉为起音列加频率。此时任两拍的时距均可读出。`Example.threeBeatTiming` 取静止姿态、两秒时长和三个等距标记，`threeBeatInterval` 将频率固定为 440 Hz。这里检验给定记录所含的时间信息，通道采样和感知误差另需观测模型。蓝图 `thm:gesture-channels`。
 
+`Example.duet` 让指挥与演奏者在两秒内沿单位区间的恒等路径移动。两人起拍时刻相差的绝对值至多为两倍共同容差时，各标记都有公共时点（`duet_sync`）。`absolute_lost` 将演奏者的整列起音推迟一秒，固定相对起音即可改变第一拍的绝对起音，听觉所附的频率函数可以任意选取。
+
 ## 游戏与交互式音乐
 
 - Elizabeth Medina-Gray，[《Analyzing Modular Smoothness in Video Game Music》](https://doi.org/10.30535/mto.25.3.2)。文中研究游戏触发不同音乐模块时的衔接。`Game.OnGrid` 检查 `Core.Score` 每个声部的事件时值为正、总时值恰好占满给定小节。`Loop` 在谱面上再要求每声部尾音到首音的半音距离不超过阈值，排除边界休止。`loop_length` 证明两次循环后各声部仍然等长。音频采样点连续性、混响尾音和交叉淡化属于音频层。

@@ -58,7 +58,8 @@ Musiclib.Syntax.Styles.Gesture.retime_order, Musiclib.Syntax.Styles.Gesture.join
 Musiclib.Syntax.Styles.Gesture.reverse_join, Musiclib.Syntax.Styles.Gesture.reverse_iff,
 Musiclib.Syntax.Styles.Gesture.reverse_order, Musiclib.Syntax.Styles.Gesture.Action,
 Musiclib.Syntax.Styles.Gesture.onset_order, Musiclib.Syntax.Styles.Gesture.sync_iff,
-Musiclib.Syntax.Styles.Gesture.exact_sync_iff, Musiclib.Syntax.Styles.Gesture.Example.threeBeatTiming}
+Musiclib.Syntax.Styles.Gesture.exact_sync_iff, Musiclib.Syntax.Styles.Gesture.Example.threeBeatTiming,
+Musiclib.Syntax.Styles.Gesture.Example.duet, Musiclib.Syntax.Styles.Gesture.Example.duet_sync}
 提示、指挥、舞步和演奏动作以拓扑空间中的连续路径表示，参数区间为 $[0,1]$。
 连续、严格递增且固定两端的重参数化保持路径的像和参数的严格次序。将两段路径分别放在
 前、后半区间并在中点同时满足两段公式，恰要求前段终点为后段起点。反向颠倒参数次序和
@@ -67,7 +68,8 @@ Musiclib.Syntax.Styles.Gesture.exact_sync_iff, Musiclib.Syntax.Styles.Gesture.Ex
 设演奏者组成非空集，$t_i(m)$ 为第 $i$ 人在标记 $m$ 的起音，$r_i$ 为容差。
 每个标记都有落在所有 $[t_i(m)-r_i,t_i(m)+r_i]$ 内的公共时点，当且仅当对所有
 $m,i,j$ 都有 $t_i(m)-t_j(m)\le r_i+r_j$。充分性取各左端点的上确界，零容差时恰为逐标记同步。
-三拍例将 $0,1/2,1$ 映到第 $0,1,2$ 秒。
+三拍例将 $0,1/2,1$ 映到第 $0,1,2$ 秒。若指挥和演奏者以同一速度从位置 0 移到 1，
+演奏者的起点比指挥晚 $d$ 秒，则给两人相同容差 $r$ 时，同步恰要求 $|d|\le 2r$。
 \end{theorem}
 
 \begin{theorem}[任一观察通道可恢复的节奏]\label{thm:gesture-channels}
@@ -75,9 +77,11 @@ $m,i,j$ 都有 $t_i(m)-t_j(m)\le r_i+r_j$。充分性取各左端点的上确界
 \lean{Musiclib.Syntax.Styles.Gesture.Recoverable, Musiclib.Syntax.Styles.Gesture.recoverable_iff,
 Musiclib.Syntax.Styles.Gesture.relative, Musiclib.Syntax.Styles.Gesture.channels,
 Musiclib.Syntax.Styles.Gesture.rhythm_iff, Musiclib.Syntax.Styles.Gesture.recovers_intervals,
-Musiclib.Syntax.Styles.Gesture.Example.threeBeatInterval}
+Musiclib.Syntax.Styles.Gesture.Example.threeBeatInterval,
+Musiclib.Syntax.Styles.Gesture.Example.absolute_lost}
 给定任意三种观察映射，一个量可从各通道的实际输出唯一读出，当且仅当它在各映射的每个
 纤维上为常量。具体取视觉记录起音和姿态、触觉记录相对基准拍的起音、听觉记录起音和频率。
 视觉与听觉均能算出触觉所记的相对起音，故共同可恢复的量恰为相对起音列的函数。
 例如，任意两标记的时距可用两个相对起音相减求得，三拍例中频率取 $440$ 赫兹。
+把整列起音推迟一秒，触觉记录不变，故第一拍的绝对起音无法从每个通道分别恢复。
 \end{theorem}
