@@ -2,7 +2,6 @@ import Math.Global.Indian
 import Mathlib.Data.Fintype.Prod
 import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Topology.Algebra.Polynomial
 
 namespace Musiclib.Global.Carnatic
 
