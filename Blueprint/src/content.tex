@@ -1556,6 +1556,56 @@ $\gcd(r,N)\mid 1-(r-1)G$。在两张 53 格音表下，土耳其 Rast 首段必�
 
 \section{声学、演奏和信息}
 
+\begin{theorem}[弦位移和气柱声压的振型]\label{thm:wave-modes}
+\lean{Musiclib.Sound.Waves.mode_equation, Musiclib.Sound.Waves.wave,
+Musiclib.Sound.Waves.string_shape, Musiclib.Sound.Waves.fixed,
+Musiclib.Sound.Waves.open_pipe, Musiclib.Sound.Waves.stopped_pipe,
+Musiclib.Sound.Waves.full_orthogonal, Musiclib.Sound.Waves.half_orthogonal}
+设长度 $L$、波速 $c$ 均为正。固定端弦和两端开管取 $\sin(n\pi x/L)$，$n\ge 1$。
+闭开管取 $\cos((2k+1)\pi x/(2L))$，$k\ge 0$。各振型乘以角频率为波速乘波数的
+正弦时间因子，满足 $u_{tt}=c^2u_{xx}$。弦端位移和开端声压为零，闭端声压空间导数为零。
+在同一族内，任意两振型的乘积在 $[0,L]$ 上的积分异阶为零，同阶为 $L/2$。
+\end{theorem}
+
+\begin{theorem}[单边模态展开和平方积分]\label{thm:mode-expansion}
+\uses{thm:wave-modes}
+\lean{Musiclib.Sound.Expansion.sine_expansion, Musiclib.Sound.Expansion.stopped_expansion,
+Musiclib.Sound.Expansion.pair_values}
+在周期 $P>0$、归一 Haar 测度的复 $L^2$ 空间中记字符为 $e_j$、系数为 $a_j$。
+若 $a_{-j}=-a_j$，按正整数 $j$ 求和的 $a_j(e_j-e_{-j})$ 在 $L^2$ 中收敛到原函数。
+若 $a_{-j}=a_j$ 且 $a_{2j}=0$，改按正奇数 $j$ 对 $a_j(e_j+e_{-j})$ 求和。
+两种展开的归一平方积分均为相应指标上的 $\sum_j 2|a_j|^2$。
+取 $P=2L$ 时字符差为 $2i\sin(j\pi x/L)$，取 $P=4L$ 时字符和为 $2\cos(j\pi x/(2L))$。
+端点条件在光滑的单个振型上检验。
+\end{theorem}
+
+\begin{theorem}[简支弦的刚度和分音频率]\label{thm:stiff-string}
+\uses{thm:wave-modes}
+\lean{Musiclib.Sound.Waves.stiff, Musiclib.Sound.Waves.pinned,
+Musiclib.Sound.Waves.round_string, Musiclib.Sound.Waves.angular_frequency,
+Musiclib.Sound.Waves.stiff_string, Musiclib.Sound.Waves.first_partial,
+Musiclib.Sound.Waves.ratio_to_first, Musiclib.Sound.Waves.first_shift}
+在 $u_{tt}=c^2u_{xx}-B_4 u_{xxxx}$ 中取 $B_4\ge0$。正弦振型两端位移与二阶空间导数均为零。
+波数 $k=n\pi/L$，$n\ge1$，则 $\omega^2=c^2k^2+B_4k^4$，频率严格上移当且仅当 $B_4>0$。
+圆截面弦取 $B_4=\pi Ed^4/(64\mu)$，无量纲参数 $B=\pi^2B_4/(c^2L^2)=\pi^3Ed^4/(64TL^2)$。
+柔弦基频 $F_0=c/(2L)$，实际首分音 $f_1=F_0\sqrt{1+B}$，
+$f_n/f_1=n\sqrt{(1+Bn^2)/(1+B)}$。形式化序号从零起，第 $n$ 分音的序号为 $n-1$。
+\end{theorem}
+
+\begin{theorem}[阻尼耗散与耦合模态分裂]\label{thm:mode-loss}
+\lean{Musiclib.Sound.Oscillator.energy_deriv, Musiclib.Sound.Oscillator.dissipative,
+Musiclib.Sound.Oscillator.strict_iff, Musiclib.Sound.Oscillator.damped_mode,
+Musiclib.Sound.Oscillator.mode_decay, Musiclib.Sound.Oscillator.initial_loss,
+Musiclib.Sound.Scene.normal_iff, Musiclib.Sound.Scene.mode_values,
+Musiclib.Sound.Scene.split_iff, Musiclib.Sound.Scene.single_motion}
+若 $q'=v$、$v'=-2dv-\lambda q$，则 $(v^2+\lambda q^2)'=-4dv^2$。
+当 $d\ge0$ 时能量非增，导数为负当且仅当 $d>0$ 且 $v\ne0$。
+取 $q=Ae^{-dt}\cos(2\pi ft+\phi)$，相应的 $\lambda=(2\pi f)^2+d^2$。
+若 $A>0$ 且初相位为零，初始损耗率严格为正当且仅当 $d>0$。
+两个单位质量振子原有刚度同为 $a>0$，连接弹簧刚度 $s\ge0$。全部角频率平方为
+$a$ 与 $a+2s$。两者分裂当且仅当 $s>0$，只有 $s=0$ 时可有单侧运动的正规模态。
+\end{theorem}
+
 \begin{theorem}[谐波与公约频率]\label{thm:harmonic-gcd}
 \lean{Musiclib.Sound.gcd_fundamental, Musiclib.Sound.order_examples,
 Musiclib.Sound.order_support, Musiclib.Sound.order_fundamental, Musiclib.Sound.missing_iff,
