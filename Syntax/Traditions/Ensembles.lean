@@ -2,6 +2,7 @@ import Syntax.Traditions.WestAfrica
 import Syntax.Traditions.Clave
 import Syntax.Traditions.Accompaniment
 import Math.Global.Gamelan
+import Math.Meter.LayerFamily
 import Mathlib.Data.List.Rotate
 
 namespace Musiclib.Syntax.Traditions.Ensembles
@@ -115,6 +116,60 @@ theorem gong (a b c d k : ℕ) :
     ([a,b,c,d].scanl (· + ·) 0).map (· * k) =
       [a*k,b*k,c*k,d*k].scanl (· + ·) 0 := by simp [List.scanl, add_mul]
 
+open Musiclib.Global.Gamelan
+
+def sounding (u : Tuning 7) (m : Pathet) (c : ℕ) :=
+  ∃ i : Fin 7, i.val + 1 ∈ keys m ∧ u.cents i = c
+
+theorem sounding_iff (u : Tuning 7) (m : Pathet) (i : Fin 7) :
+    sounding u m (u.cents i) ↔ i.val + 1 ∈ keys m := by
+  have h : StrictMono u.cents := fun _ _ hij ↦ u.ordered _ _ hij
+  constructor
+  · rintro ⟨j,hj,e⟩
+    rwa [h.injective e] at hj
+  · exact fun hi ↦ ⟨i,hi,rfl⟩
+
+theorem tuned_example : sounding pelog .barang 1098 ∧ ¬ sounding pelog .nem 1098 ∧
+    sounding pelog .nem 0 ∧ ¬ sounding pelog .barang 0 := by
+  change sounding pelog .barang (pelog.cents 6) ∧ ¬ sounding pelog .nem (pelog.cents 6) ∧
+    sounding pelog .nem (pelog.cents 0) ∧ ¬ sounding pelog .barang (pelog.cents 0)
+  simp only [sounding_iff]
+  decide
+
+theorem gong_boundary (edges : Finset ℕ) (k i r : ℕ) (hr : r < k) :
+    i * k + r ∈ edges.image (· * k) ↔ i ∈ edges ∧ r = 0 := by
+  constructor
+  · intro h
+    obtain ⟨j,hj,e⟩ := Finset.mem_image.mp h
+    have hk : 0 < k := Nat.zero_lt_of_lt hr
+    have hi : j = i := by
+      rcases lt_trichotomy j i with h | h | h
+      · have hlt := Nat.mul_lt_mul_of_pos_right h hk
+        omega
+      · exact h
+      · have hle := Nat.mul_le_mul_right k (show i + 1 ≤ j from h)
+        rw [Nat.succ_mul] at hle
+        omega
+    subst j
+    exact ⟨hj, by omega⟩
+  · rintro ⟨hi,rfl⟩
+    simpa using Finset.mem_image_of_mem (fun j ↦ j * k) hi
+
+theorem swap_delay (p : Pattern n) (a b : ZMod n) :
+    rotate b (rotate a p) = p ↔ a + b ∈ stabilizer p := by
+  rw [rotate_add]
+  simp [stabilizer]
+
+theorem joint_phase (p q : Pattern n) (a b : ZMod n) :
+    (rotate a p, rotate a q) = (rotate b p, rotate b q) ↔
+    a - b ∈ stabilizer p ∩ stabilizer q := by
+  rw [Prod.mk.injEq, phase, phase, Finset.mem_inter]
+
+theorem aka_entry :
+    rotate 5 ({1,2,3,4,5,6} : Pattern 12) = {6,7,8,9,10,11} ∧
+    rotate 5 ({6,7,8,9,10,11} : Pattern 12) ≠ {1,2,3,4,5,6} ∧
+    rotate 7 ({6,7,8,9,10,11} : Pattern 12) = {1,2,3,4,5,6} := by decide +kernel
+
 theorem shumba : stabilizer WestAfrica.bell = {0} ∧
     stabilizer ({0,1,3,4} : Pattern 6) ∩ stabilizer {0,2,4} = {0} ∧
     rotate 1 ({0,3} : Pattern 6) = {1,4} ∧ rotate 1 ({1,4} : Pattern 6) ≠ {0,3} ∧
@@ -144,10 +199,50 @@ theorem kinit_shift (table : Kinit → Fin 5 ↪ ℤ) (m : Kinit) (t d : ℤ) :
   exact ⟨fun _ _ e ↦ (table m).injective (add_left_cancel e),
     fun i ↦ by unfold pitchesAt; omega⟩
 
+theorem kinit_exchange (table : Kinit → Fin 5 ↪ ℤ) (m : Kinit) (t d : ℤ) (i j : Fin 5) :
+    (pitchesAt table m (t+d) i, pitchesAt table m (t+d) j) =
+      (pitchesAt table m t j + d, pitchesAt table m t i + d) ↔ i = j := by
+  obtain ⟨hinj,hs⟩ := kinit_shift table m t d
+  rw [hs i, hs j, Prod.mk.injEq]
+  exact ⟨fun h ↦ hinj (add_right_cancel h.1), by rintro rfl; exact ⟨rfl,rfl⟩⟩
+
 end Musiclib.Syntax.Traditions.Ensembles
 
 namespace Musiclib.Syntax.Traditions.WestAfrica
 open Pulse
+open Musiclib.Meter
+
+def layers (b : ZMod 12) (a c : ℤ) : List Grid :=
+  [⟨12, b.val, by decide⟩, ⟨3, a, by decide⟩, ⟨2, c, by decide⟩]
+
+theorem joint_bell (a c : ℤ) :
+    (∃ t, ∃ b ∈ bell, Joint (layers b a c) t) ↔
+    ∃ b ∈ bell, ∀ g ∈ layers b a c, ∀ h ∈ layers b a c, compatible g h = true := by
+  constructor
+  · rintro ⟨t,b,hb,ht⟩
+    exact ⟨b,hb,(joint_iff _).mp ⟨t,ht⟩⟩
+  · rintro ⟨b,hb,h⟩
+    obtain ⟨t,ht⟩ := (joint_iff _).mpr h
+    exact ⟨t,b,hb,ht⟩
+
+theorem joint_bell_iff (b : ZMod 12) (a c : ℤ) :
+    (∃ t, Joint (layers b a c) t) ↔ 3 ∣ (b.val : ℤ) - a ∧ 2 ∣ (b.val : ℤ) - c := by
+  simp only [layers, Joint, List.forall_mem_cons, Grid.Hit, Nat.cast_ofNat]
+  constructor
+  · rintro ⟨t,hb,ha,hc,_⟩
+    omega
+  · exact fun ⟨ha,hc⟩ ↦ ⟨b.val, by simp, ha, hc, by simp⟩
+
+theorem bell_phases (b : ZMod 12) :
+    (b ∈ bell ∧ ∃ t, Joint (layers b 0 0) t) ↔ b = 0 := by
+  rw [joint_bell_iff]
+  revert b
+  decide +kernel
+
+theorem shifted_bell : (5 : ZMod 12) ∈ bell ∧ (∃ t, Joint (layers 5 2 1) t) ∧
+    ¬ ∃ t, Joint (layers 5 2 0) t := by
+  rw [joint_bell_iff, joint_bell_iff]
+  decide +kernel
 
 theorem phase_unique {n : ℕ} [NeZero n] (p : Pattern n) (allowed : Finset (ZMod n))
     (h : ∀ a ∈ allowed, ∀ b ∈ allowed, a - b ∈ Ensembles.stabilizer p → a = b) :

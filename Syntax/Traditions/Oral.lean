@@ -45,6 +45,72 @@ theorem waiata (s t : ℤ) (xs ys : List ℤ) :
       · rintro ⟨rfl, h⟩
         exact ⟨by omega, (ih ys).mpr h⟩
 
+def duet (n delay : ℕ) (lead echo : ℕ → Bool) :=
+  (∀ i, lead (i+1) = !(lead i)) ∧ lead n = lead 0 ∧
+  (∀ i, echo (i+1) = !(echo i)) ∧ echo n = echo 0 ∧
+  ∀ i, 2*i + delay = 2*i + 1 ∧ echo i = lead i
+
+theorem duet_iff (n delay : ℕ) :
+    (∃ lead echo, duet n delay lead echo) ↔ n % 2 = 0 ∧ delay = 1 := by
+  constructor
+  · rintro ⟨lead, echo, hs, hc, _, _, he⟩
+    exact ⟨(katajjait n).mp ⟨lead, hs, hc⟩, by simpa using (he 0).1⟩
+  · rintro ⟨hn, rfl⟩
+    obtain ⟨lead, hs, hc⟩ := (katajjait n).mpr hn
+    exact ⟨lead, lead, hs, hc, hs, hc, fun _ ↦ ⟨rfl, rfl⟩⟩
+
+theorem duet_unique {n d : ℕ} {f g : ℕ → Bool} (h : duet n d f g) :
+    f = breath (f 0) ∧ g = f := by
+  refine ⟨?_, funext fun i ↦ (h.2.2.2.2 i).2⟩
+  funext i
+  induction i with
+  | zero => simp [breath]
+  | succ i ih => rw [h.1, ih, next]
+
+theorem duet_examples : (∃ f g, duet 4 1 f g) ∧ ¬ (∃ f g, duet 3 1 f g) ∧
+    ¬ (∃ f g, duet 4 0 f g) := by simp [duet_iff]
+
+structure Syllable where
+  text : String
+  onset : ℤ
+  continuation : List ℤ
+
+def Syllable.notes (x : Syllable) := x.onset :: x.continuation
+
+def setting (t : ℤ) (xs : List Syllable) := xs.map fun x ↦ relativeLine t x.notes
+
+theorem setting_iff (s t : ℤ) (xs ys : List Syllable) :
+    setting s xs = setting t ys ↔
+    List.Forall₂ (fun x y ↦ y.notes = x.notes.map (· + (t-s))) xs ys := by
+  induction xs generalizing ys with
+  | nil => cases ys <;> simp [setting]
+  | cons x xs ih =>
+    cases ys with
+    | nil => simp [setting]
+    | cons y ys =>
+      change relativeLine s x.notes :: setting s xs = relativeLine t y.notes :: setting t ys ↔ _
+      rw [List.cons.injEq, waiata, ih, List.forall₂_cons]
+
+theorem setting_flat (s t : ℤ) (xs ys : List Syllable) (h : setting s xs = setting t ys) :
+    ys.flatMap Syllable.notes = (xs.flatMap Syllable.notes).map (· + (t-s)) := by
+  rw [← waiata s t]
+  have flatten (a : ℤ) (zs : List Syllable) :
+      relativeLine a (zs.flatMap Syllable.notes) = (setting a zs).flatten := by
+    induction zs with
+    | nil => rfl
+    | cons z zs ih =>
+      change relativeLine a (z.notes ++ zs.flatMap Syllable.notes) =
+        relativeLine a z.notes ++ (setting a zs).flatten
+      rw [← ih]
+      exact List.map_append
+  rw [flatten, flatten, h]
+
+theorem resegmented :
+    let xs : List Syllable := [⟨"a",0,[1]⟩,⟨"e",0,[]⟩]
+    let ys : List Syllable := [⟨"i",5,[]⟩,⟨"o",6,[5]⟩]
+    relativeLine 0 (xs.flatMap Syllable.notes) = relativeLine 5 (ys.flatMap Syllable.notes) ∧
+      setting 0 xs ≠ setting 5 ys := by decide +kernel
+
 def chau : Pattern 16 := {4,7,12,15}
 def saKhun : Pattern 16 := {1,3,6,9,11,14}
 

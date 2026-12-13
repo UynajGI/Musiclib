@@ -55,3 +55,9 @@ Iannis Xenakis，[Formalized Music: Thought and Mathematics in Composition](http
 [Last 与 Penrose（2017），*Lectures on the Poisson Process*](https://doi.org/10.1017/9781316104477) 在一般测度空间上讨论泊松过程。本库将计数限定在时间窗上，`Clock` 采用齐次泊松过程假设。给定时长 `t`，每窗事件数服从参数为 `rate × t` 的泊松分布，相邻时段计数可加，不相交时间窗的计数相互独立。`increment_convolution` 给出独立时段计数相加的分布，`Clock.merge` 说明同窗两个独立声部的速率相加。`Clock.waiting_time` 将正速率下首次到达的指数分布函数与窗内零起音概率联系起来。`Clock.silence_product` 给出连续两个区间没有起音的概率。此处零起音允许旧音延续。概率过程描述选定的统计模型，演算无需随机抽样。
 
 [Integration.lean](Integration.lean) 的 `Xenakis.Joint` 为叠加引入两项显式假设。同一窗口内两层计数相互独立。对任意有限组互不相交的窗口，各窗口的二维计数向量联合独立。`superpose` 逐窗将两个计数相加，据此证明叠加后仍满足 `Clock` 的独立性要求，速率为两层速率之和。`occupancy` 与 `pairs` 分别数某一时点的发声音和无序音对，半开区间的起音数另行计算。
+
+[MarkedClock.lean](MarkedClock.lean) 将连续时间窗取为 $(a,a+T]$，其中 $a,T$ 非负，窗尾观察音龄 $y$ 满足 $0≤y<T$。只计本窗内开始的音。`Clock.conditional_split` 对相邻窗给出保留总数概率因子的二项分割恒等式。`Unordered` 另以给定音数、独立均匀音龄为条件模型。
+
+`Clock.rankAge` 取后缀计数首次超过编号的有理长度下确界。`rank_counts` 对每个固定后缀长度几乎处处成立。`enumerate` 给出可测编号，`Enumeration.expectations` 也适用于任意满足同一计数条件的编号。时长变量在单独的概率空间上独立同分布，两个空间取乘积。`hit` 采用严格不等式 $y<d$，时长恰等于音龄时已停止发声。乐理解释取正时长；证明允许实值时长，非正时长贡献零。`Clock.distinct_mean` 在两个后缀的计数乘积中减去交集计数，去掉同音与自身的配对。`Clock.expectations` 给出三项期望 $λT,m,m²/2$，其中 $m=λ∫₀ᵀD((y,∞))dy$。`Clock.boundary` 单列空窗和零强度。上述编号、独立时长与期望推导均属库内模型。
+
+`Xenakis.copied`、`fixed_one` 给出概率质量的算术关系。在 $λT>0$ 时，`Clock.copy_event` 用复制后取和为一的事件否定同一声部与自身独立；`Clock.fixed_total` 以同强度独立声部的总数为一作为条件事件，证明条件概率为正的两个单起音事件互斥。`texture` 对照有限谱上三个发声音、三个音对与同窗两个新起音。蓝图 `thm:p4clock-split`、`thm:p4clock-unordered`、`thm:p4clock-nested`、`thm:p4clock-enumerate`、`thm:p4clock-expectations`、`thm:p4clock-dependence`。

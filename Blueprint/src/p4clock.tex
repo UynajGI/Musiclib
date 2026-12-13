@@ -102,3 +102,36 @@ $N_{b(d)}N_{b(e)}-N_{\min(b(d),b(e))}$。两项由 $N$ 和 $N^2$ 控制，
 由泊松阶乘矩可知两者可积。交换起音与时长的积分顺序，应用后缀区间的期望公式，
 再将有序配对数除以二即得结论。零强度或 $T=0$ 时三项期望均为零。
 \end{proof}
+
+\begin{theorem}[空窗、复制声部和固定总数]\label{thm:p4clock-dependence}
+\uses{thm:p4clock-expectations}
+\lean{Musiclib.Expectation.Xenakis.Clock.boundary, Musiclib.Expectation.Xenakis.Clock.copy_event,
+Musiclib.Expectation.Xenakis.Clock.fixed_total, Musiclib.Expectation.Xenakis.superpose,
+Musiclib.Expectation.Xenakis.texture}
+当 $T=0$ 或 $\lambda=0$ 时，零起音的概率为一，起音、发声和音对三项期望均为零。
+对两个声部，若同窗计数独立，且互不相交的有限族中各窗的二维计数向量相互独立，
+逐窗相加得到强度为两者之和的泊松计数过程。
+
+设 $\lambda T>0$。将一个声部的计数 $X$ 复制，总数 $2X$ 取一的概率为零，
+强度 $2\lambda$ 的泊松声部取一的概率为正，故 $X$ 与自身不独立。
+另取两个同强度、同窗计数独立的声部 $X,Y$。事件 $E=\{X+Y=1\}$ 的概率为正。
+在条件测度 $P(\cdot\mid E)$ 下，两声部各自取一的概率均为 $1/2$，
+交集概率为零，故条件化后不独立。
+
+有限谱例在时刻一有三个发声音、三对音，而区间 $[1,2)$ 只有两个新起音；
+时刻二余一个发声音，音对数为零。该例计入延续音，连续窗口公式只计算窗内起音的贡献。
+\end{theorem}
+
+\begin{theorem}[按总起音数分解期望]\label{thm:p4clock-total}
+\uses{thm:p4clock-expectations}
+\lean{Musiclib.Expectation.Xenakis.Enumeration.measurable_level,
+Musiclib.Expectation.Xenakis.Enumeration.level_mass, Musiclib.Expectation.Xenakis.Enumeration.given_probability,
+Musiclib.Expectation.Xenakis.Enumeration.weighted, Musiclib.Expectation.Xenakis.Enumeration.total_expectation,
+Musiclib.Expectation.Xenakis.Enumeration.marked_total}
+将起音样本按编号数分成互不相交的事件 $E_n=\{N=n\}$。各事件的概率为
+$p_n=\exp(-\lambda T)(\lambda T)^n/n!$。当 $p_n>0$ 时，限制到该事件并归一化得到概率测度 $P_n$。
+对任意可积函数 $f$，有 $\int f\,dP=\sum_{n\ge0}p_n\int f\,dP_n$。
+每个加权项都等于在 $E_n$ 上的限制积分，零概率事件贡献零。
+分别取 $f$ 为固定起音样本后对独立时长平均的发声音数与无序音对数，
+两项级数的和依次为 $m$ 和 $m^2/2$。证明只用计数分割和可积性。
+\end{theorem}

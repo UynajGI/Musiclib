@@ -38,6 +38,26 @@
 - [Comparing Timeline Rhythms in Pygmy and Bushmen Music](https://doi.org/10.18061/emr.v12i3-4.5823) 讨论三对二交叉节奏、舞步与鼓的不同分工及标准时间线型。`ensemble` 将两个六格的三对二单元与十二格钟型叠置。每三格一次主拍，每两格一次交叉拍。这是对齐三层脉冲的练习，省略演奏中的微时差和音色变化。
 - [Music of the Tabom: An Emblem of Identity](https://doi.org/10.3390/h8020095) 描述加纳塔博姆人的 Agbe 领唱与合唱。`echo` 选用等长、节奏模仿的应答练习，要求非空领唱起点全在前六格，合唱逐个延后六格。半周期延迟是练习约束，允许尾音延续。应答和钟型分别判定，来源涉及不同音乐群体。
 
+`WestAfrica.joint_bell` 将每个候选钟击分别与两层等距脉冲接到 [30.1](../../Math/Meter/LayerFamily.lean)。`joint_bell_iff` 取整数相位，`bell_phases` 和 `shifted_bell` 比较原位与移动主拍、交叉拍。`Ensembles.unique_answer` 用允许延迟的任意子集检验同一领句能否唯一反推出延迟。`swap_delay` 检查反向应答，`joint_phase` 同时比较两个声部。此处观察的是一周期内的击点集合，不保留时值、音高和同格重数。
+
+## 巴厘与爪哇（44.1）
+
+[Capung Gantung 图 6](https://doi.org/10.21977/d96110016) 的 polos、sangsi 提供分声背景。[Gamelan](../../Math/Global/Gamelan.lean) 的逐格互斥、允许休止和掩码计数为库内条件。Ellis（1885）经 DaMuSc 转录的 M0404 与 M0408 仅用于音分表。[Heins 第 114 页注 22](https://doi.org/10.2307/3350625) 记每个 gong 分四个 kenong。
+
+`Ensembles.keys` 采用一基键号，lima、nem 同取 {1,2,3,5,6}，barang 取 {2,3,5,6,7}。这是可奏键的库内选择，未编码旋律走向、终止和各键功能。`sounding_iff` 对任意严格递增七键表成立，M0408 的第一与第七键用于区分。`gong` 对四段任意自然数长度成立；`gong_boundary` 按统一正整数细分比较骨干边界与细分格，排除段内新格。
+
+## 声部和相位（44.2）
+
+- `aka_entry` 以上述 Fürniss 低声部变体 a 为例，从零开始计拍。低声部当地的格位 1 至 6 加五格得到主声部坐标的 6 至 11；逆向须加七格。`aka` 对任意两音域检验只靠音高能否认出声部，音域不交是判据，未对原曲预设此条件。
+- `Kinit` 的 tizita、bati、ambassel、anchiHoye 各由输入给定五个互异整数音高。`kinit_shift` 和 `kinit_exchange` 比较同移与交换声部，未指定以十二平均律或某次实测为准。四种调式的具体版本与音表待核。
+- `shumba` 取六格双手练习 {0,1,3,4} 与 {0,2,4}；另以 {0,3} 和 {1,4} 比较交换前后的延迟。这两组均为库内构造，曲名所指演奏版本与双手原谱待核。
+
+## 呼吸与分节（44.4）
+
+[Inuit Vocal Games](https://thecanadianencyclopedia.ca/en/article/inuit-vocal-games-emc) 的半拍模仿和吸气、呼气交替给出两种观察。[Oral](Oral.lean) 的 `duet` 另要求两人同序号方向相同，各自交替，经过 n 次回到初态。布尔值只记方向，零次允许，延迟单位是半拍。三次后方向相反；四次后同向。
+
+[Te Ara，1966，Māori music 第 4 页](https://teara.govt.nz/en/1966/maori-music/page-4) 描述吟诵音与辅助音。`Syllable` 为每个音节保留歌词、首音和任意多个后续音。`setting` 允许换词，固定音节序号与每个音节内的音高位置，减去各节吟诵音后比较。严格逐音节移调与切分例为库内条件。`resegmented` 说明只观察全部音高会丢失配词边界。
+
 ## 四种分组比较（44.5）
 
 - [Phaksuchon 与 Rungrueang，§4.2 第 67 页](https://doi.org/10.1163/26659077-02002003) 的 Yodaya 第二张 Plengching / Plengcha 伴奏表。四栏各解释为四个等长位置，忽略击音大小写。Chau Loung Pat 取 4、7、12、15，Sa Khun 取 1、3、6、9、11、14。`Oral.yodaya` 比较按一栏与两栏平移。

@@ -8,7 +8,7 @@
 
 本版以 2026-12-13 的提交 [`86c9d15`](https://github.com/UynajGI/Musiclib/commit/86c9d1570fa280f39ed66492c24452087b6a148f) 为基线，该提交的 [CI 构建与部署](https://github.com/UynajGI/Musiclib/actions/runs/49055133312)均已通过。其父提交 `ddfc1b0` 在 218 通过 181 个正式模块、15,701 条声明的公理审计及 753 处蓝图引用检查。两版只在 PLAN3 第 9 行有差异。声明数包括定义、实例和辅助引理。PLAN3 已验收 25/32 项，其中另行约定的理论部分完成 13/13。
 
-**本版共 30 个阶段、130 项新增研究任务，已验收 90/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
+**本版共 30 个阶段、130 项新增研究任务，已验收 96/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
 
 | 统计对象 | 分母 | 分子与报告方式 |
 | --- | --- | --- |
@@ -208,6 +208,17 @@
 | 40.2 | [Qin](Syntax/EastAsia/Qin.lean)、[Practice](Syntax/EastAsia/Practice.lean) | `mirror_harmonic`、`pressed` 比较同弦镜像泛音与按音，后者仅七徽同高。`unison_iff`、`fingerings_iff`、`possible_iff` 按候选指法和相邻约束判定路径。`two_positions`、`disconnected` 给同音异位及按滑不可接散音的例子。 |
 | 40.4 | [Melody](Syntax/EastAsia/Melody.lean)、[Editions](Syntax/EastAsia/Editions.lean)、[Practice](Syntax/EastAsia/Practice.lean) | `phrase`、`unmarked`、`unique_iff` 区分逐组归约、固定两音一组和允许单音成组。`optional_pair` 给南音上倚音去标记后的歧义。`displaced` 给丝竹支声同骨干、同总长而本音起点不同的例子。 |
 | 41.1 | [Gagaku](Syntax/EastAsia/Gagaku.lean)、[Versions](Syntax/EastAsia/Versions.lean)、[Editions](Syntax/EastAsia/Editions.lean) | `repeat_transfer`、`per_visit`、`silent_visit` 在保留段界时只要求实际访问的非空段位移一致。`edition_unique`、`transfer_phrases` 检验《越天乐》一至三遍的唯一目标与仅合调的反例。 |
+
+第十九批六项采用 [`bb59233`](https://github.com/UynajGI/Musiclib/commit/bb592337c1b93da07beed7bb76354d31e9b305f9)。218 的增量构建完成 3,140 个任务，整库构建完成 4,303 个任务，公理审计覆盖 330 个模块、25,437 条声明。负对照检出 `foreignAssumption`，Vuza 公共接口检查通过，蓝图渲染并核对 2,333 处声明引用。[GitHub Actions 49147781724](https://github.com/UynajGI/Musiclib/actions/runs/49147781724) 在同一提交构建成功，跳过部署。
+
+| 验收项 | 模块 | 主要声明与适用范围 |
+| --- | --- | --- |
+| 42.1 | [Grama](Syntax/Global/Grama.lean) | `grama_counts`、`pa_change` 分列两种起点、Pa 移位及现代非等距比值。`index_order`、`intervals` 区分保序与保持所有区间比。`glide_endpoints`、`pa_slide` 给正连续滑音。 |
+| 42.3 | [Carnatic](Math/Global/Carnatic.lean) | `exhaustive`、`distinct`、`count`、`fibers` 比较 72 母表、16 音名及 12 位置。`mothers_iff`、`missing_ma` 判定给定两向音列可取的母表。`skeleton`、`adorn_iff`、`interior` 比较采样与连续轨迹。 |
+| 42.4 | [Indian](Math/Global/Indian.lean)、[Carnatic](Math/Global/Carnatic.lean) | `repeated_return`、`fixed_gap_mod` 给正句长存在与整除的等价。`not_every_gap`、`tihai_examples` 对照两种末击。南印度 `Grouping.lands_iff`、`Grouping.reaches` 另给指定击偏移；`offset_example` 比较 28 与 29。 |
+| 43.1 | [Sayr](Syntax/Global/Sayr.lean)、[RoutesWest](Syntax/Traditions/RoutesWest.lean) | `pivot_notes`、`pivot_limits` 区分共音、许可边与终点。`preserves`、`transport`、`ratio_exact` 分别判定单向与双向换标。`fifth_paths`、`false_pivot` 比较两格制与有理比。 |
+| 43.2 | [Turkish](Syntax/Traditions/Turkish.lean)、[RoutesWest](Syntax/Traditions/RoutesWest.lean) | `opening_separation`、`mapped_opening` 给同主音两表的 17 障碍。`collision`、`common_path`、`keep_usul` 区分音集归属、分支严格保序与伴奏时值。 |
+| 43.3 | [Persian](Syntax/Traditions/Persian.lean)、[RoutesWest](Syntax/Traditions/RoutesWest.lean) | `path_shift`、`different_centres`、`forud_shift` 比较同移、停驻和收束。`discriminate` 在前段合规时归结为末段差异。`order_matters` 给同音集同末音而走向不同的例子。 |
 
 | 提交 | 源码范围 |
 | --- | --- |
@@ -430,18 +441,18 @@
 
 已有[印度音级与节奏](Math/Global/Indian.lean)的 `shruti_grid` 与 `fixed_gap_mod`、[拉格路径](Syntax/Global/Raga.lean)的 `path_sound`。现有[音级表和 Bhimpalasi 例子](Math/Global/Sources.md)各自有选定的版本。古典论著、北印度和南印度体系分别建模。
 
-- [ ] **42.1** 分开整理《舞论》及后世版本的 śruti、svara、grāma 与现代音准表。对给定比值表证明区间次序、跨度和转换关系，检验哪些说法只依赖次序，哪些依赖具体音程。保留非等距与滑音。
+- [x] **42.1** 分开整理《舞论》及后世版本的 śruti、svara、grāma 与现代音准表。对给定比值表证明区间次序、跨度和转换关系，检验哪些说法只依赖次序，哪些依赖具体音程。保留非等距与滑音。
 - [x] **42.2** 从上行、下行、曲折、禁行、停驻与特征句构造带状态的拉格语法。对有限规则片段证明接受与存在合法路径等价。给出音级集合相同、允许走向不同的两个模型，并证明丢失方向会合并哪些读法。
-- [ ] **42.3** 对卡纳提克音乐分别处理 mēḷakarta 音级位置限制、派生拉格及 gamaka。证明选定分组公理下 72 种母音阶的穷尽性和互异性，再比较按实际音高或音名记同一位置时的计数。对持续音高轨迹定义可保持骨干的等价关系。
-- [ ] **42.4** 对 `N,r > 0`、固定间隔 `G ≥ 0`，沿用库中末击计数，证明存在正整数句长 `L` 满足 `rL + (r−1)G ≡ 1 (mod N)` 当且仅当 `gcd(r,N)` 整除整数 `1−(r−1)G`。`r=3` 恢复 tihāī 结果。另按南印度 tāḷa 的分组和细分规则证明回归条件，不共用未经核对的句末约定。
+- [x] **42.3** 对卡纳提克音乐分别处理 mēḷakarta 音级位置限制、派生拉格及 gamaka。证明选定分组公理下 72 种母音阶的穷尽性和互异性，再比较按实际音高或音名记同一位置时的计数。对持续音高轨迹定义可保持骨干的等价关系。
+- [x] **42.4** 对 `N,r > 0`、固定间隔 `G ≥ 0`，沿用库中末击计数，证明存在正整数句长 `L` 满足 `rL + (r−1)G ≡ 1 (mod N)` 当且仅当 `gcd(r,N)` 整除整数 `1−(r−1)G`。`r=3` 恢复 tihāī 结果。另按南印度 tāḷa 的分组和细分规则证明回归条件，不共用未经核对的句末约定。
 
 ## Stage 43　阿拉伯、土耳其、波斯与中亚的旋法
 
 已有 [Maqām 音级](Math/Global/Maqam.lean)、[Sayr](Syntax/Global/Sayr.lean)、[土耳其 seyir](Syntax/Traditions/Turkish.lean)、[波斯旋法](Syntax/Traditions/Persian.lean)及[演奏例](Syntax/Traditions/Performance.lean)。音级表、乐句规则与曲式依据见[旋法文献](Syntax/Traditions/Sources.md)。
 
-- [ ] **43.1** 给每个 jins 指定音级、中心和可连接位置。证明合法转接必有相应枢纽音，给出共同音存在而走向或终止约束失败的反例。比较 24 格、53 格和直接比值模型，求能保留合法路径的映射条件。
-- [ ] **43.2** 分开处理土耳其 makam 的 seyir 与 usul。由 `rast_pitches` 和首段必经音推出，现有相同主音的 53 格模型中，土耳其 Rast 首段必经 17，而阿拉伯 `rast53` 不含 17。求允许改变音级映射后的共同路径，限定结论适用的两张音表。
-- [ ] **43.3** 对波斯 dastgāh、radif、guše 与 forud，区分音级走向、停驻和回归。证明主音及音列同移、时值不变时指定返回规则保持。用相同音集、不同回归路径研究读法何时可区分。
+- [x] **43.1** 给每个 jins 指定音级、中心和可连接位置。证明合法转接必有相应枢纽音，给出共同音存在而走向或终止约束失败的反例。比较 24 格、53 格和直接比值模型，求能保留合法路径的映射条件。
+- [x] **43.2** 分开处理土耳其 makam 的 seyir 与 usul。由 `rast_pitches` 和首段必经音推出，现有相同主音的 53 格模型中，土耳其 Rast 首段必经 17，而阿拉伯 `rast53` 不含 17。求允许改变音级映射后的共同路径，限定结论适用的两张音表。
+- [x] **43.3** 对波斯 dastgāh、radif、guše 与 forud，区分音级走向、停驻和回归。证明主音及音列同移、时值不变时指定返回规则保持。用相同音集、不同回归路径研究读法何时可区分。
 - [ ] **43.4** 从中亚 Shashmaqom、维吾尔木卡姆等各自的公开理论中选定套曲层次、段间转接与节奏型规则。分别证明段落展开保持顺序及终止条件，给出同名术语在两套规则下无法直接替换的具体条件。
 
 ## Stage 44　东南亚、非洲、美洲与大洋洲的合奏和歌唱结构

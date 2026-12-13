@@ -73,11 +73,30 @@ Musiclib.Syntax.Traditions.RoutesWest.cycle_limits}
 \section{分声、循环与歌唱}
 \begin{theorem}[巴厘分声与爪哇乐器]\label{thm:regions-gamelan}
 \lean{Musiclib.Global.Gamelan.complementary_iff, Musiclib.Global.Gamelan.splits_iff, Musiclib.Global.Gamelan.split_count, Musiclib.Syntax.Traditions.Ensembles.shared_keys, Musiclib.Syntax.Traditions.Ensembles.gong}
-互补分声的掩码在发声格唯一，$s$ 个休止格给出 $2^s$ 个选择。爪哇所选三种乐器配置的共同可奏音为 $2,3,5,6$；四段锣周期的累计边界与统一细分可交换次序。
+互补分声的掩码在发声格唯一，$s$ 个休止格给出 $2^s$ 个选择。
+\lean{Musiclib.Syntax.Traditions.Ensembles.pathet_observation, Musiclib.Syntax.Traditions.Ensembles.sounding_iff,
+Musiclib.Syntax.Traditions.Ensembles.tuned_example, Musiclib.Syntax.Traditions.Ensembles.gong_boundary}
+爪哇模型分别指定七键调律、按 pathet 选取的键位集和一个 gong 内的四段长度。
+取从一开始的键号，库内 lima 和 nem 两表相同，barang 以第七键代替第一键，三表共有 $2,3,5,6$。
+任意严格递增调律下，某键的音分值可奏当且仅当该键获准。M0408 的 $1098$ 音分只在上述
+barang 表中获准，零音分的归属相反。四段累计与统一细分可交换次序。任意骨干边界集 $E$、
+$0\le r<k$ 下，细分位置 $ik+r$ 属于 $kE$ 当且仅当 $i\in E$ 且 $r=0$。
 \end{theorem}
 \begin{theorem}[相位与声部辨识]\label{thm:regions-africa}
 \lean{Musiclib.Syntax.Traditions.Ensembles.phase, Musiclib.Syntax.Traditions.Ensembles.unique_answer, Musiclib.Syntax.Traditions.Ensembles.aka, Musiclib.Syntax.Traditions.Ensembles.kinit_shift, Musiclib.Syntax.Traditions.Ensembles.shumba}
-两个延迟给出同一答句恰当其差稳定领句。西非指定钟型仅有零稳定相位。Aka 双音域模型能从每个音唯一辨识声部恰当两域不交。指定五音表同移保持互异。Shumba 六格例的两手共同稳定相位仅有零，交换领答后原一格延迟失效。
+\lean{Musiclib.Syntax.Traditions.WestAfrica.joint_bell, Musiclib.Syntax.Traditions.WestAfrica.joint_bell_iff,
+Musiclib.Syntax.Traditions.WestAfrica.bell_phases, Musiclib.Syntax.Traditions.WestAfrica.shifted_bell}
+十二格钟型有七个候选击点。三层有共同击点当且仅当至少一个候选 $b$ 的三张拍格两两相容，
+即主拍相位 $a$ 和交叉拍相位 $c$ 满足 $3\mid b-a$、$2\mid b-c$。必要性由共同击点相减得出，
+充分性取时刻 $b$。原位只有 $b=0$ 合规；$b=5$ 适合 $(2,1)$，不适合 $(2,0)$。
+\lean{Musiclib.Syntax.Traditions.Ensembles.unique_finite, Musiclib.Syntax.Traditions.Ensembles.swap_delay,
+Musiclib.Syntax.Traditions.Ensembles.joint_phase, Musiclib.Syntax.Traditions.Ensembles.aka_entry,
+Musiclib.Syntax.Traditions.Ensembles.kinit_exchange}
+两个延迟给出同一答句恰当其差稳定领句。反向应答则要求两次延迟之和稳定领句。
+两层共同平移的歧义由两稳定子的交集给出。Aka 双音域模型能从每个音唯一辨识声部恰当两域不交。
+以十二拍的两种起点记录同一低声部，正向偏移五格，逆向偏移七格。
+任取一种 kinit 的单射五音表，同移保持互异；再交换有序二声部，结果不变恰当两者级数相同。
+库内 Shumba 六格例的两手共同稳定相位仅有零；另一个领答例交换后原一格延迟失效，两格有效。
 \end{theorem}
 \begin{theorem}[起点与轮奏]\label{thm:regions-latin}
 \lean{Musiclib.Syntax.Traditions.Ensembles.fixed_origin, Musiclib.Syntax.Traditions.Ensembles.latin, Musiclib.Syntax.Traditions.Ensembles.same_gaps, Musiclib.Syntax.Traditions.Ensembles.playable, Musiclib.Syntax.Traditions.Ensembles.pipes_example}
@@ -85,7 +104,15 @@ Musiclib.Syntax.Traditions.RoutesWest.cycle_limits}
 \end{theorem}
 \begin{theorem}[闭圈呼吸与分节旋律]\label{thm:regions-oral}
 \lean{Musiclib.Syntax.Traditions.Oral.katajjait, Musiclib.Syntax.Traditions.Oral.waiata}
-库内严格交替模型闭圈恰当长度为偶数。逐音保留重复音时，两节相对各自吟诵音的旋律相同，恰当后一节逐音平移了两吟诵音的差。
+\lean{Musiclib.Syntax.Traditions.Oral.duet_iff, Musiclib.Syntax.Traditions.Oral.duet_unique,
+Musiclib.Syntax.Traditions.Oral.duet_examples, Musiclib.Syntax.Traditions.Oral.setting_iff,
+Musiclib.Syntax.Traditions.Oral.setting_flat, Musiclib.Syntax.Traditions.Oral.resegmented}
+katajjait 练习以半拍为一格，先声与模仿声在 $2i$ 与 $2i+d$ 处取相同的呼吸方向。
+各自逐次反转、在第 $n$ 次回到初态且相隔半拍，恰当 $n$ 为偶数且 $d=1$。
+首个方向确定两条序列。四次可行，三次或零延迟失败。
+waiata 练习为每个音节保留非空音列及重复音。两节相对吟诵音 $s,t$ 的分节旋律相同，
+恰当逐音节对应且每个音平移 $t-s$。去掉音节边界仍保持逐音关系，逆向不成立：
+$[0,1],[0]$ 与 $[5],[6,5]$ 展平后同移五级，第二个音的音节归属不同。
 \end{theorem}
 \begin{theorem}[分层与分组的四种观察]\label{thm:regions-four}
 \lean{Musiclib.Syntax.Traditions.Oral.yodaya, Musiclib.Syntax.Traditions.Oral.tuki, Musiclib.Syntax.Traditions.Oral.hidden, Musiclib.Syntax.Traditions.Oral.added_edges, Musiclib.Syntax.Traditions.Oral.feet, Musiclib.Syntax.Traditions.Oral.honor, Musiclib.Syntax.Traditions.Oral.extra_mark}
