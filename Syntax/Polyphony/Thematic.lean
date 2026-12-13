@@ -97,14 +97,14 @@ theorem Canon.common_iff {c : Canon} {s : Score} (valid : c.Valid s) :
     exact lt_of_add_lt_add_left (ha.trans_lt (hab.trans_le hb))
   · intro h
     refine ⟨_, _, add_lt_add_right h (c.leader.onset s),
-      le_add_of_nonneg_right (zero_le _), le_rfl, ?_⟩
+      le_add_of_nonneg_right zero_le, le_rfl, ?_⟩
     intro f hf
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hf
     rw [entry i hi, transpose, remap_elapsed, ← Nat.cast_succ]
     have bound : (i.succ : Duration) ≤ c.followers.length := by
       exact_mod_cast Nat.succ_le_of_lt hi
-    exact ⟨add_le_add_right (mul_le_mul_of_nonneg_right bound (zero_le _)) _,
-      add_le_add_left (le_add_of_nonneg_right (zero_le _)) _⟩
+    exact ⟨add_le_add_right (mul_le_mul_of_nonneg_right bound zero_le) _,
+      add_le_add_left (le_add_of_nonneg_right zero_le) _⟩
 
 end Musiclib.Syntax.Polyphony
 

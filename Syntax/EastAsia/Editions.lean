@@ -109,8 +109,17 @@ private theorem transfer_zip (m n : Choshi) (hf : family m = family n)
     | cons y ys =>
       simp only [List.map_cons, List.cons.injEq] at marks
       rw [List.zip_cons_cons, List.all_cons, Bool.and_eq_true, ih _ marks.2]
-      cases y
-      simp [watashimono, hf, transfer, marks.1, eq_comm]
+      rw [List.map_cons, List.cons.injEq]
+      apply and_congr_left
+      intro _
+      rw [beq_iff_eq, watashimono, ite_eq_left hf, Option.some.injEq]
+      constructor
+      · intro h
+        have em := marks.1
+        cases y
+        exact congrArg₂ Passage.mk em h.symm
+      · rintro rfl
+        rfl
 
 theorem edition_unique (m n : Choshi) (extra : Fin 3) (xs : List Passage) :
     (∃! ys, edition m n extra xs ys = true) ↔ perform m extra xs = true ∧ family n = .ritsu := by

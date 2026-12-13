@@ -120,7 +120,7 @@ def threeLayers (a : ℤ) : List Grid := [⟨4, 1, by decide⟩, ⟨6, 3, by dec
 
 theorem three_layers : (∀ t, Joint (threeLayers 0) t ↔ (36 : ℤ) ∣ t - 9) ∧
     ¬ ∃ t, Joint (threeLayers 1) t := by
-  have h : Joint (threeLayers 0) 9 := by simp [Joint, threeLayers, Grid.Hit] <;> decide
+  have h : Joint (threeLayers 0) 9 := by simp [Joint, threeLayers, Grid.Hit]
   constructor
   · intro t
     rw [joint_solutions h, show cycleLength (threeLayers 0) = 36 by decide]
