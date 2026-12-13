@@ -85,46 +85,47 @@ theorem mode_spans (s : Cyclic k n) (i : ℕ) :
   rw [mode, ← eq, normal, slots, image_image]
   simp only [u, span, Int.cast_sub, comp_def]
 
-private theorem rank_le (s : Cyclic k n) (i j r : ℕ) (hr : r < k) (h : mode s i = mode s j)
-    (ih : ∀ u < r, span s i u = span s j u) : span s i r ≤ span s j r := by
+private theorem rank_le (s z : Cyclic k n) (i j r : ℕ) (hr : r < k) (h : mode s i = mode z j)
+    (ih : ∀ u < r, span s i u = span z j u) : span s i r ≤ span z j r := by
   rw [mode_spans, mode_spans] at h
-  have mem : (span s j r : ZMod n) ∈ (range k).image (fun t ↦ (span s i t : ZMod n)) := by
+  have mem : (span z j r : ZMod n) ∈ (range k).image (fun t ↦ (span s i t : ZMod n)) := by
     rw [h]
     exact mem_image.mpr ⟨r, mem_range.mpr hr, rfl⟩
   obtain ⟨u, hu, he⟩ := mem_image.mp mem
   have ub := mem_range.mp hu
   obtain ⟨l₁, h₁⟩ := span_range s i u ub.le
-  obtain ⟨l₂, h₂⟩ := span_range s j r hr.le
-  have eq : span s i u = span s j r := by
+  obtain ⟨l₂, h₂⟩ := span_range z j r hr.le
+  have eq : span s i u = span z j r := by
     have d := (ZMod.intCast_eq_intCast_iff_dvd_sub ..).mp he
-    rcases lt_trichotomy (span s i u) (span s j r) with lt | e | gt
+    rcases lt_trichotomy (span s i u) (span z j r) with lt | e | gt
     · have := Int.le_of_dvd (sub_pos.mpr lt) d
       omega
     · exact e
-    · have dn : (n : ℤ) ∣ span s i u - span s j r := by
+    · have dn : (n : ℤ) ∣ span s i u - span z j r := by
         rw [← neg_sub]
         exact dvd_neg.mpr d
       have := Int.le_of_dvd (sub_pos.mpr gt) dn
       omega
   rcases lt_or_ge u r with lt | ge
   · rw [ih u lt] at eq
-    have := s.increasing (Nat.add_lt_add_left lt j)
+    have := z.increasing (Nat.add_lt_add_left lt j)
     unfold span at eq
     omega
   · rw [← eq]
     exact sub_le_sub (s.increasing.monotone (Nat.add_le_add_left ge i)) le_rfl
 
-theorem mode_eq (s : Cyclic k n) (i j : ℕ) : mode s i = mode s j ↔ span s i = span s j := by
+theorem mode_eq_between (s z : Cyclic k n) (i j : ℕ) :
+    mode s i = mode z j ↔ span s i = span z j := by
   constructor
   · intro h
-    have initial (r : ℕ) (hr : r < k) : span s i r = span s j r := by
+    have initial (r : ℕ) (hr : r < k) : span s i r = span z j r := by
       induction r using Nat.strong_induction_on with
       | h r ih =>
-        exact le_antisymm (rank_le s i j r hr h (fun u hu ↦ ih u hu (hu.trans hr)))
-          (rank_le s j i r hr h.symm (fun u hu ↦ (ih u hu (hu.trans hr)).symm))
-    have per : Periodic (fun r ↦ span s i r - span s j r) k := by
+        exact le_antisymm (rank_le s z i j r hr h (fun u hu ↦ ih u hu (hu.trans hr)))
+          (rank_le z s j i r hr h.symm (fun u hu ↦ (ih u hu (hu.trans hr)).symm))
+    have per : Periodic (fun r ↦ span s i r - span z j r) k := by
       intro r
-      simp only [span, ← Nat.add_assoc, s.period]
+      simp only [span, ← Nat.add_assoc, s.period, z.period]
       abel
     funext r
     have e := per.map_mod_nat r
@@ -132,6 +133,9 @@ theorem mode_eq (s : Cyclic k n) (i j : ℕ) : mode s i = mode s j ↔ span s i 
     exact sub_eq_zero.mp e.symm
   · intro h
     rw [mode_spans, mode_spans, h]
+
+theorem mode_eq (s : Cyclic k n) (i j : ℕ) : mode s i = mode s j ↔ span s i = span s j :=
+  mode_eq_between s s i j
 
 def gaps (s : Cyclic k n) (i : ℕ) := span s i 1
 
