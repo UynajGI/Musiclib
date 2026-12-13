@@ -37,7 +37,7 @@
 
 - [ZhuMeasure](Math/Global/ZhuMeasure.lean) 的 `weights`、`exact_floor` 对倍、正、半律 `k=1,2,4` 和两表 `u=10²⁴,10¹⁷` 证明各读数为 `⌊ur/k⌋`。另设原长 `x≥0`，每步以 `0<q≤r` 为除数后向下截到 `1/u` 尺，`u` 为任意正整数。`total_error` 对任意自然步数 n 和 `ε≥r−q` 给出 `−(∑ᵢ₌₀ⁿ⁻¹ q⁻ⁱ)/u ≤ Lₙ−x/rⁿ ≤ xnε/(rqⁿ)`。`repeated_or_final` 从二尺求两步，逐次截到寸得十六寸，末步截位得十七寸。这一计算假设与原表精度分列。
 
-- [ZhuCents](Math/Global/ZhuCents.lean) 另设 `f(x)=c/x`，常数 c 与长度 x 均正。对两表任一整数 m、单位 u、倍正半律序号 `j=0,1,2`、任一正整数 n，`table_cents` 给 `0<C((u/m)ⁿ)−n(1200j−100)≤1200n/(m log 2)`。n=1 对应单项读数，其余是重复同一比值的推论。
+- [ZhuCents](Math/Global/ZhuCents.lean) 另设 `f(x)=c/x`，常数 c 与长度 x 均正。任取卷二十六积算表或卷三通长表 t，任取倍、正、半律 k，令 `m=digits t k`、`u=scale t`、`j=octaves k`。对任一正整数 n，`table_cents` 给 `0<C((u/m)ⁿ)−n(1200j−100)≤1200n/(m log 2)`。n=1 对应单项读数，其余是重复同一比值的推论。[三行读数](PLAN4-Zhu.md)依次见卷三 27a、27b、28b；卷二十六 38a–38b、40b、42b，另见 43b–44a、46a、48a。
 - 对任意正除数 q、正初长 x 和正整数精度 u，记 `Gₙ=(∑ᵢ₌₀ⁿ⁻¹ q⁻ⁱ)/u`。`positive` 以 `Gₙ<x/qⁿ` 保证 `Lₙ>0`。取卷一 q、n 正且 `Lₙ>0`，`zhu_cents` 给 `−1200n/(10²⁴ q log 2) ≤ C(x/Lₙ)−100n < 1200Gₙ/(Lₙ log 2)`。`collapsed` 取 x=u=1，首步得零，不能换算频率。
 
 ### 39.3 宫位、主音与音级职能
@@ -179,7 +179,7 @@
 - [Sanjo](Syntax/EastAsia/Sanjo.lean) 的 `fits` 按组长和正时值检验，`same_outline` 将认可的七段、八段展开为同一八段。`choi_oksam_examples` 比较分界。两快段均四拍三分，节拍分组无法单独判名。
 - [Editions](Syntax/EastAsia/Editions.lean) 的 `origins_iff` 对任意段表：段号与段名配对出现恰须该号有原段且展开含该名；`origins_expand` 擦号保序，`compare_outlines` 给七段版下标 4 对八段版 4、5。
 - [Versions](Syntax/EastAsia/Versions.lean) 的 `Sanjo.Setting.constraints` 从已通过的六个有拍段逐段取得长短相符、正时值、等周期长、可逆查及末音为宫。`converted` 保音级换调再还原，`cycle_data` 保逐音时值，`timing` 取额外反复 r 次，总长为原长的 r+1 倍。首尾段另给。
-- 对任意两套独立方案，`Program.atNote_eq`、`Program.equal_sound_iff`：擦号后相同推出每个自然下标的音高与时值相同或同时越界；反向由逐位相同恢复全列。`Program.split_trace` 在快段第一音给同一方案同声异段号；较简单的整段移调模型见 `performance_iff`、`lost_boundary`。
+- 对任意两套独立方案，两份段表均经 `recognized` 认可时，`Program.atNote_eq`、`Program.equal_sound_iff`：擦号后相同推出两方案统一按 `eight` 逐位比较时每个自然下标的音高与时值相同或同时越界；反向由逐位相同恢复全列。`Program.split_trace` 在快段第一音给同一方案同声异段号；较简单的整段移调模型见 `performance_iff`、`lost_boundary`。
 
 ## 42 南亚的音级、拉格、装饰与回归
 
@@ -199,9 +199,9 @@
 
 [Bhimpalasi 条目](Math/Global/Sources.md)（北印度，网页年代待核）取上行 Sa g ma Pa n Sa，下行 Sa n Dha Pa ma g Re Sa，ma 为 vadi、Sa 为 samvadi，特征句 pakad 取 gmPnDP。上行略 Re、Dha，n→D 属下行。音级位置另取 42.1 的演示值，条目的范围限这两列及特征片段。
 
-- [Raga](Syntax/Global/Raga.lean) 的 `RuleSet` 要求上、下行各严格单向、在 0 与 22 间相接，两个中心不同且各在指定表中，特征句至少两音。`path_sound`：`accepts` 通过则每个相邻对来自某一方向。反向还需两中心和连续特征句；`bhimpalasi_phrase` 中直上八度失败，下行 `[6,4,0]` 可行而 `[0,4,6]` 失败。
+- [Raga](Syntax/Global/Raga.lean) 的 `RuleSet` 要求上、下行各严格单向、在 0 与 22 间相接，两个中心不同且各在指定表中，特征句至少两音。`path_sound`：`accepts` 通过则每个相邻对来自某一方向。反向还需两中心和连续特征句。`bhimpalasi_phrase` 中直上八度失败，`legal` 接受 `[6,4,0]`，拒绝 `[0,4,6]`。前者缺 vadi 9 和完整特征句，按定义 `accepts` 也拒绝。
 - `route_iff` 对任意规则、状态和有限输入给 `route` 成功与存在 `Walk` 两向对应。从 `initial` 起要求首音 0，末音 22、两中心及特征句均已出现。[Grama](Syntax/Global/Grama.lean) 的 `Raga.check_iff` 对任意语法、起态与有限输入，在枚举覆盖全部状态时从成功取得通往终态的 `Route`，反向每一步的目标态都在枚举内。
-- `run_iff` 对任意规则、禁边表、具体状态和有限输入，用 `advance` 逐步构造 `Route`，反向沿每个合法步还原成功。`directed` 初态容许两表中任一首音，允许在 vadi 重复，仍须排除禁边；记最近后缀与命中特征句的标志，结束须已命中且末音为 vadi。`turn` 中加入禁边 13→9 排除 `[7,13,9,7,7]`。
+- `run_iff` 对任意规则、禁边表、具体状态和有限输入，用 `advance` 逐步构造 `Route`，反向沿每个合法步还原成功。`directed` 初态容许两表中任一首音，允许在 vadi 重复，仍须排除禁边；记最近后缀与命中特征句的标志，结束须已命中且末音为 vadi。`turn` 取独立的 `exampleRule`，加入禁边 13→9 排除 `[7,13,9,7,7]`。
 - `forget_iff`：忘向图相等推出任意音对在至少一个方向可行的真值相同；反向逐对相同给函数相等。`direction_loss` 两表音集、无向图相同，对 7→13 许可相反。
 
 ### 42.3 卡纳提克母表、派生与 gamaka
@@ -318,7 +318,7 @@
 - `kinit_shift` 对每个输入的单射五音表与任意整数移量保持互异。`kinit_exchange`：同移后交换有序两音所得与未交换相同当且仅当级号相同。`shumba` 的六格 `{0,1,3,4}`、`{0,2,4}` 共同稳定相位只有 0；另例 `{0,3}` 移 1 得 `{1,4}`，交换后移 1 失败、移 2 成功。
 
 - [VoiceCycles](Syntax/Traditions/VoiceCycles.lean) 的 `Timeline.coincidence` 对任一共同原点给出三层同击恰在整十二格。`Response.unique` 对任意许可移位向量族 D 和固定领句 P，证明每个可实现的带标签回答 q 恰有一个向量 f 属于 D 使 `sing P f = q`，当且仅当 D 中任意两向量的差逐分量属于 P 的稳定子时两向量相等；`attack` 给每击唯一来源，`ambiguous` 给不同移位同答句的反例。`Aka.labels` 在主声部首击、末休的条件下给交换判据：位移六格且主部恰占前六格。
-- `Bagana.distinction` 对两表各自施加任意整数移量，第 2 与第 1 号指位之差仍分别为 2 与 1。`strings` 对任意单射指音表证明交换后有序音高对不变恰需同弦或互换 3、4 弦。`Shumba.bass` 取低音，跟奏可为一格或四格。`recover` 另取 Peterman 双手互锁，有一格与五格两解，固定 H 行后仅一格。按完整双手表比较，领奏转跟奏的唯一移量为 1，反向为 5。`right_phase` 检出前述六格练习与原谱的右手相位差。
+- `Bagana.distinction` 对两表各自施加任意整数移量，原表第 3 指与第 2 指（零基下标 2、1）的音高差在 tezeta 为 2，anchihoye 为 1。`strings` 对任意单射指音表证明交换后有序音高对不变恰需同弦或互换 3、4 弦。`Shumba.bass` 取低音，跟奏可为一格或四格。`recover` 另取 Peterman 双手互锁，有一格与五格两解，固定 H 行后仅一格。按完整双手表比较，领奏转跟奏的唯一移量为 1，反向为 5。`right_phase` 检出前述六格练习与原谱的右手相位差。
 
 ### 44.3 美洲的循环词与排箫轮奏
 
@@ -394,14 +394,14 @@
 | 39.2 | 对卷二异文的两种读数，分别检验能否由同一正律按给定位权折半得到。 | 页影核校、卷二各表单位和半律末位取舍。卷一长数已由 `zhu25_digits` 和 `historical_gap` 核实。 |
 | 39.3 | 给定另一历史版本，逐级折算后是否与现代四表的音名及主音许可同时一致？ | 该版本音级名、宫位、律高到十二音级的映射、取整和主音条件；`table_names`、`valid_iff`。 |
 | 39.4 | 给定两版名表、相对律差及一处绝对参照，判定指定同名项是否同高；给定一段骨干、终止和偏音，判定哪种读法独占。 | 原表和同名映射、两个许可集及实际观测；`anchored`、`distinguish`。 |
-| 40.1、40.2 | 对一个给定谱段，是否存在同一借字表使逐位译高相符并能选出合法指法列？ | 每字允许借读、实际调弦、候选指法及转接规则；`candidate_iff`、`fingerings_iff`。逐位独立选择不足以推出同字同读。 |
+| 40.1、40.2 | 对一个给定谱段，是否存在同一借字选择函数使逐位译高相符并能选出合法指法列？ | 每字允许借读、共同参照音、音区、调律、整数音高到有理频率比的映射、实际调弦、起始指法前态、候选指法及转接规则；`candidate_iff`、`fingerings_iff`。逐位独立选择可能出现同字异读。 |
 | 40.3 | 《採花》指定版本两句的实记拍点是否满足 `turn`，若满足，间隔为何值？ | 逐字拍点、周期和句界的统一单位，原谱过门；`sings`、`xipi_gap`、`turn_expand`。 |
 | 40.4 | 一对指定丝竹支声的骨干相同且总长相等时，有无同组本音起点不同？ | 原谱组界、骨干标注及逐音时值；`phrase`、`heterophony`、`displaced`。 |
 | 40.5 | 指定演唱的实际交接是否满足 `score`？若满足，实测低部延迟是否同时落在每窗的允许区间？ | 对齐时码、人员与延音标记；先核 `relay`，再用 `together_iff`。若延迟未知，用 `relay_feasible` 判存在。 |
 | 41.1、41.2 | 对给定两版《越天乐》，目标各段是否为指定 `transfer`？对一段跨流派尺八谱，同孔时实测轨迹在哪一位首次分歧？ | 段序和逐音转写；孔序、管基音、音区、音分修饰与统一采样次序；`edition_unique`、`alignment_iff`、`different`。 |
 | 41.3 | 游弦哪一品的实按表项为汰？对给定一格，原谱读法与合并后的读法少哪些起音？ | 品号和读音对照、格长与长鼓点、分组界；`readDegree_iff`、`palpal_reading`、`merge_cell`。 |
-| 41.4 | 1971 年两套划段的原音列在第 91、92 周期交界处是否同音同时值、异段号？ | 同一演奏的逐音时码、长短周期与原段号；`sectionAt`、`origins_iff`、`Program.atNote_eq`。 |
-| 42.1、42.2 | 对一份指定转写，给定的上、下行及禁边表是否接受该句；若有实测频率表，与选表是否逐区间同比？ | 原始音级对位、正频率表和提取的规则；`intervals`、`run_iff`。 |
+| 41.4 | 1971 年两套划段的原音列在第 91、92 周期交界处是否同音同时值、异段号？ | 同一演奏的逐音时码、长短周期与原段号；确定第 92 周期首音的全曲音符下标，比较两版 `trace` 在该处的段号与音符。依赖 `sectionAt`、`compare_outlines`、`Program.atNote_eq`、`Program.split_trace`。 |
+| 42.1、42.2 | 对一份指定转写，给定的有向规则是否接受整句；若有实测频率表，与选表是否逐区间同比？ | 原始音级对位、正频率表、完整 `RuleSet`、禁边表和初态 `(none,false,[])`。须已命中特征句且末音为 vadi；`intervals`、`run_iff`。 |
 | 42.3 | 给定流派禁边表，判定命中母表且上下行每个相邻对均通过检查，是否等价于存在遵守禁边且实现这两列的 `Daughter`。 | `mothers_iff` 检验上行始 Sa、下行终 Sa 和音级归属。另需分方向的禁边表及音级坐标换算。 |
 | 42.4 | 给定南印度鼓句的实记偏移是否回到目标相位？ | 鼓击位置和分组细分，`Grouping.lands_iff`。 |
 | 43.1–43.3 | 对指定版本换标，逐边的枢纽许可是否恒定？对给定的土耳其、波斯谱段，分别检查三段走向和独立收束是否合规。 | 有向图、频率比映射、实际分句与时值；`ratio_exact`、`seyir`、`forud_iff`。 |
