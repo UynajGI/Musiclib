@@ -1884,6 +1884,36 @@ $w(a+cd)-w(a)=c(w(a+d)-w(a))$。三个时刻共用同一仿射公式时条件成
 平滑周期变速与三连音摇摆在半拍处也不交换。
 \end{theorem}
 
+\begin{theorem}[演奏轨迹的局部解、全时解与交换条件]\label{thm:performance-ode}
+\uses{thm:performance, thm:articulation, thm:event-order}
+\lean{Musiclib.Performance.Trajectories.positive_local,
+Musiclib.Performance.Trajectories.global_solution, Musiclib.Performance.Trajectories.same_sample,
+Musiclib.Performance.Trajectories.commute_iff, Musiclib.Performance.Trajectories.crescendo_shift}
+在四维事件空间，自治向量场在正时长初值点为 $C^1$ 时，初值时刻附近存在正时长解。
+若时变场对时间连续，对状态有统一 Lipschitz 常数且范数全局不超过 $L$，
+则给定零时初值有唯一全时解。对每个 $r\ge0$，在初值中心半径 $Lr$ 内建立
+$[-r,r]$ 上的解，以开区间上的唯一性拼接。全时解取值于整个四维实空间。
+给定全局 Lipschitz 场 $v$ 的全时流 $\phi$ 和可微变换 $g$，
+$g$ 与每个 $\phi_t$ 交换当且仅当 $Dg(x)v(x)=v(g(x))$ 对所有 $x$ 成立。
+渐强与起音平移交换当且仅当至少一个参数为零。
+\end{theorem}
+
+\begin{theorem}[起音采样与轨迹的唯一性]\label{thm:performance-samples}
+\uses{thm:performance-ode}
+\lean{Musiclib.Performance.Trajectories.ambiguous_iff,
+Musiclib.Performance.Trajectories.pulse_smooth, Musiclib.Performance.Trajectories.pulse_zero,
+Musiclib.Performance.Trajectories.smooth_alternative,
+Musiclib.Performance.Trajectories.score_map, Musiclib.Performance.Trajectories.score_iff,
+Musiclib.Performance.Trajectories.same_score, Musiclib.Performance.Trajectories.two_notes}
+固定对状态统一 Lipschitz 的向量场，两条全时解在任一时刻相同就处处相同。
+对任一自由连续轨迹，存在保持时长、在 $S$ 上取值相同的另一连续轨迹，
+当且仅当 $S$ 在实轴上不稠密。若 $S$ 有限，可沿力度坐标加
+$\prod_{a\in S}(t-a)^2$，保持光滑性且仅在 $S$ 上与原轨迹相同。
+把每个谱面事件的轨迹在自身起音采样，逐声部演奏结果相同当且仅当所有这些样本相同。
+取 C4 一拍、休止一拍、E4 一拍，以起音作渐强参数，两个样本的力度为零和四。
+上述扰动保留整谱输出，在第一拍结束时另加一个力度单位。
+\end{theorem}
+
 \begin{theorem}[熵上界的等号条件]\label{thm:warp-entropy}
 \lean{Musiclib.Cognition.InfoTheory.cross_strict, Musiclib.Cognition.InfoTheory.entropy_max_iff}
 对有限非空字母表，熵等于基数的二进制对数当且仅当分布均匀。
