@@ -18,6 +18,7 @@ import Math.Tuning.TwelveTone
 import Math.Rhythm.Bjorklund
 import Math.Rhythm.MetricalPeriods
 import Math.Rhythm.TilingOrbits
+import Math.Rhythm.Replacement
 import Math.Rhythm.Classification
 import Math.Rhythm.Minimum
 import Math.Geometry.Basic
