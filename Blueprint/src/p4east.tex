@@ -1,0 +1,25 @@
+\section{东亚律制与演奏版本}
+\begin{theorem}[密率与相生]\label{thm:east-root}
+\lean{Musiclib.Global.Chinese.twelve_step, Musiclib.Global.Chinese.root_octave,
+Musiclib.Global.Chinese.fifths_open, Musiclib.Global.Chinese.truncation,
+Musiclib.Global.Chinese.historical_gap, Musiclib.Global.Chinese.cent_drift}
+十二律取京房相生前十二项。相生十二步保留因子三，不能与起点相差整数个八度。
+密率 $r=2^{1/12}$ 的十二次幂恰为二。若 $0\le q\le r$ 且 $r-q\le e$，
+逐步分解幂差得 $0\le r^{n+1}-q^{n+1}\le(n+1)er^n$。取《律吕精义》所记数，
+十二步短少量乘 $10^{27}$ 落在 $[6681,6682)$。音分差随步数线性增长。
+\end{theorem}
+\begin{theorem}[同宫与移调]\label{thm:east-roles}
+\lean{Musiclib.Global.Chinese.change_mode, Musiclib.Global.Chinese.shift_roles,
+Musiclib.Global.Chinese.tables, Musiclib.Global.Chinese.orbit_iff,
+Musiclib.Global.Chinese.representatives}
+音级表单射时，同宫不同级的主音不同，音集只依赖宫和表。整体移调保留相对职能。
+按所选半音表，雅乐移五、燕乐移七与清乐同集。带名位置按宫位平移，每轨唯一以零为宫，
+五声与七声各由六十和八十四个位置归为五和七轨。
+\end{theorem}
+\begin{theorem}[燕乐律位与犯调判别]\label{thm:east-reading}
+\lean{Musiclib.Global.Chinese.anchored, Musiclib.Global.Chinese.name_ambiguity,
+Musiclib.Global.Chinese.distinguish, Musiclib.Global.Chinese.shared_evidence}
+固定《新唐书》名表和相对律差，整体加一仍合条件；指定一个绝对律位后唯一。
+若犯调读法符合观测，排除转调读法恰须骨干或偏音越出其许可集合，或终止音不符。
+只出现宫音而无偏音时，两套不同限制可同时满足。
+\end{theorem}
