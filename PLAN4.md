@@ -8,7 +8,7 @@
 
 本版以 2026-12-13 的提交 [`86c9d15`](https://github.com/UynajGI/Musiclib/commit/86c9d1570fa280f39ed66492c24452087b6a148f) 为基线，该提交的 [CI 构建与部署](https://github.com/UynajGI/Musiclib/actions/runs/49055133312)均已通过。其父提交 `ddfc1b0` 在 218 通过 181 个正式模块、15,701 条声明的公理审计及 753 处蓝图引用检查。两版只在 PLAN3 第 9 行有差异。声明数包括定义、实例和辅助引理。PLAN3 已验收 25/32 项，其中另行约定的理论部分完成 13/13。
 
-**本版共 30 个阶段、130 项新增研究任务，已验收 121/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
+**本版共 30 个阶段、130 项新增研究任务，已验收 123/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
 
 | 统计对象 | 分母 | 分子与报告方式 |
 | --- | --- | --- |
@@ -265,6 +265,13 @@
 | 49.5 | [Recursion](Math/Topos/Recursion.lean) | `Program.wellFounded_unique`、`Named.wellFounded_unique` 处理良基方程。`initialAlgebra`、`terminalCoalgebra`、`initialIso`、`terminalIso` 取相应链的余极限或极限及函子保持条件，`Named.initial`、`Named.terminal` 逐名组装。`Sequence.terminal`、`Duet.period` 给预层族流和两声部例，`no_solution`、`multiple_solutions` 给两种自指。 |
 | 49.6 | [Descent](Math/Topos/Descent.lean) | `Transition.cocycle_iff`、`localEquiv`、`global_iff` 给三重交与重叠读数判据。`realize` 在覆盖和公共坐标下回到原层，`exact_names`、`distinct_names`、`unique_class` 区分三种名称条件。`ThreeBeatExample.corrected` 与 `wrong_key` 比较三拍作品校正前后的可粘合性。 |
 
+第二十四批两项采用 [`cb44bc4`](https://github.com/UynajGI/Musiclib/commit/cb44bc4c02c298fdaf4e8bba989ef8af2149fa7b)。218 增量 2,427 项、整库 4,325 项，公理审计 352 个模块、28,107 条声明，负对照检出 `foreignAssumption`，Vuza、蓝图渲染和 2,878 处引用通过。[GitHub Actions 49167659422](https://github.com/UynajGI/Musiclib/actions/runs/49167659422) 同一提交成功。原文及版本见[中国律学分册](PLAN4-Chapters39-44.md)与[朱载堉数表](PLAN4-Zhu.md)。
+
+| 验收项 | 模块 | 主要声明与适用范围 |
+| --- | --- | --- |
+| 39.2 | [Chinese](Math/Global/Chinese.lean)、[Lu](Math/Global/Lu.lean)、[ZhuMeasure](Math/Global/ZhuMeasure.lean)、[ZhuCents](Math/Global/ZhuCents.lean) | `jingfang_octaves`、`twelve_step`、`fifths_open`、`root_octave` 比较十二律、六十律相生与等比十二步。`successive_roots`、`zhu25_digits`、`historical_gap` 区分精确根式和原书截位。`exact_floor`、`total_error` 给逐次截位误差。`zhu_cents` 在精度单位数、步数、初始和截位后管长均为正时给出音分界。`collapsed` 检验长度归零的边界。 |
+| 39.3 | [Lu](Math/Global/Lu.lean)、[Zheng](Math/Global/Zheng.lean) | `change_mode`、`shift_roles`、`orbit_iff` 刻画同宫换调、移调和旋宫。`Repertory.different_tonic` 比较五声、清乐、雅乐、燕乐四表。依 Wang 等（2022）的五正音限制，`valid_iff`、`valid_count`、`same_set_other_tonic` 给每表 60 个位置及同集异主音的充要条件。`common_example` 对照雅乐与燕乐，`run_excluded` 排除以闰作主音。 |
+
 | 提交 | 源码范围 |
 | --- | --- |
 | `f1d79d7`、`b391bf2` | 23.1 书写坐标与移调、39.1 三分损益与八度等价 |
@@ -459,8 +466,8 @@
 已有[中国律学](Math/Global/Chinese.lean)的 `pythagorean`、`jingfang_distinct` 与[五声旋法](Syntax/EastAsia/Melody.lean)的 `cadence_rotate`。依[《后汉书·律历上》《新唐书·礼乐十二》](Math/Global/Sources.md)区分律名次序、宫调名与律高。朱载堉的新法密率按《律吕精义》另立命题。
 
 - [x] **39.1** 对任意自然数 `i,j`，取三分损益管长的倒数 `fᵢ,fⱼ`，证明 `∃ k : ℤ, fᵢ / fⱼ = 2ᵏ` 当且仅当 `i = j`。从 `pythagorean` 消去折合八度的因子，再用 3 的赋值区分步号。把六十律互异作为有限推论。
-- [ ] **39.2** 分别表达十二律相生、京房六十律及新法密率的构造。证明等比十二步恰成八度与纯五度十二次相生不闭合的原因。区分精确根式、原书近似数和现代音分表示，推导截位误差的累积界。
-- [ ] **39.3** 对宫、商、角、徵、羽及清角、变徵、变宫等音，分别定义律位、宫位、调式主音和音级职能。比较五声、清乐、雅乐、燕乐的指定版本。证明旋宫、同宫换调和移调在各自坐标上的作用，列出保持音集却改变主音的情形。
+- [x] **39.2** 分别表达十二律相生、京房六十律及新法密率的构造。证明等比十二步恰成八度与纯五度十二次相生不闭合的原因。区分精确根式、原书近似数和现代音分表示，推导截位误差的累积界。
+- [x] **39.3** 对宫、商、角、徵、羽及清角、变徵、变宫等音，分别定义律位、宫位、调式主音和音级职能。比较五声、清乐、雅乐、燕乐的指定版本。证明旋宫、同宫换调和移调在各自坐标上的作用，列出保持音集却改变主音的情形。
 - [x] **39.4** 对十二律与五声或七声的组合计数，分别求带名位置数和忘去部分信息后的轨道数。对燕乐二十八调保留原名映射的多种假设，给出在指定假设下可推出的关系与不可唯一恢复的律高。以骨干音、终止音和偏音限制研究犯调和转调的可分辨条件。
 
 ## Stage 40　中国谱学、琴律、戏曲与多声部传统
