@@ -68,6 +68,12 @@ Agawu，[《Playing with Signs》第 2 章](https://doi.org/10.1515/978140086183
 
 [外部钢琴演奏片段](../../Services/Media/README.md)按原片帧率单独回读，独立标注待收。[`displayed_order`](Media.lean#L95) 给出模型内的顺序关系。两次出现都满足 `Displayed` 时，秒数由变换后的刻度确定，帧号满足零容差同步。若时间变换单调，较早刻度对应的秒数和帧号均不大于较晚刻度的值。实播另测回调帧差和各窗频峰。
 
+## 手势、同步与通道（50.4）
+
+Mazzola 与 Andreatta，[《Diagrams, gestures and formulae in music》](https://doi.org/10.1080/17459730601137716)，*Journal of Mathematics and Music* 1(1)，2007，23–46，[开放稿](https://hal.science/hal-01161060v1/file/index.pdf)。摘要将手势的连续变化和多层组织列入拓扑研究。[Gesture.lean](Gesture.lean) 取单条有端点的连续路径，使用 [Mathlib.Path](https://github.com/leanprover-community/mathlib4/blob/v4.34.0/Mathlib/Topology/Path.lean) 的连接、反向和重参数化。提示、指挥、舞步、演奏四类动作共用这一模型。`joined_iff` 采用均分时间的连接，`reverse_join` 交换两段次序，`retime_range` 与 `retime_order` 分别对应轨迹与参数次序。`sync_iff` 允许任意非空演奏者集合，逐标记为每人给出以起音为中心的闭区间，公共时点取左端点上确界。蓝图 `thm:gesture-sync`。
+
+三种通道记录的信息是库内假设。`recoverable_iff` 对任意观察映射复用 [Observation.unique_factor_iff](../../Math/Observation.lean)，只在实际输出范围上要求唯一读出。`rhythm_iff` 指定视觉为起音列加姿态列、触觉为减去基准拍的起音列、听觉为起音列加频率。此时任两拍的时距均可读出。`Example.threeBeatTiming` 取静止姿态、两秒时长和三个等距标记，`threeBeatInterval` 将频率固定为 440 Hz。这里检验给定记录所含的时间信息，通道采样和感知误差另需观测模型。蓝图 `thm:gesture-channels`。
+
 ## 游戏与交互式音乐
 
 - Elizabeth Medina-Gray，[《Analyzing Modular Smoothness in Video Game Music》](https://doi.org/10.30535/mto.25.3.2)。文中研究游戏触发不同音乐模块时的衔接。`Game.OnGrid` 检查 `Core.Score` 每个声部的事件时值为正、总时值恰好占满给定小节。`Loop` 在谱面上再要求每声部尾音到首音的半音距离不超过阈值，排除边界休止。`loop_length` 证明两次循环后各声部仍然等长。音频采样点连续性、混响尾音和交叉淡化属于音频层。

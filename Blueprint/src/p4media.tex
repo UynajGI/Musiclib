@@ -51,3 +51,33 @@ Musiclib.Syntax.Styles.Film.MediaTime.Examples.independent}
 故事时点由 10 退至 2。第三段回到时点 10 的队伍，却奏 C–D–E，任意移调、倒影与正时值伸缩
 均无法将原主题变为该段。三段的配乐、指涉和时间标注均为自拟。
 \end{theorem}
+
+\begin{theorem}[动作路径与合奏同步]\label{thm:gesture-sync}
+\lean{Musiclib.Syntax.Styles.Gesture.Timing, Musiclib.Syntax.Styles.Gesture.retime_range,
+Musiclib.Syntax.Styles.Gesture.retime_order, Musiclib.Syntax.Styles.Gesture.joined_iff,
+Musiclib.Syntax.Styles.Gesture.reverse_join, Musiclib.Syntax.Styles.Gesture.reverse_iff,
+Musiclib.Syntax.Styles.Gesture.reverse_order, Musiclib.Syntax.Styles.Gesture.Action,
+Musiclib.Syntax.Styles.Gesture.onset_order, Musiclib.Syntax.Styles.Gesture.sync_iff,
+Musiclib.Syntax.Styles.Gesture.exact_sync_iff, Musiclib.Syntax.Styles.Gesture.Example.threeBeatTiming}
+提示、指挥、舞步和演奏动作以拓扑空间中的连续路径表示，参数区间为 $[0,1]$。
+连续、严格递增且固定两端的重参数化保持路径的像和参数的严格次序。将两段路径分别放在
+前、后半区间并在中点同时满足两段公式，恰要求前段终点为后段起点。反向颠倒参数次序和
+两段次序，反向两次还原路径。对正持续时间，动作上的标记次序与实际起音次序相同。
+
+设演奏者组成非空集，$t_i(m)$ 为第 $i$ 人在标记 $m$ 的起音，$r_i$ 为容差。
+每个标记都有落在所有 $[t_i(m)-r_i,t_i(m)+r_i]$ 内的公共时点，当且仅当对所有
+$m,i,j$ 都有 $t_i(m)-t_j(m)\le r_i+r_j$。充分性取各左端点的上确界，零容差时恰为逐标记同步。
+三拍例将 $0,1/2,1$ 映到第 $0,1,2$ 秒。
+\end{theorem}
+
+\begin{theorem}[任一观察通道可恢复的节奏]\label{thm:gesture-channels}
+\uses{thm:gesture-sync,thm:observation-factors}
+\lean{Musiclib.Syntax.Styles.Gesture.Recoverable, Musiclib.Syntax.Styles.Gesture.recoverable_iff,
+Musiclib.Syntax.Styles.Gesture.relative, Musiclib.Syntax.Styles.Gesture.channels,
+Musiclib.Syntax.Styles.Gesture.rhythm_iff, Musiclib.Syntax.Styles.Gesture.recovers_intervals,
+Musiclib.Syntax.Styles.Gesture.Example.threeBeatInterval}
+给定任意三种观察映射，一个量可从各通道的实际输出唯一读出，当且仅当它在各映射的每个
+纤维上为常量。具体取视觉记录起音和姿态、触觉记录相对基准拍的起音、听觉记录起音和频率。
+视觉与听觉均能算出触觉所记的相对起音，故共同可恢复的量恰为相对起音列的函数。
+例如，任意两标记的时距可用两个相对起音相减求得，三拍例中频率取 $440$ 赫兹。
+\end{theorem}
