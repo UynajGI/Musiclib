@@ -85,6 +85,7 @@ import Syntax.Analysis.Preferences
 import Syntax.Analysis.Reduction
 import Syntax.Analysis.Hierarchy
 import Syntax.Analysis.Continuity
+import Syntax.Analysis.Register
 import Syntax.Analysis.FullScore
 import Syntax.Analysis.CadenceFit
 import Syntax.Analysis.MusicalTime
