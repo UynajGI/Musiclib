@@ -945,7 +945,7 @@ Musiclib.Core.Sounding.two_tracks}\leanok
 
 \begin{theorem}[三阶相关与平移]\label{thm:triple-recovery}
 \lean{Musiclib.Math.SetTheory.triple, Musiclib.Math.SetTheory.dft_mixed,
-Musiclib.Math.SetTheory.bispectrum, Musiclib.Math.SetTheory.triple_iff_translate}
+Musiclib.Math.SetTheory.bispectrum, Musiclib.Math.SetTheory.triple_iff_translate}\leanok
 对 $f=1_A$，三阶相关为 $\sum_x f(x)f(x+s)f(x+t)$。两次变换得到
 $\widehat f(-j-k)\widehat f(j)\widehat f(k)$。若 $\widehat f$ 处处非零，
 另一集合的三阶相关相同当且仅当两集合互为平移。正向用谱比值的乘法关系恢复加性特征，
@@ -957,7 +957,7 @@ $\widehat f(-j-k)\widehat f(j)\widehat f(k)$。若 $\widehat f$ 处处非零，
 \lean{Musiclib.Math.SetTheory.triple_eq_count, Musiclib.Math.SetTheory.triple_norm,
 Musiclib.Math.SetTheory.zero_ambiguity, Musiclib.Math.SetTheory.phase_extension_iff,
 Musiclib.Math.SetTheory.tiling_zeros, Musiclib.Math.SetTheory.same_triple,
-Musiclib.Math.SetTheory.missing_phases, Musiclib.Math.SetTheory.third_distinguishes}
+Musiclib.Math.SetTheory.missing_phases, Musiclib.Math.SetTheory.third_distinguishes}\leanok
 三阶相关相等时，两个集合的谱模逐点相等。若 $\widehat f(k)=0$，则任意复数 $z$
 均满足 $\widehat g(k)=z\widehat f(k)$。相差平移恰需存在全群上的比值函数 $q$，
 满足 $\widehat g=q\widehat f$、$q(0)=1$ 及 $q(-j-k)q(j)q(k)=1$。
@@ -1003,7 +1003,7 @@ $81/80$ 对应 $(-4,4,-1)$，消去条件为 $4b=4a+c$。
 \uses{thm:integer-tuning}
 \lean{Musiclib.Math.Tuning.matrix_saturation, Musiclib.Math.Tuning.kill_columns,
 Musiclib.Math.Tuning.quotient_torsion_free_iff, Musiclib.Math.Tuning.change_coordinates,
-Musiclib.Math.Tuning.doubled_comma, Musiclib.Math.Tuning.rational_span_double}
+Musiclib.Math.Tuning.doubled_comma, Musiclib.Math.Tuning.rational_span_double}\leanok
 令 $C$ 为有限整数矩阵 $A$ 的列张成。向量 $x$ 属于 $C$ 的饱和子模当且仅当
 存在非零整数 $d$ 和整数向量 $v$ 使 $Av=dx$。整数调律矩阵 $B$ 在此子模上为零
 当且仅当 $BA=0$。整数可逆换基保持张成和饱和子模的成员关系。
@@ -1018,7 +1018,7 @@ Musiclib.Math.Tuning.energy_interval, Musiclib.Math.Tuning.weight_tie,
 Musiclib.Math.Tuning.optimal_iff, Musiclib.Math.Tuning.optimal_exists,
 Musiclib.Math.Tuning.energy_optimal, Musiclib.Math.Tuning.boundary_weights,
 Musiclib.Math.Tuning.errors_glb, Musiclib.Math.Tuning.errors_least_iff,
-Musiclib.Math.Tuning.fifth_unattained}
+Musiclib.Math.Tuning.fifth_unattained}\leanok
 设周期比 $b>1$、频率比 $r>0$、步数 $n>0$，令 $x=\log_b r$。整数 $z$ 最近当且仅当
 $|nx-z|\le 1/2$，恰在半整数处有两个相邻最优解。仿射代价 $a_i+t b_i$ 的最优区间
 为 $t\ge 0$ 与全部逐对弱不等式的交。候选有限非空时，这些区间覆盖非负半轴。
@@ -1034,7 +1034,7 @@ $|nx-z|\le 1/2$，恰在半整数处有两个相邻最优解。仿射代价 $a_i
 Musiclib.Math.Tuning.pure_not_closed, Musiclib.Math.Tuning.pythagorean_meantone,
 Musiclib.Math.Tuning.remaining_bound, Musiclib.Math.Tuning.spread_optimal,
 Musiclib.Math.Tuning.four_adjusted, Musiclib.Math.Tuning.neidhardt_amounts,
-Musiclib.Math.Tuning.neidhardt_closes, Musiclib.Math.Tuning.drift_free_iff}
+Musiclib.Math.Tuning.neidhardt_closes, Musiclib.Math.Tuning.drift_free_iff}\leanok
 设 $q=\log_2(3/2)$，十二个五度为 $q+\delta_i$。恰在 $\sum_i\delta_i=7-12q$ 时闭合。
 记 $P=12q-7$，从 C、G 起按上行五度编号。Farup 式 (13) 的 Neidhardt 一号良律
 在 0 至 3 号取 $-P/6$，在 4、5、8、9 号取 $-P/12$，其余为纯五度，偏差和为 $-P$。
@@ -1045,7 +1045,7 @@ Musiclib.Math.Tuning.neidhardt_closes, Musiclib.Math.Tuning.drift_free_iff}
 \end{theorem}
 
 \begin{theorem}[生成步长与截取长度]\label{thm:generated-step}
-\lean{Musiclib.Math.Tuning.generated_injective, Musiclib.Math.Tuning.generated_examples}
+\lean{Musiclib.Math.Tuning.generated_injective, Musiclib.Math.Tuning.generated_examples}\leanok
 在正模数 $n$ 下，
 从任意起点按步长 $s$ 生成前 $k$ 项，互异当且仅当 $k\le n/\gcd(s,n)$。
 在十二音级中，步长 7 可走遍全体，步长 4 的第四项已经重复。
@@ -1056,9 +1056,10 @@ Musiclib.Math.Tuning.neidhardt_closes, Musiclib.Math.Tuning.drift_free_iff}
 \lean{Musiclib.Math.Tuning.forward_eq, Musiclib.Math.Tuning.cyclic_neighbor,
 Musiclib.Math.Tuning.Scale.dense_even, Musiclib.Math.Tuning.Scale.small_wellFormed,
 Musiclib.Math.Tuning.Scale.pair_properties, Musiclib.Math.Tuning.Scale.filled_pair,
-Musiclib.Math.Tuning.Scale.four_six}
+Musiclib.Math.Tuning.Scale.four_six}\leanok
 截取互异且至少两音时，每个音的循环后继由最小正向距离唯一确定，距离与起点无关。
-在 $n\le k+1$ 时，任一 $k$ 音音阶均最大均匀。模四的 $\{0,1\}$ 良构且满足
+以下最小模数均在至少两音时比较。在 $n\le k+1$ 时，任一 $k$ 音音阶均最大均匀。
+模四的 $\{0,1\}$ 良构且满足
 Myhill 条件，相邻距离为 1 和 3。模二全集良构且最大均匀，级距只有一种大小。
 模六的 $\{0,1,3,4\}$ 最大均匀，却既不良构也不满足 Myhill 条件。
 模数小于六时，至少两音的最大均匀音阶均良构。
@@ -1069,7 +1070,7 @@ Myhill 条件，相邻距离为 1 和 3。模二全集良构且最大均匀，�
 \lean{Musiclib.Math.Tuning.Scale.integer_generator, Musiclib.Math.Tuning.Scale.wellFormed_of_generator,
 Musiclib.Math.Tuning.Scale.reduce_steps, Musiclib.Math.Tuning.Scale.Rescaled.myhill,
 Musiclib.Math.Tuning.Scale.myhill_reduced_even, Musiclib.Math.Tuning.Scale.Rescaled.wellFormed,
-Musiclib.Math.Tuning.Scale.wellFormed_of_myhill, Musiclib.Math.Tuning.Scale.noncoprime_myhill}
+Musiclib.Math.Tuning.Scale.wellFormed_of_myhill, Musiclib.Math.Tuning.Scale.noncoprime_myhill}\leanok
 设 $k\ge 2$，每个非零级距均有恰好两种大小。将相邻步长 $a<b$ 分别替换为 1、2，
 所得音阶仍有 Myhill 性质。同一级距的相邻跨度之差至多为一，故其两种大小必为相邻整数。
 归约后的音阶最大均匀，音数和归约后周期互素。若其整数生成链以级距 $d$、步长 $g$
@@ -1083,7 +1084,7 @@ Musiclib.Math.Tuning.Scale.wellFormed_of_myhill, Musiclib.Math.Tuning.Scale.nonc
 Musiclib.Math.Tuning.Modes.gap_iff, Musiclib.Math.Tuning.Modes.gap_least,
 Musiclib.Math.Tuning.Modes.mode_count, Musiclib.Math.Tuning.Modes.stabilizer_count,
 Musiclib.Math.Tuning.Modes.limited_iff, Musiclib.Math.Tuning.Modes.omitted_example,
-Musiclib.Math.Tuning.Modes.mode_examples, Musiclib.Math.Tuning.Modes.inversion_distinct}
+Musiclib.Math.Tuning.Modes.mode_examples, Musiclib.Math.Tuning.Modes.inversion_distinct}\leanok
 对非空 $k$ 音循环音阶，逐音选取主音。两个带主音的音阶相差一次整体移调，当且仅当
 分别减去主音所得的音集相同。严格递增的音高提升使该音集唯一确定从主音起的步长序列。
 若循环步长最小正周期为 $d$，则互异调式数为 $d$，平移稳定子阶为 $k/d$。
@@ -1130,7 +1131,7 @@ $r_{m-w}(t)=nm^2-2m\sum_x w(x)+r_w(t)$。取 $m=1$ 与集合指示函数，半�
 \uses{thm:scale-comparison}
 \lean{Musiclib.Math.Rhythm.period_iff, Musiclib.Math.Rhythm.least_period,
 Musiclib.Math.Rhythm.periods_card, Musiclib.Math.Rhythm.euclidean_periods,
-Musiclib.Math.Rhythm.boundary_periods, Musiclib.Math.Rhythm.rhythm_eight}
+Musiclib.Math.Rhythm.boundary_periods, Musiclib.Math.Rhythm.rhythm_eight}\leanok
 设有 $k>0$ 个最大均匀的发声位置。把全体位置求和，平移周期 $t$ 须满足 $kt=0$。
 令 $g=\gcd(n,k)$，跨 $k/g$ 级的距离恒为 $n/g$，故最小正周期为 $n/g$，
 平移稳定子阶为 $g$。欧几里得节奏与 Bjorklund 原始输出均满足此式。八格六击的最小
@@ -1142,7 +1143,7 @@ Musiclib.Math.Rhythm.boundary_periods, Musiclib.Math.Rhythm.rhythm_eight}
 \lean{Musiclib.Math.Tuning.Modes.mode_eq_between, Musiclib.Math.Rhythm.mode_floor,
 Musiclib.Math.Rhythm.scale_rotation, Musiclib.Math.Rhythm.maximallyEven_iff_rotation,
 Musiclib.Math.Rhythm.common_rotation, Musiclib.Math.Rhythm.bjorklund_rotations,
-Musiclib.Math.Rhythm.rotations_eight}
+Musiclib.Math.Rhythm.rotations_eight}\leanok
 设 $0<k\le n$。循环音阶最大均匀当且仅当其音集为同参数欧几里得节奏的平移。
 正向取适当主音后第 $r$ 级的相对音高为 $\lfloor rn/k\rfloor$。
 逆向以平移量为主音，从归一化音集的唯一有序排列恢复这些相对音高。
@@ -1224,18 +1225,18 @@ $\{0,2\}$ 可铺砌，与全集二重覆盖，与自身有遗漏。对非负阈�
 \lean{Musiclib.Math.Rhythm.Vuza.Orbit.related_equivalence,
 Musiclib.Math.Rhythm.Vuza.Orbit.invariants, Musiclib.Math.Rhythm.Vuza.Orbit.unique_least,
 Musiclib.Math.Rhythm.Vuza.Orbit.canonical_iff, Musiclib.Math.Rhythm.Vuza.Orbit.affine_correlation,
-Musiclib.Math.Rhythm.Vuza.Orbit.different_orbits}
+Musiclib.Math.Rhythm.Vuza.Orbit.different_orbits}\leanok
 模 $n>0$ 的两个因子可独立平移、同时乘以同一单位并互换次序。铺砌性与两因子均非周期
 在此等价关系下保持。按两组升序剩余类列表的字典序，每条轨道有唯一最小代表。
 模 16 时，$\{0,1,2,3\}$ 与 $\{0,1,2,7\}$ 均能和 $\{0,4,8,12\}$ 铺满。
-仅第一组有差计数为三的因子，故两组分属不同轨道。
+共同因子有周期四。仅第一组有差计数为三的因子，故两组分属不同轨道。
 \end{theorem}
 
 \begin{theorem}[节奏因子的替换与复合]\label{thm:tiling-replacement}
 \uses{thm:rank-tiling-matching}
 \lean{Musiclib.Math.Rhythm.Vuza.remove_common, Musiclib.Math.Rhythm.Vuza.replacement_iff,
 Musiclib.Math.Rhythm.Vuza.replacement_spectrum, Musiclib.Math.Rhythm.Vuza.composite_iff,
-Musiclib.Math.Rhythm.Vuza.replacement_period, Musiclib.Math.Rhythm.Vuza.pairwise_not_enough}
+Musiclib.Math.Rhythm.Vuza.replacement_period, Musiclib.Math.Rhythm.Vuza.pairwise_not_enough}\leanok
 设 $A,B$ 在有限循环群中给出唯一和表示。以 $D$ 替换 $A$ 保持唯一覆盖，当且仅当
 $D\setminus A$ 与 $A\setminus D$ 分别和 $B$ 的卷积相同，等价于 $A,D$ 的指示函数
 在 $B$ 的指示函数的非零谱支集上有相同的傅里叶变换。模 6 的替换可以改变因子周期性。

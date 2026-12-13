@@ -8,7 +8,7 @@
 
 本版以 2026-12-13 的提交 [`86c9d15`](https://github.com/UynajGI/Musiclib/commit/86c9d1570fa280f39ed66492c24452087b6a148f) 为基线，该提交的 [CI 构建与部署](https://github.com/UynajGI/Musiclib/actions/runs/49055133312)均已通过。其父提交 `ddfc1b0` 在 218 通过 181 个正式模块、15,701 条声明的公理审计及 753 处蓝图引用检查。两版只在 PLAN3 第 9 行有差异。声明数包括定义、实例和辅助引理。PLAN3 已验收 25/32 项，其中另行约定的理论部分完成 13/13。
 
-**本版共 30 个阶段、130 项新增研究任务，已验收 23/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
+**本版共 30 个阶段、130 项新增研究任务，已验收 32/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
 
 | 统计对象 | 分母 | 分子与报告方式 |
 | --- | --- | --- |
@@ -67,6 +67,20 @@
 | 49.4 | [Math.Topos.Power](Math/Topos/Power.lean) 与 [TerminalPower](Math/Topos/TerminalPower.lean) | `internalPower`、`powerSubobject`、`power_natural`、`powerSections`、`truthOpens`、`sheafify_at_point`、`internalThree`、`rawTwo`、`discreteSections`、`discreteRaw`、`discreteTruth` |
 | 50.1 | [Math.Observation](Math/Observation.lean) 与 [Syntax.Analysis.Semiotics](Syntax/Analysis/Semiotics.lean) | `possible_refinement`、`allows_iff`、`reception_iff`、`decoder_iff`、`context_iff`、`context_resolves`、`intention_allowed`、`reception_exact`、`empty_convention`、`Example.strict_refinement`、`Example.receiver_disagrees` |
 
+第六批九项采用源码 [`77cf745`](https://github.com/UynajGI/Musiclib/commit/77cf745ce1d9bcaccd93cbb1a314db52194c541c)，218 整库审计通过，共 4,008 个构建任务、17,134 条声明、215 个模块、1,056 处蓝图引用。负对照、Vuza、25 个模板和两组 API 检查通过。[GitHub Actions 49075186740](https://github.com/UynajGI/Musiclib/actions/runs/49075186740) 在同一提交上构建与部署成功。
+
+| 验收项 | 模块 | 主要声明 |
+| --- | --- | --- |
+| 24.2 | [Math.Tuning.Temperament](Math/Tuning/Temperament.lean) | `matrix_saturation`、`kill_columns`、`quotient_torsion_free_iff`、`change_coordinates`、`doubled_comma`、`rational_span_double` |
+| 24.3 | [Math.Tuning.Approximation](Math/Tuning/Approximation.lean) | `period_step`、`two_closest`、`weight_interval_iff`、`weight_cover`、`optimal_iff`、`energy_optimal`、`boundary_weights`、`errors_glb`、`errors_least_iff`、`fifth_unattained` |
+| 24.4 | [Math.Tuning.Fifths](Math/Tuning/Fifths.lean) | `closes_iff`、`pythagorean_meantone`、`remaining_bound`、`spread_optimal`、`four_adjusted`、`neidhardt_amounts`、`neidhardt_closes`、`drift_free_iff` |
+| 25.1 | [FiveLimit](Math/Tuning/FiveLimit.lean)、[Scale](Math/Tuning/Scale.lean)、[Comparison](Math/Tuning/Comparison.lean) 与 [Myhill](Math/Tuning/Myhill.lean) | `generated_injective`、`cyclic_neighbor`、`myhill_iff_coprime`、`dense_even`、`small_wellFormed`、`pair_properties`、`filled_pair`、`four_six`、`wellFormed_of_myhill`、`noncoprime_myhill` |
+| 25.2 | [Math.Tuning.Modes](Math/Tuning/Modes.lean) | `transpose_iff`、`gap_iff`、`gap_least`、`mode_count`、`stabilizer_count`、`limited_iff`、`omitted_example`、`inversion_distinct` |
+| 26.4 | [Math.SetTheory.Triple](Math/SetTheory/Triple.lean) | `bispectrum`、`triple_iff_translate`、`zero_ambiguity`、`phase_extension_iff`、`same_triple`、`missing_phases`、`third_distinguishes` |
+| 29.1 | [MetricalPeriods](Math/Rhythm/MetricalPeriods.lean) 与 [ScaleRotation](Math/Rhythm/ScaleRotation.lean) | `least_period`、`periods_card`、`euclidean_periods`、`boundary_periods`、`maximallyEven_iff_rotation`、`common_rotation`、`bjorklund_rotations` |
+| 29.3 | [Math.Rhythm.TilingOrbits](Math/Rhythm/TilingOrbits.lean) | `related_equivalence`、`invariants`、`unique_least`、`canonical_iff`、`different_orbits` |
+| 29.4 | [Math.Rhythm.Replacement](Math/Rhythm/Replacement.lean) | `replacement_iff`、`replacement_spectrum`、`composite_iff`、`replacement_period`、`pairwise_not_enough` |
+
 | 提交 | 源码范围 |
 | --- | --- |
 | `f1d79d7`、`b391bf2` | 23.1 书写坐标与移调、39.1 三分损益与八度等价 |
@@ -124,16 +138,16 @@
 已有 [频率与音分](Core/Frequency.lean)的 `cents_mul`、[素数指数](Math/Tuning/Basic.lean)的 `valuation_primeProduct`、[等分律](Math/Tuning/EqualTemperament.lean)的 `meantone19_syntonic` 和[误差权重区间](Math/Tuning/WeightedRanges.lean)。
 
 - [x] **24.1** 在五限纯律中以 `(x,y,z) ∈ ℤ³` 表示 `2ˣ3ʸ5ᶻ`。对非零整数调律向量 `(a,b,c)`，定义步数映射 `v(x,y,z) = ax + by + cz`。证明其像为 `gcd(a,b,c)ℤ`，核为秩 2 的自由阿贝尔群。再证明核的饱和性，对任意 `u ∈ ℤ³` 和正整数 `m`，若 `m·u` 属于核，则 `u` 也属于核。证明 `v` 消去 `81/80` 当且仅当 `4b = 4a + c`。推广到有限素数集及多生成元律制。
-- [ ] **24.2** 用整数矩阵刻画正规律制的音差子群。给定音差表，比较其整数张成、饱和子群和商群的挠元。证明整数基变换保持调律关系，给出只按有理线性相关会遗漏挠元的例子。
-- [ ] **24.3** 统一八度、三倍频等任意大于 1 的周期比。证明对数坐标下的最近等分步误差不超过半步，刻画等距时的两解。对有限候选、非负权重求完整最优区间，保留并列最优解，比较无界候选的下确界与最小值。
-- [ ] **24.4** 用各五度的精确偏差表达毕达哥拉斯律、中全音律和指定良律的闭合条件。证明沿五度圈的偏差总和与音差的关系，推导固定若干纯五度后剩余五度的误差下界。自适应纯律另证明和弦转换环路无累积音高漂移的条件。
+- [x] **24.2** 用整数矩阵刻画正规律制的音差子群。给定音差表，比较其整数张成、饱和子群和商群的挠元。证明整数基变换保持调律关系，给出只按有理线性相关会遗漏挠元的例子。
+- [x] **24.3** 统一八度、三倍频等任意大于 1 的周期比。证明对数坐标下的最近等分步误差不超过半步，刻画等距时的两解。对有限候选、非负权重求完整最优区间，保留并列最优解，比较无界候选的下确界与最小值。
+- [x] **24.4** 用各五度的精确偏差表达毕达哥拉斯律、中全音律和指定良律的闭合条件。证明沿五度圈的偏差总和与音差的关系，推导固定若干纯五度后剩余五度的误差下界。自适应纯律另证明和弦转换环路无累积音高漂移的条件。
 
 ## Stage 25　音阶构造、调式与历史记谱
 
 已有[音阶](Math/Tuning/Scale.lean)、[十二音调式轨道](Math/Tuning/TwelveTone.lean)和[有限移位调式](Math/Transformational/Messiaen.lean)。文献从 Euclid 传统的《正典分割》、Guido 的《Micrologus》、Carey 与 Clampitt 的良构音阶研究及 Messiaen 的《我的音乐语言技法》分别入手。
 
-- [ ] **25.1** 对循环群中的生成步长、截取长度与起点，刻画无重复条件及循环相邻步长。分开定义最大均匀、良构、每种级距恰有两种大小等性质，逐对证明蕴含成立的参数范围或给出最小反例。
-- [ ] **25.2** 对带主音的非空音阶分别定义旋转、移调与倒影。以移调为等价关系，证明依次取各音为主音得到的互异调式数等于循环步长序列的最小正周期。由非平凡平移稳定子推出有限移位条件，保留梅西安所列七种调式之外的集合。
+- [x] **25.1** 对循环群中的生成步长、截取长度与起点，刻画无重复条件及循环相邻步长。分开定义最大均匀、良构、每种级距恰有两种大小等性质，逐对证明蕴含成立的参数范围或给出最小反例。
+- [x] **25.2** 对带主音的非空音阶分别定义旋转、移调与倒影。以移调为等价关系，证明依次取各音为主音得到的互异调式数等于循环步长序列的最小正周期。由非平凡平移稳定子推出有限移位条件，保留梅西安所列七种调式之外的集合。
 - [ ] **25.3** 区分古希腊四音列的边界音程、内部划分、接合与分离。对指定律比表证明复合音域的乘积公式，列出同一外框下不同内部音程排列。另按版本处理中古教会调式的终止音、音域、吟诵音与变音，证明这些条件何时仍允许多种调式。
 - [ ] **25.4** 为六声音阶唱名转换和变音记谱建立有限关系，证明给定谱线上的全部合法唱名路径可判定。为有量记谱的比例、二分与三分、减值和增值规定上下文，证明限定语法下的时值解释与现代有理拍表示相容，展示省略上下文造成的歧义。
 
@@ -144,7 +158,7 @@
 - [x] **26.1** 对 `n > 0`、`A ⊆ ℤ/nℤ`，定义 `r_A(t) = ∑ₓ 1_A(x)1_A(x+t)`。用未归一化的离散傅里叶变换证明 `r_A` 的变换是 `1_A` 的变换模平方。由反演证明两集合逐差计数相同当且仅当逐频率等模。专门证明 `n = 12` 时与 `directedCount` 一致。
 - [ ] **26.2** 区分移调轨道、移调与倒影轨道、仿射轨道和同音程关系。证明规范代表相等的充要条件，分别处理空集、全集、对称集和互补集。用轨道计数重建指定基数的分类，另核对 Forte 编号的排列约定。
 - [x] **26.3** 推出补集公式 `r_{Aᶜ}(t) = n − 2·|A| + r_A(t)`，在整数中计算。区分半数基数时的同音程现象和实际可由变换送到补集的组合性。推广到含重音或重复音的加权自相关。
-- [ ] **26.4** 研究由二阶、三阶相关重构音集。先在有限循环群且所有傅里叶系数非零时证明三阶相关确定平移轨道，再分析谱零点如何影响相位恢复。用已有四音集验证二阶信息的局限。
+- [x] **26.4** 研究由二阶、三阶相关重构音集。先在有限循环群且所有傅里叶系数非零时证明三阶相关确定平移轨道，再分析谱零点如何影响相位恢复。用已有四音集验证二阶信息的局限。
 
 ## Stage 27　广义音程系统、变换网络与新里曼理论
 
@@ -168,10 +182,10 @@
 
 已有 [Bjorklund 算法](Math/Rhythm/Bjorklund.lean)的 `word_maximallyEven`，以及 [Vuza 全阶分类](Math/Rhythm/Classification.lean) `exists_vuza_iff_not_goodShape`，后者适用于所有 `n > 1`。本阶段研究每个阶内的结构。
 
-- [ ] **29.1** 对 `0 < k ≤ n` 的欧几里得节奏，证明最小正周期为 `n / gcd(n,k)`，平移稳定子阶为 `gcd(n,k)`。证明与按相同参数构造的最大均匀音阶之间的旋转对应，另列全休止与全击点。
+- [x] **29.1** 对 `0 < k ≤ n` 的欧几里得节奏，证明最小正周期为 `n / gcd(n,k)`，平移稳定子阶为 `gcd(n,k)`。证明与按相同参数构造的最大均匀音阶之间的旋转对应，另列全休止与全击点。
 - [x] **29.2** 复用 26.1 的变换约定。对有限循环群的两个子集 `A,B`，证明每个位置恰有一种和表示当且仅当 `|A|·|B| = n` 且每个非零频率处两指示函数的傅里叶变换乘积为零。推广到固定重数的覆盖。
-- [ ] **29.3** 对模 `n` 的铺砌对，允许两因子独立平移、同时乘以同一个模 `n` 的可逆剩余类以及互换次序。证明这些操作保持铺砌及非周期性。选取每条轨道中字典序最小的编码，证明规范代表的唯一性，分析因子大小相同但不等价的卡农。
-- [ ] **29.4** 研究节奏因子分解、局部替换与复合。证明替换保持唯一覆盖的充要条件，区分保持覆盖与保持非周期性。对多因子卡农给出两两检查通过而整体重叠的反例。
+- [x] **29.3** 对模 `n` 的铺砌对，允许两因子独立平移、同时乘以同一个模 `n` 的可逆剩余类以及互换次序。证明这些操作保持铺砌及非周期性。选取每条轨道中字典序最小的编码，证明规范代表的唯一性，分析因子大小相同但不等价的卡农。
+- [x] **29.4** 研究节奏因子分解、局部替换与复合。证明替换保持唯一覆盖的充要条件，区分保持覆盖与保持非周期性。对多因子卡农给出两两检查通过而整体重叠的反例。
 
 ## Stage 30　节拍层级、切分与速度
 

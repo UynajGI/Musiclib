@@ -144,6 +144,22 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | 49.4 | [Mathlib 预层指数](https://github.com/leanprover-community/mathlib4/blob/v4.34.0/Mathlib/CategoryTheory/Monoidal/Closed/FunctorToTypes.lean)与[子对象分类子](https://github.com/leanprover-community/mathlib4/blob/v4.34.0/Mathlib/CategoryTheory/Topos/Sheaf.lean)。离散底上任意预层逐窗取幂再层化，得到逐点子集族。谢尔宾斯基空间整体截面的三对二、离散底整体截面的等价均取终对象 | `thm:power-classifier` |
 | 50.1 | [Walton、Richardson、Chemero 2014 图 1](https://doi.org/10.4018/ijsss.2014070102) 区分生成与接受。解码只定义在合规来源的痕迹像上。引入语境令可能意图集合缩小或不变。接受者解释与意图逐一相符还要求每个可实现痕迹有解释 | `thm:intention-decoder`、`thm:reception` |
 
+## 第六批九项
+
+提交 [`77cf745`](https://github.com/UynajGI/Musiclib/commit/77cf745ce1d9bcaccd93cbb1a314db52194c541c) 通过 218 整库审计和 [GitHub Actions 49075186740](https://github.com/UynajGI/Musiclib/actions/runs/49075186740) 构建与部署。以下列出逐项验收范围。来源表保留具体章节、公式与库内推导的对应。
+
+| 编号 | 来源与范围 | 蓝图 |
+| --- | --- | --- |
+| 24.2 | 整数音差表的列张成、饱和化和商模挠元按 Mathlib 整数模定义。只列入两倍自然音差向量时，原向量在商中有二阶挠元 | `thm:comma-saturation` |
+| 24.3 | 任意周期比大于一，单个正频率比取对数。有限候选的两项代价允许权重同时为零。无界情形取所有正分母 | `thm:nearest-period` |
+| 24.4 | 库内毕达哥拉斯律和三分之一音差中全音律分别固定十一个五度。Neidhardt 一号良律取 Farup 式 (13)。四个五度均分偏差是自拟取等例。和声网络的零漂移另取实数边标签 | `thm:fifth-drift` |
+| 25.1 | 正模数时截取可从任意起点开始。比较最小反例限定至少两音。引理 7.1 的互素条件仅对照下表所取 Harasim 等 2020 在线稿。归约后互素与原音阶互素分别处理 | `thm:generated-step`、`thm:scale-comparison`、`thm:myhill-generator` |
+| 25.2 | 以主音归一化后按移调分类，$k$ 个音按最小正步长周期 $d$ 给出 $d$ 种调式。模十二另以 {0,1,6,7} 对照历史七种 | `thm:mode-count` |
+| 26.4 | Kakarala 作者稿定理 2 的有限循环群情形。仅第一个集合要求处处非零谱。含谱零点时给出相位延拓判据和三阶相同而非平移的六音集 | `thm:triple-recovery`、`thm:triple-zeros` |
+| 29.1 | Morrill 推论 4.2 对读最短周期。平移稳定子阶与任意最大均匀音阶的旋转对应为库内推导，空支集及全支集单列 | `thm:weighted-periods`、`thm:scale-rotation` |
+| 29.3 | 按 Jedrzejewski 所列变换比较铺砌对。模 16 两组等基数异轨例都含周期因子 {0,4,8,12} | `thm:tiling-orbits` |
+| 29.4 | 由本库卷积与谱铺砌判据推导。模 6 的替换改变非周期性，模 8 的三个因子两两不重叠却无法唯一覆盖 | `thm:tiling-replacement` |
+
 ## 其他分支初次登记
 
 各行记录第一批提交时的范围，随后补入的证明见上表。未列的方框保留 [PLAN4](PLAN4.md) 原编号和边界。书名有记录而章页尚未核对的条目列为书目定位。声学与认知结论中的参数约定均取自相应数学模型。
