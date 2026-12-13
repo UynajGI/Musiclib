@@ -9,28 +9,28 @@ noncomputable section
 open Real
 namespace Musiclib.Sound.Oscillator
 
-def Solves (d λ₀ : ℝ) (q v : ℝ → ℝ) := ∀ t,
-  HasDerivAt q (v t) t ∧ HasDerivAt v (-2 * d * v t - λ₀ * q t) t
+def Solves (d μ : ℝ) (q v : ℝ → ℝ) := ∀ t,
+  HasDerivAt q (v t) t ∧ HasDerivAt v (-2 * d * v t - μ * q t) t
 
-def energy (λ₀ : ℝ) (q v : ℝ → ℝ) (t : ℝ) := v t ^ 2 + λ₀ * q t ^ 2
+def energy (μ : ℝ) (q v : ℝ → ℝ) (t : ℝ) := v t ^ 2 + μ * q t ^ 2
 
-variable {d λ₀ : ℝ} {q v : ℝ → ℝ}
+variable {d μ : ℝ} {q v : ℝ → ℝ}
 
-theorem energy_deriv (h : Solves d λ₀ q v) (t : ℝ) :
-    HasDerivAt (energy λ₀ q v) (-(4 * d * v t ^ 2)) t := by
+theorem energy_deriv (h : Solves d μ q v) (t : ℝ) :
+    HasDerivAt (energy μ q v) (-(4 * d * v t ^ 2)) t := by
   obtain ⟨hq, hv⟩ := h t
-  apply ((hv.pow 2).add ((hq.pow 2).const_mul λ₀)).congr_deriv
+  apply ((hv.pow 2).add ((hq.pow 2).const_mul μ)).congr_deriv
   push_cast
   ring
 
-theorem dissipative (h : Solves d λ₀ q v) (hd : 0 ≤ d) : Antitone (energy λ₀ q v) := by
+theorem dissipative (h : Solves d μ q v) (hd : 0 ≤ d) : Antitone (energy μ q v) := by
   apply antitone_of_deriv_nonpos (fun t ↦ (energy_deriv h t).differentiableAt)
   intro t
   rw [(energy_deriv h t).deriv]
   exact neg_nonpos.mpr (by positivity)
 
-theorem strict_iff (h : Solves d λ₀ q v) (hd : 0 ≤ d) (t : ℝ) :
-    deriv (energy λ₀ q v) t < 0 ↔ 0 < d ∧ v t ≠ 0 := by
+theorem strict_iff (h : Solves d μ q v) (hd : 0 ≤ d) (t : ℝ) :
+    deriv (energy μ q v) t < 0 ↔ 0 < d ∧ v t ≠ 0 := by
   rw [(energy_deriv h t).deriv, neg_lt_zero]
   constructor
   · intro hp
@@ -86,10 +86,10 @@ end Musiclib.Sound.Oscillator
 
 namespace Musiclib.Sound.Scene
 
-theorem normal_iff (c : Coupling) (x y λ₀ : ℝ) :
-    normal c x y λ₀ ↔ (x ≠ 0 ∨ y ≠ 0) ∧ (λ₀ = c.own ∨ x + y = 0) ∧
-      (λ₀ = c.own + 2 * c.spring ∨ x - y = 0) := by
-  have factor (a b : ℝ) : λ₀ = a ∨ b = 0 ↔ (λ₀ - a) * b = 0 := by
+theorem normal_iff (c : Coupling) (x y μ : ℝ) :
+    normal c x y μ ↔ (x ≠ 0 ∨ y ≠ 0) ∧ (μ = c.own ∨ x + y = 0) ∧
+      (μ = c.own + 2 * c.spring ∨ x - y = 0) := by
+  have factor (a b : ℝ) : μ = a ∨ b = 0 ↔ (μ - a) * b = 0 := by
     rw [mul_eq_zero, sub_eq_zero]
   simp only [normal, stiffness, Prod.mk.injEq, factor]
   constructor
@@ -102,8 +102,8 @@ theorem normal_iff (c : Coupling) (x y λ₀ : ℝ) :
     · linear_combination -h₁ / 2 - h₂ / 2
     · linear_combination -h₁ / 2 + h₂ / 2
 
-theorem mode_values (c : Coupling) (λ₀ : ℝ) :
-    (∃ x y, normal c x y λ₀) ↔ λ₀ = c.own ∨ λ₀ = c.own + 2 * c.spring := by
+theorem mode_values (c : Coupling) (μ : ℝ) :
+    (∃ x y, normal c x y μ) ↔ μ = c.own ∨ μ = c.own + 2 * c.spring := by
   constructor
   · rintro ⟨x, y, h⟩
     obtain ⟨ne, h₁, h₂⟩ := (normal_iff _ _ _ _).mp h
