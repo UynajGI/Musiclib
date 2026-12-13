@@ -1,20 +1,15 @@
 import Math.SetTheory.Orbits
-import Mathlib.Data.Finset.Sort
 import Mathlib.Data.List.Lex
 
 namespace Musiclib.Math.SetTheory.PrimeForm
 open Musiclib.Core Musiclib.Math.Tuning.Scale
 open scoped Pointwise
 
-def ascending (A : PcSet) := (A.image ZMod.val).sort (· ≤ ·)
+def ascending (A : PcSet) := (List.range 12).filter fun n ↦ decide ((n : PitchClass12) ∈ A)
 
 theorem mem_ascending (A : PcSet) (x : PitchClass12) : x.val ∈ ascending A ↔ x ∈ A := by
-  rw [ascending, Finset.mem_sort]
-  constructor
-  · intro h
-    obtain ⟨y, hy, e⟩ := Finset.mem_image.mp h
-    exact ZMod.val_injective 12 e ▸ hy
-  · exact fun h ↦ Finset.mem_image.mpr ⟨x, h, rfl⟩
+  rw [ascending, List.mem_filter, List.mem_range, decide_eq_true_eq, ZMod.natCast_zmod_val]
+  exact and_iff_right x.val_lt
 
 def key (rightFirst : Bool) (A : PcSet) : List ℕ :=
   (if 0 ∈ A then 0 else 1) :: A.sup ZMod.val ::
@@ -32,7 +27,8 @@ theorem injective (r : Bool) : Function.Injective (key r) := by
   rw [← mem_ascending, ← mem_ascending B, h]
 
 theorem mem_orbit (A B : PcSet) : B ∈ tiOrbit A ↔ inversionRel.r A B := by
-  simp [tiOrbit, inversionRel]
+  change B ∈ Finset.univ.image (fun g : TI ↦ g • A) ↔ ∃ g : TI, g • A = B
+  simp
 
 abbrev IsForm (r : Bool) (A B : PcSet) :=
   B ∈ tiOrbit A ∧ ∀ g : TI, key r B ≤ key r (g • A)
