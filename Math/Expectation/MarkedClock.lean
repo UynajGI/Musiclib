@@ -146,6 +146,52 @@ theorem sums [IsProbabilityMeasure D] (hT : 0 < T) :
   · intro i j hij
     rw [pair i j hij, single, single, pow_two]
 
+def voices (ω : Ω) : ℝ := ∑ i, (x.alive i).indicator 1 ω
+
+def dyads (ω : Ω) : ℝ :=
+  (∑ i, ∑ j ∈ Finset.univ.erase i, (x.alive i ∩ x.alive j).indicator 1 ω) / 2
+
+theorem alive_measurable (i : Fin n) : NullMeasurableSet (x.alive i) P :=
+  (x.mark_law i).aemeasurable.nullMeasurableSet_preimage
+    (show MeasurableSet activeRegion from measurableSet_lt measurable_fst measurable_snd)
+
+private theorem indicator_mean {s : Set Ω} (hs : NullMeasurableSet s P) :
+    (∫ ω, s.indicator (fun _ ↦ (1 : ℝ)) ω ∂P) = P.real s := by
+  rw [integral_indicator₀ hs, setIntegral_const, smul_eq_mul, mul_one]
+
+theorem means [IsProbabilityMeasure D] (hT : 0 < T) :
+    let p := survival (fun u ↦ D.real (Set.Ioi u)) T
+    (∫ ω, x.voices ω ∂P) = n * p ∧
+    (∫ ω, x.dyads ω ∂P) = n * ((n : ℝ) - 1) / 2 * p^2 := by
+  letI := x.independent.isProbabilityMeasure
+  have h₁ (i : Fin n) : Integrable ((x.alive i).indicator (1 : Ω → ℝ)) P :=
+    (integrable_const (1 : ℝ)).indicator₀ (x.alive_measurable i)
+  have hm (i j : Fin n) := (x.alive_measurable i).inter (x.alive_measurable j)
+  have h₂ (i j : Fin n) : Integrable ((x.alive i ∩ x.alive j).indicator (1 : Ω → ℝ)) P :=
+    (integrable_const (1 : ℝ)).indicator₀ (hm i j)
+  obtain ⟨first, second⟩ := x.sums hT
+  constructor
+  · unfold voices
+    rw [integral_finsetSum _ (fun i _ ↦ h₁ i), ← first]
+    exact Finset.sum_congr rfl (fun i _ ↦ indicator_mean (x.alive_measurable i))
+  · unfold dyads
+    rw [integral_div, integral_finsetSum _ (fun i _ ↦
+      integrable_finsetSum (Finset.univ.erase i) (fun j _ ↦ h₂ i j)), ← second]
+    congr 1
+    apply Finset.sum_congr rfl
+    intro i _
+    rw [integral_finsetSum _ (fun j _ ↦ h₂ i j)]
+    exact Finset.sum_congr rfl (fun j _ ↦ indicator_mean (hm i j))
+
 end Unordered
+
+theorem Clock.marked_means {Ξ : ℕ → Type*} [∀ n, MeasurableSpace (Ξ n)] (u : Clock P)
+    (a t : ℝ≥0) (ht : 0 < (t : ℝ)) (D : Measure ℝ) [IsProbabilityMeasure D]
+    (Q : ∀ n, Measure (Ξ n)) (x : ∀ n, Unordered (Q n) t D n) :
+    let m := (u.rate : ℝ) * ∫ y in (0 : ℝ)..t, D.real (Set.Ioi y)
+    HasSum (fun n ↦ P.real {ω | u.arrivals a t ω = n} * ∫ z, (x n).voices z ∂Q n) m ∧
+    HasSum (fun n ↦ P.real {ω | u.arrivals a t ω = n} * ∫ z, (x n).dyads z ∂Q n) (m^2 / 2) := by
+  simp_rw [u.count_probability, fun n ↦ ((x n).means ht).1, fun n ↦ ((x n).means ht).2]
+  exact marked_pairs u.rate t ht (fun y ↦ D.real (Set.Ioi y))
 
 end Musiclib.Expectation.Xenakis
