@@ -55,6 +55,7 @@ import Syntax.Polyphony.Windows
 import Syntax.Phrase.Development
 import Syntax.Instruments.Ensemble
 import Syntax.Instruments.Orchestration
+import Syntax.Instruments.Transposition
 import Syntax.Instruments.Texture
 import Syntax.Instruments.Keyboard
 import Syntax.Instruments.Fingerings
