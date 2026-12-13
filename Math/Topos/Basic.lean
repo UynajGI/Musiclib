@@ -35,10 +35,10 @@ import Math.Topos.Coordination
 地址、形式和坐标 `c ∈ A@fun(F)`。Yoneda 对应仅作用于坐标，给出 `@A ⟶ fun(F)`。
 沿 `B ⟶ A` 变址对应于用 `@B ⟶ @A` 预合成。
 
-2002 年专著 *The Topos of Music* 仅用于章节定位。Springer 所列
-[第 6 章 *Denotators*](https://doi.org/10.1007/978-3-0348-8141-8_6) 为第 47–102 页。
-据[目录](http://autodidactproject.org/quote/category_theory_music_mazzola.html)，
-§6.2.1、§6.2.2、§6.2.3、§6.3.1 分别起于第 61、63、66、67 页。
+2002 年专著 *The Topos of Music* 的
+[第 6 章 *Denotators*](https://doi.org/10.1007/978-3-0348-8141-8_6) 印刷第 62–64 页
+及第 86 页给出零模、五类形式与递归音列。附录 E.3 第 1091 页按系数环区分空模，
+其箭头及复合见 [来源对照](Sources.md) 与 `EmptyAddress.Indexed`。
 
 ## 预层坐标与恢复条件
 

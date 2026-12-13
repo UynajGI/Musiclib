@@ -138,6 +138,105 @@ theorem distinct_names (cover : V ≤ iSup U) (h : Overlaps c p) :
     have t : "A" = "B" := hd.symm.trans (congrArg Denotator.name e)
     contradiction, rfl⟩
 
+structure Transition (f : Form) (U : ι → TimeWindow X) where
+  move : ∀ {W : TimeWindow X} {i j : ι}, W ≤ U i → W ≤ U j → Equiv.Perm (Section f W)
+  natural : ∀ {W Z : TimeWindow X} {i j : ι} (a : W ≤ U i) (b : W ≤ U j) (g : Z ≤ W)
+    (x : Section f W), cut g (move a b x) = move (g.trans a) (g.trans b) (cut g x)
+
+def transition : Transition f U where
+  move a b := changeAt c a b
+  natural a b g x := change_cut c a b g x
+
+namespace Transition
+
+variable (t : Transition f U)
+
+def Cocycle : Prop := ∀ {W : TimeWindow X} {i j k : ι}
+  (a : W ≤ U i) (b : W ≤ U j) (d : W ≤ U k) (x : Section f W),
+    t.move b d (t.move a b x) = t.move a d x
+
+theorem diagonal (h : t.Cocycle) {i : ι} (a : W ≤ U i) (x : Section f W) :
+    t.move a a x = x := (t.move a a).injective (h a a a x)
+
+structure Family (V : TimeWindow X) where
+  read : ∀ {W : TimeWindow X} {i : ι}, W ≤ V → W ≤ U i → Section f W
+  stable : ∀ {W Z : TimeWindow X} {i : ι} (w : W ≤ V) (a : W ≤ U i) (g : Z ≤ W),
+    cut g (read w a) = read (g.trans w) (g.trans a)
+  cross : ∀ {W : TimeWindow X} {i j : ι} (w : W ≤ V) (a : W ≤ U i) (b : W ≤ U j),
+    t.move a b (read w a) = read w b
+
+theorem Family.ext {s r : t.Family V} (h : ∀ {W : TimeWindow X} {i : ι}
+    (w : W ≤ V) (a : W ≤ U i), s.read w a = r.read w a) : s = r := by
+  have e : @s.read = @r.read := by funext W i w a; exact h w a
+  cases s
+  cases r
+  cases e
+  rfl
+
+noncomputable def localEquiv (h : t.Cocycle) {i : ι} (a : V ≤ U i) :
+    t.Family V ≃ Section f V where
+  toFun s := s.read le_rfl a
+  invFun x :=
+    { read := fun w b ↦ t.move (w.trans a) b (cut w x)
+      stable := by intros; rw [t.natural, cut_cut]
+      cross := fun w b d ↦ h (w.trans a) b d _ }
+  left_inv s := by
+    apply Family.ext
+    intro W j w b
+    exact (congrArg (t.move (w.trans a) b) (s.stable le_rfl a w)).trans (s.cross w _ b)
+  right_inv x := by
+    change t.move a a (cut le_rfl x) = x
+    rw [t.diagonal h]
+    exact congrArg Denotator.coordinate (Denotator.readdress_id (⟨"", x⟩ : LocalWork f V))
+
+theorem cocycle_iff : t.Cocycle ↔ ∀ {W : TimeWindow X} {i : ι} (a : W ≤ U i),
+    Function.Surjective (fun s : t.Family W ↦ s.read le_rfl a) := by
+  constructor
+  · intro h W i a
+    exact (t.localEquiv h a).surjective
+  · intro h W i j k a b d x
+    obtain ⟨s, rfl⟩ := h a x
+    rw [s.cross, s.cross, s.cross]
+
+def Agree : Prop := ∀ i j, t.move (inf_le_left : U i ⊓ U j ≤ U i) inf_le_right
+  (cut inf_le_left (p i).coordinate) = cut inf_le_right (p j).coordinate
+
+theorem global_iff : t.Agree p ↔
+    ∃! s : t.Family V, ∀ i, s.read (inc i) le_rfl = (p i).coordinate := by
+  have restrict_eq {s : t.Family V} (hs : ∀ i, s.read (inc i) le_rfl = (p i).coordinate)
+      {W : TimeWindow X} {i : ι} (w : W ≤ V) (a : W ≤ U i) :
+      s.read w a = cut a (p i).coordinate := by
+    rw [← hs i, s.stable]
+  constructor
+  · intro h
+    refine ⟨{ read := fun _ a ↦ cut a (p _).coordinate
+              stable := fun _ a g ↦ cut_cut a g _
+              cross := ?_ }, ?_, ?_⟩
+    · intro W i j w a b
+      have e := congrArg (cut (le_inf a b)) (h i j)
+      rw [t.natural, cut_cut, cut_cut] at e
+      exact e
+    · intro i
+      exact congrArg Denotator.coordinate (p i).readdress_id
+    · intro s hs
+      apply Family.ext
+      intro W i w a
+      exact restrict_eq hs w a
+  · rintro ⟨s, hs, _⟩ i j
+    have e := s.cross (V := V) (inf_le_left.trans (inc i))
+      (inf_le_left : U i ⊓ U j ≤ U i) inf_le_right
+    rw [restrict_eq hs, restrict_eq hs] at e
+    exact e
+
+end Transition
+
+theorem transition_cocycle : (transition c).Cocycle := fun a b d x ↦ cocycle c a b d x
+
+theorem realize (cover : V ≤ iSup U) (name : String) :
+    (∃! s : (transition c).Family V, ∀ i, s.read (inc i) le_rfl = (p i).coordinate) ↔
+      ∃! d : LocalWork f V, d.name = name ∧ Fits c p inc d :=
+  ((transition c).global_iff p inc).symm.trans (descent c p inc cover name)
+
 namespace ThreeBeatExample
 
 abbrev pitch : Form := .simple Musiclib.Core.PitchClass12
@@ -164,11 +263,51 @@ theorem name_conflict : ∃ d e : LocalWork pitch (⊤ : TimeWindow ThreeBeats.t
   distinct_names charts works (fun _ ↦ le_top) ThreeBeats.cover compatible
 
 theorem inconsistent_titles : ¬ ∃ d : LocalWork pitch (⊤ : TimeWindow ThreeBeats.time),
-    ∀ i, d.readdress (homOfLE (show ThreeBeats.window i ≤ ⊤ from le_top)) = decoded charts works i := by
+    ∀ i, d.readdress (homOfLE (show ThreeBeats.window i ≤ ⊤ from le_top)) =
+      decoded charts works i := by
   rintro ⟨d, h⟩
   have titles := ((exact_names charts works (fun _ ↦ le_top) ThreeBeats.cover d.name).mp
     ⟨d, rfl, h⟩).2
   exact (by decide : "opening" ≠ "closing") ((titles false).trans (titles true).symm)
+
+open Musiclib.Core
+
+def semitone (U : TimeWindow ThreeBeats.time) : Chart pitch U where
+  decode _ :=
+    { toFun := fun x b ↦ x b - (1 : PitchClass12)
+      invFun := fun x b ↦ x b + (1 : PitchClass12)
+      left_inv := by intro x; funext b; exact sub_add_cancel (x b) 1
+      right_inv := by intro x; funext b; exact add_sub_cancel_right (x b) 1 }
+  natural _ _ _ := rfl
+
+def shifted : ∀ i : Bool, LocalWork pitch (ThreeBeats.window i)
+  | false => works false
+  | true => ⟨"closing", fun b ↦ ThreeBeats.phrase true b + 1⟩
+
+def correction : ∀ i : Bool, Chart pitch (ThreeBeats.window i)
+  | false => charts false
+  | true => semitone _
+
+theorem corrected : ∃! d : LocalWork pitch (⊤ : TimeWindow ThreeBeats.time),
+    d.name = "C-E-G" ∧ Fits correction shifted (fun _ ↦ le_top) d := by
+  have h : decoded correction shifted = decoded charts works := by
+    funext i
+    cases i with
+    | false => rfl
+    | true =>
+      apply congrArg (Denotator.mk "closing")
+      exact funext fun b ↦ add_sub_cancel_right (ThreeBeats.phrase true b) 1
+  unfold Fits
+  rw [h]
+  exact glued
+
+theorem wrong_key : ¬ ∃ d : LocalWork pitch (⊤ : TimeWindow ThreeBeats.time),
+    Fits charts shifted (fun _ ↦ le_top) d := by
+  rintro ⟨d, hd⟩
+  have e := necessary charts shifted (fun _ ↦ le_top) (d := d) hd false true
+  let b : ↥(ThreeBeats.window false ⊓ ThreeBeats.window true) :=
+    ⟨1, show (1 : ℕ) ≤ 1 from le_rfl, show (1 : ℕ) ≤ 1 from le_rfl⟩
+  exact (by decide +kernel : (4 : PitchClass12) ≠ 4 + 1) (congrFun e b)
 
 end ThreeBeatExample
 

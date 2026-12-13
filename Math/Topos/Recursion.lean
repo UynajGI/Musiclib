@@ -258,6 +258,110 @@ def terminal (B : ∀ s, Coalgebra (G s)) (hb : ∀ s, IsTerminal (B s)) :
 
 end Named
 
+namespace Sequence
+
+variable {D : Type u} [SmallCategory D] {I : Type} (P : I → FormSpace D) (next : I → I)
+
+def pair (L R : FormSpace D) : FormSpace D where
+  obj A := L.obj A × R.obj A
+  map f := ↾(Prod.map (L.map f) (R.map f))
+  map_id A := by ext x <;> simp
+  map_comp f g := by ext x <;> simp
+
+def shift : (I → FormSpace D) ⥤ (I → FormSpace D) where
+  obj S i := pair (P i) (S (next i))
+  map {S T} η i :=
+    { app := fun A ↦ ↾(Prod.map id ((η (next i)).app A))
+      naturality := by
+        intro A B f
+        ext x
+        apply Prod.ext
+        · rfl
+        · exact congrArg (fun g ↦ g x.2) ((η (next i)).naturality f) }
+  map_id S := by funext i; ext A x; rfl
+  map_comp f g := by funext i; ext A x; rfl
+
+def route (i : I) : ℕ → I
+  | 0 => i
+  | n + 1 => route (next i) n
+
+def stream (i : I) : FormSpace D where
+  obj A := ∀ n, (P (route next i n)).obj A
+  map f := ↾fun x n ↦ (P (route next i n)).map f (x n)
+  map_id A := by ext x n; simp
+  map_comp f g := by ext x n; simp
+
+def streams : Coalgebra (shift P next) where
+  V := stream P next
+  str i := { app := fun _ ↦ ↾fun x ↦ (x 0, fun n ↦ x (n + 1)), naturality := by intros; rfl }
+
+variable (B : Coalgebra (shift P next))
+
+def trace (i : I) {A : Dᵒᵖ} (x : (B.V i).obj A) : ∀ n, (P (route next i n)).obj A
+  | 0 => ((B.str i).app A x).1
+  | n + 1 => trace (next i) ((B.str i).app A x).2 n
+
+theorem trace_natural {A H : Dᵒᵖ} (f : A ⟶ H) (i : I) (x : (B.V i).obj A) (n : ℕ) :
+    trace P next B i ((B.V i).map f x) n =
+      (P (route next i n)).map f (trace P next B i x n) := by
+  induction n generalizing i with
+  | zero => exact congrArg Prod.fst (congrArg (fun g ↦ g x) ((B.str i).naturality f))
+  | succ n ih =>
+    have h : ((B.str i).app H ((B.V i).map f x)).2 =
+        (B.V (next i)).map f ((B.str i).app A x).2 :=
+      congrArg Prod.snd (congrArg (fun g ↦ g x) ((B.str i).naturality f))
+    rw [trace, h]
+    exact ih _ _
+
+def unfoldStream : B ⟶ streams P next where
+  f i :=
+    { app := fun _ ↦ ↾fun x ↦ trace P next B i x
+      naturality := by
+        intro A H f
+        ext x
+        funext n
+        exact trace_natural P next B f i x n }
+  h := by funext i; ext A x; rfl
+
+def terminal : IsTerminal (streams P next) := by
+  apply IsTerminal.ofUniqueHom (unfoldStream P next)
+  intro B m
+  apply Coalgebra.ext
+  funext i
+  ext A x
+  funext n
+  change (m.f i).app A x n = trace P next B i x n
+  induction n generalizing i with
+  | zero =>
+    have e := congrArg (fun η ↦ η.app A x) (congrFun m.h i)
+    exact congrArg Prod.fst e.symm
+  | succ n ih =>
+    have e := congrArg (fun η ↦ η.app A x) (congrFun m.h i)
+    exact (congrArg (fun y ↦ y.2 n) e.symm).trans (ih _ _)
+
+namespace Duet
+open Musiclib.Core Presentation.SingleLeg
+
+def notes : Bool → FormSpace Point := fun _ ↦ (Functor.const _).obj PitchClass12
+
+def seed : Coalgebra (shift notes Bool.not) where
+  V _ := (Functor.const _).obj Unit
+  str i :=
+    { app := fun _ ↦ ↾fun _ ↦ (if i then (4 : PitchClass12) else (0 : PitchClass12), ())
+      naturality := by intros; rfl }
+
+def melody (A : Point) (i : Bool) (n : ℕ) : PitchClass12 :=
+  trace notes Bool.not seed i (A := op A) () n
+
+theorem period (A : Point) (i : Bool) (n : ℕ) : melody A i (n + 2) = melody A i n := by
+  cases i <;> rfl
+
+theorem notes_read (A : Point) : melody A false 0 = 0 ∧ melody A false 1 = 4 ∧
+    melody A true 0 = 4 ∧ melody A true 1 = 0 := ⟨rfl, rfl, rfl, rfl⟩
+
+end Duet
+end Sequence
+
 namespace SelfReference
 open Presentation.SingleLeg
 

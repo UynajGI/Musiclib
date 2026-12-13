@@ -1,0 +1,83 @@
+\begin{theorem}[按系数环区分的空地址]\label{thm:p4-indexed-empty}
+\uses{thm:address-recovery,thm:empty-address}
+\lean{Musiclib.Math.Topos.ModuleAddress.EmptyAddress.Indexed.Mod,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.Indexed.fromEmpty,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.Indexed.fromEmpty_comp,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.Indexed.no_incoming,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.Indexed.scalar_id,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.Indexed.scalar_comp,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.Indexed.act_id,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.Indexed.act_comp,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.Indexed.initial,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.Indexed.distinct,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.Indexed.namedEquiv,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.Indexed.named_pull,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.Indexed.forget,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.zeroData,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.zeroEquiv,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.enharmonic,
+Musiclib.Math.Topos.ModuleAddress.EmptyAddress.functorial_iff}
+按 Mazzola（2002）附录 E.3 第 1091 页，每个环 $R$ 各有空地址 $\varnothing_R$。
+若 $Y$ 的系数环为 $S$，则 $\operatorname{Hom}(\varnothing_R,Y)$ 与保幺环同态
+$R\to S$ 一一对应，亦允许 $Y=\varnothing_S$。普通地址到空地址没有箭头。
+空源箭头后接任意箭头按标量同态复合，恒等取环的恒等同态。
+结合律归结为普通变址结合律和环同态结合律。
+在系数环与模均取小类型的范畴中，$\varnothing_{\mathbb Z}$ 是初对象，$\varnothing_{\mathbb Z\times\mathbb Z}$
+到整数模却有两条不同的投影箭头。具名点函数的 Yoneda 对应与变址交换，
+沿两个投影作变址都只留下名称。
+
+从零模 $0_R$ 到普通模 $M$ 的箭头由标量同态与 $M$ 的一个点唯一决定，
+因为零模只有一个元素，半线性部分只能为零。取 $R=\mathbb Z$ 即得第 62 页脚注 19 的双射。
+取参数地址为整数，图 6.9 中升 F 和降 G 可分别写为 $65+n$ 和 $67-n$，
+在 $n=1$ 同为 66，在 $n=0$ 则保留不同的出发音。
+另在只添单个初对象的模型，预层 $F$ 的空值为 $E$ 时，限制族 $b_A:F(A)\to E$
+满足复合律当且仅当每个 $f:A\to B$ 都满足 $b_A F(f)=b_B$。
+\end{theorem}
+
+\begin{theorem}[从五类形式到四类形式]\label{thm:p4-revision}
+\uses{thm:p4-diagram}
+\lean{Musiclib.Math.Topos.Diagram.Body.revise, Musiclib.Math.Topos.Diagram.Body.frameIso,
+Musiclib.Math.Topos.Diagram.Body.references, Musiclib.Math.Topos.Diagram.Entry.revise,
+Musiclib.Math.Topos.Diagram.Entry.recover, Musiclib.Math.Topos.Diagram.Entry.image_iff,
+Musiclib.Math.Topos.Diagram.Program.revise_resolves}
+给定五类形式的任一合法条目，只将 Syn 替换为单点图的 Limit。记新框架到旧框架的
+自然同构为 $u$，其余四类取恒等。原标识 $e$ 变为 $u^{-1}e$，仍为单态，沿 $u$ 恢复 $e$。
+在每个地址上，$y$ 属于原标识像当且仅当 $u^{-1}y$ 属于新标识像。
+此结论允许非满标识。两图的顶点引用不变，故对任意求值次序下已解出的条目族，
+每个新条目仍引用对应前驱的形式空间。
+\end{theorem}
+
+\begin{theorem}[相互递归的音列]\label{thm:p4-streams}
+\uses{thm:p4-recursion,thm:p4-named-recursion}
+\lean{Musiclib.Math.Topos.Recursion.Sequence.shift, Musiclib.Math.Topos.Recursion.Sequence.streams,
+Musiclib.Math.Topos.Recursion.Sequence.trace_natural,
+Musiclib.Math.Topos.Recursion.Sequence.unfoldStream, Musiclib.Math.Topos.Recursion.Sequence.terminal,
+Musiclib.Math.Topos.Recursion.Sequence.Duet.period, Musiclib.Math.Topos.Recursion.Sequence.Duet.notes_read}
+在小地址范畴上，任取小索引集 $I$、后继函数 $\sigma:I\to I$ 及预层族 $P$。
+自函子 $(FX)_i=P_i\times X_{\sigma(i)}$ 有终余代数，地址 $A$ 上的值为
+$\prod_{n\in\mathbb N}P_{\sigma^n(i)}(A)$，结构映射取首项和尾流。
+对任意余代数，从初态反复读取首项并转到下一状态，逐项给出到流的态射。
+余代数结构的自然性按步数归纳给出与变址的相容性。任何余代数态射必须读出相同的首项，
+再对尾流归纳，故该态射唯一。单索引时得到 Mazzola（2002）第 86 页的无穷音列方程；
+两声部每步互换，分别发 C、E 时，任意第 $n+2$ 拍与第 $n$ 拍相同。
+\end{theorem}
+
+\begin{theorem}[过渡映射的局部还原条件]\label{thm:p4-transition}
+\uses{thm:p4-descent}
+\lean{Musiclib.Math.Topos.Descent.Transition, Musiclib.Math.Topos.Descent.Transition.Family,
+Musiclib.Math.Topos.Descent.Transition.localEquiv, Musiclib.Math.Topos.Descent.Transition.cocycle_iff,
+Musiclib.Math.Topos.Descent.Transition.global_iff, Musiclib.Math.Topos.Descent.transition_cocycle,
+Musiclib.Math.Topos.Descent.realize, Musiclib.Math.Topos.Descent.ThreeBeatExample.corrected,
+Musiclib.Math.Topos.Descent.ThreeBeatExample.wrong_key}
+直接指定所有交窗上的可逆过渡 $g_{ji}$，要求它们与限制交换。对窗口 $V$，
+相容族由每个 $W\subseteq V\cap U_i$ 上的读数组成，读数保持限制和过渡。
+三重交条件 $g_{kj}g_{ji}=g_{ki}$ 等价于：对每个 $V\subseteq U_i$，第 $i$ 个读数可任取。
+事实上给定读数 $x$，令其余读数为 $g_{ji}(x|_W)$，三重交条件使其相容，
+限制和过渡又唯一确定全部读数。反向在任意三重交上对任意 $x$ 选取相容族，
+两条路径取出的都是同一读数。
+
+给定 $U_i\subseteq V$ 上的作品，恰有一个相容族还原它们的坐标，
+当且仅当两两交窗上的过渡方程成立。若各窗覆盖 $V$ 且过渡由公共坐标系诱导，
+此条件等价于存在唯一指定名称的整体作品。三拍例将第二窗 E、G 升高半音，
+中拍由 E 变为 F，直接粘合无解；将第二窗的读数降低半音后唯一还原 C、E、G。
+\end{theorem}

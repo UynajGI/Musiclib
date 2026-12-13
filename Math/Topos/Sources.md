@@ -1,6 +1,18 @@
-# 递归形式与开窗上的局部作品
+# 模地址、形式、递归与局部作品
 
 Mazzola，[《Mathematical Music Theory—Status Quo 2000》](https://www.epos.uni-osnabrueck.de/books/m/ma_nl004/pages/42.htm)，收入 2004 年论文集，第 42–77 页。[稿本](http://repmus.ircam.fr/_media/mamux/documents/mazzola-status-2001.pdf) §2.2（13–15 页）给出形式空间、标识与协调图，§2.4（17–18 页）把名称、地址、形式和坐标合为具名对象。[版本对照](../../Services/Formalization/README.md#音乐拓扑斯的定义与证明)与 [Basic.lean](Basic.lean) 说明原文定义以及小地址范畴的选择。
+
+## 按环区分的空模（49.2）
+
+已核 [Mazzola 2002 专著《The Topos of Music》](https://doi.org/10.1007/978-3-0348-8141-8)附录 E.3 印刷第 1090–1091 页。Definition 140 给出平移与半线性映射的合成，Sorite 13 (i)–(ii) 给出由零点还原平移量与复合。第 1091 页首段在 E.3.1 之前写明 “an additional object ∅ᵣ for each ring R”，接着规定从空模 ∅ᵣ 到 S-模 N 的态射与 Hom(R,S) 双射，非空 N 到 ∅ᵣ 的态射集为空。
+
+[EmptyAddress.Indexed](EmptyAddress.lean) 用 `Mod.empty R` 记录系数环，`fromEmpty` 同时适用于普通及空目标；`no_incoming` 排除从普通模到空模的态射。空源复合 `fromEmpty_comp` 按标量同态复合，恒等箭头取环的恒等同态。`Indexed.initial` 取初环 ℤ；`Indexed.distinct` 取 ℤ×ℤ 的两个投影，同一空点函数有两条箭头。`named_pull` 与 `forget` 描述具名点函数预层，因此保留名字、丢失点值；可表预层仍能记录标量同态。原 `Extended` 单初对象只作比较，`functorial_iff` 说明在该模型指定空值集合 E 后，普通预层 F 的限制族 F(A) → E 须与每条普通变址相容。蓝图 `thm:p4-indexed-empty`。
+
+[第 6 章](https://doi.org/10.1007/978-3-0348-8141-8_6) §6.2.1 第 62 页脚注 19 列出整数零模选点的双射。`zeroData` 将一般零模的箭头分解为标量同态与目标点，`zeroEquiv` 由整数环的初性去掉标量选择。第 63 页图 6.9 区分升 F 与降 G，`enharmonic` 以 MIDI 编号 65 和 67 为起点，用两个仿射函数在参数 1 处得到同一 66。
+
+## 形式版本与标识（49.3）
+
+2002 年专著 §6.2.2 印刷第 63–64 页 Definition 3 (i)–(iv) 列出五类符号、非空名、标识及协调图。第 64 页 (iii) 给出标识方向；(iv) 的 Simple 项列单顶点可表预层，本库据此选取可表框架。[2004 年后记第 81 页](https://www.epos.uni-osnabrueck.de/books/m/ma_nl004/pages/81.htm)使用四类，[第 82 页 Remark 2](https://www.epos.uni-osnabrueck.de/books/m/ma_nl004/pages/82.htm)指出单点图可用于改名。[Diagram](Diagram.lean) 的 `Body.revise` 仅替换 Syn；`Entry.recover` 与 `Entry.image_iff` 沿框架同构保持原标识及其像，包括非满标识。`Program.revise_resolves` 处理已经求值的条目，保留各前驱引用与空间。`Form.interpret` 的时间窗层采用另一组构造。蓝图 `thm:p4-revision`。
 
 ## 良基递归与函子不动点（49.5）
 
@@ -12,7 +24,11 @@ Jiří Adámek，[《Free algebras and automata realizations in the language of 
 
 小地址范畴 `D : Type u` 对应的形式空间为 `Dᵒᵖ ⥤ Type u`。`Named.byName` 对 `String` 索引的预层族使用 [Functor.pi](https://github.com/leanprover-community/mathlib4/blob/v4.34.0/Mathlib/CategoryTheory/Pi/Basic.lean)，每个输出分量只依赖同名输入。`Named.initial`、`Named.terminal` 逐分量组装已有的泛性质。库内反例 `SelfReference.no_solution` 与 `multiple_solutions` 固定同一名称，在二元常值预层上直接求坐标等式；交换两值时无解，恒等时两个值都是解。此处比较单个坐标的等式解，前述泛性质比较带结构的对象。蓝图 `thm:p4-named-recursion`。
 
+2002 年专著 §6.5 印刷第 86 页以 `Limit(Pitch,PitchSequence)` 给出单向无穷音列，指出无穷乘积满足该方程；该页另用有限或无限音列讨论不同解。[Sequence](Recursion.lean) 将纯乘积问题推广到任意索引 I、后继函数 σ 和形式空间族 P。自函子 `(FX)ᵢ = Pᵢ × X_{σ(i)}` 在预层族范畴中允许名称互相引用。`Sequence.terminal` 直接证明依赖流的终余代数泛性质，`trace_natural` 给出与变址的交换。`Duet` 用两个布尔索引交替发声，证明从任一声部开始均以两拍为周期。终性与谱例是库内推导。蓝图 `thm:p4-streams`。
+
 ## 局部作品的下降（49.6）
+
+`Transition` 在所有交窗上直接给出双射及其限制相容性。`Family` 记录同一窗口中各局部坐标系内与限制、过渡相容的全部读数。`cocycle_iff` 从局部读数的满射性反推三重交条件；`localEquiv` 在该条件下从任一局部坐标唯一恢复读数族。`global_iff` 的对象仅记录给定窗族覆盖部分，`realize` 另用开覆盖与公共坐标系把结论转回原层。三拍谱例 `wrong_key` 与 `corrected` 比较第二窗整体升高半音后直接粘合及校正后粘合。蓝图 `thm:p4-transition`。
 
 `retitle_iff` 以字符串全体的置换给出可逆改名。给定同坐标的两件作品，交换它们的名称即可；任何置换也都保留坐标。`retitle_readdress` 说明改名与限制交换，`fits_iff_retitle` 允许对每个局部窗口独立选择置换。
 

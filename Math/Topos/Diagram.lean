@@ -94,7 +94,7 @@ def limitPresentation (n : FormName) (D : Graph C I) {F : FormSpace C}
   formName := n.val
   identifier := e
   leg := limit.π D.diagram
-  compatible {j k} f A x :=
+  compatible {_j k} f A x :=
     congrArg (fun m : limit D.diagram ⟶ D.diagram.obj k ↦ m.app (op A) x) (limit.w D.diagram f)
 
 def singleIso (i : I) (F : FormSpace C) : limit (single i F).diagram ≅ F :=
@@ -105,7 +105,7 @@ def asSingle (i : I) {F G : FormSpace C} (e : Identifier F G) :
     Identifier F (limit (single i G).diagram) where
   embed := e.embed ≫ (singleIso i G).inv
   faithful := by
-    letI := e.mono
+    let _ := e.mono
     exact (Identifier.mono_iff _).mp inferInstance
 
 theorem asSingle_recovers (i : I) {F G : FormSpace C} (e : Identifier F G) :
@@ -145,7 +145,7 @@ theorem Schedule.acyclic (s : Schedule r) : Acyclic r := by
 
 theorem schedule_iff [Finite I] : Nonempty (Schedule r) ↔ Acyclic r := by
   classical
-  letI := Fintype.ofFinite I
+  let _ := Fintype.ofFinite I
   refine ⟨fun ⟨s⟩ ↦ s.acyclic, fun h ↦ ?_⟩
   let pred (i : I) := Finset.univ.filter (fun j ↦ Relation.TransGen r j i)
   have mem (i j : I) : j ∈ pred i ↔ Relation.TransGen r j i := by simp [pred]
@@ -228,6 +228,52 @@ theorem resolves (s : Schedule p.needs) (i : I) :
   exact ⟨e, he⟩
 
 end Program
+
+def Body.revise : Body .original C I → Body .postscript C I
+  | .simple M => .simple M
+  | .syn _ i F => .limit (single i F)
+  | .power i F => .power i F
+  | .limit D => .limit D
+  | .colimit D => .colimit D
+
+def Body.frameIso (b : Body .original C I) : b.revise.frame ≅ b.frame := by
+  cases b with
+  | syn _ i F => exact singleIso i F
+  | _ => exact Iso.refl _
+
+theorem Body.references (b : Body .original C I) (P : I → FormSpace C → Prop) :
+    Matches b.revise P ↔ Matches b P := by
+  cases b <;> rfl
+
+def Entry.revise (e : Entry .original C I) : Entry .postscript C I where
+  body := e.body.revise
+  space := e.space
+  identifier := ⟨e.identifier.embed ≫ e.body.frameIso.inv, by
+    let _ := e.identifier.mono
+    exact (Identifier.mono_iff _).mp inferInstance⟩
+
+theorem Entry.recover (e : Entry .original C I) :
+    e.revise.identifier.embed ≫ e.body.frameIso.hom = e.identifier.embed := by
+  simp [Entry.revise]
+
+theorem Entry.image_iff (e : Entry .original C I) (A : C) (y : Coordinate e.body.frame A) :
+    (∃ x : Coordinate e.space A, e.revise.identifier.embed.app (op A) x =
+      e.body.frameIso.inv.app (op A) y) ↔ ∃ x, e.identifier.embed.app (op A) x = y := by
+  constructor
+  · rintro ⟨x, hx⟩
+    refine ⟨x, ?_⟩
+    rw [← e.recover]
+    change e.body.frameIso.hom.app (op A) (e.revise.identifier.embed.app (op A) x) = y
+    rw [hx]
+    exact congrArg (fun g : e.body.frame ⟶ e.body.frame ↦ g.app (op A) y)
+      e.body.frameIso.inv_hom_id
+  · rintro ⟨x, rfl⟩
+    exact ⟨x, rfl⟩
+
+theorem Program.revise_resolves (p : Program .original C I) (s : Schedule p.needs) (i : I) :
+    Matches (p.evaluate s i).val.revise.body
+      (fun j F ↦ p.needs j i ∧ F = (p.evaluate s j).val.revise.space) :=
+  ((p.evaluate s i).val.body.references _).mpr (p.resolves s i)
 
 namespace PitchExample
 open Musiclib.Core ModuleAddress
