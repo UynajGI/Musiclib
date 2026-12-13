@@ -141,5 +141,80 @@ def rawTwo : Coordinate (rawTruth sierpinski).obj ⊤ ≃ Bool :=
   (Equiv.ofBijective _ (sheafify_at_point (rawPower (terminalForm sierpinski).obj) ⊤ False
     (by simp) false_full)).symm.trans setUnitBool
 
+section Discrete
+
+variable [DiscreteTopology X]
+
+def atom (x : X) : TimeWindow X := ⟨{x}, isOpen_discrete _⟩
+
+private theorem atom_le {x : X} {V : TimeWindow X} (h : x ∈ V) : atom x ≤ V := by
+  intro y hy
+  exact (show y = x from hy).symm ▸ h
+
+private theorem compatible_atoms (F : TimeSheaf X) (U : TimeWindow X)
+    (sf : ∀ x : U, Coordinate F.obj (atom x.val)) :
+    TopCat.Presheaf.IsCompatible F.obj (fun x : U ↦ atom x.val) sf := by
+  intro i j
+  by_cases h : i = j
+  · subst j
+    have eq : Opens.infLELeft (atom i.val) (atom i.val) =
+        Opens.infLERight (atom i.val) (atom i.val) := Subsingleton.elim _ _
+    rw [eq]
+  · have dis : atom i.val ⊓ atom j.val = ⊥ := by
+      apply le_antisymm _ bot_le
+      intro y hy
+      have a : y = i.val := hy.1
+      have b : y = j.val := hy.2
+      exact (h (Subtype.ext (a.symm.trans b))).elim
+    have empty (V : TimeWindow X) (e : V = ⊥) : Subsingleton (Coordinate F.obj V) := by
+      subst V
+      letI : Unique (F.obj.obj (op ⊥)) :=
+        Types.isTerminalEquivUnique _ (TopCat.Sheaf.isTerminalOfEmpty F)
+      infer_instance
+    exact (empty _ dis).elim _ _
+
+def discreteSections (F : TimeSheaf X) (U : TimeWindow X) :
+    Coordinate F.obj U ≃ (∀ x : U, Coordinate F.obj (atom x.val)) := by
+  let single := fun x : U ↦ atom x.val
+  let incl (x : U) : single x ⟶ U := homOfLE (atom_le x.property)
+  have cover : U ≤ iSup single := by
+    intro x hx
+    exact Opens.mem_iSup.mpr ⟨⟨x, hx⟩, rfl⟩
+  let restrict (s : Coordinate F.obj U) (x : U) := F.obj.map (incl x).op s
+  refine Equiv.ofBijective restrict ⟨?_, ?_⟩
+  · intro a b he
+    obtain ⟨s, _, uniq⟩ := F.existsUnique_gluing' single U incl cover (restrict b)
+      (compatible_atoms F U (restrict b))
+    exact (uniq a (congrFun he)).trans (uniq b (fun _ ↦ rfl)).symm
+  · intro sf
+    obtain ⟨s, hs, _⟩ := F.existsUnique_gluing' single U incl cover sf (compatible_atoms F U sf)
+    exact ⟨s, funext hs⟩
+
+def discreteRaw (F : FormSpace (TimeWindow X)) (U : TimeWindow X) :
+    Coordinate (sheafify (timeTopology X) (rawPower F)) U ≃
+      (∀ x : U, Set (Coordinate F (atom x.val))) :=
+  (discreteSections ((presheafToSheaf (timeTopology X) (Type 0)).obj (rawPower F)) U).trans
+    (Equiv.piCongrRight fun x ↦ (Equiv.ofBijective _
+      (sheafify_at_point (rawPower F) (atom x.val) x.val rfl fun _ h ↦ atom_le h)).symm)
+
+private def opensBool (X : TopCat.{0}) [DiscreteTopology X] :
+    TimeWindow X ≃ ((⊤ : TimeWindow X) → Bool) := by
+  classical
+  refine ⟨fun V x ↦ decide (x.val ∈ V), fun f ↦
+    ⟨{x | f ⟨x, Opens.mem_top x⟩ = true}, isOpen_discrete _⟩, ?_, ?_⟩
+  · intro V
+    ext x
+    exact decide_eq_true_iff
+  · intro f
+    funext x
+    change decide (f x = true) = f x
+    cases f x <;> simp
+
+def discreteTruth (X : TopCat.{0}) [DiscreteTopology X] :
+    Coordinate (openTruth X).obj ⊤ ≃ Coordinate (rawTruth X).obj ⊤ :=
+  ((truthOpens X).trans (opensBool X)).trans
+    (((discreteRaw (terminalForm X).obj ⊤).trans (Equiv.piCongrRight fun _ ↦ setUnitBool)).symm)
+
+end Discrete
 end
 end Musiclib.Math.Topos
