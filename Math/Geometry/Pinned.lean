@@ -68,8 +68,11 @@ theorem pinned_cost (e f : Order 2) (h : finish straight (trip e f) = straight) 
     total ∞ x straight (trip e f) = (if e 0 = 0 then 7 else 9) := by
   have h0 : f (e 0) = 0 := congrArg (fun a : Order 2 ↦ a 0) h
   rw [total_cost]
-  rcases options e with ⟨a,_⟩ | ⟨a,_⟩ <;> rcases options f with ⟨c,d⟩ | ⟨c,d⟩ <;>
-    norm_num [a,c,d] at h0 ⊢
+  rcases options e with ⟨a,_⟩ | ⟨a,_⟩ <;> rcases options f with ⟨c,d⟩ | ⟨c,d⟩
+  · norm_num [a,c]
+  · norm_num [a,c] at h0
+  · norm_num [a,d] at h0
+  norm_num [a,c]
 
 theorem pinned : IsLeast {r | ∃ xs : Steps 2, xs.map Prod.fst = [y,z] ∧
     finish straight xs = straight ∧ total ∞ x straight xs = r} 7 := by

@@ -110,7 +110,7 @@ theorem single (x y : Voicing 1 1) (leave enter : ℝ≥0) :
     rw [Finset.mem_singleton]
     exact ⟨fun _ ↦ Subsingleton.elim _ _,fun _ ↦ Subsingleton.elim a ij ▸ ha⟩
   rw [charge,(counts _).1,(counts _).2,only]
-  simpa using min_le_left (dist (x 0) (y 0)) ((leave : ℝ) + enter)
+  simp
 
 end
 end Musiclib.Math.Geometry.VoiceLeading.Entries
