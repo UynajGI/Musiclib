@@ -171,9 +171,9 @@ private theorem level_mono (p : Part) (band : ℕ) {s t : Duration}
   apply sum_mono
   intro a ha
   by_cases hs : a.active s
-  · rw [if_pos hs, if_pos (h a ha hs)]
-  · rw [if_neg hs]
-    exact zero_le _
+  · rw [ite_eq_left hs, ite_eq_left (h a ha hs)]
+  · rw [ite_eq_right hs]
+    exact Nat.zero_le _
 
 theorem latest_onset {lead : Part} (back : List Part) (band : ℕ) {n : Note} {t : Duration}
     (hn : n ∈ line 0 lead.written) (ht : n.active t) :
