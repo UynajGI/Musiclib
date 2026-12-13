@@ -1574,6 +1574,48 @@ Musiclib.Syntax.Harmony.Figured.prefix_iff, Musiclib.Syntax.Harmony.Figured.pass
 通奏低音的合规配置内部替换或插入一列时，只需检查新列与其前后两次声部进行。
 \end{theorem}
 
+\begin{theorem}[乐句功能与终止的保持]\label{thm:phrase-functions}
+\lean{Musiclib.Syntax.Phrase.Passage.aligned_append, Musiclib.Syntax.Phrase.Passage.cadence_append,
+Musiclib.Syntax.Phrase.Insertion.cadences, Musiclib.Syntax.Phrase.rewrite_preserves,
+Musiclib.Syntax.Phrase.revision_chain, Musiclib.Syntax.Phrase.Functions.cadential,
+Musiclib.Syntax.Phrase.Functions.phrase, Musiclib.Syntax.Phrase.Functions.sentence_or_hybrid,
+Musiclib.Syntax.Phrase.Functions.disjoint, Musiclib.Syntax.Phrase.Functions.HybridKind.fit,
+Musiclib.Syntax.Phrase.Functions.first_iff, Musiclib.Syntax.Phrase.Functions.excludes_sentence,
+Musiclib.Syntax.Phrase.Functions.Example.grouping, Musiclib.Syntax.Phrase.Functions.Example.hybrids,
+Musiclib.Syntax.Phrase.Functions.Example.endpoint}
+两个各自节奏对齐、无休止且低音严格低于上声部的段落，拼接后仍对齐。固定主音，
+若后段独立有终止，则每次在其前插入或删去一个对齐的正时长内部段落都保持终止类别。
+对任意有限次改写结论仍成立。把同一插入段移到句末，总时长相等，完全正格可变成半终止。
+乐句型以两次相关乐思呈示。四种混合型均以前后对比的两项乐思开头，故与乐句型互斥。
+前句接继续、接延长终止都先有弱终止。复合基本乐思接继续或后句时，开头低音保持主音，
+且第一组无终止。第一型等价于原混合型判据。
+\end{theorem}
+
+\begin{theorem}[曲式派生与逐列来源覆盖]\label{thm:form-derivation}
+\uses{thm:tree-coverage, thm:ties-repeats, thm:phrase-functions}
+\lean{Musiclib.Syntax.Phrase.Form.Derives.length, Musiclib.Syntax.Phrase.Form.Derives.cover,
+Musiclib.Syntax.Phrase.Form.of_cover, Musiclib.Syntax.Phrase.Form.coverage_iff,
+Musiclib.Syntax.Phrase.Form.repeated_source, Musiclib.Syntax.Phrase.Form.Example.overlap_and_repeat}
+每个来源指向一列高低声部事件。叶子须对齐并逐列吻合。两个子段落可共享严格短于两者的
+连续边界，共享列在整谱中只出现一次。若左段有 $n$ 列、共享 $k$ 列，覆盖检查取前
+$n$ 列及跳过 $n-k$ 列的后缀。此检查通过当且仅当能将整谱分为左侧、共享、右侧，
+并按段落树派生。反复分别加第一遍和第二遍标记，两遍的来源逐列一致。反复允许嵌套。
+例中 D--C 与 C--E 共享 C 时通过，普通拼接或回读时漏记遍次均失败。
+\end{theorem}
+
+\begin{theorem}[七类曲式的段落和调性次序]\label{thm:form-sections}
+\uses{thm:form-derivation}
+\lean{Musiclib.Syntax.Phrase.Form.Ternary.bridge, Musiclib.Syntax.Phrase.Form.no_return,
+Musiclib.Syntax.Phrase.Form.tutti_contour, Musiclib.Syntax.Phrase.Form.turns_roles,
+Musiclib.Syntax.Phrase.Form.Design.check_iff, Musiclib.Syntax.Phrase.Form.Example.forms,
+Musiclib.Syntax.Phrase.Form.Example.nested, Musiclib.Syntax.Phrase.Form.Example.torelli_bars}
+二部各段可分别反复。三部中段的起调与首段末调不同时，须有以中段调半终止的过渡。
+三部按对比与回归关系嵌套为复三部。变奏保留低音，回旋按主调叠部和对比插部交替，
+通作要求各段动机两两不同。协奏曲的独奏与合奏交替，合奏动机保持轮廓，中间可移调，
+末段归主调。七类检查都等价于材料和调性判据成立且整谱有对应的带来源派生。
+Torelli 例的七段小节数为 $19,2,15,11,16,14,16$，合计 $93$。
+\end{theorem}
+
 \begin{theorem}[爵士替代与共同音]\label{thm:harmony-intersections}
 \lean{Musiclib.Syntax.Jazz.reharmonize_iff, Musiclib.Syntax.Jazz.shared_extensions,
 Musiclib.Syntax.Jazz.mem_dominant_content, Musiclib.Syntax.Jazz.mem_shared,
