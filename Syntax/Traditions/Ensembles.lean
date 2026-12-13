@@ -80,7 +80,19 @@ theorem pipes_example : pipes (fun b ↦ {if b then 2 else 1}) [1,2,1] false ∧
   simp only [Set.mem_singleton_iff]
   decide
 
-inductive Pathet where | lima | nem | barang
+def position (first : Bool) (i : ℕ) : Bool :=
+  if i % 2 = 0 then first else !first
+
+def handNotes (x y : ℤ) (first : Bool) (notes : List ℤ) : Bool :=
+  notes.all fun n ↦ decide (if position first n.toNat then n = x else n = y)
+
+theorem alternatingHands (x y : ℤ) (hxy : x ≠ y) (notes : List ℤ) :
+    handNotes x y true notes = true ↔ handNotes y x false notes = true := by
+  simp only [handNotes, List.all_eq_true, decide_eq_true_eq]
+  constructor <;> intro h n hn <;> specialize h n hn <;>
+    by_cases hp : position true n.toNat <;> simp [position, hp] at h ⊢ <;> tauto
+
+inductive Pathet where | lima | nem | barang deriving DecidableEq
 
 def keys : Pathet → Finset ℕ
   | .barang => {2,3,5,6,7}
@@ -95,6 +107,9 @@ theorem shared_keys (xs : Finset ℕ) :
   · intro e
     exact ⟨fun _ hx ↦ (Finset.mem_inter.mp (e hx)).1,
       fun _ hx ↦ (Finset.mem_inter.mp (e hx)).1, fun _ hx ↦ (Finset.mem_inter.mp (e hx)).2⟩
+
+theorem pathet_observation :
+    keys .lima = keys .nem ∧ (7 : ℕ) ∈ keys .barang ∧ (7 : ℕ) ∉ keys .lima := by decide
 
 theorem gong (a b c d k : ℕ) :
     ([a,b,c,d].scanl (· + ·) 0).map (· * k) =

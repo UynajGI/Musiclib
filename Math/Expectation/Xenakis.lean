@@ -195,6 +195,23 @@ theorem conditional_counts {n : ℕ} (p : ℝ) (onset duration : Fin n → Ω �
 
 def survival (tail : ℝ → ℝ) (t : ℝ) := (∫ x in (0 : ℝ)..t, tail x) / t
 
+def activeRegion : Set (ℝ × ℝ) := {z | z.1 < z.2}
+
+theorem uniform_marks {n : ℕ} (t : ℝ) (D : Measure ℝ) [IsProbabilityMeasure D]
+    (mark : Fin n → Ω → ℝ × ℝ)
+    (law : ∀ i (s : Set (ℝ × ℝ)), MeasurableSet s →
+      P.real (mark i ⁻¹' s) = (∫ x in (0 : ℝ)..t, D.real {d | (x,d) ∈ s}) / t)
+    (ind : ∀ i j, i ≠ j → ∀ s u : Set (ℝ × ℝ), MeasurableSet s → MeasurableSet u →
+      P.real ((mark i ⁻¹' s) ∩ (mark j ⁻¹' u)) = P.real (mark i ⁻¹' s) * P.real (mark j ⁻¹' u)) :
+    let p := survival (fun x ↦ D.real (Set.Ioi x)) t
+    (∀ i, P.real (mark i ⁻¹' activeRegion) = p) ∧
+    ∀ i j, i ≠ j → P.real ((mark i ⁻¹' activeRegion) ∩ (mark j ⁻¹' activeRegion)) = p^2 := by
+  have hm : MeasurableSet activeRegion := measurableSet_lt measurable_fst measurable_snd
+  have h (i : Fin n) : P.real (mark i ⁻¹' activeRegion) =
+      survival (fun x ↦ D.real (Set.Ioi x)) t := law i activeRegion hm
+  refine ⟨h, fun i j hij ↦ ?_⟩
+  rw [ind i j hij _ _ hm hm, h, h, pow_two]
+
 theorem marked_pairs (rate t : ℝ) (ht : 0 < t) (tail : ℝ → ℝ) :
     let p := survival tail t
     let m := rate * ∫ x in (0 : ℝ)..t, tail x

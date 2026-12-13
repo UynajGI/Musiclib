@@ -9,7 +9,14 @@ def shift (A : Finset (ZMod n)) (t : ZMod n) := A.image (· + t)
 
 theorem translate (e : ZMod n ≃+ ZMod m) (A : Finset (ZMod n)) (t : ZMod n) :
     (shift A t).image e = shift (A.image e) (e t) := by
-  simp [shift, Finset.image_image, Function.comp_def]
+  ext y
+  simp only [Finset.mem_image, shift]
+  constructor
+  · rintro ⟨x, ⟨a, ha, rfl⟩, rfl⟩
+    exact ⟨e a, ⟨a, ha, rfl⟩, by simp⟩
+  · rintro ⟨z, ⟨a, ha, rfl⟩, hz⟩
+    refine ⟨a + t, ⟨a, ha, rfl⟩, ?_⟩
+    simpa using hz
 
 theorem stabilizer (e : ZMod n ≃+ ZMod m) (A : Finset (ZMod n)) (t : ZMod n) :
     shift (A.image e) (e t) = A.image e ↔ shift A t = A := by
@@ -29,7 +36,13 @@ theorem differences (e : ZMod n ≃+ ZMod m) (A : Finset (ZMod n)) (t : ZMod n) 
   intro x
   change _ = pulse _ (e x) * pulse _ (e x + e t)
   rw [← map_add]
-  simp [pulse, Finset.mem_image, e.injective.eq_iff]
+  simp only [pulse, Finset.mem_image]
+  constructor
+  · rintro ⟨ha, hb⟩
+    exact ⟨ha, ⟨x + t, hb, by simp⟩⟩
+  · rintro ⟨ha, z, hz, heq⟩
+    have hz' : z = x + t := e.injective (by simpa using heq)
+    exact ⟨ha, by simpa [hz'] using hz⟩
 
 theorem spectrum (e : ZMod n ≃+ ZMod m) (A : Finset (ZMod n)) (χ : ZMod m → ℂ) :
     ‖∑ y ∈ A.image e, χ y‖ = ‖∑ x ∈ A, χ (e x)‖ := by
