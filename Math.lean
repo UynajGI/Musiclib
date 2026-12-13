@@ -31,6 +31,7 @@ import Math.Rhythm.Classification
 import Math.Rhythm.Minimum
 import Math.Geometry.Basic
 import Math.Geometry.Shapes
+import Math.Geometry.OrbitDistance
 import Math.Observation
 import Math.Topos.Basic
 import Math.Topos.CoordinationImage
