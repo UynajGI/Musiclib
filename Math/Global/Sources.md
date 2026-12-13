@@ -10,6 +10,8 @@
 
 按[新法密率的计算](../../Syntax/EastAsia/Sources.md#新法密率的计算)列出的逐次开方与现代应钟数表，`successive_roots` 核对平方根、平方根、立方根三步和正十二次方根的等价。`zhu25_digits` 验证小数点后 24 位向下截断，`semitone_cents`、`cent_truncation`、`zhu25_cents` 分别计算精确音分、正截位值的累积上界和数表实例。蓝图 `thm:east3-cents`。
 
+[ZhuMeasure](ZhuMeasure.lean) 的 `weights`、`precision`、`exact_floor` 对卷二十六 38a 至 42b 与卷三 26a 至 28b 的两表分列倍律、正律、半律。`geometric_loss` 取每步除后按指定精度向下截位的库内模型，`divisor_error` 只近似除数。`total_error`、`zhu_error` 给两种误差方向相反时的上下界。`repeated_or_final` 从二尺求两步，逐步截到寸得十六寸，末步才截位得十七寸。蓝图 `thm:zhu-measure`、`thm:zhu-recursion`、`thm:zhu-last-step`。
+
 本库以宫为零，五声取 0、2、4、7、9，清乐增 5、11，雅乐增 6、11，燕乐增 5、10。`change_mode`、`shift_roles`、`tables` 比较固定表内的主音、音集和职能；表名的不同历史用法待分版本核对。`counts`、`orbit_iff`、`representatives` 计算具名位置和忘去绝对宫位的轨道。燕乐名表另用 `anchored` 和 `name_ambiguity` 比较给定绝对参照和仅给相对差的两种假设。`distinguish` 把骨干音、终止音和偏音许可作为输入，`shared_evidence` 给出共同许可例。这些判据是库内推论。
 
 四表采用 [Wang 等，ISMIR 2022](https://doi.org/10.5281/zenodo.7316669) *Automatic Chinese National Pentatonic Modes Recognition Using Convolutional Neural Network*，第 345 页图 1、第 346 页表 1、正文与注 2，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。取五声及三种七声，略去另两种六声。表内宫、商、角、徵、羽为可作主音的正音；燕乐闰又名清羽。转为宫音相对坐标后，[Zheng](Zheng.lean) 用 `degree_note`、`unique_degree` 给出正音取项和各项互异，`valid_iff` 将主音许可与唯一位置对应，`valid_count` 每表得到 60 个具名位置。`same_set_other_tonic` 比较同集异主音，`run_excluded` 给闰属于燕乐音集却不能作正音主音的例子。蓝图 `thm:east-zheng`。

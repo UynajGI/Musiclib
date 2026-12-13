@@ -367,7 +367,7 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 
 | 编号 | 文献描述 | 模型假设、分析单位与结论 |
 | --- | --- | --- |
-| 39.2 | [四库本《樂律全書》转录卷一 6b 至 7a、10a，卷二十六 3a 至 4b、27b 至 32a](PLAN4-Zhu.md)，一尺为京，空寸与空微各占一位。[现代数表与长度换算](Syntax/EastAsia/Sources.md#新法密率的计算) | [successive_roots、zhu25_digits、cent_truncation](Math/Global/Lu.lean) 分开核对非负根、截至小数点后 24 位及任意正步数的音分误差界 |
+| 39.2 | [四库本《樂律全書》转录卷一 6b 至 7a、10a，卷二十六 3a 至 4b、27b 至 32a](PLAN4-Zhu.md)，一尺为京，空寸与空微各占一位。[现代数表与长度换算](Syntax/EastAsia/Sources.md#新法密率的计算) | [successive_roots、zhu25_digits、cent_truncation](Math/Global/Lu.lean) 分开核对非负根、截至小数点后 24 位及任意正步数的音分误差界。[ZhuMeasure](Math/Global/ZhuMeasure.lean) 的 `exact_floor` 对照两表六个整数，`total_error` 另设逐步向下截位，`repeated_or_final` 给两种截位顺序的差异 |
 | 39.3 | [Wang 等，ISMIR 2022，第 345–346 页图 1、表 1、注 2](https://doi.org/10.5281/zenodo.7316669)的现代五声和清乐、雅乐、燕乐七声。以宫为零，仅五正音作主音 | [Lu](Math/Global/Lu.lean) 比较同宫、移调与同集；[Zheng](Math/Global/Zheng.lean) 的 `valid_iff`、`valid_count`、`same_set_other_tonic` 对四表均给唯一取项、每表 60 个合法位置及同集异主音判据。`run_excluded` 排除闰作主音 |
 | 40.3 | [《粟廬曲譜》节录与《申报》所录《嫦娥奔月·採花》](Syntax/EastAsia/Sources.md)。现代逐字拍点另设 | [robe_grouping、turn_expand、xipi_gap](Syntax/EastAsia/Transmission.lean) 分别处理二字配谱、正倍扩拍和西皮慢板转原板。两句首尾常格允许的间隔恰为奇数 |
 | 40.5 | [C. Ingram，脚注 11 后](https://cpb-ap-se2.wpmucdn.com/blogs.unimelb.edu.au/dist/6/184/files/2016/09/32_Ingram-2f39awp.pdf)提及常见的双声部和持续低声部。[从江名录与众低独高](Syntax/EastAsia/Sources.md) 区分声部 | [relay_feasible、held_then_changed、separate_pairs](Syntax/EastAsia/Transmission.lean) 取领唱、众和与持续低部三个起点，逐窗覆盖和交接为模型条件。两对相邻窗各自可行时，整段仍可无解 |

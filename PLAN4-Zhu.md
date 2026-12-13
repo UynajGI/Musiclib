@@ -54,7 +54,9 @@
 
 用整数幂直接比较，`D^12 < 2·10^288 < (D+1)^12`，故 `D = ⌊B·r⌋`，且 `0 < r − q < 10^(-24)`，对应 `zhu25_digits`、`zhu25_bound`。另有 `2·(2B)^12 < (2D+1)^12`，即 `r` 距 `q` 小于半个末位单位。此例按最接近值取舍与向下截位得到同一串数；这一数值关系和作者实际的舍入规则分开记录。
 
-精确比满足 `r^12 = 2`。有限数的十二步误差满足 `6681/10^27 ≤ 2 − q^12 < 6682/10^27`，见 [root_octave、historical_gap](Math/Global/Lu.lean#L10-L32)。若用现代音分 `C(x) = 1200·log(x)/log(2)`，则对每个正整数 `n`，`0 < 100n − C(q^n) ≤ n·1200/(B·q·log(2))`，见 [semitone_cents、zhu25_cents](Math/Global/Lu.lean#L62-L90)。这些误差针对固定比值的幂，逐次再截位的计算需另计每步误差。
+精确比满足 `r^12 = 2`。有限数的十二步误差满足 `6681/10^27 ≤ 2 − q^12 < 6682/10^27`，见 [root_octave、historical_gap](Math/Global/Lu.lean#L10-L32)。若用现代音分 `C(x) = 1200·log(x)/log(2)`，则对每个正整数 `n`，`0 < 100n − C(q^n) ≤ n·1200/(B·q·log(2))`，见 [semitone_cents、zhu25_cents](Math/Global/Lu.lean#L62-L90)。这些误差针对固定比值的幂。
+
+[ZhuMeasure](Math/Global/ZhuMeasure.lean) 的 `weights`、`precision`、`exact_floor` 逐项核对两表六数。另设每一步除后均截到 `1/u` 尺。对正整数 `u`、任意初长 `x≥0` 和自然数 `n`，`geometric_loss` 给出逐步截位相对固定除数的损失上界，`divisor_error` 给出除数取近似值时的偏差。`total_error` 合并两个方向。`repeated_or_final` 从二尺开始，逐步截到寸得十八寸、十六寸，末步才截位则得十七寸。详见[逐律求长的误差](Blueprint/src/p4zhumeasure.tex)。
 
 ## 页影目录与待校文字
 
