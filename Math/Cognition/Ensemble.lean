@@ -1,4 +1,5 @@
-import Math.Cognition.InfoTheory
+import Math.Cognition.Processing
+import Mathlib.Analysis.SpecialFunctions.Exp
 
 /-! # 有限约束下的音乐分布与自由能 -/
 
@@ -128,6 +129,105 @@ theorem free_energy_minimum (q : Distribution α) (hq : ∀ x, 0 < q.prob x → 
   unfold freeEnergy
   rw [same]
   constructor <;> linarith
+
+theorem minimum_iff (q : Distribution α) (hq : ∀ x, 0 < q.prob x → m.allowed x) :
+    m.freeEnergy t q = m.freeEnergy t (m.law t h) ↔ q = m.law t h := by
+  refine ⟨fun e ↦ Distribution.ext (funext fun x ↦ ?_), by rintro rfl; rfl⟩
+  by_contra ne
+  have s := mul_lt_mul_of_pos_left
+    (cross_strict q (m.law t h) (fun y hy ↦ (m.support t h y).mpr (hq y hy)) x ne)
+    (mul_pos t.property (log_pos (by norm_num : (1 : ℝ) < 2)))
+  rw [m.cross_cost t h q hq] at s
+  rw [(m.free_energy_minimum t h q hq).1, freeEnergy] at e
+  linarith
+
+open Filter Topology
+
+def winners (a : α) := Finset.univ.filter fun x ↦ m.allowed x ∧ m.energy x = m.energy a
+
+theorem zero_temperature (a : α) (ha : m.allowed a)
+    (best : ∀ y, m.allowed y → m.energy a ≤ m.energy y) (x : α) :
+    Tendsto (fun u : Temperature ↦ (m.law u h).prob x)
+      (comap Subtype.val (𝓝[>] (0 : ℝ)))
+      (𝓝 ((if x ∈ m.winners a then 1 else 0 : ℝ) / (m.winners a).card)) := by
+  let L : Filter Temperature := comap Subtype.val (𝓝[>] (0 : ℝ))
+  let w := fun u : Temperature ↦ fun y ↦ exp (m.energy a / u.val) * m.weight u y
+  have lim (y : α) : Tendsto (fun u ↦ w u y) L
+      (𝓝 (if y ∈ m.winners a then (1 : ℝ) else 0)) := by
+    by_cases hy : m.allowed y
+    · rcases (best y hy).eq_or_lt with e | e
+      · simpa [w, weight, winners, hy, e, ← exp_add, neg_div] using
+          (tendsto_const_nhds : Tendsto (fun _ : Temperature ↦ (1 : ℝ)) L (𝓝 1))
+      have inv : Tendsto (fun u : Temperature ↦ u.val⁻¹) L atTop :=
+        tendsto_inv_nhdsGT_zero.comp tendsto_comap
+      have neg := inv.const_mul_atTop_of_neg (sub_neg.mpr e)
+      simpa [w, weight, winners, hy, e.ne', ← exp_add, neg_div, ← sub_eq_add_neg,
+        ← sub_div, div_eq_mul_inv, Function.comp_def] using Real.tendsto_exp_atBot.comp neg
+    · simp [w, weight, hy, winners, tendsto_const_nhds]
+  have den : Tendsto (fun u ↦ ∑ y, w u y) L (𝓝 ((m.winners a).card : ℝ)) := by
+    simpa [← Finset.sum_filter] using tendsto_finset_sum Finset.univ (fun y _ ↦ lim y)
+  have pos : 0 < (m.winners a).card := Finset.card_pos.mpr ⟨a, by simp [winners, ha]⟩
+  refine (Tendsto.div (lim x) den (by exact_mod_cast pos.ne')).congr' ?_
+  filter_upwards with u
+  simp only [w, ← Finset.mul_sum, law, partition]
+  exact mul_div_mul_left _ _ (exp_pos _).ne'
+
+variable {β : Type*} [Fintype β]
+
+def liftScore (f : β → α) : Model β := ⟨m.allowed ∘ f, m.energy ∘ f⟩
+
+theorem fibre_mass (f : β → α) (hf : ∃ b, (m.liftScore f).allowed b) (x : α) :
+    (((m.liftScore f).law t hf).push f).prob x =
+      ((Finset.univ.filter fun b ↦ f b = x).card : ℝ) *
+        (m.weight t x / (m.liftScore f).partition t) := by
+  rw [Distribution.push, ← Finset.sum_filter]
+  rw [← nsmul_eq_mul, ← Finset.sum_const]
+  apply Finset.sum_congr rfl
+  intro b hb
+  change m.weight t (f b) / _ = _
+  rw [(Finset.mem_filter.mp hb).2]
+
+theorem projection_iff (f : β → α) (hf : ∃ b, (m.liftScore f).allowed b) :
+    ((m.liftScore f).law t hf).push f = m.law t h ↔
+    ∃ c : ℝ, ∀ x, m.allowed x → ((Finset.univ.filter fun b ↦ f b = x).card : ℝ) = c := by
+  let p := ((m.liftScore f).law t hf).push f
+  have z := ((m.partition_pos t).mpr h).ne'
+  have v := (((m.liftScore f).partition_pos t).mpr hf).ne'
+  constructor
+  · intro e
+    refine ⟨(m.liftScore f).partition t / m.partition t, fun x hx ↦ ?_⟩
+    have r := m.fibre_mass t f hf x
+    rw [e] at r
+    change m.weight t x / m.partition t = _ at r
+    have nz := ((m.weight_pos t x).mpr hx).ne'
+    field_simp at r ⊢
+    nlinarith
+  · rintro ⟨c, hc⟩
+    have pt (x : α) : p.prob x = m.weight t x * (c / (m.liftScore f).partition t) := by
+      unfold p
+      rw [m.fibre_mass]
+      by_cases hx : m.allowed x
+      · rw [hc x hx]; ring
+      · simp [weight, hx]
+    have s := p.total
+    simp_rw [pt] at s
+    rw [← Finset.sum_mul] at s
+    change m.partition t * _ = 1 at s
+    apply Distribution.ext
+    funext x
+    change p.prob x = m.weight t x / m.partition t
+    rw [pt, div_eq_iff z]
+    linear_combination m.weight t x * s
+
+theorem unequal_readings (u : Temperature) :
+    let flat : Model Bool := ⟨fun _ ↦ True, fun _ ↦ 0⟩
+    ((flat.liftScore scoreOf).law u ⟨0, trivial⟩).push scoreOf ≠ flat.law u ⟨true, trivial⟩ := by
+  intro flat e
+  obtain ⟨c, hc⟩ := (flat.projection_iff u ⟨true, trivial⟩ scoreOf ⟨0, trivial⟩).mp e
+  have a := hc true trivial
+  have b := hc false trivial
+  norm_num [scoreOf, Finset.card_filter, Fin.sum_univ_succ] at a b
+  linarith
 
 end Model
 end Musiclib.Cognition.Ensemble

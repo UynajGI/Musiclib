@@ -1,0 +1,65 @@
+\section{东亚律制与演奏版本}
+\begin{theorem}[密率与相生]\label{thm:east-root}
+\lean{Musiclib.Global.Chinese.twelve_step, Musiclib.Global.Chinese.root_octave,
+Musiclib.Global.Chinese.fifths_open, Musiclib.Global.Chinese.truncation,
+Musiclib.Global.Chinese.historical_gap, Musiclib.Global.Chinese.cent_drift}
+十二律取京房相生前十二项。相生十二步保留因子三，不能与起点相差整数个八度。
+密率 $r=2^{1/12}$ 的十二次幂恰为二。若 $0\le q\le r$ 且 $r-q\le e$，
+逐步分解幂差得 $0\le r^{n+1}-q^{n+1}\le(n+1)er^n$。取《律吕精义》所记数，
+十二步短少量乘 $10^{27}$ 落在 $[6681,6682)$。音分差随步数线性增长。
+\end{theorem}
+\begin{theorem}[同宫与移调]\label{thm:east-roles}
+\lean{Musiclib.Global.Chinese.change_mode, Musiclib.Global.Chinese.shift_roles,
+Musiclib.Global.Chinese.tables, Musiclib.Global.Chinese.orbit_iff,
+Musiclib.Global.Chinese.representatives}
+音级表单射时，同宫不同级的主音不同，音集只依赖宫和表。整体移调保留相对职能。
+按所选半音表，雅乐移五、燕乐移七与清乐同集。带名位置按宫位平移，每轨唯一以零为宫，
+五声与七声各由六十和八十四个位置归为五和七轨。
+\end{theorem}
+\begin{theorem}[燕乐律位与犯调判别]\label{thm:east-reading}
+\lean{Musiclib.Global.Chinese.anchored, Musiclib.Global.Chinese.name_ambiguity,
+Musiclib.Global.Chinese.distinguish, Musiclib.Global.Chinese.shared_evidence}
+固定《新唐书》名表和相对律差，整体加一仍合条件；指定一个绝对律位后唯一。
+若犯调读法符合观测，排除转调读法恰须骨干或偏音越出其许可集合，或终止音不符。
+只出现宫音而无偏音时，两套不同限制可同时满足。
+\end{theorem}
+\begin{theorem}[借字与琴徽]\label{thm:east-glide}
+\lean{Musiclib.Syntax.EastAsia.Gongche.independent,
+Musiclib.Syntax.EastAsia.Gongche.inconsistent_loan, Musiclib.Syntax.EastAsia.Qin.pressed,
+Musiclib.Syntax.EastAsia.Qin.possible_iff, Musiclib.Syntax.EastAsia.Qin.disconnected}
+逐位独立时，共同移调量须在每位候选音差中，反向逐位选取即可。借字全篇一致另需约束。
+正弦频下消去同弦因子，镜像按音仅七徽同高。对同弦同指连续按滑，递归枚举恰好判定路径存在；
+散音虽合目标音高，却无法用连续按滑进入。
+\end{theorem}
+\begin{theorem}[扩拍与整句加花]\label{thm:east-bars}
+\lean{Musiclib.Syntax.EastAsia.Opera.phase, Musiclib.Syntax.EastAsia.Opera.bars,
+Musiclib.Syntax.EastAsia.Opera.collapse, Musiclib.Syntax.EastAsia.Opera.cut_loss,
+Musiclib.Syntax.EastAsia.Melody.phrase, Musiclib.Syntax.EastAsia.Melody.unmarked,
+Musiclib.Syntax.EastAsia.Melody.optional_pair, Musiclib.Syntax.EastAsia.Melody.displaced}
+周期、起止、字位和句界相位同乘正整数，余数也同比放大，原判据等价。零倍丢失起止，删首字丢失字音。
+各组固定一个上倚音，分时严格介于零与本音时值之间，则逐组归约及去标记后按两音一组解码均恢复原句。
+允许单音另成组则可歧解。两条支声从四拍中分出一拍与两拍，骨干与总时长相同，本音起点相异。
+\end{theorem}
+\begin{theorem}[持续低声部的覆盖条件]\label{thm:east-bass}
+\lean{Musiclib.Syntax.EastAsia.Dong.feasible, Musiclib.Syntax.EastAsia.Dong.short_bass}
+设领唱、众和、低声部循环相邻起音差为 $u,v,w$，众和长 $d$、低声部长 $s$。
+满足低声部覆盖众和的时间线存在，恰当 $u+v+w=0$、$v\le0$ 且 $d\le v+s$。
+取起点 $0,u,u+v$ 即得。等长而低声部提前一拍时覆盖失败。
+\end{theorem}
+\begin{theorem}[反复与修饰]\label{thm:east-repeat}
+\lean{Musiclib.Syntax.EastAsia.Gagaku.repeat_transfer, Musiclib.Syntax.EastAsia.Gagaku.per_visit,
+Musiclib.Syntax.EastAsia.Gagaku.silent_visit, Musiclib.Syntax.EastAsia.Shakuhachi.different,
+Musiclib.Syntax.EastAsia.Shakuhachi.compensation, Musiclib.Syntax.EastAsia.Shamisen.retuned,
+Musiclib.Syntax.EastAsia.Shamisen.nucleus}
+同一换调与依次反复交换。保留段界，两种逐次移调得同一结果恰须在每个非空段位移相等。
+同孔序列消去开孔项，管基音、音区和修饰的合量在某处不同即得不同轨迹。
+三味线第二弦升调两半音须用两百音分补偿。都节以零或七为核，同含零音，对零、一、五的判定不同。
+\end{theorem}
+\begin{theorem}[井间与散调段界]\label{thm:east-grid}
+\lean{Musiclib.Syntax.EastAsia.Gugak.merge_grid, Musiclib.Syntax.EastAsia.Gugak.internal_attack,
+Musiclib.Syntax.EastAsia.Gugak.layout_erased, Musiclib.Syntax.EastAsia.Sanjo.performance_iff,
+Musiclib.Syntax.EastAsia.Sanjo.lost_boundary}
+合并相邻正有理细分保留左端及后续起音，删除内部起音。抹去格内位置后，黄太与太黄同多重集。
+散调按七段或八段规范展开，施以各段移调和整周期反复后，逐位带越界标记的音高时值相同
+恰好判定演奏相同。七段第五段合并八段第五、六段，后继段号相差一。
+\end{theorem}

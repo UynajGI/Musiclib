@@ -1,0 +1,116 @@
+import Math.Global.Chinese
+
+namespace Musiclib.Global.Chinese
+open Musiclib.Core
+
+def twelve (i : Fin 12) := jingfang (Fin.castLE (by decide) i)
+
+theorem twelve_step (i : Fin 12) : (twelve i).val = (pipe i.val).val⁻¹ := rfl
+
+theorem root_octave : semitone ^ 12 = 2 := by
+  unfold semitone
+  rw [← Real.rpow_mul_natCast (by norm_num)]
+  norm_num
+
+theorem fifths_open (k : ℤ) : (pipe 12).val⁻¹ / (pipe 0).val⁻¹ ≠ 2 ^ k :=
+  fun h ↦ (by decide : (12 : ℕ) ≠ 0) ((octave_ratio 12 0 k).mp h).1
+
+theorem truncation {q r ε : ℝ} (hq : 0 ≤ q) (hr : q ≤ r) (he : r - q ≤ ε) (n : ℕ) :
+    0 ≤ r ^ (n+1) - q ^ (n+1) ∧ r ^ (n+1) - q ^ (n+1) ≤ (n+1 : ℝ) * ε * r ^ n := by
+  refine ⟨sub_nonneg.mpr (pow_le_pow_left₀ hq hr _), ?_⟩
+  induction n with
+  | zero => simpa using he
+  | succ n ih =>
+    have h := mul_le_mul_of_nonneg_left ih (hq.trans hr)
+    have g := mul_le_mul he (pow_le_pow_left₀ hq hr (n+1)) (pow_nonneg hq _)
+      ((sub_nonneg.mpr hr).trans he)
+    push_cast
+    simp only [pow_succ] at h g ⊢
+    linarith only [h, g]
+
+theorem historical_gap : 6681 / 10^27 ≤ 2 - zhu25 ^ 12 ∧ 2 - zhu25 ^ 12 < 6682 / 10^27 := by
+  norm_num [zhu25]
+
+noncomputable def centValue (x : ℝ) := 1200 * Real.log x / Real.log 2
+
+theorem cent_drift (x y : ℝ) (n : ℕ) :
+    centValue (x ^ n) - centValue (y ^ n) = n * (centValue x - centValue y) := by
+  simp only [centValue, Real.log_pow]
+  ring
+
+abbrev Lu := PitchClass12
+
+def ya : Fin 7 → Lu := ![0,2,4,6,7,9,11]
+def yan : Fin 7 → Lu := ![0,2,4,5,7,9,10]
+
+def functionName : Lu → String :=
+  !["宫","","商","","角","清角","变徵","徵","","羽","闰","变宫"] ∘ ZMod.toFin
+
+variable {n : ℕ}
+
+def collection (a : Fin n → Lu) (g : Lu) := Finset.univ.image fun i ↦ g + a i
+
+def tonic (a : Fin n → Lu) (m : Mode n) := m.1 + a m.2
+
+theorem change_mode (a : Fin n → Lu) (ha : Function.Injective a) (g : Lu) (i j : Fin n) :
+    tonic a (g,i) ≠ tonic a (g,j) ↔ i ≠ j := by simp [tonic, ha.eq_iff]
+
+theorem shift_roles (a : Fin n → Lu) (m : Mode n) (t x : Lu) :
+    tonic a (rotate t m) = t + tonic a m ∧
+    (t + x ∈ collection a (rotate t m).1 ↔ x ∈ collection a m.1) ∧
+    functionName (t + x - (rotate t m).1) = functionName (x - m.1) := by
+  simp [tonic, collection, rotate, add_assoc]
+
+theorem orbit_iff (m p : Mode n) : (∃ t, rotate t m = p) ↔ m.2 = p.2 := by
+  constructor
+  · rintro ⟨t,rfl⟩; rfl
+  · intro h
+    exact ⟨p.1 - m.1, Prod.ext (sub_add_cancel _ _) h⟩
+
+theorem representatives (n : ℕ) :
+    Fintype.card (Fin n) = n ∧ ∀ m : Mode n, ∃! i : Fin n, ∃ t, rotate t m = (0,i) := by
+  refine ⟨Fintype.card_fin _, fun m ↦ ⟨m.2, (orbit_iff _ _).mpr rfl, ?_⟩⟩
+  exact fun i h ↦ ((orbit_iff m (0,i)).mp h).symm
+
+set_option maxHeartbeats 2000000 in
+theorem tables : collection ya 5 = collection heptatonic 0 ∧
+    collection yan 7 = collection heptatonic 0 ∧ collection ya 0 ≠ collection yan 0 ∧
+    collection ya 0 ≠ collection heptatonic 0 ∧ collection yan 0 ≠ collection heptatonic 0 ∧
+    tonic pentatonic (0,0) ≠ tonic pentatonic (0,1) := by decide +kernel
+
+def relative (f : YanYue → Lu) (i j : YanYue) := f i - f j
+
+theorem anchored (f g : YanYue → Lu) (i : YanYue) (h : ∀ j, relative f j i = relative g j i) :
+    f = g ↔ f i = g i := by
+  refine ⟨fun e ↦ by rw [e], fun e ↦ funext fun j ↦ ?_⟩
+  simpa [relative, e] using h j
+
+theorem name_ambiguity (f : YanYue → Lu) (i : YanYue) :
+    ∃ g : YanYue → Lu, (∀ j k, relative f j k = relative g j k) ∧
+      (yanYueName i, f i) ≠ (yanYueName i, g i) := by
+  refine ⟨fun j ↦ 1 + f j, fun j k ↦ by simp [relative], ?_⟩
+  intro e
+  have h : (0 : Lu) + f i = 1 + f i := (zero_add _).trans (congrArg Prod.snd e)
+  exact zero_ne_one (add_right_cancel h)
+
+structure Reading where
+  skeleton : Finset Lu
+  finalTone : Lu
+  auxiliary : Finset Lu
+
+abbrev admits (r : Reading) (s : Finset Lu) (z : Lu) (a : Finset Lu) :=
+  s ⊆ r.skeleton ∧ z = r.finalTone ∧ a ⊆ r.auxiliary
+
+theorem distinguish (borrow modulation : Reading) (s a : Finset Lu) (z : Lu)
+    (h : admits borrow s z a) :
+    (admits borrow s z a ∧ ¬ admits modulation s z a) ↔
+      (∃ x ∈ s, x ∉ modulation.skeleton) ∨ z ≠ modulation.finalTone ∨
+      (∃ x ∈ a, x ∉ modulation.auxiliary) := by
+  rw [and_iff_right h]
+  simp only [admits, Finset.subset_iff]
+  grind
+
+theorem shared_evidence :
+    admits ⟨{0,2},0,{5}⟩ {0} 0 ∅ ∧ admits ⟨{0,7},0,{6}⟩ {0} 0 ∅ := by decide +kernel
+
+end Musiclib.Global.Chinese
