@@ -30,7 +30,6 @@ theorem round_string (s : StringModel) (E d : ℝ) :
   have hl := s.length_pos
   rw [inharmonicity, StringModel.speed, Real.sq_sqrt (div_pos ht hμ).le]
   field_simp
-  ring
 
 theorem angular_frequency (s : StringModel) (B₄ : ℝ) (n : ℕ) :
     let k := full s.length n
@@ -43,7 +42,6 @@ theorem angular_frequency (s : StringModel) (B₄ : ℝ) (n : ℕ) :
       (s.speed * k) ^ 2 * (1 + inharmonicity s B₄ * (n + 1 : ℝ) ^ 2) := by
     unfold inharmonicity k full
     field_simp
-    ring
   change √(s.speed ^ 2 * k ^ 2 + B₄ * k ^ 4) = _
   rw [he, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (mul_pos hs hk).le]
   have hf : s.speed * k = 2 * π * (harmonic s.fundamental n).val := (fixed s n 0).2.2
