@@ -1,0 +1,50 @@
+\section{十二木卡姆的选段、曲数和收束}
+
+\begin{theorem}[序唱后的入口]\label{thm:p4muqam-entry}
+\uses{thm:regions-suite}
+\lean{Musiclib.Syntax.Traditions.Muqam2018.after_intro, Musiclib.Syntax.Traditions.Muqam2018.fast_entry,
+Musiclib.Syntax.Traditions.Muqam2018.shash_entry, Musiclib.Syntax.Traditions.Muqam2018.selected_not_full}
+据\href{https://doi.org/10.2991/icelaic-18.2018.122}{Yimamu 与 Aimaiti（2018，第 577 至 578 页，第二节 A、B）}，
+序唱（原文 Mu Card Mar）后可直接进入 Naghma、Dastan 或 Mashrap，也可选段演出。
+按三段在整套中的位置，分别对应穹乃额曼、达斯坦和麦西热甫。序唱列在首段内，入口只观察序唱后的首个段名，
+以首段慢速或中速、达斯坦中速、麦西热甫快速概括各段速度。快速入口恰须首个段名为麦西热甫。
+任取保持首段对应的单射，把穹乃额曼映到\href{https://ich.unesco.org/en/RL/shashmaqom-music-00089}{Shashmaqom 的器乐部}。
+若映射后的段列满足该整套模型，则入口只能是穹乃额曼。以麦西热甫开始的选段无论后续如何，均不满足此整套判据。
+\end{theorem}
+
+\begin{theorem}[末曲与收束的判别]\label{thm:p4muqam-end}
+\uses{thm:regions-suite}
+\lean{Musiclib.Syntax.Traditions.Muqam2018.recover, Musiclib.Syntax.Traditions.Muqam2018.section_order,
+Musiclib.Syntax.Traditions.Muqam2018.boundary_iff, Musiclib.Syntax.Traditions.Muqam2018.ends_iff,
+Musiclib.Syntax.Traditions.Muqam2018.ending_exists, Musiclib.Syntax.Traditions.Muqam2018.full_ending,
+Musiclib.Syntax.Traditions.Muqam2018.metered_return}
+同文第 578 页左栏把快速的 Mashrap 与其后整套慢速、不规则的自由节奏收束分开描述。
+将收束记作可选的边界标记，曲数不变。擦去标记可逐项恢复展开结果及段名次序。
+给定任意前段列及最后的麦西热甫曲长列 $T$，观察到末曲长 $t$ 并按该描述收束，
+当且仅当 $T$ 的末项为 $t$ 且边界标为慢速自由节奏。因此存在此末曲恰须 $T$ 非空且有该标记。
+若库内整套检验已经通过，只需再检查收束标记。
+\href{https://doi.org/10.5281/zenodo.12609991}{Arabov（2024，第 201 至 203 页）}所述器乐段内，
+一次或多次 xona 后的等长 bozguy 构成一次回返。把此次回返的小节数直接作为木卡姆的计量收束，
+对任何曲长列都不满足上述自由节奏条件。这里比较器乐部内部的回返和整套边界，两者层次不同。
+\end{theorem}
+
+\begin{theorem}[分段计数与整套计数]\label{thm:p4muqam-counts}
+\uses{thm:regions-suite}
+\lean{Musiclib.Syntax.Traditions.Muqam2018.totals, Musiclib.Syntax.Traditions.Muqam2018.extra_tracks,
+Musiclib.Syntax.Traditions.Muqam2018.joint_totals, Musiclib.Syntax.Traditions.Muqam2018.full_comparison,
+Musiclib.Syntax.Traditions.Muqam2018.full_separation}
+Yimamu 与 Aimaiti 第 578 页左栏列出的三段计数分别为 $10\le a\le15$、$3\le d\le10$、$1\le m\le3$。
+对这些区间取独立整数，$n=a+d+m$ 恰遍历 $14$ 至 $28$：可取
+$a=\min(15,n-4)$、$d=\min(10,n-a-1)$、$m=n-a-d$。
+达斯坦原文为“3 to 10 tunes and interludes”。若间奏已计入 $d$，与
+\href{https://www.ihchina.cn/project_details/12595/}{中国非物质文化遗产网的每套 20 至 30 首}按同一单位相交得 $20$ 至 $28$。
+若另计 $e$ 首间奏，则满足该整套曲数限制恰须 $\max(0,20-n)\le e\le30-n$。
+固定相同的三段曲长列，按段位对应并共用各段的周期参数。当三段长度满足上述区间且无另计曲目时，
+木卡姆整套模型通过当且仅当 Shashmaqom 整套模型通过且总数至少为 $20$。
+取任意正周期，各曲恰长一周期，三段各 $10,3,1$ 曲即区分两种检验。此例为模型构造。
+\end{theorem}
+
+\href{https://doi.org/10.2991/icassee-19.2019.15}{Imin、Tudaji 与 Juma（2019，第 78 至 79 页）}及
+\href{https://doi.org/10.2991/icassee-19.2019.35}{Tursun、Tudaji 与 Juma（2019，第 180 至 181 页）}
+登记了 1960 年维文两册本、1993 年新疆人民出版社维汉文十二卷本、1997 年中国大百科全书出版社维汉文十三卷本。
+上述证明依据论文中的段序、速度和计数。各谱本中的具体鼓点、各曲拍号与终止音仍待逐页核对。
