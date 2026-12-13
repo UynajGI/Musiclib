@@ -1311,6 +1311,44 @@ $X$ 有限时不变子空间维数等于轨道数。对大小三和弦附加独�
 取布尔值时维数为 2。
 \end{theorem}
 
+\begin{theorem}[八度、声部顺序、移调与倒影]\label{thm:shape-metric}
+\uses{thm:voiceleading}
+\lean{Musiclib.Math.Geometry.VoiceLeading.fixed_le,
+Musiclib.Math.Geometry.VoiceLeading.fixed_attains,
+Musiclib.Math.Geometry.VoiceLeading.Shapes.ordered_octaves,
+Musiclib.Math.Geometry.VoiceLeading.Shapes.octave_zero,
+Musiclib.Math.Geometry.VoiceLeading.minDist_zero,
+Musiclib.Math.Geometry.VoiceLeading.metricFor,
+Musiclib.Math.Geometry.VoiceLeading.Shapes.shape_iff,
+Musiclib.Math.Geometry.VoiceLeading.Shapes.stages,
+Musiclib.Math.Geometry.VoiceLeading.Shapes.isometric,
+Musiclib.Math.Geometry.VoiceLeading.Shapes.attained,
+Musiclib.Math.Geometry.VoiceLeading.Shapes.representative,
+Musiclib.Math.Geometry.VoiceLeading.Shapes.separation_zero,
+Musiclib.Math.Geometry.VoiceLeading.Shapes.open_iff,
+Musiclib.Math.Geometry.VoiceLeading.Shapes.metric,
+Musiclib.Math.Geometry.VoiceLeading.Shapes.monotone}
+设 $1\le p\le\infty$。逐声部取模 12 后的 $L^p$ 距离等于各声部任意换八度所得的最小距离，
+零距恰好表示逐位相差整数个八度。依次允许声部置换、整体移调、整体倒影，商距离逐步非增。
+每种变换都保持原距离。对固定置换和方向，整体移调量在紧致的音级圆上取得最小值，
+再对有限种置换与方向取最小。每一步的零距恰好对应同轨，距离与代表元无关并诱导商拓扑。
+\end{theorem}
+
+\begin{theorem}[保持和弦的移调量]\label{thm:shape-symmetry}
+\uses{thm:shape-metric, thm:chordlocal}
+\lean{Musiclib.Math.Geometry.VoiceLeading.Shapes.plain_stabilizer,
+Musiclib.Math.Geometry.VoiceLeading.Shapes.fixing_iff,
+Musiclib.Math.Geometry.VoiceLeading.Shapes.anchored,
+Musiclib.Math.Geometry.VoiceLeading.Shapes.swapped,
+Musiclib.Math.Geometry.VoiceLeading.Shapes.reflected,
+Musiclib.Math.Geometry.VoiceLeading.Shapes.extra_symmetry}
+仅允许置换时，非恒等稳定子来自重复音。给定置换 $e$ 与方向 $s=\pm1$，
+再指定声部 $a$，存在唯一移调量使 $s x_{e(i)}+t=x_i$ 对所有 $i$ 成立，
+当且仅当 $x_i-x_a=s(x_{e(i)}-x_{e(a)})$ 对所有 $i$ 成立。
+二音 $(0,u)$ 总可交换后作倒影 $x\mapsto u-x$ 复原。只交换并移调时则须 $t=u$ 且
+$2u=0$。因此三全音虽无重复音，仍有交换并移调六半音的对称性。
+\end{theorem}
+
 \begin{theorem}[位置匹配与 Hall 条件]\label{thm:interval-matching}
 \lean{Musiclib.Math.Geometry.VoiceLeading.bounded_iff_hall,
 Musiclib.Math.Geometry.VoiceLeading.obstruction_iff,
@@ -1332,6 +1370,47 @@ Musiclib.Math.Geometry.VoiceLeading.dyad_optima}\leanok
 两条最短弧在中点相异。总位移最优要求配对最优且每个声部都取最短提升。
 从 $(0,a)$ 至 $(0,a+5)$，$2\leq a\leq3$，保持次序与交换次序的总位移为 5 和 7，
 最大位移为 5 和 $7-a$。故 $a=2$ 时最大位移并列，$a>2$ 时两种最优配对相反。
+\end{theorem}
+
+\begin{theorem}[多和弦路径的标号与最小代价]\label{thm:voice-paths}
+\uses{thm:voiceleading}
+\lean{Musiclib.Math.Geometry.VoiceLeading.reorder_isometry,
+Musiclib.Math.Geometry.VoiceLeading.Paths.extend,
+Musiclib.Math.Geometry.VoiceLeading.Paths.splice,
+Musiclib.Math.Geometry.VoiceLeading.Paths.optimal_iff,
+Musiclib.Math.Geometry.VoiceLeading.Paths.memoryless,
+Musiclib.Math.Geometry.VoiceLeading.Paths.mem_endings,
+Musiclib.Math.Geometry.VoiceLeading.Paths.pinned_iff,
+Musiclib.Math.Geometry.VoiceLeading.Paths.Example.costs,
+Musiclib.Math.Geometry.VoiceLeading.Paths.Example.independent,
+Musiclib.Math.Geometry.VoiceLeading.Paths.Example.pinned_cost,
+Musiclib.Math.Geometry.VoiceLeading.Paths.Example.pinned,
+Musiclib.Math.Geometry.VoiceLeading.Paths.Example.ranges}
+同人数有限路径逐段合计声部进行代价，取正有限指数或最大位移。任一初始标号都能逐步延拓，
+达到逐段最小值之和当且仅当各段均最优。固定某些声部位置，逐声部指定音域，
+并对指定声部对要求实际音高保持上下次序。逐段只沿最优置换延拓，剔除违反约束的标号，
+最后的标号集合与许可终点集合相交当且仅当下界仍可达到。
+从 $(0,4)$ 经 $(1,5)$ 到 $(1,-1)$，取每段最大位移。先直配后交换共花费 5，
+满足两声部音域 $[-1,1]$、$[1,5]$ 和第一声部不高于第二声部的条件。
+单独要求首末标号相同时，两段均直配或均交换的费用分别为 7、9，最小值为 7。
+\end{theorem}
+
+\begin{theorem}[声部进入与退出]\label{thm:voice-entries}
+\uses{thm:voiceleading}
+\lean{Musiclib.Math.Geometry.VoiceLeading.Entries.Pairing,
+Musiclib.Math.Geometry.VoiceLeading.Entries.charge,
+Musiclib.Math.Geometry.VoiceLeading.Entries.counts,
+Musiclib.Math.Geometry.VoiceLeading.Entries.unavoidable,
+Musiclib.Math.Geometry.VoiceLeading.Entries.minimizer,
+Musiclib.Math.Geometry.VoiceLeading.Entries.agrees,
+Musiclib.Math.Geometry.VoiceLeading.Entries.empty_source,
+Musiclib.Math.Geometry.VoiceLeading.Entries.empty_target,
+Musiclib.Math.Geometry.VoiceLeading.Entries.single}
+在 $n$ 个源位置和 $m$ 个目标位置之间取部分双射，未匹配源位置退出，未匹配目标位置进入。
+两项费率 $a,b$ 分别非负。若有 $k$ 对，每对按音级圆距离计费，另收 $(n-k)a+(m-k)b$。
+最低费用存在，至少为 $\max(n-m,0)a+\max(m-n,0)b$。一端为空时取到此下界。
+等人数全配对的费用等于相应标号下的 $L^1$ 距离。各有一个声部时，
+最小费用为 $\min(d(x,y),a+b)$。
 \end{theorem}
 
 \begin{theorem}[任意有限族的共同击点]\label{thm:layer-family}
