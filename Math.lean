@@ -32,6 +32,7 @@ import Math.Topos.Power
 import Math.Topos.TerminalPower
 import Math.Acoustics.Sethares
 import Math.Acoustics.Criteria
+import Math.Acoustics.Tails
 import Math.Acoustics.Spectralism
 import Math.Transformational.GIS
 import Math.Transformational.KNet
