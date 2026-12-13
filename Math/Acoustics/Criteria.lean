@@ -25,8 +25,9 @@ theorem cross_continuous (B : Band) (s t : Spectrum) {I : Set ℝ} (hI : I ⊆ I
       exact (add_pos_of_nonneg_of_pos (mul_nonneg B.slope
         (le_min p.1.2.le (mul_pos (hI hr) q.1.2).le)) B.intercept).ne'
     exact (continuousOn_const.div₀ (by fun_prop) nz).mul (by fun_prop)
-  exact continuousOn_const.mul (((continuousOn_const.mul hd).exp).sub
-    ((continuousOn_const.mul hd).exp))
+  have term (b : ℝ) : ContinuousOn (fun r ↦ Real.exp (-b * gap B p.1.val (r * q.1.val))) I :=
+    (continuousOn_const.mul hd).rexp
+  exact continuousOn_const.mul ((term B.b₁).sub (term B.b₂))
 
 def harmonicity (m n : ℕ) (s t : Spectrum) (r : ℝ) : ℝ :=
   ∑ p ∈ s.partials, ∑ q ∈ t.partials, p.2.val * q.2.val *
@@ -62,7 +63,7 @@ theorem tuning_iff (target : Frequency) {I : Set ℝ} (pos : I ⊆ Ioi 0) (h : t
       simpa [tuningError] using hm _ h
     exact Real.log_injOn_pos (pos hr) target.2 (sub_eq_zero.mp (abs_nonpos_iff.mp le))
   · rintro rfl x _
-    simpa [tuningError] using abs_nonneg (Real.log x - Real.log target.val)
+    simp [tuningError]
 
 theorem pure_roughness_iff (B : Band) (p : Partial) {I : Set ℝ} (pos : I ⊆ Ioi 0)
     (one : 1 ∈ I) {r : ℝ} (hr : r ∈ I) :
