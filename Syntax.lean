@@ -57,6 +57,7 @@ import Syntax.Instruments.Ensemble
 import Syntax.Instruments.Orchestration
 import Syntax.Instruments.Texture
 import Syntax.Instruments.Keyboard
+import Syntax.Instruments.Fingerings
 import Syntax.Instruments.Strings
 import Syntax.Instruments.Breath
 import Syntax.Instruments.Air
