@@ -329,4 +329,58 @@ theorem stretched_spectrum_non_octave :
       rw [hs, Finset.sum_pair hne, Finset.sum_pair hne, Finset.sum_pair hne]
       norm_num [lead, sep, rate, fundamental, fourth]
 
+private theorem negative_right {S T : Spectrum} {r k : ℝ} (hr : 0 < r) (hk : 0 < k)
+    (h : velocity S T r true k < 0) : ¬ StrictMinimum (crossCurve (narrow k) S T) r := by
+  have hd := velocity_deriv S T hr hk true
+  have down := right_up hd.neg (neg_pos.mpr (mul_neg_of_pos_of_neg hk h))
+  rw [StrictMinimum, ← nhdsLT_sup_nhdsGT, eventually_sup]
+  intro hmin
+  obtain ⟨x, hx, hx'⟩ := (down.and hmin.2).exists
+  exact (neg_lt_neg_iff.mp hx).not_ge hx'.le
+
+private theorem term_unit_gap (p q : Partial) (r k : ℝ) (h : sep p q r = 1) :
+    term p q r true k = p.2.val * q.2.val * rate p q r true *
+      ((2 * exp (-k) - 1) * exp (-k)) := by
+  rw [term, h, mul_one, show -(2 : ℝ) * k = -k + -k by ring, Real.exp_add, neg_one_mul]
+  ring
+
+def referenceTone : Spectrum := ⟨{(1, 1)}, by simp⟩
+
+def reinforcedThird : Spectrum :=
+  ⟨{(1, 1), (⟨3, by norm_num⟩, ⟨2, by norm_num⟩)}, by simp⟩
+
+theorem wide_band_counterexample :
+    (∃ p ∈ reinforcedThird.partials, ∃ q ∈ referenceTone.partials, p.1.val = 1 * q.1.val) ∧
+    0 < log (4 / 3) ∧
+    ¬ StrictMinimum (crossCurve (narrow (log (4 / 3))) reinforcedThird referenceTone) 1 := by
+  let p : Partial := (⟨3, by norm_num⟩, ⟨2, by norm_num⟩)
+  have hk : 0 < log (4 / 3) := Real.log_pos (by norm_num)
+  refine ⟨⟨fundamental, by simp [reinforcedThird, fundamental], fundamental,
+    by simp [referenceTone, fundamental], by simp⟩, hk, negative_right one_pos hk ?_⟩
+  have ne : fundamental ≠ p := by
+    intro e
+    have he := congrArg (fun a : Partial ↦ a.1.val) e
+    norm_num [fundamental, p] at he
+  change (∑ a ∈ ({fundamental, p} : Finset Partial),
+    ∑ b ∈ ({fundamental} : Finset Partial), term a b 1 true (log (4 / 3))) < 0
+  rw [Finset.sum_pair ne, Finset.sum_singleton, Finset.sum_singleton,
+    term_unit_gap p fundamental 1 _ (by norm_num [sep, p, fundamental]),
+    Real.exp_neg, Real.exp_log (by norm_num : (0 : ℝ) < 4 / 3)]
+  norm_num [term, rate, sep, p, fundamental]
+
+theorem unaligned_counterexample {k : ℝ} (hk : log 2 < k) :
+    (∀ p ∈ referenceTone.partials, ∀ q ∈ referenceTone.partials, p.1.val ≠ 3 * q.1.val) ∧
+    ¬ StrictMinimum (crossCurve (narrow k) referenceTone referenceTone) 3 := by
+  have pos : 0 < k := (Real.log_pos (by norm_num : (1 : ℝ) < 2)).trans hk
+  refine ⟨by norm_num [referenceTone], negative_right (by norm_num) pos ?_⟩
+  have h : 2 * exp (-k) < 1 := by
+    rw [Real.exp_neg, ← div_eq_mul_inv, div_lt_one (Real.exp_pos k)]
+    exact (Real.log_lt_iff_lt_exp (by norm_num)).mp hk
+  change (∑ a ∈ ({fundamental} : Finset Partial),
+    ∑ b ∈ ({fundamental} : Finset Partial), term a b 3 true k) < 0
+  rw [Finset.sum_singleton, Finset.sum_singleton,
+    term_unit_gap fundamental fundamental 3 _ (by norm_num [sep, fundamental])]
+  exact mul_neg_of_pos_of_neg (by norm_num [fundamental, rate])
+    (mul_neg_of_neg_of_pos (sub_neg.mpr h) (Real.exp_pos _))
+
 end Musiclib.Acoustics
