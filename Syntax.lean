@@ -40,6 +40,7 @@ import Syntax.Phrase.Ornament
 import Syntax.Phrase.Reduction
 import Syntax.Phrase.Lyrics
 import Syntax.Polyphony.Ornaments
+import Syntax.Polyphony.Reduction
 import Syntax.Polyphony.Free
 import Syntax.Polyphony.Canon
 import Syntax.Polyphony.ProportionalCanon
