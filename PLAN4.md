@@ -8,7 +8,7 @@
 
 本版以 2026-12-13 的提交 [`86c9d15`](https://github.com/UynajGI/Musiclib/commit/86c9d1570fa280f39ed66492c24452087b6a148f) 为基线，该提交的 [CI 构建与部署](https://github.com/UynajGI/Musiclib/actions/runs/49055133312)均已通过。其父提交 `ddfc1b0` 在 218 通过 181 个正式模块、15,701 条声明的公理审计及 753 处蓝图引用检查。两版只在 PLAN3 第 9 行有差异。声明数包括定义、实例和辅助引理。PLAN3 已验收 25/32 项，其中另行约定的理论部分完成 13/13。
 
-**本版共 30 个阶段、130 项新增研究任务，已验收 65/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
+**本版共 30 个阶段、130 项新增研究任务，已验收 68/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
 
 | 统计对象 | 分母 | 分子与报告方式 |
 | --- | --- | --- |
@@ -161,6 +161,16 @@
 | 36.1 | [SATB](Syntax/SATB.lean)、[Analysis.Hierarchy](Syntax/Analysis/Hierarchy.lean)、[Continuity](Syntax/Analysis/Continuity.lean)、[FullScore](Syntax/Analysis/FullScore.lean) 与 [Register](Syntax/Analysis/Register.lean) | `SATB.Frame`、`SATB.Foreground`、`SATB.Rewrite`、`SATB.Reduces.sublist`、`SATB.Reduction.retained`、`Hierarchy.Reading.endpoints`、`Hierarchy.Example.bach_outer_voices`、`Continuity.Bach.reduction`、`Continuity.Bach.held_dominant`、`Continuity.Bach.inner_steps`、`Continuity.Bach.inner_evidence`、`Continuity.Bach.inner_events`、`FullScore.checked_layers`、`FullScore.trace_source`、`FullScore.R278.both_descents`、`FullScore.R278.first_pitch_obstruction`、`Register.Contract.retained`、`Register.retained`、`Register.support_order`、`Register.origin`、`Register.structural_support`、`Register.decode_iff`、`Register.fixed`、`Register.transfer_loss`、`Register.Example.two_registers`、`Register.Example.paired`、`Register.Example.interrupted` |
 | 36.3 | [Analysis.Optimal](Syntax/Analysis/Optimal.lean) | `Optimal.feasible_iff`、`Optimal.maximal_exists`、`Optimal.best_iff`、`Optimal.best_nonempty`、`Optimal.lex_iff`、`Optimal.unchanged`、`Optimal.interval`、`Optimal.Example.threshold`、`Optimal.Example.tie` |
 | 36.4 | [IndexedReduction](Syntax/IndexedReduction.lean)、[Analysis.Reduction](Syntax/Analysis/Reduction.lean)、[Continuity](Syntax/Analysis/Continuity.lean)、[Comparison](Syntax/Analysis/Comparison.lean) 与 [Alap](Syntax/Analysis/Alap.lean) | `IndexedReduces.erase_steps`、`GTTM.head_and_children`、`Continuity.Bach.four_layers`、`Comparison.commute_iff`、`Comparison.marked_head`、`Comparison.marked_surface`、`Comparison.projects_iff`、`Comparison.same_tree`、`Comparison.retained_attack`、`Comparison.unique_beat`、`Comparison.singleton`、`Comparison.pair_rigid`、`Comparison.Example.two_attacks`、`Comparison.Example.two_pitches`、`Alap.longest`、`Alap.has_sa`、`Alap.no_sa`、`Alap.final_tone`、`Alap.Example.conflict`、`Alap.Example.melodic` |
+
+第十五批三项采用源码 [`1344fe6`](https://github.com/UynajGI/Musiclib/commit/1344fe65b3e391c5f1ce21cff5ffd1b6e605233a)，218 整库审计通过，共 4,082 个构建任务、21,367 条声明、277 个模块、1,606 处蓝图引用。负对照、Vuza、25 个模板和两组 API 检查通过。[GitHub Actions 49101209945](https://github.com/UynajGI/Musiclib/actions/runs/49101209945) 在同一提交上构建与部署成功。
+
+37.2 固定目标大七和弦，WJD 独奏 222 的降 E、G、降 C 三中心相隔两步，续一步闭合为库内延伸。37.3 将 Cutting 实测最小值与最大值之间的实数闭区间作为容许范围，旋转判据另取和声、段首重音、歌词边界及段落功能。37.4 按 Adams 的四项节拍技法记录音节，合奏例中每层每周期各选一个标记。周期、相位与起音同乘正整数时，对齐时刻同比放大。重划小节时另验与小节线的相容性。
+
+| 验收项 | 模块 | 主要声明 |
+| --- | --- | --- |
+| 37.2 | [Jazz](Syntax/Jazz.lean)、[Styles.ModernJazz](Syntax/Styles/ModernJazz.lean)、[Changes](Syntax/Styles/Changes.lean)、[Bebop](Syntax/Styles/Bebop.lean) 与 [Landing](Syntax/Styles/Landing.lean) | `Jazz.coltrane_cycle`、`Jazz.bridge_resolution`、`Jazz.direction_matters`、`WJD.melid222`、`Changes.target_inj`、`Changes.period_iff`、`Changes.first_return`、`Changes.applied_leads`、`Changes.leads_iff`、`Changes.borrowed_sixth`、`Changes.play_iff`、`Changes.exists_iff`、`Changes.resolves`、`Changes.follows_iff`、`Changes.preserves`、`Changes.chart`、`Changes.consecutive`、`Bebop.walk_bound`、`Bebop.substitute_iff`、`Bebop.mem_approaches`、`Bebop.solo_iff`、`Bebop.enclosure_iff`、`Bebop.narrow`、`Bebop.guide_iff`、`Bebop.guide_substitute`、`Bebop.mem_walks`、`Bebop.walk_extreme`、`Landing.enclosure`、`Landing.unreachable` |
+| 37.3 | [Styles.Blues](Syntax/Styles/Blues.lean)、[Inflections](Syntax/Styles/Inflections.lean)、[Pop](Syntax/Styles/Pop.lean)、[Arrangements](Syntax/Styles/Arrangements.lean) 与 [Rotation](Syntax/Styles/Rotation.lean) | `Blues.quick_turn`、`Blues.chorus_form`、`Blues.translated`、`Blues.octaves`、`Blues.grid_iff`、`Blues.measured_grid`、`Blues.symmetric_iff`、`Blues.inflection_iff`、`Blues.asymmetric`、`Blues.answer_iff`、`Blues.recover_shape`、`Blues.bass_unique`、`Blues.fixed_bass`、`Pop.hook_returns`、`Pop.complete_bars`、`Rotation.paired`、`Rotation.displacement`、`Rotation.anchor`、`Rotation.heard_iff`、`Rotation.labelled_iff`、`Rotation.Example.three_roles`、`Rotation.Example.ambiguous`、`Rotation.Example.information_loss` |
+| 37.4 | [Styles.Flow](Syntax/Styles/Flow.lean)、[Rock](Syntax/Styles/Rock.lean)、[Arrangements](Syntax/Styles/Arrangements.lean)、[Meter.LayerFamily](Math/Meter/LayerFamily.lean) 与 [Polymeter](Syntax/Styles/Polymeter.lean) | `Flow.mem_rhymes`、`Flow.phase_zero`、`Flow.crossing_iff`、`Flow.phase_scale`、`Flow.number_scale`、`Flow.selected`、`Flow.positions_scale`、`Flow.count_scale`、`Flow.cross_scale`、`Flow.carries_scale`、`Flow.accompaniment`、`Flow.Example.rebar`、`Rock.different_groupings`、`Rock.common_boundary`、`Meter.joint_iff`、`Meter.joint_solutions`、`Polymeter.period`、`Polymeter.returns`、`Polymeter.bar_iff`、`Polymeter.hit_scale`、`Polymeter.joint_scale`、`Polymeter.all_scaled`、`Polymeter.period_scale`、`Polymeter.Example.ensemble`、`Polymeter.Example.alignment` |
 
 | 提交 | 源码范围 |
 | --- | --- |
@@ -337,9 +347,9 @@
 已有[爵士](Syntax/Jazz.lean)、[现代爵士](Syntax/Styles/ModernJazz.lean)的 `common_melody`、[蓝调](Syntax/Styles/Blues.lean)、[流行](Syntax/Styles/Pop.lean)和[摇滚](Syntax/Styles/Rock.lean)。按[风格来源](Syntax/Styles/Sources.md)及 [Adams 的说唱节奏分析](https://www.mtosmt.org/issues/mto.09.15.5/mto.09.15.5.adams.html)分别提出命题。
 
 - [x] **37.1** 对属七、扩展音与省略规则，证明三全音替代前后三音与七音的交换关系。固定实际配置的许可条件，求一条旋律同时适用于两和弦的充要条件。比较仅有骨架音、加入升十一音和加入其他扩展音时允许集合的差别。
-- [ ] **37.2** 把 ii–V–I、次属链、调式借用与大三度循环写成带目标调区的替换关系。证明循环回归所需步数、调区终点保持和连续替换的条件。对 Bebop 趋近、包围、导向音与行走低音给出落点约束及无解情形。
-- [ ] **37.3** 分开描述蓝调的呼应、蓝音的连续音高范围、固定低音型与和弦循环。对主歌、副歌、桥段和循环和声证明带段首重音或歌词边界的旋转等价条件。用同和弦循环、不同形式功能的两种读法检验信息损失。
-- [ ] **37.4** 在带音节、韵脚、重音与伴奏击点的序列上定义说唱的相位、跨小节延续及韵组。对摇滚与金属的吉他、鼓与人声分别给出周期，证明改变记谱小节或拍格后哪些对齐量仍保持。
+- [x] **37.2** 把 ii–V–I、次属链、调式借用与大三度循环写成带目标调区的替换关系。证明循环回归所需步数、调区终点保持和连续替换的条件。对 Bebop 趋近、包围、导向音与行走低音给出落点约束及无解情形。
+- [x] **37.3** 分开描述蓝调的呼应、蓝音的连续音高范围、固定低音型与和弦循环。对主歌、副歌、桥段和循环和声证明带段首重音或歌词边界的旋转等价条件。用同和弦循环、不同形式功能的两种读法检验信息损失。
+- [x] **37.4** 在带音节、韵脚、重音与伴奏击点的序列上定义说唱的相位、跨小节延续及韵组。对摇滚与金属的吉他、鼓与人声分别给出周期，证明改变记谱小节或拍格后哪些对齐量仍保持。
 
 ## Stage 38　十二音、序列、频谱、偶然与电子音乐
 
