@@ -110,4 +110,119 @@ def tension : Hierarchy → ℕ
 
 theorem leading_tone : attraction ⟨0,0⟩ 11 0 > attraction ⟨0,0⟩ 0 11 := by decide +kernel
 
+def shift (k : ZMod 12) (x : State) : State := ⟨x.key + k, x.degree⟩
+
+theorem relative_shift (k : ZMod 12) (x : State) (d : ZMod 7) :
+    relative (shift k x) d = relative x d + 7*k := by
+  simp only [relative, shift, mul_add]
+  ac_rfl
+
+set_option maxHeartbeats 4000000 in
+theorem layer_shift (k : ZMod 12) (x : State) (i : Fin 5) :
+    layer (shift k x) i = (layer x i).image (fun p ↦ p + 7*k) := by
+  obtain ⟨a, b⟩ := x
+  revert a b i k
+  decide +kernel
+
+theorem mem_shift (k : ZMod 12) (x : State) (i : Fin 5) (p : PitchClass12) :
+    p + 7*k ∈ layer (shift k x) i ↔ p ∈ layer x i := by
+  simp [layer_shift]
+
+theorem delta_shift (k : ZMod 12) (x y : State) :
+    delta (shift k x) (shift k y) = delta x y := by
+  have e : changed (shift k x) (shift k y) = changed x y := by
+    apply Finset.sum_congr rfl
+    intro i _
+    have eq : layer (shift k y) i \ layer (shift k x) i =
+        (layer y i \ layer x i).image (fun p ↦ p + 7*k) := by
+      ext p
+      obtain ⟨q, rfl⟩ : ∃ q, q + 7*k = p := ⟨p - 7*k, sub_add_cancel _ _⟩
+      simp [Finset.mem_sdiff, mem_shift]
+    rw [eq, Finset.card_image_of_injective _ (fun _ _ h ↦ add_right_cancel h)]
+  rw [delta, delta, e]
+  simp [shift, circle]
+
+theorem attraction_shift (k : ZMod 12) (x : State) (p q : PitchClass12) :
+    attraction (shift k x) (p + 7*k) (q + 7*k) = attraction x p q := by
+  simp [attraction, strength, mem_shift, circle]
+
+def move (k : ZMod 12) : Hierarchy → Hierarchy
+  | .leaf x => .leaf (shift k x)
+  | .branch x l r => .branch (shift k x) (move k l) (move k r)
+
+theorem tension_shift (k : ZMod 12) (t : Hierarchy) : tension (move k t) = tension t := by
+  have root (u : Hierarchy) : (move k u).root = shift k u.root := by cases u <;> rfl
+  induction t with
+  | leaf => rfl
+  | branch x l r hl hr => simp only [move, tension, root, delta_shift, hl, hr]
+
+structure Frame where
+  state : State
+  levels : Fin 5 → PcSet
+
+def axes (x y : State) := circle x.key y.key + circle x.degree y.degree
+
+private theorem axes_triangle (x y z : State) : axes x z ≤ axes x y + axes y z := by
+  have a : ∀ i j k : ZMod 12, circle i k ≤ circle i j + circle j k := by decide +kernel
+  have b : ∀ i j k : ZMod 7, circle i k ≤ circle i j + circle j k := by decide +kernel
+  unfold axes
+  rw [add_add_add_comm (circle x.key y.key)]
+  exact Nat.add_le_add (a _ _ _) (b _ _ _)
+
+private theorem axes_zero (x y : State) : axes x y = 0 ↔ x = y := by
+  have a : ∀ i j : ZMod 12, circle i j = 0 ↔ i = j := by decide +kernel
+  have b : ∀ i j : ZMod 7, circle i j = 0 ↔ i = j := by decide +kernel
+  cases x; cases y; simp [axes, a, b]
+
+def gap (x y : Frame) := axes x.state y.state + ∑ i, (y.levels i \ x.levels i).card
+
+theorem gap_triangle (x y z : Frame) : gap x z ≤ gap x y + gap y z := by
+  unfold gap
+  rw [add_add_add_comm (axes x.state y.state), ← Finset.sum_add_distrib]
+  exact Nat.add_le_add (axes_triangle _ _ _)
+    (Finset.sum_le_sum fun i _ ↦ change_triangle _ _ _)
+
+theorem gap_symm (x y : Frame) (h : ∀ i, (x.levels i).card = (y.levels i).card) :
+    gap x y = gap y x := by
+  have e : axes x.state y.state = axes y.state x.state := by
+    unfold axes circle
+    congr 1 <;> exact min_comm _ _
+  rw [gap, gap, e]
+  congr 1
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.card_sdiff_comm (h i).symm
+
+theorem gap_zero (x y : Frame) (h : ∀ i, (x.levels i).card = (y.levels i).card) :
+    gap x y = 0 ↔ x = y := by
+  constructor
+  · intro e
+    rw [gap, Nat.add_eq_zero_iff, axes_zero] at e
+    have l : x.levels = y.levels := by
+      funext i
+      have a := Finset.single_le_sum (s := Finset.univ)
+        (f := fun j ↦ (y.levels j \ x.levels j).card) (fun _ _ ↦ Nat.zero_le _)
+        (Finset.mem_univ i)
+      rw [e.2, Nat.le_zero, Finset.card_eq_zero, Finset.sdiff_eq_empty_iff_subset] at a
+      exact (Finset.eq_of_subset_of_card_le a (h i).le).symm
+    obtain ⟨s, u⟩ := x
+    obtain ⟨t, v⟩ := y
+    exact congrArg₂ Frame.mk e.1 l
+  · rintro rfl; simp [gap]
+
+def minor (harmonic : Bool) (s : State) : Frame :=
+  let table : ZMod 7 → PitchClass12 := ![0,7,2,8,3,if harmonic then 11 else 10,5]
+  let r := fun d ↦ 7*s.key + table (s.degree + d)
+  ⟨s, ![{r 0}, {r 0,r 1}, {r 0,r 1,r 4}, Finset.univ.image r, Finset.univ]⟩
+
+set_option maxHeartbeats 5000000 in
+theorem minor_card (b : Bool) (s : State) (i : Fin 5) :
+    ((minor b s).levels i).card = (![1,2,3,7,12] : Fin 5 → ℕ) i := by
+  obtain ⟨k,d⟩ := s
+  revert b k d i
+  decide +kernel
+
+theorem hidden_mode :
+    gap (minor false ⟨0,0⟩) (minor true ⟨0,0⟩) = 1 ∧
+    ∀ i : Fin 5, i ≠ 3 → (minor false ⟨0,0⟩).levels i = (minor true ⟨0,0⟩).levels i := by
+  decide +kernel
+
 end Musiclib.Cognition.TPS
