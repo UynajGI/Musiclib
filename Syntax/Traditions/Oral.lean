@@ -1,4 +1,5 @@
 import Syntax.Traditions.Ensembles
+import Syntax.Traditions.WestAfrica
 
 namespace Musiclib.Syntax.Traditions.Oral
 open Pulse Ensembles

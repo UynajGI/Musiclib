@@ -30,6 +30,13 @@ theorem unique_answer (p : Pattern n) (allowed : Set (ZMod n)) :
   · exact fun h a ha b hb e ↦ h ha hb ((phase p a b).mpr e)
   · exact fun h a ha b hb e ↦ h a ha b hb ((phase p a b).mp e)
 
+theorem unique_finite (p : Pattern n) (allowed : Finset (ZMod n))
+    (h : ∀ a ∈ allowed, ∀ b ∈ allowed, a-b ∈ stabilizer p → a=b) :
+    (allowed.image fun d ↦ rotate d p).card = allowed.card := by
+  apply Finset.card_image_iff.mpr
+  intro a ha b hb e
+  exact h a ha b hb ((phase p a b).mp e)
+
 def pairOrbit (p q : Pattern n) :=
   Finset.univ.image fun d ↦ (rotate d p, rotate d q)
 
