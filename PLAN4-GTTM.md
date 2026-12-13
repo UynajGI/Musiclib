@@ -24,6 +24,8 @@ Fred Lerdahl、Ray Jackendoff 的 [*A Generative Theory of Tonal Music*](https:/
 
 `witnesses_iff` 和 `check_iff` 分别判存在和双向约束。`exclusive`、`one_side` 要求时间跨度树表层事件无重复，才可由一侧有见证推出只需检查这一侧。`Example.repeated` 使转位事件重复出现，两个方向都有见证。`preferred_iff` 对任意候选列保留全部满足者，若无满足者保留原列。`Example.phrase_sides` 比较属和弦直接、间接从属末和弦与反向支配。蓝图 `thm:region-attachment`。
 
+[RegionCandidates](Syntax/Analysis/RegionCandidates.lean) 从时间跨度树的表层取区域内点。两端须在表层，内点起音严格介于两端之间。重要性按外给自然数比较，`leaders_iff`、`leaders_nonempty` 选出所有最高分内点，有内点即有解。`checkTree_iff` 对每个并列者检查两个方向的蕴含式，`reading_region` 允许从相配的延长树取同一表层。`preferTrees_iff` 在有人选通过时保留全部通过者，否则保留原列。`Example.tied_region` 中两内点并列，只检验第一个会漏掉第二处违反从属条件的情形。并列时全部检查和按物理起音取严格内点是库内约定。
+
 ## PRPR 6 与交互原则
 
 [教学页第 IV 节，第 145–157 行](https://github.com/chromatone/chromatone.center/blob/e7a14e12ca0b42ff9573d5892090b6899d824a73/content/theory/composition/generative/index.md?plain=1#L145-L157)将 PRPR 6 称为 *Normative prolongational structure*。原句开头为 “A cadenced group preferably contains four (five) elements in its prolongational structure”。适用对象为有终止的组，比较该组的延长结构。`preferably` 表示偏好。四项和五项指下表中的结构角色，不能据此规定表层起音数或叶数。
@@ -76,6 +78,10 @@ Fred Lerdahl、Ray Jackendoff 的 [*A Generative Theory of Tonal Music*](https:/
 
 ## 分组与节拍偏好
 
+[Miura 等（2010）表 1、2](https://doi.org/10.2197/ipsjjip.18.263)的 GPR 2a、2b、3a–d 在 [MarkedCues](Syntax/Analysis/MarkedCues.lean) 中各计一分。休止与连线间隔任一达到严格局部最大即计 2a，二者同时成立也只计一次。`count_pos` 等价于带标记边界，`count_eq_iff` 给恢复原分数的充要条件。GPR 4 比较直接子组与本组，`salient_descendant` 将上界传递到全部后代。`Examples.salience_change` 给标记使原判定分别失效和成立的两例。等权、允许并列和标记取值为库内选择。
+
+MPR 5f 分两读法。[Dodson 附录 1](https://doi.org/10.30535/mto.8.1.1)列归约和声持续时间，`duration_iff` 对所有有标记的起音对要求时长严格较长者拍强严格较高。[Temperley 图 2](https://doi.org/10.1017/S0261143000008710)列和声变化偏好，`root_pair` 用根音改变和第二音是否在最高层拍点近似。`root_only` 与 `duration_only` 固定起音 3、8 及和声时长 5、2，在四拍格、三拍格分别只通过一种。见[蓝图](Blueprint/src/p4markedcues.tex)。
+
 [教学页第 75 行](https://github.com/chromatone/chromatone.center/blob/e7a14e12ca0b42ff9573d5892090b6899d824a73/content/theory/composition/generative/index.md?plain=1#L75)的 GPR 7 对两种归约使用 “and/or”。[GroupContext](Syntax/Analysis/GroupContext.lean) 固定拍格和起音列，允许同一分组有多种合法的归约树对。以违规分支的叶数平方和度量两类冲突，分别比较时间跨度树中的拍强与延长树中的中心次数。`conflict_iff` 刻画两项严格反向排序，`tie_iff` 刻画两项分别相等。`mem_preferred` 和 `grouping_iff` 取至少一项达到全列最小的读法及其分组。`ExamplePair.strict_extension` 中两项冲突权为 (0,4)、(4,0)、(0,0)、(4,4)，前三项入选；原联合条件仅保留第三项。权重及取极小值属于库内比较方法。
 
 [第 97 行](https://github.com/chromatone/chromatone.center/blob/e7a14e12ca0b42ff9573d5892090b6899d824a73/content/theory/composition/generative/index.md?plain=1#L97)与 [Dodson 附录 1](https://doi.org/10.30535/mto.8.1.1) 分列 MPR 5a–f。`MPR5b` 至 `MPR5e` 依次按力度、连线、奏法及归约音的标记取起点。`marked_iff` 只比较同类有标记的起点，时长较长者要求拍强严格较高。标记缺失与时长为零不同。`marked_longest` 另要求根中心有标记且满足强拍偏好；`incompatible` 排除同一对起点上两个严格反向的时长次序同时合规。谱例及两种拍格的判别见[蓝图](Blueprint/src/p4groupcontext.tex)。
@@ -85,6 +91,8 @@ Fred Lerdahl、Ray Jackendoff 的 [*A Generative Theory of Tonal Music*](https:/
 [教学页第 127、133–134 行](https://github.com/chromatone/chromatone.center/blob/e7a14e12ca0b42ff9573d5892090b6899d824a73/content/theory/composition/generative/index.md?plain=1#L127-L134) 对应 [SpanContext](Syntax/Analysis/SpanContext.lean)。TSRPR 2a 与 2b 分别在同一候选列比较内在协和度和与局部主音的亲近度。`common_iff`、`conflict_iff` 区分共同最优和冲突；存在共同最优时，`sum_iff` 才把两项相加的最优集等同于交集。两种评分及主音均外给。
 
 TSRPR 8 要求至少一个较大的组在指定位置连续包含当前跨度，且有候选中心可作该组的结构开端。`eight_iff` 在适用时保留所有中心序号最小的候选，否则保留原列。`eight_endpoint` 另要求存在首位中心。TSRPR 9 只比较给定全曲的结构结尾与结构开端。`nine_iff` 在有结尾候选时淘汰只标开端的候选，保留没有标记或兼有两种角色的读法。`Example.relative_position` 和 `Example.structural_ending` 分别使优选中心不在首位和末位。参见[蓝图](Blueprint/src/p4spancontext.tex)。
+
+[RegionCandidates](Syntax/Analysis/RegionCandidates.lean) 对 TSRPR 8 另按每个候选自身能否充当较大组的结构开端检验。`applies_iff` 说明原触发条件恰为至少一名候选合格。`beginning_iff` 仅在合格者中取序号最小的全部读法，无合格者保留原列；`all_eligible` 证明全体合格时两种算法一致。`Example.different_beginnings` 中仅属和弦合格，全列取最早者选首和弦，逐候选比较选属和弦。参见[蓝图](Blueprint/src/p4regioncandidates.tex)。
 
 ## 时间跨度偏好的次序
 

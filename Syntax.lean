@@ -117,6 +117,7 @@ import Syntax.Analysis.GroupIntervals
 import Syntax.Analysis.Preferences
 import Syntax.Analysis.RuleCriteria
 import Syntax.Analysis.GroupContext
+import Syntax.Analysis.MarkedCues
 import Syntax.Analysis.CadentialRetention
 import Syntax.Analysis.AugmentedSpan
 import Syntax.Analysis.HeadFormation
@@ -132,6 +133,7 @@ import Syntax.Analysis.Comparison
 import Syntax.Analysis.Alap
 import Syntax.Analysis.SpanPreference
 import Syntax.Analysis.SpanContext
+import Syntax.Analysis.RegionCandidates
 import Syntax.Analysis.FullScore
 import Syntax.Analysis.CadenceFit
 import Syntax.Analysis.MusicalTime
