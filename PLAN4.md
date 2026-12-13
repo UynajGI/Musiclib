@@ -8,7 +8,7 @@
 
 本版以 2026-12-13 的提交 [`86c9d15`](https://github.com/UynajGI/Musiclib/commit/86c9d1570fa280f39ed66492c24452087b6a148f) 为基线，该提交的 [CI 构建与部署](https://github.com/UynajGI/Musiclib/actions/runs/49055133312)均已通过。其父提交 `ddfc1b0` 在 218 通过 181 个正式模块、15,701 条声明的公理审计及 753 处蓝图引用检查。两版只在 PLAN3 第 9 行有差异。声明数包括定义、实例和辅助引理。PLAN3 已验收 25/32 项，其中另行约定的理论部分完成 13/13。
 
-**本版共 30 个阶段、130 项新增研究任务，已验收 6/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
+**本版共 30 个阶段、130 项新增研究任务，已验收 11/130。** 下文“已有”列举可复用的声明。每个方框对应一项任务，可涉及多个原文命题。除明确引述的结果外，方框中的公式、推广和反例都是本库拟研究的命题。
 
 | 统计对象 | 分母 | 分子与报告方式 |
 | --- | --- | --- |
@@ -29,6 +29,16 @@
 | 32.1 | [Syntax.Language](Syntax/Language.lean) | `predominant_iff`、`dominant_iff`、`tonic_iff`、`mem_analyses`、`parses_iff` |
 | 39.1 | [Math.Global.Chinese](Math/Global/Chinese.lean) | `octave_ratio`、`octave_equiv_iff`、`jingfang_octaves` |
 | 49.1 | [Math.Topos.CoordinationImage](Math/Topos/CoordinationImage.lean) | `Presentation.injective_iff`、`surjective_iff`、`unique_on_image`、`SingleLeg.strict` |
+
+第二批五项采用源码 [`e2b6559`](https://github.com/UynajGI/Musiclib/commit/e2b65591f2e40a7871704f8fc8ef1f6d24a7a2f7)，218 验证通过，[GitHub Actions 49064969295](https://github.com/UynajGI/Musiclib/actions/runs/49064969295) 成功。
+
+| 验收项 | 模块 | 主要声明 |
+| --- | --- | --- |
+| 24.1 | [Math.Tuning.FiveLimit](Math/Tuning/FiveLimit.lean) | `steps_image`、`kernel_saturated`、`steps_kernel`、`temperament_kernel`、`syntonic_steps` |
+| 28.2 | [Math.Geometry.Matching](Math/Geometry/Matching.lean) | `bounded_iff_hall`、`obstruction_iff`、`minDist_iff_hall`、`unison_tritone` |
+| 29.2 | [Math.SetTheory.Fourier](Math/SetTheory/Fourier.lean) | `spectral_cover`、`tiling_iff_convolution`、`spectral_tiling`、`tiling_examples` |
+| 38.1 | [Math.Transformational.AllIntervals](Math/Transformational/AllIntervals.lean) | `complete_iff`、`last_interval`、`complete_twelve`、`odd_seven` |
+| 46.1 | [Math.Acoustics.Sethares](Math/Acoustics/Sethares.lean) | `cross_derivatives`、`cross_alignment_minimum`、`wide_band_counterexample`、`unaligned_counterexample` |
 
 | 提交 | 源码范围 |
 | --- | --- |
@@ -86,7 +96,7 @@
 
 已有 [频率与音分](Core/Frequency.lean)的 `cents_mul`、[素数指数](Math/Tuning/Basic.lean)的 `valuation_primeProduct`、[等分律](Math/Tuning/EqualTemperament.lean)的 `meantone19_syntonic` 和[误差权重区间](Math/Tuning/WeightedRanges.lean)。
 
-- [ ] **24.1** 在五限纯律中以 `(x,y,z) ∈ ℤ³` 表示 `2ˣ3ʸ5ᶻ`。对非零整数调律向量 `(a,b,c)`，定义步数映射 `v(x,y,z) = ax + by + cz`。证明其像为 `gcd(a,b,c)ℤ`，核为秩 2 的自由阿贝尔群。再证明核的饱和性，对任意 `u ∈ ℤ³` 和正整数 `m`，若 `m·u` 属于核，则 `u` 也属于核。证明 `v` 消去 `81/80` 当且仅当 `4b = 4a + c`。推广到有限素数集及多生成元律制。
+- [x] **24.1** 在五限纯律中以 `(x,y,z) ∈ ℤ³` 表示 `2ˣ3ʸ5ᶻ`。对非零整数调律向量 `(a,b,c)`，定义步数映射 `v(x,y,z) = ax + by + cz`。证明其像为 `gcd(a,b,c)ℤ`，核为秩 2 的自由阿贝尔群。再证明核的饱和性，对任意 `u ∈ ℤ³` 和正整数 `m`，若 `m·u` 属于核，则 `u` 也属于核。证明 `v` 消去 `81/80` 当且仅当 `4b = 4a + c`。推广到有限素数集及多生成元律制。
 - [ ] **24.2** 用整数矩阵刻画正规律制的音差子群。给定音差表，比较其整数张成、饱和子群和商群的挠元。证明整数基变换保持调律关系，给出只按有理线性相关会遗漏挠元的例子。
 - [ ] **24.3** 统一八度、三倍频等任意大于 1 的周期比。证明对数坐标下的最近等分步误差不超过半步，刻画等距时的两解。对有限候选、非负权重求完整最优区间，保留并列最优解，比较无界候选的下确界与最小值。
 - [ ] **24.4** 用各五度的精确偏差表达毕达哥拉斯律、中全音律和指定良律的闭合条件。证明沿五度圈的偏差总和与音差的关系，推导固定若干纯五度后剩余五度的误差下界。自适应纯律另证明和弦转换环路无累积音高漂移的条件。
@@ -123,7 +133,7 @@
 已有[声部进行](Math/Geometry/VoiceLeading.lean)、[稳定子](Math/Geometry/Stabilizer.lean)、[局部图册](Math/Geometry/Atlas.lean)和[有限指数的测地线](Math/Geometry/Geodesics.lean)。对照 Tymoczko 的 *A Geometry of Music*，明确每次取商所遗忘的信息。
 
 - [ ] **28.1** 分步处理八度、声部置换、整体移调与倒影等价。证明所选距离能下降到商空间的条件、商距离为零的判据，分析重复音与额外对称性对稳定子的影响。
-- [ ] **28.2** 对两组等声部数的和弦、阈值 `r ≥ 0`，以距离不超过 `r` 的音对建二分图。证明最大声部位移可控制在 `r` 内当且仅当 Hall 条件成立。重复音按出现位置区分，保留匹配失败的子集证据。
+- [x] **28.2** 对两组等声部数的和弦、阈值 `r ≥ 0`，以距离不超过 `r` 的音对建二分图。证明最大声部位移可控制在 `r` 内当且仅当 Hall 条件成立。重复音按出现位置区分，保留匹配失败的子集证据。
 - [ ] **28.3** 补上最大范数的常速测地线。刻画最优配对和八度提升的并列情况，证明单声部从 0 到 6 有两条等长最短弧。比较最小总位移与最小最大位移的最优解集。
 - [ ] **28.4** 给定多和弦路径，分别研究无记忆配对和带固定声部、音域、交叉约束的配对。证明独立逐段最优可拼接的条件，构造加上跨段约束后局部最优不可拼接的实例。声部增减时须显式定义进入与退出代价。
 
@@ -132,7 +142,7 @@
 已有 [Bjorklund 算法](Math/Rhythm/Bjorklund.lean)的 `word_maximallyEven`，以及 [Vuza 全阶分类](Math/Rhythm/Classification.lean) `exists_vuza_iff_not_goodShape`，后者适用于所有 `n > 1`。本阶段研究每个阶内的结构。
 
 - [ ] **29.1** 对 `0 < k ≤ n` 的欧几里得节奏，证明最小正周期为 `n / gcd(n,k)`，平移稳定子阶为 `gcd(n,k)`。证明与按相同参数构造的最大均匀音阶之间的旋转对应，另列全休止与全击点。
-- [ ] **29.2** 复用 26.1 的变换约定。对有限循环群的两个子集 `A,B`，证明每个位置恰有一种和表示当且仅当 `|A|·|B| = n` 且每个非零频率处两指示函数的傅里叶变换乘积为零。推广到固定重数的覆盖。
+- [x] **29.2** 复用 26.1 的变换约定。对有限循环群的两个子集 `A,B`，证明每个位置恰有一种和表示当且仅当 `|A|·|B| = n` 且每个非零频率处两指示函数的傅里叶变换乘积为零。推广到固定重数的覆盖。
 - [ ] **29.3** 对模 `n` 的铺砌对，允许两因子独立平移、同时乘以同一个模 `n` 的可逆剩余类以及互换次序。证明这些操作保持铺砌及非周期性。选取每条轨道中字典序最小的编码，证明规范代表的唯一性，分析因子大小相同但不等价的卡农。
 - [ ] **29.4** 研究节奏因子分解、局部替换与复合。证明替换保持唯一覆盖的充要条件，区分保持覆盖与保持非周期性。对多因子卡农给出两两检查通过而整体重叠的反例。
 
@@ -213,7 +223,7 @@
 
 已有[十二音](Math/Transformational/Serialism.lean)的 `all_interval_exists`、[全参数序列](Math/Transformational/TotalSerialism.lean)、[频谱技法](Math/Acoustics/Spectralism.lean)、[随机声群](Math/Expectation/Xenakis.lean)及[电子音乐](Syntax/Styles/Electronic.lean)。
 
-- [ ] **38.1** 对 `n > 1`，要求音列遍历 `ℤ/nℤ` 一次且 `n−1` 个相邻有向音程恰遍历全部非零元，不计尾首。证明存在当且仅当 `n` 为偶数，此时末首差为 `n/2`。必要性用差分求和，充分性用 `0,1,−1,2,−2,…` 截取 `n` 项。回到 `n = 12` 核对现有音列。
+- [x] **38.1** 对 `n > 1`，要求音列遍历 `ℤ/nℤ` 一次且 `n−1` 个相邻有向音程恰遍历全部非零元，不计尾首。证明存在当且仅当 `n` 为偶数，此时末首差为 `n/2`。必要性用差分求和，充分性用 `0,1,−1,2,−2,…` 截取 `n` 项。回到 `n = 12` 核对现有音列。
 - [ ] **38.2** 分别刻画原形、倒影、逆行、逆行倒影、循环置换及分割组合的群作用。对多参数序列证明各参数独立重排保持边缘计数的条件，构造联合配对改变的例子。给出参数周期同步与相位音乐逐次错位的首个回归时刻。
 - [ ] **38.3** 从谐波、非谐和分音、频率调制边带与音高量化建立和声材料。限定频带与误差，证明量化何时保持频率次序、何时合并不同分音。对离散采样给出混叠的等价类及可辨识条件。
 - [ ] **38.4** 将开放曲式、机会操作、有限随机过程和规则作曲作为数学对象。证明有限状态过程的可达性和终止概率条件，区分终止概率为 1 与步数有统一上界。对独立与相关声群分别推导总起音数的方差。
@@ -288,7 +298,7 @@
 
 已有 [Sethares 模型](Math/Acoustics/Sethares.lean)的 `alignment_minimum`、`single_partial_counterexample`、[听觉滤波](Math/Sound/Hearing.lean)及[时间掩蔽](Math/Sound/Scene.lean)。核对 [Sethares 原文](https://doi.org/10.1121/1.408175)及[听觉模型的来源](Math/Sound/Sources.md)，将每个结论限于相应模型。
 
-- [ ] **46.1** 从同谱推广到两个不同的有限正频、正振幅频谱。固定粗糙度核的参数范围，在正频率比处至少一对分音重合时，研究频带充分窄所给的严格局部极小。给出左右导数的显式界，并检查去掉重合或带宽条件时的反例。
+- [x] **46.1** 从同谱推广到两个不同的有限正频、正振幅频谱。固定粗糙度核的参数范围，在正频率比处至少一对分音重合时，研究频带充分窄所给的严格局部极小。给出左右导数的显式界，并检查去掉重合或带宽条件时的反例。
 - [ ] **46.2** 分别建立粗糙度最小、谐和度最大、共同周期和调律误差最小的判据。对有限谱和紧致正频率比区间上的连续评分证明极值存在。对共同周期另列存在条件和可行域，比较各判据何时选出不同音程。无穷分音谱须另证一致收敛或提供尾项界。
 - [ ] **46.3** 在明确的听觉滤波器、响度压缩和掩蔽阈值下，证明强度重标定及频带重叠对判定的影响。区分同时、前向与后向掩蔽。用同谱、不同时间次序的例子说明何时无法从静态频谱恢复判定。
 - [ ] **46.4** 为缺失基频、双耳时差与级差、共同起音和音流分组给出各自的观察函数。证明确定声源、方向或声部划分所需的可辨识条件。对左右对称、前后混淆、倍频歧义和交叉音流分别构造多个可行解释。

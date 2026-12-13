@@ -99,7 +99,9 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 
 对应蓝图 `thm:image-recovery`。初稿 `5359997`。模地址范畴、递归形式和局部下降分别留在 49.2、49.5、49.6。
 
-## 后续一般命题
+## 第二批五项
+
+以下五项在提交 [`e2b6559`](https://github.com/UynajGI/Musiclib/commit/e2b65591f2e40a7871704f8fc8ef1f6d24a7a2f7) 通过 218 验证及 [GitHub Actions 49064969295](https://github.com/UynajGI/Musiclib/actions/runs/49064969295)。
 
 | 编号及初稿 | 定理与依赖 | 范围与边界 |
 | --- | --- | --- |

@@ -963,18 +963,22 @@ Musiclib.Core.Interval.same_class, Musiclib.Core.Interval.written_examples}\lean
 半音差均为 1，字母级数差分别为 0 和 1。负八度和重升重降也在定义域内。
 \end{theorem}
 
-\begin{theorem}[整数调律与生成步长]\label{thm:integer-tuning}
+\begin{theorem}[整数调律与音差]\label{thm:integer-tuning}
 \lean{Musiclib.Math.Tuning.steps_image, Musiclib.Math.Tuning.kernel_saturated,
-Musiclib.Math.Tuning.syntonic_steps, Musiclib.Math.Tuning.syntonic_comparison,
-Musiclib.Math.Tuning.generated_injective, Musiclib.Math.Tuning.generated_examples}
+Musiclib.Math.Tuning.syntonic_steps, Musiclib.Math.Tuning.syntonic_comparison}\leanok
 整数步数 $ax+by+cz$ 的像由三个系数的最大公约数生成，任一整数值加法同态的核均饱和。
-$81/80$ 对应 $(-4,4,-1)$，消去条件为 $4b=4a+c$。在正模数 $n$ 下，
+$81/80$ 对应 $(-4,4,-1)$，消去条件为 $4b=4a+c$。
+\end{theorem}
+
+\begin{theorem}[生成步长与截取长度]\label{thm:generated-step}
+\lean{Musiclib.Math.Tuning.generated_injective, Musiclib.Math.Tuning.generated_examples}
+在正模数 $n$ 下，
 从任意起点按步长 $s$ 生成前 $k$ 项，互异当且仅当 $k\le n/\gcd(s,n)$。
 在十二音级中，步长 7 可走遍全体，步长 4 的第四项已经重复。
 \end{theorem}
 
 \begin{theorem}[循环后继与音阶性质]\label{thm:scale-comparison}
-\uses{thm:integer-tuning}
+\uses{thm:generated-step}
 \lean{Musiclib.Math.Tuning.forward_eq, Musiclib.Math.Tuning.cyclic_neighbor,
 Musiclib.Math.Tuning.Scale.dense_even, Musiclib.Math.Tuning.Scale.small_wellFormed,
 Musiclib.Math.Tuning.Scale.pair_properties, Musiclib.Math.Tuning.Scale.filled_pair,
@@ -1029,14 +1033,18 @@ $r_{m-w}(t)=nm^2-2m\sum_x w(x)+r_w(t)$。取 $m=1$ 与集合指示函数，半�
 周期为四，稳定子阶为二。全休止与全击点允许所有平移。
 \end{theorem}
 
-\begin{theorem}[保音程映射与位置匹配]\label{thm:interval-matching}
+\begin{theorem}[保音程映射]\label{thm:gis-action}
 \lean{Musiclib.Transformational.GIS.equivariant_iff, Musiclib.Transformational.GIS.based_unique,
-Musiclib.Transformational.GIS.Preserves.bijective_iff, Musiclib.Transformational.GIS.Preserves.comp,
-Musiclib.Math.Geometry.VoiceLeading.bounded_iff_hall,
-Musiclib.Math.Geometry.VoiceLeading.obstruction_iff,
-Musiclib.Math.Geometry.VoiceLeading.repeated_source}
+Musiclib.Transformational.GIS.Preserves.bijective_iff, Musiclib.Transformational.GIS.Preserves.comp}
 给定音程群同态，保音程等价于保持右作用，指定一处基点的像后映射唯一存在。
-映射复合对应同态复合，映射双射当且仅当同态双射。另取两个声部数相等的配置，
+映射复合对应同态复合，映射双射当且仅当同态双射。
+\end{theorem}
+
+\begin{theorem}[位置匹配与 Hall 条件]\label{thm:interval-matching}
+\lean{Musiclib.Math.Geometry.VoiceLeading.bounded_iff_hall,
+Musiclib.Math.Geometry.VoiceLeading.obstruction_iff,
+Musiclib.Math.Geometry.VoiceLeading.repeated_source}\leanok
+取两个声部数相等的配置，
 每个位置只连向距离至多 $r$ 的位置。存在逐声部位移至多 $r$ 的置换，当且仅当每组位置的邻集
 至少和它等大。同高的两个声部仍各占一个位置，失败时存在邻集过小的位置子集。
 \end{theorem}
@@ -1056,7 +1064,7 @@ Musiclib.Meter.least_cycle, Musiclib.Meter.three_layers}\leanok
 \lean{Musiclib.Math.Tuning.temperament_kernel, Musiclib.Math.Tuning.steps_kernel,
 Musiclib.Math.SetTheory.tiling_iff_convolution, Musiclib.Math.SetTheory.spectral_tiling,
 Musiclib.Math.SetTheory.tiling_examples, Musiclib.Math.Geometry.VoiceLeading.minDist_iff_hall,
-Musiclib.Math.Geometry.VoiceLeading.unison_tritone}
+Musiclib.Math.Geometry.VoiceLeading.unison_tritone}\leanok
 有限整数格到整数坐标族的线性映射有饱和自由核，核与像的秩之和为输入坐标数。
 非零三元步数映射的像秩为一，故核秩为二。另在循环群中，和为 $t$ 的表示由第一分量 $x$
 唯一指定，第二分量为 $t-x$。铺砌恰对应重数一的覆盖。模四时，$\{0,1\}$ 与
@@ -1129,18 +1137,22 @@ Musiclib.Syntax.Jazz.reharmonize_iff, Musiclib.Syntax.Jazz.shared_extensions}
 三音与七音，分别加入升十一音会使对应的另一个根音进入交集。
 \end{theorem}
 
-\begin{theorem}[分支投射性与全音程构造]\label{thm:ordered-structures}
+\begin{theorem}[归约树的分支投射性]\label{thm:ordered-structures}
 \lean{Musiclib.Syntax.Analysis.GTTM.projective_of_ordered,
-Musiclib.Syntax.Analysis.GTTM.projective_of_weak,
-Musiclib.Transformational.Serialism.alternating_bijective,
+Musiclib.Syntax.Analysis.GTTM.projective_of_weak}
+二叉树的叶时刻非降时，每个分支两端严格居中的叶子均有一条父端仍在闭区间内的入边。
+此处只比较开区间内的时刻，因此同一时刻的叶子可以并列。
+证明按左右子树分解并跟踪节点与中心的相对次序。
+\end{theorem}
+
+\begin{theorem}[全音程音列的存在与末首差]\label{thm:complete-row}
+\lean{Musiclib.Transformational.Serialism.alternating_bijective,
 Musiclib.Transformational.Serialism.even_all_intervals,
 Musiclib.Transformational.Serialism.alternating_twelve,
 Musiclib.Transformational.Serialism.CompleteRow, Musiclib.Transformational.Serialism.complete_iff,
 Musiclib.Transformational.Serialism.last_interval, Musiclib.Transformational.Serialism.complete_twelve,
-Musiclib.Transformational.Serialism.odd_seven}
-二叉树的叶时刻非降时，每个分支两端严格居中的叶子均有一条父端仍在闭区间内的入边。
-此处只比较开区间内的时刻，因此同一时刻的叶子可以并列。
-证明按左右子树分解并跟踪节点与中心的相对次序。另在正偶数阶循环群中，
+Musiclib.Transformational.Serialism.odd_seven}\leanok
+在正偶数阶循环群中，
 截取 $0,1,-1,2,-2,\ldots$ 的前 $n$ 项得到一个排列，依次相邻的 $n-1$ 个差恰好
 遍历非零元。反过来，在任意阶数大于一的全音程音列中，相邻差的和是末首差，
 也是全群元素之和。取负置换全群，故末首差等于自身的相反数。首尾互异，
@@ -1179,12 +1191,16 @@ $\gcd(r,N)\mid 1-(r-1)G$。在两张 53 格音表下，土耳其 Rast 首段必�
 
 \section{声学、演奏和信息}
 
-\begin{theorem}[谐波与双谱粗糙度]\label{thm:spectral-models}
+\begin{theorem}[谐波与公约频率]\label{thm:harmonic-gcd}
 \lean{Musiclib.Sound.gcd_fundamental, Musiclib.Sound.order_examples,
-Musiclib.Sound.exact_compatibility, Musiclib.Acoustics.crossCurve_total,
-Musiclib.Acoustics.cross_derivatives, Musiclib.Acoustics.cross_alignment_minimum}
+Musiclib.Sound.exact_compatibility}
 频率支集恰为 $nf$、$n\in N$ 时，最大公约频率为 $\gcd(N)f$。对阶数 6、10、15，
 任意一对都有公因子，全体最大公约数仍为 1。容许误差取零就恢复精确谐波拟合。
+\end{theorem}
+
+\begin{theorem}[双谱粗糙度的严格局部极小]\label{thm:spectral-models}
+\lean{Musiclib.Acoustics.crossCurve_total, Musiclib.Acoustics.cross_derivatives,
+Musiclib.Acoustics.cross_alignment_minimum}\leanok
 对两个有限正频正振幅谱，若在正比率处有一对分音重合，记重合权重之和为 $C$。
 在给定核族中，收窄频带参数 $k$ 充分大时，左导数小于 $-kC/2$，右导数大于 $kC/2$，
 该处是严格局部极小。
@@ -1193,7 +1209,7 @@ Musiclib.Acoustics.cross_derivatives, Musiclib.Acoustics.cross_alignment_minimum
 \begin{theorem}[重合与带宽的两个反例]\label{thm:band-examples}
 \uses{thm:spectral-models}
 \lean{Musiclib.Acoustics.referenceTone, Musiclib.Acoustics.reinforcedThird,
-Musiclib.Acoustics.wide_band_counterexample, Musiclib.Acoustics.unaligned_counterexample}
+Musiclib.Acoustics.wide_band_counterexample, Musiclib.Acoustics.unaligned_counterexample}\leanok
 以频率、振幅记每个分音。取 $S=\{(1,1),(3,2)\}$，$T=\{(1,1)\}$。
 比率为一时有重合，但 $k=\log(4/3)$ 时右导数为 $-k/4$，该点没有严格局部极小。
 取两个相同的 $T$ 并把比率改为三，此时没有重合，对每个 $k>\log 2$ 右导数均为负。
