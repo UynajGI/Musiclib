@@ -69,7 +69,10 @@ theorem licensed_iff (k : Species) (p : Option Slice) (s : Slice) (n : Option Sl
   | none => simp [dissonanceTest, Licensed, h]
   | some q =>
     obtain ⟨a, b⟩ := q
-    simp [dissonanceTest, Licensed, h, consonant_iff, exception_iff]
+    have hl : Licensed k p s n ↔ Stable a b ∨ ExceptionAllowed k p s n b := by
+      simp [Licensed, h]
+    rw [hl, ← consonant_iff]
+    cases hc : consonant a b <;> simp [dissonanceTest, h, hc, exception_iff]
 
 theorem dissonances_iff (k : Species) (x : CounterpointInput) : dissonances k x = [] ↔
     ∀ l c r, x.slices = l ++ c :: r → Licensed k l.getLast? c r.head? := by
@@ -112,14 +115,14 @@ abbrev Durations (x : CounterpointInput) :=
     finish x.cantus = finish x.counterpoint ∧ 0 < finish x.cantus
 
 theorem durations_iff (x : CounterpointInput) : durationErrors x = [] ↔ Durations x := by
-  simp [durationErrors, Durations, pos_iff_ne_zero, and_assoc]
+  simp [durationErrors, Durations, pos_iff_ne_zero]
 
 def Cantus (x : CounterpointInput) :=
   ∀ b ∈ x.cantus.head?.toList, ∀ e ∈ x.cantus,
     e.pitch ≠ none ∧ e.event.duration = b.event.duration
 
 theorem cantus_iff (x : CounterpointInput) : cantusErrors x = [] ↔ Cantus x := by
-  cases h : x.cantus <;> simp [cantusErrors, Cantus, h, Option.isSome_iff_ne_none]
+  cases h : x.cantus <;> simp [cantusErrors, Cantus, h]
 
 abbrev Opening (s : Slice) := ∀ u, pitches s = some u → Pure u.1 u.2
 
