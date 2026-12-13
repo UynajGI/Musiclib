@@ -18,6 +18,12 @@ Fred Lerdahl、Ray Jackendoff 的 [*A Generative Theory of Tonal Music*](https:/
 
 公开教学资料为 Chromatone 的 [*Generative theory of tonal music*](https://github.com/chromatone/chromatone.center/blob/e7a14e12ca0b42ff9573d5892090b6899d824a73/content/theory/composition/generative/index.md?plain=1#L1-L8)。页面标注 2021-11-13，所核文件固定在 2023-07-11 的提交 `e7a14e1`。首段指向英语维基百科并提及 1983 年原书。下文引号内的教学页措辞只归于该页，转录疑点按原样保留。
 
+## PRPR 2 的跨度与从属
+
+[教学页第 148 行](https://github.com/chromatone/chromatone.center/blob/e7a14e12ca0b42ff9573d5892090b6899d824a73/content/theory/composition/generative/index.md?plain=1#L148)写明 “If there is a time-span that contains ei and ek but not ej”，并要求交换两端再检验。分析者给出区域两端和最重要的内点。与 [Whitehorne.local_parent](Syntax/Analysis/RuleCriteria.lean) 固定子树比较父端不同，[RegionAttachment](Syntax/Analysis/RegionAttachment.lean) 在全部子树中寻找见证，把展开解释为内点沿一条或多条边从属于相应端点，排除自身。
+
+`witnesses_iff` 和 `check_iff` 分别判存在和双向约束。`exclusive`、`one_side` 要求时间跨度树表层事件无重复，才可由一侧有见证推出只需检查这一侧。`Example.repeated` 使转位事件重复出现，两个方向都有见证。`preferred_iff` 对任意候选列保留全部满足者，若无满足者保留原列。`Example.phrase_sides` 比较属和弦直接、间接从属末和弦与反向支配。蓝图 `thm:region-attachment`。
+
 ## PRPR 6 与交互原则
 
 [教学页第 IV 节，第 145–157 行](https://github.com/chromatone/chromatone.center/blob/e7a14e12ca0b42ff9573d5892090b6899d824a73/content/theory/composition/generative/index.md?plain=1#L145-L157)将 PRPR 6 称为 *Normative prolongational structure*。原句开头为 “A cadenced group preferably contains four (five) elements in its prolongational structure”。适用对象为有终止的组，比较该组的延长结构。`preferably` 表示偏好。四项和五项指下表中的结构角色，不能据此规定表层起音数或叶数。

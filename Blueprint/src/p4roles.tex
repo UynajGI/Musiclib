@@ -84,3 +84,33 @@ $\mathrm{IV}$ 满足第 6e 项，直接子端中没有符合条件的下属进�
 只把第 6c 项改成强延长，第二棵树两种读法都不满足。
 沿用弱延长而把所有事件改成同级，第二棵树满足四角色读法，五角色所需的次级消失。
 \end{theorem}
+
+\begin{theorem}[时间跨度对延长区域内点的双向约束]\label{thm:region-attachment}
+\uses{thm:prolongational-roles}
+\lean{Musiclib.Syntax.Analysis.GTTM.RegionAttachment.Separates,
+Musiclib.Syntax.Analysis.GTTM.RegionAttachment.witnesses,
+Musiclib.Syntax.Analysis.GTTM.RegionAttachment.witnesses_iff,
+Musiclib.Syntax.Analysis.GTTM.RegionAttachment.exclusive,
+Musiclib.Syntax.Analysis.GTTM.RegionAttachment.Follows,
+Musiclib.Syntax.Analysis.GTTM.RegionAttachment.check,
+Musiclib.Syntax.Analysis.GTTM.RegionAttachment.check_iff,
+Musiclib.Syntax.Analysis.GTTM.RegionAttachment.one_side,
+Musiclib.Syntax.Analysis.GTTM.RegionAttachment.preferred,
+Musiclib.Syntax.Analysis.GTTM.RegionAttachment.preferred_iff,
+Musiclib.Syntax.Analysis.GTTM.RegionAttachment.Example.dominantHead,
+Musiclib.Syntax.Analysis.GTTM.RegionAttachment.Example.phrase_sides,
+Musiclib.Syntax.Analysis.GTTM.RegionAttachment.Example.repeated}
+依 Chromatone 教学页（提交 \texttt{e7a14e1}，第 148 行）PRPR 2，分析者指定
+延长区域两端 $a,b$ 及其中最重要的内点 $k$。若时间跨度树有一棵子树同时包含
+$a,k$ 而不含 $b$，则偏好 $k$ 为延长树上 $a$ 的真后代。交换两端也施加同一条件。
+这里将展开解释为至少经过一条依附边，且两端事件不同于其各自的真后代。
+枚举子树并检验事件归属，再按延长树分支作可达性检查，恰好判定这两个蕴含式。
+若两侧都没有见证，所有候选均满足。有限候选列有满足者时保留全部满足者，否则保留原列。
+
+若表层没有重复事件，两侧的见证不能共存。按树归纳，见证不可能为根；
+同侧子树用归纳假设，分处两侧则两子树都含 $k$，与无重复矛盾。
+因此已知一侧有见证时，只须检验该侧的真后代关系。
+例中 $\mathrm{I,I^{6},V,I}$ 的前两项和后两项分别提供两侧见证。
+属和弦直接或间接从属于末和弦的两种读法都满足右侧条件；改由属和弦支配末和弦则失败。
+若将属和弦换成首组同一个转位事件，使其重复出现，则同一内点可同时有两侧见证。
+\end{theorem}

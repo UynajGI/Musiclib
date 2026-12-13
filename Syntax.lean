@@ -117,6 +117,7 @@ import Syntax.Analysis.AugmentedSpan
 import Syntax.Analysis.HeadFormation
 import Syntax.Analysis.LocalReduction
 import Syntax.Analysis.ProlongationalRoles
+import Syntax.Analysis.RegionAttachment
 import Syntax.Analysis.Optimal
 import Syntax.Analysis.Reduction
 import Syntax.Analysis.Hierarchy
