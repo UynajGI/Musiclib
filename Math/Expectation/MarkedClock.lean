@@ -1,5 +1,6 @@
 import Math.Expectation.Xenakis
 import Mathlib.Probability.HasLaw
+import Mathlib.Probability.ConditionalProbability
 import Mathlib.Probability.Independence.Basic
 import Mathlib.Probability.Independence.Integration
 import Mathlib.MeasureTheory.Integral.Prod
@@ -738,6 +739,119 @@ theorem expectations {Ξ : Type*} [MeasurableSpace Ξ] {R : Measure Ξ}
     (∫ w, (u.enumerate a T).singles L w ∂P.prod R) = m ∧
     (∫ w, (u.enumerate a T).pairs L w ∂P.prod R) = m^2 / 2 :=
   ⟨(u.first_moment a T).2, ((u.enumerate a T).expectations L hm law ind).2⟩
+
+theorem boundary {Ξ : Type*} [MeasurableSpace Ξ] {R : Measure Ξ}
+    {D : Measure ℝ} [IsProbabilityMeasure D] (L : ℕ → Ξ → ℝ) (hm : ∀ i, Measurable (L i))
+    (law : ∀ i, HasLaw (L i) D R) (ind : iIndepFun L R) (hz : T = 0 ∨ u.rate = 0) :
+    P.real {ω | u.arrivals a T ω = 0} = 1 ∧
+    (∫ ω, (u.arrivals a T ω : ℝ) ∂P) = 0 ∧
+    (∫ w, (u.enumerate a T).singles L w ∂P.prod R) = 0 ∧
+    (∫ w, (u.enumerate a T).pairs L w ∂P.prod R) = 0 := by
+  have h := u.expectations a T L hm law ind
+  constructor
+  · rw [u.silence]
+    rcases hz with hT | hr
+    · simp [hT]
+    · simp [hr]
+  · rcases hz with hT | hr
+    · simpa [hT] using h
+    · simpa [hr] using h
+
+theorem copy_event (hr : 0 < (u.rate : ℝ) * T) :
+    let X := u.arrivals a T
+    P.real {ω | X ω + X ω = 1} = 0 ∧
+    0 < (countLaw (u.rate + u.rate) T).real {1} ∧ ¬ IndepFun X X P := by
+  let X := u.arrivals a T
+  have he : {ω | X ω + X ω = 1} = ∅ := by
+    ext ω
+    simp only [Set.mem_ofPred_eq, Set.notMem_empty, iff_false]
+    exact (copied _ hr).1 _
+  have hp : 0 < (countLaw (u.rate + u.rate) T).real {1} := by
+    rw [countLaw, poissonMeasure_real_singleton, NNReal.coe_mul, NNReal.coe_add,
+      ← two_mul, mul_assoc]
+    exact (copied _ hr).2
+  have hz : P.real {ω | X ω + X ω = 1} = 0 := by rw [he]; simp
+  refine ⟨hz, hp, ?_⟩
+  intro h
+  have e := (u.merge u a T h).measureReal_eq (p := fun k ↦ k = 1)
+    (show MeasurableSet ({1} : Set ℕ) from measurableSet_singleton 1)
+  exact hp.ne (hz.symm.trans e)
+
+private theorem joint (v : Clock P) (h : IndepFun (u.arrivals a T) (v.arrivals a T) P)
+    (i j : ℕ) :
+    P.real {ω | u.arrivals a T ω = i ∧ v.arrivals a T ω = j} =
+      mass (u.rate * (T : ℝ)) i * mass (v.rate * (T : ℝ)) j := by
+  have e := congrArg ENNReal.toReal (h.measure_inter_preimage_eq_mul {i} {j}
+    (measurableSet_singleton i) (measurableSet_singleton j))
+  rw [ENNReal.toReal_mul] at e
+  calc
+    _ = P.real {ω | u.arrivals a T ω = i} * P.real {ω | v.arrivals a T ω = j} := e
+    _ = _ := by simp only [u.count_probability, v.count_probability, mass]
+
+theorem fixed_total (v : Clock P) (hv : v.rate = u.rate)
+    (h : IndepFun (u.arrivals a T) (v.arrivals a T) P) (hr : 0 < (u.rate : ℝ) * T) :
+    let X := u.arrivals a T
+    let Y := v.arrivals a T
+    let E := {ω | X ω + Y ω = 1}
+    let Q := ProbabilityTheory.cond P E
+    0 < P.real E ∧ Q.real {ω | X ω = 1} = 1/2 ∧ Q.real {ω | Y ω = 1} = 1/2 ∧
+    Q.real {ω | X ω = 1 ∧ Y ω = 1} = 0 ∧ ¬ IndepFun X Y Q := by
+  intro X Y E Q
+  let r := (u.rate : ℝ) * T
+  have hm : NullMeasurableSet E P :=
+    (u.merge v a T h).aemeasurable.nullMeasurableSet_preimage (measurableSet_singleton 1)
+  have massE : P.real E = mass r 1 * mass r 0 + mass r 0 * mass r 1 := by
+    have e := (u.merge v a T h).measureReal_eq (p := fun k ↦ k = 1)
+      (show MeasurableSet ({1} : Set ℕ) from measurableSet_singleton 1)
+    change P.real E = (countLaw (u.rate + v.rate) T).real {1} at e
+    rw [e, hv, countLaw, poissonMeasure_real_singleton, NNReal.coe_mul, NNReal.coe_add, add_mul]
+    change mass (r + r) 1 = _
+    unfold mass
+    rw [neg_add, Real.exp_add]
+    norm_num
+    ring
+  have pos : 0 < P.real E := by
+    rw [massE]
+    have : 0 < r := hr
+    unfold mass
+    positivity
+  have cond (B : Set Ω) : Q.real B = P.real (B ∩ E) / P.real E := by
+    simp only [Q, ProbabilityTheory.cond, measureReal_def, Measure.smul_apply,
+      Measure.restrict_apply₀' hm, smul_eq_mul, ENNReal.toReal_mul, ENNReal.toReal_inv,
+      div_eq_inv_mul]
+  have hx : Q.real {ω | X ω = 1} = 1/2 := by
+    have ex : {ω | X ω = 1} ∩ E = {ω | X ω = 1 ∧ Y ω = 0} := by
+      ext ω
+      simp only [E, Set.mem_inter_iff, Set.mem_ofPred_eq]
+      omega
+    rw [cond, ex, massE]
+    unfold X Y
+    rw [u.joint a T v h, hv]
+    exact (fixed_one r hr).1
+  have hy : Q.real {ω | Y ω = 1} = 1/2 := by
+    have ey : {ω | Y ω = 1} ∩ E = {ω | X ω = 0 ∧ Y ω = 1} := by
+      ext ω
+      simp only [E, Set.mem_inter_iff, Set.mem_ofPred_eq]
+      omega
+    rw [cond, ey, massE]
+    unfold X Y
+    rw [u.joint a T v h, hv]
+    exact (fixed_one r hr).2.1
+  have hxy : Q.real {ω | X ω = 1 ∧ Y ω = 1} = 0 := by
+    have exy : {ω | X ω = 1 ∧ Y ω = 1} ∩ E = ∅ := by
+      ext ω
+      simp only [E, Set.mem_inter_iff, Set.mem_ofPred_eq, Set.notMem_empty, iff_false]
+      omega
+    rw [cond, exy]
+    simp
+  refine ⟨pos, hx, hy, hxy, ?_⟩
+  intro hind
+  have e := congrArg ENNReal.toReal (hind.measure_inter_preimage_eq_mul {1} {1}
+    (measurableSet_singleton 1) (measurableSet_singleton 1))
+  rw [ENNReal.toReal_mul] at e
+  change Q.real {ω | X ω = 1 ∧ Y ω = 1} = Q.real {ω | X ω = 1} * Q.real {ω | Y ω = 1} at e
+  rw [hx, hy, hxy] at e
+  norm_num at e
 
 end Clock
 
