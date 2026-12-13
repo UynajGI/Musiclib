@@ -1,0 +1,89 @@
+\begin{theorem}[带连线、力度和奏法标记的边界线索]\label{thm:marked-cues}
+\uses{thm:group-preferences,thm:grammar3-rules}
+\lean{Musiclib.Syntax.Analysis.GTTM.MarkedCues.Labels,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.GPR2a,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.GPR3b,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.GPR3c,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.extra,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.count,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.count_formula,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.count_le,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.extra_pos,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.count_pos,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.count_eq_iff,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.unmarked,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.unmarked_count,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.Examples.cues,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.Examples.separate,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.Examples.shared_proximity,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.Examples.full_count}
+GPR 2a、2b 和 3a 至 3d 的编号沿用\href{https://doi.org/10.2197/ipsjjip.18.263}{Miura 等，表 1、2}。
+本库按编号等权计数，每项至多一分。分析者给出相邻两音的连线间隔以及各音的力度和奏法标记。
+
+取相继四音 $a,b,c,d$，考察 $b,c$ 之间的边界。若中间的休止或连线间隔严格大于
+本类两侧的间隔，GPR 2a 计一分。两类同时满足时合计仍为一分。
+GPR 2b 和 3a 分别检验起音间距与旋律音区距离的严格局部最大值。
+GPR 3b、3c、3d 分别检验力度、奏法、时值。对相应标记 $f$，要求
+$f(a)=f(b)$、$f(b)\ne f(c)$ 且 $f(c)=f(d)$。
+
+总分至多为六。总分为正当且仅当原带标记边界判据成立。
+相对仅用休止、起音间距、音区和时值的旧计数，分数不变当且仅当
+GPR 2a 一旦成立就已有休止线索，且力度、奏法均未形成变化线索。三类新增标记全取零时，对任意四音均恢复旧计数。
+
+取第 $0,1,2,3$ 格的四个同音，每音长一格。旧分数为零。在第 2 格前单独标出连线间隔、
+力度变化或奏法变化，各得一分，三者同时出现得三分。三者都移到第 1 格前得零分。
+改取第 $0,1,3,4$ 格时，中间的休止和起音间距共得两分。再标出中间的连线间隔仍得两分，
+同时改变力度与奏法得四分。最后取第 $0,1,4,6$ 格的 C、C、E、E，时值依次为 $1,1,2,2$ 格。
+原分数为四，第 4 格前标出连线间隔、力度和奏法变化，得六分，达到上界。
+\end{theorem}
+
+\begin{theorem}[标记对分组层级显著性的影响]\label{thm:marked-salience}
+\uses{thm:marked-cues,thm:group-preferences}
+\lean{Musiclib.Syntax.Analysis.GTTM.MarkedCues.gain,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.prominence,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.split_count,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.prominence_bounds,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.preserves_order,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.salient,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.scores,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.salient_descendant,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.prominence_eq,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.salient_eq,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.unmarked_salient,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.Examples.nested,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.Examples.salience_change}
+\href{https://doi.org/10.7202/1013901ar}{Deliège 转述的 GPR 4}涉及上层分组的显著性。
+本库在每个二叉分组处取左组末两音、右组首两音计算边界分数。任一侧不足两音或组内没有划分时计零。
+加标后每处得分至多增加三分且不减，原分数相差超过三分的两处仍保持严格次序。
+
+本库允许并列。若每个分组处的分数均不低于两个直接子组，则任一下层边界的分数不超过根处的分数。
+若每个四音窗口均与旧计数相同，则各组的边界分数及整棵分组树的显著性判定均与原来相同。
+
+取第 0 至 5 格的六音，时值均为一格。每两音成组，前两组再合并。
+按上层、下层的顺序，边界分别位于第 4、2 格之前。六个旋律音均为 C 时，原分数为 $(0,0)$。
+上层标出连线间隔，下层改变力度和奏法，得 $(1,2)$，显著性条件失效。
+若从第 2 格起旋律音改为 E，原得分为 $(0,1)$。只在上层同时标出三类线索得 $(3,1)$，显著性条件成立。
+\end{theorem}
+
+\begin{theorem}[归约和声时长与根音改变的两种拍格判据]\label{thm:marked-harmony}
+\uses{thm:group-context-mpr5,thm:grammar3-meter}
+\lean{Musiclib.Syntax.Analysis.GTTM.MarkedCues.MPR5fDuration,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.duration_iff,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.duration_pair,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.root_pair,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.Examples.arrival,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.Examples.harmony,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.Examples.root_only,
+Musiclib.Syntax.Analysis.GTTM.MarkedCues.Examples.duration_only}
+\href{https://doi.org/10.30535/mto.8.1.1}{Dodson，第 6 节附录 1，第 15 至 16 页及注 89}
+转引原书第 347 至 348 页的 MPR 5f，比较时间跨度归约中的和声持续时间。
+本库沿用 5b 至 5e 的起点标记。分析者提供归约和声的持续时间，缺标起点不参与比较，零时长参与比较。
+对任意两个有标记的起点，若前者的时长严格较短，则前者的拍强须严格较低。
+两音均有标记时，须分别检验两个方向的严格比较，等长时不限制拍强。
+
+原有的根音改变判据沿用\href{https://doi.org/10.1017/S0261143000008710}{Temperley，图 2}
+所列和声变化偏好，以相邻两音根音不同近似和声变化。对两音列，判据恰为根音不同时第二音落在最高层拍点。
+两个库内判据互不蕴含。取第 3、8 格的属、主两次起音，归约和声时长依次为 5、2 格。
+四拍格上的拍强依次为 $0,2$，第 8 格在最高层拍点，只通过根音改变判据。
+三拍格上的拍强依次为 $1,0$，第 8 格不在最高层拍点，只通过时长判据。
+\end{theorem}
