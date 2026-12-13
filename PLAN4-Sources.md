@@ -99,9 +99,19 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 
 对应蓝图 `thm:image-recovery`。初稿 `5359997`。模地址范畴、递归形式和局部下降分别留在 49.2、49.5、49.6。
 
+## 后续一般命题
+
+| 编号及初稿 | 定理与依赖 | 范围与边界 |
+| --- | --- | --- |
+| 24.1 `6247582` | [temperament_kernel、steps_kernel](Math/Tuning/FiveLimit.lean) 通过核商与像的线性等价及整数模的秩公式证明 | 任意有限输入素数坐标、任意整数输出坐标。非零系数使三元步数映射的像秩为一，核秩为二。全零映射的核为整个输入模 |
+| 28.2 `24d193e` | [minDist_iff_hall、unison_tritone](Math/Geometry/Matching.lean) 将逐声部位移与最大范数的匹配最小值联系起来 | 非负阈值包括空配置的零距离。两个 0 到 0、6 在阈值小于 6 时失败，等于 6 时成功 |
+| 29.2 `24d193e` | [tiling_iff_convolution、spectral_tiling、tiling_examples](Math/SetTheory/Fourier.lean) 将 [Tiling](Math/Rhythm/Vuza.lean) 与 `spectral_cover` 的重数一对应 | 由 `x` 还原唯一候选 `(x,t−x)`。模 4 的 `{0,1}` 分别与 `{0,2}`、全集、自身得到单覆盖、二重覆盖、漏点 |
+| 38.1 `24d193e` | [complete_iff、last_interval、complete_twelve、odd_seven](Math/Transformational/AllIntervals.lean) 对相邻差补零求和，用取负置换证明末首差等于自身的相反数 | 阶数大于一时，首尾互异使该差非零，故阶数为偶数且差的代表元为阶数的一半。七音失败，十二音回到 `AllInterval` |
+| 46.1 `0c96fe2` | [wide_band_counterexample、unaligned_counterexample](Math/Acoustics/Sethares.lean) 在两例中按给定核精确求右导数并证明为负 | 频率与振幅取 `(1,1),(3,2)` 对 `(1,1)`，比率 1、`k=log(4/3)` 时重合处失去严格局部极小。两个 `(1,1)` 的比率取 3 时无重合，对每个 `k>log 2` 也失去严格局部极小 |
+
 ## 其他分支初次登记
 
-各行只登记本轮选择的子命题。未列的方框保留 [PLAN4](PLAN4.md) 原编号和边界。书名有记录而章页尚未核对的条目列为书目定位。声学与认知结论中的参数约定均取自相应数学模型。
+各行记录第一批提交时的范围，随后补入的证明见上表。未列的方框保留 [PLAN4](PLAN4.md) 原编号和边界。书名有记录而章页尚未核对的条目列为书目定位。声学与认知结论中的参数约定均取自相应数学模型。
 
 | 编号 | 来源或依据 | 本轮范围和声明 | 后续范围 |
 | --- | --- | --- | --- |

@@ -988,6 +988,19 @@ Musiclib.Meter.least_cycle, Musiclib.Meter.three_layers}
 周期 $(4,6,9)$ 和相位 $(1,3,0)$ 给出 $9+36\mathbb Z$。把第三相位改为 1 后无解。
 \end{theorem}
 
+\begin{theorem}[整数调律的核、铺砌与最大位移]\label{thm:rank-tiling-matching}
+\uses{thm:integer-tuning, thm:cyclic-fourier, thm:interval-matching}
+\lean{Musiclib.Math.Tuning.temperament_kernel, Musiclib.Math.Tuning.steps_kernel,
+Musiclib.Math.SetTheory.tiling_iff_convolution, Musiclib.Math.SetTheory.spectral_tiling,
+Musiclib.Math.SetTheory.tiling_examples, Musiclib.Math.Geometry.VoiceLeading.minDist_iff_hall,
+Musiclib.Math.Geometry.VoiceLeading.unison_tritone}
+有限整数格到整数坐标族的线性映射有饱和自由核，核与像的秩之和为输入坐标数。
+非零三元步数映射的像秩为一，故核秩为二。另在循环群中，和为 $t$ 的表示由第一分量 $x$
+唯一指定，第二分量为 $t-x$。铺砌恰对应重数一的覆盖。模四时，$\{0,1\}$ 与
+$\{0,2\}$ 可铺砌，与全集二重覆盖，与自身有遗漏。对非负阈值，最大范数的最优距离
+不超过阈值等价于 Hall 条件。从两个同音 0 到音级 0、6 的最小可行阈值是 6。
+\end{theorem}
+
 \section{主题、调性与层级}
 
 \begin{theorem}[主题移调、答题和卡农]\label{thm:theme-transfer}
@@ -1026,11 +1039,16 @@ Musiclib.Syntax.Jazz.reharmonize_iff, Musiclib.Syntax.Jazz.shared_extensions}
 \lean{Musiclib.Syntax.Analysis.GTTM.projective_of_ordered,
 Musiclib.Transformational.Serialism.alternating_bijective,
 Musiclib.Transformational.Serialism.even_all_intervals,
-Musiclib.Transformational.Serialism.alternating_twelve}
+Musiclib.Transformational.Serialism.alternating_twelve,
+Musiclib.Transformational.Serialism.CompleteRow, Musiclib.Transformational.Serialism.complete_iff,
+Musiclib.Transformational.Serialism.last_interval, Musiclib.Transformational.Serialism.complete_twelve,
+Musiclib.Transformational.Serialism.odd_seven}
 二叉树的叶时刻严格递增时，每个分支两端之间的叶子均有一条父端仍在闭区间内的入边。
 证明按左右子树分解并跟踪节点与中心的相对次序。另在正偶数阶循环群中，
 截取 $0,1,-1,2,-2,\ldots$ 的前 $n$ 项得到一个排列，依次相邻的 $n-1$ 个差恰好
-遍历非零元。十二音级的构造与现有音列逐项相符。
+遍历非零元。反过来，在任意阶数大于一的全音程音列中，相邻差的和是末首差，
+也是全群元素之和。取负置换全群，故末首差等于自身的相反数。首尾互异，
+因此阶数为偶数且末首差为 $n/2$。七音无解，十二音级的构造与现有音列逐项相符。
 \end{theorem}
 
 \section{律学、谱字和合奏}
@@ -1074,6 +1092,15 @@ Musiclib.Acoustics.cross_derivatives, Musiclib.Acoustics.cross_alignment_minimum
 对两个有限正频正振幅谱，若在正比率处有一对分音重合，记重合权重之和为 $C$。
 在给定核族中，收窄频带参数 $k$ 充分大时，左导数小于 $-kC/2$，右导数大于 $kC/2$，
 该处是严格局部极小。
+\end{theorem}
+
+\begin{theorem}[重合与带宽的两个反例]\label{thm:band-examples}
+\uses{thm:spectral-models}
+\lean{Musiclib.Acoustics.referenceTone, Musiclib.Acoustics.reinforcedThird,
+Musiclib.Acoustics.wide_band_counterexample, Musiclib.Acoustics.unaligned_counterexample}
+以频率、振幅记每个分音。取 $S=\{(1,1),(3,2)\}$，$T=\{(1,1)\}$。
+比率为一时有重合，但 $k=\log(4/3)$ 时右导数为 $-k/4$，该点没有严格局部极小。
+取两个相同的 $T$ 并把比率改为三，此时没有重合，对每个 $k>\log 2$ 右导数均为负。
 \end{theorem}
 
 \begin{theorem}[折点复合和熵上界等号]\label{thm:warp-entropy}
