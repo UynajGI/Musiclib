@@ -43,6 +43,7 @@ import Syntax.Polyphony.Canon
 import Syntax.Polyphony.DoubleFugue
 import Syntax.Polyphony.Combination
 import Syntax.Polyphony.JointChoice
+import Syntax.Polyphony.ArcConsistency
 import Syntax.Phrase.Development
 import Syntax.Instruments.Ensemble
 import Syntax.Instruments.Orchestration
