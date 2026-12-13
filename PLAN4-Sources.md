@@ -6,6 +6,22 @@
 
 本轮核对了仓库所列来源、原文定位和模型定义。带页码的原文信息沿用链接中的既有核对记录。没有正文记录的书目、章节或网页只作定位。除下列明确列出的原定义、谱表与规则外，所有一般判据均为本库推论。未逐节清点整部著作的部分不参与比例统计。
 
+以下补充定位按本轮资料复核结果登记。文献的坐标、对象与假设分别列出，表内同编号的 Lean 声明给出库内采用的版本。
+
+| 编号 | 原文位置与范围 | 库内对应 |
+| --- | --- | --- |
+| 23.1 | Meredith（2006），[The ps13 pitch spelling algorithm](https://doi.org/10.1080/09298210600834961)，chromatic 与 morphetic 坐标以 A♮0 为零 | 库内按字母级数、半音的次序，A♮0 为 `(5,21)`。将原坐标 `(chromatic,morphetic)` 写为 `(c,m)`，库内取 `(m+5,c+21)`。双向唯一性由库内坐标定义推出 |
+| 26.1 | Mandereau 等（2011），[§1、§3 定义 3.1、3.2、3.4 与 §4](https://doi.org/10.1080/17459737.2011.608819)，自相关、模平方和同距关系 | 取有限循环群与集合上的计数测度。零差也计数，重复差保留重数 |
+| 27.1 | Fiore、Noll、Satyendra（2013），[定义 2.1、2.5 及命题 2.4、2.9](https://doi.org/10.1080/17459737.2013.785724) | 采用 `Tᵢ Tⱼ = Tⱼᵢ` 的复合次序，`f(Tᵢ(s)) = T_{φ(i)}(f(s))` 对应 `equivariant_iff` |
+| 28.2 | Hall（1935），[On Representatives of Subsets，定理 1](https://math.dartmouth.edu/archive/m38s12/public_html/sources/Hall1935.pdf) | 代表元取目标声部的位置。两侧数量相等时单射给出置换 |
+| 30.1 | [MATHS 714 第 3 讲，定理 2](https://www.math.auckland.ac.nz/class714/08-lect03.pdf)，同余式的模数至少为 2 | 周期层还允许周期 1 及空族。`first_joint_after` 与 `least_cycle` 分别给出首解和最小正周期 |
+| 33.1 | [Fenaroli 八度规则大编制表](https://musictheory.sites.gettysburg.edu/unit-4-1/the-rule-of-the-octave/)，第 4、6、7 级上行依次为 6/5/3、6/3、6/5/3，下行为 4/2、6/4/3、6/3 | 按选定自然低音和四部配置检查，显式补音沿用库内约定 |
+| 36.2 | Lerdahl 与 Jackendoff，[第七章](https://doi.org/10.7551/mitpress/12513.003.0009)、[第九章](https://doi.org/10.7551/mitpress/12513.003.0011)。GWFR 1–5 的二手定位见 [Hamanaka 等所引 1983 年版第 345 页](https://gttm.jp/hamanaka/wp-content/uploads/2016/04/CMA2016-hamanaka.pdf) | 此处证明仅使用叶时刻严格递增的二叉归约树。分组规则和延长归约需另立条件 |
+| 38.1 | Lev，[Sums and differences along Hamiltonian cycles](https://doi.org/10.1016/j.disc.2009.03.045)，定理 2 的证明及 RD-path 讨论 | 音列为取遍群元素的路径，末音到首音的差不计入相邻差 |
+| 39.1 | [《吕氏春秋·季夏纪·音律》](https://ctext.org/lv-shi-chun-qiu/ji-xia-ji/zhs) 的三分所生与[《後漢書》卷九十一](https://zh.wikisource.org/wiki/後漢書/卷91) 的三生二、三生四及六十律 | 六十律止于南事。超过该范围的步号沿用同一递推 |
+| 44.1 | [Capung Gantung，图 6](https://doi.org/10.21977/d96110016) 的 polos、sangsi 合成。另据 [Heins 第 114 页注 22](https://doi.org/10.2307/3350625)，每 gong 有 4 个 kenong | 逐格互斥是掩码模型的假设。锣周期另行处理 |
+| 46.1 | Sethares 的[协和模型](https://sethares.engr.wisc.edu/paperspdf/consonance.pdf)和[频谱与音阶](https://sethares.engr.wisc.edu/paperspdf/specspec97.pdf)讨论分音重合与局部极小 | 对指定核函数、有限正振幅双谱以及充分窄的频带，证明严格局部极小 |
+
 ## 首批六项
 
 ### 23.1　音名、键号、音级
@@ -52,7 +68,7 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 
 | 阶段 | [Language.lean](Syntax/Language.lean) 的命题 |
 | --- | --- |
-| 词汇 | `Predominants` 是任意长 IV 串。`Blocks` 的三个构造是空列、前置 I、前置零个或多个 IV 及一个 V。每个非空 IV 段都须以 V 结束，独立 V 允许出现 |
+| 词汇 | `Predominants` 是任意长 IV 串。`Blocks` 的三个构造是空列、前置 I、前置零个或多个 IV 及一个 V。每个极大连续 IV 段后紧接 V，独立 V 允许出现。原规则 23 只取 V 分支 |
 | 正向 | 对 `Derives` 归纳。规则 4 把属区接到 I 前，规则 5 将非空下属区接到 V 前，规则 6 允许主区接属区，规则 7 合并同功能区域。所选中心的实际功能由 `head_realizes` 给出 |
 | 逆向 | `predominant_iff` 对应 `IV⁺`。`dominant_iff` 对应非空的 `IV* V` 块串。`tonic_iff` 对应 `Blocks` 且含 I。分出首个 I，先把前部属区解决到 I，再逐块附加剩余的主或属材料 |
 | 枚举 | `trees` 以列长为递减深度界，在每个非空二分处取左右子树、左右中心。`mem_analyses` 用 [recognize_iff](Syntax/Grammar.lean) 筛选，给出任意树入选与表层、功能推导两条件的双向关系。`parses_iff` 连接存在性与词形 |
@@ -78,7 +94,7 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | 方向 | [CoordinationImage.lean](Math/Topos/CoordinationImage.lean) 的命题 |
 | --- | --- |
 | 必要 | `injective_iff` 给两个标识像点选择同名原对象。所有坐标相等由 `Family.ext` 得具名族相等，观察单射推出原对象相等 |
-| 充分 | 同名族有相同逐点坐标。先由 `coordinatesAt` 在 `imageAt` 上单射得标识值相等，再由 `identifier.faithful` 恢复对象。`unique_on_image` 给每个可实现族的唯一性 |
+| 充分 | 两个具名观察族相等时，名称相同且各坐标逐点相等。先由 `coordinatesAt` 在 `imageAt` 上单射得标识值相等，再由 `identifier.faithful` 恢复对象。`unique_on_image` 给每个可实现族的唯一性 |
 | 满射与严格性 | `surjective_iff` 要求每个相容族都满足 `Realizable`。`SingleLeg.strict` 用单对象离散范畴与常值预层，把 `Fin 2` 嵌入 `Fin 3` 的 0、1。腿取值 0、1、1，观察双射，框架坐标 1、2 却有相同观察 |
 
 对应蓝图 `thm:image-recovery`。初稿 `5359997`。模地址范畴、递归形式和局部下降分别留在 49.2、49.5、49.6。
@@ -112,6 +128,17 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | 48.3 | [InfoTheory](Math/Cognition/InfoTheory.lean) 有限概率，熵以比特计 | `cross_strict` 对覆盖支集且有一处概率不同的分布给出严格不等式，`entropy_max_iff` 给出唯一等号分布 | 条件熵、互信息及数据处理 |
 | 50.1 | [符号学定位](Syntax/Analysis/Sources.md) 及库内号角与进行曲规则 | [decoder_iff、context_iff、context_resolves](Syntax/Analysis/Semiotics.lean) 限合法过程，痕迹与生成类型联合观察可消除本例歧义 | 接受者惯例的进一步比较 |
 | 51.1 | 观察函数的像与纤维，库内一般命题 | [unique_factor_iff、refine_observation、enharmonic_loss](Math/Observation.lean) 无非空假设，像上函数唯一等价于纤维常值。50.1 为另一个应用 | 终止、轨道、听觉的正反例 |
+
+## 传统音乐的待证范围
+
+下表分开登记文献描述与拟建模型。相应条目尚待定义并联系谱例。
+
+| 编号 | 文献描述 | 需明确的假设与分析单位 |
+| --- | --- | --- |
+| 40.5 | [C. Ingram，脚注 11 后](https://cpb-ap-se2.wpmucdn.com/blogs.unimelb.edu.au/dist/6/184/files/2016/09/32_Ingram-2f39awp.pdf)提及常见的双声部和持续低声部 | 选定侗族大歌的片段和时窗，分别记录低部保持与换音、上部进入与交接 |
+| 43.4 | [UNESCO 的 Shashmaqom 条目](https://ich.unesco.org/en/RL/shashmaqom-music-00089)描述器乐引子及 nasr 的两组歌曲。[十二木卡姆](https://www.ihchina.cn/project_details/12595/)按穹乃额曼、达斯坦、麦西热甫分段，每套 20–30 首 | 分别指定套曲和乐曲层级，在各自段落顺序下检查子曲数与分组 |
+| 44.3 | [Horniman 馆藏 M25-1990](https://www.horniman.ac.uk/object/M25-1990/)说明两器逐音轮奏 | 选定排箫的管序、音域分配和交替次序，比较划分前后的旋律 |
+| 44.4 | [Inuit Vocal Games](https://thecanadianencyclopedia.ca/en/article/inuit-vocal-games-emc)的半拍模仿与吸呼交替。[Te Ara 的毛利音乐条目](https://teara.govt.nz/en/1966/maori-music/page-4)描述吟诵音及上下辅助音 | 前者检查时差和呼吸次序，后者检查相对吟诵音的音级序列 |
 
 ## 后续清点
 
