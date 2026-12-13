@@ -93,7 +93,7 @@
 | 39.2 | [十二律与六十律](Math/Global/Chinese.lean)，[《樂律全書》四库本卷一与卷二十六](PLAN4-Zhu.md)的应钟倍律积算及[现代数表](Math/Global/Sources.md) | [Lu](Math/Global/Lu.lean) 的 `twelve_step`、`root_octave`、`fifths_open` 区分等比分割与相生。`successive_roots`、`zhu25_digits`、`historical_gap`、`cent_truncation`、`zhu25_cents` 核对开方、24 位小数截断与累积误差。[ZhuMeasure](Math/Global/ZhuMeasure.lean) 的 `weights`、`exact_floor`、`total_error`、`repeated_or_final` 分别给两表六数、逐步截位和最后截位的差异。蓝图 `thm:east3-cents`、`thm:zhu-measure`、`thm:zhu-recursion`、`thm:zhu-last-step` |
 | 39.2 音分 | [ZhuCents](Math/Global/ZhuCents.lean) 假设频率与正有效长度成反比 | `table_cents`、`step_cents`、`zhu_cents` 给六项表值、逐步截位和二者合成的音分界。`collapsed` 展示正长度条件。蓝图 `thm:zhu-table-cents`、`thm:zhu-successive-cents` |
 | 39.3 | [宫位、音级与职能](Math/Global/Lu.lean)按 [Wang 等 2022](Math/Global/Sources.md)的现代四表，主音限五正音 | `change_mode`、`shift_roles`、`Repertory.same_collection`、`different_tonic` 比较同宫、移调与同集。[Zheng](Math/Global/Zheng.lean) 的 `valid_iff`、`valid_count`、`recover_gong`、`same_set_other_tonic` 给正音位置、数量、宫位逆查及同集异主音。`run_excluded` 区分燕乐音集与主音许可。蓝图 `thm:east-roles`、`thm:east-zheng` |
-| 39.4 | 《新唐书·礼乐十二》及[律名次序](Math/Global/Sources.md)，按绝对宫位平移取轨道 | `counts`、`orbit_iff`、`representatives` 由 60、84 个位置得到 5、7 轨；`anchored`、`name_ambiguity` 比较绝对参照与相对律差，`distinguish`、`shared_evidence` 按给定许可与终止音区分犯调和转调 |
+| 39.4 | 《新唐书·礼乐十二》及[律名次序](Math/Global/Sources.md)，按绝对宫位平移取轨道 | [Chinese](Math/Global/Chinese.lean) 的 `counts` 与 [Lu](Math/Global/Lu.lean) 的 `orbit_iff`、`representatives` 由 60、84 个位置得到 5、7 轨；`anchored`、`name_ambiguity` 比较绝对参照与相对律差，`distinguish`、`shared_evidence` 按给定许可与终止音区分犯调和转调。蓝图 `thm:east-roles`、`thm:east-reading` |
 | 40.1 | [工尺谱](Syntax/EastAsia/Gongche.lean)，共译且同定「上」；[外部字表](Syntax/EastAsia/Practice.lean)取整数音高 | `table_shift`、`unique_shift`、`empty_shift` 给恒差及非空唯一；`shared_shift`、`uniform_iff` 给全乙下移十二及无乙不移。`candidate_iff`、`variants`、`independent`、`inconsistent_loan` 区分异体、多值和全篇一致借读 |
 | 40.2 | 《梅庵琴谱》与[理想弦](Syntax/EastAsia/Qin.lean)，同弦、十三正徽，逐音给定候选 | `mirror_harmonic`、`pressed` 比较镜像泛音和七徽按音。`sound_retune`、`unison_iff`、`fingerings_iff`、`two_positions` 涵盖调弦、同音异位与合法路径。`possible_iff`、`disconnected` 另限同弦同指按滑 |
 | 40.3 | [昆曲联套与京剧板式](Syntax/EastAsia/Opera.lean)，字位和句界按输入指定 | `verified_iff`、`witnesses` 比较联套与谱字；`phase`、`bars`、`collapse` 给正整数联合扩拍与零倍率反例；`strip_embellish`、`unmarked_loss`、`cut_restore`、`cut_loss` 处理标记加花和前缀减字。[Transmission](Syntax/EastAsia/Transmission.lean) 的 `underlay`、`robe_grouping` 比较昆曲分句，`sings_expand`、`turn_expand`、`xipi_gap`、`caHua_iff` 检查西皮转板。蓝图 `thm:east3-lyric`、`thm:east3-turn` |
@@ -165,4 +165,13 @@
 | 52.1 | 第 23–50 阶段的来源、版本与理论传统 | [23–29](PLAN4-Chapters23-29.md) 28 项、[30–38](PLAN4-Chapters30-38.md) 38 项、[39–44](PLAN4-Chapters39-44.md) 26 项、[45–50](PLAN4-Chapters45-50.md) 29 项。正文、摘要、转引和目录分别登记 |
 | 52.2 | 按各版取用章节分解定义、方向、量词和反例 | 各分册按原编号列出取用范围、库内条件和声明。未得正文的部分在册末单列；[首批六项](PLAN4-Sources.md)另给原始版本对照 |
 | 52.3 | [公共入口](Musiclib.lean)、形式命题、实例及依据 | 本表按编号定位声明，四册末尾给出仍需检验的最小命题和所需输入。[本版清单](PLAN4-Sources.md#本版清单)分列冲突条件和已有反例 |
-| 52.4 | 领域目录、独立传统与当期研究 | [新增方向](PLAN4-Sources.md#新增方向)按 52.4a–c 追踪低视力读谱、交互音乐段落重排、巴厘合奏实演提示。各项分别记录观察对象、证明目标与文献缺项 |
+| 52.4 | 领域目录、独立传统与当期研究 | [目录与来源范围](PLAN4-Sources.md#目录与来源范围)、[证明范围与开放问题](PLAN4-Sources.md#证明范围与开放问题)分列依据、版本与未覆盖对象。下表四项另记，不计入本版 130 项。 |
+
+## 下一版候选
+
+| 编号 | 来源范围 | 研究问题 |
+| --- | --- | --- |
+| 52.4a | [低视力读谱，摘要](PLAN4-Sources.md#新增方向) | 连线端点配对、声部与起音能否从改排谱恢复？依赖 23、51.1。 |
+| 52.4b | [交互音乐，摘要](PLAN4-Sources.md#新增方向) | 给各入口固定初相，汇合片段的相位是否与路径无关？依赖 30、50.3。 |
+| 52.4c | [巴厘合奏，摘要](PLAN4-Sources.md#新增方向) | 共享应答时各对可行的延迟能否同时实现？参照 40.5、44.1、50.4。 |
+| 52.4d | [音乐理论教学法，摘要](PLAN4-Sources.md#新增方向) | 固定已掌握集合后能否给出满足所有先修关系的练习次序？练习来源见 34.1、37.2。 |

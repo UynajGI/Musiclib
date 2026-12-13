@@ -389,7 +389,7 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | 43.4 同名套曲 | [De Zorzi 第 233–235 页、Botirova 第 38–41 页](PLAN4-Muqam-Names.md)；布哈拉 Segah 的七首 tarona，喀什只核套曲名 | [Segah](Syntax/Traditions/Segah.lean) 的 `parse_iff`、`finish_iff` 判十一项展开与选段终点。`incompatible` 以保留相邻歌曲为条件；`equal_counts` 比较同计数、同总长的两种角色次序 |
 | 43.4 | [UNESCO 的 Shashmaqom 条目](https://ich.unesco.org/en/RL/shashmaqom-music-00089)描述器乐引子及 nasr 的两组歌曲。[Arabov 2024，第 201–203 页](Syntax/Traditions/Sources.md#中亚器乐段与中非声部)列器乐回返和 16、24 小节节奏型。[十二木卡姆](https://www.ihchina.cn/project_details/12595/)按穹乃额曼、达斯坦、麦西热甫分段，每套 20–30 首 | [Suite.finish、final_piece、suite_counts、muqam_length](Syntax/Traditions/RoutesWest.lean) 按标题顺序、各段非空、每曲整周期和总曲数检查展开终止。三段各一曲只满足第一套模型。`mushkilot` 的 48 小节为算术推论。木卡姆的段周期由输入指定，具体节奏型和终止音须另据谱例核定 |
 | 44.3 | [谱型来源](Syntax/Traditions/Sources.md)逐项列出古巴 son 与 rumba、巴西两鼓 samba 与吉他 bossa nova、阿根廷探戈 marcato。安第斯乐器参见[美国国会图书馆目录](https://guides.loc.gov/indigenous-andes-folklife/music)，两器逐音交替采用 [Horniman 馆藏 M25-1990](https://www.horniman.ac.uk/object/M25-1990/) 的说明 | [Ensembles](Syntax/Traditions/Ensembles.lean) 以十六格同步旋转，五例轨长为 16、16、8、16、4。son 与 rumba 的间隔词分别为 `[3,3,4,2,4]` 和 `[3,4,3,2,4]`。排箫按音符序号奇偶轮奏，两支可奏音集由调用者给出。`pipes_example` 取单音集 {1} 与 {2} 示范起奏限制，音集为库内构造。蓝图 `thm:regions-latin` |
-| 44.4 | [Inuit Vocal Games](https://thecanadianencyclopedia.ca/en/article/inuit-vocal-games-emc)的半拍模仿与吸呼交替。[Te Ara 的毛利音乐条目](https://teara.govt.nz/en/1966/maori-music/page-4)描述吟诵音及上下辅助音 | [Oral](Syntax/Traditions/Oral.lean) 的 `setting_iff`、`resegmented` 比较逐音节与展开旋律。[Singing](Syntax/Traditions/Singing.lean) 的 `duo_iff` 给闭圈偶数及两人初相与延迟相容的判据。`fits_iff`、`stanza` 取每个音节对应连续非空音组，忽略时值与分组后比较相对音高。闭圈与分组为库内条件，`changed_syllables` 为合成例 |
+| 44.4 | [Bagemihl 摘要、Stévance 转引 Cavanagh 与 Velička](PLAN4-Chapters39-44.md#444-inuit-katajjait-与-māori-waiata) 分别给原术语、气流方向及双人交替。半拍模仿沿用 [Inuit Vocal Games](https://thecanadianencyclopedia.ca/en/article/inuit-vocal-games-emc) 的既有记录。[Te Ara](https://teara.govt.nz/en/1966/maori-music/page-4) 描述吟诵音及上下辅助音 | [Oral](Syntax/Traditions/Oral.lean) 的 `duet_iff` 比较个人发声序号，[Singing](Syntax/Traditions/Singing.lean) 的 `duo_iff` 在共同时间格上判闭圈偶数及初相与延迟相容。严格交替与闭圈另设。`fits_iff`、`stanza` 取每个音节对应连续非空音组，忽略时值与分组后比较相对音高。`changed_syllables` 为合成例 |
 | 44.4 半行 | [McLean 1982 摘要](https://www.jstor.org/stable/30027844)，十五首所选 waiata 取八单位半行，短长元音各计一、二 | [WaiataMetre](Syntax/Traditions/WaiataMetre.lean) 的 `profiles`、`enumeration` 给数量与次序。另取每元音连续非空分组，`unbounded`、`common`、`different_cuts` 比较音符数和共同旋律。原谱逐字配音待核 |
 | 44.4 换词 | [Rangimarie 纪念册第 17 页、Sharples 讲稿与 Sheehan 的体裁区分](PLAN4-Waiata.md) | 记录共用曲调及改配行为。给定两节的音节分组，`setting_cuts_iff` 用展平相对音列与逐音节音符数列判定 `setting` 相等；`resegmented` 给展平后同移而分组不同的反例。转录未标出这些分组 |
 | 44.4 句末 | [Williams（1957）词条 Ī (ii)](PLAN4-Waiata-Text.md) 记歌行或歌节末尾的 `i` | [WaiataEnding](Syntax/Traditions/WaiataEnding.lean) 另假设保持相对音列。保留前段配词后，余段可增一音节恰须音符多于音节；只拆末组时，新增音节可占任意正数个音符且须为原音节留至少一音 |
@@ -404,15 +404,35 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 
 ## 本版清单
 
-2026-12-14，源码基准 [`cea46dc`](https://github.com/UynajGI/Musiclib/commit/cea46dcb38dc100351e49480349815ad81178c2d)。[领域目录](PLAN4.md#领域目录与文献范围)按研究对象分组，清点按任务原编号去重。23–50 共 121 项，另有 51 的五项跨理论比较和 52 的四项文献任务。勾选进度按 [PLAN4](PLAN4.md) 的同提交验证记录计算。未核章节保留书目位置，未计入已核原文。
+2026-12-14，正式模块及蓝图基准 [`0a37669`](https://github.com/UynajGI/Musiclib/commit/0a37669a2435375c8aee29b89a1aa3cbad9a38e7)。[领域目录](PLAN4.md#领域目录与文献范围)按研究对象分组，清点按任务原编号去重。23–50 共 121 项，另有 51 的五项跨理论比较和 52 的四项文献任务。各分册开头所列早期提交标识初查版本。以[逐号索引](PLAN4-Index.md)定位本次采用的声明和蓝图，以 [PLAN4](PLAN4.md) 各批同提交验证记录判定验收。未核章节保留书目位置，未计入已核原文。
+
+### 目录与来源范围
+
+| 目录及版本 | 对应分支与编号 | 核对范围与缺项 |
+| --- | --- | --- |
+| [Open Music Theory](https://viva.pressbooks.pub/openmusictheory/) 与 [GitHub 版 a907aa0](https://github.com/openmusictheory/openmusictheory.github.io/tree/a907aa015f7ec54b925ddb070d2d36aecd0dc705) | 30.2–3 拍组、切分与延音，31.3 装饰音，32.2–4 调式混合、变和弦与转调，33.2 数字低音，34.1 分类对位 | 课程目录用于定位。采用上表所引 Markdown 版本的具体行和分册所列教材规则；Pressbooks 各版逐章差异待核。 |
+| Christensen 主编，[The Cambridge History of Western Music Theory](https://doi.org/10.1017/CHOL9780521623711)，2002 | [Tuning and temperament](https://doi.org/10.1017/CHOL9780521623711.009) 对应 24.4；[Counterpoint pedagogy in the Renaissance](https://doi.org/10.1017/CHOL9780521623711.018) 对应 34.1；[Heinrich Schenker](https://doi.org/10.1017/CHOL9780521623711.028) 对应 36.1 | 章节书目定位。律制、对位与归约各按分册中的独立文献取规则，三章正文和其余章节待核。 |
+| [SMT 研究组](https://societymusictheory.org/interest-groups)，[Leong（2018）](https://doi.org/10.30535/mto.24.3.14) 回顾至 2017 年 | [表演与分析](https://doi.org/10.30535/mto.11.1.1) 对应 47.4–5；[流行音乐](https://doi.org/10.30535/mto.17.3.1) 对应 37.3–4；[年会记录](https://doi.org/10.71156/2994-7073.1473) 中的即兴与教学分别联系 37.2、52.4d | 依据历史综述摘要及会议、专刊书目。各组当前名录及教学先后次序另核。 |
+| ICTMD [非洲音乐与舞蹈](https://ictmusic.org/studygroup/africa)及 [Maqām](https://ictmusic.org/studygroup/maqam) | [Dor（2018）](https://doi.org/10.2989/18121004.2018.1556900) 题名用 ICTM Study Group of African Musics，对应 44.2；[Powers（1988）](https://doi.org/10.1017/S0740155800017161) 题名用 ICTM Study Group on Maqam，对应 43.1–4 | 会议题名仅定位分支。44.2 的 bagana 指位与 Shumba 分声分别依表 16.2 和谱图；43.4 按 [木卡姆版本](PLAN4-Muqam-Check.md)与 [Segah 曲名及转接](PLAN4-Muqam-Names.md) 区分。各组完整会议文集待查。 |
+
+### 分册与跨理论关系
 
 | 范围 | 分册与取用单位 | 未覆盖来源、条件冲突与下一步核对 |
 | --- | --- | --- |
-| 23–29，28 项 | [音高、律制、集合、变换及节奏](PLAN4-Chapters23-29.md)，按音名、音程坐标、集合或重数分别登记 | 23.1 绝对半音相同允许异名，遗忘拼写后不能还原字母；26 与 29 需区分集合和带重数的差分计数。换用另一律制或拍格，先明确坐标映射及其核，再检验纤维上的不变量。原件及缺页逐项见册末。 |
+| 23–29，28 项 | [音高、律制、集合、变换及节奏](PLAN4-Chapters23-29.md)，按音名、音程坐标、集合或重数分别登记 | 23.1 绝对半音相同允许异名。25.1 `noncoprime_myhill` 排除库内 Myhill 性质无条件推出原周期互素；归约周期另计。在线稿定理 7.6 从良构且原周期互素推出 Myhill 的方向待证。26 与 29 需区分集合和带重数的差分计数。 |
 | 30–38，38 项 | [节拍、动机、和声、对位、曲式与归约](PLAN4-Chapters30-38.md)，区分良构、偏好、派生及表层 | 31.2 全删预算下可有无限多倍率。31.4 相邻花唱组的三种比较需独立声调输入；33.1 待核 Durante 同调同向原表。34.1 教材五音变体的三度跳进与现有级进条件冲突，Fux 原段待核。35.3 第五型开头合奏的主调限制与转调异例需分开核对。37.3 样本外蓝音比较需新演奏的主音基准、音高列和量化约定。36.2 同时起音按物理时刻与按出现顺序的投射条件有别；PRPR6 及特殊归约须核原编号、比较对象与许可条件。双事件终止保留的信息多于单一末音。 |
-| 39–44，26 项 | [中国律学及各地独立传统](PLAN4-Chapters39-44.md)，逐一指定谱本、乐器、声部与计量单位 | 39.2 原书数位与现代转写分列；39.3 五正音主音限制与七音均可取项给出不同位置数。43.4 整套与选段、间奏另计与已计入分列。44.1 键位无法区分 lima、nem。44.2 Bati、Ambassel 的音表待核。44.4 已核 Davies 相邻两小节，两节完整唱词的逐音配词仍需谱本。 |
+| 39–44，26 项 | [中国律学及各地独立传统](PLAN4-Chapters39-44.md)，逐一指定谱本、乐器、声部与计量单位 | 39.2 原书数位与现代转写分列；39.3 五正音主音限制与七音均可取项给出不同位置数。43.4 整套与选段、间奏另计与已计入分列；喀什 Segah 只核曲名，逐曲节奏仍待当地谱本。44.1 键位无法区分 lima、nem。44.2 Bati、Ambassel 的音表待核。44.4 缺 Inuit 双人逐次呼吸记录；已核 Davies 相邻两小节，两节完整唱词的逐音配词仍需谱本。 |
 | 45–50，29 项 | [声学、听觉、表演、概率、形式语义与诠释](PLAN4-Chapters45-50.md)，分列物理量、观察、条件律、框架与坐标 | 46 的静态频谱会合并不同起音；48.6 固定总数改变独立性。49.2 空地址的标量箭头与零模取点不同；49.4 内部幂与逐窗取幂再层化可有三个与两个整体截面。50.4 相对节奏可恢复时绝对起音仍会丢失。实验参数与未核原文见册末。 |
 | 51，5 项 | [跨理论对应](Syntax/Bridges/Sources.md)，按映射、可恢复性质和反例登记 | 51.1–2 比较观察纤维和循环群映射；51.3–4 比较最短路径、对位约束、展开次序与时间映射；51.5 在像上质量守恒，两个较低概率读法合并后可改变众数。换观察时需重核纤维与并列项。 |
+
+### 证明范围与开放问题
+
+| 分类 | 原编号及核对结果 | 后续输入 |
+| --- | --- | --- |
+| 本版命题完整证明 | 23.1 双坐标往返，26.1 循环自相关与同距，30.1 有限同余族的全部共同击点，32.1 指定词汇上的推导与识别，39.1 三分损益两步的频率比为二的整数次幂恰须步号相同，49.1 标识像上联合单射与全部相容族的恢复条件。对象、量词与方向见[首批六项](#首批六项)。 | 若更换等价关系、词汇或观察映射，先给出新旧对象间的映射。 |
+| 受限证明 | 36.2 的特殊中心形成依赖许可表，43.4 的替换依赖明确的角色映射和节奏单位，44.4 的闭圈及逐音节分组属于模型条件。 | 1983 年原书规则、具体套曲谱本、逐声部或逐音节的演唱记录。 |
+| 反例 | 25.1 原周期互素，36.2 交换同刻叶序后投射性失效，44.4 展平音高和时值不能恢复分组，51.5 合并推导会改变众数。 | 分别比较归约周期、叶序、音组长度与观察纤维。 |
+| 开放问题 | 25.1 良构的逆向推论、40.1–2 跨谱制同字同读与指法、44.2 仅见起音并集时的延迟唯一性。其余逐号列于四册末尾。 | 生成链及级距谱、音高映射及转接表、允许的延迟及同时起音计数。 |
 
 ### 新增方向
 
@@ -420,6 +440,7 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 
 | 编号与领域 | 来源、范围与观察对象 | 最小待证陈述、依赖及反例条件 |
 | --- | --- | --- |
-| 52.4a 低视力读谱 | [Payne 与 An，ASSETS 2025](https://doi.org/10.1145/3663547.3746322) 的访谈区分大字谱和定制五线谱 Modified Stave Notation。23 的谱面等价另需记录改排后的可见标记 | 给定有限事件、改排映射和可见标记，判定何时从新谱唯一恢复声部、起音和连线端点。依赖 51.1 的纤维判据与具体改排规则；若两条不同连线只留下同一可见端点集，构造恢复失败例。需核正文中的改排单位，访谈结果不作普遍阈值。 |
-| 52.4b 交互音乐段落重排 | [Redhead，2024，第 12 章](https://doi.org/10.4324/9781003273554-16) 与 [Gómez-Zamalloa 等，CoG 2026](https://doi.org/10.1109/cog67430.2026.11778626) 区分纵向叠层与横向片段重排。50.3 的既定播放次序扩展为依上下文选择的转接图 | 给定有限有向图、允许入口及各边对拍相位的更新，判定从入口到同一片段的任意两条可行路径是否给出相同相位。先限各边为同一循环群上的平移，比较可达顶点赋值方程与路径无关性；构造两条无环路径会合而终相不同的反例。需核切换点、相位单位和跨段延音。 |
-| 52.4c 巴厘合奏中的提示与同步 | [Murakami-Smith，2026](https://doi.org/10.14288/1.0454312) 以北巴厘仪式合奏的即兴互锁 ngoncang 和 kebyar 的提示手势 abah 为不同研究对象。44.1 的互补掩码只给谱面分声 | 给每个提示、应答各一个有理时间窗和许可延迟区间，判定全部相邻应答可否共用一组起音时刻。依赖 50.4 同步条件、手势与应答的对应关系和视频时间标注。比较逐对可行与全局可行，寻找共享应答时冲突的最小例。录音、视频的实际时差和许可范围待核。 |
+| 52.4a 低视力读谱 | [Payne 与 An，ASSETS 2025](https://doi.org/10.1145/3663547.3746322) 的访谈区分大字谱和定制五线谱 Modified Stave Notation。23 的谱面等价另需记录改排后的可见标记 | 给定有限事件、改排映射和可见标记，判定何时从新谱唯一恢复声部、起音和连线的起止端点配对。依赖 51.1 的纤维判据与具体改排规则；比较四端点的两种配对在只保留端点集合时的歧义。需核正文中的改排单位，访谈结果不作普遍阈值。 |
+| 52.4b 交互音乐段落重排 | [Redhead，2024，第 12 章](https://doi.org/10.4324/9781003273554-16) 与 [Gómez-Zamalloa 等，CoG 2026](https://doi.org/10.1109/cog67430.2026.11778626) 区分纵向叠层与横向片段重排。50.3 的既定播放次序扩展为依上下文选择的转接图 | 给定有限有向图、各允许入口的固定初相及各边对拍相位的更新，判定从任意入口到同一片段的任意两条可行路径是否给出相同相位。先限各边为同一循环群上的平移，比较含入口条件的可达顶点赋值方程与路径无关性；构造两条无环路径会合而终相不同的反例。需核切换点、相位单位和跨段延音。 |
+| 52.4c 巴厘合奏中的提示与同步 | [Murakami-Smith，2026](https://doi.org/10.14288/1.0454312) 以北巴厘仪式合奏的即兴互锁 ngoncang 和 kebyar 的提示手势 abah 为不同研究对象。44.1 的互补掩码只给谱面分声 | 给每个提示、应答各一个有理时间窗和许可延迟区间，判定全部相邻应答可否共用一组起音时刻。参照 40.5 [整数窗的 `relay_feasible`、`separate_pairs`](Syntax/EastAsia/Transmission.lean) 与 50.4 的同步条件，找共享应答时逐对可行而全局冲突的最小例。手势与应答的对应、视频时码与延迟范围待核。 |
+| 52.4d 音乐理论教学法 | [Michaelsen（2022）](https://doi.org/10.21083/csieci.v15i1.6748) 摘要主张将即兴用于课堂活动和课程设计。34.1 的对位检查与 37.2 的即兴规则可提供练习实例。 | 另给有限练习集、先修关系和已掌握集合。判定其余练习能否各做一次且每步先修均已满足；比较删去已掌握项后的无环性与合法次序的存在性。用两个互为先修且均未掌握的练习检验失败。原文中的活动设计与学习效果需分别核实。 |

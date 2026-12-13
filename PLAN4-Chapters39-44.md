@@ -338,7 +338,9 @@
 
 | [文献、版本与年代](Syntax/Traditions/Sources.md) | 传统、章节与原规则 |
 | --- | --- |
-| The Canadian Encyclopedia，Inuit Vocal Games，年代待核 | Inuit 声乐游戏中的半拍模仿、吸气与呼气交替。 |
+| [Bagemihl（1988），加拿大语言学杂志 33(1)，1–58 页](https://doi.org/10.1017/S0008413100012640)，摘要 | Inuit 声乐游戏 katajjait，单数 katajjaq。 |
+| [Stévance（2015）第 5 段](https://doi.org/10.4000/itineraires.2765) 转引 Cavanagh（1976）第 44–45 页；[Velička（2024）第 9 页](https://doi.org/10.3389/fpsyg.2024.1285394) | 前者记吸气与呼气的模式，后者描述两人交替。严格逐格反转、等距及闭圈是库内假设。 |
+| [The Canadian Encyclopedia，Inuit Vocal Games](https://thecanadianencyclopedia.ca/en/article/inuit-vocal-games-emc)，年代待核 | 半拍模仿的出处沿用既有登记。以半拍为一格，分别按个人发声序号和共同时间格比较两条序列。 |
 | Te Ara，Māori music（1966）第 4 页 | Māori 歌唱的吟诵音及上下辅助音。音节内容、分组与吟诵音作为输入。 |
 | [Rangimarie 纪念册（1991）第 17 页、Sharples 讲稿（2006）、Sheehan（2017）第 210、215 页](PLAN4-Waiata.md) | 前两者记旧曲改配动作歌及旅游演出的唱词，后者释 rangi 为曲调，分列当代歌曲与传统吟唱。两例未标逐音节分组。 |
 | [McLean（1982），The “Rule of Eight” and Text/Music Relationships in Traditional Maori Waiata](https://www.jstor.org/stable/30027844)，摘要 | 所选十五首 waiata 每半行八单位，短元音计一，长元音计二。未列逐音分节。 |
@@ -383,7 +385,7 @@
 | 43.1–43.4 | 升序近似、百科条目、套曲概述与 Arabov 的器乐规则 | 各自谱例的对应枢纽、分句及变体；维吾尔木卡姆原谱的各段节奏型、衔接和终止音。 |
 | 44.1、44.2 | 分声图、实测表、锣周期、键位、钟型、Aka 变体 a、两张 bagana 音表、两份 Shumba 记录 | 各 pathet 的走向与落音；Bati 和 Ambassel 的五音表；跨版本的微时差。 |
 | 44.3 | [美国国会图书馆目录](PLAN4.md)、Horniman 藏品说明 | 两支排箫的实际音域和逐音分配；五种伴奏所对应的录音、时码和转写者。 |
-| 44.4、44.5 | 百科条目、公开摘要和指定谱表 | [Morphology and Phonology of Katajjait](PLAN4.md) 仅作定位；具体呼吸轮次和 waiata 音节谱待核。Goldsworthy 仅有摘要，缺各声部起音谱。其余三项限所引表、节、例。 |
+| 44.4、44.5 | 百科条目、公开摘要和指定谱表 | Bagemihl 只取摘要中的术语。双人逐次吸呼和延迟需实录；Davies 第 329 页前两小节已核，两节完整唱词的配音另待谱本。Goldsworthy 仅有摘要，缺各声部起音谱。其余三项限所引表、节、例。 |
 
 ## 最小待证陈述与依赖
 
