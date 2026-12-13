@@ -1,0 +1,90 @@
+\begin{theorem}[内在协和度与局部主音关系]\label{thm:span-context}
+\uses{thm:span-preference,thm:grammar3-rules}
+\lean{Musiclib.Syntax.Analysis.GTTM.SpanContext.best,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.best_iff,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.recursive_best,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.best_nonempty,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.tied,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.Harmony,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.TSRPR2a,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.TSRPR2b,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.common,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.common_iff,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.conflict_iff,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.sum_iff,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.Example.dominantHead,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.Example.octaveScore,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.Example.contrary,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.Example.concord}
+Chromatone 的 \emph{Generative theory of tonal music}（\texttt{chromatone/chromatone.center}，
+提交 \texttt{e7a14e1}，\texttt{content/theory/composition/generative/index.md} 第 127 行）
+把 TSRPR 2 分为两项：在跨度 $T$ 的可选中心中，2a 偏好本身较协和的事件，
+2b 偏好与局部主音关系较近的事件。沿用固定拍格与分组的有限读法列 $R$，
+以时间跨度树的根事件为中心。分析者给出自然数值的协和度 $c$、局部主音 $k$
+及亲近度 $a(k,\cdot)$。两项分别在原列上比较。对其中任一评分，读法入选当且仅当
+它属于 $R$ 且其得分不低于 $R$ 中每个读法。输入非空当且仅当输出非空，
+同分读法同时入选或同时落选。若一棵候选树对同一评分满足原有的逐子树
+\texttt{TSRPR2} 判据，则它在当前列入选，因为所有候选中心都出现在该树的表层。
+
+共同最优者恰为两项最优集的交集。在非空列上，两项冲突当且仅当对每个协和度
+最高的中心，都存在原列中的另一个中心与局部主音关系更近。空列的交集也为空。
+若有共同最优者，则两项分数之和达到最高值当且仅当两项各自达到最高值。
+相加是库内比较方法，教学页未给出权重。
+
+在四和弦例中，分别取第三和弦 G3--D4 与末和弦 C3--C4 为中心。
+示例只给两外声相距十二半音者一分，另给根音等于局部主音者一分，其余各记零分。
+若局部主音取 G，2a 留下末和弦，2b 留下第三和弦，两者总分相等，交集为空。
+若主音改为 C，再为末和弦配另一棵延长树，则末和弦的两种读法同时入选。
+\end{theorem}
+
+\begin{theorem}[较大组的结构开端与全曲的结构结尾]\label{thm:span-context-boundaries}
+\uses{thm:span-context,thm:span-preference-order}
+\lean{Musiclib.Syntax.Analysis.GTTM.SpanContext.Frame,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.Applies,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.nearest,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.nearest_iff,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.nearest_nonempty,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.preferBeginning,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.eight_idle,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.eight_iff,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.eight_nonempty,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.eight_tied,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.eight_endpoint,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.Piece,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.preferEnding,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.nine_iff,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.nine_idle_iff,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.nine_nonempty,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.nine_tied,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.nine_pair,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.Example.largerPhrase,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.Example.relative_position,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.Example.inactive,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.Example.miniature,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.Example.structural_ending,
+Musiclib.Syntax.Analysis.GTTM.SpanContext.Example.roles}
+同一教学页第 133 行的 TSRPR 8 要求存在包含 $T$ 的较大组 $G$，且 $T$ 的中心
+可充当 $G$ 的结构开端；此时偏好靠近 $T$ 开端的事件。这里把当前读法的整个
+表层作为 $T$，逐一检查分析者给出的组、前段、后段及该处的结构开端标记。
+适用条件为：至少一组的事件列恰好是前段、$T$、后段的顺次连接，长度严格大于
+$T$ 的长度，且至少一个候选中心带有该组的标记。标记用于判定这条偏好是否适用。
+适用时在原列中保留表层序号最小的全部中心读法，否则原样返回。序号从零开始，
+用事件数度量距离。若适用且有首事件中心可选，入选就等价于属于原列且满足
+原有的首位判据。在四和弦例后增加一个事件，指定第三和弦可充当较大组的结构开端，
+则第三和弦胜过末和弦，尽管它不在首位。等长的组、出现位置错误的组和只有
+候选列以外的事件带标记的组均未触发该偏好。
+
+第 134 行的 TSRPR 9 在选择全曲中心时偏好结构结尾而非结构开端。分析者指定
+全曲分组及两种结构角色，候选的分组须与全曲一致。本库只比较这两种角色：
+有结尾候选时，仅排除只带开端标记的候选。原列保持不变当且仅当在存在
+结尾候选的条件下，每个开端候选也都是结尾候选。两种角色均无标记的其他读法保留。
+以首和弦为结构开端、第三和弦为结构结尾时，两者中只保留第三和弦，尽管它不在末位。
+在这两者之外加入无标记的末和弦，第三和弦与末和弦均保留。
+若只给首和末和弦的读法，则缺少第三和弦这一结尾候选，原列保持不变。
+若两角色同属首和弦，原列也保持不变。两条偏好分别保持非空性，
+第 8 条保留同位置的并列读法，第 9 条保留角色标记相同的并列读法。
+
+Clarke（2017，DOI 10.30535/mto.23.3.3）第 7.3 节讨论结构开端与结构结尾
+（原书第 168 至 170 页），第 7.8 节转引第 9 条（原书第 174 页）。
+这里按教学页与 Clarke 的转引建模，Lerdahl 与 Jackendoff 1983 年版原页待核。
+\end{theorem}
