@@ -1,0 +1,163 @@
+import Math.Topos.Diagram
+import Mathlib.CategoryTheory.Endofunctor.Algebra
+import Mathlib.CategoryTheory.Functor.OfSequence
+import Mathlib.CategoryTheory.Limits.Preserves.Basic
+import Mathlib.CategoryTheory.Pi.Basic
+
+noncomputable section
+namespace Musiclib.Math.Topos
+open CategoryTheory CategoryTheory.Limits Opposite
+
+universe u v
+
+namespace Diagram.Program
+variable {C : Type u} [SmallCategory C] {I : Type} {e : Edition} (p : Program e C I)
+
+def solve (w : WellFounded p.needs) : ∀ i, p.Value i :=
+  w.fix (C := p.Value) p.build
+
+theorem solves (w : WellFounded p.needs) : p.Solution (p.solve w) := by
+  intro i
+  unfold solve
+  rw [WellFounded.fix_eq]
+
+theorem wellFounded_unique (w : WellFounded p.needs) : ∃! x, p.Solution x := by
+  refine ⟨p.solve w, p.solves w, ?_⟩
+  intro x hx
+  funext i
+  induction i using w.induction with
+  | h i ih =>
+    rw [hx i, p.solves w i]
+    apply congrArg (p.build i)
+    funext j e
+    exact ih j e
+
+theorem solve_resolves (w : WellFounded p.needs) (i : I) :
+    Matches (p.solve w i).val.body
+      (fun j F ↦ p.needs j i ∧ F = (p.solve w j).val.space) := by
+  rw [p.solves w i]
+  intro k j hk
+  obtain ⟨edge, eq⟩ := p.checked i (fun l _ ↦ p.solve w l) k j hk
+  exact ⟨edge, eq⟩
+
+end Diagram.Program
+
+namespace Recursion
+open CategoryTheory.Endofunctor
+
+variable {C : Type u} [Category.{v} C]
+
+def stage (F : C ⥤ C) (X : C) : ℕ → C
+  | 0 => X
+  | n + 1 => F.obj (stage F X n)
+
+variable (F : C ⥤ C) {X : C} (h : IsInitial X)
+
+def step : ∀ n, stage F X n ⟶ stage F X (n + 1)
+  | 0 => h.to _
+  | n + 1 => F.map (step n)
+
+def chain : ℕ ⥤ C := Functor.ofSequence (X := stage F X) (step F h)
+
+theorem chain_step (n : ℕ) :
+    (chain F h).map (homOfLE (n.le_add_right 1)) = step F h n :=
+  Functor.ofSequence_map_homOfLE_succ (step F h) n
+
+variable (c : Cocone (chain F h))
+
+theorem step_leg (n : ℕ) : step F h n ≫ c.ι.app (n + 1) = c.ι.app n := by
+  rw [← chain_step F h]
+  exact c.w _
+
+def shifted : Cocone (chain F h ⋙ F) where
+  pt := c.pt
+  ι := NatTrans.ofSequence (fun n ↦ c.ι.app (n + 1)) (by
+    intro n
+    rw [Functor.comp_map, chain_step, Functor.const_obj_map, Category.comp_id]
+    exact step_leg F h c (n + 1))
+
+def foldLeg (A : Algebra F) : ∀ n, stage F X n ⟶ A.a
+  | 0 => h.to _
+  | n + 1 => F.map (foldLeg A n) ≫ A.str
+
+theorem fold_step (A : Algebra F) (n : ℕ) :
+    step F h n ≫ foldLeg F h A (n + 1) = foldLeg F h A n := by
+  induction n with
+  | zero => exact h.hom_ext _ _
+  | succ n ih =>
+    change F.map (step F h n) ≫ F.map (foldLeg F h A (n + 1)) ≫ A.str =
+      F.map (foldLeg F h A n) ≫ A.str
+    rw [← Functor.map_comp_assoc, ih]
+
+def foldCocone (A : Algebra F) : Cocone (chain F h) where
+  pt := A.a
+  ι := NatTrans.ofSequence (foldLeg F h A) (by
+    intro n
+    rw [chain_step, Functor.const_obj_map, Category.comp_id]
+    exact fold_step F h A n)
+
+variable (hc : IsColimit c) [PreservesColimit (chain F h) F]
+
+def algebra : Algebra F where
+  a := c.pt
+  str := (isColimitOfPreserves F hc).desc (shifted F h c)
+
+theorem unfold_leg (n : ℕ) :
+    F.map (c.ι.app n) ≫ (algebra F h c hc).str = c.ι.app (n + 1) :=
+  (isColimitOfPreserves F hc).fac (shifted F h c) n
+
+def foldHom (A : Algebra F) : algebra F h c hc ⟶ A where
+  f := hc.desc (foldCocone F h A)
+  h := by
+    apply (isColimitOfPreserves F hc).hom_ext
+    intro n
+    change F.map (c.ι.app n) ≫ F.map (hc.desc (foldCocone F h A)) ≫ A.str =
+      F.map (c.ι.app n) ≫ (algebra F h c hc).str ≫ hc.desc (foldCocone F h A)
+    rw [← Functor.map_comp_assoc, hc.fac, ← Category.assoc, unfold_leg, hc.fac]
+    rfl
+
+def initialAlgebra : IsInitial (algebra F h c hc) := by
+  apply IsInitial.ofUniqueHom (foldHom F h c hc)
+  intro A m
+  apply Algebra.ext
+  apply hc.uniq (foldCocone F h A)
+  intro n
+  change c.ι.app n ≫ m.f = foldLeg F h A n
+  induction n with
+  | zero => exact h.hom_ext _ _
+  | succ n ih =>
+    rw [← unfold_leg F h c hc, Category.assoc, ← m.h, ← Functor.map_comp_assoc, ih]
+    rfl
+
+def initialIso {A B : Algebra F} (ha : IsInitial A) (hb : IsInitial B) : A ≅ B :=
+  ha.uniqueUpToIso hb
+
+theorem algebra_fixed {A : Algebra F} (ha : IsInitial A) : IsIso A.str :=
+  Algebra.Initial.str_isIso ha
+
+def opAlgebra (A : Coalgebra F) : Algebra F.op := ⟨op A.V, A.str.op⟩
+
+def unopCoalgebra (A : Algebra F.op) : Coalgebra F := ⟨A.a.unop, A.str.unop⟩
+
+def dualTerminal {A : Algebra F.op} (ha : IsInitial A) : IsTerminal (unopCoalgebra F A) := by
+  refine IsTerminal.ofUniqueHom (fun B ↦
+    ⟨(ha.to (opAlgebra F B)).f.unop, Quiver.Hom.op_inj (ha.to (opAlgebra F B)).h⟩) ?_
+  intro B m
+  let dual : A ⟶ opAlgebra F B := ⟨m.f.op, Quiver.Hom.unop_inj m.h⟩
+  apply Coalgebra.ext
+  exact congrArg (fun a : A ⟶ opAlgebra F B ↦ a.f.unop)
+    (ha.hom_ext dual (ha.to (opAlgebra F B)))
+
+def terminalCoalgebra (t : IsTerminal X) (s : Cocone (chain F.op t.op))
+    (hs : IsColimit s) [PreservesColimit (chain F.op t.op) F.op] :
+    IsTerminal (unopCoalgebra F (algebra F.op t.op s hs)) :=
+  dualTerminal F (initialAlgebra F.op t.op s hs)
+
+def terminalIso {A B : Coalgebra F} (ha : IsTerminal A) (hb : IsTerminal B) : A ≅ B :=
+  ha.uniqueUpToIso hb
+
+theorem coalgebra_fixed {A : Coalgebra F} (ha : IsTerminal A) : IsIso A.str :=
+  Coalgebra.Terminal.str_isIso ha
+
+end Recursion
+end Musiclib.Math.Topos
