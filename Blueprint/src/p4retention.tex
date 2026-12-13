@@ -1,0 +1,29 @@
+\begin{theorem}[保留终止的双事件表示]\label{thm:cadential-retention}
+\uses{thm:grammar3-rules}
+\lean{Musiclib.Syntax.Analysis.GTTM.Retention.Pair,
+Musiclib.Syntax.Analysis.GTTM.Retention.retain,
+Musiclib.Syntax.Analysis.GTTM.Retention.positions,
+Musiclib.Syntax.Analysis.GTTM.Retention.origins,
+Musiclib.Syntax.Analysis.GTTM.Retention.accounts_for_surface,
+Musiclib.Syntax.Analysis.GTTM.Retention.final_iff,
+Musiclib.Syntax.Analysis.GTTM.Retention.single_head_loss,
+Musiclib.Syntax.Analysis.GTTM.Retention.Example.authentic,
+Musiclib.Syntax.Analysis.GTTM.Retention.Example.closing_pair,
+Musiclib.Syntax.Analysis.GTTM.Retention.Example.repeated_dominant}
+Rizo 与 Marsden（2016，DOI 10.1145/2970044.2970046）第 4 节图 12 引用
+Lerdahl 与 Jackendoff（1983）图 8.14，把保留终止（retained cadence）看作分支间的联系。
+Marsden、Tojo 与 Hirata（2018，DOI 10.1145/3273024.3273037）第 2 节图 1 的图示约定
+第 2 项以两个音高事件配为一个事件表示 cadential retention。这两处只为双事件表示提供依据；
+特殊归约的原书规则编号、适用条件与偏好次序待核。
+
+本库在给定的二叉分界处，将左右子树的中心依次记为一个有序对，终止许可条件另给。
+两端在合并前的原谱中各有一个指定位置，左端位置严格小于右端位置。将两端展开，再添上
+两棵子树内的全部从属事件，恰得原谱事件的一个排列，重复次数保持。
+沿用本库的 TSRPR9 末音判据，普通单中心合并满足该判据当且仅当合并取右中心且右子树
+也满足该判据。若两个不同的事件均可与同一末音配对，表层与满足末音判据的单中心合在一起，
+仍无法对所有这种读法还原双事件。
+
+原有四和弦谱中第 3、4 格的属至主构成一棵末端子树。另在第 2 格增加一次属和弦，
+只要求有序对的根音依次为音级 7、0 且起音严格向前。左子树可选第 2 或第 3 格，
+两次合并都取第 4 格为单中心。此处根音条件和两种读法为本库检验用例。
+\end{theorem}
