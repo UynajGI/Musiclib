@@ -57,6 +57,7 @@ import Syntax.Instruments.Ensemble
 import Syntax.Instruments.Orchestration
 import Syntax.Instruments.Transposition
 import Syntax.Instruments.Texture
+import Syntax.Instruments.Allocation
 import Syntax.Instruments.Keyboard
 import Syntax.Instruments.Fingerings
 import Syntax.Instruments.Strings
