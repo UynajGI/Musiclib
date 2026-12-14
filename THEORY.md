@@ -34,13 +34,13 @@
 | 54.5 | [时间跨度偏好](Syntax/Analysis/PreferenceOrder.lean) | 逐项筛选等于按字典序取最大。对非空候选列，重排同一批线索前后的结果相同，当且仅当两种次序至少共有一个最优项。 |
 | 54.6 | [旋法生成](Syntax/Traditions/ModalPaths.lean) | 每一读法与分段派生对应。Čahārgāh 可选是否经过 Moḵālef，Rast 的两种下行在指定音表下互斥。 |
 | 54.7 | [周期落音](Syntax/Traditions/PathetCadence.lean) | 给定各位置许可表，刻画能区分 lima 与 nem 的落音；同步正整数细分保留候选集。 |
-| 54.8 | [实际导音减三和弦配音](Syntax/Harmony/LeadingToneVoicing.lean) | 功能树表层与 `readScore` 逐列读回的和弦身份相符时，实际 SATB 仍须通过拼写、音域、间距、重复音和声部进行。`viiDim_root_copy_conflict` 给出重复根音与导音唯一性冲突；错误低音和错误解决保留为反例。 |
+| 54.8 | [实际导音减三和弦配音](Syntax/Harmony/LeadingToneVoicing.lean) | `readScore` 成功可恢复任意长度计划的时长、标签和四声部原事件。配音检查通过时，相邻列时间连续且满足导音解决规则。原位 vii° 的根音重复要求与导音至多出现一次冲突；改变解决低音的八度可保留功能树却使解决失败。 |
 | 54.9 | [第五类延留](Syntax/Counterpoint/FifthSpeciesDuration.lean) | 先查同一原事件，再加准备起点和延留时限。弱位许可不变，整段许可严格收紧。 |
 | 54.10 | [中断处的发声](Syntax/Analysis/InterruptionRests.lean) | 给定四声部前景，时间窗内逐时刻发声当且仅当没有正长重叠的休止。相同删音可对应不同的发声情况。 |
-| 54.11 | [硬约束与偏好交互](Syntax/Analysis/ConstrainedPreference.lean) | 把当前 `Group` 节点的直接分支数、拍号相位和 `HeadFormation` 中心许可放入同一候选域；先筛选再排序与先排序再筛选当且仅当可行域为空或共享全局最大项。 |
-| 54.12 | [旋法路径装饰骨干](Syntax/Traditions/ModalSkeleton.lean) | 固定 Rast/Acemli 音表、段首尾、17/48 枢纽、正时值和终止 0 后，删去装饰及共同整数移调在给定条件下保持识别；删除枢纽、改终止、越出音表或使用零时值均失败。 |
-| 54.13 | [音节内辅助音](Syntax/Traditions/OralOrnaments.lean) | 同组内正时长的折返至少需三格。合并保留骨干子列、歌词、各组时间边界及全句末音。 |
-| 54.14 | [调区路径边界](Syntax/Harmony/TonalPaths.lean) | 合法路径的相邻区块满足连续边界、非 `.stay` 入口和实际连接；严格模式下每个后续区块有 PAC 或 IAC 确认。 |
+| 54.11 | [硬约束与偏好交互](Syntax/Analysis/ConstrainedPreference.lean) | 联合检查当前分组的直接分支数、中心起音在给定周期内的相位和中心形成许可。筛选与取偏好最大项可交换，当且仅当可行域为空或含有全局最大项。 |
+| 54.12 | [旋法路径装饰骨干](Syntax/Traditions/ModalSkeleton.lean) | 删音保留三段骨干、段端点和两段上行枢纽 17、48 时，保持逐音正时值和返回分支（Rast 经 48，Acemli 经 44）。主音、基线与候选同时移调任意整数格，识别双向保持。 |
+| 54.13 | [音节内辅助音](Syntax/Traditions/OralOrnaments.lean) | 同一音节内折返至少需三格。合并保留骨干子列、歌词、音节边界及全句末音。吟诵音、原句和归约句同时移调任意整数步，归约关系双向保持。 |
+| 54.14 | [调区路径边界](Syntax/Harmony/TonalPaths.lean) | 相邻调区时间连续，后区入口非 `.stay` 且通过实际连接检查。严格模式下每个区块（含首区）内部都有完全或不完全正格终止。同谱末两列可分别读作 C 大调的 V7/V–V 或 G 大调的 V7–I。 |
 
 ## 阶段 53 的证明结果
 
@@ -78,11 +78,11 @@
 | 领域 | 当前范围 | 尚缺的规则或输入 |
 | --- | --- | --- |
 | 历史记谱 | [圣咏](Syntax/Global/Chant.lean)与[唱名](Syntax/Global/Solmization.lean)检查给定许可；[有量记谱](Syntax/Global/Mensural.lean)证明选定读法后的时值及替换。 | 从时期、上下文和底本自动确定变音、比例、时值层及分割点的许可。 |
-| 功能和声与低音教学 | [功能语言](Syntax/Language.lean)使用 I、IV、V，[扩展语法](Syntax/Harmony/LeadingToneGrammar.lean)可选原位 vii°；[低音练习](Syntax/Harmony/Sources.md)按给定版本配音。 | 导音和弦的其他转位和产生式；对比 Durante 与 Fenaroli 还需同调、同向的原表和补音约定。 |
+| 功能和声与低音教学 | [扩展语法](Syntax/Harmony/LeadingToneGrammar.lean)在 I、IV、V 之外可选原位 vii°。[四部配音](Syntax/Harmony/LeadingToneVoicing.lean)逐列核对原事件；[调区路径](Syntax/Harmony/TonalPaths.lean)另给经过区许可。 | 导音和弦的其他转位和产生式；对比 Durante 与 Fenaroli 还需同调、同向的原表和补音约定。 |
 | 复调与曲式 | [对位与复调](Syntax/README.md#对位与复调)含第三类五音例外、第五类延留时限及双重赋格的两种呈示；[奏鸣曲](Syntax/Form/Rotations.lean)检查五种教学方案。 | 连续不协和音和装饰性解决的其他版本、全曲赋格调性布局、第五型开头合奏允许转调的规则。 |
-| 申克与 GTTM | [归约与分组](Syntax/README.md#归约与分组)分开检查三度线中断、实际休止、归约步骤与有限偏好序列。 | 其他基本线的中断形式、从未分段总谱确定候选层级及跨版本的偏好次序。 |
+| 申克与 GTTM | [归约与分组](Syntax/README.md#归约与分组)分开检查三度线中断、实际休止和删音。偏好比较固定节拍与二叉分组，另给起音周期、相位及中心许可。 | 其他基本线的中断形式、从未分段总谱确定候选层级及跨版本的偏好次序。 |
 | 节拍与风格 | [节拍模型](Math/Meter/Sources.md)中部分层要求直接起音、同时或等距；和声节奏可忽略转位及重复。[风格判据](Syntax/Styles/Sources.md)按给定句界和重音检查。 | 放宽起音、相位或分组限制后的判据，跨拍即兴、切分和风格例外的上下文规则。 |
-| 各地谱本与演奏 | [东亚](Syntax/EastAsia/Sources.md)与[其他传统](Syntax/Traditions/Sources.md)分别固定谱字、调弦、乐句路径、落音许可表及音节内装饰。 | 各版本的爪哇 pathet 落音表、未分句的旋法路径、其他口传装饰、地方板式和拉美伴奏分声。 |
+| 各地谱本与演奏 | [东亚](Syntax/EastAsia/Sources.md)与[其他传统](Syntax/Traditions/Sources.md)分别固定谱字、调弦、分句与落音许可。Rast 删音要求保留音的时值为正，音节内折返归约要求逐音节总格数不变。 | 各版本的爪哇 pathet 落音表、未分句的旋法路径、其他口传装饰、地方板式和拉美伴奏分声。 |
 | 乐器与连续演奏 | [指法与配器](Syntax/Instruments/Sources.md)按候选、转接和校准筛选；[演奏时间](Math/README.md#演奏与信号)分别使用正导数、正下界或 Lipschitz 条件。 | 吉他横按、推弦与滑音的联合动作模型；速度相关摇摆比需说明离拍点和平均方法。 |
 | 声场、听觉与信号 | [声学](Math/Sound/Sources.md)分开规定共同阻抗、反射衰减、混响过阈、远场及时间掩蔽。[信号处理](Math/Modern/Sources.md)取有限边带、指定采样与有界反馈。 | 变更传播几何、阻抗、衰减函数或边带截断时，须重核误差和可辨识条件。 |
 | 预期、调性与声群 | [认知与概率](Math/README.md#认知与概率)固定调性词汇、特征和概率模型。带标记时钟的计数定理依赖强度及联合独立假设。 | 多特征怎样合成听者反应，改变支持集或引入相关起音和时长后的计数规律。 |

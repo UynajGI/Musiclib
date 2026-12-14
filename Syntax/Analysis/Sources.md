@@ -130,7 +130,9 @@ Fred Lerdahl 与 Ray Jackendoff，[*A Generative Theory of Tonal Music*](https:/
 
 [有限偏好序列](PreferenceOrder.lean)把上述 TSRPR 6、7 作为两条可选线索。候选列共用节拍与分组，评分取自然数。`select_eq_lex` 证明逐层保留最高分等价于按评分列作字典序比较。次序由使用者给定。只给开头与结尾中心两项时，先比较稳定度和先比较终止会选中不同项。加入兼有两种优势的第三项后，两种次序选出同一读法。
 
-[硬约束与偏好交互](ConstrainedPreference.lean)把候选读法的硬约束分为当前 `Group` 节点的直接分支数、拍号相位和 `HeadFormation` 特殊中心许可。`directGroupBranchCount` 只读取当前节点，`block` 为 0、`split` 为 2；二叉取值来自本库 `Group` 数据结构，不作为 GTTM 原著的分组限制。`grouping_phase_center_iff`、`mem_grouping_phase_center_iff` 和 `grouping_phase_center_eq_filters` 分别给出联合判据、列表成员判据和逐项筛选等价。`commute_iff` 证明先筛选再排序与先排序再筛选相同，当且仅当硬约束域为空或与全局最大项相交；`tied_candidate_retained` 保留并列项，`excluded_global_max_difference` 给出无共享最大项时的差异。实例分别改变直接分支数、相位、中心许可的 keep 开关及偏好排序，具体分组和中心见证均为本库构造。
+[硬约束与偏好交互](ConstrainedPreference.lean)固定节拍与分组。`directGroupBranchCount` 只数当前节点的直接子节点，`block` 为 0、`split` 为 2。这两个取值来自本库的二叉分组结构。固定节点时，分支数条件保留全部候选或全部排除。`phaseConstraint` 另给正周期 `p` 和小于 `p` 的自然数 `r`，要求中心起音满足 `head.tick % p = r`。特殊中心须属于某项通过 `HeadFormation` 检查的形成结果。
+
+`grouping_phase_center_iff`、`mem_grouping_phase_center_iff` 和 `grouping_phase_center_eq_filters` 分别给出联合条件、候选列表成员条件及逐项筛选等价。`commute_iff` 证明先筛选再取偏好最大项与先取全局最大项再筛选结果一致，当且仅当可行域为空或含有全局最大项。`tied_candidate_retained` 保留满足条件的并列项，`excluded_global_max_difference` 给出可行域非空但排除所有全局最大项时的差异。具体分组和形成见证均由本库构造。
 
 ## 申克分析
 

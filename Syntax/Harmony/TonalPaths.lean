@@ -133,6 +133,21 @@ theorem path_strict_boundaries_confirmed {r : Rule} {frames : List Partitions.Fr
   simp [strict] at status
   exact ⟨status, adjacent, boundary, moves⟩
 
+theorem path_strict_block_cadence {r : Rule} {frames : List Partitions.Frame}
+    {i : ℕ} {previous : Option Column} {blocks : List Block}
+    (h : Partitions.Path r frames i previous blocks) (strict : r.passing = false)
+    {b : Block} (hb : b ∈ blocks) :
+    ∃ x y, (x, y) ∈ b.columns.zip b.rest ∧
+      (cadence .perfectAuthentic x.label.harmony y.label.harmony y.notes.soprano = true ∨
+        cadence .imperfectAuthentic x.label.harmony y.label.harmony y.notes.soprano = true) := by
+  apply structural_has_authentic_confirmation
+  induction h with
+  | stop _ => simp at hb
+  | step entered _ _ ih =>
+    rcases List.mem_cons.mp hb with rfl | later
+    · exact district_entry_requires_confirmation strict entered
+    · exact ih later
+
 theorem path_strict_each_region_has_cadence {r : Rule} {frames : List Partitions.Frame}
     {i : ℕ} {previous : Option Column} {blocks : List Block}
     (h : Partitions.Path r frames i previous blocks) (strict : r.passing = false)

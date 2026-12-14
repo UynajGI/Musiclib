@@ -59,7 +59,9 @@ Robert Hutchinson 的开放教材 [Music Theory for the 21st-Century Classroom](
 
 [导音减三和弦](LeadingToneGrammar.lean)保留上述功能区域和产生式，另设大调属功能可用原位 vii° 的许可。低音字母按主音上方第七级核对，音级比主音低半音，上方分别取小三度、减五度。C 大调的 B–D–F 合格；B♭–D–F、B–D♭–F、B–D♯–F♯ 各有一项或多项不合格。`parses_iff` 给出任意有限列的分块条件，`closed_generated_iff` 在关闭新许可时恢复旧语言。新增词项的配置和开关由本库选定。
 
-[实际导音减三和弦配音](LeadingToneVoicing.lean)将该功能树接到现有拼写、低音、音域、间距、重复音和声部进行检查。原位 vii° 的根音就是导音；若 `doubleRoot=true`，完整三和弦须有两个根音，省五音须有三个根音，而 `noDoubledLeading` 又限制根音导音至多一次，故 `viiDim_root_copy_conflict` 对任意调、练习参数和配音给出矛盾。`viiDimAvoidRootDoubling` 仅关闭本库的重复根音参数，保留 `chorale` 其余条件；C 大调 B–D–F 正例和后继主和弦通过实际 SATB 检查。`leading_score_surface_alignment` 将扩展功能树的两列表层、`readScore` 的两列标签、三和弦投影、四声部音符及 `[0,1]`、`[1,2]` 时间覆盖逐项对齐，`leading_score_origins` 回读八个带索引的实际事件。`wrong_resolution_same_tree_but_score_fails` 保持同一功能树和同一和弦身份，但以错误低音使实际配音失败。错误低音与不向上解决的例子分别隔离配置、倾向音检查。相关理论背景见 Huron 的 *Tone and Voice* 与 Hutchinson 教材的三和弦及四部写作章节；参数组合和具体谱例均为本库模型。
+[实际导音减三和弦配音](LeadingToneVoicing.lean)沿用上述拼写、音域、间距和声部进行检查。对任意长度的和声计划，`readback_plan` 从 `readScore` 成功推出逐列时长和标签等于原计划。给定功能树的表层和各列标签到三和弦的投影，`readback_surface_alignment` 推出读回的投影与表层一致。`readback_origins` 在每列的四个声部中分别找到覆盖整列的带索引原事件。若 `profileReading` 也通过，`readback_adjacent` 给出相邻列的连续边界、四部写作与逐声部导音解决条件。
+
+原位 vii° 的根音为导音。若 `doubleRoot=true`，完整导音减三和弦须有两个根音，省五音须有三个，而 `noDoubledLeading` 限制导音至多一次。`viiDim_root_copy_conflict` 对任意调和配音证明这一冲突。C 大调练习仅对导音和弦关闭重复根音要求，保留 `chorale` 其余条件。`leading_score_surface_alignment` 核对 B–D–F 与后继主和弦的功能树、标签、音符及配音，`leading_score_origins` 回读八个原事件。`wrong_resolution_same_tree_but_score_fails` 只改变解决和弦的低音八度，功能树和标签保持，导音解决失败。理论背景见 Huron 的 *Tone and Voice* 与 Hutchinson 教材的三和弦及四部写作章节；参数组合和谱例由本库选定。
 
 ## 四声部与原谱
 
@@ -107,8 +109,8 @@ David Huron 的 [Tone and Voice: A Derivation of the Rules of Voice-Leading from
 
 Robert Hutchinson 的 [*Music Theory for the 21st-Century Classroom*：Tonicization](https://musictheory.pugetsound.edu/mt21c/Tonicization.html) 与 [Modulations with Diatonic Pivot Chords](https://musictheory.pugetsound.edu/mt21c/ModulationsWithDiatonicPivotChords.html) 分别作为离调与枢纽转调的教学依据。`TonalPaths.lean` 把局部目标和独立调区分开：局部判据要求副属和弦、目标列保持 `.stay`，并通过相邻列的实际 `transition`；调区入口要求非 `.stay`，区块通过功能树、调内和弦、配音、边界连接与结构确认。
 
-`Partitions.Example.unsplit.frames` 是本库自拟的五列 SATB 练习，候选划分在宽松目标下为 `[5]` 与 `[3, 2]`，指定 G 大调后只保留 `[3, 2]`，指定错误的 D♭ 大调则无解。`one_score_two_readings` 对 `toDominant` 和 `pivotPlan` 回读同一组等时五列；把后两列解释为 C 大调 `V7/IV–IV` 时，局部离调检查通过；按 G 大调 `V7–I` 与 C→G 调区路径解释时，区块和终止检查通过。二者是同一组声部与时值的不同标签及分段读法，不是外部原谱的双重分析。`structural_has_authentic_confirmation` 将调区结构确认展开为相邻列间实际完全或不完全正格终止。`route` 的回归选项要求最终回到主调；单向 C→G 练习在该选项下被拒。
+`one_score_two_readings` 回读本库自拟的五列 SATB 练习 `toDominant`。C 大调的零基音级 4 是 G，末两列 D7–G 可在原调读作 `V7/V–V`，也可在 C→G 的分区中读作 G 大调 `V7–I`。两种读法保留四声部音符和时值，改变标签和分区。`route` 若要求回归主调，则拒绝这条单向路径。`Partitions.Example.unsplit.frames` 的候选分区为 `[5]` 与 `[3, 2]`，指定 G 大调为目标时只保留 `[3, 2]`，指定 D♭ 大调则无解。
 
 `inner_voicing_failure_preserves_outer_cadence` 复用 `Cadences.Example` 的本库自拟 SATB 谱例：`arrival` 与 `upward` 的女高音和低音相同，外声部 PAC 条件仍成立；更改内声部后，完整四部写作检查由通过转为拒绝。该例区分外声部终止条件与四部配音、声部进行及倾向音条件。
 
-[`TonalPaths.lean`](TonalPaths.lean) 在 `Partitions.Path` 上对任意有限合法区块列递归检查每一对相邻调区的时间连续、非 `.stay` 入口、实际 `transition` 和后区有效性。`Rule.passing` 关闭时，后区块须由相邻列间实际 PAC 或 IAC 确认；`strict_partition_rejects_unconfirmed_boundary` 给出相应拒绝定理。本库五列 `unsplit.frames` 同时允许 `[5]` 与 `[3,2]` 两种分区，指定 G 大调仅留下后者，指定 D♭ 大调则无解。局部离调把同两列留在 C 大调，并要求 `.stay` 目标和实际连接。全部谱例为本库构造。
+[`TonalPaths.lean`](TonalPaths.lean) 对任意 `Partitions.Path` 证明相邻调区时间连续，后区有效，入口非 `.stay` 且通过 `transition`。`Rule.enter` 在区分首区和后区之前检查结构确认。关闭 `Rule.passing` 时，`path_strict_block_cadence` 证明每个区块（含首区）内部都有相邻两列形成完全或不完全正格终止。`strict_partition_rejects_unconfirmed_boundary` 排除进入未确认后区的划分。

@@ -17,10 +17,14 @@ Musiclib.Syntax.Functional.LeadingToneGrammar.Examples.extended_cadence}
 \end{proof}
 
 \begin{theorem}[导音减三和弦的根音重复冲突与配音]\label{thm:p6-leading-voicing}
-\uses{thm:p6-leading}
+\uses{thm:p6-leading,thm:satb}
 \lean{Musiclib.Syntax.Harmony.LeadingToneVoicing.viiDim_root_copy_conflict,
 Musiclib.Syntax.Harmony.LeadingToneVoicing.chorale_rejects_root_viiDim,
 Musiclib.Syntax.Harmony.LeadingToneVoicing.leading_voicing_grammar_and_realization,
+Musiclib.Syntax.Harmony.LeadingToneVoicing.readback_plan,
+Musiclib.Syntax.Harmony.LeadingToneVoicing.readback_surface_alignment,
+Musiclib.Syntax.Harmony.LeadingToneVoicing.readback_origins,
+Musiclib.Syntax.Harmony.LeadingToneVoicing.readback_adjacent,
 Musiclib.Syntax.Harmony.LeadingToneVoicing.leading_score_surface_alignment,
 Musiclib.Syntax.Harmony.LeadingToneVoicing.leading_score_origins,
 Musiclib.Syntax.Harmony.LeadingToneVoicing.wrong_resolution_same_tree_but_score_fails,
@@ -28,13 +32,18 @@ Musiclib.Syntax.Harmony.LeadingToneVoicing.viiDimAvoidRootDoubling,
 Musiclib.Syntax.Harmony.LeadingToneVoicing.cMajor_progression,
 Musiclib.Syntax.Harmony.LeadingToneVoicing.wrong_bass_rejected,
 Musiclib.Syntax.Harmony.LeadingToneVoicing.wrong_resolution_rejected}
-当三和弦原位配音要求重复根音，而根音同时是导音且每份配音至多含一个导音时，配音条件冲突。
-关闭本库的重复根音参数后，保留原 chorale 音域与间距，C 大调 B–D–F 可配为 SATB 并解决至主和弦；
-错误低音和不向上解决的反例分别违反配置与倾向音条件。
+对任意成功读回的四声部谱面，各列的时长与分析标签依次等于给定计划。
+若功能树的表层为计划列的三和弦列，且各标签投影到相应三和弦，读回后的投影仍为该表层。
+每列时长为正，四个声部各有带索引的原事件覆盖全列。配音及声部进行检查通过时，
+相邻两列首尾相接，且每个声部的运动符合导音解决规则。
+原位导音减三和弦的根音重复要求与导音至多出现一次冲突。仅对例中的导音和弦取消重复根音要求，
+保留原音域与间距，C 大调 B–D–F 即有解决至主和弦的四部配音。
 \end{theorem}
 \begin{proof}
-完整和弦要求根音出现两次，省五音时要求三次，均与导音最多出现一次矛盾。
-自选参数只关闭重复根音；给定 SATB 由四部和弦、音域、间距、声部进行与倾向音逐项检查。
+对计划归纳。每步从 $t$ 读取至 $t+d$，下一步从 $t+d$ 开始，四声部各自按覆盖区间查找原事件。
+把时长和标签列投影到标签，再取和弦的根、三、五音。逐对展开声部进行检查，得到各声部的导音解决条件。
+要求重复根音时，完整导音减三和弦需两个根音，省五音需三个，均超过上限。
+改动解决和弦的低音八度可保持功能树和标签，却使导音解决失败。
 \end{proof}
 
 \begin{theorem}[双重赋格的呈示次序]\label{thm:p6-joint}
@@ -138,7 +147,7 @@ Musiclib.Syntax.Analysis.GTTM.PreferenceOrder.Example.conflict}
 \end{proof}
 
 \begin{theorem}[硬约束候选域与偏好次序]\label{thm:p6-constrained-preference}
-\uses{thm:p6-preference}
+\uses{thm:p6-preference,thm:head-formation}
 \lean{Musiclib.Syntax.Analysis.GTTM.ConstrainedPreference.direct_group_branch_count_range,
 Musiclib.Syntax.Analysis.GTTM.ConstrainedPreference.direct_branch_constraint_fixed_group,
 Musiclib.Syntax.Analysis.GTTM.ConstrainedPreference.special_center_iff,
@@ -154,39 +163,41 @@ Musiclib.Syntax.Analysis.GTTM.ConstrainedPreference.Example.incompatible_phase_e
 Musiclib.Syntax.Analysis.GTTM.ConstrainedPreference.Example.grouping_effect,
 Musiclib.Syntax.Analysis.GTTM.ConstrainedPreference.Example.retention_effect,
 Musiclib.Syntax.Analysis.GTTM.ConstrainedPreference.Example.preference_effect}
-在本库的二叉 `Group` 数据结构中，直接分支数只能为 0 或 2；分组计数、节拍相位和特殊中心许可可联合写成同一硬约束候选域。
-逐项筛选与先取偏好最大项再筛选，当且仅当硬约束域为空或硬约束域含有全局偏好最大项时相同；并列最大项在共享域内保留。
-否则先排序再筛选为空，而先筛选再排序非空。联合判据还明确给出列表成员等价、固定分组退化和中心形成许可。
-二叉分支数是本库 `Group` 构造的模型条件，不作为 GTTM 原著的普遍限制。
+本库采用二叉分组，当前节点的直接子节点数为 0 或 2。另给周期 $p>0$ 和相位 $0\leq r<p$，
+要求中心起音时刻除以 $p$ 的余数为 $r$，且中心事件属于某个获准的中心形成结果。
+先按三项条件筛选再取偏好最大项，与先取全局最大项再筛选的结果相同，
+当且仅当可行域为空或包含至少一个全局最大项。满足条件的并列最大项全部保留。
 \end{theorem}
 \begin{proof}
-展开 `directGroupBranchCount` 得到 `block` 为 0、`split` 为 2，并对固定节点的列表筛选作分类讨论。
-`grouping_phase_center_iff` 将三项布尔判据还原为分支数、正周期与余数、中心见证的合取，
-`grouping_phase_center_eq_filters` 证明联合筛选与逐项筛选相同。对有限偏好列，若可行域为空两种结果都为空；
-若可行域含有全局最大项，`commute_iff` 通过并列最大项集合给出相等；排除共享最大项的实例给出次序差异。
+固定分组后，分支数条件保留全部读法或排除全部读法。联合筛选等价于逐项筛选。
+若有可行的全局最大项，可行域内的最高评分列与全局最高评分列相同。
+若可行域非空却排除了全部全局最大项，先筛选仍能选出最大项，先取全局最大项则无一留下。
 \end{proof}
 
 \begin{theorem}[局部离调与调区路径的边界条件]\label{thm:p6-tonal-paths}
-\uses{thm:p6-leading-voicing}
+\uses{thm:district-path}
 \lean{Musiclib.Syntax.Harmony.TonalPaths.local_conditions_iff,
 Musiclib.Syntax.Harmony.TonalPaths.district_entry_conditions_iff,
 Musiclib.Syntax.Harmony.TonalPaths.structural_has_authentic_confirmation,
 Musiclib.Syntax.Harmony.TonalPaths.path_every_adjacent_entry,
 Musiclib.Syntax.Harmony.TonalPaths.path_boundary_conditions,
 Musiclib.Syntax.Harmony.TonalPaths.path_strict_boundaries_confirmed,
+Musiclib.Syntax.Harmony.TonalPaths.path_strict_block_cadence,
 Musiclib.Syntax.Harmony.TonalPaths.path_strict_each_region_has_cadence,
 Musiclib.Syntax.Harmony.TonalPaths.strict_partition_rejects_unconfirmed_boundary,
 Musiclib.Syntax.Harmony.TonalPaths.Examples.local_reading_reuses_original_events,
 Musiclib.Syntax.Harmony.TonalPaths.Examples.shared_score_uses_different_boundary_tests,
 Musiclib.Syntax.Harmony.TonalPaths.Examples.same_score_has_local_and_district_readings,
 Musiclib.Syntax.Harmony.TonalPaths.Examples.inner_voicing_failure_preserves_outer_cadence}
-局部离调检查副属和目标和弦的实际连接，目标列仍标为原调内；调区入口则要求连续的时间边界、非 stay 入口及实际枢纽或直接转换。
-对任意合法分区路径，每个相邻调区都满足入口条件。关闭经过区许可后，每个非首区含有完全或不完全正格终止确认。
-同一组自拟 SATB 音符既可读作 C 大调离调，也可按 C→G 调区划分；错误目的调及内声部配音错误均被拒绝。
+局部离调要求副属和弦与目标和弦在时间上相接并通过连接检查，目标列留在原调。
+相邻调区的边界也须连续，后区经共同和弦或直接转调进入。关闭经过区许可后，
+每个区块（含首区）内部都存在相邻两列形成完全或不完全正格终止。
+同一份五列四声部练习的末两列 D7–G，可在 C 大调读作 V7/V–V，也可转入 G 大调读作 V7–I。
 \end{theorem}
 \begin{proof}
-逐区对合法 Path 归纳，并从 enter 展开时间连续、入口类型和 transition 条件。严格模式下 structural 必须为真；
-再将 structural 展开为相邻和弦间的 PAC 或 IAC。局部例与调区例逐列回读同一四部配音，只改变功能标记和分区边界。
+对路径归纳。每一步先检查区块有效性和终止许可，再按有无前一区块检查入口，故首区也受终止条件约束。
+展开终止判据即可找出区块内的一对相邻列。谱例只改功能标记与分区，保留音符及时值。
+另一例保持外声部的完全正格终止，却因改动内声部而未通过四部写作检查。
 \end{proof}
 
 \section{具名旋法、周期落音与音节内变体}
@@ -238,17 +249,17 @@ Musiclib.Syntax.Traditions.ModalSkeleton.Example.changing_segment_endpoint_fails
 Musiclib.Syntax.Traditions.ModalSkeleton.Example.changing_terminal_fails,
 Musiclib.Syntax.Traditions.ModalSkeleton.Example.foreign_pitch_fails,
 Musiclib.Syntax.Traditions.ModalSkeleton.Example.zero_duration_fails}
-对任意以 `Turkish.seyir` 为具名基线的三段 Route，本库固定下行枢纽 17、上行枢纽 48、终止 0，
-并要求候选保留骨干子列、段首尾、正时值、Rast 音表以及同一 Rast 或 Acemli 返回分支。
-`segmentSkeleton_iff_constraints` 与 `endingSkeleton_iff_constraints` 将候选条件逐项展开，`recognizes_iff_all_constraints` 再将严格 `Turkish.seyir` 基线、上下行条件和下行返回分支合并为一个全约束等价；满足这些条件的删音保持 `Recognizes`。
-共同整数移调同时保持 `Named`、`Preserves` 和联合识别。装饰变体可以满足本库骨干条件而被严格 `Turkish.seyir` 拒绝；
-删除枢纽、改变段端点或终止、越出音表和使用零时值分别给出反例。17、48、0、53 格音表、重复装饰和 `Sublist` 模型均为本库设定。
+以主音为 0，基线先从 0 经 17 严格上行至 31，再从 31 经 48 严格上行至 53，最后严格下行至 0。
+本库的 Rast 相对音高表为 $0,9,17,22,31,40,48,53$，Acemli 表将 48 换为 44。
+候选各段须按原顺序包含基线的相对音高，保留首末音，每音时值为正有理数。
+前两段均用 Rast 表，各自保留 17 和 48。下行段与基线同属含 48 的 Rast 分支或含 44 的 Acemli 分支。
+在保留骨干、端点和两个上行枢纽的条件下逐段删音，识别仍成立。
+主音、基线和候选同时平移任意整数格，识别结果不变。
 \end{theorem}
 \begin{proof}
-`segmentSkeleton_endpoints` 与 `endingSkeleton_endpoints` 显式保留段端点和终止端点。
-对 `Sublist` 映射证明相对音高列保持，正时值和音表条件向子列传递，返回分支由 `sameReturnBranch_of_reduction` 保持，
-三段条件再由 `recognizes_of_reduction` 合并。`Turkish.seyir_shift` 与移调逆元分别给出正向和反向等价。
-示例逐项拒绝缺少端点、非法音高和零时值，并展示骨干装饰识别与严格行进判据可以分离。
+逐段取音符子列，逐音正时值和音表成员关系随之保留。下行骨干保留分支所需的音，故返回分支也保留。
+共同移调不改变相对音高或逐音时值，取反向移调得逆命题。
+重复音装饰可以保留骨干却破坏严格单调性。删除枢纽、改动端点、越出音表和零时值各有反例。
 \end{proof}
 
 \begin{theorem}[同键集的爪哇调式与落音许可]\label{thm:p6-pathet}
@@ -278,12 +289,12 @@ Musiclib.Syntax.Traditions.OralOrnaments.Groups.ending,
 Musiclib.Syntax.Traditions.OralOrnaments.Example.opening_turn,
 Musiclib.Syntax.Traditions.OralOrnaments.Example.across_boundary,
 Musiclib.Syntax.Traditions.OralOrnaments.Example.terminal_auxiliary}
-给定吟诵音 $r$，本模型允许把时值 $n$ 的该音在同一音节内拆为 $r,x,r$，当且仅当
+以整数标记音高，以正整数格数计时。吟诵音 $r$ 的时值为 $n$ 格，可以在同一音节内拆为 $r,x,r$，当且仅当
 $x=r\pm 1$ 且 $n\geq 3$。反向合并保留歌词次序、每组首末音、音节时间边界及全句实际末音。
 将吟诵音和整句音高同时加同一整数，归约判定保持等价；全句时值与分节不变。
 \end{theorem}
 \begin{proof}
 三个正整数之和至少为三；反向取 $1,1,n-2$。按每组保留单音或合并三音归纳，所得音列为原音列的子列。
-逐组时值和不变，故任意前缀的总时长不变。移调保持折返条件 $x=r\pm1$；对两条归约同时加 $d$ 得正向结论，再同时加 $-d$ 得逆向结论。
+逐组时值和不变，故每个音节边界的时刻不变。吟诵音、原句和归约句同时加 $d$ 保持折返条件 $x=r\pm1$；再加 $-d$ 得逆向结论。
 跨音节的折返和未回到吟诵音的句末音均不能按此法删去。
 \end{proof}

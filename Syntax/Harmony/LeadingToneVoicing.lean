@@ -1,5 +1,6 @@
 import Syntax.Harmony.LeadingToneGrammar
 import Syntax.Harmony.Score
+import Mathlib.Algebra.Order.Ring.NNRat
 
 namespace Musiclib.Syntax.Harmony.LeadingToneVoicing
 
@@ -40,7 +41,7 @@ def wrongBass : Voicing := { leadingVoicing with tenor := ⟨.B, 0, 3⟩, bass :
 def wrongResolution : Voicing := { tonicVoicing with bass := ⟨.C, 0, 3⟩ }
 
 def analysisTriad? (a : Harmony.Analysis) : Option Functional.Triad :=
-  (a.kind.tertian? a.key).map fun c => ⟨c.root, c.third, c.fifth⟩
+  (a.kind.tertian? a.key).map fun c ↦ ⟨c.root, c.third, c.fifth⟩
 
 structure FunctionColumn where
   duration : Duration
@@ -54,7 +55,7 @@ def leadingColumns : List FunctionColumn :=
     ⟨1, tonicAnalysis, Functional.Examples.chordI, tonicVoicing⟩]
 
 def leadingPlan : List (Duration × Harmony.Analysis) :=
-  leadingColumns.map fun c => (c.duration, c.analysis)
+  leadingColumns.map fun c ↦ (c.duration, c.analysis)
 
 def leadingTree : MusicTree Functional.Triad :=
   .join .right (.event leadingTriad) (.event Functional.Examples.chordI)
@@ -91,35 +92,99 @@ def profileReading (xs : List (Moment Harmony.Analysis)) : Bool :=
   xs.all (fun x ↦ realization (columnPractice x.label) x.label x.notes) &&
     adjacent (fun x y ↦ partWriting chorale x.label y.label x.notes y.notes) xs
 
+private theorem scan_spec {s : Score} {t : Duration} {plan : List (Duration × Harmony.Analysis)}
+    {xs : List (Moment Harmony.Analysis)} (h : scan s t plan = some xs) :
+    xs.map (fun x ↦ (x.stop - x.start, x.label)) = plan ∧
+    (∀ x ∈ xs, x.start < x.stop ∧ readVoicing s x.start x.stop = some x.notes) ∧
+    (∀ x ∈ xs.head?, x.start = t) ∧
+    ∀ p ∈ xs.zip xs.tail, p.1.stop = p.2.start := by
+  induction plan generalizing t xs with
+  | nil =>
+    rw [scan] at h
+    split at h <;> simp_all
+  | cons entry plan ih =>
+    obtain ⟨d, a⟩ := entry
+    by_cases hd : 0 < d
+    · simp [scan, guard, hd, Option.bind_eq_some_iff] at h
+      obtain ⟨v, hv, ys, hy, rfl⟩ := h
+      obtain ⟨labels, notes, first, pairs⟩ := ih hy
+      have pos := lt_add_of_pos_right t hd
+      have elapsed : t + d - t = d := by
+        apply add_left_cancel (a := t)
+        rw [add_tsub_cancel_of_le pos.le]
+      refine ⟨by simp only [List.map_cons, elapsed, labels], ?_, by simp, ?_⟩
+      · intro x hx
+        rcases List.mem_cons.mp hx with rfl | hx
+        · exact ⟨pos, hv⟩
+        · exact notes x hx
+      · cases ys with
+        | nil => simp
+        | cons y ys =>
+          intro p hp
+          rcases List.mem_cons.mp hp with rfl | hp
+          · exact (first y (by simp)).symm
+          · exact pairs p hp
+    · simp [scan, guard, hd] at h
+
+private theorem read_scan {s : Score} {plan : List (Duration × Harmony.Analysis)}
+    {xs : List (Moment Harmony.Analysis)} (h : readScore s plan = some xs) :
+    scan s 0 plan = some xs := by
+  simp [readScore, guard, Option.bind_eq_some_iff] at h
+  exact h.2.2.2
+
+theorem readback_plan {s : Score} {plan : List (Duration × Harmony.Analysis)}
+    {xs : List (Moment Harmony.Analysis)} (h : readScore s plan = some xs) :
+    xs.map (fun x ↦ (x.stop - x.start, x.label)) = plan :=
+  (scan_spec (read_scan h)).1
+
 theorem readback_surface_alignment {s : Score} {tree : MusicTree Functional.Triad}
     {columns : List FunctionColumn} {xs : List (Moment Harmony.Analysis)}
     (hTree : tree.surface = columns.map FunctionColumn.triad)
-    (hRead : readScore s (columns.map fun c => (c.duration, c.analysis)) = some xs)
-    (hLabels : xs.map Moment.label = columns.map FunctionColumn.analysis)
+    (hRead : readScore s (columns.map fun c ↦ (c.duration, c.analysis)) = some xs)
     (hTriads : ∀ c ∈ columns, analysisTriad? c.analysis = some c.triad) :
-    tree.surface.map some = xs.map (fun x => analysisTriad? x.label) := by
+    tree.surface.map some = xs.map (fun x ↦ analysisTriad? x.label) := by
+  have labels : xs.map Moment.label = columns.map FunctionColumn.analysis := by
+    simpa [List.map_map, Function.comp_def] using
+      congrArg (List.map Prod.snd) (readback_plan hRead)
   calc
-    tree.surface.map some = columns.map (fun c => some c.triad) := by
-      rw [hTree]
-      induction columns with
-      | nil => rfl
-      | cons c columns ih => simp
-    _ = columns.map (fun c => analysisTriad? c.analysis) := by
-      apply List.map_congr_left
-      intro c hc
-      exact (hTriads c hc).symm
-    _ = xs.map (fun x => analysisTriad? x.label) := by
-      calc
-        columns.map (fun c => analysisTriad? c.analysis) =
-            (columns.map FunctionColumn.analysis).map analysisTriad? := by
-          induction columns with
-          | nil => rfl
-          | cons c columns ih => simp
-        _ = (xs.map Moment.label).map analysisTriad? := by rw [hLabels]
-        _ = xs.map (fun x => analysisTriad? x.label) := by
-          induction xs with
-          | nil => rfl
-          | cons x xs ih => simp
+    tree.surface.map some = (columns.map FunctionColumn.analysis).map analysisTriad? := by
+      rw [hTree, List.map_map, List.map_map]
+      exact List.map_congr_left fun c hc ↦ (hTriads c hc).symm
+    _ = _ := by rw [← labels, List.map_map]; rfl
+
+private theorem sound_index {s : Score} {i : Fin 4} {t u : Duration} {p : SpelledPitch}
+    (h : sound? t u (Schenker.SATB.line s i) = some p) : ∃ n, eventOrigin s i n t u p := by
+  obtain ⟨e, he, cover⟩ := sound_origin h
+  exact ⟨e.index, e, he, rfl, cover⟩
+
+theorem readback_origins {s : Score} {plan : List (Duration × Harmony.Analysis)}
+    {xs : List (Moment Harmony.Analysis)} (h : readScore s plan = some xs)
+    {x : Moment Harmony.Analysis} (hx : x ∈ xs) :
+    x.start < x.stop ∧
+    (∃ n, eventOrigin s 0 n x.start x.stop x.notes.soprano) ∧
+    (∃ n, eventOrigin s 1 n x.start x.stop x.notes.alto) ∧
+    (∃ n, eventOrigin s 2 n x.start x.stop x.notes.tenor) ∧
+    (∃ n, eventOrigin s 3 n x.start x.stop x.notes.bass) := by
+  obtain ⟨pos, hv⟩ := (scan_spec (read_scan h)).2.1 x hx
+  simp [readVoicing, Option.bind_eq_some_iff] at hv
+  obtain ⟨_, hs, _, ha, _, ht, _, hb, eq⟩ := hv
+  rw [← eq]
+  exact ⟨pos, sound_index hs, sound_index ha, sound_index ht, sound_index hb⟩
+
+theorem readback_adjacent {s : Score} {plan : List (Duration × Harmony.Analysis)}
+    {xs : List (Moment Harmony.Analysis)} (h : readScore s plan = some xs)
+    (ok : profileReading xs = true) {x y : Moment Harmony.Analysis}
+    (pair : (x, y) ∈ xs.zip xs.tail) :
+    x.stop = y.start ∧ partWriting chorale x.label y.label x.notes y.notes = true ∧
+      ∀ m ∈ movements x.notes y.notes, leadingResolution x.label y.label m = true := by
+  have hw : partWriting chorale x.label y.label x.notes y.notes = true :=
+    List.all_eq_true.mp (Bool.and_eq_true_iff.mp ok).2 (x, y) pair
+  refine ⟨(scan_spec (read_scan h)).2.2.2 (x, y) pair, hw, ?_⟩
+  intro m hm
+  have hmoves : tendencies x.label y.label x.notes y.notes = true :=
+    (Bool.and_eq_true_iff.mp hw).2
+  have checked := List.all_eq_true.mp hmoves m hm
+  exact (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp checked).1).1
 
 theorem cMajor_viiDim_chord :
     dominantChord cMajor.tonic .viiDim = triadChord leadingTriad := by
@@ -157,7 +222,7 @@ theorem leading_score_surface_alignment :
     readScore leadingScore leadingPlan = some leadingMoments ∧
     leadingMoments.map Moment.label = leadingColumns.map FunctionColumn.analysis ∧
     leadingTree.surface.map some =
-      leadingMoments.map (fun x => analysisTriad? x.label) ∧
+      leadingMoments.map (fun x ↦ analysisTriad? x.label) ∧
     leadingMoments.map Moment.notes = leadingColumns.map FunctionColumn.notes ∧
     profileReading leadingMoments = true := by
   refine ⟨leading_tree_derives, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -166,7 +231,7 @@ theorem leading_score_surface_alignment :
   · decide +kernel
   · exact readback_surface_alignment (s := leadingScore) (tree := leadingTree)
       (columns := leadingColumns) (xs := leadingMoments) rfl (by decide +kernel)
-      (by decide +kernel) (by
+      (by
         intro c hc
         simp [leadingColumns] at hc
         rcases hc with rfl | rfl <;> decide +kernel)
@@ -177,7 +242,7 @@ theorem wrong_resolution_same_tree_but_score_fails :
     Derives .leadingTone cMajor.tonic .tonic leadingTree ∧
     readScore wrongResolutionScore leadingPlan = some wrongResolutionMoments ∧
     leadingTree.surface.map some =
-      wrongResolutionMoments.map (fun x => analysisTriad? x.label) ∧
+      wrongResolutionMoments.map (fun x ↦ analysisTriad? x.label) ∧
     wrongResolutionMoments.map Moment.notes =
       [leadingVoicing, wrongResolution] ∧
     profileReading wrongResolutionMoments = false := by
@@ -185,7 +250,7 @@ theorem wrong_resolution_same_tree_but_score_fails :
   · decide +kernel
   · exact readback_surface_alignment (s := wrongResolutionScore) (tree := leadingTree)
       (columns := leadingColumns) (xs := wrongResolutionMoments) rfl (by decide +kernel)
-      (by decide +kernel) (by
+      (by
         intro c hc
         simp [leadingColumns] at hc
         rcases hc with rfl | rfl <;> decide +kernel)
@@ -213,7 +278,8 @@ theorem spellingPreserving.impliesChordMembers {c : Functional.Triad} {v : Voici
 
 theorem leading_spelling_implies_vii_members {v : Voicing}
     (h : spellingPreserving leadingTriad v) :
-    v.pitches.all (fun p ↦ (dominantChord cMajor.tonic .viiDim).tones.any (sameSpelling p)) = true := by
+    v.pitches.all (fun p ↦
+      (dominantChord cMajor.tonic .viiDim).tones.any (sameSpelling p)) = true := by
   rw [cMajor_viiDim_chord]
   exact h.impliesChordMembers
 
