@@ -26,12 +26,17 @@ def agrees (x y : Melisma) (speechX speechY : ℤ) (mode : Across) : Bool :=
 
 def SameDirection (a b c d : ℤ) := (a < b ∧ c < d) ∨ (a = b ∧ c = d) ∨ (a > b ∧ c > d)
 
+theorem direction_eq_iff (a b c d : ℤ) :
+    direction a b = direction c d ↔ SameDirection a b c d := by
+  rcases lt_trichotomy a b with h | rfl | h <;>
+    rcases lt_trichotomy c d with k | rfl | k <;>
+    simp_all [direction, SameDirection, gt_iff_lt, ne_of_lt, ne_of_gt,
+      not_lt_of_ge, le_of_lt]
+
 theorem agrees_iff (x y : Melisma) (u v : ℤ) (mode : Across) :
     agrees x y u v mode = true ↔
       SameDirection (mode.pair x y).1.pitch.chromatic (mode.pair x y).2.pitch.chromatic u v := by
-  simp only [agrees, decide_eq_true_eq]
-  unfold direction SameDirection
-  split_ifs <;> constructor <;> intro h <;> omega
+  simp only [agrees, decide_eq_true_eq, direction_eq_iff]
 
 theorem one_note (a b : Note) (u v : ℤ) (mode : Across) :
     agrees ⟨a, []⟩ ⟨b, []⟩ u v mode = agrees ⟨a, []⟩ ⟨b, []⟩ u v .firstFirst := by
