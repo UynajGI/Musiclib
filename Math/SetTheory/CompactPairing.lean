@@ -26,10 +26,11 @@ private theorem test_kernel_measurable :
     HasCompactSupport.measurable_of_prod (a.continuous.comp continuous_mul)
       (HasCompactSupport.of_compactSpace _)
   unfold Function.uncurry kernel
-  exact (h.continuous.measurable.comp measurable_fst).star.mul
+  exact (h.continuous.star.measurable.comp measurable_fst).mul
     (((hm k).comp (measurable_fst.prodMk measurable_snd.fst)).mul
       ((hm l).comp (measurable_fst.prodMk measurable_snd.snd)))
 
+omit [MeasurableSpace G] [BorelSpace G] in
 private theorem test_kernel_bound : ∃ C : ℝ, ∀ x w, ‖kernel h k l x w‖ ≤ C := by
   have hc : Continuous (Function.uncurry (kernel h k l)) := by
     unfold Function.uncurry kernel
@@ -93,7 +94,7 @@ private theorem pairing_rep {q : G → ℂ} (hq : Integrable q μ)
     (hm : Measurable (fun p : G × G ↦ q (p.1 * p.2))) :
     (∫ w, correlation μ q w * (∫ x, kernel h k l x w ∂μ) ∂μ.prod μ) =
       ∫ y, conj (moment μ q h y) * (moment μ q k y * moment μ q l y) ∂μ := by
-  letI := right_invariant μ
+  let _ := right_invariant μ
   let P (g y : G) := conj (q g * h (y * g)) * (moment μ q k y * moment μ q l y)
   have hi : Integrable (Function.uncurry P) (μ.prod μ) := by
     have mh : Measurable (fun p : G × G ↦ h (p.2 * p.1)) :=
@@ -101,7 +102,10 @@ private theorem pairing_rep {q : G → ℂ} (hq : Integrable q μ)
         (HasCompactSupport.of_compactSpace _)
     have hh := (hq.comp_fst μ).mul_bdd mh.aestronglyMeasurable
       (Eventually.of_forall fun p ↦ h.norm_coe_le_norm (p.2 * p.1))
-    exact hh.star.mul_bdd ((moment_measurable μ k hq).mul
+    have hc : Integrable (fun p : G × G ↦ conj (q p.1 * h (p.2 * p.1))) (μ.prod μ) :=
+      hh.mono hh.aestronglyMeasurable.star (Eventually.of_forall fun p ↦ by
+        simp only [Complex.norm_conj, le_refl])
+    exact hc.mul_bdd ((moment_measurable μ k hq).mul
       (moment_measurable μ l hq)).comp_snd (Eventually.of_forall fun p ↦ by
         dsimp only
         rw [norm_mul]
@@ -112,6 +116,7 @@ private theorem pairing_rep {q : G → ℂ} (hq : Integrable q μ)
     _ = ∫ g, ∫ y, P g y ∂μ ∂μ := by
       apply integral_congr_ae
       refine Eventually.of_forall fun g ↦ ?_
+      dsimp only
       rw [← integral_mul_right_eq_self (μ := μ)
         (fun x ↦ ∫ w, kernel q q q g w * kernel h k l x w ∂μ.prod μ) g]
       simp only [kernel_pair, kernel_integral, P, moment]
