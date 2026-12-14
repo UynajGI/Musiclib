@@ -48,6 +48,14 @@ theorem weak_iff (h : s.cf.start < s.start) :
   rw [treatment_iff]
   simp [h.ne.symm]
 
+theorem weak_ornament_iff (h : s.cf.start < s.start) :
+    Treatment l s r a b c d e ↔
+      s.cp.start = s.start ∧ Stable a b ∧ Stable d e ∧ Step b c ∧ Step c e ∧
+      (motion b c = motion c e ∨ e = b) := by
+  have no : ¬ Suspension l s r a b c d e := fun sus ↦ h.ne sus.2.1.symm
+  rw [Treatment, or_iff_left (fun x ↦ no x.1)]
+  simp only [Allowed, Weak, h, true_and, ← and_or_left, and_assoc]
+
 theorem downbeat_iff (h : s.start = s.cf.start) :
     Treatment l s r a b c d e ↔ Suspension l s r a b c d e ∧ Preparation l s r := by
   refine ⟨?_, .inr⟩
@@ -162,6 +170,10 @@ theorem resolution_time :
 theorem strict : ∃ cf cp, ValidCounterpoint (speciesRules .fifth) cf cp ∧
     ¬ ValidCounterpoint rules cf cp :=
   ⟨bars, late, resolution_time.2.1, resolution_time.2.2.1⟩
+
+set_option maxRecDepth 4096 in
+theorem weak_passing : ValidCounterpoint rules ⟨[.note c4 4, .note ⟨.E, 0, 4⟩ 4]⟩
+    ⟨[.note c5 2, .note d5 2, .note ⟨.E, 0, 5⟩ 4]⟩ := by decide +kernel
 
 set_option maxRecDepth 4096 in
 theorem weak_neighbor : ValidCounterpoint rules ⟨[.note c4 4, .note c4 4]⟩
