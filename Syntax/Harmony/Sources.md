@@ -59,6 +59,8 @@ Robert Hutchinson 的开放教材 [Music Theory for the 21st-Century Classroom](
 
 [导音减三和弦](LeadingToneGrammar.lean)保留上述功能区域和产生式，另设大调属功能可用原位 vii° 的许可。低音字母按主音上方第七级核对，音级比主音低半音，上方分别取小三度、减五度。C 大调的 B–D–F 合格；B♭–D–F、B–D♭–F、B–D♯–F♯ 各有一项或多项不合格。`parses_iff` 给出任意有限列的分块条件，`closed_generated_iff` 在关闭新许可时恢复旧语言。新增词项的配置和开关由本库选定。
 
+[实际导音减三和弦配音](LeadingToneVoicing.lean)将该功能树接到现有拼写、低音、音域、间距、重复音和声部进行检查。原位 vii° 的根音就是导音；若 `doubleRoot=true`，完整三和弦须有两个根音，省五音须有三个根音，而 `noDoubledLeading` 又限制根音导音至多一次，故 `viiDim_root_copy_conflict` 对任意调、练习参数和配音给出矛盾。`viiDimAvoidRootDoubling` 仅关闭本库的重复根音参数，保留 `chorale` 其余条件；C 大调 B–D–F 正例和后继主和弦通过实际 SATB 检查。`leading_score_surface_alignment` 将扩展功能树的两列表层、`readScore` 的两列标签、三和弦投影、四声部音符及 `[0,1]`、`[1,2]` 时间覆盖逐项对齐，`leading_score_origins` 回读八个带索引的实际事件。`wrong_resolution_same_tree_but_score_fails` 保持同一功能树和同一和弦身份，但以错误低音使实际配音失败。错误低音与不向上解决的例子分别隔离配置、倾向音检查。相关理论背景见 Huron 的 *Tone and Voice* 与 Hutchinson 教材的三和弦及四部写作章节；参数组合和具体谱例均为本库模型。
+
 ## 四声部与原谱
 
 David Huron 的 [Tone and Voice: A Derivation of the Rules of Voice-Leading from Perceptual Principles](https://doi.org/10.1525/mp.2001.19.1.1)（2001）讨论了声部进行规则的听觉依据。Hutchinson 教材中四部写作及七和弦声部进行的章节提供了和弦配置和倾向音解决的参照。[PartWriting.lean](PartWriting.lean) 的 `chorale` 是本库选定的教学参数。
@@ -100,3 +102,13 @@ David Huron 的 [Tone and Voice: A Derivation of the Rules of Voice-Leading from
 [Routes.lean](Routes.lean) 扩充了本库的连接规则。`Idiom` 分别选择连续离调、调式混合、半音三度关系及四部写作限制。连续离调要求前一副属的目标与下一副属的根音拼写相同。A7–D7–G7–C 是 C 大调的例子。半音三度关系要求同类大小三和弦、相距大小三度或其转位、有共同音。`route` 复用 `tonalLayout` 所查的逐区正格终止，再对每个大调区按原顺序取根三五音，交给 Rohrmeier 选定规则的 `recognize`。七音及转位仍由原谱检查。C 至 G 通过开放布局，开启回归要求时被拒。
 
 [Continuo.lean](Continuo.lean) 的简记子集包括省写、5、6、7、单独变音、带斜线的六度、明写数字组和同低音续用。`carry` 表示沿用上一列音程，挂留音的延续另由 `heldAcross` 回查原谱事件。`strict_implies_pitch` 证明通过严格检查的乐谱都通过宽松检查。`rejects_reattack` 与 `weaker_fourth` 将 `fourThree` 中女高音的 C5 拆成两个同音事件，宽松检查通过，严格检查拒绝。`minorPlan` 从自然小调出发，可在上行低音升六、七级，在下行六级低音上另选升六度。`sequencePlan` 按模七的级差反复移位，`formula` 将序进与 V–i 或 i–4–3–i 方案接续，逐段检查原谱。简记与版本参数为教学选择，历史参照见上节，版本名仅表示所用参数组合。
+
+## 离调与调区路径
+
+Robert Hutchinson 的 [*Music Theory for the 21st-Century Classroom*：Tonicization](https://musictheory.pugetsound.edu/mt21c/Tonicization.html) 与 [Modulations with Diatonic Pivot Chords](https://musictheory.pugetsound.edu/mt21c/ModulationsWithDiatonicPivotChords.html) 分别作为离调与枢纽转调的教学依据。`TonalPaths.lean` 把局部目标和独立调区分开：局部判据要求副属和弦、目标列保持 `.stay`，并通过相邻列的实际 `transition`；调区入口要求非 `.stay`，区块通过功能树、调内和弦、配音、边界连接与结构确认。
+
+`Partitions.Example.unsplit.frames` 是本库自拟的五列 SATB 练习，候选划分在宽松目标下为 `[5]` 与 `[3, 2]`，指定 G 大调后只保留 `[3, 2]`，指定错误的 D♭ 大调则无解。`one_score_two_readings` 对 `toDominant` 和 `pivotPlan` 回读同一组等时五列；把后两列解释为 C 大调 `V7/IV–IV` 时，局部离调检查通过；按 G 大调 `V7–I` 与 C→G 调区路径解释时，区块和终止检查通过。二者是同一组声部与时值的不同标签及分段读法，不是外部原谱的双重分析。`structural_has_authentic_confirmation` 将调区结构确认展开为相邻列间实际完全或不完全正格终止。`route` 的回归选项要求最终回到主调；单向 C→G 练习在该选项下被拒。
+
+`inner_voicing_failure_preserves_outer_cadence` 复用 `Cadences.Example` 的本库自拟 SATB 谱例：`arrival` 与 `upward` 的女高音和低音相同，外声部 PAC 条件仍成立；更改内声部后，完整四部写作检查由通过转为拒绝。该例区分外声部终止条件与四部配音、声部进行及倾向音条件。
+
+[`TonalPaths.lean`](TonalPaths.lean) 在 `Partitions.Path` 上对任意有限合法区块列递归检查每一对相邻调区的时间连续、非 `.stay` 入口、实际 `transition` 和后区有效性。`Rule.passing` 关闭时，后区块须由相邻列间实际 PAC 或 IAC 确认；`strict_partition_rejects_unconfirmed_boundary` 给出相应拒绝定理。本库五列 `unsplit.frames` 同时允许 `[5]` 与 `[3,2]` 两种分区，指定 G 大调仅留下后者，指定 D♭ 大调则无解。局部离调把同两列留在 C 大调，并要求 `.stay` 目标和实际连接。全部谱例为本库构造。

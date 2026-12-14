@@ -38,6 +38,8 @@
 
 [Rast 的下行分支](ModalPaths.lean)分别检查第 48 格和第 44 格。`disjoint` 由两套音表相互排除对方的指定音推出，`both_iff` 证明两支合起来与原 `Turkish.seyir` 等价。互斥性依赖本库的音表限制。
 
+[旋法路径装饰骨干](ModalSkeleton.lean)将 Özkan《RAST》所述的上行倾向、Nevā 半终止和下行 Acemli 变体作为 `Turkish.seyir` 的具名基线。`SegmentSkeleton` 和 `EndingSkeleton` 是本库的合成判据：相对音高骨干必须为 `Sublist`，候选保留段首尾、正整数时值、Rast 音表、17/48 枢纽、终止 0，并在句末保持 Rast 或 Acemli 返回分支。`recognizes_of_reduction` 给出三段同时删音的保持条件；`named_transpose_iff`、`preserves_transpose_iff` 和 `legal_three_segment_transpose_iff` 给出共同整数移调的双向等价。装饰正例可以满足骨干条件但被严格 `Turkish.seyir` 拒绝；删除枢纽、改变段端点或终止、越出 Rast 音表和零时值均有反例。53 格音表、17/48/0、31 接点、重复装饰与 `Sublist` 关系均为本库 synthetic 设定，不能直接归给 Özkan 文献。
+
 ## 中亚器乐段与中非声部
 
 [Arabov，2024，第 201–203 页](https://doi.org/10.5281/zenodo.12609991) 分 Mushkilot 和 Nasr。Tasnif 开始器乐部，传统 Iroq 缺 Gardun；作者另有补入版本。按 2/4 小节计，Muxammas 与 Saqil 的 do(y)ra usul 分别为 16、24 小节。一次或多次 xona 后回 bozguy，所列两种曲式中二者等长。此处为器乐段内部的回返，另见 [套曲层次](../../PLAN4-Sources.md#传统音乐的文献和模型)。
@@ -88,7 +90,7 @@
 
 [Te Ara，1966，Māori music 第 4 页](https://teara.govt.nz/en/1966/maori-music/page-4) 描述吟诵音与辅助音。`Syllable` 为每个音节保留歌词、首音和任意多个后续音。`setting` 允许换词，固定音节序号与每个音节内的音高位置，减去各节吟诵音后比较。给定分组后，`setting_cuts_iff` 证明展平相对音列与逐音节音符数列共同决定分节旋律。严格逐音节移调与切分例为库内条件。`resegmented` 说明只观察全部音高会丢失配词边界。
 
-[音节内辅助音](OralOrnaments.lean)采用本库的离散音高和正整数时值。只在同一音节内将吟诵音、上方或下方一格、原音合并，并把三段时值相加。`insertion_iff` 反向给出可拆分的最短时值三格。以 [Davies 开头两小节](../../PLAN4-Waiata.md#第一例的逐音配词)为骨干，把首音节四格改成 1、1、2 格是自拟变体。`across_boundary` 将返回音移入下一音节；`terminal_auxiliary` 删去句末未返回的音。前者改变时间边界，后者改变实际末音。相邻一格、必须返回与时值合并均为模型条件。
+[音节内辅助音](OralOrnaments.lean)采用本库的离散音高和正整数时值。只在同一音节内将吟诵音、上方或下方一格、原音合并，并把三段时值相加。`insertion_iff` 反向给出可拆分的最短时值三格。以 [Davies 开头两小节](../../PLAN4-Waiata.md#第一例的逐音配词)为骨干，把首音节四格改成 1、1、2 格是自拟变体。`across_boundary` 将返回音移入下一音节；`terminal_auxiliary` 删去句末未返回的音。前者改变时间边界，后者改变实际末音。相邻一格、必须返回与时值合并均为模型条件。`Fold.translate`、`Groups.translate` 和 `Reduces.translate_iff` 进一步证明将吟诵音与整句所有音高同时加同一整数时，归约关系当且仅当移调前成立；歌词、时值列与音节划分保持原样。这是离散模型的整体平移不变性，不是 Te Ara 的历史性主张。
 
 ## 四种分组比较（44.5）
 

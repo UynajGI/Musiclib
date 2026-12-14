@@ -16,6 +16,27 @@ Musiclib.Syntax.Functional.LeadingToneGrammar.Examples.extended_cadence}
 在 C 大调中，B、D、F 满足这些条件，且原属和弦规则拒绝该词项。
 \end{proof}
 
+\begin{theorem}[导音减三和弦的根音重复冲突与配音]\label{thm:p6-leading-voicing}
+\uses{thm:p6-leading}
+\lean{Musiclib.Syntax.Harmony.LeadingToneVoicing.viiDim_root_copy_conflict,
+Musiclib.Syntax.Harmony.LeadingToneVoicing.chorale_rejects_root_viiDim,
+Musiclib.Syntax.Harmony.LeadingToneVoicing.leading_voicing_grammar_and_realization,
+Musiclib.Syntax.Harmony.LeadingToneVoicing.leading_score_surface_alignment,
+Musiclib.Syntax.Harmony.LeadingToneVoicing.leading_score_origins,
+Musiclib.Syntax.Harmony.LeadingToneVoicing.wrong_resolution_same_tree_but_score_fails,
+Musiclib.Syntax.Harmony.LeadingToneVoicing.viiDimAvoidRootDoubling,
+Musiclib.Syntax.Harmony.LeadingToneVoicing.cMajor_progression,
+Musiclib.Syntax.Harmony.LeadingToneVoicing.wrong_bass_rejected,
+Musiclib.Syntax.Harmony.LeadingToneVoicing.wrong_resolution_rejected}
+当三和弦原位配音要求重复根音，而根音同时是导音且每份配音至多含一个导音时，配音条件冲突。
+关闭本库的重复根音参数后，保留原 chorale 音域与间距，C 大调 B–D–F 可配为 SATB 并解决至主和弦；
+错误低音和不向上解决的反例分别违反配置与倾向音条件。
+\end{theorem}
+\begin{proof}
+完整和弦要求根音出现两次，省五音时要求三次，均与导音最多出现一次矛盾。
+自选参数只关闭重复根音；给定 SATB 由四部和弦、音域、间距、声部进行与倾向音逐项检查。
+\end{proof}
+
 \begin{theorem}[双重赋格的呈示次序]\label{thm:p6-joint}
 \uses{thm:fugue}
 \lean{Musiclib.Syntax.Polyphony.DoubleFugue.successive_iff,
@@ -116,6 +137,58 @@ Musiclib.Syntax.Analysis.GTTM.PreferenceOrder.Example.conflict}
 交换稳定度与终止偏好的优先次序，可以分别选出开头中心与结尾中心。
 \end{proof}
 
+\begin{theorem}[硬约束候选域与偏好次序]\label{thm:p6-constrained-preference}
+\uses{thm:p6-preference}
+\lean{Musiclib.Syntax.Analysis.GTTM.ConstrainedPreference.direct_group_branch_count_range,
+Musiclib.Syntax.Analysis.GTTM.ConstrainedPreference.direct_branch_constraint_fixed_group,
+Musiclib.Syntax.Analysis.GTTM.ConstrainedPreference.special_center_iff,
+Musiclib.Syntax.Analysis.GTTM.ConstrainedPreference.grouping_phase_center_iff,
+Musiclib.Syntax.Analysis.GTTM.ConstrainedPreference.mem_grouping_phase_center_iff,
+Musiclib.Syntax.Analysis.GTTM.ConstrainedPreference.grouping_phase_center_eq_filters,
+Musiclib.Syntax.Analysis.GTTM.ConstrainedPreference.commute_iff,
+Musiclib.Syntax.Analysis.GTTM.ConstrainedPreference.tied_candidate_retained,
+Musiclib.Syntax.Analysis.GTTM.ConstrainedPreference.empty_domain,
+Musiclib.Syntax.Analysis.GTTM.ConstrainedPreference.excluded_global_max_difference,
+Musiclib.Syntax.Analysis.GTTM.ConstrainedPreference.Example.tied_combined_domain,
+Musiclib.Syntax.Analysis.GTTM.ConstrainedPreference.Example.incompatible_phase_empty,
+Musiclib.Syntax.Analysis.GTTM.ConstrainedPreference.Example.grouping_effect,
+Musiclib.Syntax.Analysis.GTTM.ConstrainedPreference.Example.retention_effect,
+Musiclib.Syntax.Analysis.GTTM.ConstrainedPreference.Example.preference_effect}
+在本库的二叉 `Group` 数据结构中，直接分支数只能为 0 或 2；分组计数、节拍相位和特殊中心许可可联合写成同一硬约束候选域。
+逐项筛选与先取偏好最大项再筛选，当且仅当硬约束域为空或硬约束域含有全局偏好最大项时相同；并列最大项在共享域内保留。
+否则先排序再筛选为空，而先筛选再排序非空。联合判据还明确给出列表成员等价、固定分组退化和中心形成许可。
+二叉分支数是本库 `Group` 构造的模型条件，不作为 GTTM 原著的普遍限制。
+\end{theorem}
+\begin{proof}
+展开 `directGroupBranchCount` 得到 `block` 为 0、`split` 为 2，并对固定节点的列表筛选作分类讨论。
+`grouping_phase_center_iff` 将三项布尔判据还原为分支数、正周期与余数、中心见证的合取，
+`grouping_phase_center_eq_filters` 证明联合筛选与逐项筛选相同。对有限偏好列，若可行域为空两种结果都为空；
+若可行域含有全局最大项，`commute_iff` 通过并列最大项集合给出相等；排除共享最大项的实例给出次序差异。
+\end{proof}
+
+\begin{theorem}[局部离调与调区路径的边界条件]\label{thm:p6-tonal-paths}
+\uses{thm:p6-leading-voicing}
+\lean{Musiclib.Syntax.Harmony.TonalPaths.local_conditions_iff,
+Musiclib.Syntax.Harmony.TonalPaths.district_entry_conditions_iff,
+Musiclib.Syntax.Harmony.TonalPaths.structural_has_authentic_confirmation,
+Musiclib.Syntax.Harmony.TonalPaths.path_every_adjacent_entry,
+Musiclib.Syntax.Harmony.TonalPaths.path_boundary_conditions,
+Musiclib.Syntax.Harmony.TonalPaths.path_strict_boundaries_confirmed,
+Musiclib.Syntax.Harmony.TonalPaths.path_strict_each_region_has_cadence,
+Musiclib.Syntax.Harmony.TonalPaths.strict_partition_rejects_unconfirmed_boundary,
+Musiclib.Syntax.Harmony.TonalPaths.Examples.local_reading_reuses_original_events,
+Musiclib.Syntax.Harmony.TonalPaths.Examples.shared_score_uses_different_boundary_tests,
+Musiclib.Syntax.Harmony.TonalPaths.Examples.same_score_has_local_and_district_readings,
+Musiclib.Syntax.Harmony.TonalPaths.Examples.inner_voicing_failure_preserves_outer_cadence}
+局部离调检查副属和目标和弦的实际连接，目标列仍标为原调内；调区入口则要求连续的时间边界、非 stay 入口及实际枢纽或直接转换。
+对任意合法分区路径，每个相邻调区都满足入口条件。关闭经过区许可后，每个非首区含有完全或不完全正格终止确认。
+同一组自拟 SATB 音符既可读作 C 大调离调，也可按 C→G 调区划分；错误目的调及内声部配音错误均被拒绝。
+\end{theorem}
+\begin{proof}
+逐区对合法 Path 归纳，并从 enter 展开时间连续、入口类型和 transition 条件。严格模式下 structural 必须为真；
+再将 structural 展开为相邻和弦间的 PAC 或 IAC。局部例与调区例逐列回读同一四部配音，只改变功能标记和分区边界。
+\end{proof}
+
 \section{具名旋法、周期落音与音节内变体}
 
 \begin{theorem}[旋法分支的生成与识别]\label{thm:p6-paths}
@@ -131,6 +204,50 @@ Musiclib.Syntax.Traditions.ModalPaths.Rast.disjoint}
 \begin{proof}
 按许可树归纳。每前进一步消耗一段旋律，每次选择合并两支的读法，结束时须耗尽所有分段并检查收束。
 在每八度 53 格的模型里，两套下行音表分别排除另一套所要求的第 44 或第 48 格。
+\end{proof}
+
+\begin{theorem}[具名旋法装饰骨干的保持与移调]\label{thm:p6-modal-skeleton}
+\lean{Musiclib.Syntax.Traditions.ModalSkeleton.segmentSkeleton_endpoints,
+Musiclib.Syntax.Traditions.ModalSkeleton.endingSkeleton_endpoints,
+Musiclib.Syntax.Traditions.ModalSkeleton.segmentSkeleton_candidate_constraints,
+Musiclib.Syntax.Traditions.ModalSkeleton.endingSkeleton_candidate_constraints,
+Musiclib.Syntax.Traditions.ModalSkeleton.segmentSkeleton_iff_constraints,
+Musiclib.Syntax.Traditions.ModalSkeleton.endingSkeleton_iff_constraints,
+Musiclib.Syntax.Traditions.ModalSkeleton.recognizes_iff,
+Musiclib.Syntax.Traditions.ModalSkeleton.recognition_unchanged_iff_preservation_unchanged,
+Musiclib.Syntax.Traditions.ModalSkeleton.same_skeleton_recognition_iff,
+Musiclib.Syntax.Traditions.ModalSkeleton.relativeHeights_sublist,
+Musiclib.Syntax.Traditions.ModalSkeleton.timed_sublist,
+Musiclib.Syntax.Traditions.ModalSkeleton.table_sublist,
+Musiclib.Syntax.Traditions.ModalSkeleton.sameReturnBranch_of_reduction,
+Musiclib.Syntax.Traditions.ModalSkeleton.segmentSkeleton_of_reduction,
+Musiclib.Syntax.Traditions.ModalSkeleton.endingSkeleton_of_reduction,
+Musiclib.Syntax.Traditions.ModalSkeleton.recognizes_of_reduction,
+Musiclib.Syntax.Traditions.ModalSkeleton.named_transpose_iff,
+Musiclib.Syntax.Traditions.ModalSkeleton.preserves_transpose_iff,
+Musiclib.Syntax.Traditions.ModalSkeleton.recognizes_transpose_iff,
+Musiclib.Syntax.Traditions.ModalSkeleton.legal_three_segment_transpose_iff,
+Musiclib.Syntax.Traditions.ModalSkeleton.preserve_common_shift_iff,
+Musiclib.Syntax.Traditions.ModalSkeleton.recognize_common_shift_iff,
+Musiclib.Syntax.Traditions.ModalSkeleton.common_shift_preserves_recognizes_iff,
+Musiclib.Syntax.Traditions.ModalSkeleton.Example.decorated_passes_strict_false,
+Musiclib.Syntax.Traditions.ModalSkeleton.Example.skeleton_does_not_imply_strict_seyir,
+Musiclib.Syntax.Traditions.ModalSkeleton.Example.deleting_required_hub_fails,
+Musiclib.Syntax.Traditions.ModalSkeleton.Example.changing_segment_endpoint_fails,
+Musiclib.Syntax.Traditions.ModalSkeleton.Example.changing_terminal_fails,
+Musiclib.Syntax.Traditions.ModalSkeleton.Example.foreign_pitch_fails,
+Musiclib.Syntax.Traditions.ModalSkeleton.Example.zero_duration_fails}
+对任意以 `Turkish.seyir` 为具名基线的三段 Route，本库固定下行枢纽 17、上行枢纽 48、终止 0，
+并要求候选保留骨干子列、段首尾、正时值、Rast 音表以及同一 Rast 或 Acemli 返回分支。
+`segmentSkeleton_iff_constraints` 与 `endingSkeleton_iff_constraints` 将这些候选条件逐项展开；满足这些条件的删音保持 `Recognizes`。
+共同整数移调同时保持 `Named`、`Preserves` 和联合识别。装饰变体可以满足本库骨干条件而被严格 `Turkish.seyir` 拒绝；
+删除枢纽、改变段端点或终止、越出音表和使用零时值分别给出反例。17、48、0、53 格音表、重复装饰和 `Sublist` 模型均为本库设定。
+\end{theorem}
+\begin{proof}
+`segmentSkeleton_endpoints` 与 `endingSkeleton_endpoints` 显式保留段端点和终止端点。
+对 `Sublist` 映射证明相对音高列保持，正时值和音表条件向子列传递，返回分支由 `sameReturnBranch_of_reduction` 保持，
+三段条件再由 `recognizes_of_reduction` 合并。`Turkish.seyir_shift` 与移调逆元分别给出正向和反向等价。
+示例逐项拒绝缺少端点、非法音高和零时值，并展示骨干装饰识别与严格行进判据可以分离。
 \end{proof}
 
 \begin{theorem}[同键集的爪哇调式与落音许可]\label{thm:p6-pathet}
@@ -150,17 +267,22 @@ Musiclib.Syntax.Traditions.JavaCycle.Cadence.Example.observations}
 \begin{theorem}[音节内辅助音的插入与归约]\label{thm:p6-oral}
 \uses{thm:waiata-davies}
 \lean{Musiclib.Syntax.Traditions.OralOrnaments.insertion_iff,
+Musiclib.Syntax.Traditions.OralOrnaments.Fold.translate,
+Musiclib.Syntax.Traditions.OralOrnaments.Groups.translate,
 Musiclib.Syntax.Traditions.OralOrnaments.Groups.skeleton,
 Musiclib.Syntax.Traditions.OralOrnaments.Groups.boundaries,
 Musiclib.Syntax.Traditions.OralOrnaments.Reduces.cuts,
+Musiclib.Syntax.Traditions.OralOrnaments.Reduces.translate_iff,
 Musiclib.Syntax.Traditions.OralOrnaments.Groups.ending,
 Musiclib.Syntax.Traditions.OralOrnaments.Example.opening_turn,
 Musiclib.Syntax.Traditions.OralOrnaments.Example.across_boundary,
 Musiclib.Syntax.Traditions.OralOrnaments.Example.terminal_auxiliary}
 给定吟诵音 $r$，本模型允许把时值 $n$ 的该音在同一音节内拆为 $r,x,r$，当且仅当
 $x=r\pm 1$ 且 $n\geq 3$。反向合并保留歌词次序、每组首末音、音节时间边界及全句实际末音。
+将吟诵音和整句音高同时加同一整数，归约判定保持等价；全句时值与分节不变。
 \end{theorem}
 \begin{proof}
 三个正整数之和至少为三；反向取 $1,1,n-2$。按每组保留单音或合并三音归纳，所得音列为原音列的子列。
-逐组时值和不变，故任意前缀的总时长不变。跨音节的折返和未回到吟诵音的句末音均不能按此法删去。
+逐组时值和不变，故任意前缀的总时长不变。移调保持折返条件 $x=r\pm1$；对两条归约同时加 $d$ 得正向结论，再同时加 $-d$ 得逆向结论。
+跨音节的折返和未回到吟诵音的句末音均不能按此法删去。
 \end{proof}

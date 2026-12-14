@@ -87,6 +87,54 @@ theorem Reduces.cuts {p q : Line} (h : Reduces r p q) (i : ℕ) :
     ((p.ticks.take i).map List.sum).sum = ((q.ticks.take i).map List.sum).sum := by
   rw [List.map_take, List.map_take, h.boundaries.2.1]
 
+def translateSyllable (d : ℤ) (x : Syllable) : Syllable :=
+  { x with onset := x.onset + d, continuation := x.continuation.map (· + d) }
+
+def translateLine (d : ℤ) (p : Line) : Line :=
+  ⟨p.lyrics.map (translateSyllable d), p.ticks, by
+    simpa [translateSyllable, Syllable.notes, List.map_map, Function.comp_def] using p.aligned,
+    p.positive⟩
+
+@[simp] theorem translateSyllable_notes (d : ℤ) (x : Syllable) :
+    (translateSyllable d x).notes = x.notes.map (· + d) := by
+  simp [translateSyllable, Syllable.notes]
+
+theorem Fold.translate (d : ℤ) (h : Fold r xs ds ys es) :
+    Fold (r + d) (xs.map (· + d)) ds (ys.map (· + d)) es := by
+  induction h with
+  | nil => exact .nil
+  | @keep xs ds ys es p n _ ih =>
+    simpa only [List.map_cons] using Fold.keep (p + d) n ih
+  | @turn xs ds ys es x a b c adjacent ha hb hc _ ih =>
+    have adjacent' : x + d = (r + d) + 1 ∨ x + d = (r + d) - 1 := by omega
+    simpa only [List.map_cons] using
+      (Fold.turn (r := r + d) adjacent' ha hb hc ih)
+
+theorem Groups.translate (d : ℤ) (h : Groups r us as vs bs) :
+    Groups (r + d) (us.map (translateSyllable d)) as (vs.map (translateSyllable d)) bs := by
+  induction h with
+  | nil => exact .nil
+  | cons text fold _ ih => exact .cons text (Fold.translate d fold) ih
+
+theorem Reduces.translate (d : ℤ) {p q : Line} (h : Reduces r p q) :
+    Reduces (r + d) (translateLine d p) (translateLine d q) := by
+  change Groups r p.lyrics p.ticks q.lyrics q.ticks at h
+  exact Groups.translate d h
+
+theorem translateLine_cancel (d : ℤ) (p : Line) :
+    translateLine (-d) (translateLine d p) = p := by
+  cases p with
+  | mk lyrics ticks aligned positive =>
+    simp [translateLine, translateSyllable, List.map_map, Function.comp_def, add_assoc]
+
+theorem Reduces.translate_iff (d : ℤ) {p q : Line} :
+    Reduces (r + d) (translateLine d p) (translateLine d q) ↔ Reduces r p q := by
+  constructor
+  · intro h
+    have h' := Reduces.translate (-d) h
+    simpa [translateLine_cancel, add_assoc] using h'
+  · exact Reduces.translate d
+
 namespace Example
 
 def embellished : Line :=

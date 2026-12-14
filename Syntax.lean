@@ -65,6 +65,7 @@ import Syntax.Harmony.Diatonic
 import Syntax.Harmony.Chromatic
 import Syntax.Harmony.Extensions
 import Syntax.Harmony.PartWriting
+import Syntax.Harmony.LeadingToneVoicing
 import Syntax.Harmony.Score
 import Syntax.Harmony.Cadences
 import Syntax.Harmony.Reflection
@@ -76,6 +77,7 @@ import Syntax.Harmony.Labels
 import Syntax.Harmony.Partimento
 import Syntax.Harmony.Routes
 import Syntax.Harmony.Partitions
+import Syntax.Harmony.TonalPaths
 import Syntax.Harmony.Continuo
 import Syntax.Harmony.Bach
 import Syntax.Phrase.Coverage
@@ -149,6 +151,7 @@ import Syntax.Analysis.Comparison
 import Syntax.Analysis.Alap
 import Syntax.Analysis.SpanPreference
 import Syntax.Analysis.PreferenceOrder
+import Syntax.Analysis.ConstrainedPreference
 import Syntax.Analysis.SpanContext
 import Syntax.Analysis.RegionCandidates
 import Syntax.Analysis.FullScore
@@ -172,6 +175,7 @@ import Syntax.Traditions.WestAfrica
 import Syntax.Traditions.Modal
 import Syntax.Traditions.Persian
 import Syntax.Traditions.Turkish
+import Syntax.Traditions.ModalSkeleton
 import Syntax.Traditions.ModalPaths
 import Syntax.Traditions.Clave
 import Syntax.Traditions.Accompaniment

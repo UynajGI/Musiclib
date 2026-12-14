@@ -34,9 +34,13 @@
 | 54.5 | [时间跨度偏好](Syntax/Analysis/PreferenceOrder.lean) | 逐项筛选等于按字典序取最大。对非空候选列，重排同一批线索前后的结果相同，当且仅当两种次序至少共有一个最优项。 |
 | 54.6 | [旋法生成](Syntax/Traditions/ModalPaths.lean) | 每一读法与分段派生对应。Čahārgāh 可选是否经过 Moḵālef，Rast 的两种下行在指定音表下互斥。 |
 | 54.7 | [周期落音](Syntax/Traditions/PathetCadence.lean) | 给定各位置许可表，刻画能区分 lima 与 nem 的落音；同步正整数细分保留候选集。 |
+| 54.8 | [实际导音减三和弦配音](Syntax/Harmony/LeadingToneVoicing.lean) | 功能树表层与 `readScore` 逐列读回的和弦身份相符时，实际 SATB 仍须通过拼写、音域、间距、重复音和声部进行。`viiDim_root_copy_conflict` 给出重复根音与导音唯一性冲突；错误低音和错误解决保留为反例。 |
 | 54.9 | [第五类延留](Syntax/Counterpoint/FifthSpeciesDuration.lean) | 先查同一原事件，再加准备起点和延留时限。弱位许可不变，整段许可严格收紧。 |
 | 54.10 | [中断处的发声](Syntax/Analysis/InterruptionRests.lean) | 给定四声部前景，时间窗内逐时刻发声当且仅当没有正长重叠的休止。相同删音可对应不同的发声情况。 |
+| 54.11 | [硬约束与偏好交互](Syntax/Analysis/ConstrainedPreference.lean) | 把当前 `Group` 节点的直接分支数、拍号相位和 `HeadFormation` 中心许可放入同一候选域；先筛选再排序与先排序再筛选当且仅当可行域为空或共享全局最大项。 |
+| 54.12 | [旋法路径装饰骨干](Syntax/Traditions/ModalSkeleton.lean) | 固定 Rast/Acemli 音表、段首尾、17/48 枢纽、正时值和终止 0 后，删去装饰及共同整数移调在给定条件下保持识别；删除枢纽、改终止、越出音表或使用零时值均失败。 |
 | 54.13 | [音节内辅助音](Syntax/Traditions/OralOrnaments.lean) | 同组内正时长的折返至少需三格。合并保留骨干子列、歌词、各组时间边界及全句末音。 |
+| 54.14 | [调区路径边界](Syntax/Harmony/TonalPaths.lean) | 合法路径的相邻区块满足连续边界、非 `.stay` 入口和实际连接；严格模式下每个后续区块有 PAC 或 IAC 确认。 |
 
 ## 阶段 53 的证明结果
 

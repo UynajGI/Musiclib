@@ -24,7 +24,7 @@
 
 [和声来源](Harmony/Sources.md)列出 BWV 436 第 20 至 24 拍与末句的不同读法。和弦标签、配写实例和实际伴奏转写在记录中分别注明。
 
-[导音减三和弦](Harmony/LeadingToneGrammar.lean)在原来的 I、IV、V 词汇上加入大调原位 vii°。检查树时读 `recognize_iff`，只给和弦列时读 `parses_iff`，关闭许可后用 `closed_generated_iff` 回到原语言。
+[导音减三和弦](Harmony/LeadingToneGrammar.lean)在原来的 I、IV、V 词汇上加入大调原位 vii°。检查树时读 `recognize_iff`，只给和弦列时读 `parses_iff`，关闭许可后用 `closed_generated_iff` 回到原语言。[实际四部配音](Harmony/LeadingToneVoicing.lean)核对根音与导音重复规则的冲突，以及保留原音域时关闭本库重复根音参数的正例；[调区路径](Harmony/TonalPaths.lean)逐区核对副属、共同和弦入口、SATB 和终止确认。
 
 ## 对位与复调
 
@@ -56,14 +56,14 @@
 
 **中断和休止。** [五帧枚举](Analysis/InterruptedLine.lean)按原位置找出两次起始和属支撑。[声部连续性](Analysis/InterruptionRests.lean)再查原谱事件。同样的五帧结构可以配连续发声，也可以在结构分界处有休止。
 
-**调性音乐生成理论（GTTM）。** 分组、节拍、时间跨度和延长分别有结构条件。通过结构检查后，仍可能有多棵树。[偏好次序](Analysis/PreferenceOrder.lean)对给定线索列逐层保留并列最大项。
+**调性音乐生成理论（GTTM）。** 分组、节拍、时间跨度和延长分别有结构条件。通过结构检查后，仍可能有多棵树。[偏好次序](Analysis/PreferenceOrder.lean)对给定线索列逐层保留并列最大项；[硬约束联合筛选](Analysis/ConstrainedPreference.lean)另把显式分组计数、节拍相位和具来源的特殊中心见证放入同一候选域，并比较筛选与排序的次序。
 
 | 分析对象 | 核查方式 | 源码 |
 | --- | --- | --- |
 | 分组和节拍 | 比较边界、相邻间隔、覆盖和节拍相位。 | [Grouping](Analysis/Grouping.lean) · [GroupContext](Analysis/GroupContext.lean) · [GroupIntervals](Analysis/GroupIntervals.lean) · [节拍](../Math/Meter/Sources.md) |
 | 结构树和中心 | 查跨度、投射性、中心来源和允许的特殊合成。`Policy` 指明采用的许可。 | [Reduction](Analysis/Reduction.lean) · [Projectivity](Analysis/Projectivity.lean) · [AugmentedSpan](Analysis/AugmentedSpan.lean) · [HeadFormation](Analysis/HeadFormation.lean) |
 | 终止及延长 | 比较终止音对保留、区域归属、候选与角色。 | [CadentialRetention](Analysis/CadentialRetention.lean) · [CadenceFit](Analysis/CadenceFit.lean) · [RegionAttachment](Analysis/RegionAttachment.lean) · [RegionCandidates](Analysis/RegionCandidates.lean) · [ProlongationalRoles](Analysis/ProlongationalRoles.lean) |
-| 偏好冲突 | 明列线索、适用域和权重。比较树的层次与偏好排序时保留分歧。 | [Preferences](Analysis/Preferences.lean) · [SpanContext](Analysis/SpanContext.lean) · [SpanPreference](Analysis/SpanPreference.lean) · [MarkedCues](Analysis/MarkedCues.lean) · [RuleCriteria](Analysis/RuleCriteria.lean) · [Optimal](Analysis/Optimal.lean) · [Comparison](Analysis/Comparison.lean) |
+| 偏好冲突 | 明列线索、适用域和权重。比较树的层次与偏好排序时保留分歧。 | [Preferences](Analysis/Preferences.lean) · [SpanContext](Analysis/SpanContext.lean) · [SpanPreference](Analysis/SpanPreference.lean) · [PreferenceOrder](Analysis/PreferenceOrder.lean) · [ConstrainedPreference](Analysis/ConstrainedPreference.lean) · [MarkedCues](Analysis/MarkedCues.lean) · [RuleCriteria](Analysis/RuleCriteria.lean) · [Optimal](Analysis/Optimal.lean) · [Comparison](Analysis/Comparison.lean) |
 
 原规则与选定模型的区别见[分析来源](Analysis/Sources.md)和[GTTM 原文对照](../PLAN4-GTTM.md)。全曲独立读法的收录情况见[阶段 13](../PLAN3.md#分项证据)。
 
@@ -77,10 +77,10 @@
 | 工尺谱、减字谱与地方音乐 | 同字同读时，全篇能否找到满足音区、调弦与连续动作要求的指法？ | [工尺](EastAsia/Gongche.lean) · [琴谱](EastAsia/Qin.lean) · [借读与指法](EastAsia/Practice.lean) · [整段选择](EastAsia/GongcheQin.lean) · [戏曲](EastAsia/Opera.lean) · [旋律](EastAsia/Melody.lean) |
 | 日本与韩国谱本 | 区分段号、谱字、孔序、调弦和装饰。`origins_iff` 追溯展开段落，`alignment_iff` 检查两列谱字能否来自同一孔序。 | [版本](EastAsia/Editions.lean) · [异读](EastAsia/Versions.lean) · [传承](EastAsia/Transmission.lean) · [雅乐](EastAsia/Gagaku.lean) · [尺八](EastAsia/Shakuhachi.lean) · [三味线](EastAsia/Shamisen.lean) · [韩国传统音乐](EastAsia/Gugak.lean) · [散调](EastAsia/Sanjo.lean) |
 | 南亚旋法 | 检查上下行、禁边、特征句及收束。舍去方向的音级集合会合并不同路径。 | [Grama](Global/Grama.lean) · [Raga](Global/Raga.lean) · [Alap](Analysis/Alap.lean) |
-| 阿拉伯、土耳其与波斯旋法 | 在有向路径上核对枢纽音、音程表和分句；保留各自的终止条件。 | [Sayr](Global/Sayr.lean) · [Modal](Traditions/Modal.lean) · [RoutesWest](Traditions/RoutesWest.lean) · [Turkish](Traditions/Turkish.lean) · [Persian](Traditions/Persian.lean) · [Segah](Traditions/Segah.lean) |
+| 阿拉伯、土耳其与波斯旋法 | 在有向路径上核对枢纽音、音程表和分句；保留各自的终止条件。 | [Sayr](Global/Sayr.lean) · [Modal](Traditions/Modal.lean) · [RoutesWest](Traditions/RoutesWest.lean) · [Turkish](Traditions/Turkish.lean) · [ModalSkeleton](Traditions/ModalSkeleton.lean) · [Persian](Traditions/Persian.lean) · [Segah](Traditions/Segah.lean) |
 | 木卡姆套曲 | 分别检查曲名与顺序、诗行、节奏周期、曲长和末音。 | [套曲](Traditions/Muqam.lean) · [节拍](Traditions/MuqamMetre.lean) · [版本转换](Traditions/MuqamTransfer.lean) · [Dastan](Traditions/Dastan.lean) · [名称对照](../PLAN4-Muqam-Names.md) |
 | 合奏与领答 | 分轨记录和合并击点下，哪些许可延迟可以唯一恢复？ | [Pulse](Traditions/Pulse.lean) · [Ensembles](Traditions/Ensembles.lean) · [MergedResponse](Traditions/MergedResponse.lean) · [VoiceCycles](Traditions/VoiceCycles.lean) · [JavaCycle](Traditions/JavaCycle.lean) · [WestAfrica](Traditions/WestAfrica.lean) · [Clave](Traditions/Clave.lean) · [Accompaniment](Traditions/Accompaniment.lean) |
-| 歌唱与口传 | 指定音节、起止、分行与重复规则。Davies 谱例的局部对读和整首歌的版本判断分开记录。 | [口传](Traditions/Oral.lean) · [歌唱](Traditions/Singing.lean) · [演奏](Traditions/Performance.lean) · [节律](Traditions/WaiataMetre.lean) · [分界](Traditions/WaiataBreaks.lean) · [收尾](Traditions/WaiataEnding.lean) · [Davies](Traditions/WaiataDavies.lean) |
+| 歌唱与口传 | 指定音节、起止、分行与重复规则。Davies 谱例的局部对读和整首歌的版本判断分开记录。 | [口传](Traditions/Oral.lean) · [歌唱](Traditions/Singing.lean) · [演奏](Traditions/Performance.lean) · [节律](Traditions/WaiataMetre.lean) · [分界](Traditions/WaiataBreaks.lean) · [收尾](Traditions/WaiataEnding.lean) · [Davies](Traditions/WaiataDavies.lean) · [音节内辅助音](Traditions/OralOrnaments.lean) |
 
 具体版本和乐器配置见[东亚资料](EastAsia/Sources.md)，逐条计量与原文见[旋法、合奏和歌唱资料](Traditions/Sources.md)。
 
