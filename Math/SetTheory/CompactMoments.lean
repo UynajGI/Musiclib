@@ -38,6 +38,7 @@ private theorem measurable_seqLimit {X : Type*} [MeasurableSpace X] {u : ℕ →
     simp only [Set.indicator_of_notMem hx, seqLimit, dite_eq_right hn]
     exact tendsto_const_nhds
 
+omit [T2Space G] in
 theorem measurable_mul_representative {f : G → ℂ} (hf : Integrable f μ) :
     ∃ q : G → ℂ, f =ᵐ[μ] q ∧ Measurable (fun p : G × G ↦ q (p.1 * p.2)) := by
   obtain ⟨ε, -, hε, hlim⟩ := exists_seq_strictAnti_tendsto' ENNReal.zero_lt_top
@@ -91,6 +92,7 @@ theorem kernel_integral (a b c : G → ℂ) (g : G) :
   rw [integral_const_mul, integral_prod_mul (fun u ↦ b (g * u)) (fun v ↦ c (g * v)),
     integral_mul_left_eq_self, integral_mul_left_eq_self]
 
+omit [T2Space G] in
 theorem correlation_integrals {f : G → ℂ} (hf : Integrable f μ) :
     Integrable (correlation μ f) (μ.prod μ) ∧
     (∫ w, correlation μ f w ∂μ.prod μ) =
@@ -125,6 +127,7 @@ private theorem cubic_injective : Function.Injective (fun z : ℂ ↦ conj z * (
   have hwc : conj w ≠ 0 := by simpa using hw
   exact mul_left_cancel₀ (mul_ne_zero hwc hw) h
 
+omit [T2Space G] in
 theorem integral_eq_of_correlation_eq {r s : G → ℂ} (hr : Integrable r μ)
     (hs : Integrable s μ) (h : correlation μ r =ᵐ[μ.prod μ] correlation μ s) :
     (∫ t, r t ∂μ) = ∫ t, s t ∂μ := by
@@ -145,7 +148,7 @@ theorem right_invariant : μ.IsMulRightInvariant := by
   have hc : Measure.haarScalarFactor ν μ = 1 := by
     apply ENNReal.coe_injective
     rw [ENNReal.coe_one]
-    exact (ENNReal.mul_left_inj (measure_ne_zero _ _) (measure_ne_top μ _)).mp
+    exact (ENNReal.mul_left_inj (NeZero.ne _) (measure_ne_top μ _)).mp
       (hu.trans (one_mul _).symm)
   exact he.trans (by rw [hc, one_smul])
 
