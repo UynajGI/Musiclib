@@ -1,3 +1,5 @@
+一份记录写开头两拍，另一份写结尾两拍。若两份记录使用不同的局部坐标，先把重叠的一拍译到共同坐标，再比较音高。即使坐标相容，整体作品的名称还要另行约定。
+
 \begin{theorem}[局部坐标的过渡与整体作品的名称]\label{thm:p4-descent}
 \uses{thm:forms,thm:time-gluing}
 \lean{Musiclib.Math.Topos.Descent.Chart, Musiclib.Math.Topos.Descent.cut_cut,
@@ -17,11 +19,11 @@ Musiclib.Math.Topos.Descent.ThreeBeatExample.inconsistent_titles}
 于是过渡 $g_{ji}=d_j^{-1}d_i$ 与限制交换，且在三重交上 $g_{kj}g_{ji}=g_{ki}$。
 设 $x_i$ 为局部作品的坐标。在每个交窗 $W=U_i\cap U_j$ 上有
 $g_{ji}(x_i|_W)=x_j|_W$，当且仅当给定整体名后恰有一件整体作品的坐标限制为各 $d_i(x_i)$。
-这是因为过渡等式等价于公共坐标系中的层相容条件。
+将两边译到公共坐标系，过渡等式正好化为层的相容条件。
 
 若限制还须保留每个局部作品的名称，则须且只须再加上各局部名称等于给定整体名。
 名称置换与限制交换，同坐标恰好等价于存在将一件作品变为另一件的名称置换。
 允许逐窗独立选取置换时，整体名可自由选取；按这种改名同构取商后，恰有一个等价类。
 三拍例中，开头 C–E 与结尾 E–G 在中拍 E 相合。指定整体名 C-E-G 后得到唯一作品；
-同时保留两个不同的局部名 opening 和 closing 则无解。
+若又要求整体同时沿用 opening 和 closing 两个不同的局部名，则无解。
 \end{theorem}

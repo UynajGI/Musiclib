@@ -1,5 +1,7 @@
 \section{调性、旋律预期与概率}
 
+同移一段旋律及其调性语境，可以保留两音之间的关系。若改动调式、变换观察层或合并同一份谱的多种分析，距离和概率会怎样变化？下面分别固定这些比较所用的坐标、历史与候选集。
+
 \begin{theorem}[调性平移与调式区别]\label{thm:p4prob-tps}
 \lean{Musiclib.Cognition.TPS.layer_shift}
 \lean{Musiclib.Cognition.TPS.delta_shift}
@@ -60,7 +62,7 @@ Musiclib.Cognition.TPS.Observation.separates_iff, Musiclib.Cognition.TPS.Observa
 有限非空允许集上，固定实代价与正温度，吉布斯分布唯一极小化合法分布的自由能。
 温度从正侧趋于零时，最低代价的 $d$ 个解各得 $1/d$，其余为零。
 若树代价与许可都由谱面决定，先给树赋权再合并，相当于把谱面权重乘上分析数再归一化。
-两种赋权相同恰好要求各允许谱的分析数相等。两张等代价谱分别有一棵、两棵树时，投影偏向后者。
+两种赋权相同的充要条件是每份获准乐谱的分析数相同。若两份谱代价相等，一份有一棵树、另一份有两棵，按树赋权再投到谱上时，后一份的概率较高。
 \end{theorem}
 
 \begin{theorem}[上下文与派生终止]\label{thm:p4prob-grammar}
@@ -132,5 +134,5 @@ Musiclib.Expectation.Prediction.Grammar.normalized_iff, Musiclib.Expectation.Pre
 每个标记服从均匀音龄与正时长的乘积律。对音龄小于时长的区域积分，得共同存活概率
 $p=t^{-1}\int_0^t P(D>u)\,du$。记 $m=\lambda tp$，按起音数求和得发声音数均值 $m$、
 无序音对均值 $m^2/2$。同窗独立且不交窗计数对独立时，两声部叠加强度相加。
-复制同一声部只会得到偶数；等正强度独立声部给定总数一时，两声部各以一半概率起音，无法同时起音。
+复制同一声部后，总数必为偶数。两个等正强度的独立声部在给定总数为一后，各以一半概率起音，且两者互斥。
 \end{theorem}

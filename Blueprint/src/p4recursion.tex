@@ -1,3 +1,5 @@
+用较短的乐段构成较长的形式时，必须说明每个条目引用哪些已经确定的对象。若这种依赖是良基的，就能逐项构造形式空间，再在给定地址上构造具名坐标。允许条目直接引用自身时，解的存在性与唯一性都要重新考察。
+
 \begin{theorem}[形式和具名坐标的良基递归]\label{thm:p4-well-founded}
 \uses{thm:p4-diagram,def:denotator}
 \lean{Musiclib.Math.Topos.Diagram.Program.solve, Musiclib.Math.Topos.Diagram.Program.solves,
@@ -7,7 +9,7 @@ Musiclib.Math.Topos.Diagram.Program.solve_resolves, Musiclib.Math.Topos.Recursio
 Musiclib.Math.Topos.Recursion.Named.wellFounded_unique}
 对任意小指标集上的良基依赖关系 $\prec$，给定每个条目的合法值类型 $V_i$ 及
 $b_i:(\prod_{j\prec i}V_j)\to V_i$。方程 $x_i=b_i((x_j)_{j\prec i})$ 有唯一解。
-沿良基关系递归构造解，再对同一关系归纳，由所有前驱值相等推出当前值相等。
+存在性由沿良基关系的递归构造给出。唯一性沿同一关系归纳：若两个解在所有前驱上相同，则当前条目也取相同的值。
 形式程序中，构造函数保证每个被引用顶点的空间与相应前驱求得的空间一致。
 在任意给定地址 $A$，将 $V_i$ 换成已求得的第 $i$ 个形式空间在 $A$ 上的具名对象类型，
 沿相同依赖关系给出对象构造函数，也得到唯一的对象族。若另以字符串 $s$ 为指标，
@@ -54,5 +56,5 @@ Musiclib.Math.Topos.Recursion.SelfReference.multiple_solutions}
 在字符串索引的积范畴中，逐名函子将 $(S_s)_s$ 送到 $(G_sS_s)_s$，态射也逐名作用。
 各 $G_s$ 的初代数逐名组装成初代数，终余代数同理，因为每个分量的唯一态射组成唯一态射族。
 另取单点地址范畴上的二元常值预层。固定任意名称，直接要求坐标满足 $x=f(x)$ 时，
-交换两个值的自然变换无解，恒等变换则有两个不同的解。
+若自然变换交换两个值，方程无解；若取恒等变换，则两个值分别给出不同的解。
 \end{theorem}

@@ -1,5 +1,7 @@
 \section{达斯坦的逐曲转接}
 
+核对一段达斯坦时，先把每首歌同紧接其后的过渡曲配成一对，再看各对之间如何衔接。曲数可以由配对数求出，过渡曲是否从小节线开始，还取决于此前各曲的长度。
+
 \begin{theorem}[歌曲与过渡曲的识别]\label{thm:p4dastan-parse}
 \lean{Musiclib.Syntax.Traditions.Dastan.ordered, Musiclib.Syntax.Traditions.Dastan.immediate,
 Musiclib.Syntax.Traditions.Dastan.pieces, Musiclib.Syntax.Traditions.Dastan.recovered,
@@ -10,7 +12,7 @@ Musiclib.Syntax.Traditions.Dastan.accepted_last, Musiclib.Syntax.Traditions.Dast
 称 Tekit 连接 Selike 与达斯坦；达斯坦有三至六首歌，每首后接一支通常无词的过渡曲 mergul。
 取一段 Selike，记录其大小类别，随后依次记 Tekit 和达斯坦。设歌曲与过渡曲的有序对列为
 $X=((a_i,b_i))_{i=1}^k$，逐对展开为歌曲 $a_i$ 紧接过渡曲 $b_i$，共 $2k$ 支曲调。
-分别读出两类曲目，均保持原序。将两列逐项配对再展开，核对与输入完全相同，恰能逆向识别所有配对列。
+按角色分成两列，分别保持原序。逐项重新配对并展开，所得曲序与输入完全相同，恰好给出配对列的逆向识别条件。
 全段识别器恢复给定的 Selike、Tekit 和 $X$，当且仅当输入具有上述展开形式且 $3\le k\le6$。
 Selike 后直接进入第一首歌会被拒绝。末项为过渡曲 $b$，当且仅当 $X$ 的末对为某个 $(a,b)$。
 同文第 369 页 1.2.8 节的 Uşşak 例含三个 destan、六支 ezgi、五十行唱词。
@@ -38,7 +40,7 @@ Musiclib.Syntax.Traditions.Dastan.counts_example}
 额外假定从小节首开始且每小节均有 $n>0$ 拍。所有曲目边界含末端都落在小节线上，
 当且仅当各曲拍长均为 $n$ 的倍数。这时小节数等于各曲小节数之和，也等于总拍长除以 $n$。
 例如取三对，每首歌长 $n$ 拍，每支过渡曲长 $2n$ 拍，三首歌共配成六支曲调，占九小节。
-另取每小节两拍，三对分别各长一拍加三拍。总长十二拍，首支过渡曲却在第一小节内开始。
+例如每小节两拍，三对中每首歌长一拍，随后过渡曲长三拍。整段共十二拍，第一支过渡曲从第一小节内部进入。
 以上拍长为算术示例，文献未指定 Uşşak 的具体拍号。
 \end{theorem}
 

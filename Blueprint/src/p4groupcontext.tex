@@ -1,3 +1,5 @@
+分组边界相同，两棵分析树仍可能有不同的连接方式。比较分组时，分别计算时间跨度归约和延长归约的损失，再检查是否有一个读法在两项上同时达到最优。
+
 \begin{theorem}[分组候选的两种归约稳定性]\label{thm:group-context}
 \uses{thm:grammar3-stability,thm:grammar3-meter}
 \lean{Musiclib.Syntax.Analysis.GTTM.GroupContext.Candidate,
@@ -77,6 +79,6 @@ Musiclib.Syntax.Analysis.GTTM.GroupContext.ExampleMarks.distinguish}
 
 取格号 3、8 的两个起音，四拍格上的拍强为 $0,2$，三拍格上为 $1,0$。
 力度时长 $1,4$ 只通过四拍格，连线时长 $3,1$ 只通过三拍格。奏法时长同为 2，
-归约音只在首处标 3，两项各通过两种拍格。若将缺失的归约音标为零，四拍格便不通过。
+归约音仅在首处标 3 时，两项各通过两种拍格。若把没有标记的归约音按零处理，四拍格便无法通过。
 再把奏法时长改为 $3,1$、归约音时长改为 $1,4$，前者只通过三拍格，后者只通过四拍格。
 \end{theorem}

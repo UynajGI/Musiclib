@@ -1,4 +1,6 @@
-# 模地址、形式、递归与局部作品
+# 音乐拓扑斯的地址、形式与局部作品
+
+给一段旋律换名称、换观察地址或换窗口，改变的是不同对象。49.2 核对地址映射，49.3 核对形式与标识，49.5 给出递归所需的依赖条件，49.6 讨论局部读数能否确定作品。各版本原文与声明逐条对读见[专著定义表](../../Services/Formalization/README.md#音乐拓扑斯的定义与证明)。
 
 Mazzola，[《Mathematical Music Theory—Status Quo 2000》](https://www.epos.uni-osnabrueck.de/books/m/ma_nl004/pages/42.htm)，收入 2004 年论文集，第 42–77 页。[稿本](http://repmus.ircam.fr/_media/mamux/documents/mazzola-status-2001.pdf) §2.2（13–15 页）给出形式空间、标识与协调图，§2.4（17–18 页）把名称、地址、形式和坐标合为具名对象。[版本对照](../../Services/Formalization/README.md#音乐拓扑斯的定义与证明)与 [Basic.lean](Basic.lean) 说明原文定义以及小地址范畴的选择。
 
@@ -28,7 +30,9 @@ Jiří Adámek，[《Free algebras and automata realizations in the language of 
 
 ## 局部作品的下降（49.6）
 
-`Transition` 在所有交窗上直接给出双射及其限制相容性。`Family` 记录同一窗口中各局部坐标系内与限制、过渡相容的全部读数。`cocycle_iff` 从局部读数的满射性反推三重交条件；`localEquiv` 在该条件下从任一局部坐标唯一恢复读数族。`global_iff` 的对象仅记录给定窗族覆盖部分，`realize` 另用开覆盖与公共坐标系把结论转回原层。三拍谱例 `wrong_key` 与 `corrected` 比较第二窗整体升高半音后直接粘合及校正后粘合。蓝图 `thm:p4-transition`。
+三拍例中两个窗口重叠一拍，第二窗的记谱整体升高半音。若直接比较，交叠音不同。先用过渡映射校正，才可以在共同坐标下比较。
+
+`Transition` 在所有交窗上直接给出双射及其限制相容性。`Family` 记录同一窗口中各局部坐标系内与限制、过渡相容的全部读数。`cocycle_iff` 从局部读数的满射性反推三重交条件；`localEquiv` 在该条件下从任一局部坐标唯一恢复读数族。`global_iff` 的对象仅记录给定窗族覆盖部分，`realize` 另用开覆盖与公共坐标系把结论转回原层。上述两种粘合分别见 `wrong_key` 与 `corrected`。蓝图 `thm:p4-transition`。
 
 `retitle_iff` 以字符串全体的置换给出可逆改名。给定同坐标的两件作品，交换它们的名称即可；任何置换也都保留坐标。`retitle_readdress` 说明改名与限制交换，`fits_iff_retitle` 允许对每个局部窗口独立选择置换。
 

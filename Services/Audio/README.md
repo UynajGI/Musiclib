@@ -1,6 +1,17 @@
-# 从有理参数听到分音和拍内速度变化
+# 音频合成与实测数据复核
 
-在仓库根目录执行以下命令。示例一秒钟，先听 220 Hz 和 440 Hz，后半段把第二分音拉伸到 880 Hz。两段分界先按 5∶2 摇摆移到 5/7 拍，再经 Rubato 调整。
+生成 WAV 时，先由 [Render.lean](Render.lean) 导出经过核对的频谱与时间函数，再由 [render.py](render.py) 生成采样值。检验对象随步骤变化。
+
+| 输入 | 读数 | 入口 |
+| --- | --- | --- |
+| 谱与时钟 | 起音、总帧数与分音振幅比 | [渲染示例](#渲染示例) · [参数绑定](#谱面与渲染参数) |
+| 听者实验 | 漏报率、整合报告与掩蔽阈值 | [音流分组](#音流分组的听者留出) · [掩蔽](#前向后向和联合掩蔽) |
+| 乐器单音 | 各方向的频带增益与力度差异 | [管弦乐器](#长笛与大提琴的方向响应) · [拨弦](#吉他与竖琴的拨弦测量) |
+| 房间响应 | 左右耳的相对到达时刻和能量差 | [三个房间](#三个房间的双耳脉冲响应) |
+
+## 渲染示例
+
+在仓库根目录执行。`example.wav` 长一秒，第一段的分音是 220 Hz 和 440 Hz，第二段把第二分音拉伸到 880 Hz。两段的分界先按 5∶2 摇摆移至 5/7 拍，再经 Rubato 调整。
 
 ```bash
 lake build Math.Acoustics.Roughness Math.Performance.Tempo Math.Performance.Groove
@@ -10,6 +21,8 @@ lake env python -m unittest discover -s Services/Audio
 ```
 
 `--stretched` 渲染已有的 `sourceSpectrum` 和 `sourceCurve`。基频为 220 Hz，指数为 3/2，第二分音是 440√2 Hz，振幅为基音的一半。谱面从半拍奏到第 2 拍。二比一摇摆把起点移至 2/3 拍，`Tempo.periodic` 再将它提前 √3/(8π) 拍。测试读取 WAV 测量起音、总帧数和两个分音的振幅比。
+
+### 增益与合成延迟
 
 `render(data, path, gain=0.5, paths=((480, 0.5), (1440, -0.25)))` 先按干声峰值确定归一化系数，再施加增益与按采样格延迟的压力路径。各路径绝对幅度之和至多为 1，避免输出截幅。`test_measured_room_and_gain` 用 48 kHz 的实际渲染 WAV，分别在第 36,000、48,000、72,000 帧取 9,600 帧窗，以 32,768 为数字满幅参照测均方值。核对半增益的窗能量比、首个非零采样延迟和逐采样叠加残差。路径参数为合成对照，声压级参考和实测房间响应另需标定。
 
@@ -166,6 +179,8 @@ python Services/Audio/brir.py "$studies/TUI_InEar_BehindEar_BRIR_dataset.zip" "$
 | 电视演播室 | 0.068736 | 1.513372 | 1.782843 | 0.637616 |
 
 ## 谱面与渲染参数
+
+若测得的起音或频峰与示例不同，先对照请求中的分音与时间变换，再检查采样率、分析窗和增益。两步分别使用参数相等证明和实际 WAV 读数。
 
 在 `Render.lean` 中用 `Realization sounds warp` 为已有对象提供可计算表示。`sounds` 顺序列出每个音的有理起止拍和 `Spectrum`，`warp` 是实数时间函数。`sounds_eq` 证明传给渲染器的 `Note` 逐项对应输入，`warp_eq` 证明 `Clock.warp` 与输入曲线处处相等。`Realization.json` 使用这组经过核对的参数。`reject_missing_partial` 与 `reject_straight_clock` 分别排除漏写第二分音和误用等分拍的绑定。实数频谱和函数需要调用者提供可表示性证明。
 

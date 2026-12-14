@@ -1,4 +1,7 @@
 \section{印度的音级、行进与回归}
+
+从不同音级起算，同一圈音程可以写成不同的次序。若移动其中一格，累积音高也会改变。下面先比较起算位置和音级配置，再将可用的音级与实际准许的上下行路径分开。
+
 \begin{theorem}[两种起算位置与变格]\label{thm:regions-grama}
 \lean{Musiclib.Syntax.Global.Raga.grama_counts, Musiclib.Syntax.Global.Raga.pa_change, Musiclib.Syntax.Global.Raga.index_order, Musiclib.Syntax.Global.Raga.intervals}
 \lean{Musiclib.Syntax.Global.Raga.frequency_pos, Musiclib.Syntax.Global.Raga.glide_endpoints,
@@ -92,7 +95,7 @@ Musiclib.Syntax.Traditions.WestAfrica.bell_phases, Musiclib.Syntax.Traditions.We
 \lean{Musiclib.Syntax.Traditions.Ensembles.unique_finite, Musiclib.Syntax.Traditions.Ensembles.swap_delay,
 Musiclib.Syntax.Traditions.Ensembles.joint_phase, Musiclib.Syntax.Traditions.Ensembles.aka_entry,
 Musiclib.Syntax.Traditions.Ensembles.kinit_exchange}
-两个延迟给出同一答句恰当其差稳定领句。反向应答则要求两次延迟之和稳定领句。
+两个延迟产生相同答句，当且仅当二者之差使领句保持不变。反向应答的条件改为两次延迟之和使领句保持不变。
 两层共同平移的歧义由两稳定子的交集给出。Aka 双音域模型能从每个音唯一辨识声部恰当两域不交。
 以十二拍的两种起点记录同一低声部，正向偏移五格，逆向偏移七格。
 任取一种 kinit 的单射五音表，同移保持互异；再交换有序二声部，结果不变恰当两者级数相同。
@@ -113,7 +116,7 @@ katajjait 练习以半拍为一格，先声与模仿声在 $2i$ 与 $2i+d$ 处�
 首个方向确定两条序列。四次可行，三次或零延迟失败。
 waiata 练习为每个音节保留非空音列及重复音。两节相对吟诵音 $s,t$ 的分节旋律相同，
 恰当逐音节对应且每个音平移 $t-s$。等价地，展平后的相对音列相同，且逐音节的音符数列相同。
-按首音节的音符数取出前缀，再对余列重复，即可还原分组。只比较展平的旋律会丢失边界：
+按首音节的音符数取出前缀，对剩余音列重复这一步，即可恢复分组。若只比较展平的旋律，以下两种分界就无法区分：
 $[0,1],[0]$ 与 $[5],[6,5]$ 展平后同移五级，音符数列却是 $[2,1]$ 与 $[1,2]$。
 \end{theorem}
 \begin{theorem}[分层与分组的四种观察]\label{thm:regions-four}

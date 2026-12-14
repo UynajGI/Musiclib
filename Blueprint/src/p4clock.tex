@@ -1,5 +1,7 @@
 \section{泊松起音与独立时长}
 
+把一段音乐切成相邻的两个时间窗，可以分别计数，也可以先数整段的起音，再问其中多少落在前窗。后一个问题已经给定总数。计算同一时刻发声的音和音对时，还须知道每个音从起音后持续多久。
+
 \begin{theorem}[相邻窗口的条件计数]\label{thm:p4clock-split}
 \uses{thm:p4prob-cloud}
 \lean{Musiclib.Expectation.Xenakis.Clock.adjacent_indep,
@@ -11,7 +13,7 @@ Musiclib.Expectation.Xenakis.Clock.conditional_split}
   P(N=i+j,X=i)=P(N=i+j)\binom{i+j}{j}
   \left(\frac{s}{s+t}\right)^i\left(\frac{t}{s+t}\right)^j .
 \]
-右侧保留总数的概率因子，零强度下等式仍成立。
+先写成联合概率，右侧便保留了总数的概率因子。即使强度为零，等式依然成立。
 \end{theorem}
 
 \begin{theorem}[固定起音数的独立标记模型]\label{thm:p4clock-unordered}
@@ -110,7 +112,7 @@ Musiclib.Expectation.Xenakis.Clock.fixed_total, Musiclib.Expectation.Xenakis.sup
 Musiclib.Expectation.Xenakis.texture}
 当 $T=0$ 或 $\lambda=0$ 时，零起音的概率为一，起音、发声和音对三项期望均为零。
 对两个声部，若同窗计数独立，且互不相交的有限族中各窗的二维计数向量相互独立，
-逐窗相加得到强度为两者之和的泊松计数过程。
+逐窗把两个计数相加，所得过程仍为泊松计数过程，强度等于两者的强度之和。
 
 设 $\lambda T>0$。将一个声部的计数 $X$ 复制，总数 $2X$ 取一的概率为零，
 强度 $2\lambda$ 的泊松声部取一的概率为正，故 $X$ 与自身不独立。

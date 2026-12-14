@@ -1,6 +1,18 @@
-# 从论文子命题到可核验证书
+# 论文命题的证明回放与独立审阅
 
-在仓库根先 `lake build`，再用 `python Services/Formalization/replay.py` 重放全部七例。也可在命令末尾写 `gis swing` 等名称只重放指定例子。每例单独调用工具链，输出内核判定、传递依赖公理和人工审阅状态。六个新增例子的 `excerpt` 是明确标出的中文释义。每个目录都附出处、固定 `Target.lean`、候选和留空的 `review.json`。当前七例均待人工审阅。
+每例目录含原文定位、固定目标 `Target.lean`、候选证明和空白 `review.json`。七例的人工状态均为 `pending`。除四音集合外，另外六例的 `excerpt` 标为中文释义。
+
+## 回放全部或指定例子
+
+在仓库根构建项目。下面两条 Python 命令任选其一，分别重放全部七例或仅重放 GIS 与 Swing。
+
+```sh
+lake build
+python Services/Formalization/replay.py
+python Services/Formalization/replay.py gis swing
+```
+
+每例单独调用工具链。先查内核判定与传递公理依赖，再核对[目标版本](#逐项版本核对)与[独立审阅](#七例独立审阅)。准备新材料见[PDF 草稿](#从-pdf-准备待审蓝图草稿)，追踪一次完整回放见[四音集合](#先运行四音集合实例)。
 
 | 例子 | 原文定位 | 人工对照时重点看什么 |
 | --- | --- | --- |
@@ -37,7 +49,11 @@ Higgs 原 `source.json` 将图 4 后的说明定位到第 48 页。重审时按 
 
 ## 七例独立审阅
 
-[审阅程序](reviews.py)使用同一登记表和候选校验。每个例子导出一份空白 JSON，`binding` 包含来源、版次、页码和勘误、原文定位、命题、假设、量词、公式、完整 Lean 目标、候选、工具链与摘要。`version` 对整个 `binding` 计算摘要。可在导出与回读时都指定 `--papers "$papers"`，对目录中存在的同名 PDF 另核全件及各页文本摘要。未附原件时使用登记表已有的版本信息，四音集合的全件摘要仍为空。
+[审阅程序](reviews.py)使用同一登记表和候选校验。每个例子导出一份空白 JSON，`binding` 包含来源、版次、页码和勘误、原文定位、命题、假设、量词、公式、完整 Lean 目标、候选、工具链与摘要。`version` 对整个 `binding` 计算摘要。
+
+可在导出与回读时都指定 `--papers "$papers"`，对目录中存在的同名 PDF 另核全件及各页文本摘要。
+
+未附原件时使用登记表已有的版本信息，四音集合的全件摘要仍为空。
 
 ```sh
 python Services/Formalization/reviews.py --export "$work/blanks"
@@ -71,7 +87,7 @@ python -m unittest discover -s Services/Formalization -p test_reviews.py -v
 | 本轮乐理 · 19、20 | 击点变化和音画同步。 | [`changed_attacks`](../../Syntax/Traditions/Performance.lean#L157) 只比较所列实例。[`two_readings`](../../Syntax/Analysis/Narrative.lean#L129) 保留两种解释。[`displayed_order`](../../Syntax/Styles/Media.lean#L95) 要求两次出现都满足 `Displayed` 且时间变换单调。按原刻度排序时，秒数和帧号均不递减。[实际回调和频峰](../Media/README.md)逐次测量。 |
 | 本轮语料与实测 · 12–20 | [原谱边界](../Corpus/audit/README.md#原谱边界索引)、[爵士与各地曲谱](../Corpus/audit/world/README.md)、[听者与作品留出](../Corpus/README.md#听者刺激和作品留出)、[房间响应](../Audio/README.md)、[浏览器实播](../../Syntax/Styles/Sources.md#浏览器实播)。 | [Berg 第 402 页表 2、3](../Audio/README.md#前向后向和联合掩蔽)的前向、后向及联合掩蔽阈值按两位听者交替留出复算。终止人工抽查、听者实际呈现顺序、流派传本及独立音画标注待补。 |
 
-本轮按 [Shannon 订正本第 11 页](https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf#page=11)第 1 条补证 [`entropy_eq_zero_iff`](../../Math/Cognition/InfoTheory.lean#L167)。`H = 0` 当且仅当一项概率为 1，其余全为 0。[`entropy_pos_of_two`](../../Math/Cognition/InfoTheory.lean#L152) 证明两个不同结果的概率均为正时 `H > 0`。[三个实例](../../Math/Cognition/InfoTheory.lean#L192-L202)分别核对 `Unit` 上的均匀分布、`Bool` 上一项为零的分布和 `Bool` 上两项均为正的均匀分布，前两例熵为零，第三例熵为正。
+按 [Shannon 订正本第 11 页](https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf#page=11)第 1 条补证 [`entropy_eq_zero_iff`](../../Math/Cognition/InfoTheory.lean#L167)。`H = 0` 当且仅当一项概率为 1，其余全为 0。[`entropy_pos_of_two`](../../Math/Cognition/InfoTheory.lean#L152) 证明两个不同结果的概率均为正时 `H > 0`。[三个实例](../../Math/Cognition/InfoTheory.lean#L192-L202)分别核对 `Unit` 上的均匀分布、`Bool` 上一项为零的分布和 `Bool` 上两项均为正的均匀分布，前两例熵为零，第三例熵为正。
 
 ### 音乐拓扑斯的定义与证明
 

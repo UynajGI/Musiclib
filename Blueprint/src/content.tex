@@ -1,6 +1,10 @@
-在谱上看到 $\mathrm{C}^{\sharp}4$ 和 $\mathrm{D}^{\flat}4$，弹钢琴的人会按同一个键，读音程的人却要看清两个不同的字母。本书从这个区别出发，讨论音程、乐谱、和弦与节奏，再把对位规则用于巴赫原谱。随后从分音之间的频率比，读到变换、曲式、不同音乐传统中的音阶和节拍、演奏时间与听觉预期。最后四章把这些问题放回谱例中，比较同一终止的两种写法、同一音型在不同作品里的出现，以及规则和偏好怎样改变一份配谱的概率。数学条目附有 \texttt{import Musiclib} 可见的 Lean 声明。要自己刻谱、搜索声部、重算统计或检查论文例子，可循各章的服务链接运行。
+钢琴谱上的 $\mathrm{C}^{\sharp}4$ 和 $\mathrm{D}^{\flat}4$ 对应同一个键。从 C 出发，前者写作增一度，后者写作小二度。演奏者要找的键、读谱者要辨的音程，各自需要什么信息？同样的问题也出现在和声、节拍与曲式中。只看终止的外声部，会漏掉内声部的七音解决；只记一段旋律的音高顺序，会漏掉它和低音同时发声的位置。
+
+本书按音乐对象组织定义、定理与反例。读一条结论时，可以从谱例出发，核对输入、比较方式与假设，再沿依赖图查明用了哪些结果。数学条目附有 \texttt{import Musiclib} 可见的 Lean 声明。刻谱、声部搜索、统计复算与论文审阅各有独立的服务入口。
 
 \chapter{从音高和节拍写成一张谱}
+
+写下一个音，需要指定它的字母、升降记号、八度与时值。若想知道它何时响起，还要读出同一声部中排在它前面的音符和休止。本章先从频率得到可比较的音高，再将这些谱面信息合成按时间排列的声部。
 
 \section{频率与音高}
 
@@ -65,6 +69,9 @@
 用 ScoreData 记录一份多声部谱，能保留音名拼写和有理时值。MusicXML 支持的子集可以往返，LilyPond 的绝对音名和显式时值子集也能读回。MIDI 回读的是键号、起止 tick 和每四分音符的 tick 数；仅凭这些数据无法还原拼写、休止分段与声部标识。可用同一组命令把 Lean 双声部和 BWV 269 的一拍弱起刻成 PDF，再将 MIDI 交给音色库合成音频。\href{https://github.com/UynajGI/Musiclib/tree/main/Services/IO}{谱例、格式和刻谱命令}
 
 \chapter{十二音集合与三和弦之间的变换}
+
+把 C、E、G 整体移高，音程关系保持；把 C 大三和弦改成 C 小三和弦，两个共同音留下，另一个音改变。前一种操作适合给音集分类，后一种操作适合描写三和弦之间的连接。两种作用在大小三和弦上还有精确的对偶关系。
+
 \section{十二音集合论}
 \begin{definition}[移调、倒影与集合类]\label{def:ti}
 \uses{def:pitch}\lean{Musiclib.Math.SetTheory.TI, Musiclib.Math.SetTheory.PcSet, Musiclib.Math.SetTheory.T_smul, Musiclib.Math.SetTheory.I_smul, Musiclib.Math.SetTheory.ForteClass}\leanok
@@ -120,6 +127,9 @@
 \end{theorem}
 
 \chapter{律制、音阶与循环节奏}
+
+连续叠加纯五度，十二步后会略高于七个八度。调律由此涉及两种量：所选音程与目标频率比的误差，以及选音在八度内的分布。把八度换成一轮拍位，还可以沿用均匀分布的判据；多声部卡农则另须逐拍核对覆盖次数。
+
 \section{纯律与平均律}
 \begin{theorem}[纯律音程的素指数坐标]\label{thm:just}
 \uses{def:frequency}\lean{Musiclib.Math.Tuning.justGroup, Musiclib.Math.Tuning.valuation_primeProduct, Musiclib.Math.Tuning.justCoordinates, Musiclib.Math.Tuning.three_two_independent, Musiclib.Math.Tuning.comma_ratios}\leanok
@@ -243,6 +253,9 @@
 \end{theorem}
 
 \chapter{和弦之间的距离与局部旋律的拼接}
+
+从一个和弦移到另一个和弦，先要决定前后两个音怎样配成一条声部。把两段旋律拼接成作品，先要决定重叠的一拍怎样对齐。前半章在允许换八度和置换的条件下求最短匹配，后半章讨论相容的局部记录能否唯一确定整体。
+
 \section{无序和弦空间}
 
 \begin{theorem}[声部进行距离与最优匹配]\label{thm:voiceleading}
@@ -302,6 +315,9 @@ Mazzola 在 \emph{Mathematical Music Theory---Status Quo 2000}（2001 年 10 月
 \end{theorem}
 
 \chapter{检查对位、分析声部与配写旋律}
+
+定旋律给定以后，可以检查现成的第二声部，也可以从音域与节奏模板中找一个答案。两种操作共用同一套规则。硬规则决定可行性，软规则的权重决定可行候选怎样排序。分析树另记录哪些音被选作结构中心。
+
 \section{规则、验证与合成}
 \begin{definition}[双声部的硬约束与软罚分]\label{def:rules}
 \uses{def:score}\lean{Musiclib.Syntax.CounterpointRuleSet, Musiclib.Syntax.CounterpointRuleSet.inspect, Musiclib.Syntax.ValidCounterpoint, Musiclib.Syntax.penalty, Musiclib.Syntax.CertifiedScore, Musiclib.Syntax.Counterpoint.speciesRules, Musiclib.Syntax.Counterpoint.palestrina, Musiclib.Syntax.Counterpoint.chorale}\leanok
@@ -336,6 +352,9 @@ Lean 列出每条规则在每个候选上的判定与计分，Z3 Optimize 从相
 \end{theorem}
 
 \chapter{回到巴赫的原谱与论文的原文}
+
+从一处平行五度回到原谱，需要编号、声部和小节内的位置。从一条论文结论回到原文，则需要版本、页码、假设和量词。两种核对都要保留原件位置，论文另有一项人工工作：判断选定的形式命题是否忠实表达原意。
+
 \section{巴赫众赞歌的硬软规则审计}
 读 R003 第 6 小节，距小节开头三个四分音符处，男低音与男高音由 B2--F$^{\sharp}$3 一起上行到 E3--B3。前后都是纯五度。用众赞歌规则检查整对声部会通过（退出码 0）；改用帕莱斯特里纳规则就会因硬违规返回 2。两份 JSON 都把这条平行五度定位在全曲起点后 24 个四分音符处，可循它回到原谱。
 
@@ -345,6 +364,9 @@ Lean 列出每条规则在每个候选上的判定与计分，Z3 Optimize 从相
 Mandereau 等人在四音集合例中比较两组音的有向音程。库的固定目标把每组的十二种半音差逐项数了一遍，候选证明通过了 Lean 内核和传递公理检查。出处、对量词的解释、目标和回包都可一一核对。判断这个 Lean 目标是否忠实表达了原文，仍需要有人读原文并签署意见。四音集合的候选与接下来六章的六份候选各附一份空白审阅表，当前状态均为 \texttt{pending}。\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Formalization}{论文、Lean 目标和审阅记录}
 
 \chapter{分音相遇时的粗糙度}
+
+两个纯音同频时，这一对分音的粗糙度为零。换成复合音，其他分音对仍会贡献粗糙度。要判断某个频率比是不是曲线的谷底，还须比较重合项与其余各项在附近的变化。
+
 \section{从两个纯音到整个频谱}
 \begin{definition}[有限频谱与频带参数]\label{def:spectrum}
 \uses{def:frequency}\lean{Musiclib.Acoustics.Partial, Musiclib.Acoustics.Spectrum, Musiclib.Acoustics.Band, Musiclib.Acoustics.stretchedSpectrum, Musiclib.Acoustics.harmonicSpectrum}\leanok
@@ -379,6 +401,9 @@ Mandereau 等人在四音集合例中比较两组音的有向音程。库的固�
 \end{theorem}
 
 \chapter{音程、网络与对称变换}
+
+给定起音与音程，能否唯一确定终音？沿网络的两条路径走到同一点，累计的变换有什么关系？本章把音程写成作用，随后比较音集的对称性、音列的次序与爵士和弦中三音和七音的互换。
+
 \section{从音程决定终点}
 \begin{theorem}[广义音程系统与单传递右作用]\label{thm:gis}
 \uses{def:pitch}\lean{Musiclib.Transformational.GIS, Musiclib.Transformational.SimplyTransitive, Musiclib.Transformational.gisEquiv, Musiclib.Transformational.gis_iff_simply_transitive, Musiclib.Transformational.pitchGIS, Musiclib.Transformational.triadGIS, Musiclib.Transformational.pulseGIS}\leanok
@@ -420,6 +445,9 @@ Mandereau 等人在四音集合例中比较两组音的有向音程。库的固�
 \href{https://github.com/UynajGI/Musiclib/blob/main/Services/Corpus/README.md}{GuitarSet 的逐弦转写}另给出 $180$ 份真实伴奏。两套和弦标签沿用同一根音及段界。在 $2160$ 个段落中，有 $1218$ 处的音级集合不同。每次发声音集改变时复查转位，在 $85812$ 个发声区间中，$53524$ 个区间的最低音与演奏标签相同。按同一谱面下每对演奏比较同段内持续过半的音集，$5400$ 个段落配对中有 $99$ 对互有更换。按完整和弦词表独立枚举，只有 $7$ 对分别有唯一且不同的根音解释。
 
 \chapter{从赋格答题到四声部归约}
+
+赋格答题的进入位置既由前面的音符决定，也受休止影响。再现部的副题回归还涉及实际移调。以下把主题、答题和结构声部都定位到原谱事件，以区分材料重现、调性回归和同一时刻的和声支持。
+
 \section{换位与答题}
 \begin{theorem}[八度可逆对位的五度条件]\label{thm:invertible}
 \uses{def:rules}\lean{Musiclib.Syntax.Fugue.tau, Musiclib.Syntax.Fugue.inverted_span, Musiclib.Syntax.Fugue.treated_swap, Musiclib.Syntax.Fugue.octave_invertible_iff, Musiclib.Syntax.Fugue.complementary_iff, Musiclib.Syntax.Fugue.held_complements, Musiclib.Syntax.Fugue.fifth_examples, Musiclib.Syntax.Fugue.parallel_after, Musiclib.Syntax.Fugue.sixths_to_fifths}\leanok
@@ -456,6 +484,9 @@ BWV 436 的 $[20,24)$ 由六帧覆盖。只在局部第 $0,2,3$ 拍比较，女�
 \href{https://github.com/UynajGI/Musiclib/tree/main/Services/Synthesis}{作曲服务}用 Z3 查找两声部赋格呈示、爵士配音及下一章的 Tihai。每个可行候选都附整张谱和对应规则的 Lean 证明。有限模板的最低罚分与全域无解证明另有独立入口。
 
 \chapter{各地的律制、乐句与循环}
+
+管长、音程步数和实测音分采用不同的标尺。音级表解决选音问题，旋律的行进方向、乐句落在哪一拍、两部怎样交替还需分别给出规则。以下各例保留所选表和谱本的适用范围。
+
 \section{管长、律高与调名}
 \begin{theorem}[三分损益与新法密率]\label{thm:pipe}
 \uses{def:frequency}\lean{Musiclib.Global.Chinese.reciprocal_step, Musiclib.Global.Chinese.pythagorean, Musiclib.Global.Chinese.jingfang_distinct, Musiclib.Global.Chinese.zhonglu_comma, Musiclib.Global.Chinese.zhu25_bound}\leanok
@@ -498,6 +529,9 @@ DaMuSc 的 M0404 与 M0408 分别给出一条 Slendro 和一条 Pelog 实测音�
 \href{https://github.com/UynajGI/Musiclib/tree/main/Services/Corpus/audit/world}{三库审计}按固定 Git 提交和文件摘要重算爵士独奏与和弦、印度音乐标签和南曲引子统计。Saraga 的 $359$ 条记录只用元数据。《钦定曲谱》南曲引子的 $130$ 条题名记录中含 $6$ 个变体。
 
 \chapter{把谱面时间变成演奏时间}
+
+在二比一摇摆中，后半拍的起音推迟，下一整拍仍按时到达。若渐强量也按起音计算，先后次序就会影响最终力度。以下先比较整段时间与局部速度，再分别考察起音、时长和力度。
+
 \section{区间总时长与拍内位置}
 \begin{theorem}[Rubato 的守恒与速度变化]\label{thm:rubato}
 \uses{def:score}\lean{Musiclib.Performance.Tempo, Musiclib.Performance.Tempo.speed, Musiclib.Performance.Tempo.strict, Musiclib.Performance.Tempo.inverse_regular, Musiclib.Performance.Tempo.rubato_conservation, Musiclib.Performance.Tempo.rubato_sections, Musiclib.Performance.Tempo.periodic_example}\leanok
@@ -529,6 +563,9 @@ DaMuSc 的 M0404 与 M0408 分别给出一条 Slendro 和一条 Pelog 实测音�
 \href{https://github.com/UynajGI/Musiclib/tree/main/Services/Audio}{音频服务}用相等证明将每个音的起止与频谱、整条时间曲线分别绑定到可计算的音符与时钟。示例中第二分音为 $220\cdot2^{3/2}=440\sqrt{2}$ Hz，半拍起音经过二比一 Swing 和周期 Rubato 后移至 $2/3-\sqrt{3}/(8\pi)$ 拍。Python 叠加正弦波并量化到十六位单声道 WAV。频率须低于采样率的一半。测试测量帧数、静默区和分音，实数定理的适用范围止于离散采样之前。
 
 \chapter{调性距离和下一音的预期}
+
+同一个和弦在不同调中可以有不同的级数。比较和弦的调性距离，要把调性语境保留下来。估计下一音的意外程度，则要指定可用的历史和概率分布，尤其要说明怎样处理模型给出零概率的事件。
+
 \section{给和弦标注调性语境}
 \begin{theorem}[五层音高空间上的度量]\label{thm:tps}
 \uses{def:pitch}\lean{Musiclib.Cognition.TPS.State, Musiclib.Cognition.TPS.layer_card, Musiclib.Cognition.TPS.delta, Musiclib.Cognition.TPS.tps_triangle_inequality, Musiclib.Cognition.TPS.delta_symm, Musiclib.Cognition.TPS.delta_zero_iff}\leanok
@@ -567,6 +604,8 @@ DaMuSc 的 M0404 与 M0408 分别给出一条 Slendro 和一条 Pelog 实测音�
 \href{https://doi.org/10.1002/j.1538-7305.1948.tb01338.x}{Shannon（1948）}的\href{https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf}{订正重印本第 11 页}第 6 节图 7 后第 1 条给出零熵的充要条件，第 2 条给出均匀分布达到最大值 $\log_2 n$（以比特计）。原有\href{https://github.com/UynajGI/Musiclib/tree/main/Services/Formalization/examples/shannon}{固定目标}只核对非负性、上界及均匀分布取等。零熵条件单独在库中证明。
 
 \chapter{同一个终止，四条声部}
+
+两份四部谱都让女高音由 B 走向 C，男低音由 G 走向 C。若属七和弦的七音在一份里下行、另一份里上行，外声部相同，四部检查的结果就可能不同。以下从这个例子开始，逐层核对和声、动机、节拍与归约所用的谱面证据。
 
 \section{从和弦标签到实际发声的音}
 
@@ -740,6 +779,8 @@ Musiclib.Syntax.Phrase.Edit.repeated, Musiclib.Syntax.Phrase.Edit.backward_edit}
 
 \chapter{从总谱到听到的声音}
 
+同一段旋律换给另一件乐器，记谱音可能变化，指法和换气的限制也会变化。声音到达听者之前，还受音源频谱、辐射方向和房间响应影响。以下分开讨论可演奏性、声学模型与听觉判断所需的输入。
+
 \section{乐器和演奏者的条件}
 
 \begin{theorem}[移调后的音域与时长]\label{thm:concert-score}
@@ -790,6 +831,8 @@ $D$ 单调不增。找到首个 $D(n)\le 10^{-6}$ 的采样，才能用它的时
 \end{theorem}
 
 \chapter{谱字、节奏型与风格}
+
+同一个谱字在两张对照表里可能指向相差八度的音。类似地，同一列起音落在不同的节拍层上，会有不同的重音关系。先确定版本、音区与起算位置，才能比较整句的音高、节奏型和风格条件。
 
 \begin{theorem}[首字、续字与版本]\label{thm:edition}
 \uses{def:pitch}\lean{Musiclib.Syntax.EastAsia.Opera.verified_iff, Musiclib.Syntax.EastAsia.Opera.witnesses, Musiclib.Syntax.EastAsia.Gagaku.transfer_phrases, Musiclib.Syntax.EastAsia.Sanjo.versions}\leanok
@@ -869,6 +912,8 @@ $D$ 单调不增。找到首个 $D(n)\le 10^{-6}$ 的采样，才能用它的时
 \end{theorem}
 
 \chapter{材料的排列、观察与选择}
+
+改变音高的次序而保留时值的次序，每种材料各自出现多少次可以不变，音高与时值的配对却会改变。以下从分别重排参数谈到按窗口统计起音，最后在有限候选中比较写作规则和概率偏好。
 
 \begin{theorem}[两种周期和分段速度]\label{thm:periods}
 \uses{def:score}\lean{Musiclib.Meter.coincidence, Musiclib.Meter.finer_hit, Musiclib.Meter.increasing, Musiclib.Meter.total_time, Musiclib.Transformational.Serialism.minimum}\leanok
@@ -962,10 +1007,16 @@ $Z>0$ 当且仅当 $A$ 非空。此时对 $x\in A$ 取 $p_T(x)=\exp(-E(x)/T)/Z$�
 
 \chapter{从乐谱和观察值恢复结构}
 
+键号相同的两个音可以有不同拼写，两棵不同的功能树也可以产生同一列和弦。若希望从结果恢复某项属性，就要逐对比较给出相同结果的输入。只要其中一对在该属性上有分歧，便得到恢复失败的反例。
+
 下列命题的版本、原定义、库内假设和开放问题见
+
+原著中的定义、库内采用的版本与附加假设、尚待证明的方向按编号列于
 \href{https://github.com/UynajGI/Musiclib/blob/main/PLAN4-Sources.md}{第四版来源对照}。
 
 \section{拼写、律高和循环音集}
+
+先从书写音高的双坐标重建一个音，再逐步舍去字母、八度或绝对起点。以下各节分别给出仍能恢复的量，以及用不同拼写、不同周期或不同音集构造的反例。
 
 \begin{theorem}[事件区间与谱树解释]\label{thm:timed-structure}
 \lean{Musiclib.Syntax.Alignment.ordered, Musiclib.Syntax.Alignment.mem_align,
@@ -1587,6 +1638,8 @@ $\{0,1\},\{0,2\},\{0,3\}$ 两两无重叠，三者相加时 3 重复、7 缺失�
 
 \section{主题、调性与层级}
 
+旋律经过剪裁、倒影或移调后，辨认一个主题还要指出每个保留音来自何处。和声与层级分析也有相似的区别：给定一棵树检验它，和从表层求出全部合法树，需要不同的证明。
+
 \begin{theorem}[主题移调、答题和卡农]\label{thm:theme-transfer}
 \uses{thm:written-coordinates}
 \lean{Musiclib.Syntax.Polyphony.unique_transpose, Musiclib.Syntax.Polyphony.tonal_shape,
@@ -2197,6 +2250,8 @@ Musiclib.Transformational.Serialism.odd_seven}\leanok
 
 \section{律学、谱字和合奏}
 
+先看管长相生的步号，再看音阶和谱字中的位置。换版本时，原表的读数、谱面时间与演奏者另加的分组条件都要分开核对。
+
 \begin{theorem}[三分损益的任意两步]\label{thm:pipe-octaves}
 \lean{Musiclib.Global.Chinese.octave_ratio, Musiclib.Global.Chinese.octave_equiv_iff,
 Musiclib.Global.Chinese.jingfang_octaves, Musiclib.Global.Chinese.octave_examples}\leanok
@@ -2226,6 +2281,8 @@ $\gcd(r,N)\mid 1-(r-1)G$。在两张 53 格音表下，土耳其 Rast 首段必�
 \end{theorem}
 
 \section{声学、演奏和信息}
+
+从振动到听觉判断，中间有多种信息缩减。例如只保存一段声音的频率集合，就失去了各音进入的时刻。接下来的结论分别说明所用频谱、时间变换和概率模型保留哪些信息。
 
 \begin{theorem}[弦位移和气柱声压的振型]\label{thm:wave-modes}
 \lean{Musiclib.Sound.Waves.mode_equation, Musiclib.Sound.Waves.wave,
@@ -2770,6 +2827,9 @@ Musiclib.Syntax.Analysis.Semiotics.Example.receiver_disagrees}\leanok
 \input{p4waiata}
 
 \section{序列、频谱与随机曲式}
+
+同一组材料可以按固定次序重排，也可以依转接概率选择下一片段。前者要查相位何时返回，后者要查转接是否可达、曲段是否终止。按时间窗计数时，还要区分新增起音与上一窗延续的音。
+
 \input{p4modern}
 \input{p4prob}
 \input{p4clock}

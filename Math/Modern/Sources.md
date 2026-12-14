@@ -1,6 +1,6 @@
-# 现代风格与媒介音乐的形式模型
+# 序列重排、随机曲段与信号处理的模型来源
 
-本目录以文献中的作曲技法和信号处理概念为背景。下列分块、步长、量化网格、概率和信号实例均为本库的数学构造。
+文献提供作曲技法和信号处理术语，分块、步长、量化网格、概率与信号例由本库选取。38.2 比较循环重排后的相位，38.3 按频率或音分检验误差，38.4 按正权路径检查终止，38.5 在离散采样时刻检查信号算子。[风格与媒体规则](../../Syntax/Styles/Sources.md)另按乐谱和播放记录核对。
 
 ## 38.2 序列、分组与相位
 
@@ -20,7 +20,9 @@ Miller Puckette，[*The Theory and Technique of Electronic Music*](https://doi.o
 
 [随机音乐与声群来源](../Expectation/Sources.md#随机音乐与声群)列出 Iannis Xenakis 的 *Formalized Music* 修订版第 1 章 “Free Stochastic Music” 及 Last 与 Penrose 的 [*Lectures on the Poisson Process*](https://doi.org/10.1017/9781316104477)。[Xenakis](../Expectation/Xenakis.lean) 在半开时间窗内按起音点计数，窗前起音而延续至窗内的长音不产生新起音。[Chance](Chance.lean) 把方差结论推广到任意平方可积的实值随机变量。`correlated` 给全部有序对的协方差和，`independent` 在两两独立条件下给各层方差和。`two_clouds` 比较同方差的两独立声群与重复一层。`duplicate_count` 只取一份计数 X，假设其方差 v 为正，复制两次的总计数 X + X 方差为 4v，与独立两层的 2v 不同。
 
-James R. Norris，[*Markov Chains*](https://doi.org/10.1017/CBO9780511810633)，Cambridge University Press，1997。库内 `Form` 用非负、行和不超过一的有限次随机矩阵表达曲段选择。行和缺额为当步终止概率。`reachable` 以正权路径刻画恰经指定步数到达指定终点的正概率，`rule_iff` 另要求每条许可边都有正权。`termination` 和 `total_probability` 说明所有初态均几乎必然终止当且仅当每个初态都能沿正权路径抵达缺额行。
+James R. Norris，[*Markov Chains*](https://doi.org/10.1017/CBO9780511810633)，Cambridge University Press，1997。库内 `Form` 用非负、行和不超过一的有限次随机矩阵表达曲段选择。行和缺额为当步终止概率。
+
+从给定曲段出发，先区分许可转接与实际有正概率的转接。`reachable` 以正权路径刻画恰经指定步数到达指定终点的正概率，`rule_iff` 另要求每条许可边都有正权。`termination` 和 `total_probability` 说明所有初态均几乎必然终止当且仅当每个初态都能沿正权路径抵达缺额行。
 
 `refrain_coda` 中主段自返概率为 1/2，进入尾声和当步终止的概率各为 1/4，尾声没有后继。从主段出发，恰在 0 次转移后终止的概率为 1/4，恰在 1 次转移后终止的概率为 (1/2) × (1/4) + 1/4 = 3/8。`refrain_terminates` 验证两个初态都可到达缺额行。`unbounded` 的单状态过程每次以概率 1/2 继续，几乎必然终止且终止步数无统一有限上界。
 
@@ -29,5 +31,7 @@ James R. Norris，[*Markov Chains*](https://doi.org/10.1017/CBO9780511810633)，
 Puckette 的 [*The Theory and Technique of Electronic Music*](https://doi.org/10.1142/6277) 和 Julius O. Smith III 的 [*Physical Audio Signal Processing*](https://www.dsprelated.com/freebooks/pasp/) 提供电子音乐与数字信号处理背景。[房间响应与混响](../Sound/Sources.md#房间响应与混响)列出 Allen 与 Berkley（1979）的脉冲响应卷积及库内离散延迟模型。
 
 [Tape](Tape.lean) 在整数时轴上定义剪接、倒放、加窗颗粒、时移和插零伸缩。`splice_assoc` 要求中段时长非负，`rewind` 固定倒放轴。有限抽头卷积与时移交换，插零伸缩时各抽头延迟须同步伸缩，延迟全非负时满足因果性，分别见 `shift_fir`、`stretch_fir`、`causal_fir`。`commute_iff` 给出对任意信号沿用原延迟 d 的条件 md = d，m 为正整数伸缩倍数。`two_takes` 以间隔三格叠加两次回放。`old_delay_fails` 中单位脉冲延迟三格再伸缩两倍落在第六格，先伸缩再延迟三格则落在第三格，第六格信号为零。
+
+### 反馈与输入相关的增益
 
 正延迟反馈 `echo` 在非负整数时刻递归，`causal`、`linear`、`stable` 分别给因果性、线性及反馈系数绝对值小于一时的稳定界。`singular` 取零延迟单位反馈给出无解的标量方程。`signal_nonlinear` 以输入的绝对值作为增益，两份单位脉冲叠加后在原点的输出为 4，分别处理再叠加为 2。

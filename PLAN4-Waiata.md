@@ -1,6 +1,12 @@
-# 44.4 Māori waiata 的配词与旋律
+# Māori waiata 的音节边界与旋律比较（44.4）
 
 Davies 所记《He Waiata Aroha》前两小节的歌词不同，逐音节的音高和时值分组相同。另有两份公开转录记载旧曲配新词的做法：Rangimarie 团体改编动作歌，旅游演出者用《Little Brown Jug》的曲调演唱毛利语歌词。后两例均未逐音标出各音节的起止位置。
+
+| 欲比较的内容 | 所需记录 |
+| --- | --- |
+| 旧曲是否配过新词 | 有署名或出处的[演唱与改编记录](#换词演唱的记录) |
+| 两节是否逐音节同移 | [每个音节的起止位置](#第一例的逐音配词)、音高与时值 |
+| 换词后停顿是否相合 | [分行与实唱停顿](#分行与演唱停顿)、计量元音和音节边界 |
 
 ## 第一例的逐音配词
 
@@ -41,7 +47,7 @@ Davies 在同一附录[第 241 页，第 169 至 175 行](https://github.com/jon
 
 Forrest Panther 等，[*Morphological segmentations of Non-Māori Speaking New Zealanders match proficient speakers*](https://doi.org/10.1017/S1366728923000329)，*Bilingualism: Language and Cognition* 27（2024），1–15 页，第 13 页 §5 左栏第 3 段，文中明确提到 “a single syllable containing an optional consonant and a long vowel”。作者在 *Te Aka* 词典的双音拍（bimoraic）词中区分双音节、含双元音和含长元音的情形。一个长元音所在的音节可以占两个音拍。此处音拍（mora）为语音单位；该文研究词的切分，未规定音乐节拍或配音。第 1 页列 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 许可。
 
-以下判据分别以元音、音节和音符为单位：
+下面分开比较计量元音、音节与音符。若只保留逐音的高低关系，重配造成的音节边界移动会被忽略。句末另加音节的情形见[词典条文与可行条件](PLAN4-Waiata-Text.md)。
 
 | 对象 | 文献依据与模型条件 |
 | --- | --- |

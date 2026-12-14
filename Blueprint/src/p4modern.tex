@@ -1,3 +1,5 @@
+把音高与时值分别重排，每种音高和时值出现的次数可以都不变，原来的配对却可能被拆开。判断两个序列是否同步返回，还要查所用移位的周期。本节随后比较概率转接和带延迟的信号变换。
+
 \begin{theorem}[序列重排与相位首返]\label{thm:modernrows}
 \uses{thm:serial}
 \lean{Musiclib.Modern.marginal, Musiclib.Modern.marginal_iff, Musiclib.Modern.pairing,
@@ -7,7 +9,7 @@ Musiclib.Modern.same_block, Musiclib.Modern.two_blocks,
 Musiclib.Modern.compose, Musiclib.Modern.rotationAction, Musiclib.Modern.reflect,
 Musiclib.Modern.returns, Musiclib.Modern.first, Musiclib.Modern.sync, Musiclib.Modern.first_sync,
 Musiclib.Modern.clapping, Musiclib.Modern.interlock}
-有限位置上的置换保持每种取值的边缘计数。原列单射时，每个值的边缘计数均保持也蕴含位置映射双射。
+在有限位置上作置换，每个取值的边缘计数都保持不变。反过来，若原列单射且每个值的边缘计数都保持不变，位置映射必为双射。
 两列均单射时，逐项保持联合配对当且仅当两列采用同一置换。保持给定分块等价关系的置换组成子群，
 按 $(\pi\cdot x)(i)=x(\pi^{-1}i)$ 作用于列。先作用 $\rho$ 再作用 $\pi$ 等于作用 $\pi\rho$。
 在 $\pi^{-1}i$ 处应用定理~\ref{thm:serial} 的原形、倒影、逆行、逆行倒影公式，

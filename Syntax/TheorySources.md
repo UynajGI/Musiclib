@@ -1,4 +1,6 @@
-# 从同一份谱核对句法、动机与偏好
+# 从整谱判定到有限候选的概率选择
+
+同一题目可以询问三个问题。指定的推导是否有效？某种材料在几首作品中出现？合规的候选中哪些罚分最低？下文分别以树、作品和带分段的候选为计数单位。
 
 ## 和声推导与整谱
 
@@ -10,11 +12,15 @@
 
 ## 音乐材料的重复与语料计数
 
+一个动机在同一首作品中重现多次，会增加出现次数。按含该动机的作品计数时，这首作品只贡献一次。
+
 Hiller 与 Isaacson 的计算机作曲实验和 David Cope 的音乐风格研究提出了两类可分开检验的问题。哪些候选满足规则？哪些音型在同一风格的多首曲子中反复出现？参见 [早期算法作曲实验史](https://doi.org/10.1162/COMJ_a_00068) 和 Cope 的 *Experiments in Musical Intelligence*（A-R Editions，1996，[书评及书目信息](https://doi.org/10.1017/S1355771897210101)）。这里的窗口、权重和代价由本库定义。
 
 [StyleProfile.lean](StyleProfile.lean) 采用逐声部的有向记谱音程和时值序列。例子中的 C–D 在第一首重复两次，第二首的 G–A 保持相同音程和节奏，第三首 E–F 的半音数不同。按曲计数得到 2/3。把 C 和 D 分到两个声部，窗口就无法跨部命中。`share` 对空语料返回 `none`。对二值特征，候选与语料中各曲意见相反的比例就是这一项的代价。`Profile` 可将音高、节拍、和声、织体等不同的整谱判据分成必需条件与带权偏好。
 
 ## 有限候选的概率与最优性
+
+先剔除违反硬规则的候选，再在其余候选上按代价赋权。若没有可行项，总权重为零。若同一份谱有多个分段，按谱汇总的结果另见[同谱解释](Bridges/Sources.md)。
 
 [Math.Cognition.Ensemble](../Math/Cognition/Ensemble.lean) 采用有限 Gibbs 分布。每个候选给出能量 $E(x)$、可行性和正温度 $T$。可行项的权重为 $\exp(-E(x)/T)$，其余权重为零。`partition_pos` 证明总权重为正当且仅当存在可行项。`cooling` 比较两个可行项的对数概率比。`free_energy_minimum` 从已有的[交叉熵不等式](../Math/Cognition/InfoTheory.lean) 推出自由能极小原理。熵以比特为单位，乘上 $\ln 2$ 后采用自然对数，故目标为 $\mathbb{E}[E]-T(\ln 2)H$。数学背景可参见 [Jaynes，Information Theory and Statistical Mechanics，1957](https://doi.org/10.1103/PhysRev.106.620)。
 

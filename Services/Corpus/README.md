@@ -1,4 +1,13 @@
-# 音乐语料与原谱核对
+# 音乐语料导入、原谱定位与实验复算
+
+复核一个统计量，先选定数据版本和计数单位，再查生成它的原始记录。下列入口按材料分组，命令从仓库根目录执行。
+
+| 材料 | 单位与索引 | 操作 |
+| --- | --- | --- |
+| 巴赫众赞歌 | 编号、声部、原事件、小节和拍内偏移 | [导入 wheel](#获取和导入) · [回查原谱](#从-core-事件回到原谱) · [审计](audit/README.md) |
+| 四重奏与赋格 | 乐章、主题入口、伴奏窗和分段假设 | [对照完整乐谱](#乐章与赋格) |
+| GuitarSet | 逐弦标注与同时发声区间 | [吉他实奏](#吉他实奏伴奏) |
+| 旋律实验 | 听者、刺激、音符与作品 | [分组留出](#听者刺激和作品留出) · [跨实验](#两项实验之间的旋律留出) · [探测音](#探测音评分) |
 
 [爵士、印度与曲牌的快照、许可、导入和统计](audit/world/README.md) · [汇总结果](audit/world/summary.json)
 
@@ -223,7 +232,7 @@ lake env python Services/Corpus/check_bach.py Services/Corpus/data/music21-10.5.
 
 ## 把巴赫众赞歌读成可追溯的全曲乐谱
 
-BWV 269（R001）的第 0 小节是弱起。女高音的第一个 G4 属于这个不满拍的小节，下一小节从全曲第一个四分音符结束处开始。要从分析结果找回这样的细节，`import_chorales.py` 为每个编号同时写两份文件：一份记各声部依次唱什么、一共唱多久，另一份记每个事件在原谱哪一小节、第几个音。
+BWV 269（R001）的第 0 小节是弱起。女高音的第一个 G4 属于这个不满拍的小节，下一小节从全曲第一个四分音符结束处开始。`import_chorales.py` 为每个编号同时写入谱与定位表。前者按声部记录音符、休止和有理时值，后者保留各事件在原谱的小节及位置。复核弱起时须同时读取两份文件。
 
 谱本取自 music21 10.5.2 的发行包（wheel），按 Riemenschneider 的 R001–R371 编号和原谱书写顺序读人声。371 个编号对应 350 份不同源文件。输出谱面用 `ScoreData` v1。导入只需 Python 3.11 或更新版本的标准库。wheel 和生成数据可放在本目录 Git 忽略的 `data/` 中。[发行文件](https://pypi.org/project/music21/10.5.2/#files) · [music21 语料和版权](https://music21.org/music21docs/about/referenceCorpus.html) · [ScoreData v1](../IO/ScoreData.lean)
 
@@ -260,7 +269,13 @@ lake env lean --run "$detail/R003.lean" "$corpus/scores/R003.json"
 
 ## 获取和导入
 
-在仓库根运行以下命令。已有同版 wheel 时可直接填写它的路径。为 `--out` 选一个尚不存在的目录；成功后整批文件才会出现在那里。除了 `manifest.json`（全曲索引），每个编号都有 `scores/RNNN.json` 和 `locations/RNNN.json`，从 R001 到 R371。
+在仓库根运行。已有同版 wheel 时，直接指定其路径。`--out` 应指向尚不存在的目录；导入器在整批成功后写出结果。
+
+| 文件 | 用途 |
+| --- | --- |
+| `manifest.json` | 按 R001 至 R371 查询全曲索引 |
+| `scores/RNNN.json` | 读取该编号的乐谱与声部次序 |
+| `locations/RNNN.json` | 按原事件下标定位小节与拍位 |
 
 ```sh
 python -m pip download --no-deps --only-binary=:all: music21==10.5.2 --dest Services/Corpus/data

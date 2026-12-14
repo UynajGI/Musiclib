@@ -1,6 +1,15 @@
-# 七个服务的输入与验证
+# Musiclib 服务运行与复核手册
 
-所有命令都从仓库根目录执行。`import Musiclib` 提供乐谱、数学对象和风格规则。下列服务按需构建，输入文件、求解器和音频渲染器均在库外运行。
+从仓库根目录执行下列命令。`import Musiclib` 提供乐谱、数学对象和风格规则，各服务按需构建。选取复核范围时，先确认可用材料。
+
+| 可用材料 | 操作入口 | 核对结果 |
+| --- | --- | --- |
+| 项目源码与工具链 | [构建与集成测试](#构建与集成测试) | 读写、校验、求解、音频和证明回放 |
+| music21 的指定 wheel 与三个 Git 快照 | [固定语料与实谱复核](#固定语料与实谱复核) | 原谱事件、对位命中、数据库行和统计摘要 |
+| 独立下载的原件、实验表与谱本 | [本地原件](#本地原件的集成复算) · [谱本与乐句](#各地谱本与乐句标注) | 版本、时间戳、样本单位和缺失数据 |
+| 演奏原片或论文 | [实播记录](#演奏视频与实播日志) · [原件与署名意见](#论文原件与独立意见) | 分开记录程序输出和独立判断 |
+
+## 按输入选择服务
 
 | 入口 | 输入和结果 | 验证范围 |
 | --- | --- | --- |
@@ -42,6 +51,8 @@ lake env lean --error=hasSorry Optimal.lean
 
 ## 固定语料与实谱复核
 
+只有巴赫谱本时，可先读[导入步骤](Corpus/README.md#获取和导入)和[R003 的两套规则](Validation/README.md#r003-的两个规则集)。同时复核其余三个快照时，下列命令还会取用 WJD、Saraga 和曲谱仓库。
+
 以下 Bash 命令在新临时目录中生成数据。首次运行需要访问 PyPI 和 GitHub。已有离线快照时可直接指定原 wheel 与三个裸仓库的位置，并省去下载和 `--fetch`。WJD 读取使用支持 `sqlite3.Connection.deserialize` 的 Python 构建。
 
 ```bash
@@ -80,6 +91,8 @@ python Services/Corpus/test_qupu_lines.py --root "$work/repos" -v
 [BWV 436 全曲独立分析](../Syntax/Analysis/Sources.md#bwv-436-全曲独立分析的录入与比较)按 75 个源谱时刻生成空表。收到原始分析后用 `--readings` 逐拍比较。曲谱的[逐行索引](Corpus/audit/world/README.md#御定曲谱逐行句韵与题签)按电子本原行号关联旧引子样本。
 
 ## 本地原件的集成复算
+
+下列命令按原件分组。先核对各服务给出的版本与许可，把原件位置和报告输出目录分开。复核结果应注明哪些数据实际参与了测试。
 
 `studies` 指向各自说明中列出的固定版本。目录下分别存放 `ABC`、`bach-wtc-fugues`、`musical-expectation-data`、`openhymnal` 和 [GADC](Corpus/audit/world/README.md#韩国散调片段)、[GuitarSet](Corpus/README.md#吉他实奏伴奏)、[乐器方向响应](Audio/README.md#长笛与大提琴的方向响应)、[双耳响应](Audio/README.md#三个房间的双耳脉冲响应)的压缩包。将 [When in Rome 固定提交的 ZIP](https://codeload.github.com/MarkGotham/When-in-Rome/zip/1c61fe41b8c2910296d7d2bcbf6476c7c1f2fe35) 保存为 `"$studies/source.zip"`，供[全曲乐句标记对照](Corpus/audit/README.md#独立和声文本的乐句标记)使用。从同一压缩包的 `Corpus/Early_Choral/Bach,_Johann_Sebastian/Chorales/278/` 按原字节取 `analysis.txt` 和 `remote.json`，存入 `"$studies/scores278/"`，供[BWV 436 末句核对](../Syntax/Harmony/Sources.md#bwv-436-末句)使用。各命令在输入时先检查文件摘要。含原谱、试次和原始录音的文件仅在本地使用。下列命令沿用上节的临时目录，并按[房间测量](Audio/README.md#三个房间的双耳脉冲响应)配置 NumPy 和 SciPy，另安装 h5py 3.13.0 和 Poppler 的 `pdftotext`。
 

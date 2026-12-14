@@ -1,5 +1,7 @@
 \section{从应钟长度换算音分}
 
+同一应钟长度可以按不同位权写成整数。将两张表换回以尺为单位的长度后，还须规定长度与频率的关系，才能用音分比较高低。长度取近似值时，频率误差的方向与长度误差相反。
+
 \begin{theorem}[两组应钟表值的音分误差]\label{thm:zhu-table-cents}
 \lean{Musiclib.Global.Chinese.ZhuCents.frequency_ratio,
 Musiclib.Global.Chinese.ZhuCents.exact_register, Musiclib.Global.Chinese.ZhuCents.table_cents}
@@ -7,7 +9,7 @@ Musiclib.Global.Chinese.ZhuCents.exact_register, Musiclib.Global.Chinese.ZhuCent
 对 $y>0$ 有 $f(y)/f(x)=x/y$。以下音分均按现代公式
 $C(z)=1200\log(z)/\log 2$ 换算。
 
-取四库本《樂律全書》卷二十六 38a 至 42b 积算或卷三 26a 至 28b 通长，
+分别读取四库本《樂律全書》卷二十六 38a 至 42b 的积算和卷三 26a 至 28b 的通长，
 令 $u$ 分别为 $10^{24}$ 或 $10^{17}$。对倍律、正律、半律依次取
 $j=0,1,2$。记 $r=2^{1/12}$，以黄钟正律一尺为单位，
 相应的精确长度为 $b=r/2^j$，表中整数 $m$ 给出长度 $a=m/u$。

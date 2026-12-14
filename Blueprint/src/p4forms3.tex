@@ -1,3 +1,5 @@
+比较空地址与零模时，要先看一支箭头携带哪些数据。即使没有可选取的普通坐标，系数环之间的同态仍可能区分两支箭头。下面先核对这些箭头，再看坐标和局部作品的拼接。
+
 \begin{theorem}[按系数环区分的空地址]\label{thm:p4-indexed-empty}
 \uses{thm:address-recovery,thm:empty-address}
 \lean{Musiclib.Math.Topos.ModuleAddress.EmptyAddress.Indexed.Mod,
@@ -20,7 +22,7 @@ Musiclib.Math.Topos.ModuleAddress.EmptyAddress.functorial_iff}
 按 Mazzola（2002）附录 E.3 第 1091 页，每个环 $R$ 各有空地址 $\varnothing_R$。
 若 $Y$ 的系数环为 $S$，则 $\operatorname{Hom}(\varnothing_R,Y)$ 与保幺环同态
 $R\to S$ 一一对应，亦允许 $Y=\varnothing_S$。普通地址到空地址没有箭头。
-空源箭头后接任意箭头按标量同态复合，恒等取环的恒等同态。
+从空地址出发的箭头再接任意箭头时，复合其标量同态；恒等箭头使用环的恒等同态。
 结合律归结为普通变址结合律和环同态结合律。
 在系数环与模均取小类型的范畴中，$\varnothing_{\mathbb Z}$ 是初对象，$\varnothing_{\mathbb Z\times\mathbb Z}$
 到整数模却有两条不同的投影箭头。具名点函数的 Yoneda 对应与变址交换，
@@ -79,5 +81,5 @@ Musiclib.Math.Topos.Descent.ThreeBeatExample.wrong_key}
 给定 $U_i\subseteq V$ 上的作品，恰有一个相容族还原它们的坐标，
 当且仅当两两交窗上的过渡方程成立。若各窗覆盖 $V$ 且过渡由公共坐标系诱导，
 此条件等价于存在唯一指定名称的整体作品。三拍例将第二窗 E、G 升高半音，
-中拍由 E 变为 F，直接粘合无解；将第二窗的读数降低半音后唯一还原 C、E、G。
+中拍由 E 变为 F，交叠读数不同，直接粘合无解。把第二窗的读数降低半音后，唯一恢复的旋律是 C、E、G。
 \end{theorem}

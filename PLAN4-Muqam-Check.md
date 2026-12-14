@@ -1,6 +1,8 @@
-# PLAN4 43.4 维吾尔十二木卡姆节拍与转接查核
+# 维吾尔十二木卡姆的曲数、转接与节拍（43.4）
 
-本轮核对六篇公开文献的相关正文。已明确达斯坦中歌曲与过渡曲的先后关系，尚缺同一版本内把命名选段、具体拍号或节拍分组、转接位置三者联系起来的谱页或文字说明。**43.4 的具体节拍型仍待核定。** 下列页码均为出版物印刷页码。
+六篇公开文献中可确定达斯坦的歌曲与过渡曲次序。曲数随间奏是否计入而变。具体选段的节拍仍缺同一版本中能同时定位曲名、节拍分组与转接位置的谱页或文字。页码均指印刷页。
+
+[转接与计数](#转接与计数) · [整套与替换](#整套展开与替换) · [拍号与待核谱本](#既有证明与待核谱本) · [两地同名套曲](PLAN4-Muqam-Names.md)
 
 ## 转接与计数
 
@@ -23,7 +25,9 @@ Aktoty Toleugaliyeva、Timur Vural，[《Uygur Halkının Kültürü ve Müziği
 | G. Y. Saitova、A. Mashurova、F. Mashurova，[《Some Laws of Rhythm Formulas of Ussuli in the Dancing Culture of People in the Middle and the Central Asia》](https://doi.org/10.5281/zenodo.1327934)，2013 年，第 582 至 583 页 | 第 582 页左栏分别列喀什和伊犁两个系列；第 583 页右栏开头称 Sama 为喀什木卡姆的一部分。 | 文中描述伴奏乐器，未列该选段的拍数、分组或换拍条件。 |
 | Giovanni De Zorzi，[《La musica d’arte (maqom) tra Herat, Bukhara e Kashgar》](https://doi.org/10.30687/978-88-6969-340-3/011)，*Eurasiatica* 12，2019 年，第 234 至 235 页 §9 | 第 234 页中部的 Mugulcha `5/4`、Talqincha `3/8 + 3/4`、Qashqartka `4/4`、Soqinoma `4/4`、Ufar `6/8` 明列在费尔干纳 Chahôr Maqom 段下。 | 喀什 On Ikki Muqam 从该表后另起一段，介绍十二套名称、三段层次和选段演出。上列拍号只适用于文中所述费尔干纳传统。 |
 
-## 本轮形式化
+<a id="本轮形式化"></a>
+
+## 达斯坦的成对展开与边界判定
 
 [达斯坦模块](Syntax/Traditions/Dastan.lean)与[蓝图片段](Blueprint/src/p4dastan.tex)以 İnayet（2007）第 369 至 371 页为唯一木卡姆规则来源。命名空间为 `Musiclib.Syntax.Traditions.Dastan`。
 
@@ -50,4 +54,4 @@ Aktoty Toleugaliyeva、Timur Vural，[《Uygur Halkının Kültürü ve Müziği
 1. 黎海涛，[《对吐尔地·阿洪演唱版〈恰尔尕木卡姆〉的记谱研究》](https://doi.org/10.7666/d.d172145)。已获题录与摘要，摘要提及第三部分对音高和节奏记录所作的分析，尚待核对正文与所附曲谱。
 2. [Imin、Tudaji、Juma（2019），第 78 至 79 页](https://doi.org/10.2991/icassee-19.2019.15)和 [Tursun、Tudaji、Juma（2019），第 180 至 181 页](https://doi.org/10.2991/icassee-19.2019.35)提供版本线索：1960 年维文两册本、1993 年新疆人民出版社维汉文十二卷本、1997 年中国大百科全书出版社维汉文十三卷本。本轮未取得这些版本的谱页。
 
-补证时须选定一个版本、一套木卡姆及相邻的两曲或两段，登记卷页、小节位置、拍号或明确分组、转接前后的边界。若正文只给拍号，拍内重音和达卜击点另待谱例。
+核对一处转接的最小记录包括版本、套曲名、相邻两曲或两段、卷页和小节、分组或拍号及交界位置。拍号给出计量框架，拍内重音与达卜击点仍须对照谱例。

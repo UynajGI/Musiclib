@@ -1,13 +1,24 @@
-# 用哪几份谱检查 MusicXML 导入？
+# MusicXML 导入测试谱与预期事件
 
-先看两份手写的双声部。上声部先奏 C♯4，再奏 D♭4；下声部先休止，再奏 G3。四个事件各占一拍，所以全谱两拍结束。这就是 Lean 的 `exampleScore`。两份 XML 都用 `divisions=1`（一个时值单位等于一枚四分音符），但把两条旋律写在不同位置。
+[交换示例](../README.md#运行示例)中的 `exampleScore` 用两份手写 XML 表示。两份都取 `divisions=1`，即一个单位为四分音符。导入后应有两个声部，时长都为两拍。
+
+| 位置 | 第一拍 | 第二拍 |
+| --- | --- | --- |
+| 上声部 | C♯4 | D♭4 |
+| 下声部 | 休止 | G3 |
+
+若两个声部先后响起，检查回退记号；若音符被合并，检查分谱和声部号的组合。
 
 - 单 part 谱先把上声部写完，用 `backup=2` 将游标倒回小节开头，才写下声部。导入器须把它们放回同样的两拍。[同一谱表里的两声部](duet-shared-part.musicxml)
 - 双 part 谱把旋律分别交给 `Upper` 和 `Lower`，两边都写 `voice=1`。即使声部编号相同，来自两个 part 的音也要分开。[分谱里的两声部](duet-two-parts.musicxml)
 
 ## 已发表的样例
 
+### 单声部完整小节
+
 中央 C 的全音符占满一个 4/4 小节。`hello-world.musicxml` 收录了 MusicXML 4.0 教程第一个代码块的完整 XML。Copyright © 2004–2021 the Contributors to the MusicXML Specification. [W3C Music Notation Community Group 教程](https://www.w3.org/2021/06/musicxml40/tutorial/hello-world/) · [原文版权与许可](https://www.w3.org/2021/06/musicxml40/)
+
+### 四声部弱起
 
 `bwv269-pickup.musicxml` 是 J. S. Bach《Aus meines Herzens Grunde》BWV 269 的弱起。谱头写 3/4，第 0 小节里四个声部同唱 G4、D4、B3、G2，只占一拍。摘录保留原标题、谱组、四个 part 的第 0 小节，以及歌词、谱号、调号、拍号、编码者和排版信息。
 

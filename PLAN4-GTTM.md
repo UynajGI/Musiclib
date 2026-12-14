@@ -1,8 +1,12 @@
-# PLAN4 36.2　GTTM 特殊归约与延长偏好
+# GTTM 归约规则与候选筛选（36.2）
+
+给定同一组和弦，哪些事件能作中心，哪些读法更受偏好，取决于两类规则。良构规则限制候选，偏好规则比较合格读法。若要核对一处选择，先查[规则编号](#四类规则的编号与条件)，再查[版本与页码](#版本与页码)及[筛选次序](#时间跨度偏好的次序)。
 
 [第 36 阶段](PLAN4-Chapters30-38.md#36-申克分析与生成理论)的公开教学页可定位 **TSRWFR 3b 融合、3c 变换、3d 保留终止、4 两事件终止的直接从属关系，以及 PRPR 6 的四项或五项结构偏好**。下列编号按教学页记录。1983 年原书与 MIT Press 电子版的逐字校勘仍缺原页。名称空间为 `Musiclib.Syntax.Analysis.GTTM`。
 
-后续 [LocalReduction](Syntax/Analysis/LocalReduction.lean) 依据第 III、IV 节分别补上直接从属边和最高两层筛选。`Retention.checkDirect_iff` 检验全部给定终止标注，`different_rules` 与 `unconstrained_pair` 区分山川的两音判据。`Interaction.shortlist_iff` 把区域内严格内点按给定层级分组，取最高两个不同层级并保留同级全部候选。`maximal_survives` 给最高层必入选，`tied_levels` 比较以中心次数分级时的并列与排除。
+### 从规则到声明
+
+[LocalReduction](Syntax/Analysis/LocalReduction.lean) 依据第 III、IV 节分别检验直接从属边和最高两层筛选。`Retention.checkDirect_iff` 检验全部给定终止标注，`different_rules` 与 `unconstrained_pair` 区分山川的两音判据。`Interaction.shortlist_iff` 把区域内严格内点按给定层级分组，取最高两个不同层级并保留同级全部候选。`maximal_survives` 给最高层必入选，`tied_levels` 比较以中心次数分级时的并列与排除。
 
 [ProlongationalRoles](Syntax/Analysis/ProlongationalRoles.lean) 按教学页第 IV 节分设四角色、五角色和任选一种的 PRPR 6 读法。`Roles.mem_reachable` 给有限边集上的可达性，`check_iff` 将检查与角色存在条件互推。`preferred_iff` 对同一有终止组的任意有限候选列保留所有满足者，若无人满足则全列保留。`tie` 处理并列。`direct_of_strict` 在沿每条边重要性严格降低时把 6e 的最重要展开收紧到直接子端，`Example.indirect` 给同级反例。第 6c 项的类别与第 6e 项的下属功能由分析者给定。`Example.alternatives` 和 `comparison` 在同一列七个和弦上分离两种读法，详见[蓝图](Blueprint/src/p4roles.tex)。
 
@@ -90,7 +94,7 @@ Fred Lerdahl、Ray Jackendoff 的 [*A Generative Theory of Tonal Music*](https:/
 | 3d *cadential retention* | 保留终止。 | 有两事件合为一个单位的图示依据。选取哪两个事件、何时允许保留、向上继承和与其他归约的取舍待核。 |
 | 4 | 若两事件终止直接从属于跨度 `T` 的中心 `e`，末事件直接从属于 `e`，倒数第二事件直接从属于末事件。 | 按[父端在前的边约定](Syntax/Analysis/Reduction.lean#L87-L97)，`Retention.checkDirect_iff` 核对 `e → final` 和 `final → penult`。山川的末音判据另列。 |
 
-[山川峻（2022）第 10 页表 2.5](https://doi.org/10.5281/zenodo.6015095)的第四条依[已有核验记录](Syntax/Analysis/Sources.md#L99)取两音中的末音较重要。[Yamakawa.TSRWFR4、two_leaves](Syntax/Analysis/RuleCriteria.lean#L274-L282) 对树中每一表层长度为二的子树要求选末音，在双叶树上等价于选右。[Example.time_span_choice](Syntax/Analysis/RuleCriteria.lean#L590-L595) 给出满足 `TimeSpan` 且违反该要求的四和弦树。教学页第四条的前提要求两事件已有终止功能且整个终止直接从属于上级中心。两种表述所量化的对象和所需的边均有差异。
+[山川峻（2022）第 10 页表 2.5](https://doi.org/10.5281/zenodo.6015095)的第四条依[已有核验记录](Syntax/Analysis/Sources.md#归约规则的判据与来源362)取两音中的末音较重要。[Yamakawa.TSRWFR4、two_leaves](Syntax/Analysis/RuleCriteria.lean#L274-L282) 对树中每一表层长度为二的子树要求选末音，在双叶树上等价于选右。[Example.time_span_choice](Syntax/Analysis/RuleCriteria.lean#L590-L595) 给出满足 `TimeSpan` 且违反该要求的四和弦树。教学页第四条的前提要求两事件已有终止功能且整个终止直接从属于上级中心。两种表述所量化的对象和所需的边均有差异。
 
 ### 保留终止与偏好规则的区别
 
@@ -120,8 +124,10 @@ TSRPR 8 要求至少一个较大的组在指定位置连续包含当前跨度，
 
 ## 时间跨度偏好的次序
 
+例中首、末中心的延长稳定度分别为 4 和 2，只有末中心带终止标记。先比较分数会留下首中心，先选终止则留下末中心。下面分列两条偏好的适用条件与并列结果。
+
 [教学页第 126–134 行](https://github.com/chromatone/chromatone.center/blob/e7a14e12ca0b42ff9573d5892090b6899d824a73/content/theory/composition/generative/index.md?plain=1#L126-L134) 的 TSRPR 6 偏好使延长结构更稳定的中心。[SpanPreference](Syntax/Analysis/SpanPreference.lean) 固定拍格和分组，逐项给出合法时间跨度树与延长树的配对。`six_iff` 保留延长树得分最高的全部读法，`head_iff` 取其中心。配对和自然数评分外给。Clarke §5.4 的第 6b 条另比较和声进行；`Example.harmonic_tie` 给和声评分相同而延长稳定度不同的两棵树。
 
 第 7 条取上引第 167 页的初步表述。`seven_present` 在存在终止中心时只保留这些读法，`seven_absent` 在没有终止中心时保留全列。另按 Clarke §7.4 的改写，`marked_iff` 要求与中心关联的某一片段含同声部起音严格递增的至少两个音，音级列符合指定进行，末音在终点前起音、延续至终点或更晚，且末音位置有较大组结束标记。`Example.duration_boundary` 中末音从时刻 3 延续到 5；将终点改为 6 或移除标记都会改变筛选结果。
 
-`six_nonempty`、`seven_nonempty` 分别证明筛后非空与输入非空等价。给定非空候选列，`order_iff` 证明两种先后次序保留相同成员恰当有共同最优读法；此时 `intersection` 给出两个最优集的交集。空列两种结果均空且无共同最优读法。四和弦例中首、末中心得分为 4、2，只有末中心带终止标记。`Example.conflict` 交换次序改变所选中心，`Example.tied` 另给末中心配一棵得 4 分的树后，两个次序都保留该读法。见[蓝图](Blueprint/src/p4spanpreference.tex)。
+`six_nonempty`、`seven_nonempty` 分别证明筛后非空与输入非空等价。给定非空候选列，`order_iff` 证明两种先后次序保留相同成员，当且仅当存在共同最优读法；此时 `intersection` 给出两个最优集的交集。空列两种结果均空且无共同最优读法。`Example.conflict` 交换次序改变所选中心，`Example.tied` 另给末中心配一棵得 4 分的树后，两个次序都保留该读法。见[蓝图](Blueprint/src/p4spanpreference.tex)。

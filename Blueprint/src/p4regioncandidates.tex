@@ -1,3 +1,5 @@
+首和弦在时间上最早，但它能否成为较大组的结构开端，还取决于这个候选自身的资格。先查全列中是否存在合格者，与先逐一排除不合格者，可能选出不同中心。
+
 \begin{theorem}[结构开端的逐候选资格]\label{thm:region-beginning}
 \uses{thm:span-context-boundaries}
 \lean{Musiclib.Syntax.Analysis.GTTM.RegionCandidates.Eligible,
@@ -12,7 +14,7 @@ Musiclib.Syntax.Analysis.GTTM.RegionCandidates.beginning_tied,
 Musiclib.Syntax.Analysis.GTTM.RegionCandidates.all_eligible,
 Musiclib.Syntax.Analysis.GTTM.RegionCandidates.Example.different_beginnings,
 Musiclib.Syntax.Analysis.GTTM.RegionCandidates.Example.tied_beginnings}
-按 Chromatone 教学页第 III 节第 133 行的 TSRPR 8 比较两种量化方式。
+这里按 Chromatone 教学页第 III 节第 133 行的 TSRPR 8，比对存在性条件与逐候选条件。
 固定拍格、分组、候选读法列和较大组的结构开端标记。逐个检查候选：须存在一个在指定位置连续包含
 当前跨度且严格较长的组，其结构开端可以是此候选的中心。
 有合格者时只保留合格者中中心序号最小的全部读法；没有时保留原列。
@@ -55,5 +57,5 @@ Musiclib.Syntax.Analysis.GTTM.RegionCandidates.Example.empty_region}
 在给定延长树候选列中，有满足全部条件者即保留全部满足者，否则原列不变。
 内点为空时不筛选，非空候选列始终有输出。
 四和弦例取首、末和弦为端点。以属和弦为根的延长树通过转位和弦的条件，未通过属和弦的条件。
-将首和弦赋分二，其余赋分零，严格内点中的两者并列，检查第一处会漏掉第二处的失败。
+首和弦赋分二，其余和弦赋分零，两个严格内点因此并列。若只检查第一处，就会漏掉第二处的失败。
 \end{theorem}

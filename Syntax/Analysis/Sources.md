@@ -1,4 +1,10 @@
-# 层次分析与音乐符号学的文献和约定
+# 归约、分组与音乐解释的证据来源
+
+| 研究问题 | 可直接检查的记录 | 需要另给的材料 |
+| --- | --- | --- |
+| [BWV 436 的归约](#bwv-436-全曲与局部归约) | 原声部、事件号、重起和延续 | 所选结构时刻与归约层级 |
+| [调性音乐生成理论](#调性音乐生成理论) | 给定分析是否满足分组、节拍、时间跨度与延长条件 | 偏好顺序和[独立分析](#bwv-436-全曲独立分析的录入与比较) |
+| [叙事与多层时间](#叙事与多层时间) | 事件次序、播放位置及循环 | 指涉、故事顺序与解释规则 |
 
 ## 事件与播放
 
@@ -76,6 +82,8 @@ python Services/Corpus/gttm.py "$corpus" "$wheel" "$work/gttm-reviewed" --readin
 `no_support` 适用于该低音的任意 `Hierarchy.Reading`。归约保留首音 C♯3 和尾音 E3，而两种 `BassLine` 都要求首尾是同一主音。因此 `no_fundamental` 对任意调性、三种基本线和任意上声部均成立。此结论依赖整句起止和现有归约规则。第 52 拍起的局部支撑另见[末尾四拍](../Harmony/Sources.md#末尾四拍)。
 
 ## 调性音乐生成理论
+
+调性音乐生成理论（GTTM）对良构与偏好分别给出规则。查某条规则的编号和版本用[四类规则对照](../../PLAN4-GTTM.md#四类规则的编号与条件)，比较一首作品的两份标注则以原谱事件号对齐。
 
 Fred Lerdahl 与 Ray Jackendoff，[*A Generative Theory of Tonal Music*](https://direct.mit.edu/books/monograph/4673/A-Generative-Theory-of-Tonal-Music)，MIT Press，1983。规则编号按[原书索引](https://doi.org/10.7551/mitpress/12513.003.0016)。规则内容对照 Hirata、Tojo 与 Hamanaka 的 [ISMIR 2007 教程](https://gttm.jp/hamanaka/wp-content/uploads/2015/12/ISMIR2007Tutorial_Slide.pdf) 及 Nicola Kietz 所录[分组和节拍规则](https://www.epos.uni-osnabrueck.de/books/k/kien_00/pages/112.htm)。
 
@@ -156,4 +164,4 @@ V. Kofi Agawu，[*Playing with Signs*](https://doi.org/10.1515/9781400861835)，
 
 [Media.lean](../Styles/Media.lean) 中 `Screening.Displayed` 按每拍 480 格将谱面位置、经时间变换的演奏秒数和最近画面帧相连。`Changed` 对照前后两次主题的音高与时值变换，无须先填指涉。`Supported` 单独检查解释所用的惯例。自拟例中 C–E–G 移高两半音并将音长加倍，第二次从事件号 3、第 1,920 格开始。原速 120 拍每分钟，前两拍原速，之后每拍耗时加倍。回归点在第 3 秒，以每秒 24 帧计为第 72 帧。误填事件号 2、原速的第 2 秒、相邻的第 71 帧或移调半音数 1 均被拒绝。`displayed_order` 对单调的时间变换证明演奏秒数与同步帧保持弱序。故事顺序另按上文 `Flashback` 指定。
 
-文中未标出处的短谱例均为自拟例。形式证明检验给定分析及规则的推论，听者的判断分布需要独立的实验数据。
+未标来源的短谱为库内构造。对给定分析的证明以所选规则为前提，听者之间的判断分布须从独立实验取得。

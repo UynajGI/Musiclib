@@ -1,4 +1,10 @@
-# 模型、来源与适用范围
+# 旋法、合奏与歌唱传统的版本和计量依据
+
+| 对读对象 | 先确定的单位 | 资料 |
+| --- | --- | --- |
+| 波斯、土耳其与中亚套曲 | 音级表、调式行进、具名选段及转接顺序 | [音级来源](../../Math/Global/Sources.md) · [套曲转接](../../PLAN4-Muqam-Check.md) |
+| 西非应答、巴厘互锁与美洲伴奏 | 共同时间格、各自声部、初始相位 | [节奏输入](#节奏输入) · [鼓谱与标注](../../Services/Corpus/audit/world/README.md#互锁声部古巴节奏型和鼓乐信号) |
+| 双人呼吸与毛利歌唱 | 个人发声序号、计量元音、逐音节分组 | [配词记录](../../PLAN4-Waiata.md) · [词典条文](../../PLAN4-Waiata-Text.md) |
 
 ## 曲式中的旋法与节奏
 
@@ -60,6 +66,8 @@
 
 ## 声部和相位（44.2）
 
+先把各声部的本地格号换到同一个起点，再量应答的延迟。若只能观察全部起音的并集，哪一击属于应答声部还须另行确定。
+
 - `aka_entry` 以上述 Fürniss 低声部变体 a 为例，从零开始计拍。低声部当地的格位 1 至 6 加五格得到主声部坐标的 6 至 11；逆向须加七格。`aka` 对任意两音域检验只靠音高能否认出声部，音域不交是判据，未对原曲预设此条件。
 - `Kinit` 的 tizita、bati、ambassel、anchiHoye 各由输入给定五个互异整数音高。`kinit_shift` 和 `kinit_exchange` 比较同移与交换声部，未指定以十二平均律或某次实测为准。四种调式的具体版本与音表待核。
 - `shumba` 取六格双手练习 {0,1,3,4} 与 {0,2,4}；另以 {0,3} 和 {1,4} 比较交换前后的延迟。这两组均为库内构造，曲名所指演奏版本与双手原谱待核。
@@ -107,6 +115,8 @@
 - [Sinshaw 2020，SH-2019-594](https://doi.org/10.18535/ijsrm/v8i01.sh02)（[期刊公开版](https://ijsrm.in/index.php/ijsrm/article/download/2493/1969)，OpenAlex 标注 CC BY）页首另列六弦 krar 的 tizita 为 C、D、E、G、A、高八度 C。`krar` 仅比较音级。该页 begena 条目另述第 3、4 弦由食指弹奏。
 
 ## 双人呼吸与音节配音（44.4 补核）
+
+双人呼吸的交替可以按个人发声次数计，也可以按共同时间格计。比较两节歌辞时，旋律展平后的音列相同仍允许不同音节划分。这两组判据分别保留时间和配词边界。
 
 - [Bagemihl 1988，标题和摘要](https://doi.org/10.1017/S0008413100012640) 给 Inuit 的 katajjait（单数 katajjaq）一名。[Stévance 2015，第 5 段](https://doi.org/10.4000/itineraires.2765)（[公开版](https://journals.openedition.org/itineraires/pdf/2765)，OpenAlex 标注 CC BY-NC-ND）转引 Cavanagh 1976 第 44 至 45 页的 “patterns of inhalation and exhalation”。[Velička，第 9 页](https://doi.org/10.3389/fpsyg.2024.1285394) 描述两人交替。`Singing.Katajjait.Duo` 按共同时间格 i 比较气流方向，另行规定每格严格交替、双方初相、固定延迟 d、`g(i+d)=f(i)` 和整圈回到初相。每格半拍且 d=1 时，`half_beat` 要求两人第零格的初相相反。
 - [Te Ara，Māori Music，第 4 页](https://teara.govt.nz/en/1966/maori-music/page-4) 的吟诵音和上下辅助音见[项目来源表](../../PLAN4-Sources.md)。`Singing.Waiata.Group` 给每个音节一个起音和任意多个后续音。`fits_iff`、`stanza` 仅涉及保持文本次序、连续非空分组的配音假设；`Same` 保留全部重复音，忽略时值和音节边界。`changed_syllables` 为合成例。

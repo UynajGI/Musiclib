@@ -1,12 +1,20 @@
-# 第四版理论来源与命题对照
+# 文献、取用条款与证明范围（阶段 23–52）
 
-本表登记 [PLAN4](PLAN4.md) 第 52 阶段的第一轮范围。[逐项对照](PLAN4-Index.md)给出 23.1 至 52.4 各编号的假设、声明与待证部分。以 `86c9d15` 为旧接口基线。各项声明名链接到正式源码，蓝图标签见[蓝图](Blueprint/src/content.tex)。下列首批六项在提交 [`2c67035`](https://github.com/UynajGI/Musiclib/commit/2c670354e699ccd07f9b108737d9cf15fd3f2de0) 通过 218 验证及 [GitHub Actions 49062751214](https://github.com/UynajGI/Musiclib/actions/runs/49062751214)。其余命题按提交分别登记，现有七份审阅记录沿用原状态。
+[逐项索引](PLAN4-Index.md)从编号查结论。此表从原著、谱本或资料版本查所采用的定义，保留补核前后的不同范围。核对同一编号时，先查[分册与跨理论关系](#分册与跨理论关系)，再沿条目中的提交与固定链接回看原始依据。
+
+| 资料 | 所含信息 |
+| --- | --- |
+| [来源范围](#资料范围) · [首批六项](#首批六项) | 术语、坐标原点、运算方向与原著版本的逐条比较 |
+| [其他分支初次登记](#其他分支初次登记) · [传统音乐](#传统音乐的文献和模型) | 早期证明及模型的取舍，同一条文可支持不同命题 |
+| [本版清单](#本版清单) · [证明范围与开放问题](#证明范围与开放问题) | 以任务原编号去重，分列已证、受限、反例和待证方向 |
+
+旧接口基线为 `86c9d15`，正式模块见[公共入口](Musiclib.lean)，证明标签见[蓝图](Blueprint/src/content.tex)。下列首批六项在提交 [`2c67035`](https://github.com/UynajGI/Musiclib/commit/2c670354e699ccd07f9b108737d9cf15fd3f2de0) 通过 218 验证及 [GitHub Actions 49062751214](https://github.com/UynajGI/Musiclib/actions/runs/49062751214)。其余命题按提交分别登记，现有七份审阅记录沿用原状态。
 
 ## 资料范围
 
-本轮核对了仓库所列来源、原文定位和模型定义。带页码的原文信息沿用链接中的既有核对记录。没有正文记录的书目、章节或网页只作定位。除下列明确列出的原定义、谱表与规则外，所有一般判据均为本库推论。未逐节清点整部著作的部分不参与比例统计。
+给出页码与原句的条目沿用原核对记录。摘要只支持摘要中的陈述，转引注明中间来源，目录与书目用于定位。原定义、谱表和引述规则之外的判据、推广及反例归入库内推论。
 
-以下补充定位按本轮资料复核结果登记。文献的坐标、对象与假设分别列出，表内同编号的 Lean 声明给出库内采用的版本。
+例如比较两种音高坐标时，先核对原点与单位，再核对映射能否往返。若文献只列出一张音表，对整类输入成立的结论须另查对应声明。
 
 | 编号 | 原文位置与范围 | 库内对应 |
 | --- | --- | --- |
@@ -194,9 +202,11 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 
 ## 其他分支初次登记
 
-各行记录第一批提交时的范围，随后补入的证明见上表。未列的方框保留 [PLAN4](PLAN4.md) 原编号和边界。书名有记录而章页尚未核对的条目列为书目定位。声学与认知结论中的参数约定均取自相应数学模型。
+这里按初次选取的规则记录模型范围。部分证明后来扩充，采用的最终声明可按[原编号](PLAN4-Index.md)核对。声学与认知条目的参数随模型给出。
 
-| 编号 | 来源或依据 | 本轮范围和声明 | 后续范围 |
+### 记谱、律制、音阶和历史记谱
+
+| 编号 | 来源或依据 | 模型与声明 | 适用范围与缺项 |
 | --- | --- | --- | --- |
 | 23.4 | W3C [MusicXML 4.0](https://github.com/w3c/musicxml/blob/v4.0/schema/musicxml.xsd) 第 3250–3252、3270 行给房尾轮次和反复方向。4896–4900 行列倚音借时方式。5162、5653–5661 行区分发声 `tie` 与记谱 `tied`，`time-only` 可限定反复轮次 | [Passage.expand_length、read_position、body_twice、tied_play](Core/Repeats.lean) 取有限嵌套，共同段奏两次，一二房各奏一次。展开后指定[连音链](Core/Ties.lean)，`normal_form`、`unique_normal`、`sound_preserved` 保证正时值同拼写块内逐次合并得到唯一结果且逐时发声相同。`reattack` 区分连续发声、重奏与多重集。提交 `c7dcd34`、`f562f60`、`265a8f5` | [short_grace_iff、borrowed_boundary](Syntax/Phrase/Ornament.lean) 取相邻音高，从后音借严格小于一半的正份额。事件语义只处理上述反复结构，任意回跳另需终止条件 |
 | 24.1 | [五限纯律与素数赋值](Math/Tuning/Basic.lean)，库内整数格 | [steps_image、kernel_saturated、syntonic_steps](Math/Tuning/FiveLimit.lean) 给三整数系数的像、任意到整数的加法同态核饱和性及 81/80 条件 | 非零向量的核秩和多生成元映射 |
@@ -214,8 +224,13 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | 25.4 转唱与变音 | Johannes Cochlaeus，*Tetrachordum musices*，Nürnberg 1514，第二篇第八章，f. Bvv，[录文第 124–126 行](https://github.com/ahankinson/thesaurus-musicarum/blob/d78803e637ab44e7cacae37fd12480de4ef323a8/tml-source/tei/COCTET2.xml#L124-L126) | 第 125 行将转唱定义为同一谱位上的同音转换（“in eadem claue vnisona variatio”）。第 126 行指出 B-fa 与 B-mi 音高不同，不能直接转唱 | `spelling` 以软六声音阶的 fa 对应 B♭4、硬六声音阶的 mi 对应 B4。八度和半音坐标采用库内约定 |
 | 25.4 唱名 | Sultanova、Bariseri（2012），[Guido 与赞美诗行首唱名](https://doi.org/10.1016/j.sbspro.2012.05.491)。Ijzerman（2024）[摘要](https://doi.org/10.11116/mta.11.1.1)提及音域、六声音阶、圭多手与唱名 | [唱名路径](Syntax/Global/Solmization.lean)仅取 C4、F4、G4 起的三个六声音阶，依次移 0、2、4、5、7、9 半音并逐次变换字母。后一个音所选的六声音阶须同时含前一音。沿用原音阶无需转唱，换音阶时在前一音转唱 | 空谱有一个空解。C4 D4 E4 只有一解，B♭4 B4 无解。G4 A4 G4 的三个音各可选三种六声音阶，包含沿用原音阶的情况，共有 27 条全谱路径 |
 | 25.4 有量记谱 | MEI Guidelines 固定版 [05-mensural.xml 第 96–97、147–178、189、199、231–232、270 行](https://github.com/music-encoding/music-encoding/blob/9b0a3fe437eba210e542632efcf136503365687a/source/docs/05-mensural.xml#L96)，[MEI.mensural.xml 第 219–224 行](https://github.com/music-encoding/music-encoding/blob/9b0a3fe437eba210e542632efcf136503365687a/source/modules/MEI.mensural.xml#L219) | [有量记谱](Syntax/Global/Mensural.lean)对 maxima 至 minima 的四层逐一取二分或三分。比例取 numbase/num，保留作用层级。给定分割和时值解释后，按同一比例展开相邻层级保持拍组总长。原文另分时代和适用层级 | 在 modus minor 三分时，longa、brevis、brevis、longa 无分割点得 3、1、2、3 个 brevis，有分割点得 2、1、1、2。另按 5/6 将六个 semibreves 减至五个，按 2/3 将三个 breves 减至两个 |
+
+### 集合、变换、声部进行与卡农
+
+| 编号 | 来源或依据 | 模型与声明 | 适用范围与缺项 |
+| --- | --- | --- | --- |
 | 26.2 | [Forte 类](Math/SetTheory/Forte.lean) 采用十二音级移调倒影群。Mathlib 的 [Burnside 引理](https://github.com/leanprover-community/mathlib4/blob/v4.34.0/Mathlib/GroupTheory/GroupAction/Quotient.lean#L268) 应用于固定基数的子集 | [canonical_iff、classification_complete、classification_count](Math/SetTheory/Orbits.lean) 对任意等价关系取最小编号。[fixed_count、burnside、all_sizes](Math/SetTheory/Cardinality.lean) 按置换循环长度递推固定集数。[catalog、classification_card](Math/SetTheory/Numbering.lean) 证明规范代表集合与轨道商双射，按基数 0 至 12 得 1、1、6、12、29、38、50、38、29、12、6、1、1 类 | 计数共 224 类，含空集。倒影可交换大小三和弦，乘五可把半音送至纯四度并改变逐差计数。空集、全集、增三和弦分别参见 [orbit_examples](Math/SetTheory/Orbits.lean) |
-| 26.2 编号 | [Nuño，A detailed list and a periodic table of set classes](https://doi.org/10.1080/17459737.2020.1775902) §2 区分规范排列，§5 述 Forte 编号按基数、音程向量递减排列，Z 对的另一成员后置。附录 2 另按音程与三音等向量排列，末表 a–n 对照有向类型。Forte（1973）原书附表本批未取得 | [unique、equal_iff、same_orbit、complement_iff](Math/SetTheory/Orders.lean) 对照两种最小跨度排列。[serial_iff、serial_inj_iff、consecutive](Math/SetTheory/Numbering.lean) 基于给定后置标志证明同基数表无重号当且仅当同向量的不同成员被分到两组，此时恰好覆盖 1 至表长 | [music21 v9.7.1 第 151、152 行](https://github.com/cuthbertLab/music21/blob/v9.7.1/music21/chord/tables.py#L151-L152) 中 4-10 的 0235 按升序元组字典序排在 4-11 的 0135 之后，按音程向量递减排在之前。第 156、170 行的 4-Z15 和 4-Z29 向量相同。第 196、301 行 5-20 和 7-20 互补，第 224、257 行 6-Z3 与 6-Z36 互补且异轨 |
+| 26.2 编号 | [Nuño，A detailed list and a periodic table of set classes](https://doi.org/10.1080/17459737.2020.1775902) `2 区分规范排列，`5 述 Forte 编号按基数、音程向量递减排列，Z 对的另一成员后置。附录 2 另按音程与三音等向量排列，末表 a–n 对照有向类型。Forte（1973）原书附表本批未取得 | [unique、equal_iff、same_orbit、complement_iff](Math/SetTheory/Orders.lean) 对照两种最小跨度排列。[serial_iff、serial_inj_iff、consecutive](Math/SetTheory/Numbering.lean) 基于给定后置标志证明同基数表无重号当且仅当同向量的不同成员被分到两组，此时恰好覆盖 1 至表长 | [music21 v9.7.1 第 151、152 行](https://github.com/cuthbertLab/music21/blob/v9.7.1/music21/chord/tables.py#L151-L152) 中 4-10 的 0235 按升序元组字典序排在 4-11 的 0135 之后，按音程向量递减排在之前。第 156、170 行的 4-Z15 和 4-Z29 向量相同。第 196、301 行 5-20 和 7-20 互补，第 224、257 行 6-Z3 与 6-Z36 互补且异轨 |
 | 26.2 软件表 | [music21 v9.7.1 第 117–392 行](https://github.com/cuthbertLab/music21/blob/v9.7.1/music21/chord/tables.py#L117-L392) 取组内 t 后序号、首个音级元组、六项向量及 Z 伙伴序号。表格复核独立于 Lean 定理 | 枚举 4095 个非空集，对每个集合取 24 个移调倒影像中 $\sum_{k\in S}2^k$ 的最小值作轨道标识。223 行唯一覆盖 223 轨。对每个无序对的最短环距计数，全部音程向量及 23 对伙伴相符。每对的主项另取自软件表，4、5、6、7、8 音主项的轨道标识依次为 [83]、[107,283,179]、[111,119,231,187,183,215,219,407,411,365,347,363,427,619,717]、[671,631,755]、[863]。把同对的另一项后置，两组各按向量递减重算，223 个序号全部吻合。除全集外，非六音各类取补保序号，六音有 15 对伙伴互补，另 20 类取补同轨 | 先取含零、跨度最小的像，升序音级列从左比较与全表吻合。从右比较变化六行，十六进制 a 代表 10。第 196 行 5-20 为 01378→01568，第 250 行 6-29 为 013689→023679，第 252 行 6-31 为 013589→014579，第 299 行 7-18 为 0123589→0145679，第 301 行 7-20 为 0124789→0125679，第 353 行 8-26 为 0124579a→0134578a |
 | 26.3 | 同 26.1 的计数约定。补权和整数权是库内推广 | [weighted_complement、dft_weighted、correlation_complement、half_complement、distinct_complement](Math/SetTheory/Fourier.lean) 取整数权，补权为给定整数减去原权。提交 `f757c1e` | 六音集逐差与补集相同，移调倒影仍可分属不同轨道 |
 | 26.4 | Kakarala [2012 年期刊版](https://doi.org/10.1007/s10851-012-0330-6)，编号据[作者稿定理 2](https://arxiv.org/abs/0902.0196)。紧群上可积函数的各傅里叶矩阵可逆时，三阶相关确定左平移轨道 | [bispectrum、triple_iff_translate](Math/SetTheory/Triple.lean) 取有限循环群上的集合指示函数。共轭不改变指示函数，计数测度与归一化测度相差固定倍数，可逆即标量非零 | 只要求第一个集合的变换处处非零。其余情形见下行 |
@@ -235,6 +250,11 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | 29.2 | Kolountzakis、Matolcsi（2009）[定义 1.1 及 §1.2 式 (1)、(2)](https://doi.org/10.1080/17459730903040899)，有限交换群平移铺砌 | [tiling_iff_convolution、spectral_tiling、spectral_cover](Math/SetTheory/Fourier.lean) 取有限循环群，卷积恒为一等价于基数积等于群阶且非零频率均为至少一方的零点 | 任意固定重数的覆盖为库内推广 |
 | 29.3 | Jedrzejewski，[On the enumeration of Vuza canons，§1 定理 3 前一段](https://arxiv.org/abs/1304.6609)，互换两因子与可逆仿射变换 | [related_equivalence、invariants、unique_least、canonical_iff](Math/Rhythm/TilingOrbits.lean) 明确采用同一单位倍乘、两因子独立平移，按两个升序列表组成的有序对取字典序最小者。提交 `e9d365e` | `different_orbits` 两组模 16 铺砌都有周期因子，第一组有一个差计数为 3，第二组两个因子均无此计数 |
 | 29.4 | 29.2 的卷积判据与傅里叶变换，替换、复合及两个反例由库内推导 | [remove_common、replacement_iff、replacement_spectrum、composite_iff](Math/Rhythm/Replacement.lean) 先消去新旧因子的交集。三因子唯一覆盖恰需前两因子和表示无重叠且其和集与第三因子铺满。提交 `2f438b4` | 模 6 中首因子由 {0,1,2} 换为 {0,2,4}，固定 {0,3}，铺砌保留而首因子获得周期 2。模 8 的 {0,1}、{0,2}、{0,3} 两两无重叠，三因子位置 3 重复，7 缺失 |
+
+### 节拍、动机、功能与通奏低音
+
+| 编号 | 来源或依据 | 模型与声明 | 适用范围与缺项 |
+| --- | --- | --- | --- |
 | 30.2 细分 | [Core.Time](Core/Time.lean) 取四分音符为 1。Mathlib 4.34.0 的 [Rat.den_dvd](https://github.com/leanprover-community/mathlib4/blob/v4.34.0/Mathlib/Data/Rat/Lemmas.lean#L34)与自然数最小公倍数给整除条件 | [共同细分](Math/Meter/Subdivision.lean)对含弱起的有限有理位置列求既约分母的最小公倍数。放宽单位时取列中任一正值 t，以 t 为单位求最少格数 k，最大公共步长即 t/k | 空列每拍最少一格。位置 −1/2、1/3、3/4 需十二格。2/3、4/3 每拍最少三格，放宽单位可取步长 2/3 |
 | 30.2 拍组 | Open Music Theory [meter.md 第 6–19 行](https://github.com/openmusictheory/openmusictheory.github.io/blob/a907aa015f7ec54b925ddb070d2d36aecd0dc705/meter.md#L6)区分简单三拍和复合二拍。拍号、弱起和强度约定见[节拍来源](Math/Meter/Sources.md) | [拍组树](Math/Meter/Grouping.lean)从已有 [Signature.tree](Math/Meter/Grid.lean)读取叶和第一层时值。给定长 d 和正整数 n，n 个 d/n 拍组成连音组。弱起从负时刻起，到零结束 | 2+2+2 与 3+3 的六个八分音符起点相同，第一拍后强度分别为 2、1。另验 2+2+3 和五连音。相邻小节在公共边界取后一小节的相位 |
 | 30.3 | 同版 [rhythmicValues.md 第 24 行](https://github.com/openmusictheory/openmusictheory.github.io/blob/a907aa015f7ec54b925ddb070d2d36aecd0dc705/rhythmicValues.md#L24)论同高延音，[syncopation.md 第 6、10、14–16 行](https://github.com/openmusictheory/openmusictheory.github.io/blob/a907aa015f7ec54b925ddb070d2d36aecd0dc705/syncopation.md#L6)论节拍预期错位。Krebs《Fantasy Pieces》[第 2 章](https://academic.oup.com/book/8293/chapter/153906464)区分位移、分组，适用范围见[节拍来源](Math/Meter/Sources.md) | [库内判据](Math/Meter/Syncopation.lean)按[原延音条件](Math/Meter/Analysis.lean)逐次记录跨越的强度差。休止取外给强度下界，起点计入，止点排除。[位移和分组](Math/Meter/Dissonance.lean)只取有效的周期与归一化相位 | 音符起止与拍格同乘正有理数，强度差序列不变。等距层的周期、相位同乘正整数，两类冲突保持。任一正长同音对在较强位置[连奏或重新起音](Core/Ties.lean)，发声区间相同，跨越的判定相反 |
@@ -251,6 +271,11 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | 33.2 | Open Music Theory [Thoroughbass Figures](https://github.com/openmusictheory/openmusictheory.github.io/blob/a907aa015f7ec54b925ddb070d2d36aecd0dc705/thoroughbassFigures.md) 第 29–31、37–39、49–60 行述音程和省写，空标记读 5/3，6 读 6/3。[Basso Continuo](https://github.com/openmusictheory/openmusictheory.github.io/blob/a907aa015f7ec54b925ddb070d2d36aecd0dc705/bassoContinuo.md) 第 16–21、25–28 行述重复与声部进行 | [altered_interval、existing_iff、mem_columns、mem_settings](Syntax/Harmony/Realizations.lean) 用已展开数字，省音许可、计入低音的重复次数界、各上声部有限音域和非降次序分别核验。`prepared_iff` 和 `sustained_iff` 对照同高和同一事件。提交 `09364fe`、`444fad4` | 普通配置允许任意上声部数 n。持续条件另给 `part : Fin n → Fin 4`，只查见证声部在指定时段是否有一个连续事件。固定低音 C、G、G 配单候选 E4、C5、B4 时逐列有解，准备失败 |
 | 33.3 终止 | Open Music Theory [Cadence Types 第 10、12 行](https://github.com/openmusictheory/openmusictheory.github.io/blob/a907aa015f7ec54b925ddb070d2d36aecd0dc705/cadenceTypes.md#L10) 给句末正格 V(7)–I 的低音五至一级及末高音位置，半终止落在原位 V。[Caplin 的回应例 5](https://doi.org/10.7202/1009286ar) 讨论第 18、23 小节的回避及将第 18 小节主和弦归入后续材料的读法 | [full_iff、outer_iff、closes_iff、shared_event、next_phrase](Syntax/Harmony/Cadences.lean) 区分完整四部写作、外声部与分句。降落在主音时，[Sonata.PAC](Syntax/Form/Sonata.lean) 还要求上声部前音是七或二级。原位 V7–I 高音五到一可以通过四部检查。内声部七音上行可以通过外声部检查 | 回避只取完全正格和声已到、到达音归下一句的读法。重叠要求两句共享到达事件。变格、半终止与阻碍沿用[原谱与规则](Syntax/Harmony/Score.lean)的给定两列，检查边界移位 |
 | 33.4 标记 | [和声术语与规则](Syntax/Harmony/Sources.md#音级和弦与功能) 与[数字低音](Syntax/Harmony/FiguredBass.lean)。[Gotham 图式表](https://viva.pressbooks.pub/openmusictheory/chapter/galant-schemas-summary/) 见[阶段对照](Syntax/Phrase/Sources.md)，Meyer 高声部 1、7、4、3，低声部 1、2、7、1 | [agrees_iff、label_readings、collisions](Syntax/Harmony/Labels.lean) 在给定有限表的实际出现标签上建立唯一解码。固定调后罗马数字确定功能和根音，连同转位确定低音。C 大调 I、I⁶、vi⁶ 与 IV⁶₄ 提供反向冲突。`figures_shift` 同步移调后数字与拼写要求等价 | 通奏低音移调只涉及数字覆盖与允许音，绝对音域另核。[替换与插入](Syntax/Phrase/Elaboration.lean) 只需检查新列、相邻两边。惯用音型的低音阶段数固定，保持总时值插入经过音后仍需先归约。Meyer 示例 D3 换 D4 通过，换 D5 与旋律交叉。通奏低音 C3–E3 间插入 D3，配 6/4/3 通过，配 5/3 失败 |
+
+### 对位与曲式
+
+| 编号 | 来源或依据 | 模型与声明 | 适用范围与缺项 |
+| --- | --- | --- | --- |
 | 34.1 | Open Music Theory [导言第 32 行](https://github.com/openmusictheory/openmusictheory.github.io/blob/a907aa015f7ec54b925ddb070d2d36aecd0dc705/speciesIntro.md#L32) 述与 Fux 方法的关系，原著未逐页核对。同版 `firstSpecies.md` 第 8、16、18、41、45 行述一比一、声部位置、开头与连续完全协和 | [regular_iff、bar_iff、rhythm_iff](Syntax/Species.lean) 末小节取单片，其他小节逐类判定。[durations_iff、cantus_iff、endpoints_iff、parallels_iff、dissonances_iff、valid_iff](Syntax/Counterpoint/SpeciesEvidence.lean) 给六项联合硬性条件。`leaps_iff` 属软项，权重一。提交 `3e45992`、`0d465a3` | 第一类要求协和。开头不分上下声部，取同度类或纯五度类，末尾取同度类，连续完全协和只禁同类非静止同向进行 |
 | 34.1 第二、三类 | 同版 `secondSpecies.md` 第 6、26、40、58、68、70 行及 `thirdSpecies.md` 第 6、28、48–63 行列二比一、四比一、弱位经过和邻接。另见 [五音的 nota cambiata](https://github.com/openmusictheory/openmusictheory.github.io/blob/a907aa015f7ec54b925ddb070d2d36aecd0dc705/thirdSpecies.md#L58-L63)：下行级进、下行三度、两次上行级进或各方向反转。第一、三、五音与定旋律协和，第二音不协和 | [treatment_iff](Syntax/Counterpoint/SpeciesEvidence.lean#L42) 第二类取两侧协和、弱位新起、同向级进，第三类另容许级进后返回。首小节可先休一个等分 | 第三类省略教材另列的连续不协和、双邻音和 nota cambiata。后者从第二音到第三音跳进三度，与 [Weak](Syntax/Counterpoint/SpeciesEvidence.lean#L25) 的两侧级进条件冲突。`Example.divisions` 对照不同节奏与许可方式 |
 | 34.1 第四类 | 同版 `fourthSpecies.md` 第 6、10、14–16、38、44、52 行述首休、错半小节、弱拍准备和强拍挂留下行解决 | [tied_iff、final_iff](Syntax/Species.lean) 给开头、倒数第二小节和末小节例外。`Suspension` 要求准备和强位挂留共用对位事件，新定旋律音持续至下行解决。[same_event、mem_faults](Syntax/Counterpoint/Windows.lean) 从实际时间线确定原事件和连续切片。提交 `5f18016` | 教材允许临时改用第二类。本库只取表列例外。[suspension、shortest_conflict](Syntax/Counterpoint/Conflicts.lean) 用定旋律 C4、G4、C4 和上声部持续或重奏 C5 对照。原谱位置按零起闭区间计，`shortest_spec` 比较各诊断所查两声部区间的总长度。提交 `8232390` |
@@ -265,7 +290,12 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | 35.2 协奏曲 | [Chenghong Wang 2019，第 162 页表 I](https://doi.org/10.2991/icassee-19.2019.32) 分析 Torelli Op.8 No.6 第一乐章，A B A1 C A2 D A3 七段合奏与独奏交替 | [torelli_bars](Syntax/Form/Sections.lean#L162) 将表中连续小节区间换算成 19、2、15、11、16、14、16 小节，合计 93。[turns_roles](Syntax/Form/Sections.lean#L114) 对任意接缝、初始计划和轮次表保留初始角色列，每轮追加独奏、合奏各一段。[协奏曲计划](Syntax/Form/Sections.lean#L107) 从单一合奏段起，故全列交替 | 表 I 只用于小节计数及交替顺序。允许中间合奏移调、最后归主调、保持开头动机的音程与节奏为本库规则。C 调到 G 调再回 C 调的谱例为自行构造 |
 | 35.3 | [Hurwitz-Keefe 2009 书评，第 251–254 页](https://doi.org/10.1017/S1478570609990285) 转述 Hepokoski 与 Darcy（2006）的五型。[Horton 2021 第一节](https://doi.org/10.1111/musa.12180) 讨论第五型开头合奏转调。另见 Open Music Theory [sonataRondo.md 第 6、14、15 行](https://github.com/openmusictheory/openmusictheory.github.io/blob/a907aa015f7ec54b925ddb070d2d36aecd0dc705/sonataRondo.md#L6) | [原轮转](Syntax/Form/Sonata.lean)分主部、过渡、中间休止、副题、终止与结束。[五型](Syntax/Phrase/Development.lean)分无展开、第二轮直达主调副题、常规展开再现、回旋和协奏曲。[secondary_transposition](Syntax/Polyphony/Thematic.lean)与[secondary_iff、unique_recap、two_boundaries](Syntax/Form/Rotations.lean)给逐音调性位置、唯一移调及过渡划界 | 本库二型禁止展开中原样重现主调主部，五型仅取主调开头合奏。Horton 另论可转调的实例。强制中间休止、主部同一材料可兼作过渡开头及连续三次重复的歧义例为本库条件。五型依据书评转述 |
 | 35.4 | 功能判据见 35.1 的终止功能及 35.2 的主题回归。两套形式语法、秩界及分段反例由本库提出 | [mem_parses、no_loss、translates_iff、Cycle.no_finite_list](Syntax/Form/Parsing.lean)允许空终结片段及一元、二元规则，秩严格限制同长推导。输入长度 n、各标签秩小于 M 时，深度上界取 nM 加根秩加一 | [boundary_iff、common_iff、equivalent_iff、Example.divergence、Example.multiple](Syntax/Form/Readings.lean)按相同开头、对齐双声部和分界位置比较。终止要求末组主和弦开始并以完全正格结束，回归要求末组首段上声部复现首段音程和节奏。译本保留分界，允许同一位置有多棵树 |
-| 36.1 | [Marsden 2010，§3.2、§3.3 及第 273 页表 1](https://doi.org/10.1080/09298215.2010.503898) 的二分树及原子展开模型为特定谱例设置概念休止，缩短、延迟可用于单声部顺次呈现多声部。中断的第二段要求 V 或 V7。基本线另见[已有来源](Syntax/Analysis/Sources.md)所列 Humal 谱例 6。《自由作曲》正文待核 | [层级及基本线](Syntax/Analysis/Hierarchy.lean)、[转移与展开](Syntax/Analysis/Continuity.lean)、[八种局部收缩及任意链](Syntax/Analysis/Register.lean)。同一帧中的原号与低音始终配对，帧按原次序保留。固定字母与变音能确定八度时可唯一恢复音高，E4 与 E3 的交换给不同原号的两条归约 | 库内耦合取非低音声部独立往返，中断限 3–2 再接 3–2–1，两次二级下方均取低音五级、中声部七级和五级或四级。唯一性限音高解码，保留音的来源另记。未采用概念休止 |
+
+### 申克分析与调性音乐生成理论
+
+| 编号 | 来源或依据 | 模型与声明 | 适用范围与缺项 |
+| --- | --- | --- | --- |
+| 36.1 | [Marsden 2010，`3.2、`3.3 及第 273 页表 1](https://doi.org/10.1080/09298215.2010.503898) 的二分树及原子展开模型为特定谱例设置概念休止，缩短、延迟可用于单声部顺次呈现多声部。中断的第二段要求 V 或 V7。基本线另见[已有来源](Syntax/Analysis/Sources.md)所列 Humal 谱例 6。《自由作曲》正文待核 | [层级及基本线](Syntax/Analysis/Hierarchy.lean)、[转移与展开](Syntax/Analysis/Continuity.lean)、[八种局部收缩及任意链](Syntax/Analysis/Register.lean)。同一帧中的原号与低音始终配对，帧按原次序保留。固定字母与变音能确定八度时可唯一恢复音高，E4 与 E3 的交换给不同原号的两条归约 | 库内耦合取非低音声部独立往返，中断限 3–2 再接 3–2–1，两次二级下方均取低音五级、中声部七级和五级或四级。唯一性限音高解码，保留音的来源另记。未采用概念休止 |
 | 36.2 分组良构 | [Hamanaka、Hirata、Tojo 第 9 章 §9.2](https://doi.org/10.1007/978-3-319-25931-4_9) 转引 1983 年版第 345 页。GWFR1 连续事件成组，2 全曲成组，3 允许子组，4 相交组嵌套，5 有子组时须穷尽划分 | [Group.contiguous、Group.whole、Group.split](Syntax/Analysis/Grouping.lean) 对应 1、2、3 的二分情形。[Group.locate、Group.bounds、Group.nested、Group.partition](Syntax/Analysis/GroupIntervals.lean) 对应 4、5，按出现位置取非空半开区间，证明嵌套或不交，两个子组恰好划分父组 | `Example.repeated_position` 给内容相同、位置不同、起音时刻相同的例子。`four_layers_iff` 从谱面匹配推出严格时序，延长树只需保持表层。提交 `77cf745` |
 | 36.2 分组偏好 | 上引 §9.2 与 [Miura 等 2010 表 1、2](https://doi.org/10.2197/ipsjjip.18.263)。GPR2a 休止或连线间隔，2b 起音间隔，3a 音区，3b 力度，3c 奏法，3d 时值 | [BoundaryCue](Syntax/Analysis/Grouping.lean) 的前三种距离均比较四音中间间隔是否严格大于两侧。时值变化要求左右各自一致且中间不同 | 2a 仅计自然数截断的休止。3b、3c 需额外标签。各项属于偏好 |
 | 36.2 节拍 | [Fiorin、Delfitto 2024](https://doi.org/10.3389/fpsyg.2024.1304485) 转列 MWFR1 起音落在最小层脉冲，2 各层脉冲也在下一级，3 强拍每二或三拍出现，4 各层等距 | [Meter.pulse、Meter.duple、Meter.triple、Meter.nesting](Syntax/Analysis/Grouping.lean) 取自然数 tick 和固定拍格 | [Rawbone、Jan 所引 MWFR3、4](https://doi.org/10.1111/musa.12133) 区分基本拍及上一级全曲等距与下位弱拍在相邻强拍间等距 |
@@ -290,6 +320,11 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | 36.3 | 上引 Deliège 转述 PRPR1、3 的重要性和稳定性偏好。优先级、评分及极大元证明为库内推广 | [maximal_exists、lex_iff](Syntax/Analysis/Optimal.lean) 先按硬约束筛选，严格改善在非空有限可行集上无环时有极大元。两项有理评分按词典序可逐次取最优。[unchanged](Syntax/Analysis/Optimal.lean#L66)：固定旧最优者 `x`，最优集保持不变 ⇔ 新评分下旧最优者均与 `x` 同分，其余可行者严格低于 `x`。[interval](Syntax/Analysis/Optimal.lean#L103)：非空有限集上取有理评分 `f,g` 和有理权重 `a≤w≤b`。若 `f+a·g` 与 `f+b·g` 的最优集相同，则 `f+w·g` 的最优集也与之相同 | [延长分支例](Syntax/Analysis/Preferences.lean)中父端取首音与末音的加权分数分别为 3 和 2+2w。权重 1/2 时并列。互换两项优先级或禁止首个候选会改变选择 |
 | 36.4 投影 | [申克的带原号归约](Syntax/IndexedReduction.lean)、[层级读法](Syntax/Analysis/Hierarchy.lean)与[时间跨度归约](Syntax/Analysis/Reduction.lean)。节拍偏好依据上引 TSRPR1 | [commute_iff、projects_iff、retained_attack、unique_beat](Syntax/Analysis/Comparison.lean) 把同一跨度的两种中心分别作为常值投影，比较带原号的头音。保持同一前景树，或保留音独占最强拍且时间跨度遵守节拍偏好，均足以交换 | 单次起音必交换。自拟 E4 重奏例可保留后音，二分拍偏好前音。E4–F4 可取前音作跨度中心，原号归约无法把这两个异音缩成一个 |
 | 36.4 ālāp | [Clarke 2017，Music Theory Online 23(3)](https://doi.org/10.30535/mto.23.3.3) 分析 Vijay Rajput 演唱的 Rāg Yaman。[原文](https://mtosmt.org/issues/mto.17.23.3/mto.17.23.3.clarke.pdf) 第 10–12 页第 5.3–5.10 段，APR1 比可感知时长，APR2 有 Sa 时选 Sa，APR3 两音皆非 Sa 时比较调式功能。例 6 的 Sa 与低 Ni 听感等长，APR2 优先 Sa。第 6.2 段允许 Ni 依附前后 Sa 的两种读法并存 | [candidates](Syntax/Analysis/Alap.lean#L18) 在无固定拍格下按指定声部筛出实际时长和可感时长均正的音。对任意有限音集，[longest](Syntax/Analysis/Alap.lean#L30) 取可感时长最长者；三项偏好取交后，有 Sa 时保留最长者中的 Sa（`has_sa`），无 Sa 时保留最长者中功能秩达到全局最高者（`no_sa`）。`Example.conflict` 中 Ni 与 Sa 的听感时长取 3 与 1 时冲突，改为 3 与 3 则共同选 Sa | 时长、音高位置、功能秩及取交均为库内选择。第 14 页第 7.4 段要求至少两音的旋律终止进行、末音延至跨度末尾或位于末尾，并可在外层分组作结构结束。[final_tone](Syntax/Analysis/Alap.lean#L64) 给必要条件。[closes_iff](Syntax/Analysis/SpanPreference.lean#L91) 给双向判据：至少两音，同声部，起音严格递增，符合外给旋律模式，末音在终点前起音并持续至终点或更晚，其声部与原号在外层结束位置表中。`Example.melodic` 自拟两音仅检验结束条件。原文另举 Ga–Re–Sa 与低 Ni–低 Dha–Sa |
+
+### 爵士、序列与电子音乐
+
+| 编号 | 来源或依据 | 模型与声明 | 适用范围与缺项 |
+| --- | --- | --- | --- |
 | 37.1 三全音替代 | [Lavengood《Substitutions》例 4](https://viva.pressbooks.pub/openmusictheory/chapter/substitutions/) 及[爵士规则](Syntax/Styles/Sources.md#爵士)。[Cecchetti 等 2023，第 673 页图 1(c)](https://doi.org/10.1177/10298649221122245) 列《Satin Doll》ii–V 与降 vi–降 II 的替代 | [tritone_substitution](Syntax/Jazz.lean) 交换三音与七音。[reharmonize_iff](Syntax/Styles/ModernJazz.lean#L92) 对两个不同和弦，假设两组配置均按同一规则通过 `voiced`，则允许重配 ⇔ 旋律非空且逐音属于两和弦含扩展音的音级集合之交。[tritone_line](Syntax/Styles/ModernJazz.lean#L140) 固定根音 `r`、`r+6` 的属七和弦，把两组 `voiced` 检查同旋律条件一起列入等价式右侧。`voiced` 要求配音合规且指定扩展均实奏。`mem_shared` 对任意两列九、升十一、十三音给出交集，只有升十一音增加另一和弦的根音 | 扩展种类、逐音判据与配音均属库内模型。旋律可用的根、五音与配音中实际奏出的音分别判定。Biamonte [书目](https://doi.org/10.30535/mto.14.2.2) 仅核题录 |
 | 37.1 配音 | [默认规则](Syntax/Jazz.lean) 允许省略根、五音，要求三、七音，音高严格递增且不超过 127，跨度至多 16 半音 | [shell_exists、sharp_exists、sharp_line](Syntax/Styles/ModernJazz.lean) 对任意根音构造配音。默认音阶当且仅当不请求升十一音时有解。只给属七音阶增加 6 后任意扩展列均有解 | 自拟 C7 与 G♭7 的配置为 52、54、58 和 52、58、60。旋律 0、4、6、10 通过，增添 2 失败。强制根音或五音时原两组配置失败。提交 `e0439ec` |
 | 37.2 调区 | Open Music Theory 固定版 [appliedChords.md 第 20–24 行](https://github.com/openmusictheory/openmusictheory.github.io/blob/a907aa015f7ec54b925ddb070d2d36aecd0dc705/appliedChords.md#L20) 以调内大、小三和弦为主音化目标，离调属在后继和弦所属局部调内有属功能。[modalMixture.md 第 20 行](https://github.com/openmusictheory/openmusictheory.github.io/blob/a907aa015f7ec54b925ddb070d2d36aecd0dc705/modalMixture.md#L20) 举同主音小调借用四级和弦 fa–le–do | [Changes](Syntax/Styles/Changes.lean) 取 ii7–V7–Imaj7、连续属七接大七、iv7–V7–Imaj7、逐中心 ii–V–I。`borrowed_sixth` 给 iv7 的降六级。`play_iff`、`follows_iff` 和 `preserves` 刻画替换末和弦、接续条件和链的终点 | 仅取十二音级。连续属七、借用七和弦和可替换范围为库内推广。[原 WJD 第 222 条](Syntax/Styles/ModernJazz.lean)第 8–13 小节止于 C♭，E♭、G、C♭ 三中心走了两步。`chart` 自行续一步返回 E♭，任一起点及方向首次回归均需三步 |
@@ -303,6 +338,11 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | 38.3 分音与采样 | 复用 [quantize、fm、ringMod_mem_fm](Math/Acoustics/Spectralism.lean)。有限边带与复指数采样条件见[来源](Math/Modern/Sources.md#383-量化分音与采样) | [merge、pitch_strict_iff、partial_order、alias_iff、in_band、sidebands](Math/Modern/Spectral.lean) 给同格、失谐保序、混叠及带内单射判据。量化半格向上，频带左闭右开 | `quarter_grid` 中 0 与 24 音分同格，25 音分量化至 50。`fm_sampling` 与 `fm_alias_across_band` 取载频 220 Hz、调制 110 Hz，采样率 8000 Hz 时一阶候选集可辨，220 Hz 时带内 110 与带外 330 Hz 混叠 |
 | 38.4 曲段与声群 | [随机音乐与声群](Math/Expectation/Sources.md#随机音乐与声群)以窗内起音为单位。[有限状态模型](Math/Modern/Sources.md#384-有限随机过程与声群)用行和缺额表示当步终止概率 | [reachable、rule_iff、bounded、termination、total_probability](Math/Modern/Chance.lean) 给正权路径及终止条件。`correlated`、`independent`、`two_clouds` 比较协方差和与两两独立情形 | `refrain_coda`、`refrain_terminates` 中主段自返概率 1/2，转入尾声与直接结束各为 1/4。恰在 0、1 次转移后终止的概率为 1/4、3/8。`unbounded` 给步数无统一上界的单状态例。`duplicate_count` 中同一计数复制两次，方差从正值 v 变为 4v |
 | 38.5 磁带与信号 | 复用[房间响应与混响](Math/Sound/Sources.md#房间响应与混响)的离散卷积背景。剪接、插零及反馈为[库内模型](Math/Modern/Sources.md#385-磁带与离散信号算子) | [scaled、commute_iff、shift_fir、stretch_fir、causal_fir、stretch_loop](Math/Modern/Tape.lean) 给时移与伸缩条件。`causal`、`linear`、`stable` 对正延迟递归给因果性、线性和反馈绝对值小于 1 时的稳定界 | `old_delay_fails` 中先延迟 3 格再插零伸缩两倍，单位脉冲移至第 6 格。先伸缩再沿用旧延迟，脉冲在第 3 格。`signal_nonlinear` 用两份单位脉冲检验信号控制增益对叠加的破坏 |
+
+### 谱字、旋法与合奏
+
+| 编号 | 来源或依据 | 模型与声明 | 适用范围与缺项 |
+| --- | --- | --- | --- |
 | 40.1 | [赵凤珠 2011–2012 教学字表与吴新雷第 115–116 页](Syntax/EastAsia/Sources.md#工尺谱-gongche) | [shift_iff、shared_shift、uniform_iff](Syntax/EastAsia/Gongche.lean) 在两次译谱成功且「上」同高时，非空串全乙的移调量为 −12，无乙为 0。任意两表的恒差、唯一性与空串分别见 [table_shift、unique_shift、empty_shift](Syntax/EastAsia/Practice.lean) | 四与士同音。一与乙的候选关系是自拟的借字测试。`candidate_iff`、`independent`、`inconsistent_loan` 区分逐位选取和全篇同字同解 |
 | 40.2 | [《梅庵琴谱》图七与十三徽](Syntax/EastAsia/Sources.md)以同弦理想弦长为参照 | [mirror_harmonic、sound_retune](Syntax/EastAsia/Qin.lean) 对照 [pressed、unison_iff、fingerings_iff、possible_iff](Syntax/EastAsia/Practice.lean)。十三正徽的零基下标 6 为唯一镜像按音同高位置。按给定合法相邻关系逐音求指法路径 | 正调二弦九徽按音与五弦散音同为 27/16。`disconnected` 中同弦同指的按滑约束排除了向散音的转移 |
 | 40.4 | [福建南音网与徐英辉所述丝竹支声](Syntax/EastAsia/Sources.md)。每组增加一个上倚音，倚音取正时值并严格短于原音 | [phrase、unmarked、unique_iff、optional_pair、displaced](Syntax/EastAsia/Practice.lean) 对任意整句证明带标记归约。允许单音自成一组时，缺少标记的唯一读法要求没有可作一组的相邻正时值下行大二度 | 两支声骨干同为 `(60,4),(62,4)`，各长八拍。首个本音分别在第一、二拍时值之后进入。例中放宽逐一同步 |
@@ -313,7 +353,12 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | 43.3 | [During 的 DASTGĀH、FORŪD 及 Čahārgāh 中心](Syntax/Traditions/Sources.md#波斯-čahārgāh)，指定曲调片段与独立收束 | [path_shift、different_centres](Syntax/Traditions/Persian.lean) 以主音相对格位与累计时值区分走向和停驻。[discriminate、forud_iff](Syntax/Traditions/RoutesWest.lean) 在前段合法时归结为收束判别 | 库内约定至少两音且严格下行至主音。8、3、0 与 3、8、0 有相同音集和末音，只有前者合规 |
 | 44.1 | [巴厘与爪哇来源](Syntax/Traditions/Sources.md)。Ellis 1885 给音分表；Heins（1970）第 114 页注 22 举一锣四段的实例；[Ishida 2008，第 479 页](https://doi.org/10.1163/22134379-90003652)给 gendèr 或 gambang 的两套键位 | [complementary_iff、splits_iff、split_count](Math/Global/Gamelan.lean) 休止格可自由选择，其余掩码由发声部唯一确定。[JavaCycle](Syntax/Traditions/JavaCycle.lean) 的 `instrument`、`kenong_origin` 分别检验单件乐器可奏和段界细分的唯一原像 | lima、nem 同用 12356，barang 用 23567。键位限制针对指定乐器，曲中可有经过音。`measured` 中的音分配对和统一细分为库内设定 |
 | 44.2 | [时间线、三对二、Agbe 领答和 Fürniss 的 Aka 谱例](Syntax/Traditions/Sources.md)分取独立来源。Perman 2020 第 64–65 页、Peterman 2010 第 237、239–240 页为不同 Shumba 记录。Conklin 与 Weisser 表 16.2 给 bagana 指位与近似音 | [合奏](Syntax/Traditions/Ensembles.lean)的 `unique_answer` 用稳定子刻画延迟。[VoiceCycles](Syntax/Traditions/VoiceCycles.lean) 的 `Response.unique` 对任意允许移位集合判定分解唯一性，`Aka.labels` 判断交换，`Shumba.bass` 取 Perman 低音，`Shumba.recover` 取 Peterman 双手与 H 行，排除五格解 | `right_phase` 区分旧练习与 Peterman 的右手起点。`Bagana.distinction` 以 tezeta、anchihoye 对照，`strings` 判定 3、4 弦同音交换。Bati、Ambassel 需外给音表，Emiru 等录音分类仅核名称 |
-| 45.1 | [项目弦与气柱资料](Math/Sound/Sources.md#弦气柱和模态) 列 OpenStax §16.4、16.7、17.5 及 Smith 的 Modal Expansion。[Rigaud、David、Daudet（2013）](https://doi.org/10.1121/1.4799806) §II.A 式 (1)–(3) 取柔弦基频 $F_0=\sqrt{T/\mu}/(2L)$，圆截面弦的 $B=\pi^3Ed^4/(64TL^2)$ 和 $f_n=nF_0\sqrt{1+Bn^2}$。另核 [Shah、Välimäki（2020）](https://doi.org/10.3390/app10061983) 第 3 页分音式 | [Waves](Math/Sound/Waves.lean) 与 [Orthogonality](Math/Sound/Orthogonality.lean) 在 $[0,L]$ 逐个核实光滑振型的端点与正交积分。[Expansion](Math/Sound/Expansion.lean) 用 [Mathlib v4.34.0 的圆周傅里叶级数](https://github.com/leanprover-community/mathlib4/blob/v4.34.0/Mathlib/Analysis/Fourier/AddCircle.lean) `hasSum_fourier_series_L2` 和 `hasSum_sq_fourierCoeff` 在系数子空间内配对，归一平方积分按正阶或正奇阶求和。一般 $L^2$ 元素按几乎处处相等识别 | [Stiffness](Math/Sound/Stiffness.lean) 的四阶系数 $B_4=\pi Ed^4/(64\mu)$ 取简支边界，位移和二阶空间导数同为零，库内推得 $B=\pi^2B_4/(c^2L^2)$。$E,d,T,\mu$ 分别为杨氏模量、直径、张力、线密度。库内序号 $k$ 对应 $n=k+1$。实际首分音 $f_1=F_0\sqrt{1+B}$。[Miranda Valiente、Squicciarini、Thompson（2022）](https://doi.org/10.1121/2.0001685) §2.A 对照简支正弦振型和角频率，线密度与刚度参数按 Rigaud 等换算 |
+
+### 声学、听觉和演奏
+
+| 编号 | 来源或依据 | 模型与声明 | 适用范围与缺项 |
+| --- | --- | --- | --- |
+| 45.1 | [项目弦与气柱资料](Math/Sound/Sources.md#弦气柱和模态) 列 OpenStax `16.4、16.7、17.5 及 Smith 的 Modal Expansion。[Rigaud、David、Daudet（2013）](https://doi.org/10.1121/1.4799806) `II.A 式 (1)–(3) 取柔弦基频 $F_0=\sqrt{T/\mu}/(2L)$，圆截面弦的 $B=\pi^3Ed^4/(64TL^2)$ 和 $f_n=nF_0\sqrt{1+Bn^2}$。另核 [Shah、Välimäki（2020）](https://doi.org/10.3390/app10061983) 第 3 页分音式 | [Waves](Math/Sound/Waves.lean) 与 [Orthogonality](Math/Sound/Orthogonality.lean) 在 $[0,L]$ 逐个核实光滑振型的端点与正交积分。[Expansion](Math/Sound/Expansion.lean) 用 [Mathlib v4.34.0 的圆周傅里叶级数](https://github.com/leanprover-community/mathlib4/blob/v4.34.0/Mathlib/Analysis/Fourier/AddCircle.lean) `hasSum_fourier_series_L2` 和 `hasSum_sq_fourierCoeff` 在系数子空间内配对，归一平方积分按正阶或正奇阶求和。一般 $L^2$ 元素按几乎处处相等识别 | [Stiffness](Math/Sound/Stiffness.lean) 的四阶系数 $B_4=\pi Ed^4/(64\mu)$ 取简支边界，位移和二阶空间导数同为零，库内推得 $B=\pi^2B_4/(c^2L^2)$。$E,d,T,\mu$ 分别为杨氏模量、直径、张力、线密度。库内序号 $k$ 对应 $n=k+1$。实际首分音 $f_1=F_0\sqrt{1+B}$。[Miranda Valiente、Squicciarini、Thompson（2022）](https://doi.org/10.1121/2.0001685) `2.A 对照简支正弦振型和角频率，线密度与刚度参数按 Rigaud 等换算 |
 | 45.1 阻尼与耦合 | [Lelas、Pezer（2025）](https://doi.org/10.1088/1361-6404/ad9559) 作者稿式 (1)–(3) 给 $ma=-bv-kq$、机械能 $E=(kq^2+mv^2)/2$、$E'=-bv^2$。质量 $m>0$，置 $d=b/(2m)$、$\lambda=k/m$，得到 $v^2+\lambda q^2=2E/m$ | [Oscillator](Math/Sound/Oscillator.lean) 的二次式对任意 $\lambda$ 均有导数 $-4dv^2$，机械能解释取 $\lambda≥0$。$d≥0$ 时二次式非增，导数为负还需 $d>0$、$v≠0$ | [等质量双振子](Math/Sound/Scene.lean) 按刚度矩阵分类。连接弹簧刚度严格为正时特征值分裂，只有零耦合时存在单侧运动模态 |
 | 45.2 | [《Auditory Neuroscience》第 3 章](https://auditoryneuroscience.org/htmlEd1/Chapter3.html) 的周期性与音高。依据[项目既有章节对照](Math/Sound/Sources.md#缺失基频)，本批未核原书页码。正整数阶和逐分音绝对容差取库内定义 | [order_fundamental、missing_iff、bounded_compatibility、small_compatible](Math/Sound/Resonance.lean) 将精确频率支集落实为有限谱，给出正下界上的有限闭区间检验，误差为零恢复精确拟合 | `order_examples` 取 `{2,3}`、`{2,4}`、`{6,10,15}`。200、300 Hz 允许 3 Hz 误差时 101 Hz 相容，精确拟合时排除。任何不超过正容差的正基频均相容 |
 | 45.3 | 已核 [Peeters 等（2011）](https://doi.org/10.1121/1.3642604) §III.B 及 §III.B.2，第 2907–2908 页，式 (7)、(8) 为归一化权重下的质心及谱展宽。原文允许多种谱输入，库内选择分音振幅平方。[模态与音色资料](Math/Sound/Sources.md) 载 Smith 的衰减振子和 [Barthet 等（2010）](https://doi.org/10.3813/AAA.918322) 的起音区间书目，后者未取得正文 | [Levels](Math/Sound/Levels.lean) 在共同阻抗下从有限样本能量除以时长和面积，推出强度可加恰当乘积和为零。正均方根压力比的 20 倍常用对数给强度级差。[Gain](Math/Sound/Gain.lean) 用单射保留分音并推导加权标准差与时移规律 | 单位常压样本与其相反数合并后强度为零。带内功率采用忽略交叉项的谱模型。能量、方差和包络变换为库内推导 |
@@ -335,7 +380,12 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 | 48.3 支集 | 在上述有限概率模型内把输出取为任意有限类型，允许零质量与模型支集遗漏 | [Inference](Math/Expectation/Inference.lean) 的 `kl_processing_iff` 分两种情形。源支集被覆盖时，等号等价于逐点按模型纤维条件概率恢复。源支集未被覆盖时，等号等价于合并后仍遗漏一个正质量输出 | `lossless_iff` 将零条件熵等价为在正质量处单射。`listening_information` 用三个音程比较删除音区与合并节奏的损失。蓝图 `thm:p4prob-support` |
 | 48.4 | [有限系综](Math/Cognition/Ensemble.lean) 固定允许集、实值能量和正温度。允许集非空使配分函数为正。树和谱的代价可分别指定 | `minimum_iff`、`zero_temperature` 给自由能极小解与正侧极限。[FibreWeights](Math/Expectation/FibreWeights.lean) 的 `projection_iff`、`cooling_projection` 将投影律相等化为逐纤维交叉相乘，降温后按每个纤维内的最优树数分配质量 | 若许可和能量只取决于谱，投影前的额外因子为树数。`unequal_readings` 取等能量的两谱，`melody_reversal` 另取不同树代价。蓝图 `thm:p4prob-ensemble`、`thm:p4prob-fibres` |
 | 48.5 | [Pearce 与 Wiggins 2006，377–405 页](Math/Expectation/Sources.md#语料估计与风格统计)提供可变阶上下文背景。最高阶命中回退、凸组合与首次终止计权是库内规则 | [ContextKeys](Math/Expectation/ContextKeys.lean) 的 `longest`、`key_predict`、`upper_iff` 与 `independent_given` 区分截断后缀、上界取等和给定全部视角记录的条件独立。[Derivations](Math/Expectation/Derivations.lean) 的 `sum_paths`、`normalized_iff` 对任意初态给有限派生归一与存活质量趋零的等价 | 给定上下文质量为零时仍使用联合质量乘积等式。`musical_rules` 用一次规则选择给两棵树同一旋律。蓝图 `thm:p4prob-grammar`、`thm:p4prob-traces` |
-| 49.2 | [Mazzola 2002 附录 E.3](Math/Topos/Sources.md) 第 1090–1091 页 Definition 140、Sorite 13 与 E.3.1 前的空模约定。§6.2.1 第 62 页注 19 另论整数零模选点，第 63 页图 6.9 示同音异名 | [模地址](Math/Topos/ModuleAddress.lean) 的 `Change.ext` 保留标量同态。[空地址](Math/Topos/EmptyAddress.lean) 的 `Indexed.fromEmpty` 对任意目标给出与保幺环同态的双射，`no_incoming` 排除普通模到空模的态射，`scalar_id`、`scalar_comp`、`named_pull` 处理复合与变址 | `initial` 由整数环的初性导出。`distinct` 用两投影区分同点函数的箭头。`zeroData`、`zeroEquiv`、`enharmonic` 说明零模选点和升 F、降 G 的读数。单一附加初对象的 `Extended` 仅作比较。蓝图 `thm:p4-indexed-empty` |
+
+### 形式语义、符号与观察
+
+| 编号 | 来源或依据 | 模型与声明 | 适用范围与缺项 |
+| --- | --- | --- | --- |
+| 49.2 | [Mazzola 2002 附录 E.3](Math/Topos/Sources.md) 第 1090–1091 页 Definition 140、Sorite 13 与 E.3.1 前的空模约定。`6.2.1 第 62 页注 19 另论整数零模选点，第 63 页图 6.9 示同音异名 | [模地址](Math/Topos/ModuleAddress.lean) 的 `Change.ext` 保留标量同态。[空地址](Math/Topos/EmptyAddress.lean) 的 `Indexed.fromEmpty` 对任意目标给出与保幺环同态的双射，`no_incoming` 排除普通模到空模的态射，`scalar_id`、`scalar_comp`、`named_pull` 处理复合与变址 | `initial` 由整数环的初性导出。`distinct` 用两投影区分同点函数的箭头。`zeroData`、`zeroEquiv`、`enharmonic` 说明零模选点和升 F、降 G 的读数。单一附加初对象的 `Extended` 仅作比较。蓝图 `thm:p4-indexed-empty` |
 | 49.3 | [Mazzola 2001 稿 §2.2，第 13–15 页](Services/Formalization/README.md#音乐拓扑斯的定义与证明)与 [2002 专著 §6.2.2，第 63–64 页 Definition 3](Math/Topos/Sources.md)采用非空形式名、五类框架与从空间到框架的标识。[2004 后记，第 81 页](https://www.epos.uni-osnabrueck.de/books/m/ma_nl004/pages/81.htm)保留四类，[第 82 页 Remark 2](https://www.epos.uni-osnabrueck.de/books/m/ma_nl004/pages/82.htm)以单点图实现改名 | [Diagram](Math/Topos/Diagram.lean) 的 `Body.frame`、`identifier_iff`、`asSingle_recovers`、`rename_iff` 区分单态、满射和改名。给定互异非空名、逐项允许条件和所有前驱输入上的构造函数，`schedule_iff`、`Program.existsUnique`、`Program.independent` 在有限无环依赖下给唯一解及排序无关性。`Body.revise` 仅将 Syn 替换为单点 Limit，`Entry.recover`、`Entry.image_iff`、`Program.revise_resolves` 保留已求值的标识、像和引用 | `PitchExample.swapped` 比较音级改名和取幂的两种先后次序，`self_reference` 排除单点自环，`missing_coordinate` 表明单态可以缺少原像。时间窗 [Form](Math/Topos/Forms.lean) 的幂采用逐窗取幂再层化。蓝图 `thm:p4-diagram`、`thm:p4-revision` |
 | 49.5 | [Mazzola 2002 §6.5，第 86 页](Math/Topos/Sources.md)以无穷乘积解 `Limit(Pitch,PitchSequence)`，另讨论不同解。良基、保持性和终性为库内条件与推论 | [Recursion](Math/Topos/Recursion.lean) 的 `Named.wellFounded_unique` 处理良基依赖；`initialAlgebra`、`terminalCoalgebra` 分别要求相应链的余极限或极限存在且被保持。对任意小索引族和后继 σ，`Sequence.terminal` 直接构造 `(FX)ᵢ = Pᵢ × X_{σ(i)}` 的终余代数，`trace_natural` 给变址相容性 | `SelfReference.no_solution`、`multiple_solutions` 比较交换与恒等自指。`Duet.period`、`notes_read` 取 C、E 交替。蓝图 `thm:p4-recursion`、`thm:p4-named-recursion`、`thm:p4-streams` |
 | 49.6 | [时间窗上的局部作品](Math/Topos/Sources.md)为库内层模型。交窗坐标双射与各子窗限制交换 | [Descent](Math/Topos/Descent.lean) 的 `Transition.cocycle_iff`、`localEquiv` 给三重交复合条件与各局部读数可恢复的关系。`global_iff` 只论已覆盖部分，`realize` 加开覆盖及公共坐标系后回到原层 | `exact_names`、`unique_class`、`distinct_names` 区分固定名称与忽略改名。`ThreeBeatExample.inconsistent_titles` 对照标题冲突，`corrected`、`wrong_key` 对照第二窗升半音后的校正与直接粘合。蓝图 `thm:p4-descent`、`thm:p4-transition` |
@@ -404,7 +454,9 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 
 ## 本版清单
 
-2026-12-14，正式模块及蓝图基准 [`0a37669`](https://github.com/UynajGI/Musiclib/commit/0a37669a2435375c8aee29b89a1aa3cbad9a38e7)。[领域目录](PLAN4.md#领域目录与文献范围)按研究对象分组，清点按任务原编号去重。23–50 共 121 项，另有 51 的五项跨理论比较和 52 的四项文献任务。各分册开头所列早期提交标识初查版本。以[逐号索引](PLAN4-Index.md)定位本次采用的声明和蓝图，以 [PLAN4](PLAN4.md) 各批同提交验证记录判定验收。未核章节保留书目位置，未计入已核原文。
+截至 2026-12-14，[领域目录](PLAN4.md#领域目录与文献范围)按原编号去重后共 130 项。第 23–50 阶段有 121 项，第 51 阶段有 5 项跨理论比较，第 52 阶段有 4 项文献核对。各分册卷首标明初查版本。仅取得书目、转引或摘要的章节单列。
+
+核对声明时，从[逐号索引](PLAN4-Index.md)进入对应模块。核对版本时，按[验收记录](PLAN4.md#第二十五批与文献验收)区分正式模块与当时的蓝图 [`0a37669`](https://github.com/UynajGI/Musiclib/commit/0a37669a2435375c8aee29b89a1aa3cbad9a38e7)、文献验收 `2cc4d59` 和[修订稿的独立检查](Blueprint/README.md#读一个条目核对一个证明)。
 
 ### 目录与来源范围
 
@@ -417,7 +469,7 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 
 ### 分册与跨理论关系
 
-| 范围 | 分册与取用单位 | 未覆盖来源、条件冲突与下一步核对 |
+| 范围 | 分册与取用单位 | 未覆盖来源、条件冲突与核对对象 |
 | --- | --- | --- |
 | 23–29，28 项 | [音高、律制、集合、变换及节奏](PLAN4-Chapters23-29.md)，按音名、音程坐标、集合或重数分别登记 | 23.1 绝对半音相同允许异名。25.1 `noncoprime_myhill` 排除库内 Myhill 性质无条件推出原周期互素；归约周期另计。在线稿定理 7.6 从良构且原周期互素推出 Myhill 的方向待证。26 与 29 需区分集合和带重数的差分计数。 |
 | 30–38，38 项 | [节拍、动机、和声、对位、曲式与归约](PLAN4-Chapters30-38.md)，区分良构、偏好、派生及表层 | 31.2 全删预算下可有无限多倍率。31.4 相邻花唱组的三种比较需独立声调输入；33.1 待核 Durante 同调同向原表。34.1 教材五音变体的三度跳进与现有级进条件冲突，Fux 原段待核。35.3 第五型开头合奏的主调限制与转调异例需分开核对。37.3 样本外蓝音比较需新演奏的主音基准、音高列和量化约定。36.2 同时起音按物理时刻与按出现顺序的投射条件有别；PRPR6 及特殊归约须核原编号、比较对象与许可条件。双事件终止保留的信息多于单一末音。 |
@@ -427,16 +479,18 @@ Krebs（1999），*Fantasy Pieces* 第 2 章 22–62 页，见[节拍不协和](
 
 ### 证明范围与开放问题
 
-| 分类 | 原编号及核对结果 | 后续输入 |
+| 分类 | 原编号及核对结果 | 相关输入与条件 |
 | --- | --- | --- |
 | 本版命题完整证明 | 23.1 双坐标往返，26.1 循环自相关与同距，30.1 有限同余族的全部共同击点，32.1 指定词汇上的推导与识别，39.1 三分损益两步的频率比为二的整数次幂恰须步号相同，49.1 标识像上联合单射与全部相容族的恢复条件。对象、量词与方向见[首批六项](#首批六项)。 | 若更换等价关系、词汇或观察映射，先给出新旧对象间的映射。 |
 | 受限证明 | 36.2 的特殊中心形成依赖许可表，43.4 的替换依赖明确的角色映射和节奏单位，44.4 的闭圈及逐音节分组属于模型条件。 | 1983 年原书规则、具体套曲谱本、逐声部或逐音节的演唱记录。 |
-| 反例 | 25.1 原周期互素，36.2 交换同刻叶序后投射性失效，44.4 展平音高和时值不能恢复分组，51.5 合并推导会改变众数。 | 分别比较归约周期、叶序、音组长度与观察纤维。 |
-| 开放问题 | 25.1 良构的逆向推论、40.1–2 跨谱制同字同读与指法、44.2 仅见起音并集时的延迟唯一性。其余逐号列于四册末尾。 | 生成链及级距谱、音高映射及转接表、允许的延迟及同时起音计数。 |
+| 反例 | 25.1 [模四、模六音阶](Math/Tuning/Myhill.lean)满足 Myhill 性质，音阶音数与原周期仍有公因数。36.2 交换同刻叶序后投射性可失效，44.4 展平音高和时值后会丢失分组，51.5 合并推导可改变众数。 | 分别比较原周期与归约周期、叶序、音组长度与观察纤维。 |
+| 库内待证方向 | 25.1 从良构性和原周期互素条件推出 Myhill 性质，40.1–2 跨谱制同字同读与指法，44.2 仅见起音并集时的延迟唯一性。其余按编号列于四册末尾。 | 生成链及级距谱、音高映射及转接表、允许的延迟及同时起音计数。 |
 
-### 新增方向
+<a id="新增方向"></a>
 
-以下编号用于下一次修订，保留本版 130 项分母。文献依据限摘要，表中量词与目标为库内拟议命题，尚无对应版本的完整证明。
+### 历史候选
+
+52.4a–d 是目录检索时提出的历史候选，未列入本版 130 项。下列材料只核至摘要，量词、依赖和反例条件均为库内拟议内容。
 
 | 编号与领域 | 来源、范围与观察对象 | 最小待证陈述、依赖及反例条件 |
 | --- | --- | --- |

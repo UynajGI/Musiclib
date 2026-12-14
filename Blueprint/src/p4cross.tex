@@ -1,12 +1,14 @@
 \section{同一谱例的不同观察}
 
+若一份分析表只保存外声部，能否据此判断整份配谱合规？取两份外声部相同的谱，把内声部的七音解决改掉，便能检验这个问题。下面将同一种检验用于音级、音集、主题与频谱。
+
 \begin{theorem}[观察保留的属性]\label{thm:p4cross-recovery}
 \lean{Musiclib.Math.Observation.unique_factor_iff, Musiclib.Math.Observation.enharmonic_loss,
 Musiclib.Syntax.Bridges.Recovery.contrast, Musiclib.Syntax.Bridges.Recovery.cadence,
 Musiclib.Syntax.Bridges.Recovery.sets, Musiclib.Syntax.Bridges.Recovery.intention,
 Musiclib.Syntax.Bridges.Recovery.spectrum}
 观察 $q$ 的像上有唯一函数恢复属性 $P$，当且仅当 $q(x)=q(y)$ 总能推出 $P(x)=P(y)$。
-键号保留音级，丢失等音的字母。外声部保留终止类型，内声部七音的解决却可改变全谱判定。
+从键号可以算出音级，却无法确定等音的字母。外声部保留终止类型，改变内声部七音的解决则可能改变全谱判定。
 十二音集合的移调轨道保留音数，丢失指定音级的成员关系。谱面保留主题线索，号角和
 进行曲却可有不同意图。听到的分音频率集能判定某个频率是否出现，同一组频率也可
 同时适合相差八度的两个基频。

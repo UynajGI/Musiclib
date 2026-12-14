@@ -1,4 +1,12 @@
-# 音乐期待、旋律分段与随机音乐
+# 从旋律预期到声群计数的模型依据
+
+同一个音可以作为前一音程的延续、一个片段的开端或时间窗中的一次新起音。三种观察的分母不同。
+
+| 问题 | 观察单位 | 资料 |
+| --- | --- | --- |
+| 哪个音更符合前文？ | 旋律中的相邻音程、有限候选与给定评分 | [暗示与实现](#暗示与实现) · [旋律分段](#旋律分段) |
+| 剖面能否推广到另一调式？ | 十二个音级的汇总评分 | [探测音与调性](#探测音评分与调性层级) |
+| 一段时间内有多少次进入？ | 窗内新增起音，另计仍在发声的音 | [随机音乐与声群](#随机音乐与声群) |
 
 ## 暗示与实现
 
@@ -32,6 +40,8 @@ Marcus T. Pearce 与 Geraint A. Wiggins，[Expectation in Melody: The Influence 
 
 ## 探测音评分与调性层级
 
+这里用大调评分选择参数，用小调评分评估误差。按听者或作品留出的试验另见[逐次实验记录](../../Services/Corpus/README.md#听者刺激和作品留出)。
+
 [TPS](../Cognition/TPS.lean) 的 `mixed` 在大调、自然小调和和声小调上固定可见层，保留五度与和弦级数坐标。各完整层的基数依次为 1、2、3、7、12；删层对所有标签同时生效。`Observation.separates_iff` 把标签的零距离分离条件化为记录单射。`omitted_scale` 中两种小调在原点主和弦的距离由一降至零。这是对所选调性记录的数学推论，听者评分另见下列实验。
 
 Carol L. Krumhansl 与 Edward J. Kessler，[Tracing the dynamic changes in perceived tonal organization in a spatial representation of musical keys](https://doi.org/10.1037/0033-295X.89.4.334)，*Psychological Review* 89(4)，1982，334–368。实验从半音阶的十二个音中选取单个探测音，让听者评价它与此前音阶、和弦或终止式的契合程度。[Probes.lean](Probes.lean) 使用音级相对主音从 0 至 11 的剖面。[数据读取](../../Services/Corpus/check_probes.py) 取 [music21 10.5.2](https://pypi.org/project/music21/10.5.2/#files) 的 `analysis/discrete.py` 中 `KrumhanslSchmuckler.getWeights` 所列大调和小调评分。运算单位为原值的百分之一。数据为汇总表，原始听者编号、单次评分及方差需另取实验记录。
@@ -63,5 +73,7 @@ Iannis Xenakis，[Formalized Music: Thought and Mathematics in Composition](http
 `Clock.rankAge` 取后缀计数首次超过编号的有理长度下确界。`rank_counts` 对每个固定后缀长度几乎处处成立。`enumerate` 给出可测编号，`Enumeration.expectations` 也适用于任意满足同一计数条件的编号。时长变量在单独的概率空间上独立同分布，两个空间取乘积。`hit` 采用严格不等式 $y<d$，时长恰等于音龄时已停止发声。乐理解释取正时长；证明允许实值时长，非正时长贡献零。`Clock.distinct_mean` 在两个后缀的计数乘积中减去交集计数，去掉同音与自身的配对。`Clock.expectations` 给出三项期望 $λT,m,m²/2$，其中 $m=λ∫₀ᵀD((y,∞))dy$。`Clock.boundary` 单列空窗和零强度。上述编号、独立时长与期望推导均属库内模型。
 
 `Clock.suffix_shift`、`distinct_shift` 对总起音数加权，`Enumeration.given_counts` 再取总数为 $n$ 的指示函数。在 $T>0$ 且该事件有正概率时，按全部 $n!$ 个置换均匀重新编号。`label_single`、`label_pair` 给单标签和不同标签对的音龄阈值概率。`label_survival` 对独立时长求平均，得到 $p$ 与 $p^2$。`given_means` 求出发声音数和无序音对数的条件均值 $np$ 与 $n(n-1)p^2/2$；`unordered_means` 比较这两项和独立均匀音龄模型的期望。`marked_total` 按总数分解期望，零质量事件贡献零。蓝图 `thm:p4clock-total`、`thm:p4clock-shift`、`thm:p4clock-labels`。
+
+### 独立性与固定总数
 
 `Xenakis.copied`、`fixed_one` 给出概率质量的算术关系。在 $λT>0$ 时，`Clock.copy_event` 用复制后取和为一的事件否定同一声部与自身独立；`Clock.fixed_total` 以同强度独立声部的总数为一作为条件事件，证明条件概率为正的两个单起音事件互斥。`texture` 对照有限谱上三个发声音、三个音对与同窗两个新起音。蓝图 `thm:p4clock-split`、`thm:p4clock-unordered`、`thm:p4clock-nested`、`thm:p4clock-enumerate`、`thm:p4clock-expectations`、`thm:p4clock-dependence`。

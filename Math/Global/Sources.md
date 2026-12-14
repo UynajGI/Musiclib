@@ -1,4 +1,6 @@
-# 世界乐理示例的数据选择
+# 律名、音级表与调律实测的取值依据
+
+同名音级在不同表中可能采用不同的八度和起点。查算频率时，先确定所引版本按相生顺序、音高顺序还是相邻音程排列，再将条目换成库内坐标。[各地版本对照](../../PLAN4-Chapters39-44.md)另列原书页码和未校材料。
 
 ## 律名、宫调名与律高
 
@@ -20,6 +22,8 @@
 
 ## 印度音级与走向
 
+文献使用的音级术语与现代频率比表分别登记。读第 13 个位置的数值时，须先核对八度端点的处理。
+
 [《舞论》28.21–26，Haresh Bakshi 转写本](https://github.com/lalitaalaalitah/sanskrit-documents-dump/blob/d9eb44f9a48d2c40aa994479e00689d5b7476c07/sanskritdocuments.org/doc_z_misc_major_works/natya28.html#L117-L135) 第 21 颂列七个 svara，22–23 颂区分音间关系及 grāma。第 24 颂从 Sa 向上计 śruti 为 3、2、4、4、3、2、4；25–26 颂把 Ni 到 Sa 的四份移到首项。[Nānyadeva《Bharatabhāṣyam》Part I，Desāī 编，1961，14.36](https://github.com/vishvAsa/kAvyam/blob/ddad637ef8c8a6df3bd3f9041d048bef19f8e394/laxaNam/kalAvisheShaH/sangItam/nAnyadevaH_bharatabhAShyam/sarva-prastutiH/02.md#L1509-L1521) 另列三类 grāma；同篇第 1703–1746 行 14.60–62 将 Pa 所辖一份移至 Dha。`grama_counts` 以 Sa 为零，两表仅 Pa 从 13 变 12。下文现代比值与 `glide` 对数线性插值由库内另选，计数本身不指定频率。
 
 ## 卡纳提克音阶、装饰与分组
@@ -36,6 +40,10 @@
 
 ## 阿拉伯四音列与甘美兰音分
 
+音列步数以等分律的一格为单位，实测表的相邻距离以音分为单位。检查一周的总和时，前者回到指定格数，后者回到 1200 音分。
+
 `Maqam.steps` 的 53 等分版本按 [Alsiadi 升序](https://www.microtonaltheory.com/microtonal-ethnography/arabic-maqamat-in-53-edo-per-alsiadi) 近似，Rast 用 9、7、6，Bayati 用 6、7、9，Hijaz 用 5、13、4。五音 Rast 追加 9。24 等分版本独立计算。
+
+### DaMuSc 的两条实测记录
 
 `Gamelan.measured_steps` 对照 DaMuSc 的 `Data/measured_scales.csv`，提交 `9a4589b99d229691fbefd99b4174e39814789a16`。两行均源于 A. J. Ellis 的 *On the Musical Scales of Various Nations*（1885）。M0404 的相邻音分为 228、256、244、232、240，M0408 为 137、309、129、112、133、278、102。各自相加为 1200 音分。`tone` 可以配上另选的拉伸频谱，表中没有给出该乐器的拉伸指数。

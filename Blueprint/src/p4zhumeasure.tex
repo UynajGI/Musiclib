@@ -1,5 +1,7 @@
 \section{应钟的位权与逐律求长的误差}
 
+古籍中的积算整数只有配上每尺的位权，才能还原管长。核对倍律、正律和半律时要分清两种误差：表值与精确长度的差，以及用同一近似除数逐次求长、每步再取整所累积的差。
+
 \begin{theorem}[应钟倍律、正律、半律的两组读数]\label{thm:zhu-measure}
 \lean{Musiclib.Global.Chinese.ZhuMeasure.units, Musiclib.Global.Chinese.ZhuMeasure.weights,
 Musiclib.Global.Chinese.ZhuMeasure.precision, Musiclib.Global.Chinese.ZhuMeasure.exact_floor}
@@ -25,7 +27,7 @@ $T_k=\lfloor D/(10^7 k)\rfloor=\lfloor A_k/10^7\rfloor$。
 \[
   0<\frac r k-\frac m u<\frac1u,\qquad m=\left\lfloor\frac{ur}{k}\right\rfloor .
 \]
-以上关系逐项核对表值。原书第七问说明继续开方的办法，未逐项记录末位取舍。
+这些等式和不等式逐项对照所录表值。原书第七问说明如何继续开方，各项末位如何取舍则未逐一记录。
 \end{theorem}
 
 \begin{theorem}[逐步截位与固定除数的累积误差]\label{thm:zhu-recursion}
@@ -59,5 +61,5 @@ $F_{n+1}-L_{n+1}=(F_n-L_n)/q+(L_n/q-L_{n+1})$ 归纳得到。
 \lean{Musiclib.Global.Chinese.ZhuMeasure.repeated_or_final}
 取 $q=D/B$，从二尺开始，截到寸。逐步截位先得十八寸，再得十六寸；
 只在第二步结束后截位则得 $\lfloor 20/q^2\rfloor=17$ 寸。
-这是对两种计算规则的比较，取到寸为构造例的条件。
+这里比较两种计算规则；取到寸的精度由本例指定。
 \end{theorem}

@@ -1,6 +1,12 @@
-# 现代风格与媒体音乐的形式判据
+# 风格写作、媒体时间与同步的规则依据
 
 各模块检验给定谱例或分析标注。例中的音高、时长、阈值与组合由本库选取。下文逐项区分文献中的观察与 Lean 中选用的变体。`Core.Duration` 以四分音符为单位，整数半音坐标以 C−1 为 0。
+
+| 输入 | 适用章节 | 额外条件 |
+| --- | --- | --- |
+| 和弦表与旋律 | [蓝调](#蓝调)、[爵士](#爵士)、[流行歌曲](#流行歌曲) | 固定段落范围和所选配音规则 |
+| 起音格和增益曲线 | [摇滚与金属](#摇滚与金属)、[电子舞曲](#电子舞曲) | 区分乐器各自的周期和共同起点 |
+| 画面与请求序列 | [电影配乐](#电影配乐)、[交互式音乐](#游戏与交互式音乐) | 分列帧率、播放偏移和切换阈值 |
 
 ## 话题与评价（50.2）
 
@@ -40,6 +46,8 @@ Agawu，[《Playing with Signs》第 2 章](https://doi.org/10.1515/978140086183
 - [Smith，《Continuous Processes in Contemporary Electronic Dance Music》](https://mtosmt.org/issues/mto.21.27.2/mto.21.27.2.smith.html) 第 1.3、3.7 段及[例 19](https://mtosmt.org/issues/mto.21.27.2/smith_examples.pdf)。`Opening` 用每拍边界的低通截止频率检验单调上扫与最小变化量，频率单位为 Hz。`BreakDrop` 取 Break 后段上扫、Drop 首拍恢复底鼓的版本，`kick_returns` 证明两段起始小节的底鼓位置。高通扫频、仅低频声部恢复及反向 Drop 需要其他条件。
 
 ## 电影配乐
+
+主题是否再次出现取决于旋律材料，出现时画面是否同步还取决于帧率和播放时钟。实播与独立标注分别见[视频核对](../../Services/Media/README.md)。
 
 - 박은경，[《The Study on the Analysis of Film Score viewed at the Leitmotif》](https://doi.org/10.34303/mscol.2007..14.006)，摘要讨论《迷魂记》中与人物关联的主题片段反复与发展。`Film.Recurrence` 要求同一叙事指涉在较晚的画面上再现，逐音检查半音移调或倒影与时值等比伸缩。`contour` 证明前两音的有向音程保持或反向。模型采用完整主题变形，例中使用自拟的三音动机。原作中的片段式再现还需先划定相应片段。
 - Lehne 与 Koelsch，[《Toward a general psychological model of tension and suspense》](https://doi.org/10.3389/fpsyg.2015.00079) 及 Lehne 等人[关于连续张力评分的研究](https://doi.org/10.1525/mp.2013.31.2.171)。`Arc` 将已标注的张力按每拍一个值采样，选择先不降、后不升且峰顶与双侧样本至少相差指定幅度的单峰模型。输入可以来自评分或配乐计划，多峰曲线需分段分析。
@@ -83,7 +91,7 @@ Mazzola 与 Andreatta，[《Diagrams, gestures and formulae in music》](https:/
 
 ## 编配与同步的组合条件
 
-下列判据组合前述段落中的规则。附加的时点、旋律、控制曲线和阈值均为教学选择。
+组合判据使用上文的段落与声部规则，时点、旋律、控制曲线和阈值采用教学例中的具体选择。对照另一版本时，要分别替换这些参数。
 
 - [Arrangements.lean](Arrangements.lean) 的 `Blues.Chorus` 把十二小节和弦表与三次 AAB 呼应联查。第一次呼句中要有蓝调音，三次应答在各自四小节窗口的第三小节开始，首音属于当时的属七和弦。反例将最后应答首音换为 C7 以外的 D，或将应答提前一拍。
 - `Pop.Accompanied` 把旋律按每小节四拍分组，要求与和弦表等长、首音是相应三和弦成员。各组拼回完整段落后再查给定旋律片段。例取 I–V–vi–IV 两轮，弱拍允许和弦外音。

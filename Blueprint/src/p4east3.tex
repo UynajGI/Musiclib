@@ -1,5 +1,7 @@
 \section{东亚律制的数值误差与谱面时间}
 
+律表的一个末位误差，经过若干次相乘会累积到多少音分？先把根式确定的精确音程与表值分开，再对指定步数估计差值。后文的演奏时间比较则按每个声部实际占用的区间进行。
+
 \begin{theorem}[密率的逐次开方与音分误差]\label{thm:east3-cents}
 \lean{Musiclib.Global.Chinese.successive_roots, Musiclib.Global.Chinese.zhu25_digits,
 Musiclib.Global.Chinese.semitone_cents, Musiclib.Global.Chinese.cent_truncation,
@@ -15,7 +17,7 @@ $\log(s/q)\le(s-q)/q$ 得
 取 $s=r$，$q=\lfloor 10^{24}r\rfloor/10^{24}=1.059463094359295264561825$，
 即可取 $\varepsilon=10^{-24}$。四库本《樂律全書》转录卷一第 6 叶后、第 10 叶前及卷二十六第 27 叶后列此应钟倍律数。
 卷二十六第 3 叶前后的中等数法以京为 $10^{24}$。原书从长律求短律时将长度除以 $q$，
-这里另设有效长度与频率成反比，并在连乘期间保持同一比值。
+把长度误差换成音程误差时，这里假设频率与有效长度成反比，且连乘的每一步采用相同比值。
 \end{theorem}
 
 \begin{theorem}[曲牌分句与字音归属]\label{thm:east3-lyric}
@@ -73,6 +75,6 @@ Musiclib.Syntax.EastAsia.Gugak.palpal_reading}
 Musiclib.Syntax.EastAsia.Gugak.merge_cell, Musiclib.Syntax.EastAsia.Gugak.split_beat}
 将格长归一，细分均取正有理时值，各自起音。任意前后缀之间合并非空连续音组，
 格长、组首和组外起音均保留，恰好删去该组首音以后的组内起音。
-这是因为前缀起音严格早于组首，后缀起音不早于组末，而合并保持后缀的起点。
+前缀各音都在组首之前起音，后缀各音都在组末或其后起音。合并又保持后缀起点，因此可以按这些边界辨认各段。
 如将 $1/4,1/6,1/3,1/4$ 的中间两项合并，起音集合仅失去 $5/12$。
 \end{theorem}

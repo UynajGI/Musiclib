@@ -1,12 +1,22 @@
-# PLAN4 第 39–44 阶段：来源章节与命题对照
+# 律书、谱本与演奏传统的版本对照（39–44）
 
-按 [52.1–52.3](PLAN4.md) 核对 [39.1–44.5](PLAN4.md) 共 26 项。依据为[逐项索引](PLAN4-Index.md)、[既有核对记录](PLAN4-Sources.md)及下列分支资料。表中列出取用的章、节、页、谱段或表项；只给条目名时范围限于所述规则。年代随版本、论文或录音分别注明；「待核」表示记录没有给出该项。学派栏按资料所载流派、曲种或理论体系填写。未载原文量词的谱例按单例，描述按原有限定登记。命题段的全称量词、存在量词、等价关系和构造反例均属库内结论。
+本册按 [52.1–52.3](PLAN4.md) 对读 [39.1–44.5](PLAN4.md) 共 26 项。查找一条旋法或节拍规则时，先核定谱本、流派和演奏版本，再判断读到的是套曲名、选段、逐音记谱还是实演标注。年代按底本、转录、论文和录音分别登记。
+
+| 范围 | 可交叉核查的材料 |
+| --- | --- |
+| 39–41 | [应钟倍律的位权](PLAN4-Zhu.md) · [工尺谱及乐器版本](Syntax/EastAsia/Sources.md) |
+| 42–43 | [音级表](Math/Global/Sources.md) · [达斯坦的转接](PLAN4-Muqam-Check.md) · [两地 Segah](PLAN4-Muqam-Names.md) |
+| 44 | [合奏与分声](Syntax/Traditions/Sources.md) · [逐音配词](PLAN4-Waiata.md) · [句末音节](PLAN4-Waiata-Text.md) |
+
+[逐项索引](PLAN4-Index.md)和[既有核对记录](PLAN4-Sources.md)给出编号与出处。未载原文量词的谱例按单例登记。命题中的全称、存在、等价与构造反例归入库内推论。
 
 **版本与导入。** 以 `c543f94` 为基线，按 `57b815e` 补核。[Musiclib](Musiclib.lean) 经 [Math](Math.lean) 与 [Syntax](Syntax.lean) 导入下列模块。「东亚增补」指 `799e101` 已导入的 [Lu](Math/Global/Lu.lean) 和 [Transmission](Syntax/EastAsia/Transmission.lean)。声明按所链文件和命名空间列短名。蓝图：[东亚](Blueprint/src/p4east.tex)、[东亚增补](Blueprint/src/p4east3.tex)、[五正音](Blueprint/src/p4zheng.tex)、[南亚至大洋洲](Blueprint/src/p4regions.tex)、[分声与歌唱](Blueprint/src/p4oral3.tex)、[半行计量](Blueprint/src/p4waiata.tex)。
 
 古籍转录的 WYG、SBCK 分别指文渊阁四库全书本、四部丛刊本。日期取 Kanripo 文件的 `#+DATE`，页标与行号指固定提交的转录。底本刊刻、转录和现代论著出版分别记年。
 
 ## 39 中国律学、宫调与旋法
+
+<a id="source-39-1"></a>
 
 ### 39.1 三分损益与八度等价
 
@@ -21,6 +31,8 @@
 - 必要：任意自然数 i、j 和整数 k，若 `fᵢ/fⱼ=2^k`，消去折回因子，用 [three_two_independent](Math/Tuning/Basic.lean) 得 i=j，再得 k=0。充分：同一步且 k=0 时两边都为 1。`octave_ratio` 给两向，`octave_equiv_iff` 对 k 取存在量词。
 - 限制到 `Fin 60` 得 `jingfang_octaves`，取零次幂得 `jingfang_distinct`。`name_tables_nodup` 另核表内无重名。[Lu](Math/Global/Lu.lean) 的 `zhi_variant` 按 `normalizeZhi` 将两写归至第 48 号「质末」。
 - 反例：`octave_examples` 比较 0、12、60 步，60 与 12 不差整数个八度。第 60 步只属于递推。`zhonglu_comma` 算出第 12 步恰为毕达哥拉斯音差，异于 1。
+
+<a id="source-39-2"></a>
 
 ### 39.2 十二律、京房六十律与新法密率
 
@@ -42,6 +54,8 @@
 - [ZhuCents](Math/Global/ZhuCents.lean) 另设 `f(x)=c/x`，常数 c 与长度 x 均正。任取卷二十六积算表或卷三通长表 t，任取倍、正、半律 k，令 `m=digits t k`、`u=scale t`、`j=octaves k`。对任一正整数 n，`table_cents` 给 `0<C((u/m)ⁿ)−n(1200j−100)≤1200n/(m log 2)`。n=1 对应单项读数，其余是重复同一比值的推论。[三行读数](PLAN4-Zhu.md)依次见卷三 27a、27b、28b；卷二十六 38a–38b、40b、42b，另见 43b–44a、46a、48a。
 - 对任意正除数 q、正初长 x 和正整数精度 u，记 `Gₙ=(∑ᵢ₌₀ⁿ⁻¹ q⁻ⁱ)/u`。`positive` 以 `Gₙ<x/qⁿ` 保证 `Lₙ>0`。取卷一 q、n 正且 `Lₙ>0`，`zhu_cents` 给 `−1200n/(10²⁴ q log 2) ≤ C(x/Lₙ)−100n < 1200Gₙ/(Lₙ log 2)`。`collapsed` 取 x=u=1，首步得零，不能换算频率。
 
+<a id="source-39-3"></a>
+
 ### 39.3 宫位、主音与音级职能
 
 [四表的采用范围](Math/Global/Sources.md)：[Wang 等（ISMIR 2022）](https://doi.org/10.5281/zenodo.7316669)第 345 页图 1、第 346 页表 1 与注 2，按现代五声性调式取五声及三种七声，另两种六声未取。该文采用 CC BY 4.0。以十二音级类计律位，宫为相对零。宫商角徵羽取 0、2、4、7、9，清乐另加清角 5、变宫 11，雅乐加变徵 6、变宫 11，燕乐加清角 5、闰 10。注 2 记部分学者又称闰为清羽。此处「雅乐」和 41.1 的日本雅乐分列。
@@ -51,6 +65,8 @@
 - `Repertory.same_collection` 对任意两表 A、B 和宫位 g、h：同集推出音数相同且 `g−h=oA−oB`，这两项也足以恢复同集。偏移按五声、清乐、雅乐、燕乐取 0、0、5、7。`Repertory.different_tonic` 在此条件下把异主音双向归结为 `oA+A(i)≠oB+B(j)`。`tables`、`Repertory.common_example`：雅乐宫 5、燕乐宫 7 同集，同取第一级时异主音，改取雅乐第二级时同主音。
 
 - [Zheng](Math/Global/Zheng.lean) 的 `table_names`、`degree_note` 将正音的五个位置逐一对应到各表。`valid_iff` 对任一带宫位的音级，主音在五正音中当且仅当它唯一来自一个宫位与正音序号对。`valid_count` 每表得 60 个合法位置，`run_excluded` 表明闰在燕乐音集中却不在主音候选中。`same_gong`、`recover_gong` 给同宫同主音判据及给定主音与正音序号的唯一宫位。`same_set_other_tonic` 将上面的异主音条件限制到正音位置。
+
+<a id="source-39-4"></a>
 
 ### 39.4 律调计数、燕乐异读和犯调
 
@@ -67,6 +83,10 @@
 
 ## 40 中国谱学、琴律、戏曲与多声部
 
+核对工尺谱时先固定两表的定音。若只比较模十二的音级，八度差会消失。弦序、徽位和开孔数还须按具体乐器另作比较。
+
+<a id="source-40-1"></a>
+
 ### 40.1 工尺谱的跨表译读
 
 | 文献、版本与年代 | 体系、章节、原术语与规则 |
@@ -78,6 +98,8 @@
 - [Practice](Syntax/EastAsia/Practice.lean) 的 `Gongche.table_shift`：任意整数音高表 A、B，任意字串与整数 t，整串相差 t 推出各用字 `B(x)−A(x)=t`；逐字恒差也足以整移。`unique_shift` 由非空串的首字定 t；`empty_shift` 中每个 t 均可。
 - [Gongche](Syntax/EastAsia/Gongche.lean) 的 `shift_iff` 要求两次译读都成功。`shared_shift`、`uniform_iff` 对非空共译串、同定「上」：可整移只可能全乙或无乙；两种分别以 −12、0 实现，混用失败。`shared_readings` 给音级类一致；`regional_readings` 给音区差和缺字；`zaoluopao` 比较「上」同设 D4 的两版。
 - `candidate_iff`：候选音存在恰须有相应异体和表内读音。`independent`：给定移量时，全列可逐位选读当且仅当每位有该音差的候选对。`variants` 的「四、士」同音，「一、乙」为借读测试；`inconsistent_loan` 的两处分别需 0、1，逐位可选却无同一个读音。指法候选见 40.2。
+
+<a id="source-40-2"></a>
 
 ### 40.2 减字谱、正徽与指法路径
 
@@ -91,6 +113,8 @@
 - [Qin](Syntax/EastAsia/Qin.lean) 的 `readSign` 接收已拆分指法，`sound_retune` 处理逐弦变调。库内取正弦频，正徽按音按有效弦长倒数，泛音用既约分数分母的最低分音。`mirror_harmonic` 对任意同弦镜像正徽给泛音相等；[Practice](Syntax/EastAsia/Practice.lean) 的 `Qin.pressed` 给按音相等推出零基下标 6，反向七徽自镜像。
 - 任意调弦、频率比与候选表，`position_iff` 将筛中与候选且同音等同；`unison_iff` 要求能找出两个位置不同的同音候选。位置区分弦、散按泛及徽号，单换指不计。`fingerings_iff`：任意转接谓词、可空前态、逐音候选与路径，枚举命中推出逐音合法；反向按路径逐项取候选。`possible_iff` 在同弦同指连续按滑规则下判定路线存在。
 - `two_positions`：正调二弦九徽按音与五弦散音同为 27/16，允许重新发音时能接同一泛音。`disconnected`：只许按滑则不能接散音。
+
+<a id="source-40-3"></a>
 
 ### 40.3 联套、配字、板眼与转板
 
@@ -106,6 +130,8 @@
 - 东亚增补 `xipi_gap`：任意自然间隔 g，慢板落在 4 的倍数、原板起在奇数，故存在衔接则 g 为奇数；反向取 `[2,4]` 与 `[4+g,5+g]`。`caHua_iff` 另设两句逐字拍点 2 至 8 和 9 至 18，合格恰须 g=1。`caHua_displaced` 保留原句界把「捲」移到 10，任何 g 都失败。
 - `strip_embellish` 对任意原字及其后标记的添字列恢复原字；`unmarked_loss` 中「上」添「尺」与原「上尺」同形。`cut_restore` 对任意 n 和原串 x，删前 n 字后补 y 恢复原串当且仅当 `y=x.take n`；`cut_loss` 给删首字的非单射性。
 
+<a id="source-40-4"></a>
+
 ### 40.4 南音润腔与丝竹支声
 
 | [作品或条目、年代](Syntax/EastAsia/Sources.md) | 传统、章节与原规则 |
@@ -117,6 +143,8 @@
 - [Melody](Syntax/EastAsia/Melody.lean) 的 `stepwiseZhi` 取五声相邻进行严格过半，`cadence_rotate` 处理同移。`upperGrace_exact` 检查分时正且短于原时值。[Practice](Syntax/EastAsia/Practice.lean) 的 `Melody.phrase` 对任意各组 `0<d<D` 的整句，将 `reduce_grace` 逐项应用，恢复音高与时值并保证两音可响。`unmarked` 固定每两音一组，恢复等式仅需自然数 `d<D`。
 - 允许单音独立时，`unique_iff`：若骨干唯一则无相邻正时值下行大二度，否则可合并或保留；反向无此对只剩逐音保留。`optional_pair` 用 `(62,1),(60,3)` 对照合成 `(60,4)`。
 - 严格 `heterophony` 要求骨干、偏移和时值对应，`synchronized` 推出同长；`displaced` 两支同为 `(60,4),(62,4)`，总长 8，第一本音分别延后 1、2。骨干和总长相同不推出逐音同步。
+
+<a id="source-40-5"></a>
 
 ### 40.5 侗族大歌的声部与时间线
 
@@ -133,6 +161,8 @@
 
 ## 41 日本与韩国的谱字、调弦和段落
 
+<a id="source-41-1"></a>
+
 ### 41.1 雅乐的渡物与反复
 
 | [来源与版本](Syntax/EastAsia/Sources.md) | 传统、章节与原规则 |
@@ -143,6 +173,8 @@
 
 - [Gagaku](Syntax/EastAsia/Gagaku.lean) 与 [Versions](Syntax/EastAsia/Versions.lean)：`repeat_transfer` 对任意访问列、段表和固定源目标调给先展开后移与先移后展开相等。保留段界时，`per_visit` 从两输出相等消去每个已访问非空段的首音得位移相同；反向逐段同移。`silent_visit` 说明空段的位移不受限。
 - [Editions](Syntax/EastAsia/Editions.lean) 的 `edition_unique`：任意源调、目标调、1 至 3 遍及源段列，存在唯一目标则源通过 `perform` 且目标属律类；反向逐段 `transfer` 构造，逐项核对得唯一。`transfer_phrases` 将平调 `[4,9,4]` 移到黄钟调 `[9,2,9]`；`[9,4,9]` 合调但未按指定移调。
+
+<a id="source-41-2"></a>
 
 ### 41.2 尺八、三味线与都节
 
@@ -157,6 +189,8 @@
 - [Versions](Syntax/EastAsia/Versions.lean) 的 `Shakuhachi.different` 对任意共同孔序列、管基音、音区和整数音分修饰：轨迹不同恰须某位的 `100×(管基音半音数+八度项)+修饰` 不同；消去共同孔差，反向取该位置。`compensation` 以 −1200 音分抵消上八度。
 - [Shamisen](Syntax/EastAsia/Shamisen.lean) 与 `Versions`：`retuned` 对任意同按位的第二弦，本调修饰 x 与二上调修饰 y 同高当且仅当 `x=y+200`。`nucleus_iff` 对任意整数核 p、q 和有限音列，只有 p 通过则全列相对 p 模十二入表且至少一音相对 q 出表；反向该音兼证非空。`nucleus`：核 0、7 对 `[0,1,5]` 分歧，对 `[0]` 同收，空列同拒。
 
+<a id="source-41-3"></a>
+
 ### 41.3 玄琴的弦位、调式与井间谱
 
 | [文献、版本与年代](Syntax/EastAsia/Sources.md) | 体系、章节与原规则 |
@@ -169,6 +203,8 @@
 - 东亚增补 `degree_iff`、`readDegree_iff`：任意谱表、任意品数 n、散弦或弦与 `Fin n` 品号、按音表、调式与指定级 i，读出 i 推出表项有音名且折算后等于该级的音级类；反向由正查再逆查恢复 i。`palpal_names`、`palpal_reading` 中游弦散音林均为第四级；若某按位读汰，平调为第二级，界面调骨干无解。六指是谱表名，按位表另给。
 - [Versions](Syntax/EastAsia/Versions.lean) 的 `merge_grid` 对任意有理起点和相邻时值给起音列等式；`internal_attack` 在两项都正时给内点严格介于两端且合并后消失。东亚增补 `merge_cell` 对任意正有理、总和为 1 的格内列及任意非空连续组，合并后仍为一格。新起音必为原起音且不在该组第二音起的组内起音中；反向所有这样的原起音均保留。`split_beat` 的 `1/4,1/6,1/3,1/4` 合并中两项只失 `5/12`，`[0,1]` 非法。
 - `order_iff` 对任意两字互换，音名多重集相同；定序读数相同当且仅当两字相同。`layout_erased` 的黃太、太黃在 0、1/2 起音，忘序后相同。
+
+<a id="source-41-4"></a>
 
 ### 41.4 伽倻琴散调的长短与分段
 
@@ -185,6 +221,8 @@
 
 ## 42 南亚的音级、拉格、装饰与回归
 
+<a id="source-42-1"></a>
+
 ### 42.1 śruti、svara、grāma 与音准表
 
 | [著作、版本与年代](Math/Global/Sources.md) | 体系、章节与原规则 |
@@ -197,6 +235,8 @@
 - `index_order`：任意两张严格递增的 23 位有理数表，各自比较大小均化为下标比较。`intervals` 另只需两表处处正：若所有位置对的频率比相等，取第零位的正比值即可把一表变成另一表；反向消去任意共同的正倍数。计数不指定各份频率比。
 - `glide_endpoints` 对任意两位置取对数频率线性插值，实参数上连续且正，0、1 处回到两端。`glide_increasing` 在末频较高时给严格递增。`pa_slide` 取 64/45 至 3/2。插值方式为库内选取。
 
+<a id="source-42-2"></a>
+
 ### 42.2 拉格的方向、特征句与停驻
 
 [Bhimpalasi 条目](Math/Global/Sources.md)（北印度，网页年代待核）取上行 Sa g ma Pa n Sa，下行 Sa n Dha Pa ma g Re Sa，ma 为 vadi、Sa 为 samvadi，特征句 pakad 取 gmPnDP。上行略 Re、Dha，n→D 属下行。音级位置另取 42.1 的演示值，条目的范围限这两列及特征片段。
@@ -205,6 +245,8 @@
 - `route_iff` 对任意规则、状态和有限输入给 `route` 成功与存在 `Walk` 两向对应。从 `initial` 起要求首音 0，末音 22、两中心及特征句均已出现。[Grama](Syntax/Global/Grama.lean) 的 `Raga.check_iff` 对任意语法、起态与有限输入，在枚举覆盖全部状态时从成功取得通往终态的 `Route`，反向每一步的目标态都在枚举内。
 - `run_iff` 对任意规则、禁边表、具体状态和有限输入，用 `advance` 逐步构造 `Route`，反向沿每个合法步还原成功。`directed` 初态容许两表中任一首音，允许在 vadi 重复，仍须排除禁边；记最近后缀与命中特征句的标志，结束须已命中且末音为 vadi。`turn` 取独立的 `exampleRule`，加入禁边 13→9 排除 `[7,13,9,7,7]`。
 - `forget_iff`：忘向图相等推出任意音对在至少一个方向可行的真值相同；反向逐对相同给函数相等。`direction_loss` 两表音集、无向图相同，对 7→13 许可相反。
+
+<a id="source-42-3"></a>
 
 ### 42.3 卡纳提克母表、派生与 gamaka
 
@@ -216,6 +258,8 @@
 - [Carnatic](Math/Global/Carnatic.lean) 的 `exhaustive`：任意自然数 r、g、a、d、n，母表 `[0,r,g,a,7,d,n]` 必有 `1≤r<g≤4, a∈{5,6}, 8≤d<n≤11`；反向按两对下标和中项构造。`distinct` 给升序音列的单射，`count` 给参数及像各 72。`fibers` 逐位置计音名原像：2、3、9、10 各二，余各一。
 - `mothers_iff` 对每个母表及两列，候选命中恰有 `Daughter` 实现原列；条件为上行始 Sa、下行终 Sa、全部借自母表，保留次序重复，未加特定流派禁行。`omission`、`missing_ma`：`[0,7]` 与 `[7,0]` 适合所有母表；上行空列失败，加入 5 排除取 6 的表。
 - `skeleton` 把任意采样集 S 上正连续频率轨迹相等定义为等价关系。`adorn_iff` 对任意连续实偏移 u：乘 `exp(u)` 后骨干不变，消去正频率得 u 在 S 上为零；反向逐点代入。`adorn_twice` 给复合偏移相加，`interior` 用 `u(t)=t(1−t)` 保两端而升高中点。
+
+<a id="source-42-4"></a>
 
 ### 42.4 北印度 tihāī 和南印度 tāḷa
 
@@ -230,6 +274,10 @@
 
 ## 43 西亚旋法与中亚套曲
 
+跨版本的同名只能定位到该名称所指的层次。比较两个选段的转接还需逐曲的身份、次序和计量单位。43.4 将这些条件分别列出。
+
+<a id="source-43-1"></a>
+
 ### 43.1 阿拉伯 jins 与 sayr
 
 [Alsiadi 的 53 等分升序近似](Math/Global/Sources.md)（阿拉伯 maqām，网页年代待核）取 Rast、Bayati、Hijaz 三组格距 `9,7,6`、`6,7,9`、`5,13,4`，五音 Rast 再加 9。[Maqam](Math/Global/Maqam.lean) 的 24 格音表独立给定。中心、连接位置、有向边和终点均为模型输入。
@@ -237,6 +285,8 @@
 - [RoutesWest](Syntax/Traditions/RoutesWest.lean) 的 `Segment` 要求中心及各枢纽位在本 jins；`pivot_notes` 从两段都许可推出枢纽音在两表中。[Sayr](Syntax/Global/Sayr.lean) 的 `shared_pivot` 对合法非空路径的首步给共音必要性。`pivot_limits`：24 格中 0、2 节点共有 10，却无直接许可边；经 14 到 1 可行，若要求同一步止于 2 则失败。
 - `preserves`：固定同一组节点、任意标号映射 f 与目标关系 L，对所有起点、终点、有限路径单向保持，恰须对每个有向节点对及音 p 从 `link i j p` 推出 `L i j (f p)`。`transport` 将路径和单步两处都改为双向。必要性取单步路径，充分性按路径长度归纳，空路检查终点。
 - `ratio_preserves` 对任意正有理数换标取合法边的像，正向总成立。`ratio_exact` 反向成立恰须每条边在同一比值的所有原像上一律许可或拒绝。`fifth_paths` 另指定 24 格的 14 与 53 格的 31 同标 3/2，分别在各自图上得首步。`false_pivot` 若前图的 7 与 14 同标，像图误收 7 对应的一步。
+
+<a id="source-43-2"></a>
 
 ### 43.2 土耳其 Rast 的 seyir 与 usul
 
@@ -250,6 +300,8 @@
 - [RoutesWest](Syntax/Traditions/RoutesWest.lean) 的 `common`、`coverage` 从两支表的像皆入目标表推出合格旋律的音级归属。`collision`：将 44 改为 40 会合并同支两音。`retune_tables`、`common_path` 给充分构造：相对整数格位 17 改 16，44 与 48 各改 47，保留八度 53；两支分别严格保序，得到 0→31→53→0、必经 16、47、47。两支合看时 44 与 48 同像。
 - `durations` 对任意旋律逐音保时值及计时判定，`keep_usul` 对任意鼓键、周期数和鼓列保持伴奏判定。`synchronized` 从伴奏合格推出时长同步。鼓型和旋律的音级分别检验。
 
+<a id="source-43-3"></a>
+
 ### 43.3 波斯 dastgāh、radif、guše 与 forud
 
 | [来源与版本](Syntax/Traditions/Sources.md) | 波斯旋法、章节与原规则 |
@@ -261,6 +313,8 @@
 - [Persian](Syntax/Traditions/Persian.lean) 每八度 24 格，选 `Darāmad,Zābol,Moḵālef` 及独立收束，输入已分句。`opening_location` 从匹配成功取得连续动机位置，忽略八度。[Modal](Syntax/Traditions/Modal.lean) 的 `focus` 另取指定音区累计时值严格胜过每一其他音，`different_centres` 排除同句同时以 8、17 为此种中心。
 - `path_shift`、[RoutesWest](Syntax/Traditions/RoutesWest.lean) 的 `forud_shift` 对任意整数主音、移量、段列与收束，主音及音高同移、逐音时值不变时新旧判定相等。`discriminate` 固定前段合规，两个路径判定不同当且仅当收束判定不同。`forud_iff` 已知合调、正时值、至少两音、终止于主音时，通过即严格下降，反向严格下降补足最后约束。
 - `order_matters`：等时 `8,3,0` 与 `3,8,0` 同音集同末音，仅前者通过；`path_counterexamples` 另对照换段、越出音表及未归主音。
+
+<a id="source-43-4"></a>
 
 ### 43.4 Shashmaqom 与维吾尔十二木卡姆
 
@@ -288,6 +342,10 @@
 
 ## 44 东南亚、非洲、美洲与大洋洲的合奏和歌唱
 
+合奏中按共同时间格对齐，歌唱中按各自音节分组对齐。只留下所有起音的并集会丢失声部归属，展平逐音配词也会丢失分界。
+
+<a id="source-44-1"></a>
+
 ### 44.1 巴厘互锁、爪哇调律和锣周期
 
 | 文献、版本与年代 | 传统、章节与原规则 |
@@ -302,6 +360,8 @@
 - `gong` 对任意四个自然段长及自然倍率给累计再扩拍与逐段扩拍再累计相等。任意边界集 E、自然数 i、`0≤r<k`，`gong_boundary` 从 `ik+r∈kE` 推出 `i∈E` 且 `r=0`；反向代入。因此段内新增细格与原边界分开。
 
 - [JavaCycle](Syntax/Traditions/JavaCycle.lean) 的 `instrument` 对任意键号集合检验同一件乐器是否可奏，`common` 给三种 pathet 共有的四键，`indistinguishable` 说明只观察键位时 lima 与 nem 同判。任取四个正段长与正整数细分倍率 k，`skeleton` 证明骨干格恰是范围内 k 的倍数，`kenong_origin` 证明每个细分后的段界都在骨干层且有唯一原像，`extra` 给 k 大于一时的非骨干格。
+
+<a id="source-44-2"></a>
 
 ### 44.2 钟型、领答和其他非洲分支
 
@@ -322,6 +382,8 @@
 - [VoiceCycles](Syntax/Traditions/VoiceCycles.lean) 的 `Timeline.coincidence` 对任一共同原点给出三层同击恰在整十二格。`Response.unique` 对任意许可移位向量族 D 和固定领句 P，证明每个可实现的带标签回答 q 恰有一个向量 f 属于 D 使 `sing P f = q`，当且仅当 D 中任意两向量的差逐分量属于 P 的稳定子时两向量相等；`attack` 给每击唯一来源，`ambiguous` 给不同移位同答句的反例。`Aka.labels` 在主声部首击、末休的条件下给交换判据：位移六格且主部恰占前六格。
 - `Bagana.distinction` 对两表各自施加任意整数移量，原表第 3 指与第 2 指（零基下标 2、1）的音高差在 tezeta 为 2，anchihoye 为 1。`strings` 对任意单射指音表证明交换后有序音高对不变恰需同弦或互换 3、4 弦。`Shumba.bass` 取低音，跟奏可为一格或四格。`recover` 另取 Peterman 双手互锁，有一格与五格两解，固定 H 行后仅一格。按完整双手表比较，领奏转跟奏的唯一移量为 1，反向为 5。`right_phase` 检出前述六格练习与原谱的右手相位差。
 
+<a id="source-44-3"></a>
+
 ### 44.3 美洲的循环词与排箫轮奏
 
 | [文献、版本与年代](Syntax/Traditions/Sources.md) | 传统、谱型与采用范围 |
@@ -335,6 +397,8 @@
 - [Clave](Syntax/Traditions/Clave.lean) 与 [Accompaniment](Syntax/Traditions/Accompaniment.lean) 各取十六格。巴西两小节 2/4、探戈一小节 4/4 均按十六分音符计。[Ensembles](Syntax/Traditions/Ensembles.lean) 的 `fixed_origin` 对任意正周期两型，固定段首的零移匹配当且仅当原型相等。
 - `latin` 同步旋转有序两层：son、rumba 各自稳定子 `{0}`，轨长各 16；samba 两鼓各 `{0,8}`，轨长 8；bossa nova 低音 `{0,4,8,12}`、切分 `{0}`，轨长 16；探戈两层各 `{0,4,8,12}`，轨长 4。`same_gaps` 的 `[3,3,4,2,4]`、`[3,4,3,2,4]` 同多重集，五种词旋转和十六种格旋转均不相配。
 - `playable` 对任意两整数音域及有限旋律：有轮奏分配则首器必居两者之一，按音符下标奇偶逐项入相应音域；反向任一首器方案通过即得分配。`pipes_example` 取音域 `{1}`、`{2}` 与 `[1,2,1]`，只允许前者先奏。
+
+<a id="source-44-4"></a>
 
 ### 44.4 Inuit katajjait 与 Māori waiata
 
@@ -359,6 +423,8 @@
 - [Davies，1855 年版第 327 页、另本转录第 241 页](PLAN4-Waiata.md#分行与演唱停顿) 区分书面分行和演唱者的停顿。[WaiataBreaks](Syntax/Traditions/WaiataBreaks.lean) 的 `split_iff` 将单节配音沿给定位置拆开。两节各自按指定内部边界分段，前后段分别取音节数的最大值 L、R。`shared_iff` 对任意 N 音旋律和吟诵音给出共用位置 `L ≤ k ∧ k + R ≤ N`；`unique_iff` 要求 `L + R = N`。`different_stops` 的三音例各节分别可唱却不能共用停顿。
 
 - [Grey（1855）第 329 页第一例](PLAN4-Waiata.md#第一例的逐音配词)首两小节的末两音各配一个音节。[WaiataDavies](Syntax/Traditions/WaiataDavies.lean) 另设每音有正整数时值。对任意两列与参照音 s、t，`score_iff` 将逐音节保持相对旋律和时值等价于展平音列同移 t−s、逐音时值不变、逐音节音符数不变。`opening` 取原谱，`cut_matters`、`duration_matters` 分别改音节分界或末组内时值，构成两个反例。
+
+<a id="source-44-5"></a>
 
 ### 44.5 其余四种分组解释
 

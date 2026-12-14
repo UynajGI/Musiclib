@@ -1,6 +1,12 @@
-# 给定一条旋律，配写另一个声部
+# 声部搜索、整谱模板与最优性证书
 
-题目给出 C4、D4、C4 三个等长的音，要求另一部在 F4 到 C5 之间，每小节也唱一个音。这是第一类对位。`synthesize.py` 让 Z3 找一条符合硬规则的旋律，然后把题目和答案都写成 Lean 的 `Core.Voice`。Lean 用 `by decide +kernel` 逐条检查，生成 `Musiclib.Syntax.CertifiedScore (speciesRules .first)`，并另证每个音都在要求的音域内。拿到证书的人可以单独用 Lean 重查。[第一类规则](../../Syntax/Species.lean) · [证书示例](FirstSpecies.lean)
+| 题目 | 约束 | 结果 |
+| --- | --- | --- |
+| [第一类对位](#搜索和导出) | 定旋律、音域和硬规则 | 一个可行解与音域证明 |
+| [赋格、爵士、Tihai](#赋格爵士与-tihai-的整谱证书) | 具名模板及其整谱条件 | 对给定题目的可行性证书 |
+| [多模板比较](#多模板加权最优作曲) | 有限候选、硬规则与非负软权重 | 域内最低罚分或整个给定域无解 |
+
+题目给出 C4、D4、C4 三个等长的音，要求另一部在 F4 到 C5 之间，每小节也唱一个音。这是第一类对位。`synthesize.py` 让 Z3 找一条符合硬规则的旋律，然后把题目和答案都写成 Lean 的 `Core.Voice`。Lean 用 `by decide +kernel` 逐条检查，生成 `Musiclib.Syntax.CertifiedScore (speciesRules .first)`，并另证每个音都在要求的音域内。证书可按[独立检查](#独立检查与测试)重放。[第一类规则](../../Syntax/Species.lean) · [证书示例](FirstSpecies.lean)
 
 ## 搜索和导出
 
@@ -73,7 +79,11 @@ Lean 再从原题核对音域、硬规则和分数，并检查整个给定域，
 
 ## 独立检查与测试
 
-有自己的第二声部时，把音名放在 `--candidate` 后即可跳过搜索。第一条命令的 G4–F4–C5 能通过。第二条配的是 G4–A4–C5，开头两小节形成同向平行五度，Lean 拒绝并返回 `3`。第三条把音域缩到只能平行走八度，Z3 报告无解。最后三条依次检查第一类、有限域最优、赋格与爵士及 Tihai 模板。先按上文构建 `ScoreIO`、`FiniteSynthesis` 和 `ScoreTemplates`。
+有自己的第二声部时，把音名放在 `--candidate` 后即可跳过搜索。
+
+第一条命令的 G4–F4–C5 能通过。第二条配的是 G4–A4–C5，开头两小节形成同向平行五度，Lean 拒绝并返回 `3`。第三条把音域缩到只能平行走八度，Z3 报告无解。
+
+最后三条依次检查第一类、有限域最优、赋格与爵士及 Tihai 模板。先按上文构建 `ScoreIO`、`FiniteSynthesis` 和 `ScoreTemplates`。
 
 ```sh
 lake env python Services/Synthesis/synthesize.py C4 D4 C4 --candidate G4 F4 C5

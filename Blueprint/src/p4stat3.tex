@@ -1,5 +1,7 @@
 \section{调式分离、音程伸缩与同谱解释}
 
+在同一主音上，自然小调与和声小调的主三和弦可以相同。若只看主和弦，就看不见第七级的差别。这里先问哪些观察层足以区分调式，再考察音程伸缩和合并同谱解释对判定的影响。
+
 \begin{theorem}[分离调式所需的层]\label{thm:p4stat-modes}
 \uses{thm:p4prob-tps}
 \lean{Musiclib.Cognition.TPS.scale_injective, Musiclib.Cognition.TPS.mixed_zero_iff,
@@ -7,7 +9,7 @@ Musiclib.Cognition.TPS.separates_modes_iff, Musiclib.Cognition.TPS.mixedMetric}
 对大调、自然小调和和声小调，共用十二个调坐标和七个级数。任取固定的可见层，
 距离为零当且仅当两坐标以及每个可见层的音级集分别相同。
 这个伪度量能分离全部标签，当且仅当可见层包含七音音阶层。
-该层在同一坐标下区分三种调式；删除它后，原点两种小调的主和弦在其余每层均相同。
+固定同一坐标后，七音音阶层能区分三种调式。删去此层，在原点考察两种小调的主和弦，其余各层所见的音级集都相同。
 \href{https://doi.org/10.1525/mp.2007.24.4.329}{Lerdahl 与 Krumhansl（2007）}
 将音高空间、吸引力和延长结构纳入调性张力模型。上述五层音级集、三种调式与可见层判据沿用本库的离散定义。
 \end{theorem}
@@ -76,5 +78,5 @@ Musiclib.Syntax.Bridges.SharedScore.masses, Musiclib.Syntax.Bridges.SharedScore.
 
 任取三项概率，第一张谱为众数恰当 $p_0\ge p_1+p_2$，等号时并列。
 取 $(5,4,3)/12$，用负自然对数作代价，最优单项为推导 $0$。后两项代价不同，合并后占 $7/12$，
-第一张谱失去众数地位，且观察熵严格下降。三项权重沿用有限系综和单步语法的例子。
+第一张谱便不再是众数，观察熵也严格下降。三项权重取自前述有限系综与单步语法例。
 \end{theorem}

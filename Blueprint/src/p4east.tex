@@ -1,13 +1,16 @@
 \section{东亚律制与演奏版本}
+
+叠加十二次纯五度，与连续使用十二次同一密率，最后回到的音高有何差别？先用精确频率比比较，再用应钟倍律的表值计算截位误差。比较调名和演奏版本时，另外保留宫音、谱字与事件位置。
+
 \begin{theorem}[密率与相生]\label{thm:east-root}
 \lean{Musiclib.Global.Chinese.twelve_step, Musiclib.Global.Chinese.root_octave,
 Musiclib.Global.Chinese.fifths_open, Musiclib.Global.Chinese.truncation,
 Musiclib.Global.Chinese.zhu25_bound, Musiclib.Global.Chinese.historical_gap,
 Musiclib.Global.Chinese.cent_drift}
-十二律取京房相生前十二项。相生十二步保留因子三，不能与起点相差整数个八度。
+京房相生的前十二项给出这里的十二律。相生十二步后的比值仍含素因子三，因而与起点相差的音程无法写成整数个八度。
 密率 $r=2^{1/12}$ 的十二次幂恰为二。若 $0\le q\le r$ 且 $r-q\le e$，
 逐步分解幂差得 $0\le r^{n+1}-q^{n+1}\le(n+1)er^n$。取库内截位值
-$q=1.059463094359295264561825$（《律吕精义》原书页码与写法待核），
+$q=1.059463094359295264561825$（文渊阁四库本《樂律全書》转录卷一 10a 的应钟倍律积算，位权见后文），
 十二步短少量乘 $10^{27}$ 落在 $[6681,6682)$。音分差随步数线性增长。
 \end{theorem}
 \begin{theorem}[同宫与移调]\label{thm:east-roles}

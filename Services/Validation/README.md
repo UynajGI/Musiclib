@@ -1,8 +1,10 @@
-# 检查两个声部的对位
+# 两声部对位校验与报告解读
 
-R003 中有两拍很适合试规则。男低音从 B2 上行到 E3，男高音从 F♯3 上行到 B3。前后都是纯五度，又朝同一方向移动，这叫平行五度。在 `chorale` 规则里它加 3 分，在 `palestrina` 规则里它会让这对声部无法通过。要复现这一处，可以直接运行下方的 R003 命令。
+输入 [ScoreData v1](../IO/README.md#从自己的-lean-乐谱导出)、两个声部下标和规则名。按[输入与返回值](#输入与返回值)运行，或用 [R003](#r003-的两个规则集) 比较两套规则。该谱例中的男低音与男高音从 B2–F♯3 同向上行到 E3–B3，形成平行五度。
 
-校验器先把两个声部摆在同一条时间轴上。任一部换音或开始休止，就从这里切开一个区间。`Musiclib.Validation.inspect rules cf cp` 在这些位置检查规则，并保留两个声部各自的事件下标。`Report.accepted` 表示整对声部通过所有硬规则，`Report.softPenalty` 是每次软命中的权重之和。`accepted_iff` 证明通过等价于 `ValidCounterpoint rules cf cp`，`certify_iff` 证明此时 `certify` 恰能返回带这份证明的 `CertifiedScore rules`。[声部与规则](../../Syntax/RuleSet.lean) · [报告与证书](Check.lean)
+校验器按两个声部换音与休止的时刻划分共同区间。`Musiclib.Validation.inspect rules cf cp` 在这些位置检查规则，并保留两个声部各自的事件下标。`Report.accepted` 表示整对声部通过所有硬规则，`Report.softPenalty` 是每次软命中的权重之和。
+
+`accepted_iff` 证明通过等价于 `ValidCounterpoint rules cf cp`，`certify_iff` 证明此时 `certify` 恰能返回带这份证明的 `CertifiedScore rules`。[声部与规则](../../Syntax/RuleSet.lean) · [报告与证书](Check.lean)
 
 | 规则名 | 哪些情况影响结果 |
 | --- | --- |
@@ -16,7 +18,14 @@ R003 中有两拍很适合试规则。男低音从 B2 上行到 E3，男高音�
 
 在仓库根运行 `lake build ScoreIO ScoreValidation`，然后使用 `lake env lean --run Services/Validation/Main.lean PROFILE CF_INDEX CP_INDEX SCORE.json`。输入谱是 ScoreData v1 的规范 JSON。下标从 0 起，两者须指向不同声部。第一个是定旋律 `cf`（配写的依据），第二个是对位声部 `cp`。[CLI](Main.lean) · [谱面格式](../IO/ScoreData.lean)
 
-有效输入会在标准输出得到一份 JSON。`accepted` 给出是否通过硬规则，`penalty` 是总软罚分。`findings` 逐次给出规则名 `rule`、硬软标记 `hard`、权重 `weight`、以四分音符计的时刻 `time = [分子, 分母]`，以及可选的 `cfIndex`、`cpIndex`。硬命中的 `weight` 为 `null`。通过时退出码为 `0`，出现硬命中时为 `2`。读不懂输入、下标越界或规则名未知时会报输入错误。
+输入有效时，标准输出是一份 JSON。通过硬规则时退出码为 `0`，出现硬违规时为 `2`。格式错误、下标越界与未知规则名按输入错误处理。
+
+| 字段 | 读法 |
+| --- | --- |
+| `accepted`、`penalty` | 前者表示是否通过硬规则，后者为软罚分总和 |
+| `findings` 中的 `rule`、`hard`、`weight` | 规则名、硬软标记及权重。硬命中的权重为 `null` |
+| `time` | 以四分音符为单位的 `[分子, 分母]` |
+| `cfIndex`、`cpIndex` | 可选的定旋律和对位声部原事件下标 |
 
 ## R003 的两个规则集
 

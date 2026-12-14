@@ -1,6 +1,13 @@
-# 把 Lean 乐谱刻成谱、放出声
+# 乐谱导入、导出与渲染
 
-在这份两拍的示例里，上声部先奏 C♯4、再奏 D♭4，下声部先休止一拍、再奏 G3。两个升降号写得不同，钢琴却按同一个键。导出 MusicXML 后读回来，还能看见原来的拼写；导出 MIDI 后读回来，只能看到键号和发声时间。
+[示例](#运行示例)的上声部依次奏 C♯4、D♭4，下声部先休止再奏 G3，全谱两拍。两个上声部音对应同一键号。选择输出格式时，可以直接用它们检查拼写是否保留。
+
+| 目标 | 使用方式 | 复核方法 |
+| --- | --- | --- |
+| 查看原事件 | [Infoview](#在-lean-infoview-中读谱) | 悬停检查声部、音名、起点和时值 |
+| 交换乐谱 | [从 Lean 导出](#从自己的-lean-乐谱导出) | 在[支持子集](#可交换的子集)内核对 MusicXML 或 LilyPond 的两种拼写 |
+| 对读 MIDI | [运行示例](#运行示例) | 比较键号和起止 tick，两个音同键 |
+| 刻谱与播放 | [PDF 与音频](#实际生成-pdf-和音频) | 检查文件和实际渲染结果 |
 
 ## 在 Lean Infoview 中读谱
 
@@ -47,7 +54,9 @@ python Services/IO/test_score_io.py
 
 ## 从自己的 Lean 乐谱导出
 
-Lean 的 `Musiclib.Core.Score` 让每个声部从零开始，依次排放音符与休止，四分音符占一拍。`ScoreData.lean` 把它编码为版本 1 JSON。一个 C♯4 四分音符写成 `{"pitch":{"letter":"C","alter":1,"octave":4},"duration":[1,1]}`，休止的 `pitch` 为 `null`。声部顺序、字母、整数变化量、八度和精确分数时值都保留下来。导出前，Lean 会解码再编码；读回 MusicXML 和 LilyPond 时也要过这一关。未知版本、多余字段、非法字母、负时值和零分母都会报错。
+Lean 的 `Musiclib.Core.Score` 让每个声部从零开始，依次排放音符与休止，四分音符占一拍。`ScoreData.lean` 把它编码为版本 1 JSON。一个 C♯4 四分音符写成 `{"pitch":{"letter":"C","alter":1,"octave":4},"duration":[1,1]}`，休止的 `pitch` 为 `null`。声部顺序、字母、整数变化量、八度和精确分数时值都保留下来。
+
+导出前，Lean 会解码再编码；读回 MusicXML 和 LilyPond 时也要过这一关。未知版本、多余字段、非法字母、负时值和零分母都会报错。
 
 把下面的代码保存为 `_scratch/MyScore.lean`，将 `myScore` 换成自己的 `Score`。运行 `lake env lean --run _scratch/MyScore.lean > _scratch/my-score.json`，再把 JSON 交给前面的 `export` 命令。
 
@@ -64,6 +73,8 @@ def main : IO Unit := IO.println (Lean.toJson (ScoreData.encode myScore)).compre
 `ScoreData.decode_encode` 对任意 Lean `Score` 都证明了先编码再解码能拿回原谱。MIDI 只保留发声数据，集成测试另查其键号与时间。
 
 ## 可交换的子集
+
+导入时要区分单个 part 中的多个声部和多个 part 中相同的声部号。可用[两份同谱异写的测试文件](fixtures/README.md)核对。
 
 | 格式 | 支持范围 | 拒绝情形举例 |
 |---|---|---|

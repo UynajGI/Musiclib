@@ -1,5 +1,7 @@
 \section{Māori waiata 的半行计量与旋律分节}
 
+核对同曲异词时，可以数半行中的长短元音，可以比较各音节占几个音，也可以逐音核对时值。三种计量回答不同的问题。一段旋律即使整体同移，音节的分界也可能发生变化。
+
 \begin{theorem}[八单位半行的长短元音配置]\label{thm:waiata-metre}
 \lean{Musiclib.Syntax.Traditions.WaiataMetre.counts,
 Musiclib.Syntax.Traditions.WaiataMetre.profiles,
@@ -109,7 +111,7 @@ Musiclib.Syntax.Traditions.WaiataDavies.evenNotes,
 Musiclib.Syntax.Traditions.WaiataDavies.duration_matters}
 每音节的非空音组逐音配正整数时值。给定参照音 $s,t$，忽略歌词后，两份逐音节的相对音高和时值完全相同，
 当且仅当展平后的音列相差固定音程 $t-s$、逐音时值列相同、逐音节音符数列相同。
-正向依次展平并取组长；反向由同一组长序列依次切出音高组和时值组。
+正向将各组依次展平并记录组长。反向按同一串组长依次切分音高和时值，就能恢复逐音节的对应关系。
 
 Grey（1855）第 329 页 Davies 记谱第一例的开头两小节，分别为 Te-ra-te、pu-ko-hu。
 以 E4 为零、半音为单位，每小节的音组均为 $(0)\,(0)\,(0,1)$；以四分音符为四格，

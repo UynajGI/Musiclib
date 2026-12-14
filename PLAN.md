@@ -1,6 +1,12 @@
-# Musiclib 的研究计划
+# Musiclib 基础阶段归档（0–5）
 
-Musiclib 最初想解决一个读谱时常遇到的问题。同一个 C♯，讨论律制时要知道它的频率，分析旋律时要知道它为什么写作 C♯，配第二声部时还要知道它与哪个音同时响。计划从这些共同对象出发，逐步做到乐理定理、规则校验、作曲和语料分析。以下保留原来的六个阶段，并交代每个目标已经做到哪一步。按主题查现有代码与使用命令可读[库的总览](README.md)。
+同一个 C♯ 在律制里有频率，在音程里有字母位置，在对位里还有起止时间。阶段 0–5 约定了三种读法共用的记谱对象，并把集合分类、声部进行和规则检查接到具体谱本。本文按原目标对照实现，另列后来复用这些对象的例子。
+
+| 阶段 | 当时的问题 | 复核入口 |
+| --- | --- | --- |
+| 0–1 | 键号保留了什么信息？哪些音集经移调或倒影可以重合？ | [音高坐标](Core/Pitch.lean) · [集合分类](Math/SetTheory/Forte.lean) |
+| 2–3 | 怎样比较调律误差、循环覆盖和声部移动？重叠的旋律何时能拼接？ | [等分律](Math/Tuning/EqualTemperament.lean) · [循环覆盖](Math/Rhythm/Classification.lean) · [和弦距离](Math/Geometry/VoiceLeading.lean) · [时间窗](Math/Topos/TimeSite.lean) |
+| 4–5 | 给定一套规则，怎样找到合规的谱，又怎样回到原件核查？ | [有限搜索](Services/Synthesis/README.md) · [原谱审计](Services/Corpus/audit/README.md) · [命题审阅](Services/Formalization/README.md) |
 
 ## 0　先把音和时间写清楚
 
@@ -28,13 +34,15 @@ Musiclib 最初想解决一个读谱时常遇到的问题。同一个 C♯，讨
 
 Vuza 卡农要求节奏 $A$ 与声部进入时刻 $B$ 使每个拍位唯一写成 $a+b$，即 $A\oplus B=\mathbb Z_n$。两个集合各至少有两个元素，且均无非零平移周期。计划以 Hajós、Sands 的群分解问题为背景，目标是找出最小的 $n$。库给出 72 阶谱例，并用有限证书排除 1–71 阶的 Vuza 卡农。完整分类覆盖每个 $n>1$。六个算术族中的阶数也能精确铺砌，但任何铺砌的两因子中至少有一个具有非零平移周期。其余各阶都能构造两个因子均无非零周期的铺砌。[最小阶](Math/Rhythm/Minimum.lean) · [全阶分类](Math/Rhythm/Classification.lean)
 
+### 这些定义在其他分支中的应用
+
 逐声部拍号、相位、速度分段和不同长度音列的周期见[节拍层级](Math/Meter/Layers.lean)。[预测与声群](Math/Expectation/Integration.lean)覆盖两视角平滑、逐次惊奇度与熵变化、有限权重择优和联合独立条件下的时钟叠加。BWV 436 示例把一个转移留作验证。[探测音评分](Math/Expectation/Probes.lean)另用 music21 所载大调剖面选参，留出小调剖面检验，详见[重算方法](Services/Corpus/README.md)。逐听者试次、个体差异和独立受试群体检验仍待开展。
 
 [耦合与听觉场景](Math/Sound/Scene.lean)覆盖双振子、球面扩散、离散反射路径、时间掩蔽与音流连续性。[配器校准](Syntax/Instruments/Orchestration.lean)把给定等级映射到指定频带功率，区分零余量与正余量。各乐器实测谱和听者阈值需要独立测量。
 
 [东亚版本](Syntax/EastAsia/Editions.lean)把谱字、分段与演奏相互核对。[各地乐句](Syntax/Traditions/Performance.lean)在给定谱例中联合检查音列、节奏、段落与收束。曲牌全本、口传版本和完整地方乐种的整理仍待开展。
 
-[爵士和声](Syntax/Styles/ModernJazz.lean)用 WJD 第 222 条独奏的六小节对照两种大三度循环。扩展音、共同旋律及四度叠置的例子采用自拟配音。全库和弦符号与演奏声部的自动对齐仍待开展。
+[爵士和声](Syntax/Styles/ModernJazz.lean)用 WJD 第 222 条独奏的六小节对照两种大三度循环。扩展音、共同旋律及四度叠置的例子采用自拟配音。[WJD 对齐报告](Services/Corpus/audit/world/README.md#对齐方法)另给独奏起音与和弦标签的配对方法。
 
 [现代风格编配](Syntax/Styles/Arrangements.lean)逐句核对蓝调应答、循环和声与副歌、六个八分音符对四拍的错位、底鼓控制的增益曲线。[媒体配乐](Syntax/Styles/Media.lean)检查主题片段与画面帧对齐，以及双阈值下的连续转场。音频波形与实际播放引擎的行为另需测量。
 
@@ -46,13 +54,17 @@ Mazzola 的音乐拓扑斯原列为独立研究方向，希望定义有地址的
 
 ## 4　对位练习、结构分析与作曲
 
-[BWV 436 的双重分析](Syntax/Analysis/Continuity.lean)对第 5–6 小节片段同时给出基本结构与 GTTM 四层证书。[全曲证书](Syntax/Analysis/FullScore.lean)从原谱时间和事件索引筛选三个层次。全曲申克背景的人工分析与核对仍待完成。
+### 后来的整谱分析
+
+[BWV 436 的双重分析](Syntax/Analysis/Continuity.lean)对第 5–6 小节片段同时给出基本结构与 GTTM 四层证书。[全曲证书](Syntax/Analysis/FullScore.lean)从原谱时间和事件索引筛选三个层次。[13.3](PLAN3.md)将全曲独立分析列为缺项。
 
 [音乐叙事](Syntax/Analysis/Narrative.lean)使用指定的故事时间、指涉及解释惯例，按原谱时间核对倒叙。任意多层的相位共同复归以各层周期换算后的最小公倍数为准，样本相等的证明限于给定观测窗口。作品叙事中的指涉与听者解释仍需独立标注。
 
 [长程动机与曲式](Syntax/Phrase/Development.lean)按事件编号提取旋律，按有理时间核对相邻陈述的间隔。奏鸣曲五种教学方案检查展开有无、第二轮主调副题、回旋主题和独奏合奏交替，循环曲式检查跨乐章主题回归。BWV 436 两次终止的差异由全曲网格上的事件号、音高及起奏标志联查。[多主题赋格](Syntax/Polyphony/Combination.lean)在插部前后回查原谱，声部交换前后分别检查全谱对位。
 
-[调性布局](Syntax/Harmony/Routes.lean)把各大调区的三和弦功能派生与四部原谱核对，回到主调由分析方案另行指定。[数字低音](Syntax/Harmony/Continuo.lean)支持逐列转写、小调八度规则、低音序进与终止组合。挂留终止区分允许重起与要求同一事件的读法，严格读法蕴含宽松读法。小调变音与终止版本采用库内参数，历史谱本的逐条校勘仍待开展。
+[调性布局](Syntax/Harmony/Routes.lean)把各大调区的三和弦功能派生与四部原谱核对，回到主调由分析方案另行指定。[数字低音](Syntax/Harmony/Continuo.lean)支持逐列转写、小调八度规则、低音序进与终止组合。挂留终止区分允许重起与要求同一事件的读法，严格读法蕴含宽松读法。小调变音与终止版本采用库内参数，各底本的校勘范围见[和声资料](Syntax/Harmony/Sources.md)。
+
+### 规则、派生和搜索
 
 原计划让同一份谱可以换规则检查。`CounterpointRuleSet` 定义什么情况算硬违规、什么情况只加软罚分；`ValidCounterpoint` 表示两声部通过全部硬规则。已有 Fux 五类练习、自由节奏的众赞歌和帕莱斯特里纳规则，也允许读者写自己的规则。独立校验器能指出哪一拍、哪两个原事件触发了哪条规则。[规则与校验](Services/Validation/README.md)
 
@@ -73,4 +85,4 @@ Mazzola 的音乐拓扑斯原列为独立研究方向，希望定义有地址的
 
 [PDF 草稿](Services/Formalization/pdf_draft.py)按页提取带段首标记的定义、命题和证明，写出经转义的待审蓝图草稿并记录文件、页文本及段落摘要。扫描页和跨页公式仍需对照原文。维护者另行写出 Lean 目标，语言模型给候选步骤，Lean 重放证明并检查公理。已登记的七个论文例子保留原来的人工审阅状态 `pending`。[论文示例](Services/Formalization/README.md)
 
-数学库的目录沿着这些问题划分为 `Core`、`Math` 和 `Syntax`。六个服务分别处理谱面交换、校验、作曲、语料、论文和音频。构建数学库无需启动求解器、刻谱程序或语言模型。[模块与服务导航](README.md)
+[数学库入口](Musiclib.lean)只导入 `Core`、`Math` 和 `Syntax`。求解器、刻谱与媒体等外部依赖见[七项服务](Services/README.md)。阶段 6–11 的成果按主题收录在[蓝图导读](Blueprint/README.md)，后续验收记录见[阶段 12–22](PLAN3.md)与[阶段 23–52](PLAN4.md)。

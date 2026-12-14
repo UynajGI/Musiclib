@@ -1,4 +1,6 @@
-# 跨理论谱例的比较条件
+# 同谱比较中的匹配、时间与概率（51.3–51.5）
+
+若两个分析分别找到合格的声部匹配，还要查它们能否共用一组匹配。若两个推导映到同一份谱，还要把它们的概率相加。两类问题分别涉及约束交集和概率合并。一般观察映射及循环群映射见[51.1–2](../../PLAN4-Index.md#跨理论比较与文献核对)。
 
 ## 四声部的配对与许可（51.3）
 
@@ -12,6 +14,8 @@
 
 ## 周期标记、细分与反复（51.4）
 
+先固定时间原点与一格的实际时长。平移改变绝对时点，细分改变格号，反复则允许同一原事件在演奏中多次出现。
+
 [Time.lean](Time.lean) 取有理演奏时间和非负整数格号。`cut_translate` 把端点同移化为分点平移。`origin_commute` 在 `marked_commute` 上加入保原点条件，`origin_record` 给出每轮首拍的演奏时点和原标签。`grid_record` 再取任意格点本身作为时点。`accent_recovery` 与 `record_recovery` 复用[观察分解](../../Math/Observation.lean)：允许任意布尔重音时，格上单射是恢复的充要条件；对指定标记，任意轮反复后能恢复的充要条件是同一演奏时点上的原标记相同。`weight_scale` 按[既有强度函数](../../Math/Meter/Syncopation.lean)取同一时点的首个匹配脉冲，无匹配时强度取零。蓝图 `thm:p4cross-marked`。
 
 - 板眼采用[西皮常格与央视戏曲频道出处](../EastAsia/Sources.md)，第 0 格为板，原板一板一眼，慢板一板三眼。`xipi_marked`、`xipi_marks` 复用 [Opera.lean](../EastAsia/Opera.lean) 的第 1、8 格入收例，二倍格取第 2、16 格。`xipi_bars`、`xipi_phases` 使用 [Opera.bars 与 Opera.phase](../EastAsia/Practice.lean) 检查分句点，`xipi_cycles` 将例句平移任意多个慢板周期。
@@ -19,6 +23,8 @@
 - [Gamelan.lean](../../Math/Global/Gamelan.lean) 按布尔掩码将目标音分给 polos 和 sangsih，互补要求同时至多一部发声且两部合并还原目标。`embedded_pulse` 由 `interlock` 和 `pulse_iff` 得到原格目标音与细格发声的等价条件。`alternating_marked` 把 60、61 分到第 0、2 格，另两格同时休止。布尔分声、二倍细分及所列数值为库内模型。
 
 ## 同谱解释与概率（51.5）
+
+最可能的推导与最可能的谱分别在两个集合上比较。两个概率较低的推导若给出相同的谱，合并后的概率可能超过原来最高的一项。
 
 [SharedScore](SharedScore.lean) 在有限推导集上给定概率，观察的目标类型任意，只在像上赋权。`project` 由联合分布遗忘坐标的链式法则得到熵损失；`same_statistics` 要求两个观察对每对推导都给出相同的相等判断，推出像上熵和各点的众数判定相同。一般的众数交换条件见 [Inference](../../Math/Expectation/Inference.lean)。
 

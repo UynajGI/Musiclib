@@ -1,4 +1,14 @@
-# 构建时用到的脚本
+# 构建缓存、证明审计与证书生成
+
+命令从仓库根执行。检查公理与核对蓝图使用不同的输入清单，复核时按目标选择。
+
+| 目的 | 输入与结果 | 写入范围 |
+| --- | --- | --- |
+| [获取 Mathlib 缓存](mathlib_imports.py) | 从已跟踪源码提取直接导入，交由缓存命令获取传递依赖 | 构建与依赖目录 |
+| [审计声明](audit_axioms.lean) | 指定模块名，追踪公开及私有声明的传递公理依赖 | 输出检查结果 |
+| [核查蓝图](check_blueprint.lean) | 按渲染生成的 `Blueprint/lean_decls` 查公共入口 | 先按[蓝图手册](../Blueprint/README.md#本地构建)生成清单 |
+| [重建 Vuza 证书](vuza_certificates.py) | 生成 1–71 阶的排除证书 | 改写 `Math/Rhythm/Minimum.lean` |
+| [复用 Windows 依赖目录](link_cache.ps1) | 指向已有的共享包目录 | 当前检出的 `.lake/packages` 联接 |
 
 ## 按导入列表获取 Mathlib 缓存
 
@@ -20,7 +30,9 @@ lake env lean --run scripts/audit_axioms.lean Core.Pitch Core.Time
 
 检查器从每条声明追到它间接使用的公理，私有声明也算。允许的只有 `propext`、`Classical.choice`、`Quot.sound`。CI 对版本库里的 `Core`、`Math`、`Syntax` 和 `Musiclib` 全部模块做这项检查。它还编译一个间接使用额外公理的私有定理，核对报告能否同时指出定理名和公理名。[检查器](audit_axioms.lean) · [CI 中的完整命令](../.github/workflows/ci.yml)
 
-蓝图和节奏卡农另有两个脚本。渲染蓝图后，`check_blueprint.lean` 从公共导入查找正文点名的声明及其公理依赖。`vuza_certificates.py` 生成排除 1–71 阶 Vuza 卡农的分批证书，运行时会重新写入 `Math/Rhythm/Minimum.lean`。要核对生成结果，可执行：
+## 核对节奏卡农证书
+
+生成器会改写已跟踪的 `Math/Rhythm/Minimum.lean`。先查看该文件是否有需要保留的本地改动，再在无本地改动的检出目录运行。最后一行比较工作区与暂存区中的版本。
 
 ```sh
 python scripts/vuza_certificates.py
@@ -36,7 +48,7 @@ Python 为枚举选择因子和待检查的平移，Lean 负责验证各批结�
 ```powershell
 pwsh -File scripts/link_cache.ps1
 # 或显式指定共享目录
-pwsh -File scripts/link_cache.ps1 -Shared 'C:\Users\UynajGI\数学物理\.lake\packages'
+pwsh -File scripts/link_cache.ps1 -Shared 'D:\Musiclib\.lake\packages'
 ```
 
 脚本保留已有链接，遇到空的普通包目录会用联接替换，遇到非空普通目录会停下并提示先移走。共享目标中的文件保持原样。`.lake/` 已被 Git 忽略，联接只在这次检出中有效。也可以直接运行 `lake build`，由 Lake 获取依赖。elan 按 `lean-toolchain` 选择 `v4.34.0`。[联接脚本](link_cache.ps1) · [构建说明](../README.md)

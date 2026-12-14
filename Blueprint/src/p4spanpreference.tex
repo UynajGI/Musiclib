@@ -1,3 +1,5 @@
+一棵延长树可能得分最高，另一棵树的中心却标出了终止。若先按稳定性筛选再找终止，与反过来筛选相比，保留下来的读法何时相同？以下分别讨论有共同最优读法、偏好冲突和空候选列。
+
 \begin{theorem}[延长稳定性与终止事件的有限偏好]\label{thm:span-preference}
 \uses{thm:grammar3-rules,thm:grammar3-stability,thm:alap-preferences}
 \lean{Musiclib.Syntax.Analysis.GTTM.SpanPreference.Reading,
@@ -68,5 +70,5 @@ Musiclib.Syntax.Analysis.GTTM.SpanPreference.Example.duration_boundary}
 先应用第 7 条留下末中心。为末中心再配一棵得 4 分的延长树后，两种次序都留下此新读法。
 另以音级 20、22 的两音片段测试终止标记，末音在时刻 3 起音并保持 2 个单位。
 若末音被标为组尾且终点取 5，则只选末中心；终点取 6 或移除组尾标记，则两种读法均保留。
-以上评分、配对与标记均为库内检验用例。
+例中的分数、树的配对与位置标记由本库给定，用来检验筛选顺序及时间边界。
 \end{theorem}
