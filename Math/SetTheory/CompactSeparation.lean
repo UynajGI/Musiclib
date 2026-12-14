@@ -37,6 +37,7 @@ private theorem compact_covariance : IsCompactOperator (covariance μ k) := by
   rw [h]
   exact (∫ t, R t ∂μ).property
 
+omit [CompleteSpace H] in
 private theorem covariance_apply (v : H) :
     covariance μ k v = ∫ t, rankOne ℂ (k t) (k t) v ∂μ :=
   ContinuousLinearMap.integral_apply ((continuous_rank k).integrable_of_hasCompactSupport
@@ -95,5 +96,80 @@ private theorem exists_separating_eigenvector [μ.IsOpenPosMeasure] {x y : G} (h
   exact h (sub_eq_zero.mp hm)
 
 end Average
+
+variable [Group G] [IsTopologicalGroup G] [μ.IsHaarMeasure]
+
+section Coefficients
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  (k : C(G, H))
+
+private theorem covariance_commute (U : H →ₗᵢ[ℂ] H) (g : G) (hg : ∀ t, U (k t) = k (t * g))
+    (v : H) : covariance μ k (U v) = U (covariance μ k v) := by
+  have : μ.IsMulRightInvariant := right_invariant μ
+  rw [covariance_apply, covariance_apply, ← U.integral_comp_comm,
+    ← integral_mul_right_eq_self (fun t ↦ rankOne ℂ (k t) (k t) (U v)) g]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun t ↦ ?_)
+  simp only [← hg, rankOne_apply, U.inner_map_map, map_smul]
+
+private def coefficient : H →ₗ[ℂ] C(G, ℂ) where
+  toFun v := ⟨fun t ↦ ⟪k t, v⟫_ℂ, k.continuous.inner continuous_const⟩
+  map_add' u v := ContinuousMap.ext fun t ↦ inner_add_right (k t) u v
+  map_smul' a v := ContinuousMap.ext fun t ↦ inner_smul_right (k t) v a
+
+include μ in
+private theorem coefficient_separation (U : G → H →ₗᵢ[ℂ] H)
+    (hU : ∀ g t, U g (k t) = k (t * g)) {x y : G} (h : k x ≠ k y) :
+    ∃ V : Submodule ℂ C(G, ℂ), Module.Finite ℂ V ∧
+      (∀ g : G, ∀ f ∈ V, (⟨fun t ↦ f (t * g), f.continuous.comp
+        (continuous_id.mul continuous_const)⟩ : C(G, ℂ)) ∈ V) ∧ ∃ f ∈ V, f x ≠ f y := by
+  obtain ⟨a, ha, v, hv, hn⟩ := exists_separating_eigenvector μ k h
+  let W := eigenspace (covariance μ k).toLinearMap a
+  have : Module.Finite ℂ W :=
+    ContinuousLinearMap.finite_dimensional_eigenspace (compact_covariance μ k) a ha
+  refine ⟨W.map (coefficient k), Module.Finite.map W _, ?_, coefficient k v, ⟨v, hv, rfl⟩, hn⟩
+  rintro g _ ⟨w, hw, rfl⟩
+  refine ⟨U g⁻¹ w, ?_, ?_⟩
+  · have he : covariance μ k w = a • w := mem_eigenspace_iff.mp hw
+    apply mem_eigenspace_iff.mpr
+    change covariance μ k (U g⁻¹ w) = a • U g⁻¹ w
+    rw [covariance_commute μ k _ _ (hU g⁻¹), he, map_smul]
+  · ext t
+    change ⟪k t, U g⁻¹ w⟫_ℂ = ⟪k (t * g), w⟫_ℂ
+    rw [← (U g⁻¹).inner_map_map (k (t * g)) w, hU, mul_inv_cancel_right]
+
+end Coefficients
+
+private def shiftL2 (g : G) : Lp ℂ 2 μ →ₗᵢ[ℂ] Lp ℂ 2 μ :=
+  Lp.compMeasurePreservingₗᵢ ℂ _ (measurePreserving_mul_left μ g)
+
+include μ in
+theorem separation [T2Space G] (x y : G) (h : x ≠ y) :
+    ∃ V : Submodule ℂ C(G, ℂ), Module.Finite ℂ V ∧
+      (∀ g : G, ∀ f ∈ V, (⟨fun t ↦ f (t * g), f.continuous.comp
+        (continuous_id.mul continuous_const)⟩ : C(G, ℂ)) ∈ V) ∧ ∃ f ∈ V, f x ≠ f y := by
+  obtain ⟨f, hx, hy, -⟩ := exists_continuous_zero_one_of_isClosed isClosed_singleton
+    isClosed_singleton (Set.disjoint_singleton.mpr h)
+  let b : C(G × G, ℂ) := ⟨fun p ↦ f (p.1 * p.2),
+    Complex.continuous_ofReal.comp (f.continuous.comp continuous_mul)⟩
+  let k : C(G, Lp ℂ 2 μ) := ⟨fun t ↦ ContinuousMap.toLp 2 μ ℂ (b.curry t),
+    (ContinuousMap.toLp 2 μ ℂ).continuous.comp b.curry.continuous⟩
+  apply coefficient_separation μ k (shiftL2 μ)
+  · intro g t
+    have hm := measurePreserving_mul_left μ g
+    have he (s : G) : (k s : G → ℂ) =ᵐ[μ] b.curry s := ContinuousMap.coeFn_toLp μ _
+    apply Lp.ext
+    refine (Lp.coeFn_compMeasurePreserving (k t) hm).trans
+      ((hm.quasiMeasurePreserving.ae_eq_comp (he t)).trans ?_)
+    refine Filter.EventuallyEq.trans ?_ (he (t * g)).symm
+    refine Filter.Eventually.of_forall fun u ↦ ?_
+    change (f (t * (g * u)) : ℂ) = f (t * g * u)
+    rw [mul_assoc]
+  · intro he
+    have hb : b.curry x = b.curry y := ContinuousMap.toLp_injective μ (p := 2) (𝕜 := ℂ) he
+    have hf := DFunLike.congr_fun hb 1
+    change (f (x * 1) : ℂ) = f (y * 1) at hf
+    have fx : f x = 0 := hx (Set.mem_singleton x)
+    have fy : f y = 1 := hy (Set.mem_singleton y)
+    simp [fx, fy] at hf
 
 end Musiclib.Math.SetTheory.CompactTriple
