@@ -62,7 +62,7 @@ theorem sum_eq (xs : List Key) : (run .start xs).sum = (windows xs).sum := by
 theorem short (xs : List Key) (h : xs.length < 3) : run .start xs = [] := by
   match xs with
   | [] | [_] | [_,_] => rfl
-  | _ :: _ :: _ :: _ => simp at h
+  | _ :: _ :: _ :: _ => simp only [List.length_cons] at h; omega
 
 theorem boundaries :
     score (60,0) (64,1) (67,2) = 0 ∧ score (60,1) (63,0) (65,2) = 1 ∧

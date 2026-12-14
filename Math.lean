@@ -1,11 +1,16 @@
 import Math.SetTheory.Fourier
+import Math.SetTheory.AbelianTiling
 import Math.SetTheory.Triple
+import Math.SetTheory.CompactTriple
 import Math.Tuning.FiveLimit
 import Math.Tuning.Temperament
 import Math.Tuning.Approximation
 import Math.Tuning.Fifths
 import Math.Tuning.Comparison
 import Math.Tuning.Myhill
+import Math.Tuning.CyclicEmbedding
+import Math.Tuning.GeneratorSpectrum
+import Math.Tuning.IntervalWord
 import Math.Tuning.Modes
 import Math.Geometry.Matching
 import Math.SetTheory.Forte
@@ -73,6 +78,8 @@ import Math.Expectation.ContextKeys
 import Math.Topos.EmptyAddress
 import Math.Topos.Diagram
 import Math.Topos.Descent
+import Math.Topos.AddressWindows
+import Math.Topos.OrbitDescent
 import Math.Topos.Recursion
 import Math.Global.Greek
 import Math.Global.Indian

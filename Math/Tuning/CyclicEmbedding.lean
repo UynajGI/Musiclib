@@ -86,7 +86,9 @@ theorem spectrum_eq (s : Cyclic k n) (h : Projects σ u s) (i : ℕ) (hi : i < k
   constructor
   · rintro ⟨v, rfl⟩
     refine ⟨(v-u).val, ?_⟩
-    rw [← projected_span σ u s h _ i hi, ZMod.natCast_zmod_val, show u + (v-u) = v by abel]
+    change span s (v-u).val i = _
+    rw [← projected_span σ u s h _ i hi, ZMod.natCast_zmod_val,
+      show u + (v-u) = v by abel]
   · rintro ⟨j, rfl⟩
     exact ⟨u+j, projected_span σ u s h j i hi⟩
 

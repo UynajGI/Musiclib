@@ -12,10 +12,11 @@ def coefficient (A : Finset G) (χ : AddChar G ℂ) := ∑ a : A, χ a.val
 theorem indicator (A : Finset G) (χ : AddChar G ℂ) :
     coefficient A χ = ∑ x : G, (if x ∈ A then (1 : ℂ) else 0) * χ x := by
   rw [coefficient, Finset.sum_coe_sort]
-  simp [ite_mul, ← Finset.sum_filter]
+  simp [ite_mul]
 
 def total (A B : Finset G) (p : A × B) := p.1.val + p.2.val
 
+omit [Fintype G] [DecidableEq G] in
 theorem product (A B : Finset G) (χ : AddChar G ℂ) :
     coefficient A χ * coefficient B χ = ∑ p : A × B, χ (total A B p) := by
   rw [coefficient, coefficient, Fintype.sum_prod_type, Finset.sum_mul]
@@ -30,8 +31,8 @@ theorem inversion (A B : Finset G) (t : G) :
   simp only [product, Finset.sum_mul, ← map_add_eq_mul]
   rw [Finset.sum_comm, multiplicity, ← Finset.sum_boole, Finset.sum_mul]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
-  rw [sum_apply_eq_ite, ← sub_eq_add_neg, sub_eq_zero]
-  split <;> simp
+  rw [sum_apply_eq_ite, ← sub_eq_add_neg]
+  simp [sub_eq_zero, ite_mul]
 
 theorem spectral_tiling (A B : Finset G) :
     (∀ t : G, ∃! p : A × B, p.1.val + p.2.val = t) ↔
@@ -55,7 +56,7 @@ theorem spectral_tiling (A B : Finset G) :
     have eq := inversion A B t
     rw [Finset.sum_eq_single (0 : AddChar G ℂ)] at eq
     · have at_zero (C : Finset G) : coefficient C 0 = C.card := by simp [coefficient]
-      rw [at_zero, at_zero, zero_apply, mul_one, ← Nat.cast_mul, hc] at eq
+      rw [at_zero, at_zero, AddChar.zero_apply, mul_one, ← Nat.cast_mul, hc] at eq
       have pos : (Fintype.card G : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
       have count : (multiplicity A B t : ℂ) = 1 :=
         mul_right_cancel₀ pos (eq.symm.trans (one_mul _).symm)

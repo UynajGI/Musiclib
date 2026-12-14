@@ -51,20 +51,23 @@ def combine (p : S ⟶ (interpret X A).obj F) (q : S ⟶ (interpret X A).obj G) 
     app U := ↾fun x t ↦ pairAt A (p.hom.app U x t) (q.hom.app U x t)
     naturality := by
       intro U V i
-      ext x t
+      ext x
+      funext t
       exact congrArg₂ (pairAt A) (congrFun (p.hom.naturality_apply i x) t)
         (congrFun (q.hom.naturality_apply i x) t) }⟩
 
 theorem combine_fst (p : S ⟶ (interpret X A).obj F) (q : S ⟶ (interpret X A).obj G) :
     combine X A p q ≫ (interpret X A).map prod.fst = p := by
   apply Sheaf.hom_ext
-  ext U x t
+  ext U x
+  funext t
   exact pairAt_fst A (p.hom.app U x t) (q.hom.app U x t)
 
 theorem combine_snd (p : S ⟶ (interpret X A).obj F) (q : S ⟶ (interpret X A).obj G) :
     combine X A p q ≫ (interpret X A).map prod.snd = q := by
   apply Sheaf.hom_ext
-  ext U x t
+  ext U x
+  funext t
   exact pairAt_snd A (p.hom.app U x t) (q.hom.app U x t)
 
 theorem comparison_iso (F G : FormSpace C) : IsIso (prodComparison (interpret X A) F G) := by
@@ -78,7 +81,8 @@ theorem comparison_iso (F G : FormSpace C) : IsIso (prodComparison (interpret X 
     unfold c p q at join
     rw [join, prodComparison_fst, prodComparison_snd]
     apply Sheaf.hom_ext
-    ext U x t
+    ext U x
+    funext t
     exact pairAt_eta A (F := F) (G := G) (x t)
   · apply prod.hom_ext
     · rw [Category.assoc, prodComparison_fst, combine_fst, Category.id_comp]

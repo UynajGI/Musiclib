@@ -5,8 +5,7 @@ open Musiclib.Core
 
 abbrev Third (b c : SpelledPitch) :=
   let i := Interval.between b c
-  i.diatonic.natAbs = 2 ∧ (i.chromatic.natAbs = 3 ∨ i.chromatic.natAbs = 4) ∧
-    i.diatonic.sign = i.chromatic.sign
+  i.diatonic.natAbs = 2 ∧ i.diatonic.sign = i.chromatic.sign
 
 abbrev Figure (dir : ℤ) (cf next a b c d e : SpelledPitch) :=
   (dir = -1 ∨ dir = 1) ∧ Stable cf a ∧ ¬ Stable cf b ∧ Stable cf c ∧ Stable next e ∧

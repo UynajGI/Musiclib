@@ -10,7 +10,9 @@ def decimal (units : ℤ) (places : ℕ) : ℚ := units / (10 : ℚ) ^ places
 theorem decimal_injective (places : ℕ) : Function.Injective (fun n ↦ decimal n places) := by
   intro a b h
   have h10 : (10 : ℚ) ^ places ≠ 0 := by positivity
-  have e : (a : ℚ) = b := (div_left_inj h10).mp h
+  have e : (a : ℚ) = b := by
+    change (a : ℚ) / 10 ^ places = (b : ℚ) / 10 ^ places at h
+    exact (div_left_inj' h10).mp h
   exact_mod_cast e
 
 def embed (p : SpelledPitch) : Pitch := (p.diatonic, p.chromatic)
@@ -40,8 +42,8 @@ theorem range_iff (lo hi : ℚ) (t p : Pitch) :
 def rangeEquiv (lo hi : ℚ) (t : Pitch) :
     {p // withinBand (lo - t.2) (hi - t.2) p} ≃ {q // withinBand lo hi q} where
   toFun p := ⟨sound t p.val, (range_iff lo hi t _).mpr p.property⟩
-  invFun q := ⟨written t q.val, (range_iff lo hi t _).mp (by simp only [sound_written];
-    exact q.property)⟩
+  invFun q := ⟨written t q.val, (range_iff lo hi t _).mp
+    (by rw [sound_written]; exact q.property)⟩
   left_inv p := Subtype.ext (written_sound t p.val)
   right_inv q := Subtype.ext (sound_written t q.val)
 

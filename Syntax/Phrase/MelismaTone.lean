@@ -18,20 +18,18 @@ def Across.pair (x y : Melisma) : Across → Note × Note
   | .lastLast => (x.last, y.last)
   | .lastFirst => (x.last, y.first)
 
+def direction (a b : ℤ) : ℤ := if a < b then 1 else if b < a then -1 else 0
+
 def agrees (x y : Melisma) (speechX speechY : ℤ) (mode : Across) : Bool :=
   let pair := mode.pair x y
-  decide ((pair.2.pitch.chromatic - pair.1.pitch.chromatic).sign = (speechY - speechX).sign)
+  decide (direction pair.1.pitch.chromatic pair.2.pitch.chromatic = direction speechX speechY)
 
 def SameDirection (a b c d : ℤ) := (a < b ∧ c < d) ∨ (a = b ∧ c = d) ∨ (a > b ∧ c > d)
 
 theorem agrees_iff (x y : Melisma) (u v : ℤ) (mode : Across) :
     agrees x y u v mode = true ↔
       SameDirection (mode.pair x y).1.pitch.chromatic (mode.pair x y).2.pitch.chromatic u v := by
-  have dir (z : ℤ) : z.sign = if 0 < z then 1 else if z < 0 then -1 else 0 := by
-    cases z with
-    | ofNat n => cases n <;> simp [Int.sign]
-    | negSucc n => simp [Int.sign]
-  simp only [agrees, decide_eq_true_eq, SameDirection, dir]
+  simp only [agrees, direction, decide_eq_true_eq, SameDirection]
   split_ifs <;> omega
 
 theorem one_note (a b : Note) (u v : ℤ) (mode : Across) :
@@ -77,9 +75,11 @@ theorem adjacent (hf : Underlay f) (u v : Fin m) (h : u.val + 1 = v.val) :
   have ei : f i = v := by
     by_contra e
     have hi : f i = u := by omega
-    have le : i ≤ release hf u := Finset.le_max' _ _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _,hi⟩)
+    have le : i ≤ release hf u := Finset.le_max' (fiber f u) i
+      (Finset.mem_filter.mpr ⟨Finset.mem_univ _,hi⟩)
     exact hl.not_ge le
-  have hi : onset hf v ≤ i := Finset.min'_le _ _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _,ei⟩)
+  have hi : onset hf v ≤ i := Finset.min'_le (fiber f v) i
+    (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ei⟩)
   exact congrArg Fin.val (le_antisymm hr hi)
 
 def endpoints (hf : Underlay f) (tune : Fin n → Note) (u : Fin m) : Melisma :=

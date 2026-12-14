@@ -112,6 +112,7 @@ import Syntax.Instruments.Allocation
 import Syntax.Instruments.Keyboard
 import Syntax.Instruments.Fingerings
 import Syntax.Instruments.PositionChange
+import Syntax.Instruments.ThreeNoteWindows
 import Syntax.Instruments.Strings
 import Syntax.Instruments.Breath
 import Syntax.Instruments.Air

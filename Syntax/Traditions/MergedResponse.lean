@@ -37,8 +37,19 @@ theorem unique_merged (p u : Pattern n) (allowed : Finset (ZMod n)) :
     exact ⟨fun h ↦ hu e ⟨h.1, (union_iff _ _ _).mpr ⟨hp,h.2⟩⟩, fun h ↦ h.symm ▸ ⟨hd,hr⟩⟩
   · rintro ⟨hp, d, hd⟩
     have mem (e : ZMod n) : e ∈ allowed ∧ u = p ∪ rotate e p ↔ e = d := by
-      rw [← Finset.mem_singleton, ← hd, delays, Finset.mem_filter, union_iff]
-      simp [hp]
+      constructor
+      · rintro ⟨he, hu⟩
+        have hdelay : e ∈ delays p u allowed := by
+          rw [delays, Finset.mem_filter]
+          exact ⟨he, (union_iff _ _ _).mp hu |>.2⟩
+        rw [hd, Finset.mem_singleton] at hdelay
+        exact hdelay
+      · intro he
+        subst e
+        have hdelay : d ∈ delays p u allowed := by rw [hd]; simp
+        rw [delays, Finset.mem_filter] at hdelay
+        obtain ⟨hd, hparts⟩ := hdelay
+        exact ⟨hd, (union_iff _ _ _).mpr ⟨hp, hparts.1, hparts.2⟩⟩
     exact ⟨d, (mem d).mpr rfl, fun e ↦ (mem e).mp⟩
 
 theorem masked :

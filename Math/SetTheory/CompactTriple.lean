@@ -38,7 +38,7 @@ variable [CompactSpace G] [T2Space G] [μ.IsHaarMeasure]
 
 theorem right_null (u : G) : Measure.QuasiMeasurePreserving (fun g ↦ g * u) μ μ := by
   refine ⟨measurable_mul_const u, ?_⟩
-  rw [Measure.isMulInvariant_eq_smul_of_compactSpace _ μ]
+  rw [Measure.isMulInvariant_eq_smul_of_compactSpace (μ.map (fun g ↦ g * u)) μ]
   intro s hs
   simp [Measure.smul_apply, hs]
 
@@ -50,6 +50,7 @@ theorem correlation_congr {r s : G → ℂ} (h : r =ᵐ[μ] s) : correlation μ 
   simp only [Function.comp_apply] at hu hv
   rw [hg, hu, hv]
 
+omit [CompactSpace G] [T2Space G] in
 theorem correlation_left (r : G → ℂ) (x : G) :
     correlation μ (fun g ↦ r (x * g)) = correlation μ r := by
   funext w

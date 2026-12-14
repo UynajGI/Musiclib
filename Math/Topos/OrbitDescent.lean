@@ -41,11 +41,13 @@ theorem compatible_iff_match : a.Match p ↔
       exact he
     refine ⟨fun i ↦ if i then 1 else g, ?_⟩
     intro i j
+    change cut (inf_le_left : U i ⊓ U j ≤ U i) (a.act _ (if i then 1 else g) (p i)) =
+      cut inf_le_right (a.act _ (if j then 1 else g) (p j))
     cases i <;> cases j
     · rfl
-    · simpa only [Bool.false_eq_true, if_false, if_true, map_one, Equiv.Perm.one_apply] using
+    · simpa only [Bool.false_eq_true, ite_false, ite_true, map_one, Equiv.Perm.one_apply] using
         eq (U false ⊓ U true) inf_le_left inf_le_right
-    · simpa only [Bool.false_eq_true, if_false, if_true, map_one, Equiv.Perm.one_apply] using
+    · simpa only [Bool.false_eq_true, ite_false, ite_true, map_one, Equiv.Perm.one_apply] using
         (eq (U true ⊓ U false) inf_le_right inf_le_left).symm
     · rfl
   · rintro ⟨g,h⟩
@@ -53,7 +55,8 @@ theorem compatible_iff_match : a.Match p ↔
         cut inf_le_right (a.act _ (g true) (p true)) := h false true
     rw [a.natural, a.natural] at e
     refine ⟨(g true)⁻¹ * g false, ?_⟩
-    rw [map_mul, map_inv, Equiv.Perm.mul_apply, e, Equiv.Perm.inv_apply_self]
+    rw [map_mul, map_inv, Equiv.Perm.mul_apply, e]
+    exact Equiv.symm_apply_apply _ _
 
 theorem glue_iff (cover : V ≤ iSup U) : a.Match p ↔ ∃ x, a.Represents p inc x := by
   rw [a.compatible_iff_match p]
@@ -118,8 +121,8 @@ def permutations (X : TopCat.{0}) :
       invFun := fun x t ↦ σ.symm (x t)
       left_inv := fun x ↦ funext fun t ↦ σ.symm_apply_apply (x t)
       right_inv := fun x ↦ funext fun t ↦ σ.apply_symm_apply (x t) }
-    map_one' := by ext x t; rfl
-    map_mul' := by intros; ext x t; rfl }
+    map_one' := by ext x; rfl
+    map_mul' := by intros; ext x; rfl }
   natural _ _ _ := rfl
 
 open ThreeBeats
@@ -143,7 +146,8 @@ theorem different_orbits :
     cases i
     · have h : t.val.val ≤ 1 := t.property
       change phrase false t = ceg ⟨t.val,trivial⟩
-      simp [phrase, ceg]; split <;> split <;> omega
+      rcases (show t.val.val = 0 ∨ t.val.val = 1 by omega) with e | e <;>
+        simp [phrase, ceg, e]
     · have h : 1 ≤ t.val.val := t.property
       change phrase true t = ceg ⟨t.val,trivial⟩
       simp [phrase, ceg, show t.val.val ≠ 0 by omega]
