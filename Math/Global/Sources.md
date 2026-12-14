@@ -30,6 +30,8 @@
 
 ## 卡纳提克音阶、装饰与分组
 
+[方向禁边](CarnaticEdges.lean)使用两张外给的有向音级对表，延续 `Daughter` 的音级位置编码。每列分别配对相邻项，保留重复音形成的自环。`direction_matters` 对上行 0、7 与下行 7、0 比较正反两张禁表；该算例的禁表为库内输入。
+
 [Imai 作者稿 §1](https://arxiv.org/abs/2109.12475) 固定 C、G，在 F 与 F♯ 中取一，另两个四音区各取二。[Koduri 等 2014，§1.1 图 1 邻段](https://doi.org/10.1080/09298215.2013.866145) 区分十二个位置与十六个音名；同一组 svara 可因 gamaka 区分 rāga。`Carnatic.fibers` 在位置 2、3、9、10 各有两个音名。`Daughter` 只定义借母表音、两向都出现 Sa 的派生条件，保留音列顺序和重复。`mothers_iff` 判定全部许可母表，未在此模型设定具体流派的禁行与曲折规则。`adorn_iff` 和 `interior` 以任意连续的对数频率偏移刻画指定骨干采样和音间变化。
 
 [Clarke 2017，§7.2](https://doi.org/10.30535/mto.23.3.3) 描述北印度三叠句末次结束通常与 sam 重合。`Indian.repeated_return` 另约定自 sam 起、末击计一。[Kuriakose 等 2015，§I](https://doi.org/10.1109/NCC.2015.7084906) 采用 mrudangam 击、mātra、tāla 周期层级。南印度 `Grouping` 另取非空正整数分组和各组等时细格数，偏移显式给出，不预设末击与句长的换算。`offset_example` 的混合细分和 `last_attack` 的统一四分均为库内算例。

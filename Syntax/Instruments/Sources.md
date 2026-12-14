@@ -10,6 +10,8 @@
 
 ## 配器与织体
 
+[MusicXML 4.0 的 semitones](https://www.w3.org/2021/06/musicxml40/musicxml-reference/data-types/semitones/) 允许有限小数。[DecimalTransposition](DecimalTransposition.lean) 以整数自然音级和有理半音作坐标，把有符号整数除以十的相应次幂；八度改动分别加 7 级和 12 半音。`rangeEquiv` 把书写闭区间与实音闭区间一一对应，`sound_integral` 和 `written_integral` 核对整数移调。该模块只处理移调语义。
+
 - [MusicXML 4.0 的 transpose](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/transpose/) 把移调定义为从记谱音得到实音所加的音程。`Ensemble.lean` 中的 `Instrument.sound` 按 `Core.Interval` 同时移动字母级数和半音数。`Instrument.range_iff` 给出实音音域与谱面音域的等价判据。例中降 B 单簧管记谱 C4 发 B♭3。维也纳交响乐音源库 [Clarinet in B♭](https://www.vsl.co.at/academy/woodwinds/clarinet) 的 Notation、Range 和 Sound production 各节列出向下大二度移调、实音 D3 至 B♭6 及音区划分。例中采用收窄的实音区间 50–82。
 - Sandell（1995）研究同时发声的乐器组合与频谱因素对融合感的影响，见 [Music Perception](https://doi.org/10.2307/40285694)。`Part.power` 按实音和频带给定非负整数权重，`mix` 按线性增益相加。`Balanced` 在所有声部每次起音时检查正在发声的主声部在指定频带领先的最小差值。它假定音内权重恒定，未拟合感知响度、相位或掩蔽阈值。
 - Brady 与 Hamm 的 [Texture](https://viva.pressbooks.pub/openmusictheory/chapter/texture/) 讨论主调音乐的节奏协调和复调音乐的声部独立性。`Texture.Homorhythmic` 要求两声部音符的起止逐一对应。`Accompanied` 检查旋律变化、伴奏覆盖和频带平衡。`Polyphonic` 选取两声部均有音高变化、且各自在对方的长音中另起一音的情形。这些局部特征可同时出现。`BrokenChord` 检查单声部音级集合恰好覆盖所给和弦，`PedalBass` 要求一个较低长音覆盖变化的上声部。

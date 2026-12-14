@@ -1,0 +1,37 @@
+\section{谱面位置、旋法行进与移调}
+
+\begin{theorem}[含静默回跳的终止与原位置]\label{thm:p5-jumps}
+\uses{thm:ties-repeats}
+\lean{Musiclib.Core.Repeats.JumpRules.no_infinite,
+Musiclib.Core.Repeats.JumpRules.read_output, Musiclib.Core.Repeats.JumpRules.reaches_exit}
+状态含原谱位置和轮次。若每次发声转移及无声转移均使同一良基量严格下降，则无无限合法轨迹。
+每个输出按记录的位置能读回同一事件。若每个非出口状态都有后继，从初态可到达出口。
+\end{theorem}
+\begin{proof}
+对状态的良基量归纳。无限轨迹去掉首步仍无限，与后继状态的归纳假设矛盾。
+非出口时选一次转移，接上后继的终止轨迹。按轨迹归纳，静默步不增加输出，发声步由谱面读取式确定事件。
+\end{proof}
+
+\begin{theorem}[派生音阶的有向禁边]\label{thm:p5-edges}
+\lean{Musiclib.Global.Carnatic.allowedMothers_iff, Musiclib.Global.Carnatic.direction_matters}
+给定上行、下行及其各自的禁边集，母表通过筛选当且仅当存在实现两列且遵守禁边的派生音阶。
+\end{theorem}
+\begin{proof}
+分别将两列与各自的尾列配对，逐对排除禁边。用母表成员判据得到派生音阶，按两列相等代换即可。
+\end{proof}
+
+\begin{theorem}[小数半音的正逆移调]\label{thm:p5-decimal}
+\lean{Musiclib.Syntax.Instruments.DecimalTransposition.decimal_injective,
+Musiclib.Syntax.Instruments.DecimalTransposition.written_sound,
+Musiclib.Syntax.Instruments.DecimalTransposition.sound_written,
+Musiclib.Syntax.Instruments.DecimalTransposition.rangeEquiv,
+Musiclib.Syntax.Instruments.DecimalTransposition.sound_integral,
+Musiclib.Syntax.Instruments.DecimalTransposition.written_integral,
+Musiclib.Syntax.Instruments.DecimalTransposition.band_integral}
+半音移调量为 $c$，另移 $k$ 个八度。令 $t=c+12k$，实音域 $[L,H]$ 对应书写音域
+$[L-t,H-t]$。保留自然音级的正逆移调在这两个子类型之间互逆，且在整数坐标上与原移调一致。
+\end{theorem}
+\begin{proof}
+固定位数时，有限小数乘以十的相应次幂即可恢复原整数。对自然音级和有理半音分别加减移调量，
+再将半音平移移到两个不等式的另一侧，即得音域对应。
+\end{proof}

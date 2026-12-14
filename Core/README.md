@@ -32,7 +32,7 @@
 | 连续发声能否确定第二次起音？ | `sound_preserved` 比较发声；`reattack` 给出同音重奏和单个长音在分界时刻的起音差异。 | [Ties](Ties.lean) · [挂留和原事件](../Syntax/Harmony/Sources.md) |
 | 两个结尾怎样对应原谱？ | `volta_play` 依次读主体、第一结尾、主体、第二结尾。`body_twice` 区分同一位置的两个轮次，`Passage.read_position` 从任一合法输出下标恢复原事件。 | [Repeats](Repeats.lean) |
 
-这里的反复由有限嵌套的谱段给定。任意回跳还需要状态更新、出口和终止条件，见[待证命题](../THEORY.md#待证命题)。
+对任意回跳，[JumpRules](JumpRules.lean) 把原谱位置和轮次列组成状态，由 `route` 指定每次发声或无声转移的后继。只要两类转换都严格降低同一良基量，`no_infinite` 就排除无限合法轨迹。`read_output` 对每次输出核对原谱事件。若每个非出口状态都有后继，`reaches_exit` 还给出从初态到出口的轨迹。
 
 ## 从文件回到原谱
 

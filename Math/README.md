@@ -44,7 +44,7 @@
 
 - [希腊四音列](Global/Greek.lean)核对两个四音列的接续。后续谱本的终止音与变音许可见[历史记谱](../Syntax/README.md#历史记谱与各地传统)。
 - [中国律学](Global/Chinese.lean)从五度连生和折回八度计算比值。[律名与读法](Global/Lu.lean)和[宫调表](Global/Zheng.lean)区分同名、同音集与同主音。朱载堉应钟倍律的[位权与误差](Global/ZhuMeasure.lean)、[音分换算](Global/ZhuCents.lean)可与[原数](../PLAN4-Zhu.md)对读。
-- [印度音级与 Tihai](Global/Indian.lean)区分落在某轮首拍和恰在下一轮首拍。[卡纳提克母表](Global/Carnatic.lean)以给定上下行列寻找母表，`mothers_iff` 说明何时存在相应的派生音阶。旋法行进另需方向规则。
+- [印度音级与 Tihai](Global/Indian.lean)区分落在某轮首拍和恰在下一轮首拍。[卡纳提克母表](Global/Carnatic.lean)以给定上下行列寻找母表，`mothers_iff` 说明何时存在相应的派生音阶。[方向禁边](Global/CarnaticEdges.lean)分别检查两列的相邻音，`allowedMothers_iff` 给出守禁派生音阶的存在判据。
 - [Maqam](Global/Maqam.lean)比较不同分割下的音列拼接；[甘美兰](Global/Gamelan.lean)分别处理调律表和互补声部。逐句及合奏的时间条件见[各地演奏](../Syntax/Traditions/Sources.md)。
 
 ## 节奏与节拍

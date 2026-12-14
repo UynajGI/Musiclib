@@ -80,7 +80,7 @@
 
 | 输入 | 核查问题 | 模块 |
 | --- | --- | --- |
-| 记谱音、移调量和音域 | 整数半音下，实音和记谱音的音域能否正逆对应？配器分工何时保留起音和延续？ | [Transposition](Instruments/Transposition.lean) · [Allocation](Instruments/Allocation.lean) · [Texture](Instruments/Texture.lean) |
+| 记谱音、移调量和音域 | 整数和小数半音下，实音和记谱音的音域怎样正逆对应？配器分工何时保留起音和延续？ | [Transposition](Instruments/Transposition.lean) · [DecimalTransposition](Instruments/DecimalTransposition.lean) · [Allocation](Instruments/Allocation.lean) · [Texture](Instruments/Texture.lean) |
 | 候选指法与前后状态 | 单音可达时，连续演奏还有没有一条合法路径？手指跨度、踏板、弦位和换弓分别在哪个时刻检查？ | [Playing](Instruments/Playing.lean) · [Fingerings](Instruments/Fingerings.lean) · [Paths](Instruments/Paths.lean) · [Keyboard](Instruments/Keyboard.lean) · [Strings](Instruments/Strings.lean) |
 | 气量、声区和乐句 | 给定消耗与补气规则，哪些位置允许换气或跨越声区？ | [Air](Instruments/Air.lean) · [Breath](Instruments/Breath.lean) · [Vocal](Instruments/Vocal.lean) · [Expression](Instruments/Expression.lean) |
 | 频带功率与听阈 | 给定校准后，逐时刻核对掩蔽余量。只看起点可能遗漏渐强中的冲突。 | [Orchestration](Instruments/Orchestration.lean) · [Ensemble](Instruments/Ensemble.lean) |

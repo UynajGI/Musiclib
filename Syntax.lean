@@ -101,6 +101,7 @@ import Syntax.Phrase.Development
 import Syntax.Instruments.Ensemble
 import Syntax.Instruments.Orchestration
 import Syntax.Instruments.Transposition
+import Syntax.Instruments.DecimalTransposition
 import Syntax.Instruments.Texture
 import Syntax.Instruments.Allocation
 import Syntax.Instruments.Keyboard
