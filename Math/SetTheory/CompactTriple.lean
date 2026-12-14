@@ -111,7 +111,7 @@ omit [T2Space G] in
 theorem matrix_eq_of_translate_eq {r : G → ℂ} (hr : Integrable r μ) (hn : Nonsingular μ r)
     {x y : G} (h : (fun g ↦ r (x * g)) =ᵐ[μ] fun g ↦ r (y * g)) :
     D.matrix x = D.matrix y := by
-  apply (hn d D).mul_right_injective
+  apply (hn d D).mul_right_inj.mp
   rw [← fourier_left μ D hr x, ← fourier_left μ D hr y]
   exact fourier_congr μ h D
 
@@ -122,6 +122,7 @@ theorem right_null (u : G) : Measure.QuasiMeasurePreserving (fun g ↦ g * u) μ
   intro s hs
   simp [Measure.smul_apply, hs]
 
+omit [T2Space G] in
 theorem correlation_congr {r s : G → ℂ} (h : r =ᵐ[μ] s) : correlation μ r = correlation μ s := by
   funext w
   apply integral_congr_ae
@@ -137,6 +138,7 @@ theorem correlation_left (r : G → ℂ) (x : G) :
   simpa only [correlation, mul_assoc] using integral_mul_left_eq_self (μ := μ)
     (fun g ↦ conj (r g) * r (g * w.1) * r (g * w.2)) x
 
+omit [T2Space G] in
 theorem translate_preserves {r s : G → ℂ} (h : Translate μ r s) :
     correlation μ r =ᵐ[μ.prod μ] correlation μ s := by
   obtain ⟨x,hx⟩ := h
