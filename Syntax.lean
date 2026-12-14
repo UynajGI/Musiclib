@@ -5,6 +5,7 @@ import Syntax.Counterpoint.SpeciesEvidence
 import Syntax.Counterpoint.Cambiata
 import Syntax.Counterpoint.CambiataPassage
 import Syntax.Counterpoint.Conflicts
+import Syntax.Counterpoint.FifthSpeciesDuration
 import Syntax.Functional
 import Syntax.TonalReduction
 import Syntax.FiniteSynthesis
@@ -49,6 +50,7 @@ import Syntax.Traditions.WaiataMetre
 import Syntax.Traditions.WaiataEnding
 import Syntax.Traditions.WaiataBreaks
 import Syntax.Traditions.WaiataDavies
+import Syntax.Traditions.OralOrnaments
 import Syntax.Global.Sayr
 import Syntax.Grammar
 import Syntax.Language
@@ -142,6 +144,7 @@ import Syntax.Analysis.Hierarchy
 import Syntax.Analysis.Continuity
 import Syntax.Analysis.Register
 import Syntax.Analysis.InterruptedLine
+import Syntax.Analysis.InterruptionRests
 import Syntax.Analysis.Comparison
 import Syntax.Analysis.Alap
 import Syntax.Analysis.SpanPreference

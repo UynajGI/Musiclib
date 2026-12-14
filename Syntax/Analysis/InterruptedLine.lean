@@ -36,6 +36,98 @@ def deletionTarget {xs : List Frame} {k : Key} (certificate : IndexCertificate x
 def CompleteDeletion {xs : List Frame} {k : Key} (certificate : IndexCertificate xs k) : Prop :=
   Chain xs (deletionTarget certificate)
 
+private theorem ordered_sublist {n : ℕ} (xs : List Frame) (f : Fin n → Frame) :
+    (List.ofFn f).Sublist xs ↔ ∃ p : Fin n → Fin xs.length, StrictMono p ∧
+      ∀ i, xs.get (p i) = f i := by
+  induction xs generalizing n with
+  | nil =>
+    cases n with
+    | zero =>
+      exact ⟨fun _ ↦ ⟨Fin.elim0, fun {i} ↦ Fin.elim0 i, fun i ↦ Fin.elim0 i⟩, fun _ ↦ .slnil⟩
+    | succ n =>
+      constructor
+      · simp [List.ofFn_succ]
+      · rintro ⟨p, _⟩
+        exact Fin.elim0 (p 0)
+  | cons a xs ih =>
+    rw [List.sublist_cons_iff]
+    constructor
+    · rintro (skip | ⟨rest, take, sub⟩)
+      · obtain ⟨p, hp, eq⟩ := (ih f).mp skip
+        exact ⟨fun i ↦ (p i).succ, fun _ _ h ↦ Fin.succ_lt_succ_iff.mpr (hp h), eq⟩
+      cases n with
+      | zero => simp at take
+      | succ n =>
+        rw [List.ofFn_succ, List.cons.injEq] at take
+        obtain ⟨rfl, rfl⟩ := take
+        obtain ⟨p, hp, eq⟩ := (ih _).mp sub
+        let q : Fin (n+1) → Fin (xs.length+1) := Fin.cases 0 fun i ↦ (p i).succ
+        refine ⟨q, ?_, ?_⟩
+        · intro i j h
+          cases i using Fin.cases <;> cases j using Fin.cases <;> simp [q] at h ⊢
+          exact hp h
+        · intro i
+          cases i using Fin.cases with
+          | zero => rfl
+          | succ i => exact eq i
+    · rintro ⟨p, hp, eq⟩
+      have drop {m : ℕ} (u : Fin m → Fin n) (mono : StrictMono u)
+          (pos : ∀ i, p (u i) ≠ 0) : (List.ofFn fun i ↦ f (u i)).Sublist xs := by
+        let q : Fin m → Fin xs.length := fun i ↦ (p (u i)).pred (pos i)
+        have next (i) : (q i).succ = p (u i) := Fin.succ_pred _ _
+        refine (ih _).mpr ⟨q, ?_, ?_⟩
+        · intro i j h
+          rw [← Fin.succ_lt_succ_iff, next, next]
+          exact hp (mono h)
+        · intro i
+          change (a :: xs).get (q i).succ = _
+          rw [next, eq]
+      by_cases zero : ∀ i, p i ≠ 0
+      · exact .inl (drop id strictMono_id zero)
+      cases n with
+      | zero => exact (zero fun i ↦ Fin.elim0 i).elim
+      | succ n =>
+        have atHead : p 0 = 0 := by
+          by_contra ne
+          exact zero fun i ↦ (lt_of_lt_of_le (Fin.pos_of_ne_zero ne)
+            (hp.monotone (Fin.zero_le i))).ne.symm
+        right
+        rw [List.ofFn_succ, ← eq 0, atHead, List.get_cons_zero]
+        exact ⟨_, rfl, drop Fin.succ (fun _ _ h ↦ Fin.succ_lt_succ_iff.mpr h)
+          (fun i ↦ (atHead ▸ hp (Fin.succ_pos i) : (0 : Fin (a :: xs).length) < _).ne.symm)⟩
+
+theorem recognizes_iff_sublist (xs : List Frame) (k : Key) :
+    Recognizes xs k ↔ ∃ a b c d e, [a,b,c,d,e].Sublist xs ∧ Interruption k a b c d e := by
+  constructor
+  · rintro ⟨p, hp, ok⟩
+    have sub := (ordered_sublist xs (fun i ↦ readFrame xs (p i))).mpr ⟨p, hp, fun _ ↦ rfl⟩
+    exact ⟨_, _, _, _, _, sub, ok⟩
+  · rintro ⟨a,b,c,d,e,sub,ok⟩
+    obtain ⟨p, hp, eq⟩ := (ordered_sublist xs ![a,b,c,d,e]).mp sub
+    refine ⟨p, hp, ?_⟩
+    simp only [readFrame, eq]
+    exact ok
+
+def detect (xs : List Frame) (k : Key) : Bool :=
+  (xs.sublistsLen 5).any fun row ↦ match row with
+    | [a,b,c,d,e] => decide (Interruption k a b c d e)
+    | _ => false
+
+theorem detect_iff (xs : List Frame) (k : Key) : detect xs k = true ↔ Recognizes xs k := by
+  rw [detect, List.any_eq_true, recognizes_iff_sublist]
+  constructor
+  · rintro ⟨row, mem, ok⟩
+    split at ok
+    · exact ⟨_, _, _, _, _, (List.mem_sublistsLen.mp mem).1, of_decide_eq_true ok⟩
+    · contradiction
+  · rintro ⟨a,b,c,d,e,sub,ok⟩
+    exact ⟨_, List.mem_sublistsLen.mpr ⟨sub, rfl⟩, decide_eq_true ok⟩
+
+theorem under_insertion {xs ys : List Frame} {k : Key} (sub : xs.Sublist ys)
+    (h : Recognizes xs k) : Recognizes ys k := by
+  obtain ⟨a,b,c,d,e,original,ok⟩ := (recognizes_iff_sublist xs k).mp h
+  exact (recognizes_iff_sublist ys k).mpr ⟨a,b,c,d,e,original.trans sub,ok⟩
+
 namespace Example
 
 private def key : Key := ⟨⟨.C, 0, 3⟩, .major⟩
@@ -58,7 +150,7 @@ def fiveFrames : List Frame :=
   [tonic 0 .E, fifth 1 .B, tonic 2 .E, fifth 3 .B, tonic 4 .C]
 
 def fiveCertificate : IndexCertificate fiveFrames key where
-  positions := fun i ↦ ⟨i.val, by simpa [fiveFrames] using i.isLt⟩
+  positions := fun i ↦ ⟨i.val, i.isLt⟩
   ordered := by intro i j hij; exact hij
   interruption := by decide +kernel
 
