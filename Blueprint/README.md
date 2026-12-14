@@ -66,8 +66,10 @@ plasTeX 用 leanblueprint 插件生成 `Blueprint/web/index.html` 和依赖图�
 
 `\lean{...}` 给出 `import Musiclib` 后可查询的完整名字，`\uses{...}` 指向蓝图中的定义或定理，`\leanok` 标记已形式化的条目。CLI 输出、语料计数和人工审阅各自连回服务说明，那里有产生结果的命令和输入。
 
-渲染正文时会生成 `Blueprint/lean_decls`。检查器在公共导入中逐个查名，再用 `Lean.collectAxioms` 找出每条声明间接依赖的公理。清单为空、名字不存在或依赖 `sorryAx` 都会报错。正文和分册有些条目绑定了声明，条目内未写 `\leanok`。判断证明状态时查声明及其公理；查模型尚缺的推广时看[待证命题](../THEORY.md#待证命题)。
+渲染正文时会生成 `Blueprint/lean_decls`。检查器在公共导入中逐个查名，再用 `Lean.collectAxioms` 找出每条声明间接依赖的公理。清单为空、名字不存在或依赖 `sorryAx` 都会报错。正文和分册有些条目绑定了声明，条目内未写 `\leanok`。判断证明状态时查声明及其公理；适用范围见[模型条件](../THEORY.md#模型条件)。
 
 CI 另查全部稳定模块的声明，直接导入 `exists_vuza_iff_not_goodShape`、`least_vuza_order`，核对分类两侧的例子。最后重放 `python scripts/vuza_certificates.py`，要求生成的 `Math/Rhythm/Minimum.lean` 与提交的一致。[声明检查器](../scripts/check_blueprint.lean) · [CI 工作流](../.github/workflows/ci.yml)
 
 [阶段验收](../PLAN4.md#第二十五批与文献验收)采用提交 `0a37669` 的源码与蓝图。2026-12-14 在 218 的独立目录重新渲染修订稿，使用该版已构建的模块核查 3,099 处声明引用。检查通过，生成的声明清单与验收版逐字一致。[首页四部终止示例](../README.md#从一段四部终止开始)在同一环境输出 `true`、`false`。
+
+[阶段 53](../PLAN5.md) 的验收提交 `04a4383` 在 218 重新渲染后通过 3,191 条声明引用检查。[第五版蓝图](src/p5.tex)分别给出三阶配对、测试代数上的卷积比较和紧群三阶相关重构的证明。

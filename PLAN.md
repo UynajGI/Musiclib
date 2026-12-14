@@ -52,7 +52,7 @@ Tymoczko 的和弦空间把每个声部的音高绕成圆，再把只差声部�
 
 Mazzola 的音乐拓扑斯以有地址的音乐对象为起点。[基础模型](Math/Topos/Basic.lean)给出有址坐标的 Yoneda 对应。取时间开窗为地址时，在相交处一致的音级赋值能唯一粘合。[模地址变换](Math/Topos/ModuleAddress.lean)处理半线性映射与平移的复合、具名函数的拉回和差分恒等式。
 
-后续在[阶段 16](PLAN3.md#分项证据)核对了标识方向和协调图。[标识](Math/Topos/Coordination.lean)为单态射当且仅当逐地址单射；从相容族恢复对象的存在性还需检查[标识像](Math/Topos/CoordinationImage.lean)。[框架](Math/Topos/Diagram.lean)与[局部坐标下降](Math/Topos/Descent.lean)分别处理图的解释和坐标粘合。两种地址模型间的比较及只在同构下相容的推广，见[待证命题](THEORY.md#待证命题)。
+后续在[阶段 16](PLAN3.md#分项证据)核对了标识方向和协调图。[标识](Math/Topos/Coordination.lean)为单态射当且仅当逐地址单射；从相容族恢复对象的存在性还需检查[标识像](Math/Topos/CoordinationImage.lean)。[框架](Math/Topos/Diagram.lean)与[局部坐标下降](Math/Topos/Descent.lean)分别处理图的解释和坐标粘合。两种地址模型间的比较及只在同构下相容的推广，见 [53.6 的积比较](Math/Topos/AddressWindows.lean)和 [53.7 的局部下降](Math/Topos/OrbitDescent.lean)。
 
 ## 4　对位练习、结构分析与作曲
 

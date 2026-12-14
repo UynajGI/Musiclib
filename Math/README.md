@@ -20,8 +20,10 @@
 | 有多少集合类？ | `ForteClassCount` 在十二音级的全部 4096 个子集上以移调和倒影取商，得 224 类，含空集和全集。按集合大小细分时须相应限制不动点计数。 | [Forte](SetTheory/Forte.lean) · [Cardinality](SetTheory/Cardinality.lean) |
 | 如何给轨道选代表？ | 区分作用群、规范次序与同基数编号。Z 关系需同时核对计数相同和轨道不同；与印刷表逐项对号另需版本。 | [Orbits](SetTheory/Orbits.lean) · [Orders](SetTheory/Orders.lean) · [Numbering](SetTheory/Numbering.lean) |
 | 怎样从相关函数恢复集合？ | 正阶循环群上，若第一个集合的指示函数各频率的傅里叶系数均非零，`triple_iff_translate` 证明三阶相关相等当且仅当两集合相差平移。另查零谱点、相位延拓与同相关例。 | [Fourier](SetTheory/Fourier.lean) · [Triple](SetTheory/Triple.lean) |
-| 紧群上的左平移会改变什么？ | 三阶相关不变，`r(xg)` 的傅里叶矩阵为 `F_r(D) D(x)`。由相关恢复平移量的方向见[待证命题](../THEORY.md#待证命题)。 | [CompactTriple](SetTheory/CompactTriple.lean) · [Kakarala 原式](../PLAN4-Chapters23-29.md#L198) |
+| 紧群上的左平移会改变什么？ | 左平移保持三阶相关，`r(xg)` 的傅里叶矩阵为 `F_r(D) D(x)`。对紧 Hausdorff 群上的复可积函数 `r,s`，若 `r` 的每个不可约酉傅里叶矩阵都可逆，三阶相关几乎处处相等就能恢复同一个左平移量。 | [平移](SetTheory/CompactTriple.lean) · [重构](SetTheory/CompactEvaluation.lean) · [Kakarala 原式](../PLAN4-Chapters23-29.md#L198) |
 | 有限交换群如何检验铺砌？ | 两集基数之积为群阶，且非平凡特征处系数乘积均为零，恰好等价于每个元素唯一分解。`inversion` 逐点恢复表示次数。 | [AbelianTiling](SetTheory/AbelianTiling.lean) · [Kolountzakis 与 Matolcsi](../PLAN4-Chapters23-29.md#L308) |
+
+**紧群重构。** [三阶核的积分](SetTheory/CompactMoments.lean)确定公共积分，[连续测试函数的配对](SetTheory/CompactPairing.lean)确定卷积像的内积和三阶矩。在[有限维右平移不变空间构成的测试代数](SetTheory/CompactTests.lean)上，[谱非奇异性](SetTheory/CompactSpectrum.lean)与内积等式给出[两个卷积算子的双射性](SetTheory/CompactBijection.lean)。[两个算子的复合](SetTheory/CompactTransport.lean)将 `M_r h` 送到 `M_s h`，并保持内积、乘法和单位元。由[共同取值点](SetTheory/CompactEvaluation.lean)得到对所有测试函数都成立的 `M_s h(1)=M_r h(y)`；再由[分点性](SetTheory/CompactSeparation.lean)和[测试积分唯一性](SetTheory/CompactUniqueness.lean)推出 `s(g)=r(y⁻¹g)` 几乎处处成立。
 
 **三和弦与音网。** [大小三和弦](NeoRiemannian/Basic.lean)上，P、L、R 是保留两个共同音的三种对合。[共同音](NeoRiemannian/CommonTones.lean)与[生成元距离](NeoRiemannian/Distance.lean)分别问一步保留哪些音、到目标至少需要几步。[对偶性](NeoRiemannian/Duality.lean)刻画这组作用与移调、倒影在 24 个三和弦置换中的中央化子关系；[不变量](NeoRiemannian/Invariants.lean)另有标记条件。由[音网](NeoRiemannian/Tonnetz.lean)到[周期格](NeoRiemannian/Lattice.lean)再到[几何实现](NeoRiemannian/Realization.lean)，可核对十二音版本的 24 个三角面及其环面拓扑。
 

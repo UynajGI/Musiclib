@@ -1,6 +1,6 @@
 # Musiclib 全库理论与证明范围
 
-[首页](README.md) · [按领域查结论](#按领域查结论) · [待证命题](#待证命题) · [阶段 53 的证明结果](#阶段-53-的证明结果) · [模型条件](#模型条件) · [已知反例](#已知反例) · [来源与证据](#来源与证据)
+[首页](README.md) · [按领域查结论](#按领域查结论) · [阶段 53 的证明结果](#阶段-53-的证明结果) · [模型条件](#模型条件) · [已知反例](#已知反例) · [来源与证据](#来源与证据)
 
 [Musiclib](Musiclib.lean) 导入 [Core](Core.lean)、[Math](Math.lean) 和 [Syntax](Syntax.lean)。三份手册分别列出[记谱对象](Core/README.md)、[数学模型](Math/README.md)与[音乐句法](Syntax/README.md)的全部模块。[蓝图](Blueprint/README.md)按证明依赖组织，[服务](Services/README.md)按输入材料和复核方法组织。研究阶段只用于追溯版本与验收记录。
 
@@ -21,13 +21,9 @@
 | 如何计算调性距离、预测和声群统计？ | 84 个大调和弦语境的距离满足三角不等式。惊奇度、熵和条件分布按支持集计算；起音计数、同时发声数与无序音对数有不同的期望。 | [认知与概率](Math/README.md#认知与概率) · [作品和听者留出](Services/Corpus/README.md#听者刺激和作品留出) |
 | 如何从局部作品或观测恢复结构？ | 时间窗交叠一致时可粘合音级赋值。观察值能唯一确定目标属性，当且仅当每组具有相同观察的输入都给出相同属性。 | [音乐拓扑斯](Math/README.md#地址与局部作品) · [同谱比较](Syntax/README.md#搜索与跨理论比较) |
 
-## 待证命题
-
-**53.4 紧群上的三阶相关重构。** 设 `r,s` 是紧 Hausdorff 群上的复可积函数，`r` 在每个连续不可约酉表示上的傅里叶矩阵均可逆。若二者的三阶相关在积 Haar 测度下几乎处处相等，待证明存在同一个 `x`，使 `s(g)=r(xg)` 几乎处处成立。精确命题为 [CompactTriple.Reconstruction](Math/SetTheory/CompactTriple.lean)，原式见 [Kakarala 定理 2](PLAN4-Chapters23-29.md#L198)。
-
 ## 阶段 53 的证明结果
 
-[第五版计划](PLAN5.md)记录 15 组问题的原始量词与验收结果。下表列出 14 组完整结果及 53.4 已证的方向。
+[第五版计划](PLAN5.md)中的 15 组问题均已完成。下表列出各项的条件、结论和证明入口，原始量词与验收记录见计划。
 
 ### 记谱与数学结构
 
@@ -36,7 +32,7 @@
 | 53.1 乐谱回跳 | 发声和静默转换都严格降低同一良基量时，无无限合法轨迹，每个输出可从原位置读回。非出口均可继续时存在通向出口的轨迹。 | [JumpRules](Core/JumpRules.lean) |
 | 53.2 循环嵌入 | 从保持且反映循环序的单射构造严格递增提升 `p(j+k)=p(j)+n`。每个 `0≤i<k` 的顺向音程谱等于全部 `span s j i` 的取值集合。 | [spectrum_eq、original_examples](Math/Tuning/CyclicEmbedding.lean) |
 | 53.3 良构性 | `k≥2` 时，良构等价于等步长或满足 Myhill 性质。音数与原周期互素时排除等步长。相同起点次序的共同音程词双向保持良构性和 Myhill 性质。 | [生成链](Math/Tuning/GeneratorSpectrum.lean) · [共同词](Math/Tuning/IntervalWord.lean) |
-| 53.4 三阶相关 | 左平移保持三阶相关，无需谱可逆条件。左平移 `r(xg)` 的傅里叶矩阵为 `F_r(D) D(x)`。正阶循环群的指示函数另有非零谱下的双向结果。 | [紧群](Math/SetTheory/CompactTriple.lean) · [循环群](Math/SetTheory/Triple.lean) |
+| 53.4 三阶相关 | 设 `r,s` 是紧 Hausdorff 群上的复可积函数。若 `r` 在每个连续不可约酉表示上的傅里叶矩阵均可逆，三阶相关在积 Haar 测度下几乎处处相等当且仅当存在同一个 `x` 使 `s(g)=r(xg)` 几乎处处成立。由平移推出相关相等无需谱条件。 | [重构与等价定理](Math/SetTheory/CompactEvaluation.lean) · [平移不变性](Math/SetTheory/CompactTriple.lean) · [Kakarala 定理 2](PLAN4-Chapters23-29.md#L198) · [循环群](Math/SetTheory/Triple.lean) |
 | 53.5 唯一和表示 | 在任意有限交换群中，每个元素恰有一个有序和表示，当且仅当两集基数之积等于群阶且每个非平凡特征处两傅里叶系数之积为零。 | [spectral_tiling](Math/SetTheory/AbelianTiling.lean) |
 | 53.6 地址与时间窗 | 小地址范畴中固定地址求值，再取时间窗上的全函数层。二元积比较映射可逆，保持标识的配对与投影复合。 | [comparison_iso、identifier_pair](Math/Topos/AddressWindows.lean) |
 | 53.7 局部作品 | 群作用与限制交换时，交窗同轨等价于两窗可选严格相容代表并粘合。固定右窗代表后，全局同轨由右窗稳定子判定。C–E–G 与 G–E–G 给出局部匹配、全局不同轨的例子。 | [glue_iff、normalized_iff、different_orbits](Math/Topos/OrbitDescent.lean) |

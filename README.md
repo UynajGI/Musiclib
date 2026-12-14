@@ -2,7 +2,7 @@
 
 Musiclib 用 Lean 4 定义乐谱、证明乐理命题，并在具体作品上检查分析和写作规则。库中既有任意阶节奏卡农的分类，也有只适用于指定谱本、律制或声部配置的结论。每条结论的适用范围由声明中的类型、量词和假设确定。
 
-[全库理论与证明范围](THEORY.md) · [待证命题](THEORY.md#待证命题) · [蓝图导读](Blueprint/README.md) · [在线蓝图](https://uynajgi.github.io/Musiclib/) · [七项服务](Services/README.md) · [构建与复核](#构建与复核)
+[全库理论与证明范围](THEORY.md) · [阶段 53 的证明结果](THEORY.md#阶段-53-的证明结果) · [蓝图导读](Blueprint/README.md) · [在线蓝图](https://uynajgi.github.io/Musiclib/) · [七项服务](Services/README.md) · [构建与复核](#构建与复核)
 
 | 查阅目的 | 手册 | 源码入口 |
 | --- | --- | --- |

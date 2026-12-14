@@ -1,15 +1,20 @@
 # Musiclib 阶段 53 计划（第五版）
 
-本阶段处理[全库理论手册](THEORY.md#阶段-53-的证明结果)列出的 15 组问题。已完成 14 组。53.4 已证明左平移保三阶相关，反过来从相关恢复平移量仍待证明。
+本阶段已完成 [53.1 至 53.15](THEORY.md#阶段-53-的证明结果) 全部 15 组问题。53.4 在紧 Hausdorff 群上证明了三阶相关重构：从相关相等恢复左平移时，仅要求第一个函数的傅里叶矩阵处处可逆；左平移保持三阶相关无需谱条件。
 
-2026-12-14，提交 `2a65932` 在 218 通过 `lake build Musiclib`（4424 个构建任务）。`scripts/audit_axioms.lean` 检查 379 个正式模块的 29372 个声明。重新渲染[蓝图](Blueprint/src/p5.tex)后，`scripts/check_blueprint.lean` 核对 3168 条声明引用。以上数字是全库检查范围，完成组数按下表的数学命题计算。
+2026-12-14，以下两个提交均在 218 通过 `lake build Musiclib`、`scripts/audit_axioms.lean` 和重新渲染[蓝图](Blueprint/src/p5.tex)后的 `scripts/check_blueprint.lean`。检查范围为全库，完成组数按下表的数学命题计算。
+
+| 提交 | 阶段进度 | 构建任务 | 正式模块 | 审计声明 | 蓝图引用 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `2a65932` | 14/15 | 4424 | 379 | 29372 | 3168 |
+| `04a4383` | 15/15 | 4433 | 388 | 29599 | 3191 |
 
 | 阶段项 | 主题 | 现有入口 | 完成记录 |
 | --- | --- | --- | --- |
 | 53.1 | 任意回跳的展开终止与原事件定位 | [JumpRules](Core/JumpRules.lean) | 已完成：`no_infinite`、`read_output`、`reaches_exit` |
 | 53.2 | 循环音阶嵌入的整数提升与谱对应 | [CyclicEmbedding](Math/Tuning/CyclicEmbedding.lean) | 已完成：`projects_lift`、`spectrum_eq`、`original_examples` |
 | 53.3 | 良构性、共同音程词与 Myhill 判据 | [生成链](Math/Tuning/GeneratorSpectrum.lean) · [共同词](Math/Tuning/IntervalWord.lean) | 已完成：`myhill_of_wellFormed_coprime`、`SameWord.myhill_iff`、`SameWord.wellFormed_iff` |
-| 53.4 | 紧群函数的三阶相关重构 | [CompactTriple](Math/SetTheory/CompactTriple.lean) | 部分完成：`translate_preserves`、`fourier_left` 已证；`Reconstruction` 为待证命题 |
+| 53.4 | 紧群函数的三阶相关重构 | [原命题与平移不变性](Math/SetTheory/CompactTriple.lean) · [重构](Math/SetTheory/CompactEvaluation.lean) | 已完成：`reconstruction` 证明 `Reconstruction`，与 `translate_preserves` 合为 `correlation_eq_iff_translate` |
 | 53.5 | 有限交换群的频谱铺砌判据 | [AbelianTiling](Math/SetTheory/AbelianTiling.lean) | 已完成：`inversion`、`spectral_tiling` |
 | 53.6 | 地址预层与时间窗解释的积比较 | [AddressWindows](Math/Topos/AddressWindows.lean) | 已完成：`comparison_iso`、`identifier_pair`、`projections`、`simple_pair` |
 | 53.7 | 只在坐标同构下相容的局部下降 | [OrbitDescent](Math/Topos/OrbitDescent.lean) | 已完成：`glue_iff`、`normalized_iff`、`different_orbits` |
