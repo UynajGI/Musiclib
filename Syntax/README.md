@@ -24,6 +24,8 @@
 
 [和声来源](Harmony/Sources.md)列出 BWV 436 第 20 至 24 拍与末句的不同读法。和弦标签、配写实例和实际伴奏转写在记录中分别注明。
 
+[导音减三和弦](Harmony/LeadingToneGrammar.lean)在原来的 I、IV、V 词汇上加入大调原位 vii°。检查树时读 `recognize_iff`，只给和弦列时读 `parses_iff`，关闭许可后用 `closed_generated_iff` 回到原语言。
+
 ## 对位与复调
 
 [RuleSet](RuleSet.lean) 规定硬规则和软罚分，[Alignment](Alignment.lean) 按原事件对齐声部。核验一处平行五度时，先固定声部顺序和规则集，再看[两套 R003 规则](../Services/Validation/README.md#r003-的两个规则集)。同一段自由节奏乐谱用于五类练习时，还需检验定旋律和每小节时值是否合适。
@@ -34,6 +36,8 @@
 - **共同选谱。** [JointChoice](Polyphony/JointChoice.lean) 对有限候选检查所有声部对和整体约束。[ArcConsistency](Polyphony/ArcConsistency.lean) 的 `odd_cycle` 说明每条边上都有局部支持仍可能找不到共同选择。
 
 [第三类五音音型](Counterpoint/Cambiata.lean)在第二音后跳进三度。`no_treatment` 由此排除旧规则中的经过音与邻音处理。核对教学谱例见[复调来源](Polyphony/Sources.md)，核对完整作品的入口、声部交换和伴奏窗口见[四重奏与赋格](../Services/Corpus/README.md#乐章与赋格)。
+
+[整段第三类](Counterpoint/CambiataPassage.lean)逐处检查五音许可；[第五类时值](Counterpoint/FifthSpeciesDuration.lean)对照准备、同一事件的延续及解决时刻。[双重赋格的两种呈示](Polyphony/JointExposition.lean)分别核对两个主题和答题的起点，两种读法都要等呈示结束后才能结合。
 
 ## 旋律与曲式
 
@@ -50,7 +54,9 @@
 
 **BWV 436。** [第 5–6 小节](Analysis/Continuity.lean)有具体删音顺序。[全曲](Analysis/FullScore.lean)的 `levels` 按事件变化、外声部起奏、外声部同时起奏且协和，从 224 格得到 75、60、44 个位置。[另一份分层记录](Analysis/Sources.md#bwv-436-全曲与局部归约)从 75 个事件边界依次选出 64、51 帧。两套筛选条件不同。逐步归约要另列删音理由、声部来源与支撑；末句的两种读法见[原谱复算](../Services/Corpus/reduction.py)。
 
-**调性音乐生成理论（GTTM）。** 分组、节拍、时间跨度和延长分别有结构条件。通过结构检查后，仍可能有多棵树。查偏好时须保留适用的上下文、比较顺序及并列结果。
+**中断和休止。** [五帧枚举](Analysis/InterruptedLine.lean)按原位置找出两次起始和属支撑。[声部连续性](Analysis/InterruptionRests.lean)再查原谱事件。同样的五帧结构可以配连续发声，也可以在结构分界处有休止。
+
+**调性音乐生成理论（GTTM）。** 分组、节拍、时间跨度和延长分别有结构条件。通过结构检查后，仍可能有多棵树。[偏好次序](Analysis/PreferenceOrder.lean)对给定线索列逐层保留并列最大项。
 
 | 分析对象 | 核查方式 | 源码 |
 | --- | --- | --- |
@@ -77,6 +83,8 @@
 | 歌唱与口传 | 指定音节、起止、分行与重复规则。Davies 谱例的局部对读和整首歌的版本判断分开记录。 | [口传](Traditions/Oral.lean) · [歌唱](Traditions/Singing.lean) · [演奏](Traditions/Performance.lean) · [节律](Traditions/WaiataMetre.lean) · [分界](Traditions/WaiataBreaks.lean) · [收尾](Traditions/WaiataEnding.lean) · [Davies](Traditions/WaiataDavies.lean) |
 
 具体版本和乐器配置见[东亚资料](EastAsia/Sources.md)，逐条计量与原文见[旋法、合奏和歌唱资料](Traditions/Sources.md)。
+
+[旋法路径](Traditions/ModalPaths.lean)按段列举 Čahārgāh 和 Rast 的分支。[周期落音](Traditions/PathetCadence.lean)在可奏键集相同的情况下比较各位置的许可。[音节内辅助音](Traditions/OralOrnaments.lean)用 Davies 开头两小节的分组说明怎样保持各音节的实际时间边界。
 
 ## 乐器与配器
 

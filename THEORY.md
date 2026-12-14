@@ -1,6 +1,6 @@
 # Musiclib 全库理论与证明范围
 
-[首页](README.md) · [按领域查结论](#按领域查结论) · [阶段 53 的证明结果](#阶段-53-的证明结果) · [模型条件](#模型条件) · [已知反例](#已知反例) · [来源与证据](#来源与证据)
+[首页](README.md) · [按领域查结论](#按领域查结论) · [阶段 54 的证明结果](#阶段-54-的证明结果) · [阶段 53 的证明结果](#阶段-53-的证明结果) · [模型条件](#模型条件) · [已知反例](#已知反例) · [来源与证据](#来源与证据)
 
 [Musiclib](Musiclib.lean) 导入 [Core](Core.lean)、[Math](Math.lean) 和 [Syntax](Syntax.lean)。三份手册分别列出[记谱对象](Core/README.md)、[数学模型](Math/README.md)与[音乐句法](Syntax/README.md)的全部模块。[蓝图](Blueprint/README.md)按证明依赖组织，[服务](Services/README.md)按输入材料和复核方法组织。研究阶段只用于追溯版本与验收记录。
 
@@ -20,6 +20,23 @@
 | 演奏、风格和画面如何对时？ | 保持总时长且延迟非常数的可微变速有加速和减速。摇摆、力度、参数重排、帧对齐和双阈值转场依各自的时间单位及次序检查。 | [演奏与信号](Math/README.md#演奏与信号) · [风格与媒体](Syntax/README.md#风格与媒体) |
 | 如何计算调性距离、预测和声群统计？ | 84 个大调和弦语境的距离满足三角不等式。惊奇度、熵和条件分布按支持集计算；起音计数、同时发声数与无序音对数有不同的期望。 | [认知与概率](Math/README.md#认知与概率) · [作品和听者留出](Services/Corpus/README.md#听者刺激和作品留出) |
 | 如何从局部作品或观测恢复结构？ | 时间窗交叠一致时可粘合音级赋值。观察值能唯一确定目标属性，当且仅当每组具有相同观察的输入都给出相同属性。 | [音乐拓扑斯](Math/README.md#地址与局部作品) · [同谱比较](Syntax/README.md#搜索与跨理论比较) |
+
+## 阶段 54 的证明结果
+
+[第六版计划](PLAN6.md)按三组问题组织。下表按编号列出可检查的命题；[蓝图](Blueprint/src/p6.tex)给出声明与证明步骤，[验收记录](PLAN6.md#验收记录)列出各版本的检查范围。
+
+| 编号 | 证明入口 | 条件与结论 |
+| --- | --- | --- |
+| 54.1 | [导音减三和弦](Syntax/Harmony/LeadingToneGrammar.lean) | 大调原位 vii° 可作属功能。`parses_iff` 刻画可派生的有限列；关闭许可恢复原语言。 |
+| 54.2 | [双重赋格](Syntax/Polyphony/JointExposition.lean) | 两主题同时进入且答题同起时，先后呈示判据失败。两种呈示都要求各自完成后才能进入结合段。 |
+| 54.3 | [第三类整段许可](Syntax/Counterpoint/CambiataPassage.lean) | 五音型只许可第二音的例外。`old_iff_uncovered` 在新许可下刻画何时仍满足原规则。 |
+| 54.4 | [结构中断](Syntax/Analysis/InterruptedLine.lean) | `detect_iff` 把五帧枚举与递增索引对应。插入帧保留识别，实际删音另给归约链。 |
+| 54.5 | [时间跨度偏好](Syntax/Analysis/PreferenceOrder.lean) | 逐项筛选等于按字典序取最大。对非空候选列，重排同一批线索前后的结果相同，当且仅当两种次序至少共有一个最优项。 |
+| 54.6 | [旋法生成](Syntax/Traditions/ModalPaths.lean) | 每一读法与分段派生对应。Čahārgāh 可选是否经过 Moḵālef，Rast 的两种下行在指定音表下互斥。 |
+| 54.7 | [周期落音](Syntax/Traditions/PathetCadence.lean) | 给定各位置许可表，刻画能区分 lima 与 nem 的落音；同步正整数细分保留候选集。 |
+| 54.9 | [第五类延留](Syntax/Counterpoint/FifthSpeciesDuration.lean) | 先查同一原事件，再加准备起点和延留时限。弱位许可不变，整段许可严格收紧。 |
+| 54.10 | [中断处的发声](Syntax/Analysis/InterruptionRests.lean) | 给定四声部前景，时间窗内逐时刻发声当且仅当没有正长重叠的休止。相同删音可对应不同的发声情况。 |
+| 54.13 | [音节内辅助音](Syntax/Traditions/OralOrnaments.lean) | 同组内正时长的折返至少需三格。合并保留骨干子列、歌词、各组时间边界及全句末音。 |
 
 ## 阶段 53 的证明结果
 
@@ -57,11 +74,11 @@
 | 领域 | 当前范围 | 尚缺的规则或输入 |
 | --- | --- | --- |
 | 历史记谱 | [圣咏](Syntax/Global/Chant.lean)与[唱名](Syntax/Global/Solmization.lean)检查给定许可；[有量记谱](Syntax/Global/Mensural.lean)证明选定读法后的时值及替换。 | 从时期、上下文和底本自动确定变音、比例、时值层及分割点的许可。 |
-| 功能和声与低音教学 | [功能语言](Syntax/Language.lean)的完整刻画使用 I、IV、V；[低音练习](Syntax/Harmony/Sources.md)按给定版本配音。 | 纳入更多功能词汇和产生式，例如 VII；对比 Durante 与 Fenaroli 时还需同调、同向的原表和补音约定。 |
-| 复调与曲式 | [对位与复调](Syntax/README.md#对位与复调)采用指定的不协和处理与主题入口；[奏鸣曲](Syntax/Form/Rotations.lean)检查五种教学方案。 | 第三、第五类的更多装饰及不协和许可，同时呈示型双重赋格，第五型开头合奏允许转调的规则。 |
-| 申克与 GTTM | [归约与分组](Syntax/README.md#归约与分组)保留原事件、结构和偏好。全曲筛选证书与逐步删音记录分开。 | 更一般的概念休止和中断；分组的分支数、节拍相位、特殊归约、时间跨度规则的许可和偏好交互需指定版本及参数。 |
+| 功能和声与低音教学 | [功能语言](Syntax/Language.lean)使用 I、IV、V，[扩展语法](Syntax/Harmony/LeadingToneGrammar.lean)可选原位 vii°；[低音练习](Syntax/Harmony/Sources.md)按给定版本配音。 | 导音和弦的其他转位和产生式；对比 Durante 与 Fenaroli 还需同调、同向的原表和补音约定。 |
+| 复调与曲式 | [对位与复调](Syntax/README.md#对位与复调)含第三类五音例外、第五类延留时限及双重赋格的两种呈示；[奏鸣曲](Syntax/Form/Rotations.lean)检查五种教学方案。 | 连续不协和音和装饰性解决的其他版本、全曲赋格调性布局、第五型开头合奏允许转调的规则。 |
+| 申克与 GTTM | [归约与分组](Syntax/README.md#归约与分组)分开检查三度线中断、实际休止、归约步骤与有限偏好序列。 | 其他基本线的中断形式、从未分段总谱确定候选层级及跨版本的偏好次序。 |
 | 节拍与风格 | [节拍模型](Math/Meter/Sources.md)中部分层要求直接起音、同时或等距；和声节奏可忽略转位及重复。[风格判据](Syntax/Styles/Sources.md)按给定句界和重音检查。 | 放宽起音、相位或分组限制后的判据，跨拍即兴、切分和风格例外的上下文规则。 |
-| 各地谱本与演奏 | [东亚](Syntax/EastAsia/Sources.md)与[其他传统](Syntax/Traditions/Sources.md)分别固定谱字、调弦、乐句路径和周期。 | 地方板式和口传装饰，波斯与土耳其旋法的其他路径，爪哇 pathet 的落音条件，拉美伴奏的其他分声与变体。 |
+| 各地谱本与演奏 | [东亚](Syntax/EastAsia/Sources.md)与[其他传统](Syntax/Traditions/Sources.md)分别固定谱字、调弦、乐句路径、落音许可表及音节内装饰。 | 各版本的爪哇 pathet 落音表、未分句的旋法路径、其他口传装饰、地方板式和拉美伴奏分声。 |
 | 乐器与连续演奏 | [指法与配器](Syntax/Instruments/Sources.md)按候选、转接和校准筛选；[演奏时间](Math/README.md#演奏与信号)分别使用正导数、正下界或 Lipschitz 条件。 | 吉他横按、推弦与滑音的联合动作模型；速度相关摇摆比需说明离拍点和平均方法。 |
 | 声场、听觉与信号 | [声学](Math/Sound/Sources.md)分开规定共同阻抗、反射衰减、混响过阈、远场及时间掩蔽。[信号处理](Math/Modern/Sources.md)取有限边带、指定采样与有界反馈。 | 变更传播几何、阻抗、衰减函数或边带截断时，须重核误差和可辨识条件。 |
 | 预期、调性与声群 | [认知与概率](Math/README.md#认知与概率)固定调性词汇、特征和概率模型。带标记时钟的计数定理依赖强度及联合独立假设。 | 多特征怎样合成听者反应，改变支持集或引入相关起音和时长后的计数规律。 |
@@ -110,5 +127,6 @@
 | [阶段 12–22](PLAN3.md) | 原计划 25/32，约定理论部分 13/13。13.3 的理论结果计入后者，独立全曲分析仍缺。 |
 | [阶段 23–52](PLAN4.md) | [130 个任务编号](PLAN4-Index.md)包括 121 项分支研究、5 项跨理论比较和 4 项文献核对。[来源表](PLAN4-Sources.md)限定在这些编号内。 |
 | [阶段 53](PLAN5.md) | 15 组理论问题的定义域、证明、反例与[蓝图](Blueprint/src/p5.tex)。 |
+| [阶段 54](PLAN6.md) | 调性和声与复调、层级分析和各地音乐传统的[定理及反例](Blueprint/src/p6.tex)。 |
 
 第四版原文和具体待核条件可按[音高与循环结构](PLAN4-Chapters23-29.md#最小待证陈述与依赖)、[节拍与句法](PLAN4-Chapters30-38.md#最小待证陈述与依赖)、[谱本与传统](PLAN4-Chapters39-44.md#最小待证陈述与依赖)、[声音与形式语义](PLAN4-Chapters45-50.md#open-statements)回查。各阶段的条目相互复用，验收分母只适用于各自的任务清单。
