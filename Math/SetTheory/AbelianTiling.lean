@@ -61,8 +61,9 @@ theorem spectral_tiling (A B : Finset G) :
       have count : (multiplicity A B t : ℂ) = 1 :=
         mul_right_cancel₀ pos (eq.symm.trans (one_mul _).symm)
       have hm : multiplicity A B t = 1 := by exact_mod_cast count
-      simpa only [multiplicity, Finset.card_eq_one_iff_existsUnique, Finset.mem_filter,
-        Finset.mem_univ, true_and, total] using hm
+      obtain ⟨p, hp, hu⟩ := Finset.card_eq_one_iff_existsUnique.mp hm
+      refine ⟨p, (Finset.mem_filter.mp hp).2, fun q hq ↦ ?_⟩
+      exact hu q (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hq⟩)
     · intro χ _ hχ
       rw [hz χ hχ, zero_mul]
     · simp

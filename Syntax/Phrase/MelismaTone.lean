@@ -29,8 +29,9 @@ def SameDirection (a b c d : ℤ) := (a < b ∧ c < d) ∨ (a = b ∧ c = d) ∨
 theorem agrees_iff (x y : Melisma) (u v : ℤ) (mode : Across) :
     agrees x y u v mode = true ↔
       SameDirection (mode.pair x y).1.pitch.chromatic (mode.pair x y).2.pitch.chromatic u v := by
-  simp only [agrees, direction, decide_eq_true_eq, SameDirection]
-  split_ifs <;> omega
+  simp only [agrees, decide_eq_true_eq]
+  unfold direction SameDirection
+  split_ifs <;> constructor <;> intro h <;> omega
 
 theorem one_note (a b : Note) (u v : ℤ) (mode : Across) :
     agrees ⟨a, []⟩ ⟨b, []⟩ u v mode = agrees ⟨a, []⟩ ⟨b, []⟩ u v .firstFirst := by

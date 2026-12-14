@@ -39,7 +39,8 @@ theorem no_treatment {dir cf next a b c d e} (h : Figure dir cf next a b c d e)
 theorem two_directions :
     Figure (-1) ⟨.C,0,4⟩ ⟨.B,0,3⟩ ⟨.C,0,5⟩ ⟨.B,0,4⟩ ⟨.G,0,4⟩ ⟨.A,0,4⟩ ⟨.B,0,4⟩ ∧
     Figure 1 ⟨.C,0,4⟩ ⟨.D,0,4⟩ ⟨.C,0,3⟩ ⟨.D,0,3⟩ ⟨.F,0,3⟩ ⟨.E,0,3⟩ ⟨.D,0,3⟩ := by
-  unfold Figure Third Step Stable
-  decide +kernel
+  simp only [Figure, ← consonant_iff, ← step_iff, Third]
+  repeat' apply And.intro
+  all_goals decide +kernel
 
 end Musiclib.Syntax.Counterpoint.Species.Cambiata
