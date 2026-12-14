@@ -2,6 +2,15 @@ import Math.SetTheory.Fourier
 import Math.SetTheory.AbelianTiling
 import Math.SetTheory.Triple
 import Math.SetTheory.CompactTriple
+import Math.SetTheory.CompactMoments
+import Math.SetTheory.CompactPairing
+import Math.SetTheory.CompactTests
+import Math.SetTheory.CompactSpectrum
+import Math.SetTheory.CompactSeparation
+import Math.SetTheory.CompactUniqueness
+import Math.SetTheory.CompactBijection
+import Math.SetTheory.CompactTransport
+import Math.SetTheory.CompactEvaluation
 import Math.Tuning.FiveLimit
 import Math.Tuning.Temperament
 import Math.Tuning.Approximation

@@ -45,7 +45,7 @@ theorem ae_eq_of_continuous_tests {r s : G → ℂ} (hr : Integrable r μ)
       · simpa [hxS, Function.comp_def, v, clip] using h
   exact tendsto_nhds_unique ((lim r hr).congr (fun n ↦ he (v n))) (lim s hs)
 
-omit [IsTopologicalGroup G] [μ.IsHaarMeasure] in
+omit [Group G] [IsTopologicalGroup G] [μ.IsHaarMeasure] in
 private theorem continuous_test_integral {r : G → ℂ} (hr : Integrable r μ) :
     Continuous (fun h : C(G, ℂ) ↦ ∫ t, r t * h t ∂μ) := by
   apply continuous_iff_continuousAt.mpr

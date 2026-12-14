@@ -81,7 +81,75 @@ $a_f(u,v)=\int\overline{f(g)}f(gu)f(gv)\,dg$ 对 $r,s$ 给出相同的三阶相�
 右平移的推前测度仍左不变，从而是原 Haar 测度的标量倍数。固定 $u,v$ 后，改变函数的零测集代表
 不改变三个因子乘积的积分。再对 $g\mapsto xg$ 用左不变性。
 \end{proof}
-从三阶相关相等恢复同一平移量的正向命题仍待证明。
+
+\begin{theorem}[三阶相关确定测试函数的配对]\label{thm:p5-moments}
+\lean{Musiclib.Math.SetTheory.CompactTriple.measurable_mul_representative,
+Musiclib.Math.SetTheory.CompactTriple.kernel_integrable,
+Musiclib.Math.SetTheory.CompactTriple.correlation_integrals,
+Musiclib.Math.SetTheory.CompactTriple.integral_eq_of_correlation_eq,
+Musiclib.Math.SetTheory.CompactTriple.moment,
+Musiclib.Math.SetTheory.CompactTriple.moment_triple_eq,
+Musiclib.Math.SetTheory.CompactTriple.moment_gram_eq}
+设 $G$ 为紧 Hausdorff 群，$r,s\in L^1(G,\mathbb C)$，$a_r=a_s$ 在积 Haar 测度下几乎处处成立。
+对连续函数 $h$ 记 $M_f h(y)=\int f(t)h(yt)\,dt$。则 $\int r=\int s$，且
+$\int\overline{M_f h}(M_f k)(M_f l)$ 在 $f=r,s$ 时相等。
+若公共积分非零，则 $\int\overline{M_f h}M_f k$ 也相等。
+\end{theorem}
+\begin{proof}
+由连续逼近选取使 $(g,u)\mapsto f(gu)$ 可测的代表。左不变性给出三变量核的绝对积分
+$\|f\|_1^3$。换序得 $\int a_f=\overline{z}z^2$，其中 $z=\int f$。
+该值的模确定 $|z|$，由此恢复 $z$。用 $u=g^{-1}t$ 和 $v=g^{-1}w$ 换元，
+将三重配对写为 $a_f(u,v)$ 与 $\int\overline{h(y)}k(yu)l(yv)\,dy$ 的积分。
+取 $l=1$ 并约去公共非零积分，即得二重配对。
+\end{proof}
+
+\begin{theorem}[测试代数上的卷积比较]\label{thm:p5-transport}
+\uses{thm:p5-moments}
+\lean{Musiclib.Math.SetTheory.CompactTriple.tests,
+Musiclib.Math.SetTheory.CompactTriple.separation,
+Musiclib.Math.SetTheory.CompactTriple.tests_separate,
+Musiclib.Math.SetTheory.CompactTriple.exists_mem_rightTranslationInvariantSubmodule_integral_ne_zero,
+Musiclib.Math.SetTheory.CompactTriple.testMap_onto,
+Musiclib.Math.SetTheory.CompactTriple.onTests_bijective,
+Musiclib.Math.SetTheory.CompactTriple.onTests_bijective_of_correlation,
+Musiclib.Math.SetTheory.CompactTriple.transport_apply,
+Musiclib.Math.SetTheory.CompactTriple.transport_gram,
+Musiclib.Math.SetTheory.CompactTriple.transport_mul,
+Musiclib.Math.SetTheory.CompactTriple.transport_one}
+沿用上述假设。若每个连续不可约酉表示 $D$ 的矩阵 $\int r(g)D(g)^*\,dg$ 都可逆，
+则 $M_r,M_s$ 在有限维右平移不变子空间的并 $A$ 上均为双射。
+$A$ 是分点且对复共轭封闭的连续函数代数，$T=M_s\circ M_r^{-1}$ 保持内积、乘法和单位元。
+\end{theorem}
+\begin{proof}
+对区分两点的连续函数取平移轨道，利用紧自伴协方差算子的非零特征空间构造分点系数。
+若 $M_r$ 在某个有限维不变子空间上不满射，取在其像上为零的非零线性泛函。
+由此得到非零平移不变系数空间，其每个函数与 $r$ 的积分配对都为零。
+取极小非零不变子空间和正交规范基，所得不可约酉表示的傅里叶矩阵有非零核，矛盾。
+平凡表示保证 $\int r\ne0$。二重配对给出 $M_s$ 在每个有限维空间上的单射性，因而也满射。
+三重配对与内积非退化性给出 $T(ab)=T(a)T(b)$，满射性再给出 $T(1)=1$。
+\end{proof}
+
+\begin{theorem}[紧群三阶相关重构]\label{thm:p5-reconstruction}
+\uses{thm:p5-transport,thm:p5-haar}
+\lean{Musiclib.Math.SetTheory.CompactTriple.transport_point,
+Musiclib.Math.SetTheory.CompactTriple.ae_eq_of_separating_tests,
+Musiclib.Math.SetTheory.CompactTriple.translate_of_moment_point,
+Musiclib.Math.SetTheory.CompactTriple.reconstruction,
+Musiclib.Math.SetTheory.CompactTriple.correlation_eq_iff_translate}
+设 $r,s\in L^1(G,\mathbb C)$，仅要求 $r$ 的全部不可约酉傅里叶矩阵可逆。
+三阶相关在积 Haar 测度下几乎处处相等，当且仅当存在同一个 $x\in G$，
+使 $s(g)=r(xg)$ 在 Haar 测度下几乎处处成立。
+\end{theorem}
+\begin{proof}
+令 $\varphi(a)=(Ta)(1)$。若 $|a|<1$ 处处成立，则由保乘法、保内积和支配收敛，
+$\int|Ta|^{2n}=\int|a|^{2n}\to0$。Haar 测度在非空开集上为正，故 $|\varphi(a)|\le1$。
+若不存在公共取值点，由紧性选出有限多个 $a_i$，使得
+$q=\sum_i|a_i-\varphi(a_i)|^2$ 处处为正。每一项都含有核中的因子，故 $\varphi(q)=0$。
+令 $M=\max q$，取 $M-\min q<c<M$，则 $(M-q)/c$ 处处模小于一，像却为 $M/c>1$。
+故有 $y\in G$ 使 $\varphi(a)=a(y)$ 对所有 $a\in A$ 成立。代入 $a=M_r h$ 得
+$M_s h(1)=M_r h(y)$。由 Stone--Weierstrass 定理和连续测试积分的唯一性，
+$s(g)=r(y^{-1}g)$ 几乎处处成立，取 $x=y^{-1}$。反向用左平移不变性。
+\end{proof}
 
 \begin{theorem}[有限交换群的铺砌判据]\label{thm:p5-tiling}
 \lean{Musiclib.Math.SetTheory.AbelianTiling.indicator,
