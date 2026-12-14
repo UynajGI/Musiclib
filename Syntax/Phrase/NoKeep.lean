@@ -114,4 +114,14 @@ theorem edit_counts (p : List Step) (h : .keep ∉ p) :
     obtain ⟨hc, he⟩ := ih hp
     cases s <;> simp [consumes, hc, cost, he, charge, edits] at hs ⊢ <;> omega
 
+theorem counted_iff (g : Motive.Transform) (xs ys : Subject) (k a n : ℕ) (p : List Step)
+    (hk : .keep ∉ p) :
+    (a, n, p) ∈ allMatches g xs ys k ↔ a + n ≤ ys.length ∧
+      edits .erase p + edits .replace p = xs.length ∧
+      edits .insert p + edits .replace p = n ∧
+      edits .erase p + edits .insert p + edits .replace p ≤ k ∧
+      Changes (Motive.act g xs) ((ys.drop a).take n) p := by
+  obtain ⟨hc, he⟩ := edit_counts p hk
+  rw [replacement_iff g xs ys k a n p hk, hc, he, Prod.mk.injEq, and_assoc]
+
 end Musiclib.Syntax.Phrase.Edit

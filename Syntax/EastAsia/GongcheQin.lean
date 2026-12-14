@@ -86,11 +86,12 @@ theorem solutions_iff (c : Context) (xs : List Entry) (ss : List Qin.Sign) :
     exact ⟨g, hg, eq.symm ▸ hp⟩
 
 theorem loan_conflict :
-    let x := '合'
+    let x := '乙'
     let a : Qin.Sign := ⟨0,.loose,.index,.inward⟩
-    let b : Qin.Sign := ⟨1,.loose,.index,.inward⟩
-    let c : Context := ⟨0,0,fun i ↦ if i = 0 then 1 else ⟨9/8, by norm_num⟩,
-      Qin.zheng,none,fun _ _ ↦ true,fun y ↦ [y],fun _ ↦ [0,2]⟩
+    let b : Qin.Sign := ⟨5,.loose,.index,.inward⟩
+    let c : Context := ⟨0,0,fun i ↦ if i = -1 then 1 else ⟨2, by norm_num⟩,
+      Qin.zheng,none,fun _ _ ↦ true,fun _ ↦ ['一','乙'],fun y ↦ (Gongche.offset .kunqu y).toList⟩
+    loans c x = [('一',-1),('乙',11)] ∧
     [a] ∈ solutions c [(x,[a])] ∧ [b] ∈ solutions c [(x,[b])] ∧
       solutions c [(x,[a]),(x,[b])] = [] := by
   decide +kernel
