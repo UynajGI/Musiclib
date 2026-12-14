@@ -43,7 +43,7 @@ theorem ae_eq_of_continuous_tests {r s : G → ℂ} (hr : Integrable r μ)
       by_cases hxS : x ∈ S
       · simpa [hxS, Function.comp_def, v, clip] using h
       · simpa [hxS, Function.comp_def, v, clip] using h
-  exact tendsto_nhds_unique ((lim r hr).congr (Eventually.of_forall fun n ↦ he (v n))) (lim s hs)
+  exact tendsto_nhds_unique ((lim r hr).congr (fun n ↦ he (v n))) (lim s hs)
 
 omit [IsTopologicalGroup G] [μ.IsHaarMeasure] in
 private theorem continuous_test_integral {r : G → ℂ} (hr : Integrable r μ) :
@@ -59,7 +59,9 @@ private theorem continuous_test_integral {r : G → ℂ} (hr : Integrable r μ) 
     rw [norm_mul]
     exact mul_le_mul_of_nonneg_left ((h.norm_coe_le_norm t).trans (le_of_lt hh)) (norm_nonneg _)
   · exact hr.norm.mul_const _
-  · exact Eventually.of_forall fun t ↦ (continuous_const.mul (continuous_apply t)).continuousAt
+  · refine Eventually.of_forall fun t ↦ ?_
+    have hc : Continuous (fun h : C(G, ℂ) ↦ r t * h t) := by fun_prop
+    exact hc.continuousAt
 
 theorem ae_eq_of_separating_tests [T2Space G] {r s : G → ℂ} (hr : Integrable r μ)
     (hs : Integrable s μ) (A : StarSubalgebra ℂ C(G, ℂ)) (hA : A.SeparatesPoints)
