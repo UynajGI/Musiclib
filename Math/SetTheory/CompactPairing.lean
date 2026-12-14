@@ -107,7 +107,6 @@ private theorem pairing_rep {q : G → ℂ} (hq : Integrable q μ)
         simp only [Complex.norm_conj, le_refl])
     exact hc.mul_bdd ((moment_measurable μ k hq).mul
       (moment_measurable μ l hq)).comp_snd (Eventually.of_forall fun p ↦ by
-        dsimp only
         rw [norm_mul]
         exact mul_le_mul (moment_bound μ k hq p.2) (moment_bound μ l hq p.2)
           (norm_nonneg _) ((norm_nonneg _).trans (moment_bound μ k hq p.2)))

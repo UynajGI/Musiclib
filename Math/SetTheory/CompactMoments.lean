@@ -39,8 +39,8 @@ private theorem measurable_seqLimit {X : Type*} [MeasurableSpace X] {u : ℕ →
     exact tendsto_const_nhds
 
 omit [T2Space G] in
-theorem measurable_mul_representative {f : G → ℂ} (hf : Integrable f μ) :
-    ∃ q : G → ℂ, f =ᵐ[μ] q ∧ Measurable (fun p : G × G ↦ q (p.1 * p.2)) := by
+theorem continuous_approximation {f : G → ℂ} (hf : Integrable f μ) :
+    ∃ u : ℕ → C(G, ℂ), ∀ᵐ x ∂μ, Tendsto (fun n ↦ u n x) atTop (𝓝 (f x)) := by
   obtain ⟨ε, -, hε, hlim⟩ := exists_seq_strictAnti_tendsto' ENNReal.zero_lt_top
   have hp := memLp_one_iff_integrable.mpr hf
   choose u hu _ using fun n ↦ hp.exists_boundedContinuous_eLpNorm_sub_le
@@ -52,11 +52,17 @@ theorem measurable_mul_representative {f : G → ℂ} (hf : Integrable f μ) :
     rw [eLpNorm_sub_comm]
     exact hu n
   obtain ⟨v, -, hv⟩ := ht.exists_seq_tendsto_ae
-  refine ⟨fun x ↦ seqLimit (fun n ↦ u (v n) x), ?_, ?_⟩
+  exact ⟨fun n ↦ ⟨u (v n), (u (v n)).continuous⟩, hv⟩
+
+omit [T2Space G] in
+theorem measurable_mul_representative {f : G → ℂ} (hf : Integrable f μ) :
+    ∃ q : G → ℂ, f =ᵐ[μ] q ∧ Measurable (fun p : G × G ↦ q (p.1 * p.2)) := by
+  obtain ⟨u, hv⟩ := continuous_approximation μ hf
+  refine ⟨fun x ↦ seqLimit (fun n ↦ u n x), ?_, ?_⟩
   · filter_upwards [hv] with x hx using (seqLimit_eq hx).symm
-  · apply measurable_seqLimit (u := fun n (p : G × G) ↦ u (v n) (p.1 * p.2))
+  · apply measurable_seqLimit (u := fun n (p : G × G) ↦ u n (p.1 * p.2))
     intro n
-    exact HasCompactSupport.measurable_of_prod ((u (v n)).continuous.comp continuous_mul)
+    exact HasCompactSupport.measurable_of_prod ((u n).continuous.comp continuous_mul)
       (HasCompactSupport.of_compactSpace _)
 
 def kernel (a b c : G → ℂ) (g : G) (w : G × G) : ℂ :=
