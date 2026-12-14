@@ -202,4 +202,44 @@ theorem exists_mem_leftTranslationInvariantSubmodule_integral_ne_zero {r : G →
   change (∫ t, r t * conj (conj (f (t⁻¹))) ∂μ) ≠ 0 at hv
   simpa only [starRingEnd_self_apply] using hv
 
+private def inversionEquiv : C(G, ℂ) ≃ₗ[ℂ] C(G, ℂ) where
+  toFun h := ⟨fun x ↦ h x⁻¹, h.continuous.comp continuous_inv⟩
+  invFun h := ⟨fun x ↦ h x⁻¹, h.continuous.comp continuous_inv⟩
+  left_inv h := by ext x; simp
+  right_inv h := by ext x; simp
+  map_add' h k := by ext x; rfl
+  map_smul' a h := by ext x; rfl
+
+private def rightTranslate (g : G) (h : C(G, ℂ)) : C(G, ℂ) :=
+  ⟨fun x ↦ h (x * g), h.continuous.comp (continuous_id.mul continuous_const)⟩
+
+theorem exists_mem_rightTranslationInvariantSubmodule_integral_ne_zero {r : G → ℂ}
+    (hr : Integrable r μ) (hn : Nonsingular μ r) (V : Submodule ℂ C(G, ℂ))
+    [FiniteDimensional ℂ V] (hne : V ≠ ⊥)
+    (hV : ∀ g : G, ∀ h ∈ V,
+      (⟨fun x ↦ h (x * g), h.continuous.comp (continuous_id.mul continuous_const)⟩ :
+        C(G, ℂ)) ∈ V) :
+    ∃ h ∈ V, (∫ t, r t * h t ∂μ) ≠ 0 := by
+  let e := inversionEquiv (G := G)
+  let W := V.map e.toLinearMap
+  let E := V.equivMapOfInjective e.toLinearMap e.injective
+  have : FiniteDimensional ℂ W := Module.Finite.of_surjective E.toLinearMap E.surjective
+  have hW : W ≠ ⊥ := (Submodule.map_ne_bot_iff (e := e)).mpr hne
+  have hw : Stable W := by
+    intro g w hw
+    obtain ⟨h, hh, hEq⟩ := Submodule.mem_map.mp hw
+    subst w
+    change translateMap g (inversionEquiv h) ∈ V.map e.toLinearMap
+    have htrans : translateMap g (inversionEquiv h) =
+        inversionEquiv (rightTranslate g h) := by
+      ext x
+      simp [translateMap, inversionEquiv, rightTranslate]
+    rw [htrans]
+    exact Submodule.mem_map.mpr ⟨rightTranslate g h, hV g h hh, rfl⟩
+  obtain ⟨f, hf, hz⟩ :=
+    exists_mem_leftTranslationInvariantSubmodule_integral_ne_zero μ hr hn W hW hw
+  obtain ⟨h, hh, rfl⟩ := Submodule.mem_map.mp hf
+  refine ⟨h, hh, ?_⟩
+  simpa [inversionEquiv] using hz
+
 end Musiclib.Math.SetTheory.CompactTriple
