@@ -6,6 +6,8 @@
 
 ## 自由对位
 
+[第三类五音音型](../Counterpoint/Cambiata.lean)依据 [Open Music Theory 第三类对位第 58–63 行](https://github.com/openmusictheory/openmusictheory.github.io/blob/a907aa015f7ec54b925ddb070d2d36aecd0dc705/thirdSpecies.md#L58-L63)。首、三、末音协和，第二音不协和，第四音的协和性不在此处限制。第二音后跳进三度，随后反向级进两次。`no_treatment` 核对旧处理规则为何排除这一例外。
+
 *Open Music Theory* 的 [Introduction to Species Counterpoint](https://viva.pressbooks.pub/openmusictheory/chapter/species-counterpoint/) 区分低声部参与的纯四度和上方声部间的纯四度，并说明平行五度与八度。[Embellishing Tones](https://viva.pressbooks.pub/openmusictheory/chapter/embellishing-tones/) 以引入、离开、方向和拍位区分经过音、辅助音、倚音、逸音、延留音及先现音。
 
 `Ornaments.lean` 从 `Syntax.RuleSet.timeline` 提取所有声部音符及休止的起止时刻。相邻时间点形成左闭右开区间，发声音携带声部编号、事件编号、拼写和起点。每对声部分别检查，第三声部的移动若未改变该对事件或协和性，就合并相邻区间。休止中断前后关系。任一方均可承担不协和音，前后两端均须协和。级进要求谱面相邻字母且同方向相距一或两个半音，跳进至少跨两个字母级、三个半音。

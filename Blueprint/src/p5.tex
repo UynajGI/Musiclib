@@ -35,3 +35,74 @@ $[L-t,H-t]$。保留自然音级的正逆移调在这两个子类型之间互逆
 固定位数时，有限小数乘以十的相应次幂即可恢复原整数。对自然音级和有理半音分别加减移调量，
 再将半音平移移到两个不等式的另一侧，即得音域对应。
 \end{proof}
+
+\section{乐句、配词与演奏}
+
+\begin{theorem}[无保留音的编辑脚本]\label{thm:p5-no-keep}
+\lean{Musiclib.Syntax.Phrase.Edit.deletion_iff, Musiclib.Syntax.Phrase.Edit.replacement_iff,
+Musiclib.Syntax.Phrase.Edit.edit_counts, Musiclib.Syntax.Phrase.Edit.noKeep_iff}
+纯删除 $m$ 次匹配恰当起点不越过目标末端、目标窗长为零、$m$ 等于源长且不超过预算。
+无保留脚本的删除、插入、替换数记作 $e,i,r$。合法窗内，源长须为 $e+r$，窗长须为 $i+r$，
+代价 $e+i+r$ 不超过预算。此时匹配等价于每个替换位置的变换后源音与目标音不同。
+\end{theorem}
+\begin{proof}
+按脚本归纳。删除或插入只消耗一侧，替换同时消耗两侧；相等的两音只能标为保留。纯删除代入零窗长即可。
+\end{proof}
+
+\begin{theorem}[花唱组的相邻端点]\label{thm:p5-syllables}
+\lean{Musiclib.Syntax.Phrase.Lyrics.adjacent, Musiclib.Syntax.Phrase.Lyrics.adjacent_iff,
+Musiclib.Syntax.Phrase.Lyrics.distinct_observations}
+保序满射给出的相邻音节中，前组末音紧邻后组首音。两组首首、末末、末首三种比较分别检验
+相应音高差与语音高度差是否同号。
+\end{theorem}
+\begin{proof}
+满射保证各纤维有极值。若两端点之间还有音符，保序性迫使该音符属于前组或后组，与极值矛盾。
+逐一展开三种取法，按正、零、负三种符号比较。
+\end{proof}
+
+\begin{theorem}[第三类五音例外]\label{thm:p5-cambiata}
+\lean{Musiclib.Syntax.Counterpoint.Species.Cambiata.Licensed,
+Musiclib.Syntax.Counterpoint.Species.Cambiata.no_step,
+Musiclib.Syntax.Counterpoint.Species.Cambiata.no_treatment,
+Musiclib.Syntax.Counterpoint.Species.Cambiata.two_directions}
+从强拍到下一强拍，先级进再同向跳进三度，继以两次反向级进。若第一、三、五音协和且第二音不协和，
+这个五音音型的第二音无法按现有第三类经过音或邻音处理。
+\end{theorem}
+\begin{proof}
+两种处理都要求第二至第三音的自然音级差绝对值为一，三度则为二。
+\end{proof}
+
+\begin{theorem}[整段共用的工尺读法与琴谱指法]\label{thm:p5-loans}
+\lean{Musiclib.Syntax.EastAsia.GongcheQin.valid_table,
+Musiclib.Syntax.EastAsia.GongcheQin.table_complete, Musiclib.Syntax.EastAsia.GongcheQin.solutions_iff,
+Musiclib.Syntax.EastAsia.GongcheQin.loan_conflict}
+指法列被枚举到，当且仅当存在整段共用的合法借字与音高表，使该列在给定调弦、初始指位、参照音、
+音区、频率比映射及转接规则下逐音可奏。
+\end{theorem}
+\begin{proof}
+按谱字列归纳，枚举表在每个出现过的字上都合法，且任一合法表都能在这些字上由枚举表实现。
+两表逐项生成同一目标谱列，再用指法枚举判据。
+\end{proof}
+
+\begin{theorem}[合并领答的延迟]\label{thm:p5-merged}
+\lean{Musiclib.Syntax.Traditions.Ensembles.union_iff, Musiclib.Syntax.Traditions.Ensembles.unique_merged,
+Musiclib.Syntax.Traditions.Ensembles.masked}
+领句为 $P$，合并击点为 $U$。许可延迟中恰有一解，当且仅当 $P\subseteq U$，且恰有一个许可延迟
+使回答 $R$ 满足 $U\setminus P\subseteq R\subseteq U$。
+\end{theorem}
+\begin{proof}
+逐点展开 $U=P\cup R$，拆出与延迟无关的包含关系，再计数。周期三中，领句为零、一两拍，
+延迟一拍和两拍的回答不同，但合并后均占满三拍。
+\end{proof}
+
+\begin{theorem}[连续三音与换位评分]\label{thm:p5-position}
+\lean{Musiclib.Syntax.Instruments.Keyboard.Melodic.PositionChange.scores_eq,
+Musiclib.Syntax.Instruments.Keyboard.Melodic.PositionChange.sum_eq,
+Musiclib.Syntax.Instruments.Keyboard.Melodic.PositionChange.short,
+Musiclib.Syntax.Instruments.Keyboard.Melodic.PositionChange.boundaries}
+Parncutt 等的规则四对连续三音给出零、一或二分。只记前两音的音高和指号，读入下一音时打分，
+可逐项恢复所有完整三音窗的分数，因而总分也一致。
+\end{theorem}
+\begin{proof}
+前两次读入不计分。固定最近两音，对剩余音列归纳，每一步计算同一三音窗并保留末两音。
+\end{proof}

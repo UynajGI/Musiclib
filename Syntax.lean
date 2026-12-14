@@ -2,6 +2,7 @@ import Syntax.RuleSet
 import Syntax.Alignment
 import Syntax.Species
 import Syntax.Counterpoint.SpeciesEvidence
+import Syntax.Counterpoint.Cambiata
 import Syntax.Counterpoint.Conflicts
 import Syntax.Functional
 import Syntax.TonalReduction
@@ -21,6 +22,7 @@ import Syntax.Global.Mensural
 import Syntax.Global.Raga
 import Syntax.Global.Grama
 import Syntax.EastAsia.Practice
+import Syntax.EastAsia.GongcheQin
 import Syntax.EastAsia.Versions
 import Syntax.EastAsia.Transmission
 import Syntax.Bridges.Time
@@ -39,6 +41,7 @@ import Syntax.Traditions.Ensembles
 import Syntax.Traditions.Oral
 import Syntax.Traditions.JavaCycle
 import Syntax.Traditions.VoiceCycles
+import Syntax.Traditions.MergedResponse
 import Syntax.Traditions.Singing
 import Syntax.Traditions.WaiataMetre
 import Syntax.Traditions.WaiataEnding
@@ -76,6 +79,7 @@ import Syntax.Phrase.Motive
 import Syntax.Phrase.Transform
 import Syntax.Phrase.Stabilizer
 import Syntax.Phrase.Edit
+import Syntax.Phrase.NoKeep
 import Syntax.Phrase.Correspondence
 import Syntax.Phrase.Proportions
 import Syntax.Phrase.Schema
@@ -86,6 +90,7 @@ import Syntax.Phrase.Forms
 import Syntax.Phrase.Ornament
 import Syntax.Phrase.Reduction
 import Syntax.Phrase.Lyrics
+import Syntax.Phrase.MelismaTone
 import Syntax.Polyphony.Ornaments
 import Syntax.Polyphony.Reduction
 import Syntax.Polyphony.Free
@@ -106,6 +111,7 @@ import Syntax.Instruments.Texture
 import Syntax.Instruments.Allocation
 import Syntax.Instruments.Keyboard
 import Syntax.Instruments.Fingerings
+import Syntax.Instruments.PositionChange
 import Syntax.Instruments.Strings
 import Syntax.Instruments.Breath
 import Syntax.Instruments.Air

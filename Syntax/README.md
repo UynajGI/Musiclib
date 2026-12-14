@@ -33,9 +33,11 @@
 - **模仿与赋格。** [卡农](Polyphony/Canon.lean)和[比例卡农](Polyphony/ProportionalCanon.lean)分别检查相同时间单位及按比例改变的入口。[赋格答题](Counterpoint/Fugue.lean)区分守音与守调；[主题关系](Polyphony/Thematic.lean)、[双重赋格](Polyphony/DoubleFugue.lean)及[组合](Polyphony/Combination.lean)检查主题共现、插部与复现。
 - **共同选谱。** [JointChoice](Polyphony/JointChoice.lean) 对有限候选检查所有声部对和整体约束。[ArcConsistency](Polyphony/ArcConsistency.lean) 的 `odd_cycle` 说明每条边上都有局部支持仍可能找不到共同选择。
 
-核对教学谱例见[复调来源](Polyphony/Sources.md)，核对完整作品的入口、声部交换和伴奏窗口见[四重奏与赋格](../Services/Corpus/README.md#乐章与赋格)。
+[第三类五音音型](Counterpoint/Cambiata.lean)在第二音后跳进三度。`no_treatment` 由此排除旧规则中的经过音与邻音处理。核对教学谱例见[复调来源](Polyphony/Sources.md)，核对完整作品的入口、声部交换和伴奏窗口见[四重奏与赋格](../Services/Corpus/README.md#乐章与赋格)。
 
 ## 旋律与曲式
+
+[无保留编辑](Phrase/NoKeep.lean)单列纯删除与含替换的窗口判据。[相邻花唱组](Phrase/MelismaTone.lean)按音节纤维的首、末音与独立语音高度比较方向。
 
 1. [旋律](Phrase/Melody.lean)保留音高、时长与走向。以[动机](Phrase/Motive.lean)为单位查[变换](Phrase/Transform.lean)、[稳定子](Phrase/Stabilizer.lean)和[比例](Phrase/Proportions.lean)。允许增删替换时，[Edit](Phrase/Edit.lean) 的 `allMatches_iff` 比较窗口、脚本与预算；[Correspondence](Phrase/Correspondence.lean) 的 `search_iff` 使用保留音确定变换候选。
 2. 比较结构音和装饰前先指定允许使用的[装饰](Phrase/Ornament.lean)、[扩写](Phrase/Elaboration.lean)与[归约](Phrase/Reduction.lean)。[配词](Phrase/Lyrics.lean)按音节分组，`Tone` 核对组内走向。[图式](Phrase/Schema.lean)另看多声部的拍位与音级。
@@ -66,12 +68,12 @@
 | 对读对象 | 先查哪些条件 | 模块 |
 | --- | --- | --- |
 | 圣咏、六声音阶唱名与有量记谱 | 给定调式、音域、变音和转唱许可。指定时值层级与分割点后，才比较读法的总时值。 | [Chant](Global/Chant.lean) · [Solmization](Global/Solmization.lean) · [Mensural](Global/Mensural.lean) |
-| 工尺谱、减字谱与地方音乐 | 两份工尺谱教学表共用参照音时，注意「乙」的八度差。琴谱还要指定弦序、徽位、调弦和连续动作。 | [工尺](EastAsia/Gongche.lean) · [琴谱](EastAsia/Qin.lean) · [借读与指法](EastAsia/Practice.lean) · [戏曲](EastAsia/Opera.lean) · [旋律](EastAsia/Melody.lean) |
+| 工尺谱、减字谱与地方音乐 | 同字同读时，全篇能否找到满足音区、调弦与连续动作要求的指法？ | [工尺](EastAsia/Gongche.lean) · [琴谱](EastAsia/Qin.lean) · [借读与指法](EastAsia/Practice.lean) · [整段选择](EastAsia/GongcheQin.lean) · [戏曲](EastAsia/Opera.lean) · [旋律](EastAsia/Melody.lean) |
 | 日本与韩国谱本 | 区分段号、谱字、孔序、调弦和装饰。`origins_iff` 追溯展开段落，`alignment_iff` 检查两列谱字能否来自同一孔序。 | [版本](EastAsia/Editions.lean) · [异读](EastAsia/Versions.lean) · [传承](EastAsia/Transmission.lean) · [雅乐](EastAsia/Gagaku.lean) · [尺八](EastAsia/Shakuhachi.lean) · [三味线](EastAsia/Shamisen.lean) · [韩国传统音乐](EastAsia/Gugak.lean) · [散调](EastAsia/Sanjo.lean) |
 | 南亚旋法 | 检查上下行、禁边、特征句及收束。舍去方向的音级集合会合并不同路径。 | [Grama](Global/Grama.lean) · [Raga](Global/Raga.lean) · [Alap](Analysis/Alap.lean) |
 | 阿拉伯、土耳其与波斯旋法 | 在有向路径上核对枢纽音、音程表和分句；保留各自的终止条件。 | [Sayr](Global/Sayr.lean) · [Modal](Traditions/Modal.lean) · [RoutesWest](Traditions/RoutesWest.lean) · [Turkish](Traditions/Turkish.lean) · [Persian](Traditions/Persian.lean) · [Segah](Traditions/Segah.lean) |
 | 木卡姆套曲 | 分别检查曲名与顺序、诗行、节奏周期、曲长和末音。 | [套曲](Traditions/Muqam.lean) · [节拍](Traditions/MuqamMetre.lean) · [版本转换](Traditions/MuqamTransfer.lean) · [Dastan](Traditions/Dastan.lean) · [名称对照](../PLAN4-Muqam-Names.md) |
-| 合奏与领答 | 先确定哪些声部能分别观测、周期起点和许可延迟，再核对共同击点、交替和跟随。 | [Pulse](Traditions/Pulse.lean) · [Ensembles](Traditions/Ensembles.lean) · [VoiceCycles](Traditions/VoiceCycles.lean) · [JavaCycle](Traditions/JavaCycle.lean) · [WestAfrica](Traditions/WestAfrica.lean) · [Clave](Traditions/Clave.lean) · [Accompaniment](Traditions/Accompaniment.lean) |
+| 合奏与领答 | 分轨记录和合并击点下，哪些许可延迟可以唯一恢复？ | [Pulse](Traditions/Pulse.lean) · [Ensembles](Traditions/Ensembles.lean) · [MergedResponse](Traditions/MergedResponse.lean) · [VoiceCycles](Traditions/VoiceCycles.lean) · [JavaCycle](Traditions/JavaCycle.lean) · [WestAfrica](Traditions/WestAfrica.lean) · [Clave](Traditions/Clave.lean) · [Accompaniment](Traditions/Accompaniment.lean) |
 | 歌唱与口传 | 指定音节、起止、分行与重复规则。Davies 谱例的局部对读和整首歌的版本判断分开记录。 | [口传](Traditions/Oral.lean) · [歌唱](Traditions/Singing.lean) · [演奏](Traditions/Performance.lean) · [节律](Traditions/WaiataMetre.lean) · [分界](Traditions/WaiataBreaks.lean) · [收尾](Traditions/WaiataEnding.lean) · [Davies](Traditions/WaiataDavies.lean) |
 
 具体版本和乐器配置见[东亚资料](EastAsia/Sources.md)，逐条计量与原文见[旋法、合奏和歌唱资料](Traditions/Sources.md)。
@@ -81,7 +83,7 @@
 | 输入 | 核查问题 | 模块 |
 | --- | --- | --- |
 | 记谱音、移调量和音域 | 整数和小数半音下，实音和记谱音的音域怎样正逆对应？配器分工何时保留起音和延续？ | [Transposition](Instruments/Transposition.lean) · [DecimalTransposition](Instruments/DecimalTransposition.lean) · [Allocation](Instruments/Allocation.lean) · [Texture](Instruments/Texture.lean) |
-| 候选指法与前后状态 | 单音可达时，连续演奏还有没有一条合法路径？手指跨度、踏板、弦位和换弓分别在哪个时刻检查？ | [Playing](Instruments/Playing.lean) · [Fingerings](Instruments/Fingerings.lean) · [Paths](Instruments/Paths.lean) · [Keyboard](Instruments/Keyboard.lean) · [Strings](Instruments/Strings.lean) |
+| 候选指法与前后状态 | 单音可达时，连续演奏还有没有一条合法路径？连续三音如何计算换位分数？ | [Playing](Instruments/Playing.lean) · [Fingerings](Instruments/Fingerings.lean) · [PositionChange](Instruments/PositionChange.lean) · [Paths](Instruments/Paths.lean) · [Keyboard](Instruments/Keyboard.lean) · [Strings](Instruments/Strings.lean) |
 | 气量、声区和乐句 | 给定消耗与补气规则，哪些位置允许换气或跨越声区？ | [Air](Instruments/Air.lean) · [Breath](Instruments/Breath.lean) · [Vocal](Instruments/Vocal.lean) · [Expression](Instruments/Expression.lean) |
 | 频带功率与听阈 | 给定校准后，逐时刻核对掩蔽余量。只看起点可能遗漏渐强中的冲突。 | [Orchestration](Instruments/Orchestration.lean) · [Ensemble](Instruments/Ensemble.lean) |
 

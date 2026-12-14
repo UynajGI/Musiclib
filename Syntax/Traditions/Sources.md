@@ -109,6 +109,8 @@
 
 ## 领答、双手互锁与指位（44.2 补核）
 
+[合并领答](MergedResponse.lean)只保留合奏中出现过的击点。`unique_merged` 先检验领句是否包含在观测内，再从许可延迟中筛出既覆盖新增击点又不引入观测外击点的回答。`masked` 在周期 3、领句为 0 和 1 时给出两个不同回答，合并后均覆盖全部三拍。
+
 - [VoiceCycles](VoiceCycles.lean) 的 `Timeline` 取上列西非时间线型，给每一击配周期 12 的网格，与周期 3、2 的脉冲共用原点，应用 [LayerFamily](../../Math/Meter/LayerFamily.lean)。`Response` 另取有标签的多个声部，在任意允许的移位向量集合上比较起音。`ambiguous` 用规则主拍和七击钟型构造对照领句。`Aka` 取上述 Fürniss 图 5.3 至 5.6 的低声部变体 a 第 7 至 12 拍，主声部只固定第 1 拍发声、第 12 拍休止。使 `labels` 中交换成立的其余起音是推导结果。
 - [Tony Perman 2020，第 64 至 65 页图 3、4](https://doi.org/10.1515/sem-2018-0057)（[公开版](https://www.degruyter.com/document/doi/10.1515/sem-2018-0057/pdf)，CC BY 4.0）列 Shumba 根音序号 `351361462457`。kushaura 低音在拍上，kutsinhira 低音在后一脉冲。`Shumba.origin` 保留根音顺序，`bass` 把两组低音单独取成六格等距起点，忽略微时差。
 - [Lewis Peterman 2010，Mudra 25(3)](https://doi.org/10.31091/mudra.v25i3.1560)（OpenAIRE 公开版，OpenAlex 标注 CC BY-NC-SA）。第 237 页图例 H 为 hosho 主拍。第 239 页右栏末幅 Shumba 图据 Luken Pasipamire 2004 年 7 月授曲，x 表示拨弦，Rt、Lt 各记右、左手；第 240 页左栏依次给领奏、跟奏与合奏。按领奏左手首击为零，六格内领奏左右手取 `{0,1,3,4}`、`{1,3,5}`，跟奏左右手取 `{1,2,4,5}`、`{0,2,4}`，H 行为 `{1,4}`。`page239`、`periods`、`recover` 检验双手周期与互锁。`right_phase` 把领奏整体移三格与 `Ensembles.shumba` 的偶数格右手比较；固定 H 行后主拍交点不同。
