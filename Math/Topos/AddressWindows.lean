@@ -96,4 +96,13 @@ theorem projections (e : Identifier H (F ⨯ G)) :
     m ≫ prod.snd = (interpret X A).map (e.embed ≫ prod.snd) := by
   simp [prodComparison_fst, prodComparison_snd]
 
+def simple (C : Type) [SmallCategory C] (B : Type) : FormSpace C :=
+  (Functor.const Cᵒᵖ).obj B
+
+theorem simple_pair (B D : Type) :
+    (interpret X A).obj (simple C B) = (Form.simple B).interpret X ∧
+    (interpret X A).obj (simple C D) = (Form.simple D).interpret X ∧
+    IsIso (prodComparison (interpret X A) (simple C B) (simple C D)) :=
+  ⟨rfl, rfl, comparison_iso X A _ _⟩
+
 end Musiclib.Math.Topos.AddressWindows

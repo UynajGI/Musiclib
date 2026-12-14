@@ -70,6 +70,46 @@ theorem glue_iff (cover : V ≤ iSup U) : a.Match p ↔ ∃ x, a.Represents p in
       cut inf_le_right (a.act _ (g j) (p j))
     rw [hg i, hg j, cut_cut, cut_cut]
 
+def Normalized (g : G) (x : Section f V) :=
+  cut (inc false) x = a.act _ g (p false) ∧ cut (inc true) x = p true
+
+theorem normalize {x : Section f V} (hx : a.Represents p inc x) :
+    ∃ g y, a.Orbit x y ∧ a.Normalized p inc g y := by
+  obtain ⟨g,hg⟩ := hx false
+  obtain ⟨h,hh⟩ := hx true
+  refine ⟨h⁻¹ * g, a.act V h⁻¹ x, ⟨h⁻¹, rfl⟩, ?_, ?_⟩
+  · rw [a.natural, ← hg, map_mul, Equiv.Perm.mul_apply]
+  · rw [a.natural, ← hh, map_inv]
+    exact Equiv.symm_apply_apply _ _
+
+theorem normalized_iff (cover : V ≤ iSup U) {g h : G} {x y : Section f V}
+    (hx : a.Normalized p inc g x) (hy : a.Normalized p inc h y) :
+    a.Orbit x y ↔ ∃ k : G, a.act _ k (p true) = p true ∧
+      a.act _ (k*g) (p false) = a.act _ h (p false) := by
+  constructor
+  · rintro ⟨k,hk⟩
+    have l := congrArg (cut (inc false)) hk
+    have r := congrArg (cut (inc true)) hk
+    rw [a.natural, hx.1, hy.1] at l
+    rw [a.natural, hx.2, hy.2] at r
+    exact ⟨k, r, by rw [map_mul, Equiv.Perm.mul_apply]; exact l⟩
+  · rintro ⟨k,hr,hl⟩
+    have agree : TopCat.Presheaf.IsCompatible (f.interpret X).obj U
+        (fun i ↦ cut (inc i) y) := by
+      intro i j
+      change cut (inf_le_left : U i ⊓ U j ≤ U i) (cut (inc i) y) = cut inf_le_right (cut (inc j) y)
+      rw [cut_cut, cut_cut]
+    have unique := TopCat.Sheaf.existsUnique_gluing' (f.interpret X) U V
+      (fun i ↦ homOfLE (inc i)) cover (fun i ↦ cut (inc i) y) agree
+    refine ⟨k, unique.unique ?_ (fun _ ↦ rfl)⟩
+    intro i
+    change cut (inc i) (a.act V k x) = cut (inc i) y
+    rw [a.natural]
+    cases i
+    · rw [hx.1, hy.1]
+      rwa [map_mul, Equiv.Perm.mul_apply] at hl
+    · rw [hx.2, hy.2, hr]
+
 def permutations (X : TopCat.{0}) :
     CoordinateAction (Equiv.Perm PitchClass12) (.simple PitchClass12) X where
   act _ := {
