@@ -36,6 +36,38 @@ def Reconstruction := ∀ r s : G → ℂ, Integrable r μ → Integrable s μ �
 
 variable [CompactSpace G] [T2Space G] [μ.IsHaarMeasure]
 
+variable {d : ℕ} (D : Irreducible G d)
+
+omit [T2Space G] [μ.IsHaarMeasure] in
+theorem integrable_entry {r : G → ℂ} (hr : Integrable r μ) (i j : Fin d) :
+    Integrable (fun t ↦ r t * conj (D.matrix t j i)) μ := by
+  have hc : Continuous (fun t ↦ conj (D.matrix t j i)) := (D.continuous j i).star
+  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hc.continuousOn
+  exact hr.mul_bdd hc.aestronglyMeasurable (Eventually.of_forall fun t ↦ hC t (Set.mem_univ t))
+
+omit [CompactSpace G] [T2Space G] in
+theorem adjoint_shift (x t : G) :
+    (D.matrix (x * t)).conjTranspose * D.matrix x = (D.matrix t).conjTranspose := by
+  rw [map_mul, Matrix.conjTranspose_mul, Matrix.mul_assoc, D.unitary, Matrix.mul_one]
+
+omit [T2Space G] in
+theorem fourier_left {r : G → ℂ} (hr : Integrable r μ) (x : G) :
+    fourier μ (fun g ↦ r (x * g)) D = fourier μ r D * D.matrix x := by
+  ext i j
+  let f (k : Fin d) (t : G) := r t * conj (D.matrix t k i) * D.matrix x k j
+  have hi (k : Fin d) : Integrable (f k) μ := (integrable_entry μ D hr i k).mul_const _
+  calc
+    _ = ∫ t, ∑ k, f k (x * t) ∂μ := by
+      apply integral_congr_ae
+      refine Eventually.of_forall fun t ↦ ?_
+      change r (x * t) * (D.matrix t).conjTranspose i j = _
+      rw [← adjoint_shift D x t, Matrix.mul_apply, Finset.mul_sum]
+      simp only [f, Matrix.conjTranspose_apply, Complex.star_def, mul_assoc]
+    _ = ∫ t, ∑ k, f k t ∂μ := integral_mul_left_eq_self (μ := μ) (fun t ↦ ∑ k, f k t) x
+    _ = _ := by
+      rw [integral_finsetSum _ (fun k _ ↦ hi k), Matrix.mul_apply]
+      simp only [f, integral_mul_const, fourier, Matrix.of_apply]
+
 theorem right_null (u : G) : Measure.QuasiMeasurePreserving (fun g ↦ g * u) μ μ := by
   refine ⟨measurable_mul_const u, ?_⟩
   rw [Measure.isMulInvariant_eq_smul_of_compactSpace (μ.map (fun g ↦ g * u)) μ]

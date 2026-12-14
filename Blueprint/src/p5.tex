@@ -36,12 +36,103 @@ $[L-t,H-t]$。保留自然音级的正逆移调在这两个子类型之间互逆
 再将半音平移移到两个不等式的另一侧，即得音域对应。
 \end{proof}
 
+\section{音阶谱、三阶相关与唯一和表示}
+
+\begin{theorem}[循环嵌入的整数提升]\label{thm:p5-lift}
+\lean{Musiclib.Math.Tuning.Scale.lift, Musiclib.Math.Tuning.Scale.projects_lift,
+Musiclib.Math.Tuning.Scale.projected_span, Musiclib.Math.Tuning.Scale.spectrum_eq,
+Musiclib.Math.Tuning.Scale.original_examples}
+设 $k,n>0$。从模 $k$ 到模 $n$ 的单射若保持且反映循环序，任选起点后有严格递增的整数提升
+$p(j+k)=p(j)+n$。对每个 $0\le i<k$，原循环上的顺向音程谱等于所有 $p(j+i)-p(j)$ 的集合。
+\end{theorem}
+\begin{proof}
+用起点的代表元加上顺向距离，每跨一周再加 $n$。周内的严格递增性来自单射和循环序，
+跨周时用顺向距离小于 $n$。不足一周的跨度落在 $[0,n)$，故由模 $n$ 的值唯一确定。
+对原循环上任一起音，取它相对所选起点的最小非负下标即可。模四的二音列和模六的三音列逐点核对投影。
+\end{proof}
+
+\begin{theorem}[良构音阶与共同音程词]\label{thm:p5-word}
+\uses{thm:p5-lift}
+\lean{Musiclib.Math.Tuning.Scale.generator_cases,
+Musiclib.Math.Tuning.Scale.wellFormed_iff_uniform_or_myhill,
+Musiclib.Math.Tuning.Scale.myhill_of_wellFormed_coprime,
+Musiclib.Math.Tuning.Scale.SameWord.myhill_iff,
+Musiclib.Math.Tuning.Scale.SameWord.wellFormed_iff}
+当 $k\ge2$ 时，良构等价于步长全相等或满足 Myhill 性质。若 $k$ 与原周期 $n$ 互素，
+良构即推出 Myhill 性质。两个同音数音阶从对齐的起点读出相同的步长升序编号词时，
+Myhill 性质和良构性分别双向保持。
+\end{theorem}
+\begin{proof}
+用生成链的级距在模 $k$ 下的逆元，把非零级距换成 $u$ 个生成步，$0<u<k$。
+沿链是否越过末端给出两个均出现的模 $n$ 值 $ug$ 和 $ug-kg$。若两值相同，所有相邻步长相等，
+此时 $k$ 整除 $n$；否则每个非零级距恰有两个值。反向用等步长生成链和已有的 Myhill 推良构定理。
+共同词将两种步长按大小对应；固定级距后，跨度随大步数严格递增，故保留两值性。等步长情形直接传递。
+\end{proof}
+
+\begin{theorem}[紧群左平移保三阶相关]\label{thm:p5-haar}
+\lean{Musiclib.Math.SetTheory.CompactTriple.right_null,
+Musiclib.Math.SetTheory.CompactTriple.correlation_congr,
+Musiclib.Math.SetTheory.CompactTriple.correlation_left,
+Musiclib.Math.SetTheory.CompactTriple.translate_preserves}
+在紧 Hausdorff 群上，若 $s(g)=r(xg)$ 几乎处处成立，则
+$a_f(u,v)=\int\overline{f(g)}f(gu)f(gv)\,dg$ 对 $r,s$ 给出相同的三阶相关。无需谱可逆条件。
+\end{theorem}
+\begin{proof}
+右平移的推前测度仍左不变，从而是原 Haar 测度的标量倍数。固定 $u,v$ 后，改变函数的零测集代表
+不改变三个因子乘积的积分。再对 $g\mapsto xg$ 用左不变性。
+\end{proof}
+从三阶相关相等恢复同一平移量的正向命题仍待证明。
+
+\begin{theorem}[有限交换群的铺砌判据]\label{thm:p5-tiling}
+\lean{Musiclib.Math.SetTheory.AbelianTiling.indicator,
+Musiclib.Math.SetTheory.AbelianTiling.product, Musiclib.Math.SetTheory.AbelianTiling.inversion,
+Musiclib.Math.SetTheory.AbelianTiling.spectral_tiling}
+有限交换群 $G$ 的每个元素恰有一个来自 $A\times B$ 的有序和表示，当且仅当
+$|A||B|=|G|$ 且任一非平凡特征处两指示函数的傅里叶系数乘积为零。
+\end{theorem}
+\begin{proof}
+展开系数乘积得所有有序和上的特征和。唯一表示使求和指标能换成整个群。
+反向乘以 $\chi(-t)$ 再对特征求和，正交性给出 $|G|$ 乘以 $t$ 的表示次数。
+仅平凡特征有贡献，故该次数为一。
+\end{proof}
+
+\section{地址与时间窗}
+
+\begin{theorem}[固定地址求值与二元积]\label{thm:p5-address}
+\lean{Musiclib.Math.Topos.AddressWindows.interpret,
+Musiclib.Math.Topos.AddressWindows.identifier, Musiclib.Math.Topos.AddressWindows.comparison_iso,
+Musiclib.Math.Topos.AddressWindows.identifier_pair, Musiclib.Math.Topos.AddressWindows.projections,
+Musiclib.Math.Topos.AddressWindows.simple_pair}
+在小地址范畴中固定 $A$，将 $F$ 送到各时间窗上取值于 $F(A)$ 的全函数层。
+二元积的典范比较映射是同构，成对标识与该比较交换，复合两投影给出各分量。
+\end{theorem}
+\begin{proof}
+用米田对应将两个坐标改写成从同一可表预层出发的态射，取积配对再回到坐标。
+在每个时刻做此配对，与窗口限制交换。两条投影恒等式和积的唯一性给出互逆性。
+\end{proof}
+
+\begin{theorem}[二窗上的同轨、粘合与非唯一性]\label{thm:p5-orbits}
+\lean{Musiclib.Math.Topos.Descent.CoordinateAction.compatible_iff_match,
+Musiclib.Math.Topos.Descent.CoordinateAction.glue_iff,
+Musiclib.Math.Topos.Descent.CoordinateAction.normalize,
+Musiclib.Math.Topos.Descent.CoordinateAction.normalized_iff,
+Musiclib.Math.Topos.Descent.CoordinateAction.different_orbits}
+与限制交换的群作用下，两个覆盖窗的局部坐标在交窗同轨，恰好允许选取严格相合的代表并粘合。
+固定右窗代表后，两次粘合全局同轨，当且仅当右窗代表的稳定子中有元素将第一个左窗代表送到第二个。
+\end{theorem}
+\begin{proof}
+将交窗上的变换施于左窗，保持右窗不变。反向取右窗变换的逆乘左窗变换。
+归一化后，先限制全局变换，反向再用层的粘合唯一性。统一置换音级时，C、E、G 与 G、E、G
+可在相邻两拍的各窗分别匹配，但全局置换无法把 C 和 G 同时送到 G。
+\end{proof}
+
 \section{乐句、配词与演奏}
 
 \begin{theorem}[无保留音的编辑脚本]\label{thm:p5-no-keep}
 \lean{Musiclib.Syntax.Phrase.Edit.deletion_iff, Musiclib.Syntax.Phrase.Edit.replacement_iff,
-Musiclib.Syntax.Phrase.Edit.edit_counts, Musiclib.Syntax.Phrase.Edit.noKeep_iff}
-纯删除 $m$ 次匹配恰当起点不越过目标末端、目标窗长为零、$m$ 等于源长且不超过预算。
+Musiclib.Syntax.Phrase.Edit.edit_counts, Musiclib.Syntax.Phrase.Edit.counted_iff,
+Musiclib.Syntax.Phrase.Edit.noKeep_iff}
+纯删除 $m$ 次匹配当且仅当起点不越过目标末端、目标窗长为零、$m$ 等于源长且不超过预算。
 无保留脚本的删除、插入、替换数记作 $e,i,r$。合法窗内，源长须为 $e+r$，窗长须为 $i+r$，
 代价 $e+i+r$ 不超过预算。此时匹配等价于每个替换位置的变换后源音与目标音不同。
 \end{theorem}
@@ -51,7 +142,7 @@ Musiclib.Syntax.Phrase.Edit.edit_counts, Musiclib.Syntax.Phrase.Edit.noKeep_iff}
 
 \begin{theorem}[花唱组的相邻端点]\label{thm:p5-syllables}
 \lean{Musiclib.Syntax.Phrase.Lyrics.adjacent, Musiclib.Syntax.Phrase.Lyrics.adjacent_iff,
-Musiclib.Syntax.Phrase.Lyrics.distinct_observations}
+Musiclib.Syntax.Phrase.Lyrics.direction_eq_iff, Musiclib.Syntax.Phrase.Lyrics.distinct_observations}
 保序满射给出的相邻音节中，前组末音紧邻后组首音。两组首首、末末、末首三种比较分别检验
 相应音高差与语音高度差是否同号。
 \end{theorem}
@@ -63,6 +154,7 @@ Musiclib.Syntax.Phrase.Lyrics.distinct_observations}
 \begin{theorem}[第三类五音例外]\label{thm:p5-cambiata}
 \lean{Musiclib.Syntax.Counterpoint.Species.Cambiata.Licensed,
 Musiclib.Syntax.Counterpoint.Species.Cambiata.no_step,
+Musiclib.Syntax.Counterpoint.Species.Cambiata.no_weak,
 Musiclib.Syntax.Counterpoint.Species.Cambiata.no_treatment,
 Musiclib.Syntax.Counterpoint.Species.Cambiata.two_directions}
 从强拍到下一强拍，先级进再同向跳进三度，继以两次反向级进。若第一、三、五音协和且第二音不协和，
@@ -98,6 +190,9 @@ Musiclib.Syntax.Traditions.Ensembles.masked}
 \begin{theorem}[连续三音与换位评分]\label{thm:p5-position}
 \lean{Musiclib.Syntax.Instruments.Keyboard.Melodic.PositionChange.scores_eq,
 Musiclib.Syntax.Instruments.Keyboard.Melodic.PositionChange.sum_eq,
+Musiclib.Syntax.Instruments.Keyboard.Melodic.PositionChange.zipped_eq,
+Musiclib.Syntax.Instruments.Keyboard.Melodic.PositionChange.zipped_sum,
+Musiclib.Syntax.Instruments.Keyboard.Melodic.PositionChange.two_windows,
 Musiclib.Syntax.Instruments.Keyboard.Melodic.PositionChange.short,
 Musiclib.Syntax.Instruments.Keyboard.Melodic.PositionChange.boundaries}
 Parncutt 等的规则四对连续三音给出零、一或二分。只记前两音的音高和指号，读入下一音时打分，
