@@ -26,7 +26,8 @@ theorem span_mod_start (s : Cyclic k n) (i r : ℕ) : span s (i % k) r = span s 
 
 theorem SameWord.le (h : SameWord s t) (i j : ℕ) :
     span s i 1 ≤ span s j 1 ↔ span t i 1 ≤ span t j 1 := by
-  simpa only [span_mod_start] using h (i%k) (Nat.mod_lt _ s.positive) (j%k) (Nat.mod_lt _ s.positive)
+  simpa only [span_mod_start] using
+    h (i%k) (Nat.mod_lt _ s.positive) (j%k) (Nat.mod_lt _ s.positive)
 
 theorem SameWord.equal (h : SameWord s t) (i j : ℕ) (e : span s i 1 = span s j 1) :
     span t i 1 = span t j 1 := le_antisymm ((h.le i j).mp e.le) ((h.le j i).mp e.ge)
