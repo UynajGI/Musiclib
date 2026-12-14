@@ -213,6 +213,7 @@ Musiclib.Syntax.Traditions.ModalSkeleton.segmentSkeleton_candidate_constraints,
 Musiclib.Syntax.Traditions.ModalSkeleton.endingSkeleton_candidate_constraints,
 Musiclib.Syntax.Traditions.ModalSkeleton.segmentSkeleton_iff_constraints,
 Musiclib.Syntax.Traditions.ModalSkeleton.endingSkeleton_iff_constraints,
+Musiclib.Syntax.Traditions.ModalSkeleton.recognizes_iff_all_constraints,
 Musiclib.Syntax.Traditions.ModalSkeleton.recognizes_iff,
 Musiclib.Syntax.Traditions.ModalSkeleton.recognition_unchanged_iff_preservation_unchanged,
 Musiclib.Syntax.Traditions.ModalSkeleton.same_skeleton_recognition_iff,
@@ -239,7 +240,7 @@ Musiclib.Syntax.Traditions.ModalSkeleton.Example.foreign_pitch_fails,
 Musiclib.Syntax.Traditions.ModalSkeleton.Example.zero_duration_fails}
 对任意以 `Turkish.seyir` 为具名基线的三段 Route，本库固定下行枢纽 17、上行枢纽 48、终止 0，
 并要求候选保留骨干子列、段首尾、正时值、Rast 音表以及同一 Rast 或 Acemli 返回分支。
-`segmentSkeleton_iff_constraints` 与 `endingSkeleton_iff_constraints` 将这些候选条件逐项展开；满足这些条件的删音保持 `Recognizes`。
+`segmentSkeleton_iff_constraints` 与 `endingSkeleton_iff_constraints` 将候选条件逐项展开，`recognizes_iff_all_constraints` 再将严格 `Turkish.seyir` 基线、上下行条件和下行返回分支合并为一个全约束等价；满足这些条件的删音保持 `Recognizes`。
 共同整数移调同时保持 `Named`、`Preserves` 和联合识别。装饰变体可以满足本库骨干条件而被严格 `Turkish.seyir` 拒绝；
 删除枢纽、改变段端点或终止、越出音表和使用零时值分别给出反例。17、48、0、53 格音表、重复装饰和 `Sublist` 模型均为本库设定。
 \end{theorem}

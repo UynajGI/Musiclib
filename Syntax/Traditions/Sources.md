@@ -38,7 +38,7 @@
 
 [Rast 的下行分支](ModalPaths.lean)分别检查第 48 格和第 44 格。`disjoint` 由两套音表相互排除对方的指定音推出，`both_iff` 证明两支合起来与原 `Turkish.seyir` 等价。互斥性依赖本库的音表限制。
 
-[旋法路径装饰骨干](ModalSkeleton.lean)将 Özkan《RAST》所述的上行倾向、Nevā 半终止和下行 Acemli 变体作为 `Turkish.seyir` 的具名基线。`SegmentSkeleton` 和 `EndingSkeleton` 是本库的合成判据：相对音高骨干必须为 `Sublist`，候选保留段首尾、正整数时值、Rast 音表、17/48 枢纽、终止 0，并在句末保持 Rast 或 Acemli 返回分支。`recognizes_of_reduction` 给出三段同时删音的保持条件；`named_transpose_iff`、`preserves_transpose_iff` 和 `legal_three_segment_transpose_iff` 给出共同整数移调的双向等价。装饰正例可以满足骨干条件但被严格 `Turkish.seyir` 拒绝；删除枢纽、改变段端点或终止、越出 Rast 音表和零时值均有反例。53 格音表、17/48/0、31 接点、重复装饰与 `Sublist` 关系均为本库 synthetic 设定，不能直接归给 Özkan 文献。
+[旋法路径装饰骨干](ModalSkeleton.lean)将 Özkan《RAST》所述的上行倾向、Nevā 半终止和下行 Acemli 变体作为 `Turkish.seyir` 的具名基线。`SegmentSkeleton` 和 `EndingSkeleton` 是本库的合成判据：相对音高骨干必须为 `Sublist`，候选保留段首尾、正整数时值、Rast 音表、17/48 枢纽、终止 0，并在句末保持 Rast 或 Acemli 返回分支。`recognizes_of_reduction` 给出三段同时删音的保持条件；`segmentSkeleton_iff_constraints`、`endingSkeleton_iff_constraints` 和 `recognizes_iff_all_constraints` 将骨干、端点、正时值、音表、枢纽、终止和严格 `Turkish.seyir` 基线逐项展开；`named_transpose_iff`、`preserves_transpose_iff` 和 `legal_three_segment_transpose_iff` 给出共同整数移调的双向等价。装饰正例可以满足骨干条件但被严格 `Turkish.seyir` 拒绝；删除枢纽、改变段端点或终止、越出 Rast 音表和零时值均有反例。53 格音表、17/48/0、31 接点、重复装饰与 `Sublist` 关系均为本库 synthetic 设定，不能直接归给 Özkan 文献。
 
 ## 中亚器乐段与中非声部
 

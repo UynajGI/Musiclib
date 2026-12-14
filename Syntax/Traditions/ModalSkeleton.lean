@@ -156,6 +156,42 @@ theorem recognizes_iff (r : Route) (lower upper descent : Melody) :
         EndingSkeleton r.tonic r.descent descent 0 := by
   rfl
 
+theorem recognizes_iff_all_constraints (r : Route) (lower upper descent : Melody) :
+    Recognizes r lower upper descent ↔
+      Turkish.seyir r.tonic r.lower r.upper r.descent = true ∧
+        ((relativeHeights r.tonic r.lower).Sublist (relativeHeights r.tonic lower) ∧
+          (relativeHeights r.tonic r.lower).head? =
+            (relativeHeights r.tonic lower).head? ∧
+          (relativeHeights r.tonic r.lower).getLast? =
+            (relativeHeights r.tonic lower).getLast? ∧
+          timed lower = true ∧ table r.tonic lower = true ∧
+          17 ∈ relativeHeights r.tonic lower) ∧
+        ((relativeHeights r.tonic r.upper).Sublist (relativeHeights r.tonic upper) ∧
+          (relativeHeights r.tonic r.upper).head? =
+            (relativeHeights r.tonic upper).head? ∧
+          (relativeHeights r.tonic r.upper).getLast? =
+            (relativeHeights r.tonic upper).getLast? ∧
+          timed upper = true ∧ table r.tonic upper = true ∧
+          48 ∈ relativeHeights r.tonic upper) ∧
+        ((relativeHeights r.tonic r.descent).Sublist (relativeHeights r.tonic descent) ∧
+          (relativeHeights r.tonic r.descent).head? =
+            (relativeHeights r.tonic descent).head? ∧
+          (relativeHeights r.tonic r.descent).getLast? = some 0 ∧
+          (relativeHeights r.tonic descent).getLast? = some 0 ∧
+          timed descent = true ∧
+          ((table r.tonic r.descent = true ∧
+              48 ∈ relativeHeights r.tonic r.descent ∧
+              table r.tonic descent = true ∧
+              48 ∈ relativeHeights r.tonic descent) ∨
+           ((relativeHeights r.tonic r.descent).all
+                (fun k ↦ decide (k ∈ Turkish.acemli)) = true ∧
+              44 ∈ relativeHeights r.tonic r.descent ∧
+              (relativeHeights r.tonic descent).all
+                (fun k ↦ decide (k ∈ Turkish.acemli)) = true ∧
+              44 ∈ relativeHeights r.tonic descent))) := by
+  simp only [recognizes_iff, segmentSkeleton_iff_constraints,
+    endingSkeleton_iff_constraints]
+
 theorem recognize_of_named_and_preserves {r : Route} {lower upper descent : Melody}
     (named : Named r) (preserved : Preserves r lower upper descent) :
     Recognizes r lower upper descent := ⟨named, preserved⟩
