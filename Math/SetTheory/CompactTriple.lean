@@ -26,6 +26,45 @@ def fourier (f : G → ℂ) {d : ℕ} (D : Irreducible G d) : Matrix (Fin d) (Fi
 
 def Nonsingular (f : G → ℂ) := ∀ d, ∀ D : Irreducible G d, IsUnit (fourier μ f D)
 
+def trivialRep (G : Type*) [Group G] [TopologicalSpace G] : Irreducible G 1 where
+  positive := Nat.zero_lt_one
+  matrix := 1
+  continuous _ _ := continuous_const
+  unitary _ := by simp
+  irreducible W _ := by
+    by_cases h : W = ⊥
+    · exact Or.inl h
+    obtain ⟨v, hv, hne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
+    have h0 : v 0 ≠ 0 := by
+      intro e
+      apply hne
+      funext i
+      rw [Subsingleton.elim i 0]
+      exact e
+    right
+    apply Submodule.eq_top_iff'.mpr
+    intro w
+    have eq : (w 0 / v 0) • v = w := by
+      funext i
+      rw [Subsingleton.elim i 0, Pi.smul_apply, smul_eq_mul, div_mul_cancel₀ _ h0]
+    exact eq ▸ W.smul_mem (w 0 / v 0) hv
+
+omit [IsTopologicalGroup G] [BorelSpace G] in
+theorem integral_ne_zero {r : G → ℂ} (h : Nonsingular μ r) : (∫ g, r g ∂μ) ≠ 0 := by
+  intro hz
+  apply (h 1 (trivialRep G)).ne_zero
+  ext i j
+  rw [Subsingleton.elim i 0, Subsingleton.elim j 0]
+  simp [fourier, trivialRep, hz]
+
+omit [IsTopologicalGroup G] [BorelSpace G] in
+theorem fourier_congr {r s : G → ℂ} (h : r =ᵐ[μ] s) {d : ℕ} (D : Irreducible G d) :
+    fourier μ r D = fourier μ s D := by
+  ext i j
+  apply integral_congr_ae
+  filter_upwards [h] with g hg
+  rw [hg]
+
 def correlation (f : G → ℂ) (w : G × G) :=
   ∫ g, conj (f g) * f (g * w.1) * f (g * w.2) ∂μ
 
@@ -38,14 +77,14 @@ variable [CompactSpace G] [T2Space G] [μ.IsHaarMeasure]
 
 variable {d : ℕ} (D : Irreducible G d)
 
-omit [T2Space G] [μ.IsHaarMeasure] in
+omit [IsTopologicalGroup G] [T2Space G] [μ.IsHaarMeasure] in
 theorem integrable_entry {r : G → ℂ} (hr : Integrable r μ) (i j : Fin d) :
     Integrable (fun t ↦ r t * conj (D.matrix t j i)) μ := by
   have hc : Continuous (fun t ↦ conj (D.matrix t j i)) := (D.continuous j i).star
   obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hc.continuousOn
   exact hr.mul_bdd hc.aestronglyMeasurable (Eventually.of_forall fun t ↦ hC t (Set.mem_univ t))
 
-omit [CompactSpace G] [T2Space G] in
+omit [CompactSpace G] [T2Space G] [IsTopologicalGroup G] [MeasurableSpace G] [BorelSpace G] in
 theorem adjoint_shift (x t : G) :
     (D.matrix (x * t)).conjTranspose * D.matrix x = (D.matrix t).conjTranspose := by
   rw [map_mul, Matrix.conjTranspose_mul, Matrix.mul_assoc, D.unitary, Matrix.mul_one]
@@ -68,6 +107,15 @@ theorem fourier_left {r : G → ℂ} (hr : Integrable r μ) (x : G) :
       rw [integral_finsetSum _ (fun k _ ↦ hi k), Matrix.mul_apply]
       simp only [f, integral_mul_const, fourier, Matrix.of_apply]
 
+omit [T2Space G] in
+theorem matrix_eq_of_translate_eq {r : G → ℂ} (hr : Integrable r μ) (hn : Nonsingular μ r)
+    {x y : G} (h : (fun g ↦ r (x * g)) =ᵐ[μ] fun g ↦ r (y * g)) :
+    D.matrix x = D.matrix y := by
+  apply (hn d D).mul_right_injective
+  rw [← fourier_left μ D hr x, ← fourier_left μ D hr y]
+  exact fourier_congr μ h D
+
+omit [T2Space G] in
 theorem right_null (u : G) : Measure.QuasiMeasurePreserving (fun g ↦ g * u) μ μ := by
   refine ⟨measurable_mul_const u, ?_⟩
   rw [Measure.isMulInvariant_eq_smul_of_compactSpace (μ.map (fun g ↦ g * u)) μ]
