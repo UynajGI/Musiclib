@@ -240,6 +240,7 @@ theorem exists_mem_rightTranslationInvariantSubmodule_integral_ne_zero {r : G �
     exists_mem_leftTranslationInvariantSubmodule_integral_ne_zero μ hr hn W hW hw
   obtain ⟨h, hh, rfl⟩ := Submodule.mem_map.mp hf
   refine ⟨h, hh, ?_⟩
-  simpa [inversionEquiv] using hz
+  change (∫ t, r t * h ((t⁻¹)⁻¹) ∂μ) ≠ 0 at hz
+  simpa only [inv_inv] using hz
 
 end Musiclib.Math.SetTheory.CompactTriple

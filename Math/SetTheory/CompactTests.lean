@@ -60,19 +60,18 @@ def tests (G : Type*) [Group G] [TopologicalSpace G] [IsTopologicalGroup G] :
 theorem mem_tests {h : C(G, ℂ)} : h ∈ tests G ↔
     ∃ V : Submodule ℂ C(G, ℂ), Module.Finite ℂ V ∧ RightStable V ∧ h ∈ V := Iff.rfl
 
-variable [CompactSpace G]
-
 theorem continuous_rightShift (h : C(G, ℂ)) : Continuous fun g ↦ rightShift g h := by
   let f : C(G × G, ℂ) := ⟨fun p ↦ h (p.2 * p.1), by fun_prop⟩
   exact f.curry.continuous
 
-variable [MeasurableSpace G] [BorelSpace G] (μ : Measure G) {r : G → ℂ}
+variable [CompactSpace G] [MeasurableSpace G] [BorelSpace G] (μ : Measure G) {r : G → ℂ}
 
 private theorem shift_integrable (hr : Integrable r μ) (h : C(G, ℂ)) :
     Integrable (fun t ↦ r t • rightShift t h) μ := by
   have hc := continuous_rightShift h
   obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hc.continuousOn
-  exact hr.smul_bdd C hc.aestronglyMeasurable (Eventually.of_forall fun t ↦ hC t trivial)
+  have hm := hc.stronglyMeasurable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+  exact hr.smul_bdd C hm.aestronglyMeasurable (Eventually.of_forall fun t ↦ hC t trivial)
 
 def testMap (hr : Integrable r μ) : C(G, ℂ) →ₗ[ℂ] C(G, ℂ) where
   toFun h := ∫ t, r t • rightShift t h ∂μ
