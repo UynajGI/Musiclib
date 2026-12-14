@@ -20,7 +20,7 @@ private def seqLimit (u : ℕ → ℂ) : ℂ := by
 private theorem seqLimit_eq {u : ℕ → ℂ} {z : ℂ} (h : Tendsto u atTop (𝓝 z)) :
     seqLimit u = z := by
   have he : ∃ z, Tendsto u atTop (𝓝 z) := ⟨z, h⟩
-  rw [seqLimit, dif_pos he]
+  rw [seqLimit, dite_eq_left he]
   exact tendsto_nhds_unique he.choose_spec h
 
 private theorem measurable_seqLimit {X : Type*} [MeasurableSpace X] {u : ℕ → X → ℂ}
@@ -34,14 +34,16 @@ private theorem measurable_seqLimit {X : Type*} [MeasurableSpace X] {u : ℕ →
   by_cases hx : x ∈ E
   · obtain ⟨z, hz⟩ := show ∃ z, Tendsto (fun n ↦ u n x) atTop (𝓝 z) from hx
     simpa only [Set.indicator_of_mem hx, seqLimit_eq hz] using hz
-  · simp only [Set.indicator_of_notMem hx, seqLimit, dif_neg hx]
+  · have hn : ¬ ∃ z, Tendsto (fun n ↦ u n x) atTop (𝓝 z) := hx
+    simp only [Set.indicator_of_notMem hx, seqLimit, dite_eq_right hn]
     exact tendsto_const_nhds
 
 theorem measurable_mul_representative {f : G → ℂ} (hf : Integrable f μ) :
     ∃ q : G → ℂ, f =ᵐ[μ] q ∧ Measurable (fun p : G × G ↦ q (p.1 * p.2)) := by
   obtain ⟨ε, -, hε, hlim⟩ := exists_seq_strictAnti_tendsto' ENNReal.zero_lt_top
-  choose u hu _ using fun n ↦ (memLp_one_iff_integrable.mpr hf)
-    .exists_boundedContinuous_eLpNorm_sub_le ENNReal.one_ne_top (hε n).ne'
+  have hp := memLp_one_iff_integrable.mpr hf
+  choose u hu _ using fun n ↦ hp.exists_boundedContinuous_eLpNorm_sub_le
+    ENNReal.one_ne_top (hε n).ne'
   have ht : TendstoInMeasure μ (fun n ↦ (u n : G → ℂ)) atTop f := by
     apply tendstoInMeasure_of_tendsto_eLpNorm (p := 1) one_ne_zero
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
@@ -65,23 +67,67 @@ theorem kernel_integrable {a b c : G → ℂ} (ha : Integrable a μ) (hb : Integ
     (mc : Measurable (fun p : G × G ↦ c (p.1 * p.2))) :
     Integrable (Function.uncurry (kernel a b c)) (μ.prod (μ.prod μ)) := by
   have hm : AEStronglyMeasurable (Function.uncurry (kernel a b c)) (μ.prod (μ.prod μ)) := by
-    exact ha.aestronglyMeasurable.fst.star.mul ((mb.comp
+    unfold Function.uncurry kernel
+    exact ha.aestronglyMeasurable.comp_fst.star.mul ((mb.comp
       (measurable_fst.prodMk measurable_snd.fst)).mul (mc.comp
       (measurable_fst.prodMk measurable_snd.snd))).aestronglyMeasurable
   apply (integrable_prod_iff hm).mpr
   constructor
   · exact Eventually.of_forall fun g ↦ ((hb.comp_mul_left g).mul_prod
-      (hc.comp_mul_left g)).const_mul _
+      (hc.comp_mul_left g)).const_mul (conj (a g))
   · simp only [Function.uncurry_apply_pair, kernel, norm_mul, Complex.norm_conj,
-      integral_const_mul, integral_prod_mul, integral_mul_left_eq_self]
-    exact ha.norm.mul_const _
+      integral_const_mul]
+    apply (ha.norm.mul_const ((∫ u, ‖b u‖ ∂μ) * ∫ v, ‖c v‖ ∂μ)).congr
+    refine Eventually.of_forall fun g ↦ ?_
+    rw [integral_prod_mul (fun u ↦ ‖b (g * u)‖) (fun v ↦ ‖c (g * v)‖),
+      integral_mul_left_eq_self (fun u ↦ ‖b u‖), integral_mul_left_eq_self (fun v ↦ ‖c v‖)]
 
-omit [CompactSpace G] [T2Space G] in
+omit [T2Space G] in
 theorem kernel_integral (a b c : G → ℂ) (g : G) :
     (∫ w, kernel a b c g w ∂μ.prod μ) =
       conj (a g) * ((∫ t, b t ∂μ) * ∫ t, c t ∂μ) := by
   unfold kernel
   rw [integral_const_mul, integral_prod_mul (fun u ↦ b (g * u)) (fun v ↦ c (g * v)),
     integral_mul_left_eq_self, integral_mul_left_eq_self]
+
+theorem correlation_integrals {f : G → ℂ} (hf : Integrable f μ) :
+    Integrable (correlation μ f) (μ.prod μ) ∧
+    (∫ w, correlation μ f w ∂μ.prod μ) =
+      conj (∫ t, f t ∂μ) * ((∫ t, f t ∂μ) * ∫ t, f t ∂μ) := by
+  obtain ⟨q, hq, hm⟩ := measurable_mul_representative μ hf
+  have hi := hf.congr hq
+  have hk := kernel_integrable μ hi hi hi hm hm
+  have he : correlation μ f = fun w ↦ ∫ g, kernel q q q g w ∂μ := by
+    rw [correlation_congr μ hq]
+    simp only [correlation, kernel, mul_assoc]
+  rw [he, integral_congr_ae hq]
+  refine ⟨hk.integral_prod_right, ?_⟩
+  rw [← integral_integral_swap (f := kernel q q q) hk]
+  simp only [kernel_integral, integral_mul_const, integral_conj]
+
+private theorem cubic_injective : Function.Injective (fun z : ℂ ↦ conj z * (z * z)) := by
+  intro z w h
+  have he := congrArg norm h
+  simp only [norm_mul, Complex.norm_conj] at he
+  have hn : ‖z‖ = ‖w‖ := by
+    apply (pow_left_strictMonoOn₀ (n := 3) (by decide)).injOn
+      (norm_nonneg z) (norm_nonneg w)
+    simpa only [pow_succ, pow_zero, one_mul, mul_assoc] using he
+  by_cases hw : w = 0
+  · subst w
+    exact norm_eq_zero.mp (hn.trans norm_zero)
+  have hz : conj z * z = conj w * w := by
+    rw [mul_comm, Complex.mul_conj, mul_comm (conj w), Complex.mul_conj,
+      Complex.normSq_eq_norm_sq, Complex.normSq_eq_norm_sq, hn]
+  simp only [← mul_assoc, hz] at h
+  have hwc : conj w ≠ 0 := by simpa using hw
+  exact mul_left_cancel₀ (mul_ne_zero hwc hw) h
+
+theorem integral_eq_of_correlation_eq {r s : G → ℂ} (hr : Integrable r μ)
+    (hs : Integrable s μ) (h : correlation μ r =ᵐ[μ.prod μ] correlation μ s) :
+    (∫ t, r t ∂μ) = ∫ t, s t ∂μ := by
+  apply cubic_injective
+  exact (correlation_integrals μ hr).2.symm.trans
+    ((integral_congr_ae h).trans (correlation_integrals μ hs).2)
 
 end Musiclib.Math.SetTheory.CompactTriple
