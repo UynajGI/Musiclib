@@ -1,6 +1,6 @@
 # Musiclib 全库理论与证明范围
 
-[首页](README.md) · [按领域查结论](#按领域查结论) · [待证命题](#待证命题) · [模型条件](#模型条件) · [已知反例](#已知反例) · [来源与证据](#来源与证据)
+[首页](README.md) · [按领域查结论](#按领域查结论) · [待证命题](#待证命题) · [阶段 53 的证明结果](#阶段-53-的证明结果) · [模型条件](#模型条件) · [已知反例](#已知反例) · [来源与证据](#来源与证据)
 
 [Musiclib](Musiclib.lean) 导入 [Core](Core.lean)、[Math](Math.lean) 和 [Syntax](Syntax.lean)。三份手册分别列出[记谱对象](Core/README.md)、[数学模型](Math/README.md)与[音乐句法](Syntax/README.md)的全部模块。[蓝图](Blueprint/README.md)按证明依赖组织，[服务](Services/README.md)按输入材料和复核方法组织。研究阶段只用于追溯版本与验收记录。
 
@@ -23,32 +23,36 @@
 
 ## 待证命题
 
-下列问题按当前库能定位到的定义和相邻定理整理。「待证」指库内还缺相应的一般陈述、证明或反例。部分方向须先明确扩展后的对象。每项均列出已有结果，便于核对新增条件。
+**53.4 紧群上的三阶相关重构。** 设 `r,s` 是紧 Hausdorff 群上的复可积函数，`r` 在每个连续不可约酉表示上的傅里叶矩阵均可逆。若二者的三阶相关在积 Haar 测度下几乎处处相等，待证明存在同一个 `x`，使 `s(g)=r(xg)` 几乎处处成立。精确命题为 [CompactTriple.Reconstruction](Math/SetTheory/CompactTriple.lean)，原式见 [Kakarala 定理 2](PLAN4-Chapters23-29.md#L198)。
+
+## 阶段 53 的证明结果
+
+[第五版计划](PLAN5.md)记录 15 组问题的原始量词与验收结果。下表列出 14 组完整结果及 53.4 已证的方向。
 
 ### 记谱与数学结构
 
-| 对象 | 已有结果 | 还需形式化的命题 |
+| 对象 | 条件与结论 | 证明 |
 | --- | --- | --- |
-| 乐谱回跳 | [Passage.read_position](Core/Repeats.lean) 对有限嵌套的反复和两种结尾成立。 | 给定初态、轮次与出口规则，若每次状态转换都严格降低一个良基量，证明任一合法轨迹有限，且每个输出能读回原位置的事件。 |
-| 循环音阶的表示 | [Scale](Math/Tuning/Scale.lean) 在整数坐标上比较跨级距离。 | 从有起点的循环嵌入构造严格递增提升 `p`，满足 `p(j+k)=p(j)+n`；证明每个 `0≤i<k` 的原定义音程谱与全部 `span s j i` 的取值相同。将模四、模六例子投回原循环序再核对。 |
-| 良构性与 Myhill 性质 | [wellFormed_of_myhill](Math/Tuning/Myhill.lean) 在 `k≥2` 时给出良构性。 | 对共同音程词按相同起点和步长次序，分别验证两种性质的双向传递。另判定 `k≥2`、良构且 `gcd(k,n)=1` 是否足以推出 Myhill 性质。 |
-| 三阶相关重构 | [triple_iff_translate](Math/SetTheory/Triple.lean) 处理正阶循环群的指示函数，要求首个集合的傅里叶系数处处非零。 | 对紧群上的可积函数 `r,s`，若 `r` 在每个不可约酉表示上的傅里叶矩阵可逆，三阶相关在积 Haar 测度下几乎处处相等，是否存在 `x` 使 `s(g)=r(xg)` 几乎处处成立？反方向单独证明左平移保相关，无需可逆性。 |
-| 频谱与唯一分解 | [spectral_tiling](Math/SetTheory/Fourier.lean) 处理正阶循环群。 | 推广到任意有限交换群与任意子集 `A,B`：每个元素唯一写成 `a+b`，当且仅当两集基数积为群阶且每个非平凡特征处两指示函数的傅里叶系数乘积为零。 |
-| 形式与时间窗 | [Body.frameIso](Math/Topos/Diagram.lean) 比较同一地址范畴的两版框架；[Form.interpret](Math/Topos/Forms.lean) 给出时间窗解释。 | 先给地址预层到时间窗层的比较函子及两对子形式，再验证二元积的典范比较映射是否为同构，标识复合是否保持。 |
-| 只在同构下相容的局部作品 | [unique_class](Math/Topos/Descent.lean) 处理同一坐标的改名。 | 给出与限制相容的坐标同构作用；从两个覆盖窗开始，判定能否选到重叠处严格相合的代表，且任意两组选择粘合后是否同构。 |
+| 53.1 乐谱回跳 | 发声和静默转换都严格降低同一良基量时，无无限合法轨迹，每个输出可从原位置读回。非出口均可继续时存在通向出口的轨迹。 | [JumpRules](Core/JumpRules.lean) |
+| 53.2 循环嵌入 | 从保持且反映循环序的单射构造严格递增提升 `p(j+k)=p(j)+n`。每个 `0≤i<k` 的顺向音程谱等于全部 `span s j i` 的取值集合。 | [spectrum_eq、original_examples](Math/Tuning/CyclicEmbedding.lean) |
+| 53.3 良构性 | `k≥2` 时，良构等价于等步长或满足 Myhill 性质。音数与原周期互素时排除等步长。相同起点次序的共同音程词双向保持良构性和 Myhill 性质。 | [生成链](Math/Tuning/GeneratorSpectrum.lean) · [共同词](Math/Tuning/IntervalWord.lean) |
+| 53.4 三阶相关 | 左平移保持三阶相关，无需谱可逆条件。左平移 `r(xg)` 的傅里叶矩阵为 `F_r(D) D(x)`。正阶循环群的指示函数另有非零谱下的双向结果。 | [紧群](Math/SetTheory/CompactTriple.lean) · [循环群](Math/SetTheory/Triple.lean) |
+| 53.5 唯一和表示 | 在任意有限交换群中，每个元素恰有一个有序和表示，当且仅当两集基数之积等于群阶且每个非平凡特征处两傅里叶系数之积为零。 | [spectral_tiling](Math/SetTheory/AbelianTiling.lean) |
+| 53.6 地址与时间窗 | 小地址范畴中固定地址求值，再取时间窗上的全函数层。二元积比较映射可逆，保持标识的配对与投影复合。 | [comparison_iso、identifier_pair](Math/Topos/AddressWindows.lean) |
+| 53.7 局部作品 | 群作用与限制交换时，交窗同轨等价于两窗可选严格相容代表并粘合。固定右窗代表后，全局同轨由右窗稳定子判定。C–E–G 与 G–E–G 给出局部匹配、全局不同轨的例子。 | [glue_iff、normalized_iff、different_orbits](Math/Topos/OrbitDescent.lean) |
 
 ### 乐句、配写与演奏
 
-| 对象 | 已有结果 | 还需形式化的命题 |
+| 对象 | 条件与结论 | 证明 |
 | --- | --- | --- |
-| 动机编辑没有保留音 | [allMatches_iff](Syntax/Phrase/Edit.lean) 刻画有界编辑，[search_iff](Syntax/Phrase/Correspondence.lean) 用保留音限定变换。 | 对任意变换 `g`，纯删除 `m` 次恰在起点不越过目标末端、目标窗长为零、`m` 等于源长且不超过预算时匹配。另对无保留且含替换的脚本，在两侧消耗量和预算合法时，判定匹配是否等价于每次替换的变换后源音均与对应目标音不同。 |
-| 花唱与声调 | [Tone](Syntax/Phrase/Lyrics.lean) 比较一个音节内部的走向。 | 对相邻两个非空花唱组，取首音与首音、末音与末音、末音与首音，按独立给出的语音声调分别判方向是否一致。 |
-| 第三类对位 | [treatment_iff](Syntax/Counterpoint/SpeciesEvidence.lean) 刻画经过音和邻音条件。 | 形式化教材中两个方向的五音 *nota cambiata* 许可，证明第二音后跳进三度时，与现有两侧级进要求冲突。 |
-| 工尺借字与古琴指法 | [candidate_iff、fingerings_iff](Syntax/EastAsia/Practice.lean) 分别刻画可选读音和指法路径。 | 固定共同参照音、音区、调律与音高到频率比的映射，给出全篇同字同读且指法逐步合法的联合存在判据。每处能分别译出尚缺跨位置的一致选择。 |
-| 卡纳提克上下行 | [mothers_iff](Math/Global/Carnatic.lean) 刻画母表与所给上下行列的关系。 | 给定方向各异的禁边表，判定命中母表且每条相邻边均许可，是否等价于存在遵守禁边的 `Daughter` 实现两列。 |
-| 领答合并后的延迟 | [unique_answer](Syntax/Traditions/Ensembles.lean) 与 [Response.unique](Syntax/Traditions/VoiceCycles.lean) 可分别观察回答声部。 | 已知领句击点集 `P` 和许可延迟集 `D`，仅观察合并集合 `U`，同时起音只计一次。求恰有一个 `d∈D` 满足 `U = P ∪ rotate(d,P)` 的条件。 |
-| 连续三音指法 | [Fingerings](Syntax/Instruments/Fingerings.lean) 和 [Paths](Syntax/Instruments/Paths.lean) 处理候选与状态路径。 | 纳入 Parncutt 三音评分后，证明按连续三音逐项打分与保留前两音及其指法的状态转移评分等价。 |
-| 小数半音移调 | [rangeEquiv](Syntax/Instruments/Transposition.lean) 使用整数半音。 | 在能表达 MusicXML 小数半音的音高坐标上重建正逆移调，证明互逆性与书写音域、实音音域之间的对应。 |
+| 53.8 无保留音的编辑 | 纯删除要求合法起点、零窗长、删除数等于源长且不超预算。一般无保留脚本在两侧消耗、窗口和预算合规时，匹配等价于每次替换的两音确实不同。 | [deletion_iff、counted_iff](Syntax/Phrase/NoKeep.lean) |
+| 53.9 花唱与声调 | 保序满射下相邻音节的末首端点相邻。首首、末末、末首比较分别与独立的语音升、平、降方向核对。 | [adjacent_iff](Syntax/Phrase/MelismaTone.lean) |
+| 53.10 第三类对位 | 两种方向的五音 *nota cambiata* 均从第二音跳进三度，违反旧 `Weak` 的级进要求，须单列许可。 | [no_weak、two_directions](Syntax/Counterpoint/Cambiata.lean) |
+| 53.11 工尺与古琴 | 指法列可被枚举当且仅当存在全篇一致的借读表且各次转接合法。同一谱字在不同位置分别可奏时仍可能冲突。 | [solutions_iff、loan_conflict](Syntax/EastAsia/GongcheQin.lean) |
+| 53.12 卡纳提克上下行 | 命中母表且上下行各自的有向边均许可，等价于存在遵守禁边的派生音阶实现两列。 | [allowedMothers_iff](Math/Global/CarnaticEdges.lean) |
+| 53.13 合并领答 | 延迟唯一当且仅当 `P ⊆ U` 且恰有一个许可延迟使回答覆盖 `U ∖ P` 并包含于 `U`。 | [unique_merged、masked](Syntax/Traditions/MergedResponse.lean) |
+| 53.14 连续三音指法 | 按 Parncutt 规则四对所有完整三音窗评分，与保留最近两音的状态机逐项同分，故总分相同。 | [状态](Syntax/Instruments/PositionChange.lean) · [三音窗](Syntax/Instruments/ThreeNoteWindows.lean) |
+| 53.15 小数半音 | 有理半音与整数自然音级坐标上的正逆移调互逆，诱导书写和实音闭音域的双射，并与整数接口一致。 | [rangeEquiv](Syntax/Instruments/DecimalTransposition.lean) |
 
 ## 模型条件
 
@@ -109,5 +113,6 @@
 | [阶段 6–11](PLAN2-Review.md) | 粗糙度、变换、曲式、各地传统、演奏和预期的原目标与当前实现。对应蓝图第 7–12 章。 |
 | [阶段 12–22](PLAN3.md) | 原计划 25/32，约定理论部分 13/13。13.3 的理论结果计入后者，独立全曲分析仍缺。 |
 | [阶段 23–52](PLAN4.md) | [130 个任务编号](PLAN4-Index.md)包括 121 项分支研究、5 项跨理论比较和 4 项文献核对。[来源表](PLAN4-Sources.md)限定在这些编号内。 |
+| [阶段 53](PLAN5.md) | 15 组理论问题的定义域、证明、反例与[蓝图](Blueprint/src/p5.tex)。 |
 
 第四版原文和具体待核条件可按[音高与循环结构](PLAN4-Chapters23-29.md#最小待证陈述与依赖)、[节拍与句法](PLAN4-Chapters30-38.md#最小待证陈述与依赖)、[谱本与传统](PLAN4-Chapters39-44.md#最小待证陈述与依赖)、[声音与形式语义](PLAN4-Chapters45-50.md#open-statements)回查。各阶段的条目相互复用，验收分母只适用于各自的任务清单。

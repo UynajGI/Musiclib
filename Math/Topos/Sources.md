@@ -1,6 +1,8 @@
 # 音乐拓扑斯的地址、形式与局部作品
 
-固定地址时，先用[标识与协调图](Coordination.lean)检查逐坐标相容，再用[标识像](CoordinationImage.lean)判断能否恢复对象。改用时间窗覆盖时，另核重叠处坐标是否一致。原文到声明的对应关系见[定义与证明对照](../../Services/Formalization/README.md#音乐拓扑斯的定义与证明)，跨地址范畴的比较和仅在同构下相容的情形见[待证命题](../../THEORY.md#待证命题)。
+固定地址时，先用[标识与协调图](Coordination.lean)检查逐坐标相容，再用[标识像](CoordinationImage.lean)判断能否恢复对象。改用时间窗覆盖时，另核重叠处坐标是否一致。原文到声明的对应关系见[定义与证明对照](../../Services/Formalization/README.md#音乐拓扑斯的定义与证明)。
+
+在 49.3 和 49.6 的对象上，阶段 53 增加两种库内构造。[AddressWindows](AddressWindows.lean) 先在小范畴的地址 `A` 取值，再取各开窗到 `F(A)` 的所有函数。`simple_pair` 比较常值预层和简单形式，`comparison_iso` 对任意两个预层成立。[OrbitDescent](OrbitDescent.lean) 允许与限制交换的群作用。二窗交叠处同轨即可选择严格相容的代表；将右窗代表固定后，左窗的两种选择能否由右窗稳定子联系，恰好决定粘合结果是否全局同轨。`different_orbits` 取全部十二音级置换为作用群。
 
 给一段旋律换名称、换观察地址或换窗口，改变的是不同对象。49.2 核对地址映射，49.3 核对形式与标识，49.5 给出递归所需的依赖条件，49.6 讨论局部读数能否确定作品。各版本原文与声明逐条对读见[专著定义表](../../Services/Formalization/README.md#音乐拓扑斯的定义与证明)。
 

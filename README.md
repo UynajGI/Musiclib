@@ -48,13 +48,13 @@ open Musiclib.Syntax.Harmony Musiclib.Syntax.Harmony.Examples
 
 ## 怎样核对一条结论
 
-**先核对假设。** 以音阶为例，固定相隔的音级数，从不同起音量出实际音程。若对每种非零且不足一周的级距都恰好得到两种大小，音阶就满足库内的 Myhill 性质。[最大均匀音阶](Math/Tuning/Scale.lean)另有更强的前提。
+**先核对假设。** 以音阶为例，固定相隔的音级数，从不同起音量出实际音程。若对每种非零且不足一周的级距都恰好得到两种大小，音阶就满足库内的 Myhill 性质。[最大均匀性](Math/Tuning/Scale.lean)要求同一特定级距下的跨度彼此相差至多一，允许只有一个值。
 
 | 查阅对象 | 例子 | 依据 |
 | --- | --- | --- |
 | 已证明的方向 | 对至少含两个音的循环音阶，Myhill 性质推出良构性。 | [定理 `wellFormed_of_myhill`](Math/Tuning/Myhill.lean) |
 | 反例 | 在六等分的一周内选取位置 0、1、2。一级距有 1、4 两种大小，二级距有 2、5 两种大小。音阶含 3 个音，3 与 6 有公因数 3。 | [反例 `noncoprime_myhill`](Math/Tuning/Myhill.lean) |
-| 待证方向 | 加上音阶音数与原周期互素的假设，能否从良构性推出 Myhill 性质？ | [原文、假设与依赖](PLAN4-Chapters23-29.md#最小待证陈述与依赖) |
+| 逆向的充分条件 | 音数至少为二且与原周期互素时，良构性推出 Myhill 性质。互素条件排除了全等步长的情形。 | [定理 `myhill_of_wellFormed_coprime`](Math/Tuning/GeneratorSpectrum.lean) |
 
 **再核对观察对象。** [巴赫四声部片段](Syntax/BachSATB.lean)要求在四条声部中找回同时发声的事件，[单声部归约](Syntax/Schenker.lean)只处理一条旋律。即使原谱不变，[同一处平行五度](Services/Validation/README.md#r003-的两个规则集)也会因规则集不同而分别得到软罚分或硬违规。查原谱位置时用[语料审计](Services/Corpus/audit/README.md)，查四部判据时用[句法手册](Syntax/README.md)。
 

@@ -7,7 +7,7 @@
 | 逐章读定理与实例 | [记谱与结构](#记谱与结构) · [声音变换与演奏](#声音变换与演奏) · [整谱与观察](#整谱与观察) |
 | 从网页返回声明所在的源码 | [记谱](../Core/README.md) · [数学模型](../Math/README.md) · [句法与作品](../Syntax/README.md) |
 | 对照原著版本、附加假设及反例 | [全库来源](../THEORY.md#来源与证据) · [模型条件](../THEORY.md#模型条件) · [反例](../THEORY.md#已知反例) |
-| 查询阶段 23–52 的原任务 | [任务编号](../PLAN4-Index.md) · [第四版文献](../PLAN4-Sources.md#本版清单) |
+| 查询阶段 23–53 的原任务 | [第四版任务编号](../PLAN4-Index.md) · [第四版文献](../PLAN4-Sources.md#本版清单) · [第五版判据与证明状态](../PLAN5.md) |
 | 检查网页和声明 | [本地构建](#本地构建) · [依赖与公理](#读一个条目核对一个证明) |
 
 ## 记谱与结构
@@ -42,7 +42,7 @@
 | 16　材料的排列、观察与选择 | 四个音乐参数怎样分别重排？一个动机出现于几首作品，指定时间窗内又有多少次起音？给有限候选赋予概率后，能从自由能和最低罚分两个角度刻画选择。[跨作品计数](../Syntax/StyleProfile.lean) · [声群与期待](../Math/Expectation/Sources.md) · [整谱与概率](../Syntax/TheorySources.md) |
 | 17　从乐谱和观察值恢复结构 | 同一键号有哪些拼写？怎样从和弦列恢复全部功能树？怎样由各坐标恢复同一地址上的原对象？[来源与命题](../PLAN4-Sources.md) · [功能树](../Syntax/Language.lean) · [观察与恢复](../Math/Observation.lean) |
 
-第 17 章在主文件中依次引入 32 份分册。若关注同一谱例的多种读法，可从[中心形成](src/p4headformation.tex)和[偏好顺序](src/p4spanpreference.tex)对读。若关注史料的计量单位，可比较[应钟表值](src/p4zhumeasure.tex)、[音分转换](src/p4zhucents.tex)与[半行计量](src/p4waiata.tex)。[跨理论比较](src/p4cross.tex)把不同观察归结为哪些属性可从结果恢复。
+第 17 章在主文件中依次引入 33 份分册。若关注同一谱例的多种读法，可从[中心形成](src/p4headformation.tex)和[偏好顺序](src/p4spanpreference.tex)对读。若关注史料的计量单位，可比较[应钟表值](src/p4zhumeasure.tex)、[音分转换](src/p4zhucents.tex)与[半行计量](src/p4waiata.tex)。[跨理论比较](src/p4cross.tex)讨论哪些属性可从结果恢复。[阶段 53](src/p5.tex)补充回跳、音阶、群上的相关和铺砌、时间窗、乐句及演奏判据。
 
 ## 本地构建
 

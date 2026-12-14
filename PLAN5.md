@@ -1,28 +1,30 @@
 # Musiclib 阶段 53 计划（第五版）
 
-本阶段逐项处理[全库理论手册](THEORY.md#待证命题)中列出的 15 组待证方向。每项在完成前先核对当前声明、定义域和原陈述；若目标为假，给出可机器核验的反例和修正后的精确命题。只有可编译、无 `sorry`、`admit` 或新增公理的结果才记为完成。涉及紧群或新范畴结构等超出现有数学库表示范围的目标，先建立足以陈述结论的类型和假设；不能由有限模型冒充一般定理。
+本阶段处理[全库理论手册](THEORY.md#阶段-53-的证明结果)列出的 15 组问题。已完成 14 组。53.4 已证明左平移保三阶相关，反过来从相关恢复平移量仍待证明。
+
+2026-12-14，提交 `2a65932` 在 218 通过 `lake build Musiclib`（4424 个构建任务）。`scripts/audit_axioms.lean` 检查 379 个正式模块的 29372 个声明。重新渲染[蓝图](Blueprint/src/p5.tex)后，`scripts/check_blueprint.lean` 核对 3168 条声明引用。以上数字是全库检查范围，完成组数按下表的数学命题计算。
 
 | 阶段项 | 主题 | 现有入口 | 完成记录 |
 | --- | --- | --- | --- |
-| 53.1 | 任意回跳的展开终止与原事件定位 | [Repeats](Core/Repeats.lean) | 未开始 |
-| 53.2 | 循环音阶嵌入的整数提升与谱对应 | [Scale](Math/Tuning/Scale.lean) | 未开始 |
-| 53.3 | 良构性、共同音程词与 Myhill 判据 | [Myhill](Math/Tuning/Myhill.lean) · [Comparison](Math/Tuning/Comparison.lean) | 未开始 |
-| 53.4 | 紧群函数的三阶相关重构 | [Triple](Math/SetTheory/Triple.lean) | 未开始 |
-| 53.5 | 有限交换群的频谱铺砌判据 | [Fourier](Math/SetTheory/Fourier.lean) | 未开始 |
-| 53.6 | 地址预层与时间窗解释的积比较 | [Diagram](Math/Topos/Diagram.lean) · [Forms](Math/Topos/Forms.lean) | 未开始 |
-| 53.7 | 只在坐标同构下相容的局部下降 | [Descent](Math/Topos/Descent.lean) | 未开始 |
-| 53.8 | 无保留音的删除与替换匹配判据 | [Edit](Syntax/Phrase/Edit.lean) · [Correspondence](Syntax/Phrase/Correspondence.lean) | 未开始 |
-| 53.9 | 相邻花唱组之间的声调方向 | [Lyrics](Syntax/Phrase/Lyrics.lean) | 未开始 |
-| 53.10 | 第三类 nota cambiata 五音许可 | [SpeciesEvidence](Syntax/Counterpoint/SpeciesEvidence.lean) | 未开始 |
-| 53.11 | 工尺借读与古琴合法指法的联合存在性 | [Practice](Syntax/EastAsia/Practice.lean) | 未开始 |
-| 53.12 | 卡纳提克上下行禁边与母表选择 | [Carnatic](Math/Global/Carnatic.lean) | 未开始 |
-| 53.13 | 合并领答击点下的唯一延迟判据 | [Ensembles](Syntax/Traditions/Ensembles.lean) · [VoiceCycles](Syntax/Traditions/VoiceCycles.lean) | 未开始 |
-| 53.14 | 连续三音指法评分与状态转移等价 | [Fingerings](Syntax/Instruments/Fingerings.lean) · [Paths](Syntax/Instruments/Paths.lean) | 未开始 |
-| 53.15 | 小数半音移调及音域对应 | [Transposition](Syntax/Instruments/Transposition.lean) | 未开始 |
+| 53.1 | 任意回跳的展开终止与原事件定位 | [JumpRules](Core/JumpRules.lean) | 已完成：`no_infinite`、`read_output`、`reaches_exit` |
+| 53.2 | 循环音阶嵌入的整数提升与谱对应 | [CyclicEmbedding](Math/Tuning/CyclicEmbedding.lean) | 已完成：`projects_lift`、`spectrum_eq`、`original_examples` |
+| 53.3 | 良构性、共同音程词与 Myhill 判据 | [生成链](Math/Tuning/GeneratorSpectrum.lean) · [共同词](Math/Tuning/IntervalWord.lean) | 已完成：`myhill_of_wellFormed_coprime`、`SameWord.myhill_iff`、`SameWord.wellFormed_iff` |
+| 53.4 | 紧群函数的三阶相关重构 | [CompactTriple](Math/SetTheory/CompactTriple.lean) | 部分完成：`translate_preserves`、`fourier_left` 已证；`Reconstruction` 为待证命题 |
+| 53.5 | 有限交换群的频谱铺砌判据 | [AbelianTiling](Math/SetTheory/AbelianTiling.lean) | 已完成：`inversion`、`spectral_tiling` |
+| 53.6 | 地址预层与时间窗解释的积比较 | [AddressWindows](Math/Topos/AddressWindows.lean) | 已完成：`comparison_iso`、`identifier_pair`、`projections`、`simple_pair` |
+| 53.7 | 只在坐标同构下相容的局部下降 | [OrbitDescent](Math/Topos/OrbitDescent.lean) | 已完成：`glue_iff`、`normalized_iff`、`different_orbits` |
+| 53.8 | 无保留音的删除与替换匹配判据 | [NoKeep](Syntax/Phrase/NoKeep.lean) | 已完成：`deletion_iff`、`replacement_iff`、`counted_iff` |
+| 53.9 | 相邻花唱组之间的声调方向 | [MelismaTone](Syntax/Phrase/MelismaTone.lean) | 已完成：`adjacent_iff`、`distinct_observations` |
+| 53.10 | 第三类 nota cambiata 五音许可 | [Cambiata](Syntax/Counterpoint/Cambiata.lean) | 已完成：`no_weak`、`no_treatment`、`two_directions` |
+| 53.11 | 工尺借读与古琴合法指法的联合存在性 | [GongcheQin](Syntax/EastAsia/GongcheQin.lean) | 已完成：`solutions_iff`、`loan_conflict` |
+| 53.12 | 卡纳提克上下行禁边与母表选择 | [CarnaticEdges](Math/Global/CarnaticEdges.lean) | 已完成：`allowedMothers_iff`、`direction_matters` |
+| 53.13 | 合并领答击点下的唯一延迟判据 | [MergedResponse](Syntax/Traditions/MergedResponse.lean) | 已完成：`unique_merged`、`masked` |
+| 53.14 | 连续三音指法评分与状态转移等价 | [状态转移](Syntax/Instruments/PositionChange.lean) · [三音窗](Syntax/Instruments/ThreeNoteWindows.lean) | 已完成：`scores_eq`、`zipped_eq`、`zipped_sum`、`two_windows` |
+| 53.15 | 小数半音移调及音域对应 | [DecimalTransposition](Syntax/Instruments/DecimalTransposition.lean) | 已完成：`rangeEquiv`、`sound_integral`、`written_integral`、`band_integral` |
 
 ## 命题与边界
 
-以下为待核的陈述。上表单独登记证明和审计结果。
+以下保留各项的原问题、输入范围及证据要求。
 
 ### 记谱与数学结构
 

@@ -20,6 +20,8 @@
 | 有多少集合类？ | `ForteClassCount` 在十二音级的全部 4096 个子集上以移调和倒影取商，得 224 类，含空集和全集。按集合大小细分时须相应限制不动点计数。 | [Forte](SetTheory/Forte.lean) · [Cardinality](SetTheory/Cardinality.lean) |
 | 如何给轨道选代表？ | 区分作用群、规范次序与同基数编号。Z 关系需同时核对计数相同和轨道不同；与印刷表逐项对号另需版本。 | [Orbits](SetTheory/Orbits.lean) · [Orders](SetTheory/Orders.lean) · [Numbering](SetTheory/Numbering.lean) |
 | 怎样从相关函数恢复集合？ | 正阶循环群上，若第一个集合的指示函数各频率的傅里叶系数均非零，`triple_iff_translate` 证明三阶相关相等当且仅当两集合相差平移。另查零谱点、相位延拓与同相关例。 | [Fourier](SetTheory/Fourier.lean) · [Triple](SetTheory/Triple.lean) |
+| 紧群上的左平移会改变什么？ | 三阶相关不变，`r(xg)` 的傅里叶矩阵为 `F_r(D) D(x)`。由相关恢复平移量的方向见[待证命题](../THEORY.md#待证命题)。 | [CompactTriple](SetTheory/CompactTriple.lean) · [Kakarala 原式](../PLAN4-Chapters23-29.md#L198) |
+| 有限交换群如何检验铺砌？ | 两集基数之积为群阶，且非平凡特征处系数乘积均为零，恰好等价于每个元素唯一分解。`inversion` 逐点恢复表示次数。 | [AbelianTiling](SetTheory/AbelianTiling.lean) · [Kolountzakis 与 Matolcsi](../PLAN4-Chapters23-29.md#L308) |
 
 **三和弦与音网。** [大小三和弦](NeoRiemannian/Basic.lean)上，P、L、R 是保留两个共同音的三种对合。[共同音](NeoRiemannian/CommonTones.lean)与[生成元距离](NeoRiemannian/Distance.lean)分别问一步保留哪些音、到目标至少需要几步。[对偶性](NeoRiemannian/Duality.lean)刻画这组作用与移调、倒影在 24 个三和弦置换中的中央化子关系；[不变量](NeoRiemannian/Invariants.lean)另有标记条件。由[音网](NeoRiemannian/Tonnetz.lean)到[周期格](NeoRiemannian/Lattice.lean)再到[几何实现](NeoRiemannian/Realization.lean)，可核对十二音版本的 24 个三角面及其环面拓扑。
 
@@ -36,7 +38,9 @@
 | 等分数、目标音程与权重 | 最近步和并列最优由误差定义决定。比较纯五度及纯大三度的加权平方误差时，先固定权重和参加比较的阶数。 | [EqualTemperament](Tuning/EqualTemperament.lean) · [Approximation](Tuning/Approximation.lean) · [WeightedRanges](Tuning/WeightedRanges.lean) |
 | 周期、递增音级与选定起点 | 比较各级距的实际跨度，按间隔词的循环移位讨论调式。十二音中的七音和五音最大均匀集合分别只有一个移调类。 | [Scale](Tuning/Scale.lean) · [Modes](Tuning/Modes.lean) · [TwelveTone](Tuning/TwelveTone.lean) |
 
-**良构、最大均匀和 Myhill 性质。** 对含 `k ≥ 2` 个音、周期为 `n` 的循环音阶，`wellFormed_of_myhill` 给出 Myhill 性质到良构性的方向。`myhill_iff_coprime` 在最大均匀的前提下才将 Myhill 性质和 `gcd(k,n)=1` 联系起来。[Myhill](Tuning/Myhill.lean) 的 `noncoprime_myhill` 给出模四和模六的例子；[Comparison](Tuning/Comparison.lean) 比较小基数、满集和相邻跨度。推广问题见[待证命题](../THEORY.md#待证命题)。
+**循环序与音程谱。** [CyclicEmbedding](Tuning/CyclicEmbedding.lean) 从保持且反映循环序的单射出发，选定起音后按周数加上周期。`spectrum_eq` 将原循环的顺向距离与严格递增整数列的跨度联系起来。`original_examples` 核对模四与模六两例，原定义见[第 25.1 节](../PLAN4-Chapters23-29.md#L113)。
+
+**良构、最大均匀和 Myhill 性质。** 对含 `k ≥ 2` 个音、周期为 `n` 的循环音阶，[生成链判据](Tuning/GeneratorSpectrum.lean)给出良构当且仅当相邻步长全相等或满足 Myhill 性质。若 `gcd(k,n)=1`，前一种情形被排除。[共同音程词](Tuning/IntervalWord.lean)要求对齐起点且保留相邻步长间的所有大小、相等关系；此时两种性质分别双向传递。最大均匀的附加条件下，`myhill_iff_coprime` 给出 Myhill 性质与互素等价。[Myhill](Tuning/Myhill.lean) 的 `noncoprime_myhill` 给出一般情形下的反例；[Comparison](Tuning/Comparison.lean) 比较小基数与满集。
 
 ## 各地律制
 
@@ -104,5 +108,7 @@
 1. [Basic](Topos/Basic.lean) 对照 Mazzola 的原著版本。[Denotator](Topos/Denotator.lean) 处理有址坐标，[ModuleAddress](Topos/ModuleAddress.lean) 处理半线性仿射变址。[EmptyAddress](Topos/EmptyAddress.lean) 区分相同空函数背后的标量同态。
 2. [Coordination](Topos/Coordination.lean) 的 `Identifier.mono_iff` 将单态射化为逐地址单射。相容族能否来自原对象还要查[标识像](Topos/CoordinationImage.lean)。[Diagram](Topos/Diagram.lean) 的 `Body.frameIso` 比较同一地址范畴上的框架版本。
 3. [TimeSite](Topos/TimeSite.lean) 以时间开窗限制音级赋值。[Forms](Topos/Forms.lean) 组合形式，[Descent](Topos/Descent.lean) 的 `unique_class` 在固定坐标下处理改名。[Power](Topos/Power.lean) 和 [TerminalPower](Topos/TerminalPower.lean) 区分内部幂与逐点构造。[Recursion](Topos/Recursion.lean) 分别检查良基递归和函子保持链极限或余极限的条件。见[原定义与适用范围](Topos/Sources.md)。
+
+4. [AddressWindows](Topos/AddressWindows.lean) 证明固定地址求值后的时间窗解释保持二元积。[OrbitDescent](Topos/OrbitDescent.lean) 区分交窗同轨、严格相合与全局同轨，给出两窗覆盖的存在判据和全局同轨的稳定子判据。
 
 跨领域的共同问题是：从观察 `q` 能否恢复属性 `P`？[Observation](Observation.lean) 的 `unique_factor_iff` 说明，在 `q` 的值域上存在唯一解码函数，当且仅当 `q x = q y` 总能推出 `P x = P y`。应用到同谱读法和声音辨识，见[跨理论比较](../Syntax/Bridges/Sources.md)。
