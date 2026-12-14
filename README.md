@@ -91,5 +91,6 @@ lake env lean --run scripts/audit_axioms.lean Core.Pitch Core.Time
 | [6–11](PLAN2-Review.md) | 声学、变换网络、曲式、各地传统、演奏与预期，见[蓝图第 7–12 章](Blueprint/README.md#声音变换与演奏)。 |
 | [12–22](PLAN3.md#验收范围与记录) | 约定的理论部分完成 13/13，原计划验收 25/32。七项非理论工作已停止。 |
 | [23–52](PLAN4.md) | 验收 130/130 项：121 项分支理论研究，5 项跨理论比较，4 项文献核对。 |
+| [53](PLAN5.md) | 15 组理论问题的原命题、成立条件、反例及逐项验证记录。 |
 
 各阶段按自己的任务编号计数。阶段 23–52 的[编号索引](PLAN4-Index.md)、[原著对照](PLAN4-Sources.md#本版清单)与[源码验收](PLAN4.md#第二十五批与文献验收)仅涉及该阶段。查整库声明的验证方法，见[公理审计](scripts/README.md#检查定理用了哪些公理)与[蓝图引用检查](Blueprint/README.md#读一个条目核对一个证明)。

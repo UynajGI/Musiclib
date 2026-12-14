@@ -23,6 +23,13 @@
 
 键盘指法按两次触键间的音程和手指跨度核对，弦乐器还需给出弦位或把位。若比较移调乐器，先按上节约定换算实音。
 
+[Parncutt 等（1997）原文](https://static.uni-graz.at/fileadmin/_Persoenliche_Webseite/parncutt_richard/Pdfs/PaSlClRaDe97_FingeringModel.pdf)表 1 与第 352 页 *Position-Change-Count Rule*（规则 4）用于[连续三音计分](../../PLAN5.md#乐句配写与演奏)。取第一音到第三音的有向半音差。落在两端指号的舒适区间内计 0 分。超出时，若中间音由拇指弹奏、音高位于两端之间且跨度超出实用区间，则计 2 分；其余换位计 1 分。这里将“之间”取为严格介于两音之间。按原表，右手指号递减时交换指号并反转音程，同指的所有界值均为零。相邻两音筛选使用 `reach` 的实用区间。
+
+| 右手指号（原文） | 1–2 | 1–3 | 1–4 | 1–5 | 2–3 | 2–4 | 2–5 | 3–4 | 3–5 | 4–5 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| MinComf | −3 | −2 | −1 | 1 | 1 | 1 | 2 | 1 | 1 | 1 |
+| MaxComf | 8 | 10 | 12 | 13 | 3 | 5 | 8 | 2 | 5 | 3 |
+
 - Parncutt 等（1997）研究键盘指法的人体工学约束，见 [Music Perception](https://doi.org/10.2307/40285730)。[MusicXML 的 fingering](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/fingering/) 允许长音中途换指。`Keyboard.Finger` 用 0 至 4 对应拇指至小指。`Player.span` 按手和指对指定半音跨度。`holds` 将一次换指拆成两个连续的按键区间，`changeTime` 是换指点两侧需要的最短保留时间。同手同时按键须符合手指自然顺序。模型允许双手跨声部，未计黑白键几何及手掌碰撞。
 - Lehtonen 等（2007）的[钢琴延音踏板分析](https://doi.org/10.1121/1.2756172)讨论踏板对音衰减及琴弦共振的影响。`Keyboard.Pedal` 处理一次完整的[延音踏板](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/pedal/)踩下和抬起。松键落在踏板区间内时，模型把发声截止点延至抬起时刻。`resonance` 仅累计踏板打开制音器时其他键对目标键的耦合权重。示例取高八度耦合，忽略半踏、重复击键和衰减包络。
 - Radisavljevic 与 Driessen（2004）的 [Path Difference Learning for Guitar Fingering Problem](https://openalex.org/W2401547826) 讨论同一吉他谱面的不同指板位置。`Strings.Guitar` 接受任意弦数和调弦。示例从低至高编为 0–5，用 E2、A2、D3、G3、B3、E4，品号 0 为空弦。`reach` 指定手指相对把位可及的品距，`travel` 给出把位变化所需谱时。所有重叠音共用把位，空弦可不占手指，示例未纳入横按、推弦与滑音。
