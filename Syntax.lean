@@ -3,6 +3,7 @@ import Syntax.Alignment
 import Syntax.Species
 import Syntax.Counterpoint.SpeciesEvidence
 import Syntax.Counterpoint.Cambiata
+import Syntax.Counterpoint.CambiataPassage
 import Syntax.Counterpoint.Conflicts
 import Syntax.Functional
 import Syntax.TonalReduction
@@ -40,6 +41,7 @@ import Syntax.Traditions.Segah
 import Syntax.Traditions.Ensembles
 import Syntax.Traditions.Oral
 import Syntax.Traditions.JavaCycle
+import Syntax.Traditions.PathetCadence
 import Syntax.Traditions.VoiceCycles
 import Syntax.Traditions.MergedResponse
 import Syntax.Traditions.Singing
@@ -50,6 +52,7 @@ import Syntax.Traditions.WaiataDavies
 import Syntax.Global.Sayr
 import Syntax.Grammar
 import Syntax.Language
+import Syntax.Harmony.LeadingToneGrammar
 import Syntax.Polyphony.Thematic
 import Syntax.Counterpoint.Exchange
 import Syntax.Analysis.Projectivity
@@ -97,6 +100,7 @@ import Syntax.Polyphony.Free
 import Syntax.Polyphony.Canon
 import Syntax.Polyphony.ProportionalCanon
 import Syntax.Polyphony.DoubleFugue
+import Syntax.Polyphony.JointExposition
 import Syntax.Polyphony.Combination
 import Syntax.Polyphony.Entries
 import Syntax.Polyphony.JointChoice
@@ -137,9 +141,11 @@ import Syntax.Analysis.Reduction
 import Syntax.Analysis.Hierarchy
 import Syntax.Analysis.Continuity
 import Syntax.Analysis.Register
+import Syntax.Analysis.InterruptedLine
 import Syntax.Analysis.Comparison
 import Syntax.Analysis.Alap
 import Syntax.Analysis.SpanPreference
+import Syntax.Analysis.PreferenceOrder
 import Syntax.Analysis.SpanContext
 import Syntax.Analysis.RegionCandidates
 import Syntax.Analysis.FullScore
@@ -163,6 +169,7 @@ import Syntax.Traditions.WestAfrica
 import Syntax.Traditions.Modal
 import Syntax.Traditions.Persian
 import Syntax.Traditions.Turkish
+import Syntax.Traditions.ModalPaths
 import Syntax.Traditions.Clave
 import Syntax.Traditions.Accompaniment
 import Syntax.Styles.Pattern
