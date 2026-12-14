@@ -128,6 +128,8 @@ Fred Lerdahl 与 Ray Jackendoff，[*A Generative Theory of Tonal Music*](https:/
 
 `Interaction.mem_links` 依上述 Deliège 转述选两端点与严格内点，枚举所有候选连接。`Interaction.all_weights` 只用 `importance` 和 `Branch.stability` 两个整数指标，比较所有正整数权重下的共同最优解。`Interaction.competing` 沿用 Whitehorne 图 13 的时间跨度树，比较三种权重。这里的加权族及最优性判据是库内推论，PRPR 3 的其他子项仍按 `Whitehorne.PRPR3` 分列。蓝图 `thm:grammar3-interaction`。
 
+[有限偏好序列](PreferenceOrder.lean)把上述 TSRPR 6、7 作为两条可选线索。候选列共用节拍与分组，评分取自然数。`select_eq_lex` 证明逐层保留最高分等价于按评分列作字典序比较。次序由使用者给定。只给开头与结尾中心两项时，先比较稳定度和先比较终止会选中不同项。加入兼有两种优势的第三项后，两种次序选出同一读法。
+
 ## 申克分析
 
 William Drabkin，[“Heinrich Schenker”](https://eprints.soton.ac.uk/37510/1/Cambridge_Drabkin_HeinrichSchenker.pdf)，收于 *The Cambridge History of Western Music Theory*，2002，812–843 页。Mart Humal，[“The Voice-Leading Matrix as an Archetype of Tonal Counterpoint”](https://zurnalai.lmta.lt/wp-content/uploads/2022/12/MKP-VIII_Mart-Humal.pdf)，谱例 6 列出三度、五度与八度下行基本线。背景的两条外声部分别取基本线与低音分解。
@@ -141,6 +143,12 @@ William Drabkin，[“Heinrich Schenker”](https://eprints.soton.ac.uk/37510/1/
 `Continuity.Bach.inner_steps` 在六帧前景上依次移去 `f2`、`f1`、`f4`。女低音 E4 在原事件 24、25 各自起奏，后一次在 B2 上形成四度类音程，至事件 26 的 D♯4 下行解决。`RepeatedFourth` 要求连续事件号、相同拼写与其余三声部保持同一事件，检查的两个 E4 有独立起音。`f1` 的女低音从与女高相同的 G♯4 落到低音 E3 上方八度。男高音从 B3 经过 A3 下行到 G♯3。保留 `f0`、`f3`、`f5` 时，逐帧可查根音、大三度和纯五度，改用 `f2` 或 `f4` 作为完整属三和弦则失败。删减顺序和和声解释是本库选用的局部分析。事件号按固定发行包的合并延音结果计算。
 
 [FullScore.lean](FullScore.lean) 与[语料检查器](../../Services/Corpus/check_bach.py) 使用固定版本 music21 的 R278 全曲。Python 按合并延音后的起点表二分查找每帧原事件，Lean 按各行时长逐格展开。网格分母为各时值分母的最小公倍数。两端比较全部事件边界、至少一条外声部起奏、两外声部同时起奏且半音差模十二属于 0、3、4、7、8、9 的三列索引。该全曲筛选只取时间和纵向音程证据。三度基本结构的分析范围为上述四拍片段。`FullScore.R278.agrees` 从同一网格读取第 20–23 和 52–55 拍，逐项比较原事件号、拼写与起奏标志。女低音首拍分别为 G♯4 和 E4。第 22 拍的外声部事件号为 22 和 24，均延续。第 54 拍女高仍为事件 47，低音由 57 的 A♯2 转为 58 的 B2。交换两个窗口、把第二处低音起奏改为延续，判据均失败。
+
+### 中断与休止
+
+[五帧识别](InterruptedLine.lean)沿用 [Register](Register.lean) 的三度线模型。女高音走 3–2、3–2–1，低音先由主到属，再由主经属回主。两处属支撑也核对内声部。`detect_iff` 枚举保序五帧子列，允许插入其他帧。七帧例的次序取列表位置，只检验结构和归约。实际时间次序及声部事件另用四声部前景核对。
+
+[声部连续性](InterruptionRests.lean)采用本库的左闭右开时间窗，从第一次属支撑结束到第二次主音起始。换音或保持均可连续发声。`unbroken_iff` 检查原声部内有无正长休止与窗口相交。两份自拟谱都删去首个 E4，女高音分别延长 D4 或在第 2 至 3 拍休止。后者的后续事件号相应增加，照搬前者的下标会使同步失败。
 
 ## 音乐时间
 

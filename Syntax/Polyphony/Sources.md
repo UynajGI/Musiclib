@@ -27,6 +27,12 @@
 
 [JointChoice.lean](JointChoice.lean) 取每声部独立给定的有限候选表，用 `FiniteSynthesis.selections` 穷举笛卡尔积。两部都查 `Free`，三部另在每个帧上检查低、中、高三音构成 `Chord.triad`。最优性只在这些组合的合规子集内比较，保留并列最优。教学例以总事件数为代价，比较整拍保持与同音重起，另用现有反向进行和外声平行五度作对照。
 
+### 整段第三类与第五类
+
+[第三类整段检查](../Counterpoint/CambiataPassage.lean)在每处取前一、当前、后三个切片，只为五音型的第二音增加许可。第四音仍须独立通过该处的判据。`strict_extension` 的 C5–B4–G4–A4–B4 在第 1 拍使用例外。`later_fault` 保留这个开头，第 5 拍另有错误，报告两声部的原事件号 1、5。
+
+[第五类延留](../Counterpoint/FifthSpeciesDuration.lean)对照 [Open Music Theory 的 SUS 条目](https://github.com/openmusictheory/openmusictheory.github.io/blob/a907aa015f7ec54b925ddb070d2d36aecd0dc705/embellishingTones.md#L58)：协和准备、跨和声延续、同一和声内下行级进解决。原第五类的强拍许可已要求同一原事件。本练习再要求准备切片从该音起点开始、延留时长不超过准备时长。准备一拍后延留三拍仍通过旧许可，新增检查在第 4 拍报告超时。弱位经过音和邻音均保留旧条件，见 `weak_ornament_iff`。
+
 ## 全谱与插部
 
 一对声部满足模仿关系时，还须检查其余声部与该段重叠的部分。全谱判据保留各入口及其占用的时间窗，便于区分主题出现和段落功能。
@@ -40,5 +46,7 @@
 明尼苏达大学开放教材 [Composing Canons](https://open.lib.umn.edu/musiccomposition/chapter/composing-canons/) 讨论严格模仿。`Canon.lean` 检查给定完整主题的等时距进入。先行声部与每个追随声部必须互异，进入时距为正且小于主题长度，移调使用字母级数和半音数。`Canon.overlap` 证明相邻追随声部在时间上交叠。检验对象是指定主题的各次完整陈述，不限制其前后乐句。
 
 Percy Goetschius 在 [The Double-Fugue，第十五章，第 161、165、167 节](https://playablebook.com/applied-counterpoint/sections/17-chapter-xv-the-double-fugue/) 讨论两主题结合、独立呈示及同时呈示。`DoubleFugue.lean` 取先后分别呈示、再同时结合的一种两声部形式。每次呈示均有主题与答题，沿用 [Fugue.lean](../Counterpoint/Fugue.lean) 的守音与守调规则。两个主题在相对首音的音程或音符时值上至少有一处差异，排除单纯移调。结合段要求两声部同时起止，逐事件核对原谱并在抽出的两条声部上执行 `Free`。`jointMeter` 只描述结合段。呈示中的其他材料、全曲调性布局、插部、再现及同时呈示的另一类双重赋格均留给其他判据。
+
+[同时呈示](JointExposition.lean)在上述 Goetschius 分类中另取一型：两主题同时进入，两个答题也同时进入，每对各占不同声部。仍逐一核对主题、答题、结合段与该段对位。`after_both` 证明两次呈示都已结束才有结合。两组同起、结合段等长和后续再结合为本库的具体选择。先后呈示与原判据等价；两类在同一组入口上互斥。
 
 复核时先定位主题和答题的起止，再逐声部检查同时出现的音。交换声部后，同一纯四度是否涉及最低声部可能改变，需要按新位置重新判定。

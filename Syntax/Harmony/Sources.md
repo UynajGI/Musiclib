@@ -57,6 +57,8 @@ Robert Hutchinson 的开放教材 [Music Theory for the 21st-Century Classroom](
 
 `regionalStep` 是局部连接表。Ⅰ、Ⅲ、Ⅵ可作主功能，Ⅱ、Ⅳ作属前功能，大调Ⅴ、Ⅶ作属功能。自然小调 v 和 VII 留作单和弦分析。扩展规则包括下属到主、离调和弦到目标、增六和弦或 N⁶ 到属和弦或终止四六和弦。这里的主四六和弦按终止四六处理。`cadence` 依据末两个和弦、低音位置和终止高音识别完全与不完全正格终止、半终止、弗里几亚半终止、阻碍终止和变格终止。正格终止采用 V 或 V⁷ 到主三和弦，弗里几亚半终止是小调 iv⁶ 到原位 V。句尾由分析者指定。
 
+[导音减三和弦](LeadingToneGrammar.lean)保留上述功能区域和产生式，另设大调属功能可用原位 vii° 的许可。低音字母按主音上方第七级核对，音级比主音低半音，上方分别取小三度、减五度。C 大调的 B–D–F 合格；B♭–D–F、B–D♭–F、B–D♯–F♯ 各有一项或多项不合格。`parses_iff` 给出任意有限列的分块条件，`closed_generated_iff` 在关闭新许可时恢复旧语言。新增词项的配置和开关由本库选定。
+
 ## 四声部与原谱
 
 David Huron 的 [Tone and Voice: A Derivation of the Rules of Voice-Leading from Perceptual Principles](https://doi.org/10.1525/mp.2001.19.1.1)（2001）讨论了声部进行规则的听觉依据。Hutchinson 教材中四部写作及七和弦声部进行的章节提供了和弦配置和倾向音解决的参照。[PartWriting.lean](PartWriting.lean) 的 `chorale` 是本库选定的教学参数。

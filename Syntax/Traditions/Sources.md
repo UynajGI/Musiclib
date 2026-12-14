@@ -28,11 +28,15 @@
 - Bruno Nettl 的 [ČAHĀRGĀH](https://www.iranicaonline.org/articles/cahargah/) 记述第二、第六级各降四分之一音的音阶，开头动机为 6、5、6、5、6、5、6、1、6、1。文章还记述了 1960 至 1970 年代录音中常见的 Darāmad、Zābol 顺序和后续变化。此处取包含 Moḵālef 的一条短路径。`hasOpening` 在任意位置匹配连续的十个音级，忽略八度。
 - [波斯文《چهارگاه》条目关于各曲调中心的概述](https://fa.wikipedia.org/wiki/چهارگاه) 列出 Zābol 的第三级和 Moḵālef 的第六级。`Modal.focus` 用目标音在指定音区的累计时值严格大于每一个其他音来近似中心音。`Modal.Note` 记录带八度的整数格位和 `Core.Duration`，`Persian` 每八度 24 格，中心相对主音为 8 和 17。全程限制在一个理论音阶，覆盖静态音准练习，省略变音转调、装饰变奏和未分句的录音分析。
 
+[旋法路径](ModalPaths.lean)逐段检查带时值的旋律，每个分支给出段名和收束类型。`Chahargah.optional_iff` 允许在 Darāmad、Zābol 后直接收束，或再经 Moḵālef。两条短路径及省略选择由本库构造，沿用上列文献中的段名、次序和既有中心判据。
+
 ## 土耳其 Rast 与 Sofyan
 
 - İsmail Hakkı Özkan 的 [RAST](https://islamansiklopedisi.org.tr/rast) 说明 Rast 的上行倾向、在 Nevâ 上的半终止及下降时改用 Acem 的变体。[Modeling and Measuring of the Oriental Musical Scale](https://www.chrysalis-foundation.org/wp-content/uploads/s17.pdf) 列出理论音程与实测差异。[World Scales Atlas 的 Rast 条目](https://worldscalesatlas.com/scales/makam-rast/) 列出 Rast 与 Bûselik 四音列的格距。
 - `Turkish.seyir` 采用每八度 53 格的近似。Rast 五音列步长为 9、8、5、9，Nevâ 上方四音列为 9、8、5，下行可换为 9、4、9。这里的第三级为 17 格，库中 `Musiclib.Global.Maqam.rast53` 的第三级为 16 格。谱例限于两段严格上行和一段严格下行，要求显出第三级、第七级和位于第 31 格的分句接点，省略实际旋律的折返及音准浮动。
 - Özkan 的 [SOFYAN](https://islamansiklopedisi.org.tr/sofyan) 给出四拍三击和力度次序。[Türk Mûsıkîsi Usûlleri](https://turkmuzigiusulleri.com/usul/sofyan.html) 给出 4/4 的 Düm、Tek、Kâ 基本型，依次占 2、1、1 拍。`DrumKeys` 让调用者指定三个区分击法的记谱键。`accompanied` 比较整周期的击法、时值和旋律总长，允许旋律自由细分。省略加花击法和力度曲线。
+
+[Rast 的下行分支](ModalPaths.lean)分别检查第 48 格和第 44 格。`disjoint` 由两套音表相互排除对方的指定音推出，`both_iff` 证明两支合起来与原 `Turkish.seyir` 等价。互斥性依赖本库的音表限制。
 
 ## 中亚器乐段与中非声部
 
@@ -66,6 +70,8 @@
 
 `Ensembles.keys` 采用一基键号，lima、nem 同取 {1,2,3,5,6}，barang 取 {2,3,5,6,7}。这是可奏键的库内选择，未编码旋律走向、终止和各键功能。`sounding_iff` 对任意严格递增七键表成立，M0408 的第一与第七键用于区分。`gong` 对四段任意自然数长度成立；`gong_boundary` 按统一正整数细分比较骨干边界与细分格，排除段内新格。
 
+[周期落音](PathetCadence.lean)在正 kenong 位置将给定许可表与可奏键相交。`lima_nem_iff` 给出对全部落音记录均不可区分的条件，`candidates_scale` 要求周期、落音位置和许可表一并细分。例中四段各长两格，第 8 格对 lima、nem、barang 分别只准 5、6、7。此表用于检验可辨识性。Heins 的引文只涉及该片段的周期划分，具体调式的收束习惯需要另给版本依据。
+
 ## 声部和相位（44.2）
 
 先把各声部的本地格号换到同一个起点，再量应答的延迟。若只能观察全部起音的并集，哪一击属于应答声部还须另行确定。
@@ -81,6 +87,8 @@
 [Oral](Oral.lean) 的 `duet` 按个人的发声序号 i 比较两人，起音定在 `2i` 和 `2i+1` 格。各人方向逐次反转，同序号方向相同，经过 n 次回到初态。布尔值只记方向，零次允许。三次后方向相反，四次后同向。
 
 [Te Ara，1966，Māori music 第 4 页](https://teara.govt.nz/en/1966/maori-music/page-4) 描述吟诵音与辅助音。`Syllable` 为每个音节保留歌词、首音和任意多个后续音。`setting` 允许换词，固定音节序号与每个音节内的音高位置，减去各节吟诵音后比较。给定分组后，`setting_cuts_iff` 证明展平相对音列与逐音节音符数列共同决定分节旋律。严格逐音节移调与切分例为库内条件。`resegmented` 说明只观察全部音高会丢失配词边界。
+
+[音节内辅助音](OralOrnaments.lean)采用本库的离散音高和正整数时值。只在同一音节内将吟诵音、上方或下方一格、原音合并，并把三段时值相加。`insertion_iff` 反向给出可拆分的最短时值三格。以 [Davies 开头两小节](../../PLAN4-Waiata.md#第一例的逐音配词)为骨干，把首音节四格改成 1、1、2 格是自拟变体。`across_boundary` 将返回音移入下一音节；`terminal_auxiliary` 删去句末未返回的音。前者改变时间边界，后者改变实际末音。相邻一格、必须返回与时值合并均为模型条件。
 
 ## 四种分组比较（44.5）
 
