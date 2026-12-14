@@ -92,8 +92,9 @@ theorem onTests_bijective (hr : Integrable r μ) (hn : Nonsingular μ r) :
       exact ⟨⟨c, hc⟩, Subtype.ext he⟩
     have he : F ⟨a, h⟩ = F 0 := by
       rw [map_zero]
-      exact Subtype.ext (congrArg Subtype.val ha)
-    exact Subtype.ext (congrArg Subtype.val (LinearMap.injective_iff_surjective.mpr hs he))
+      exact Subtype.ext (congrArg (fun z : tests G ↦ z.val) ha)
+    have hz := LinearMap.injective_iff_surjective.mpr hs he
+    exact Subtype.ext (congrArg (fun z : V ↦ z.val) hz)
   · intro b
     obtain ⟨V, hf, hv, h⟩ := mem_tests.mp b.property
     obtain ⟨c, hc, he⟩ := Submodule.mem_map.mp (testMap_onto μ hr hn V hv h)
@@ -106,8 +107,10 @@ theorem onTests_bijective_of_correlation (hr : Integrable r μ) (hs : Integrable
     apply (injective_iff_map_eq_zero _).mpr
     intro a ha
     have hg := moment_gram_eq μ a a hr hs hn e
-    simp only [← onTests_apply μ hr, ← onTests_apply μ hs, ha, StarSubalgebra.coe_zero,
-      ContinuousMap.zero_apply, mul_zero, integral_zero] at hg
+    have hz (t : G) : moment μ s a t = 0 := by
+      rw [← onTests_apply μ hs a t, ha]
+      rfl
+    simp only [← onTests_apply μ hr, hz, mul_zero, integral_zero] at hg
     apply (onTests_bijective μ hr hn).1
     rw [map_zero]
     exact Subtype.ext (zero_of_gram_zero μ _ hg)
@@ -118,9 +121,10 @@ theorem onTests_bijective_of_correlation (hr : Integrable r μ) (hs : Integrable
   let j (x : V) : tests G := ⟨x.val, mem_tests.mpr ⟨V, hf, hv, x.property⟩⟩
   have hi : Function.Injective F := by
     intro x y he
-    have hxy : onTests μ hs (j x) = onTests μ hs (j y) := Subtype.ext (congrArg Subtype.val he)
-    exact Subtype.ext (congrArg Subtype.val (hinj hxy))
+    have hxy : onTests μ hs (j x) = onTests μ hs (j y) :=
+      Subtype.ext (congrArg (fun z : V ↦ z.val) he)
+    exact Subtype.ext (congrArg (fun z : tests G ↦ z.val) (hinj hxy))
   obtain ⟨a, ha⟩ := LinearMap.injective_iff_surjective.mp hi ⟨b, h⟩
-  exact ⟨j a, Subtype.ext (congrArg Subtype.val ha)⟩
+  exact ⟨j a, Subtype.ext (congrArg (fun z : V ↦ z.val) ha)⟩
 
 end Musiclib.Math.SetTheory.CompactTriple
