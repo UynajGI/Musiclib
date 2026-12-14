@@ -1,8 +1,17 @@
 # Musiclib
 
-Musiclib 是用 Lean 4 编写的乐理形式化库，收录多种乐理体系中的定义、定理、反例和谱例。钢琴上的 C♯4 和 D♭4 对应同一个键，谱上的 C4 → C♯4 是增一度，C4 → D♭4 是小二度。[书写音高](Core/Pitch.lean)同时记录字母、升降和八度，比较键号时才舍去拼写。
+Musiclib 用 Lean 4 定义乐谱、证明乐理命题，并在具体作品上检查分析和写作规则。库中既有任意阶节奏卡农的分类，也有只适用于指定谱本、律制或声部配置的结论。每条结论的适用范围由声明中的类型、量词和假设确定。
 
-[理论索引](PLAN4-Index.md) · [文献与证明范围](PLAN4-Sources.md#本版清单) · [蓝图导读](Blueprint/README.md) · [在线蓝图](https://uynajgi.github.io/Musiclib/) · [服务手册](Services/README.md) · [构建与复核](#构建与复核)
+[全库理论与证明范围](THEORY.md) · [待证命题](THEORY.md#待证命题) · [蓝图导读](Blueprint/README.md) · [在线蓝图](https://uynajgi.github.io/Musiclib/) · [七项服务](Services/README.md) · [构建与复核](#构建与复核)
+
+| 查阅目的 | 手册 | 源码入口 |
+| --- | --- | --- |
+| 表示音高、时值、声部、延音和反复，追溯原事件 | [记谱与演奏次序](Core/README.md) | [Core](Core.lean) |
+| 查音集分类、律制、几何、节奏、声学、演奏、认知与形式语义的定义和证明 | [数学模型与定理](Math/README.md) | [Math](Math.lean) |
+| 对照和声、复调、曲式、风格与谱本，检查同一份谱的不同分析 | [音乐句法与作品分析](Syntax/README.md) | [Syntax](Syntax.lean) |
+| 查文献版本、语料来源、反例或独立审阅记录 | [来源与证据](THEORY.md#来源与证据) | [证明蓝图](Blueprint/src/content.tex) · [复核脚本](scripts/README.md) |
+
+例如钢琴上的 C♯4 和 D♭4 对应同一个键，谱上的 C4 → C♯4 是增一度，C4 → D♭4 是小二度。[书写音高](Core/Pitch.lean)保留字母、升降和八度。导出 MIDI 后可以核对键号和起止时刻；要核对这两个音程的名称，还需回读带拼写的谱面。
 
 ## 从一段四部终止开始
 
@@ -24,7 +33,7 @@ open Musiclib.Syntax.Harmony Musiclib.Syntax.Harmony.Examples
 
 ## 按问题查理论
 
-总入口依次导入 [Core](Core.lean)、[Math](Math.lean) 和 [Syntax](Syntax.lean)。只需要某个模块时，可以按路径导入。例如 `import Core.Frequency` 对应 [Core/Frequency.lean](Core/Frequency.lean)，定义位于 `Musiclib.Core`。服务另有入口。
+[总入口](Musiclib.lean)导入三组正式模块。下表按问题跨目录选读，三份手册按主题列出各组的全部源码。只用一个模块时可按文件路径导入，例如 `import Core.Frequency` 对应 [Core/Frequency.lean](Core/Frequency.lean)，定义位于 `Musiclib.Core`。服务另行构建。
 
 | 研究对象 | 例子与条件 | 阅读位置 |
 | --- | --- | --- |
@@ -39,7 +48,7 @@ open Musiclib.Syntax.Harmony Musiclib.Syntax.Harmony.Examples
 
 ## 怎样核对一条结论
 
-以[音阶构造 25.1](PLAN4-Index.md#25-音阶构造调式与历史记谱)为例。固定相隔的音级数，从不同起音量出实际音程。若对每种非零且不足一周的级距都恰好得到两种大小，音阶就满足库内的 Myhill 性质。
+**先核对假设。** 以音阶为例，固定相隔的音级数，从不同起音量出实际音程。若对每种非零且不足一周的级距都恰好得到两种大小，音阶就满足库内的 Myhill 性质。[最大均匀音阶](Math/Tuning/Scale.lean)另有更强的前提。
 
 | 查阅对象 | 例子 | 依据 |
 | --- | --- | --- |
@@ -47,7 +56,9 @@ open Musiclib.Syntax.Harmony Musiclib.Syntax.Harmony.Examples
 | 反例 | 在六等分的一周内选取位置 0、1、2。一级距有 1、4 两种大小，二级距有 2、5 两种大小。音阶含 3 个音，3 与 6 有公因数 3。 | [反例 `noncoprime_myhill`](Math/Tuning/Myhill.lean) |
 | 待证方向 | 加上音阶音数与原周期互素的假设，能否从良构性推出 Myhill 性质？ | [原文、假设与依赖](PLAN4-Chapters23-29.md#最小待证陈述与依赖) |
 
-原谱的判定也依赖选取的规则。可对读[巴赫四声部片段](Syntax/BachSATB.lean)和[单声部归约](Syntax/Schenker.lean)，或比较[同一处平行五度在两套规则下的结果](Services/Validation/README.md#r003-的两个规则集)。[命题索引](PLAN4-Index.md)可按研究对象查四册对照表和跨理论比较。
+**再核对观察对象。** [巴赫四声部片段](Syntax/BachSATB.lean)要求在四条声部中找回同时发声的事件，[单声部归约](Syntax/Schenker.lean)只处理一条旋律。即使原谱不变，[同一处平行五度](Services/Validation/README.md#r003-的两个规则集)也会因规则集不同而分别得到软罚分或硬违规。查原谱位置时用[语料审计](Services/Corpus/audit/README.md)，查四部判据时用[句法手册](Syntax/README.md)。
+
+**最后核对结论的单位。** [Vuza 最小阶](Math/Rhythm/Minimum.lean)和[全阶分类](Math/Rhythm/Classification.lean)回答存在性问题。[探测音预测](Math/Expectation/Probes.lean)对指定评分表计算误差；[逐听者与作品留出](Services/Corpus/README.md#听者刺激和作品留出)另列实验、分组和样本量。其他分支的[模型条件](THEORY.md#模型条件)和[已知反例](THEORY.md#已知反例)可分别查询。
 
 ## 运行谱例与复核材料
 
@@ -72,11 +83,13 @@ lake env lean --run scripts/audit_axioms.lean Core.Pitch Core.Time
 
 ## 范围与版本
 
+下列归档保存研究目标和验收证据。按理论查阅请从[全库理论与证明范围](THEORY.md)进入；按网页章号查阅请从[蓝图目录](Blueprint/README.md)进入。
+
 | 研究阶段 | 归档内容 |
 | --- | --- |
 | [0–5](PLAN.md) | 记谱对象、音级集合、变换、对位与原谱审计。 |
-| [6–11](Blueprint/README.md#声音变换与演奏) | 声学、变换网络、曲式、各地传统、演奏与预期，见蓝图第 7–12 章。 |
+| [6–11](PLAN2-Review.md) | 声学、变换网络、曲式、各地传统、演奏与预期，见[蓝图第 7–12 章](Blueprint/README.md#声音变换与演奏)。 |
 | [12–22](PLAN3.md#验收范围与记录) | 约定的理论部分完成 13/13，原计划验收 25/32。七项非理论工作已停止。 |
 | [23–52](PLAN4.md) | 验收 130/130 项：121 项分支理论研究，5 项跨理论比较，4 项文献核对。 |
 
-验收比例只统计各阶段选定的任务。查阅具体理论时，请对照[原著范围、模型条件与待证问题](PLAN4-Sources.md#本版清单)。[正式源码验收](PLAN4.md#第二十五批与文献验收)和[修订稿验证](Blueprint/README.md#读一个条目核对一个证明)分别记录。
+各阶段按自己的任务编号计数。阶段 23–52 的[编号索引](PLAN4-Index.md)、[原著对照](PLAN4-Sources.md#本版清单)与[源码验收](PLAN4.md#第二十五批与文献验收)仅涉及该阶段。查整库声明的验证方法，见[公理审计](scripts/README.md#检查定理用了哪些公理)与[蓝图引用检查](Blueprint/README.md#读一个条目核对一个证明)。

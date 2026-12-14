@@ -1,5 +1,7 @@
 # 维吾尔十二木卡姆的曲数、转接与节拍（43.4）
 
+对照[套曲](Syntax/Traditions/Muqam.lean)、[周期](Syntax/Traditions/MuqamMetre.lean)与[转接](Syntax/Traditions/MuqamTransfer.lean)时，先固定哪几曲计入同一段。跨地区的同名问题单列在[名称与选段](PLAN4-Muqam-Names.md)，其他传统的计量单位见[演奏资料](Syntax/Traditions/Sources.md)。
+
 六篇公开文献中可确定达斯坦的歌曲与过渡曲次序。曲数随间奏是否计入而变。具体选段的节拍仍缺同一版本中能同时定位曲名、节拍分组与转接位置的谱页或文字。页码均指印刷页。
 
 [转接与计数](#转接与计数) · [整套与替换](#整套展开与替换) · [拍号与待核谱本](#既有证明与待核谱本) · [两地同名套曲](PLAN4-Muqam-Names.md)

@@ -1,6 +1,8 @@
 # 音频合成与实测数据复核
 
-生成 WAV 时，先由 [Render.lean](Render.lean) 导出经过核对的频谱与时间函数，再由 [render.py](render.py) 生成采样值。检验对象随步骤变化。
+要听出摇摆节奏与速度曲线怎样改变起音，可从[数学模型](../../Math/README.md)中的 [Swing](../../Math/Performance/Groove.lean) 和 [Rubato](../../Math/Performance/Tempo.lean) 开始。[Render.lean](Render.lean) 把指定频谱、拍位和时间函数写成渲染请求，[render.py](render.py) 再把请求换算成采样值。若手里的输入是 `ScoreData`，要按谱面播放乐器音色，可用 [IO 的 MIDI 与声库流程](../IO/README.md#实际生成-pdf-和音频)。
+
+复核时分开记录三种结果：`Realization.correct` 核对请求与模型的对应，[渲染测试](test_render.py)读取 WAV 样本，听者和房间测量则从独立原件计算。下表列出各自的观测单位。
 
 | 输入 | 读数 | 入口 |
 | --- | --- | --- |
@@ -20,13 +22,17 @@ lake env lean -DautoImplicit=false --error=hasSorry --run Services/Audio/Render.
 lake env python -m unittest discover -s Services/Audio
 ```
 
-`--stretched` 渲染已有的 `sourceSpectrum` 和 `sourceCurve`。基频为 220 Hz，指数为 3/2，第二分音是 440√2 Hz，振幅为基音的一半。谱面从半拍奏到第 2 拍。二比一摇摆把起点移至 2/3 拍，`Tempo.periodic` 再将它提前 √3/(8π) 拍。测试读取 WAV 测量起音、总帧数和两个分音的振幅比。
+`--stretched` 渲染已有的 `sourceSpectrum` 和 `sourceCurve`。基频为 220 Hz，指数为 3/2，第二分音是 440√2 Hz，振幅为基音的一半。谱面从半拍奏到第 2 拍。二比一摇摆把起点移至 2/3 拍，`Tempo.periodic` 再将它提前 √3/(8π) 拍。
+
+按 `test_stretched_performance` 复查时，先查文件长度：每秒 48,000 帧，连同开头的静默共 96,000 帧。再查起点 `round(48000 × (2/3 − √3/(8π)))`：正弦波从零相位开始，起点本身仍是零，下一帧才出现非零采样。最后对末尾一秒加 Hann 窗，在 220 Hz 与 440√2 Hz 比较振幅，并用 440、880 Hz 作对照。这样可分别定位时间变换和分音频率的差异。
 
 ### 增益与合成延迟
 
 `render(data, path, gain=0.5, paths=((480, 0.5), (1440, -0.25)))` 先按干声峰值确定归一化系数，再施加增益与按采样格延迟的压力路径。各路径绝对幅度之和至多为 1，避免输出截幅。`test_measured_room_and_gain` 用 48 kHz 的实际渲染 WAV，分别在第 36,000、48,000、72,000 帧取 9,600 帧窗，以 32,768 为数字满幅参照测均方值。核对半增益的窗能量比、首个非零采样延迟和逐采样叠加残差。路径参数为合成对照，声压级参考和实测房间响应另需标定。
 
 ## 音流分组的听者留出
+
+对照[音流分组模型](../../Math/Sound/Streams.lean)时，先辨认实验问题。实验 I 计漏报，实验 II 计听成一组的报告。下表把每位听者在每个条件下的比例作为一个观测值，预测误差以留出的听者为准。另见[掩蔽模型](../../Math/Sound/Masking.lean)，其对应实验使用感觉级阈值。
 
 Wu 等 [arXiv 2410.17620](https://arxiv.org/abs/2410.17620) 的 PDF 第 21–22 页介绍两项实验。PDF 的 SHA-256 为 `67c9d626d063c1d86fd428a8372373f27f577543c82dc6c95472d69d6a575f59`。[原仓库](https://github.com/yxwu1996/data-and-code-for-auditory-stream-segregation/tree/9f168b1edbb6f86554d688c05ee198c294124db9)采用 MIT 许可。[脚本](streaming.py)从本地裸库按固定提交读取 `Results of Experiments I & II.xlsx`，SHA-256 为 `f333b1be0a39e5c683ba10e027385f52ee1498e7e3584e8a4c4b8d4b78cf6b86`。仅输出汇总与预测误差。
 
@@ -59,6 +65,8 @@ python -m unittest discover -s Services/Audio -p 'test_masking.py' -v
 图 5 的附加掩蔽量按每人 `联合 − 10 log₁₀(10^(前向/10) + 10^(后向/10))` 复算，保留负值，另列两人均值及差异超过 2 dB 时的范围。图值由表中一位小数的阈值计算。音流分组测漏报率和整合报告比例，`test_render.py` 测 WAV 的实际采样时刻和功率，三者分别核对。上文的完整 Audio 测试命令同时运行 [掩蔽测试](test_masking.py) 和 WAV 测试。
 
 ## 长笛与大提琴的方向响应
+
+从[配器的频带功率](../../Syntax/Instruments/Orchestration.lean)出发，先按[房间响应的命令](#三个房间的双耳脉冲响应)运行到 [Bands.lean](Bands.lean) 导出 `bands.json`。只比较乐器方向时，准备下列 1b 压缩包即可；要比较接收端，再用房间原件生成 `room.json`。两次计算共用相同的频带和声部顺序。
 
 Weinzierl 等的 [TU Berlin 第 3 版数据集](https://doi.org/10.14279/depositonce-19858)，[官方目录](https://depositonce.tu-berlin.de/items/b194da8b-e98c-4761-9100-2b0bb6ba93e8)收录 2024-02-02 版说明书，CC BY-NC-SA 4.0。使用 [1b_Directivities3rdOctave_SOFA.zip](https://api-depositonce.tu-berlin.de/server/api/core/bitstreams/11bc7c3e-1092-494c-8999-3595e05b207c/content)，SHA-256 为 `1e817125a488e16a0b136d1f1474e18ac343d2aad43757ec49eb5de8ccb86318`。`0_Documentation.pdf` 的 SHA-256 为 `f6bf92e4c06a0740790f088bf98532db71efc5b348d644a40dc7e54107169d45`，物理页 2、4、7 分列许可、校准和音域。压缩包有 42 份 SOFA，包含人声和不同版本。本例选现代长笛与现代大提琴。按下节先导出 `bands.json`，额外安装 h5py 3.13.0，执行以下命令。
 

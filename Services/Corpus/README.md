@@ -1,6 +1,8 @@
 # 音乐语料导入、原谱定位与实验复算
 
-复核一个统计量，先选定数据版本和计数单位，再查生成它的原始记录。下列入口按材料分组，命令从仓库根目录执行。
+从[理论导读](../../THEORY.md)进入语料时，先问统计量对应哪个观察单位。例如“R003 的男低音与男高音有平行五度”，需要[两个声部的事件](../../Core/README.md)、[平行纯音程规则](../../Syntax/Species.lean)和原谱位置。若问这种进行出现多频繁，还要指定按编号还是按源谱计数。以下命令从仓库根目录执行。
+
+首次复查可用 [R003 单曲导出](#单曲-lean-导出与原谱和声)。`import_chorales.py` 从固定 wheel 取出 371 个编号的谱和定位表，`Audit.lean` 逐对检查，`details.py --number 3` 导出第三号的 Lean 谱。依次查 `scores/R003.json` 的两个事件、`locations/R003.json` 的原谱小节、[校验报告](../Validation/README.md#r003-的两个规则集)的硬软标记。只想读谱时，按[获取和导入](#获取和导入)完成前一步即可。
 
 | 材料 | 单位与索引 | 操作 |
 | --- | --- | --- |
@@ -12,6 +14,8 @@
 [爵士、印度与曲牌的快照、许可、导入和统计](audit/world/README.md) · [汇总结果](audit/world/summary.json)
 
 ## 吉他实奏伴奏
+
+要复核“吉他手在这一段换了哪些音”，先确定所问的时间范围。逐弦起奏按音符计，跨段的延续音在每个相交段里都出现；转位按同时发声区间的最低音计；不同演奏的配音比较则先在段内按时长找过半音集，再按演奏配对计数。与 [WJD 的独奏旋律和和弦标记](audit/world/README.md#对齐方法)对照时，只有这里能从逐弦标注回查实奏低音。
 
 取 [GuitarSet 1.1.0](https://doi.org/10.5281/zenodo.3371780) 的 `annotation.zip`，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用，SHA-256 为 `8daa02e6417ccca1685feb44b135e95928ad7037e5032ecb326b5791856fda99`。运行 `python Services/Corpus/guitarset.py annotation.zip "$work/guitar.jsonl"`。每份 `*_comp.jams` 输出一行。`note_midi` 的 `data_source` 从低 E 弦到高 E 弦编号 0–5，逐音保留弦号、该弦原序号、起止秒数、连续 MIDI 值和最近的整数半音。文件名含 `_Jazz1-`、`_Jazz2-`、`_Jazz3-` 的另汇总。
 
@@ -132,6 +136,8 @@
 按所有段落的共同边界细分，重叠处保留全部标签。相邻且标签相同的原事件归入一个非空叶段。程序沿时间和原行顺序展开每个叶段，检查原事件序列及重复次数。[覆盖定理](../../Syntax/Phrase/Coverage.lean)对任意二叉分段证明去标签与双向定位。四重奏中第 167 小节主调回归与第 179 小节主题再现相差 36 拍，`competingReturn` 保留各自边界与判断不同的事件。两谱按三拍与四拍网格对照每个起点参与的谱行数、非整数拍起点和共同十二拍周期上的起点，排除休止与续音。速度曲线缺测。
 
 ## 听者、刺激和作品留出
+
+按听者留出，检验同一旋律对新听者的预测；按刺激留出，检验同一听者对新旋律的预测。两种分组分别报告误差。再做[跨实验预测](#两项实验之间的旋律留出)时，先统一两份量表的方向，从目标实验排除与训练实验重复的 8 首旋律，最后按曲等权汇总。复核数值时请同时记录留出单位、评分方向和有效试次数。
 
 在仓库根按[固定语料与实谱复核](../README.md#固定语料与实谱复核)创建 `work` 并导入 `corpus`。令 `repo` 指向 [musical-expectation-data 固定版本](https://github.com/mtpearce/musical-expectation-data/tree/fec00dc0d3263029e2a72c7d70d0ad3231c25afd)，在新的输出目录复算。
 
@@ -285,6 +291,8 @@ python Services/Corpus/import_chorales.py --wheel Services/Corpus/data/music21-1
 同一套曲名目录里可能有重号。程序先核对 wheel 的 SHA-256 `dba8696eafab709a244b6f18c64399edcccf4e96ddd1e0e4de7eff0a291c2dec`，再读取 `music21/corpus/chorales.py` 的 `ChoraleListRKBWV`。R026、R091、R259、R261、R263 都取最后出现的一行，与 `byRiemenschneider` 一致。R126 的目录值为 `18.5-l`，文件名却是 `bwv18.5-lz.mxl`。R333 直接读 `bwv69.6.xml`，其余 MXL 归档按各自 `META-INF/container.xml` 的 `full-path` 找根文档。
 
 ## 从 Core 事件回到原谱
+
+以 R003 为例，报告中的 `time = [24,1]`、`cfIndex = 30`、`cpIndex = 30` 对应男低音 `voices[3][30]` 和男高音 `voices[2][30]`。在定位表分别查 `voices[3].events[30]` 和 `voices[2].events[30]`，两者都落在第 6 小节偏移 3，原 XML 的 `noteIndex` 却分别为 4 和 3。合并延音后，一个事件还可能包含跨小节的多段；按命中时刻选择覆盖它的 `segment`，参见 [R017 的续音](audit/README.md#可回到原谱的反例)。
 
 要找某个音，先在 `manifest.json` 的 `entries` 按 R 编号查曲子。`number`、`bwv`、`title`、`kalmus` 是编号和目录信息，`catalogLine` 指向原表的行。`source.member` 给出 wheel 内的文件，`source.rootfile` 给出 MXL 内的主谱（普通 XML 为 `null`），`source.sha256` 核对主谱字节。沿 `score` 或 `locations` 的相对路径，就能打开那首曲子的乐谱或定位表。
 

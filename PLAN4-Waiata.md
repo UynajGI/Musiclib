@@ -1,5 +1,7 @@
 # Māori waiata 的音节边界与旋律比较（44.4）
 
+核对 Davies 谱例先查[两小节转写](Syntax/Traditions/WaiataDavies.lean)，再分别比较[音节分界](Syntax/Traditions/WaiataBreaks.lean)与[节律](Syntax/Traditions/WaiataMetre.lean)。涉及句末附加音节时，另查[词条及体裁](PLAN4-Waiata-Text.md)。
+
 Davies 所记《He Waiata Aroha》前两小节的歌词不同，逐音节的音高和时值分组相同。另有两份公开转录记载旧曲配新词的做法：Rangimarie 团体改编动作歌，旅游演出者用《Little Brown Jug》的曲调演唱毛利语歌词。后两例均未逐音标出各音节的起止位置。
 
 | 欲比较的内容 | 所需记录 |

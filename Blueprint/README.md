@@ -1,11 +1,13 @@
 # Musiclib 证明蓝图导读
 
-[在线蓝图](https://uynajgi.github.io/Musiclib/)的章号从 1 开始。下表按本版[正文](src/content.tex)的标题排列。第 1–6 章对应研究阶段 0–5，第 7–12 章对应阶段 6–11。第 13–17 章按谱例和问题组织，查任务编号请用[命题索引](../PLAN4-Index.md)。
+[在线蓝图](https://uynajgi.github.io/Musiclib/)按定义、定理与证明依赖组织，章号从 1 开始。[正文](src/content.tex)第 1–6 章对应[阶段 0–5](../PLAN.md)，第 7–12 章对应[阶段 6–11](../PLAN2-Review.md)。第 13–17 章按谱例和问题组织，跨越[整谱与实验](../PLAN3.md)和[后续理论研究](../PLAN4.md)，章节与任务编号没有逐项对应关系。
 
 | 查阅目的 | 入口 |
 | --- | --- |
 | 逐章读定理与实例 | [记谱与结构](#记谱与结构) · [声音变换与演奏](#声音变换与演奏) · [整谱与观察](#整谱与观察) |
-| 对照原著版本、附加假设及反例 | [命题编号](../PLAN4-Index.md) · [文献范围](../PLAN4-Sources.md#本版清单) |
+| 从网页返回声明所在的源码 | [记谱](../Core/README.md) · [数学模型](../Math/README.md) · [句法与作品](../Syntax/README.md) |
+| 对照原著版本、附加假设及反例 | [全库来源](../THEORY.md#来源与证据) · [模型条件](../THEORY.md#模型条件) · [反例](../THEORY.md#已知反例) |
+| 查询阶段 23–52 的原任务 | [任务编号](../PLAN4-Index.md) · [第四版文献](../PLAN4-Sources.md#本版清单) |
 | 检查网页和声明 | [本地构建](#本地构建) · [依赖与公理](#读一个条目核对一个证明) |
 
 ## 记谱与结构
@@ -58,9 +60,13 @@ plasTeX 用 leanblueprint 插件生成 `Blueprint/web/index.html` 和依赖图�
 
 ## 读一个条目，核对一个证明
 
+以第 3 章的节奏卡农为例。先在[定义和实例](../Math/Rhythm/Vuza.lean)核对两个因子和非周期条件，再查[最小阶](../Math/Rhythm/Minimum.lean)和[全阶分类](../Math/Rhythm/Classification.lean)。最小阶的有限排除证书与一般阶数的分类定理分别有自己的依赖。证明所用中间结果按[构造和排除](../Math/README.md#节奏与节拍)列出。
+
+第 6 章的语料统计则从[巴赫审计](../Services/Corpus/audit/README.md)按源谱和时刻返回输入。第 13 章的四部终止可直接运行[首页示例](../README.md#从一段四部终止开始)，也可读[整谱题目](../Syntax/EnsembleChecks.lean)中两份谱的具体定义。两种核查需要的外部材料不同。
+
 `\lean{...}` 给出 `import Musiclib` 后可查询的完整名字，`\uses{...}` 指向蓝图中的定义或定理，`\leanok` 标记已形式化的条目。CLI 输出、语料计数和人工审阅各自连回服务说明，那里有产生结果的命令和输入。
 
-渲染正文时会生成 `Blueprint/lean_decls`。检查器在公共导入中逐个查名，再用 `Lean.collectAxioms` 找出每条声明间接依赖的公理。清单为空、名字不存在或依赖 `sorryAx` 都会报错。
+渲染正文时会生成 `Blueprint/lean_decls`。检查器在公共导入中逐个查名，再用 `Lean.collectAxioms` 找出每条声明间接依赖的公理。清单为空、名字不存在或依赖 `sorryAx` 都会报错。正文和分册有些条目绑定了声明，条目内未写 `\leanok`。判断证明状态时查声明及其公理；查模型尚缺的推广时看[待证命题](../THEORY.md#待证命题)。
 
 CI 另查全部稳定模块的声明，直接导入 `exists_vuza_iff_not_goodShape`、`least_vuza_order`，核对分类两侧的例子。最后重放 `python scripts/vuza_certificates.py`，要求生成的 `Math/Rhythm/Minimum.lean` 与提交的一致。[声明检查器](../scripts/check_blueprint.lean) · [CI 工作流](../.github/workflows/ci.yml)
 

@@ -2,7 +2,13 @@
 
 [汇总与每个快照的提交号、路径、SHA-256](summary.json) · [南曲分区计数](qupu-sections.csv) · [导入器](../../world.py)
 
-前三个固定快照是 WJD、Saraga 和《钦定曲谱》。其他资料分别注明来源、版本与复算条件，见[本地原件](../../../README.md#本地原件的集成复算)。
+从[风格与各地音乐理论](../../../../Syntax/README.md)核对实例时，先区分原件记载的内容和程序据此推导的结果。三个固定快照各有一种定位方法：
+
+1. WJD 按 `melid` 和 `eventid` 找旋律事件。核对[大三度循环](../../../../Syntax/Styles/ModernJazz.lean)时，另查第 8 至 13 小节的九个拍位与和弦标签，保留进行方向。
+2. Saraga 按 `mbid` 找录音元数据。要把[拉格路径条件](../../../../Syntax/Global/Raga.lean)与具体乐句对读，还需乐句音名和时间标注。359 份元数据中有 170 份录音附乐句文件，文件存在与有可读乐句分开计数。
+3. 《钦定曲谱》按卷和原行定位。`world.py` 的 130 条南曲引子样本、逐行索引的题名候选和文渊阁本页标分别核查。电子本原行保留题签、正文及注文的文字关系。
+
+其他资料分别注明来源、版本与复算条件，见[本地原件](../../../README.md#本地原件的集成复算)。
 
 | 材料 | 复核单位与位置 |
 | --- | --- |
@@ -25,7 +31,7 @@ python Services/Corpus/align.py "$repos" "$work/aligned.jsonl" --meter "$work/me
 python Services/Corpus/qupu_index.py "$repos" "$work/qupu.json"
 ```
 
-明细和汇总分别写入临时目录下的 `world` 和 `report`。`test_world.py` 从原始字节重算并与仓库的 CSV 和 JSON 对照。以下三库的明细和节拍记录取自同次运行。请依各来源授权使用明细。
+明细和汇总分别写入临时目录下的 `world` 和 `report`。`test_world.py` 从原始字节重算并与仓库的 CSV 和 JSON 对照。要复查逐音和弦，继续读 `aligned.jsonl`；要查原卷范围，读 `qupu.json`。`saraga.json` 只含元数据，逐句记录需另按[乐句与周期标注](#saraga-的乐句与周期标注)读取同一提交的 ZIP。以下三库的明细和节拍记录取自同次运行。请依各来源授权使用明细。
 
 ## Weimar Jazz Database
 
@@ -39,7 +45,9 @@ python Services/Corpus/qupu_index.py "$repos" "$work/qupu.json"
 
 [align.py](../../align.py) 将逐事件明细保存到 `"$work/aligned.jsonl"`。每首按 `eventid` 排序后从零编号。`CHORD.start/end` 取两端均含的序号区间。程序逐首核对首段从零开始、全部 26,646 个接缝相邻、末段至最后一个事件。拍点按 `onset, beatid` 另排，原库浮点秒的十进制表示转成有理数后计算结束时刻。
 
-`beat` 保留起奏时或之前最近一拍的原标签，`lastNonempty` 是独立的延用假设，直到下一个非空标记出现。`NC` 参与更新。`crossed` 仅取严格位于起奏和结束之间的非空标记，含相同标签重标。每条都保留原始位置和音符身份。起奏前没有标签或段落为空计入 `unmatched`，两路原标签去首尾空白后不同计入 `conflict`，其余计入 `agree`。跨界另计。
+`beat` 保留起奏时或之前最近一拍的原标签，允许空白。`lastNonempty` 按另一项假设延用最近的非空标签，直到下一次标记，`NC` 参与更新。程序把 `section` 的和弦与 `lastNonempty` 比较：起奏时仍无可延用标记或段落标签为空计入 `unmatched`，去除首尾空白后不同计入 `conflict`，其余计入 `agree`。因此一条事件即使最近一拍空白，也可能计入 `agree`。
+
+复核输出时，`sectionStatus` 对应段落，`beatStatus` 对应延用的标签，汇总中分别记作 `section/` 和 `active/`。要统计拍点原文的空白数，查 `direct/`。`crossed` 仅取严格位于起奏和结束之间的非空标记，含相同标签重标。每条都保留原始位置和音符身份，一个持续音可能跨过多个标记。
 
 218 复算 `7803854` 的 200,809 个事件全部对应相同起奏标签，冲突 0，未匹配 0。18,149 个事件共跨过 18,325 个非空拍点标记。`melid=222` 共 1,127 个事件，195 个跨界。按和弦段统计可解析 161,460、未知 31,520、NC 7,829。按最近拍原文统计空白 151,286、可解析 41,066、未知 8,154、NC 303。段内经过音候选 7,587 个。
 

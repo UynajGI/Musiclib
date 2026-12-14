@@ -1,6 +1,6 @@
 # 从记谱音到实音的配器与演奏约束
 
-`Musiclib.Syntax.Instruments` 中的事件按原谱编号定位。
+`Musiclib.Syntax.Instruments` 按原谱编号定位事件。检查一段连续演奏时，先从记谱音求实音，按乐器和音域列出逐音候选，再检查相邻动作能否连成整句。最后用统一校准的频带功率检查掩蔽。逐步判据见[乐器与配器](../README.md#乐器与配器)，实测方向和声级参考见[音频服务](../../Services/Audio/README.md)。
 
 `line` 从 `Syntax.timeline` 取音符，保留原声部编号、含休止的事件编号和半开时间区间。`notes` 按原谱的声部顺序展开 `Core.Score`。
 

@@ -1,6 +1,8 @@
 # Musiclib 服务运行与复核手册
 
-从仓库根目录执行下列命令。`import Musiclib` 提供乐谱、数学对象和风格规则，各服务按需构建。选取复核范围时，先确认可用材料。
+从[理论导读](../THEORY.md)选定要核对的命题，再按下表选择材料。`import Musiclib` 提供[乐谱与事件](../Core/README.md)、[数学模型](../Math/README.md)和[风格规则](../Syntax/README.md)。读写、校验与搜索的构建目标另见 [lakefile.toml](../lakefile.toml)。本页命令均从仓库根目录执行。
+
+首次运行可以只用两个声部。按[第一类对位](Synthesis/README.md#搜索和导出)给 C4、D4、C4 配写一条旋律，保留 `score.json` 和 `Result.lean`。按[校验器的输入格式](Validation/README.md#输入与返回值)用 `first 0 1 score.json` 复查，先读 `accepted`，再读软罚分。最后按[交换示例](IO/README.md#运行示例)把 `score.json` 导出为 MusicXML，读回后比较两个声部的音名与时值。三步分别回答：具体解是否满足题目、哪些规则命中、转换保留了哪些事件。
 
 | 可用材料 | 操作入口 | 核对结果 |
 | --- | --- | --- |
@@ -10,6 +12,8 @@
 | 演奏原片或论文 | [实播记录](#演奏视频与实播日志) · [原件与署名意见](#论文原件与独立意见) | 分开记录程序输出和独立判断 |
 
 ## 按输入选择服务
+
+校验和搜索都能处理同一张谱，复核时需要保留的材料不同。检查给定声部要记下规则名和声部顺序；比较多个解还要保存候选域及权重。实验与文献则需要原件版本、定位和独立判断的来源。
 
 | 入口 | 输入和结果 | 验证范围 |
 | --- | --- | --- |
@@ -42,7 +46,7 @@ python -m unittest discover -s Services/Formalization -p test_reviews.py -v
 python Services/Formalization/replay.py
 ```
 
-要检查一份独立导出的最优性证书，可运行多模板例子。`search.smt2` 是求解器输入，`Optimal.lean` 中的证明由 Lean 复查。
+要检查同一条定旋律在[三族有限模板](Synthesis/README.md#多模板加权最优作曲)中的最低罚分，运行下面两条命令。`search.smt2` 是求解器输入，`Optimal.lean` 从原问题重查五个候选。结果中的 `cost = [1,2]` 表示最低罚分为 1/2，`phrases = [1,2]` 表示两个乐段各含一个、两个事件。要继续刻谱，取结果的 `score` 字段。前面 `Result.lean` 的可行性证明只检查给定解及其音域。
 
 ```sh
 lake env python Services/Synthesis/finite_search.py --smt search.smt2 --certificate Optimal.lean
@@ -51,7 +55,7 @@ lake env lean --error=hasSorry Optimal.lean
 
 ## 固定语料与实谱复核
 
-只有巴赫谱本时，可先读[导入步骤](Corpus/README.md#获取和导入)和[R003 的两套规则](Validation/README.md#r003-的两个规则集)。同时复核其余三个快照时，下列命令还会取用 WJD、Saraga 和曲谱仓库。
+只有巴赫谱本时，可先读[导入步骤](Corpus/README.md#获取和导入)和[R003 的两套规则](Validation/README.md#r003-的两个规则集)。按下方命令导入时，谱在 `"$corpus/scores/R003.json"`。建好 `frames.db` 后，按[原谱边界索引](Corpus/audit/README.md#原谱边界索引)查 `number 3 24`，即可把第 24 拍的命中与四个声部的原始事件对照。下方从 `world.py` 起的命令另取用 WJD、Saraga 和曲谱仓库。
 
 以下 Bash 命令在新临时目录中生成数据。首次运行需要访问 PyPI 和 GitHub。已有离线快照时可直接指定原 wheel 与三个裸仓库的位置，并省去下载和 `--fetch`。WJD 读取使用支持 `sqlite3.Connection.deserialize` 的 Python 构建。
 

@@ -1,6 +1,8 @@
 # 演奏视频的主题定位与实播回读
 
-按[运行环境](../README.md#演奏视频与实播日志)准备原片、依赖及输出目录。四次九音主题共给出 36 个位置。每次实播建立一份独立日志；核对既有结果时，使用该次日志与摘要。
+[主题再现](../../Syntax/Styles/Film.lean)讨论音高与时值在给定变换下的关系，[媒体时间](../../Syntax/Styles/MediaTime.lean)讨论离散化后两个时刻何时落在同一帧。本页从一段固定录音出发，按连续九个音高匹配四次主题，共得到 36 个目标位置。要复查某一音，依次核对原片中的频峰、浏览器回调的帧号和同一时间窗的音高。主题指涉与解释由[独立标注](#独立标注的比较条件)另行记录。
+
+按[运行环境](../README.md#演奏视频与实播日志)准备原片和依赖。先建好 `work` 指向的父目录，`film` 与 `replay` 子目录由程序分别新建。每次实播建立一份日志；回读时直接使用原日志和该次摘要。
 
 | 文件 | 记录内容 |
 | --- | --- |
@@ -23,6 +25,8 @@ python Services/Media/test_film.py --source "$clip" --run "$work/film" -v
 
 ## 播放回调与日志复查
 
+在 `source.json` 和 `report.json` 的 `events` 中用同一 `id` 定位。`centerCs` 的单位为百分之一秒，`target` 是目标帧号。`callback` 是 `playback.json` 中 `frames` 的下标；用它取出回调，再核对 `frame − target = delta`。`window` 和 `pitchMatches` 也存回调下标。汇总的 `summary.pitchMatches` 逐事件计数，一个窗内有多个匹配回调只加一次。
+
 [实播](play.cjs)临时转为 VP8/Vorbis，Firefox 在 `requestVideoFrameCallback` 记录媒体时间、显示时间、呈现计数、缩小画面的绿色通道和，以及 4,096 点 Web Audio 频谱峰和时域均方根。取第 16 至 221 个频率格，频峰超过 −80 dB 时才换算 Hz。将均方根乘 2,000 后四舍五入并截到 100，达到 70 置为开，降到 40 置为关，其余保持。输出在分析节点之后静音，未测声卡或扬声器时延。
 
 `playback.json` 记录单次播放。目标帧为首窗中心秒数乘帧率后向上取整，回调帧按媒体时间乘帧率后取最近整数。`report.json` 逐音列出不早于目标帧的首个回调及帧差，另列从中心起 130 ms 半开窗内的回调和音高命中，汇总双阈值切换与掉帧。测试核对实际回调偏差是否均在两帧内，每次播放独立记录。用首次命令打印的摘要赋给 `logSha`，可重新解码并复查同一轮日志。
@@ -30,6 +34,8 @@ python Services/Media/test_film.py --source "$clip" --run "$work/film" -v
 ```sh
 python Services/Media/film.py "$clip" "$work/replay" --log "$work/film/playback.json" --sha256 "$logSha"
 ```
+
+`--log` 与 `--sha256` 必须同时提供。可从原报告的 `logSha256` 取摘要。回读会重新解码原片并校验日志字节，随后重算报告，跳过 Firefox 实播。若要观察另一次调度，换用新输出目录并省去这两个选项。下面三次历史记录分别对应三份日志。
 
 ## 三次实播的观测值
 
@@ -44,5 +50,7 @@ python Services/Media/film.py "$clip" "$work/replay" --log "$work/film/playback.
 `f78715d` 的事件 17 对应第 158 帧，帧差为零。原片分析得到 MIDI 69。自 6.57 秒起的 130 ms 内，两次回调的频峰为 527.34375 和 878.90625 Hz，分别取整为 MIDI 72 和 81。按此判据，该窗的音高未命中。
 
 ## 独立标注的比较条件
+
+把 `template.json` 的副本分发给标注者，保持每行的 `id`、`centerCs`、`midi` 与 `target` 不变。回读命令末尾可加 `--annotations A.json B.json`。程序按署名两两比较：任一侧为空时记 `undecided`，双方都有文本时按原文是否相同记 `agree` 或 `disagree`。即使只在一个字段出现分歧，也已经有可比较的意见；其他位置的空白仍列在 `undecided` 中。
 
 `template.json` 按 36 处观测定位，独立标注者填写 `annotator`、`independent`、`source` 与 `locator`，在 `event`、`referent`、`rule` 分别记录事件判断、指涉和解释规则，未定留 `null`。将真实文件以 `--annotations` 接在命令后，`comparison.json` 保留各自来源，并按人对、位置、字段逐项比较原文。仅当至少两人在同一位置的同一字段都给出判断时，`pending` 才变为假。无人提交、仅一份提交、两份全空或判断位置与字段互不重合均保留待审。测试中的临时差异只用于核对比较逻辑。

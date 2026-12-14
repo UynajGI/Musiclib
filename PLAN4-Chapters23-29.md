@@ -1,5 +1,7 @@
 # 音高、变换与循环结构的原著对照（23–29）
 
+以下按第四版编号核对原著。若从声明出发，先查[记谱](Core/README.md)、[集合与变换](Math/README.md#集合与变换)、[音阶](Math/README.md#律制与音阶)或[循环铺砌](Math/README.md#节奏与节拍)。有限循环群的分类、推广到其他群的命题与逐表校勘分别列在[全库证明范围](THEORY.md)。
+
 一张谱可按书写音高、键号或音级比较。三种比较保留的信息逐步减少，因而需要分别寻找逆映射或反例。同样，音集、音列与带重数的循环计数各有自己的相等条件。
 
 [52.1–52.3](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4.md#L546) 的本组范围为 [23.1–29.4](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4.md#L275) 共 28 项，核对版本 `c543f94`。入口 [Musiclib](Musiclib.lean) 导入 [Core](Core.lean)、[Math](Math.lean)、[Syntax](Syntax.lean)。下文的声明名按链接所在模块读取；蓝图链接指向相应定理及完整命名空间。原著定位沿用[逐项对照](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Index.md#L5)、[来源记录](PLAN4-Sources.md)与[原件核对记录](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Services/Formalization/README.md#L25)。

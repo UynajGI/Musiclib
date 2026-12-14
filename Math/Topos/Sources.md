@@ -1,5 +1,7 @@
 # 音乐拓扑斯的地址、形式与局部作品
 
+固定地址时，先用[标识与协调图](Coordination.lean)检查逐坐标相容，再用[标识像](CoordinationImage.lean)判断能否恢复对象。改用时间窗覆盖时，另核重叠处坐标是否一致。原文到声明的对应关系见[定义与证明对照](../../Services/Formalization/README.md#音乐拓扑斯的定义与证明)，跨地址范畴的比较和仅在同构下相容的情形见[待证命题](../../THEORY.md#待证命题)。
+
 给一段旋律换名称、换观察地址或换窗口，改变的是不同对象。49.2 核对地址映射，49.3 核对形式与标识，49.5 给出递归所需的依赖条件，49.6 讨论局部读数能否确定作品。各版本原文与声明逐条对读见[专著定义表](../../Services/Formalization/README.md#音乐拓扑斯的定义与证明)。
 
 Mazzola，[《Mathematical Music Theory—Status Quo 2000》](https://www.epos.uni-osnabrueck.de/books/m/ma_nl004/pages/42.htm)，收入 2004 年论文集，第 42–77 页。[稿本](http://repmus.ircam.fr/_media/mamux/documents/mazzola-status-2001.pdf) §2.2（13–15 页）给出形式空间、标识与协调图，§2.4（17–18 页）把名称、地址、形式和坐标合为具名对象。[版本对照](../../Services/Formalization/README.md#音乐拓扑斯的定义与证明)与 [Basic.lean](Basic.lean) 说明原文定义以及小地址范畴的选择。

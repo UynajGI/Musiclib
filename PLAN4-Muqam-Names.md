@@ -1,5 +1,7 @@
 # Segah 在布哈拉与喀什的名称和选段（43.4）
 
+查[Segah 谱例](Syntax/Traditions/Segah.lean)时，按地区、套曲名和选段三个字段匹配下文的引文。若比较的是段内过渡曲或小节数，另查[曲数与节拍](PLAN4-Muqam-Check.md)及[各地传统](Syntax/README.md#历史记谱与各地传统)。
+
 两地文献都用 `Segah` 作套曲名。布哈拉一侧见 Botirova（2025）第 38 页的 `Shashmaqom Segah`，喀什一侧见 De Zorzi（2019）第 234 页的 `On Ikki Muqam` 第十一项 `Segah`。De Zorzi 本人的布哈拉名单写作 `Segoh`。以下按印刷页码定位。
 
 | 比较层次 | 可核内容 |

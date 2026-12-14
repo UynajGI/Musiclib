@@ -1,6 +1,6 @@
 # Musiclib 基础阶段归档（0–5）
 
-同一个 C♯ 在律制里有频率，在音程里有字母位置，在对位里还有起止时间。阶段 0–5 约定了三种读法共用的记谱对象，并把集合分类、声部进行和规则检查接到具体谱本。本文按原目标对照实现，另列后来复用这些对象的例子。
+阶段 0–5 确立了记谱对象、数学模型、句法规则和外部服务的分工。下表按最初的研究问题定位实现，各节同时列出后续可核查的结果。按当前代码查阅见[记谱](Core/README.md)、[数学模型](Math/README.md)、[音乐句法](Syntax/README.md)和[全库证明范围](THEORY.md)。
 
 | 阶段 | 当时的问题 | 复核入口 |
 | --- | --- | --- |
@@ -36,21 +36,23 @@ Vuza 卡农要求节奏 $A$ 与声部进入时刻 $B$ 使每个拍位唯一写�
 
 ### 这些定义在其他分支中的应用
 
-逐声部拍号、相位、速度分段和不同长度音列的周期见[节拍层级](Math/Meter/Layers.lean)。[预测与声群](Math/Expectation/Integration.lean)覆盖两视角平滑、逐次惊奇度与熵变化、有限权重择优和联合独立条件下的时钟叠加。BWV 436 示例把一个转移留作验证。[探测音评分](Math/Expectation/Probes.lean)另用 music21 所载大调剖面选参，留出小调剖面检验，详见[重算方法](Services/Corpus/README.md)。逐听者试次、个体差异和独立受试群体检验仍待开展。
+逐声部拍号、相位、速度分段和不同长度音列的周期见[节拍层级](Math/Meter/Layers.lean)。[预测与声群](Math/Expectation/Integration.lean)覆盖两视角平滑、逐次惊奇度与熵变化、有限权重择优和联合独立条件下的时钟叠加。BWV 436 示例把一个转移留作验证。[探测音评分](Math/Expectation/Probes.lean)用 music21 所载大调剖面选参，留出小调剖面检验。后来另对[两组实验](Services/Corpus/README.md#听者刺激和作品留出)的 1,024 和 2,049 条有效试次做了分组复算。逐人呈现日志、缺失原因和两项研究的受试者重叠情况列在[17.1](PLAN3.md#分项证据)。
 
-[耦合与听觉场景](Math/Sound/Scene.lean)覆盖双振子、球面扩散、离散反射路径、时间掩蔽与音流连续性。[配器校准](Syntax/Instruments/Orchestration.lean)把给定等级映射到指定频带功率，区分零余量与正余量。各乐器实测谱和听者阈值需要独立测量。
+[耦合与听觉场景](Math/Sound/Scene.lean)覆盖双振子、球面扩散、离散反射路径、时间掩蔽与音流连续性。[配器校准](Syntax/Instruments/Orchestration.lean)把给定等级映射到指定频带功率，区分零余量与正余量。长笛、大提琴、吉他和竖琴的测量条件及听者阈值的留出误差见[音频实验](Services/Audio/README.md)。
 
-[东亚版本](Syntax/EastAsia/Editions.lean)把谱字、分段与演奏相互核对。[各地乐句](Syntax/Traditions/Performance.lean)在给定谱例中联合检查音列、节奏、段落与收束。曲牌全本、口传版本和完整地方乐种的整理仍待开展。
+[东亚版本](Syntax/EastAsia/Editions.lean)核对谱字和分段来源。[各地乐句](Syntax/Traditions/Performance.lean)在给定谱例中联合检查音列、节奏、段落与收束。后续[《御定曲谱》逐行索引](Services/Corpus/audit/world/README.md#御定曲谱逐行句韵与题签)覆盖 3,207 个非空原行；未核页影、独立传本和口传录音分别列在[19.1、19.2](PLAN3.md#分项证据)。
 
 [爵士和声](Syntax/Styles/ModernJazz.lean)用 WJD 第 222 条独奏的六小节对照两种大三度循环。扩展音、共同旋律及四度叠置的例子采用自拟配音。[WJD 对齐报告](Services/Corpus/audit/world/README.md#对齐方法)另给独奏起音与和弦标签的配对方法。
 
-[现代风格编配](Syntax/Styles/Arrangements.lean)逐句核对蓝调应答、循环和声与副歌、六个八分音符对四拍的错位、底鼓控制的增益曲线。[媒体配乐](Syntax/Styles/Media.lean)检查主题片段与画面帧对齐，以及双阈值下的连续转场。音频波形与实际播放引擎的行为另需测量。
+[现代风格编配](Syntax/Styles/Arrangements.lean)逐句核对蓝调应答、循环和声与副歌、六个八分音符对四拍的错位、底鼓控制的增益曲线。[媒体配乐](Syntax/Styles/Media.lean)检查主题片段与画面帧对齐，以及双阈值下的连续转场。[波形测量](Services/Audio/README.md)和[实播日志](Services/Media/README.md)另列采样与播放条件。
 
 ## 3　和弦几何与作品的局部坐标
 
 Tymoczko 的和弦空间把每个声部的音高绕成圆，再把只差声部次序的点看作同一个和弦，记作 $\mathbb T^n/S_n$。原计划要用 $L^1$、$L^2$ 距离衡量声部移动，并描述音级重复时和弦附近的空间形状。现在对每个有限 $1\le p<\infty$ 都有最短匹配和常速测地线。两音空间是莫比乌斯带，同音构成边界。对任意有限声部数，库用保持配置的有限置换群构造局部商，证明这些坐标图在重叠处相容。这些距离量的是声部实际移动量，音乐上的偏好仍需另设准则。[距离与测地线](Math/Geometry/Geodesics.lean) · [图册](Math/Geometry/Atlas.lean)
 
-Mazzola 的音乐拓扑斯原列为独立研究方向，希望定义有地址的音乐对象（denotator），说明什么算覆盖，以及局部作品何时能粘合。库已形式化有址坐标的 Yoneda 对应，并自选时间开窗口作为地址，证明音级赋值在相交处一致时可唯一粘合，进而构造组合形式和具名作品。[模地址变换](Math/Topos/ModuleAddress.lean)给出半线性映射与平移的复合、具名函数的拉回及差分恒等式。完整形式标识与协调图仍待开展。[模型、定理与文献](Math/Topos/Basic.lean)
+Mazzola 的音乐拓扑斯以有地址的音乐对象为起点。[基础模型](Math/Topos/Basic.lean)给出有址坐标的 Yoneda 对应。取时间开窗为地址时，在相交处一致的音级赋值能唯一粘合。[模地址变换](Math/Topos/ModuleAddress.lean)处理半线性映射与平移的复合、具名函数的拉回和差分恒等式。
+
+后续在[阶段 16](PLAN3.md#分项证据)核对了标识方向和协调图。[标识](Math/Topos/Coordination.lean)为单态射当且仅当逐地址单射；从相容族恢复对象的存在性还需检查[标识像](Math/Topos/CoordinationImage.lean)。[框架](Math/Topos/Diagram.lean)与[局部坐标下降](Math/Topos/Descent.lean)分别处理图的解释和坐标粘合。两种地址模型间的比较及只在同构下相容的推广，见[待证命题](THEORY.md#待证命题)。
 
 ## 4　对位练习、结构分析与作曲
 
@@ -68,7 +70,7 @@ Mazzola 的音乐拓扑斯原列为独立研究方向，希望定义有地址的
 
 原计划让同一份谱可以换规则检查。`CounterpointRuleSet` 定义什么情况算硬违规、什么情况只加软罚分；`ValidCounterpoint` 表示两声部通过全部硬规则。已有 Fux 五类练习、自由节奏的众赞歌和帕莱斯特里纳规则，也允许读者写自己的规则。独立校验器能指出哪一拍、哪两个原事件触发了哪条规则。[规则与校验](Services/Validation/README.md)
 
-原来的语法研究从 Rohrmeier 的功能语法、调性音乐生成理论（GTTM）和申克分析取材，希望给乐段一个可核查的派生或归约。现有功能树记录中心和弦、主音拼写与大小调；单旋律归约保留结构音。现有双声部模型只接受恰有两部的谱，把上声部归约到 3–2–1，低音归约到 I–V–I，还要在原谱中核对三对结构音是否同时发声。更广的风格语法及原理论的整体形式化仍有待研究。[功能派生](Syntax/Functional.lean) · [双声部归约](Syntax/TonalReduction.lean)
+语法研究从 Rohrmeier 的功能语法、调性音乐生成理论（GTTM）和申克分析取材。[功能派生](Syntax/Functional.lean)记录中心和弦、主音拼写与大小调；单旋律归约保留结构音。[双声部归约](Syntax/TonalReduction.lean)要求恰有两部，把上声部归约到 3–2–1，低音归约到 I–V–I，并在原谱中核对三对结构音是否同时发声。后续工作分别刻画功能和弦列的可解析条件、四声部结构时刻与 GTTM 的许可和偏好，适用词汇与参数见[模型条件](THEORY.md#模型条件)。
 
 作曲部分让外部求解器找谱，由 Lean 检查。第一类对位已有可独立复查的 `CertifiedScore` 及音域证明。多模板搜索允许给每段每个位置指定有限个事件，按硬规则筛选，再按各软规则的权重和次数比较。在给定的完整有限域内，Lean 可以证明选中谱面的确切分数与最优性，也可证明无解。[作曲服务](Services/Synthesis/README.md)
 
@@ -81,8 +83,10 @@ Mazzola 的音乐拓扑斯原列为独立研究方向，希望定义有地址的
 
 原计划希望以巴赫众赞歌检验对位规则，进而研究哪些该作为硬约束，哪些更像风格偏好。现有程序从固定的 music21 发行包读入 371 个编号、350 份源谱。导入器为每个编号写出一份 ScoreData JSON 乐谱和一份逐音定位表。Lean 读取这些 JSON，再核对每份谱都能原样编码回来。[单曲导出](Services/Corpus/details.py)可按编号生成一份或全批 `.lean` 乐谱，再与原 ScoreData 对照。[全曲导入](Services/Corpus/README.md)
 
-全库审计用 `chorale` 和 `palestrina` 两套规则查了 2,230 对人声，保留每条规则的分母和每次命中的原谱位置。R003 的平行五度在前者被罚 3 分，在后者是硬违规。报告挑出六处核对原谱。两套规则的 59 条硬命中和 37,061 条软命中逐条列出同刻低音、全谱和弦与正格终止候选，匹配不到的项目保留未知。同一时刻涉及多个配对或规则时分别计数。和弦和终止候选由程序筛选，乐句边界与终止功能仍待人工标注。Fux 五类练习按每个定旋律音占一个练习小节的约定检查，4,460 种有向配对中有 9 对定旋律等时且无休止，其余 4,451 对单列为不适用。要由此归纳巴赫风格或检验其他作曲家的写法，还需要相应的规则和语料。[逐条统计与谱例](Services/Corpus/audit/README.md)
+[巴赫审计](Services/Corpus/audit/README.md)用 `chorale` 和 `palestrina` 两套规则查了 2,230 对人声，保留每条规则的分母和每次命中的原谱位置。R003 的平行五度在前者被罚 3 分，在后者是硬违规。报告挑出六处核对原谱。两套规则的 59 条硬命中和 37,061 条软命中逐条列出同刻低音、全谱和弦与正格终止候选，匹配不到的项目保留未知。同一时刻涉及多个配对或规则时分别计数。Fux 五类练习按每个定旋律音占一个练习小节的约定检查，4,460 种有向配对中有 9 对定旋律等时且无休止，其余 4,451 对单列为不适用。
+
+后续[四声部众赞歌比较](Services/Corpus/audit/README.md#四声部跨作品比较)按相同规则和拍号核对巴赫 309 份、普雷托里乌斯 3 份。帕莱斯特里纳的 493 份跨体裁样本另列。终止筛查已覆盖全部事件边界，独立盲审的状态见[阶段 12](PLAN3.md#验收范围与记录)。
 
 [PDF 草稿](Services/Formalization/pdf_draft.py)按页提取带段首标记的定义、命题和证明，写出经转义的待审蓝图草稿并记录文件、页文本及段落摘要。扫描页和跨页公式仍需对照原文。维护者另行写出 Lean 目标，语言模型给候选步骤，Lean 重放证明并检查公理。已登记的七个论文例子保留原来的人工审阅状态 `pending`。[论文示例](Services/Formalization/README.md)
 
-[数学库入口](Musiclib.lean)只导入 `Core`、`Math` 和 `Syntax`。求解器、刻谱与媒体等外部依赖见[七项服务](Services/README.md)。阶段 6–11 的成果按主题收录在[蓝图导读](Blueprint/README.md)，后续验收记录见[阶段 12–22](PLAN3.md)与[阶段 23–52](PLAN4.md)。
+[数学库入口](Musiclib.lean)只导入 `Core`、`Math` 和 `Syntax`。求解器、刻谱与媒体等外部依赖见[七项服务](Services/README.md)。后续工作见[阶段 6–11 对照稿](PLAN2-Review.md)、[阶段 12–22](PLAN3.md)与[阶段 23–52](PLAN4.md)。若按证明顺序阅读，见[蓝图导读](Blueprint/README.md)。

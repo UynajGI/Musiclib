@@ -1,6 +1,6 @@
 # 乐谱导入、导出与渲染
 
-[示例](#运行示例)的上声部依次奏 C♯4、D♭4，下声部先休止再奏 G3，全谱两拍。两个上声部音对应同一键号。选择输出格式时，可以直接用它们检查拼写是否保留。
+[示例](#运行示例)的上声部依次奏 C♯4、D♭4，下声部先休止再奏 G3，全谱两拍。在 [Core 的记谱模型](../../Core/README.md)中，上声部有两种拼写。导出为 MIDI 后两音都用键 61，仍有两次起奏。若后续要检查[声部规则](../Validation/README.md)，请保留带拼写和休止的 `ScoreData`；若只核对发声时刻，则比较 MIDI 音符的键号和区间。
 
 | 目标 | 使用方式 | 复核方法 |
 | --- | --- | --- |
@@ -50,13 +50,15 @@ python Services/IO/score_io.py import lilypond _scratch/example.ly _scratch/ly.j
 python Services/IO/test_score_io.py
 ```
 
-四个事件各占一拍。输出 `xml.json` 和 `ly.json` 可读回它们的音名、休止和时值。MIDI 文件按每四分音符 480 个 tick 计时（`ppqn`）。在 `notes.json` 中找每个音的 `key`、`start`、`end`：键 61 先在 `[0, 480)` 发声，随后键 55 和 61 同在 `[480, 960)` 发声。键号保留了听到的音高，未记录音名拼写、休止的分段及声部标识。
+将 `example.json` 与 `xml.json`、`ly.json` 作为 JSON 对象比较：三份都应有 `version = 1` 和两行 `voices`，每行两个事件，四个 `duration` 均为 `[1,1]`。上行两个音的 `letter` 与 `alter` 分别为 `C`、`1` 和 `D`、`-1`；下行第一个事件的 `pitch` 为 `null`。也可从[手写的两种 MusicXML 分谱](fixtures/README.md)出发核对同一结果。
+
+`notes.json` 采用另一种结构：`ppqn = 480`，`notes` 只含三个发声音符。逐个看 `key`、`start`、`end`：键 61 先在 `[0, 480)` 发声，随后键 55 和 61 同在 `[480, 960)` 发声。回读结果省略音名拼写、休止的分段及声部标识。`score_io.py export` 和校验器需要前一组文件中的 `version` 与 `voices`。
 
 ## 从自己的 Lean 乐谱导出
 
 Lean 的 `Musiclib.Core.Score` 让每个声部从零开始，依次排放音符与休止，四分音符占一拍。`ScoreData.lean` 把它编码为版本 1 JSON。一个 C♯4 四分音符写成 `{"pitch":{"letter":"C","alter":1,"octave":4},"duration":[1,1]}`，休止的 `pitch` 为 `null`。声部顺序、字母、整数变化量、八度和精确分数时值都保留下来。
 
-导出前，Lean 会解码再编码；读回 MusicXML 和 LilyPond 时也要过这一关。未知版本、多余字段、非法字母、负时值和零分母都会报错。
+[命令行](score_io.py)在导出前调用 [Lean 的 `normalize`](Main.lean)，读回 MusicXML 和 LilyPond 时也做同样的检查。程序先检查字段，再将数据解码成 `Score` 并重新编码。未知版本、多余字段、非法字母、负时值和零分母都会报错。`ScoreData` 允许分子为零，下面三种交换格式都要求事件时值为正。
 
 把下面的代码保存为 `_scratch/MyScore.lean`，将 `myScore` 换成自己的 `Score`。运行 `lake env lean --run _scratch/MyScore.lean > _scratch/my-score.json`，再把 JSON 交给前面的 `export` 命令。
 
@@ -70,7 +72,7 @@ def myScore : Score := ⟨[⟨[.note ⟨.A, 0, 4⟩ 1]⟩]⟩
 def main : IO Unit := IO.println (Lean.toJson (ScoreData.encode myScore)).compress
 ```
 
-`ScoreData.decode_encode` 对任意 Lean `Score` 都证明了先编码再解码能拿回原谱。MIDI 只保留发声数据，集成测试另查其键号与时间。
+[`ScoreData.decode_encode`](ScoreData.lean) 对任意 Lean `Score` 证明先编码再解码能拿回原谱。外部文件经过各自的解析器和写出器，[集成测试](test_score_io.py)对 MusicXML、LilyPond 比较可交换子集内的事件，对 MIDI 比较发声键号与时间。若要核查原小节号和歌词等源谱信息，应另存原件；[巴赫全曲导入](../Corpus/README.md#从-core-事件回到原谱)另为事件建立原谱索引。
 
 ## 可交换的子集
 

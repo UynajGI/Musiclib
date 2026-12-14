@@ -1,5 +1,7 @@
 # 声部搜索、整谱模板与最优性证书
 
+先确定题目要证明的结论。给定[定旋律](../../Core/README.md)后，第一类对位搜索可以交付一条满足硬规则和音域的旋律；给定整谱模板后，可以逐项检查旋律和其他声部的关系。若要声称“罚分最低”，还须把允许的模板、槽位选项和权重一起写入[有限域问题](../../Syntax/FiniteSynthesis.lean)。三类命令的输出如下。
+
 | 题目 | 约束 | 结果 |
 | --- | --- | --- |
 | [第一类对位](#搜索和导出) | 定旋律、音域和硬规则 | 一个可行解与音域证明 |
@@ -20,6 +22,8 @@ lake env lean --error=hasSorry Result.lean
 ```
 
 打开 `Result.lean` 可看到两个具体声部、第一类证书 `certified` 和音域证明 `withinRange`。`score := certified.toScore` 取出整张谱，`scoreData := ScoreData.encode score` 把它转成 JSON 用的格式。`recoverScore` 证明读回来就是原谱。Lean 从这同一份 `scoreData` 写出标准输出，`score.json` 中先放定旋律，再放对位声部。[ScoreData](../IO/ScoreData.lean) · [刻谱与发声](../IO/README.md)
+
+要看逐条命中，把 `score.json` 交给[校验器](../Validation/README.md#输入与返回值)，选 `first 0 1`。同一套[风格规则](../../Syntax/README.md)下，硬规则全部通过即可取得证书。跳进超过五度的软罚分仍会出现在报告中。要比较两条候选的罚分，须固定题目和规则；单次搜索没有要求 Z3 最小化这个数。
 
 ## 搜索范围
 
@@ -67,9 +71,11 @@ lake env python Services/Synthesis/finite_search.py --problem Musiclib.Synthesis
 lake env lean --error=hasSorry Infeasible.lean
 ```
 
-示例给出三族模板，总共只有五个候选。把每族各槽的选择数相乘，再将各族数量相加，就是要枚举的谱数。Lean 为每份谱列出音域、各条硬规则的真假、各条软规则的权重与次数。程序用 SMT-LIB2 把这张表交给 Z3 Optimize，在可行候选中找最低罚分。此例选中两个乐段，得分 $1/2$。
+在[示例问题](FiniteExample.lean)中，三族模板分别产生 1、3、1 个候选。每族内将各槽的选择数相乘，再将各族数量相加。候选保留分段信息：同样的 C5、B♭4、C5 连成一段时违反“两段”条件，分成 C5 和 B♭4、C5 两段时通过。两个 C5 各计 1/4，合计 $1/2$。若中音换成 F4，另加 3/2；换成 C6 则超出音域。把中间一拍拆成两个半拍的模板又违反第一类节奏。
 
-Lean 再从原题核对音域、硬规则和分数，并检查整个给定域，证明没有得分更低的可行谱。若所有候选都不可行，内核也能证明全域无解。输出 JSON 含每条规则的记录、分段长度、精确分数和 ScoreData v1 乐谱，适用于能枚举完的域。
+[FiniteTable.lean](FiniteTable.lean) 为每个候选列出音域、各条硬规则的真假、各条软规则的权重与次数。程序用 SMT-LIB2 把这张表交给 Z3 Optimize。读结果时先看 `status`：`optimal` 给出选中行，`unsat` 只给出状态。此例选中 `family = "two phrases"`，`phrases = [1,2]` 表示两段的事件数，`cost = [1,2]` 表示分数的分子与分母。将其中的 `score` 字段单独取出，才可按 [ScoreData v1](../IO/README.md#从自己的-lean-乐谱导出) 读写。
+
+Lean 从原题核对选中行的音域、硬规则和分数，检查整个给定域，证明没有得分更低的可行谱。第二个问题 `impossible` 在“两段”之外又要求“三段”，所有候选都不可行。此时 `Infeasible.lean` 对同一域逐一排除候选。扩充模板、修改权重或改变分段条件后，都应按新问题重新搜索和核对证书。
 
 只要有原问题和编译好的 Lean 模块，就能重查这两种证书。成功时，在 `Musiclib.Generated.FiniteCertificate` 中可找到 `candidate`、`score`，以及 `optimal`（域内最优）和 `exactCost`（准确罚分）。如果原题包含某个旧规则集，提供包含关系的证明，`certifiedScore` 就能给同一张谱构造 `CertifiedScore`。无解文件用 `infeasible` 指出给定域里没有可行候选。
 

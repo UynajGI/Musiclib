@@ -1,5 +1,7 @@
 # 声音、演奏、认知与形式语义的证据对照（45–50）
 
+核对物理量可从[声学与听觉](Math/README.md#声学与听觉)进入，核对解释与推断可从[认知与概率](Math/README.md#认知与概率)或[局部作品](Math/README.md#地址与局部作品)进入。涉及实测输入时用[音频记录](Services/Audio/README.md)或[媒体日志](Services/Media/README.md)核对观测条件。
+
 一条记录可以是频率测量、乐谱事件、概率分布或听者的解释。比较两个结果前，先检查记录的单位及产生记录的条件。
 
 按集成提交 `c543f94` 核对 [52.1–3 的要求](PLAN4.md)、[来源对照](PLAN4-Sources.md)和[逐号索引](PLAN4-Index.md)，共 29 项。泊松计数按 `799e101`、形式语义按 `528affc` 补核；再按 `1ab71c8` 复核声明与依赖。正式声明按 [Musiclib](Musiclib.lean) 经 [Math](Math.lean)、[Syntax](Syntax.lean) 导入的模块定位。此处按命题登记覆盖范围，计划勾选和构建验收另计。

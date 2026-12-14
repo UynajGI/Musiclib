@@ -1,6 +1,15 @@
 # Musiclib 阶段 6–11 目标与实现对照
 
-本稿按本地原案 `PLAN2.md` 的六个研究方向，分别记录原问题、现有结论和适用条件。原案中的目录、类型草图和拟用定理名属于设计记录。以下链接指向仓库现有模块。验收范围以各项证据为准，未另算完成比例。
+本稿保留本地原案 `PLAN2.md` 的六个研究方向。查原问题和当时的模型，读各节正文；查后续推广和限制，读下表及[全库理论与证明范围](THEORY.md)。原案中的目录、类型草图和拟用定理名属于设计记录。下文采用当前模块名，按命题列证据。
+
+| 阶段 | 后续可以核查的结果 | 需要区分的条件 |
+| --- | --- | --- |
+| 6 | [粗糙度反例](Math/Acoustics/Sethares.lean)及[实测波形](Services/Audio/README.md) | 核函数的局部极小与听者报告的协和程度分别取证。 |
+| 7 | [有向网络](Math/Transformational/Nets.lean)、[十二音列](Math/Transformational/AllIntervals.lean)、[爵士实奏](Syntax/Styles/Sources.md) | 网络的赋音、音列的次序、实奏的和弦标签各有不同的输入。 |
+| 8 | [全谱入口](Syntax/Polyphony/Sources.md)、[曲式读法](Syntax/Form/Readings.lean)与[多层归约](Syntax/Analysis/Sources.md) | 给定段落的合规性与从乐谱恢复唯一读法分开核查。 |
+| 9 | [各地律表](Math/Global/Sources.md)、[版本对读](Syntax/EastAsia/Sources.md)和[合奏规则](Syntax/Traditions/Sources.md) | 表内的同名、相对音级与实测同高各需相应参照。 |
+| 10 | [分段折点](Math/Performance/Breakpoints.lean)、[连续轨迹](Math/Performance/Trajectories.lean)与[画面帧](Syntax/Styles/MediaTime.lean) | 谱面拍、演奏秒和采样帧分别记录，跨单位须指定时间变换。 |
+| 11 | [多调式分层](Math/Cognition/ModeLayers.lean)、[预期与声群](Math/Expectation/Sources.md)及[实验留出](Services/Corpus/README.md#两项实验之间的旋律留出) | 状态空间、条件分布和评分群体各自限定结果。 |
 
 | 查询内容 | 入口 |
 | --- | --- |
@@ -48,6 +57,8 @@
 [信息论](Math/Cognition/InfoTheory.lean)从有限历史估计后继事件概率。零概率事件的惊奇度为正无穷，熵贡献为零。预测模型漏掉真实分布中有正概率的事件时，交叉熵与 KL 散度为正无穷。[听者与作品留出](Services/Corpus/README.md#听者刺激和作品留出)另给实际数据和评估单位。
 
 ## 原案中的四类服务
+
+原案按四类工作列举工具。当前[服务手册](Services/README.md)还将[谱面交换](Services/IO/README.md)、[规则校验](Services/Validation/README.md)、[媒体实播](Services/Media/README.md)分别列为独立入口。七项服务的外部依赖与[正式模块](Musiclib.lean)分开管理。
 
 | 服务 | 可以复核的对象 | 证据范围 |
 | --- | --- | --- |
