@@ -43,7 +43,7 @@ theorem measurable_mul_representative {f : G → ℂ} (hf : Integrable f μ) :
   obtain ⟨ε, -, hε, hlim⟩ := exists_seq_strictAnti_tendsto' ENNReal.zero_lt_top
   have hp := memLp_one_iff_integrable.mpr hf
   choose u hu _ using fun n ↦ hp.exists_boundedContinuous_eLpNorm_sub_le
-    ENNReal.one_ne_top (hε n).ne'
+    ENNReal.one_ne_top (hε n).1.ne'
   have ht : TendstoInMeasure μ (fun n ↦ (u n : G → ℂ)) atTop f := by
     apply tendstoInMeasure_of_tendsto_eLpNorm (p := 1) one_ne_zero
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
@@ -79,6 +79,7 @@ theorem kernel_integrable {a b c : G → ℂ} (ha : Integrable a μ) (hb : Integ
       integral_const_mul]
     apply (ha.norm.mul_const ((∫ u, ‖b u‖ ∂μ) * ∫ v, ‖c v‖ ∂μ)).congr
     refine Eventually.of_forall fun g ↦ ?_
+    dsimp only
     rw [integral_prod_mul (fun u ↦ ‖b (g * u)‖) (fun v ↦ ‖c (g * v)‖),
       integral_mul_left_eq_self (fun u ↦ ‖b u‖), integral_mul_left_eq_self (fun v ↦ ‖c v‖)]
 
@@ -99,6 +100,7 @@ theorem correlation_integrals {f : G → ℂ} (hf : Integrable f μ) :
   have hk := kernel_integrable μ hi hi hi hm hm
   have he : correlation μ f = fun w ↦ ∫ g, kernel q q q g w ∂μ := by
     rw [correlation_congr μ hq]
+    funext w
     simp only [correlation, kernel, mul_assoc]
   rw [he, integral_congr_ae hq]
   refine ⟨hk.integral_prod_right, ?_⟩
@@ -129,5 +131,22 @@ theorem integral_eq_of_correlation_eq {r s : G → ℂ} (hr : Integrable r μ)
   apply cubic_injective
   exact (correlation_integrals μ hr).2.symm.trans
     ((integral_congr_ae h).trans (correlation_integrals μ hs).2)
+
+omit [T2Space G] in
+theorem right_invariant : μ.IsMulRightInvariant := by
+  constructor
+  intro t
+  let ν := μ.map (fun g ↦ g * t)
+  have he := Measure.isMulInvariant_eq_smul_of_compactSpace ν μ
+  have hu : ν Set.univ = μ Set.univ := by
+    rw [show ν = _ from rfl, Measure.map_apply (measurable_mul_const t) MeasurableSet.univ]
+    rfl
+  rw [he, Measure.smul_apply, ENNReal.smul_def, smul_eq_mul] at hu
+  have hc : Measure.haarScalarFactor ν μ = 1 := by
+    apply ENNReal.coe_injective
+    rw [ENNReal.coe_one]
+    exact (ENNReal.mul_left_inj (measure_ne_zero _ _) (measure_ne_top μ _)).mp
+      (hu.trans (one_mul _).symm)
+  exact he.trans (by rw [hc, one_smul])
 
 end Musiclib.Math.SetTheory.CompactTriple
