@@ -102,4 +102,16 @@ theorem deletion_iff (g : Motive.Transform) (xs ys : Subject) (k a n m : ℕ) :
     exact ⟨by omega, by simpa [Motive.size] using removeAll (Motive.act g xs),
       by simpa [cost_replicate, charge] using hb⟩
 
+def edits (s : Step) (p : List Step) := (p.filter fun t ↦ decide (t = s)).length
+
+theorem edit_counts (p : List Step) (h : .keep ∉ p) :
+    consumes p = (edits .erase p + edits .replace p, edits .insert p + edits .replace p) ∧
+      cost p = edits .erase p + edits .insert p + edits .replace p := by
+  induction p with
+  | nil => exact ⟨rfl,rfl⟩
+  | cons s p ih =>
+    obtain ⟨hs, hp⟩ := (show Step.keep ≠ s ∧ Step.keep ∉ p by simpa using h)
+    obtain ⟨hc, he⟩ := ih hp
+    cases s <;> simp [consumes, hc, cost, he, charge, edits] at hs ⊢ <;> omega
+
 end Musiclib.Syntax.Phrase.Edit

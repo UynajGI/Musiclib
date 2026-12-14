@@ -1,4 +1,5 @@
 import Syntax.Phrase.Lyrics
+import Mathlib.Data.Finset.Max
 
 namespace Musiclib.Syntax.Phrase.Lyrics
 open Musiclib.Core Musiclib.Syntax.Instruments
@@ -43,5 +44,60 @@ theorem distinct_observations :
     agrees x y 1 2 .firstFirst = true ∧ agrees x y 1 1 .lastLast = true ∧
       agrees x y 2 1 .lastFirst = true ∧ agrees x y 1 2 .lastFirst = false := by
   decide +kernel
+
+variable {n m : ℕ} {f : Fin n → Fin m}
+
+def fiber (f : Fin n → Fin m) (u : Fin m) := Finset.univ.filter fun i ↦ f i = u
+
+theorem fiber_nonempty (hf : Underlay f) (u : Fin m) : (fiber f u).Nonempty := by
+  obtain ⟨i, hi⟩ := hf.2 u
+  exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩⟩
+
+def onset (hf : Underlay f) (u : Fin m) := (fiber f u).min' (fiber_nonempty hf u)
+def release (hf : Underlay f) (u : Fin m) := (fiber f u).max' (fiber_nonempty hf u)
+
+theorem adjacent (hf : Underlay f) (u v : Fin m) (h : u.val + 1 = v.val) :
+    (release hf u).val + 1 = (onset hf v).val := by
+  have hu : f (release hf u) = u := (Finset.mem_filter.mp
+    (Finset.max'_mem (fiber f u) (fiber_nonempty hf u))).2
+  have hv : f (onset hf v) = v := (Finset.mem_filter.mp
+    (Finset.min'_mem (fiber f v) (fiber_nonempty hf v))).2
+  have lt : release hf u < onset hf v := by
+    by_contra! he
+    have rev := hf.1 he
+    rw [hu, hv] at rev
+    omega
+  let i : Fin n := ⟨(release hf u).val + 1, by omega⟩
+  have hl : release hf u < i := Nat.lt_succ_self _
+  have hr : i ≤ onset hf v := lt
+  have hlo := hf.1 hl.le
+  have hhi := hf.1 hr
+  rw [hu] at hlo
+  rw [hv] at hhi
+  have ei : f i = v := by
+    by_contra e
+    have hi : f i = u := by omega
+    have le : i ≤ release hf u := Finset.le_max' _ _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _,hi⟩)
+    exact hl.not_ge le
+  have hi : onset hf v ≤ i := Finset.min'_le _ _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _,ei⟩)
+  exact congrArg Fin.val (le_antisymm hr hi)
+
+def endpoints (hf : Underlay f) (tune : Fin n → Note) (u : Fin m) : Melisma :=
+  ⟨tune (onset hf u), [tune (release hf u)]⟩
+
+theorem adjacent_iff (hf : Underlay f) (tune : Fin n → Note) (speech : Fin m → ℤ)
+    (u v : Fin m) (h : u.val + 1 = v.val) (mode : Across) :
+    let i := match mode with
+      | .firstFirst => onset hf u
+      | _ => release hf u
+    let j := match mode with
+      | .lastLast => release hf v
+      | _ => onset hf v
+    (release hf u).val + 1 = (onset hf v).val ∧
+    (agrees (endpoints hf tune u) (endpoints hf tune v) (speech u) (speech v) mode = true ↔
+      SameDirection (tune i).pitch.chromatic (tune j).pitch.chromatic (speech u) (speech v)) := by
+  refine ⟨adjacent hf u v h, ?_⟩
+  rw [agrees_iff]
+  cases mode <;> rfl
 
 end Musiclib.Syntax.Phrase.Lyrics
