@@ -1044,9 +1044,21 @@ def generate(family: str, *, material: dict | None = None, spec: dict | None = N
                                                            source=dict(kind='family',version=1)))
     if family != 'quartet-32':
         defaults = json.loads(Path(__file__).with_name('materials.json').read_text(encoding='utf-8'))
+        if material and 'voices' in material:
+            validate_score(material)
         data = repertoire.inputs(family, material or {}, defaults)
-        source = dict(version=1, voices=[[dict(id=f'input-{i}', pitch=_pitch_from_midi(key), duration=[1,1])
-                                         for i, key in enumerate(data['theme'])]])
+        notes = data['theme']
+        if family == 'mode':
+            notes = [62 + step for step in data['route']]
+        if family == 'serial':
+            notes = [60 + pc for pc in data['row']]
+        if material and 'voices' in material:
+            source = copy.deepcopy(material)
+        else:
+            source = dict(version=1, voices=[[dict(id=f'input-{i}', pitch=_pitch_from_midi(key), duration=[1,1])
+                                             for i, key in enumerate(notes)]])
+        score_events(source)
+        data['source_ids'] = [e['id'] for e in source['voices'][0]]
         spec = copy.deepcopy(spec or prepare('4/4 拍，96 BPM'))
         spec.update(family=family, material=data)
         project = new_project(family, source, spec, dict(family=family, listening_review='not performed'))

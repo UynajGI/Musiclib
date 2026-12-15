@@ -52,6 +52,8 @@ python Services/Composer/cli.py generate game _out/game.json
 python Services/Composer/cli.py revise _out/game.json redirect _out/path.json
 ```
 
+各类 `--material` 还可直接读取 ScoreData v1 的单声部四分音符。序列作品使用十二个音符的音级，旋法作品使用八个音符相对 D4 的半音数，其余类型使用八个主题音高。工程的初始版本保留原谱，派生事件按源编号关联。
+
 | 类别 | `--material` JSON 字段 | 修订与复核 |
 |---|---|---|
 | `long-form` | `theme` 为八个 MIDI 音高 | 三乐章各 64 拍，三声部扩为九声部。中间乐章改配器和交替奏法，保留原三声部及两端乐章。 |

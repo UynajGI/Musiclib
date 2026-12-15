@@ -37,7 +37,7 @@ def chamber(material, seed, note):
     for beat in range(192):
         movement, local = divmod(beat, 64)
         index = (7 - local % 8) if movement == 1 else local % 8
-        source = f'input-{index}'
+        source = material['source_ids'][index]
         pitch = theme[index]
         if local >= 8:
             pitch += [0, 2, -2, 5][(seed + local // 8) % 4]
@@ -74,7 +74,15 @@ def inputs(family, material, defaults):
     if family not in FAMILIES:
         raise ValueError('unknown generation family: ' + family)
     if 'voices' in material:
-        material = dict(theme=[key(e['pitch']) for e in material['voices'][0]])
+        if len(material['voices']) != 1 or any(not e.get('pitch') or Fraction(*e['duration']) != 1 for e in material['voices'][0]):
+            raise ValueError('expected a single voice of pitched quarter notes')
+        melody = [key(e['pitch']) for e in material['voices'][0]]
+        if family == 'serial':
+            material = dict(row=[value % 12 for value in melody])
+        elif family == 'mode':
+            material = dict(route=[value-62 for value in melody])
+        else:
+            material = dict(theme=melody)
     result = {**deepcopy(defaults), **deepcopy(material)}
     if family == 'song' and 'chords' in material and 'theme' not in material:
         roots = material['chords']
@@ -131,7 +139,7 @@ def song(material, seed, note):
         if section in (2,3) and seed % 2 and beat % 2:
             accompaniment = None
         for vi, midi in enumerate((lead, accompaniment, 36 + root, [36,42,38,42][beat % 4])):
-            record = event(midi, vi, beat, note, f'input-{index}')
+            record = event(midi, vi, beat, note, material['source_ids'][index])
             if vi == 0 and section in (1,3):
                 record['source']['syllable'] = lyrics[index]
             lines[vi].append(record)
@@ -149,7 +157,7 @@ def mode(material, seed, note):
     for index in range(32):
         degree = route[index % 8]
         for vi, midi in enumerate((62 + degree, 50)):
-            record = event(midi, vi, index, note, f'degree-{index % 8}')
+            record = event(midi, vi, index, note, material['source_ids'][index % 8])
             record['duration'] = durations[index % 8]
             lines[vi].append(record)
     rules = [dict(id='form', segments=sections(['A','B','C','D'],8)),
@@ -176,7 +184,7 @@ def serial(material, seed, note):
             beat = order * 12 + i
             for vi in (0,1):
                 midi = 60 + pc - 12 * vi if vi == (beat // width) % 2 else None
-                lines[vi].append(event(midi, vi, beat, note, f'row-{11-i if "R" in transform else i}'))
+                lines[vi].append(event(midi, vi, beat, note, material['source_ids'][11-i if 'R' in transform else i]))
     return lines, CHAMBER[:2], [dict(id='form', segments=sections(transforms,12)),
                                dict(id='row-groups', row=row, transforms=transforms, width=width)]
 
@@ -207,7 +215,7 @@ def media(material, seed, note, family, bpm):
         lead = theme[index] if family == 'film' or beat%16 != 15 else theme[0]
         bass = 48 + theme[0] % 12 if beat%16 in (0,15) else 48 + (theme[index]+seed)%12
         for vi, midi in enumerate((lead,bass)):
-            lines[vi].append(event(midi,vi,beat,note,f'input-{index}'))
+            lines[vi].append(event(midi,vi,beat,note,material['source_ids'][index]))
     return lines, [part('Strings',48,48,96), part('Bass',42,36,76)], rules
 
 

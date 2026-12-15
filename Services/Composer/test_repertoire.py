@@ -23,6 +23,17 @@ class Repertoire(unittest.TestCase):
                 failures = c.verify(score,version['spec'])['violations']
                 self.assertIn(failure, [e['kind'] for e in failures])
 
+    def test_imported_material_ids(self):
+        for family, field, values, root in [('mode','route',[0,2,4,2,4,7,4,2],62),
+                                            ('serial','row',[0,5,3,9,1,10,6,7,2,11,8,4],60)]:
+            source = dict(version=1,voices=[[dict(id=f'original-{i}',pitch=c._pitch_from_midi(root+k),duration=[1,1])
+                                           for i,k in enumerate(values)]])
+            project = c.generate(family,material=source,count=1)
+            self.assertEqual(c.current(project,'v1')['score'],source)
+            result = c.current(project)
+            self.assertEqual(result['spec']['material'][field],values)
+            self.assertEqual(result['score']['voices'][0][0]['source']['event_id'],'original-0')
+
     def test_constraint_backend(self):
         for family in sorted(c.repertoire.FAMILIES):
             with self.subTest(family=family):
