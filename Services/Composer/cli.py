@@ -56,7 +56,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("export"); p.add_argument("project"); p.add_argument("format", choices=["musicxml", "midi", "lilypond"]); p.add_argument("output"); p.add_argument("--version")
     p = sub.add_parser("migrate"); p.add_argument("project"); p.add_argument("--output", required=True)
     p = sub.add_parser("manifest"); p.add_argument("project"); p.add_argument("--output", required=True)
-    p = sub.add_parser("render"); p.add_argument("project"); p.add_argument("output"); p.add_argument("--soundfont", required=True); p.add_argument("--bpm", type=int, default=96)
+    p = sub.add_parser('render'); p.add_argument('project'); p.add_argument('output'); p.add_argument('--soundfont', required=True); p.add_argument('--bpm', type=int)
     p = sub.add_parser("package"); p.add_argument("project"); p.add_argument("output")
     p = sub.add_parser('replay-package'); p.add_argument('package'); p.add_argument('--rebuild')
     args = parser.parse_args(argv)

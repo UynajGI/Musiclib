@@ -15,19 +15,32 @@ from composer import current, export_score, instruments
 def wave_metrics(path: Path) -> dict:
     peak = 0
     clipped = 0
-    with wave.open(str(path), "rb") as wav:
+    first, last, offset = None, None, 0
+    with wave.open(str(path), 'rb') as wav:
         if wav.getsampwidth() != 2: raise ValueError(f"expected signed 16-bit PCM: {path}")
         channels = wav.getnchannels()
         while raw := wav.readframes(8192):
             for (sample,) in struct.iter_unpack("<h", raw):
                 magnitude = abs(sample)
                 peak = max(peak, magnitude)
-                clipped += magnitude == 32767
-    return {"peak_pcm": peak, "clipped_samples": clipped}
+                clipped += magnitude >= 32767
+                if magnitude >= 32:
+                    if first is None:
+                        first = offset // channels
+                    last = offset // channels
+                offset += 1
+    if first is None or clipped:
+        raise ValueError(f'silent or clipped recording: {path}')
+    return dict(peak_pcm=peak, clipped_samples=clipped, first_active_frame=first, last_active_frame=last)
 
 
-def render(project: dict, output: str | Path, soundfont: str | Path, bpm: int = 96) -> dict:
-    if bpm <= 0: raise ValueError("tempo must be positive quarter notes per minute")
+def render(project: dict, output: str | Path, soundfont: str | Path, bpm: int | None = None) -> dict:
+    from composer import tempo as version_tempo, verify, _time_voice
+    version = current(project)
+    if bpm is None:
+        bpm = version_tempo(version)
+    if bpm != version_tempo(version) or verify(version['score'],version['spec'])['violations']:
+        raise ValueError('render requires the verified version tempo and score')
     if shutil.which("fluidsynth") is None: raise RuntimeError("fluidsynth executable is unavailable")
     if shutil.which("lilypond") is None: raise RuntimeError("lilypond executable is unavailable")
     soundfont = Path(soundfont).resolve()
@@ -74,5 +87,19 @@ def render(project: dict, output: str | Path, soundfont: str | Path, bpm: int = 
     report = {"version_id": version["version_id"], "score_sha256": version["score_sha256"], "tempo_bpm": bpm,
               "tempo_microseconds_per_quarter": tempo, "voices": outputs, "full_score": full,
               "pdf_bytes": pdf.stat().st_size, "note_count": all_notes, "audio_decoded_by": "Python wave module"}
-    (out / "render-report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    from native_audio import native_mode, game_paths
+    import hashlib
+    report['soundfont_sha256'] = hashlib.sha256(soundfont.read_bytes()).hexdigest()
+    report['tail_frames'] = full['frames'] - minimum_frames
+    for voice, stats in zip(score['voices'], outputs):
+        first_note = next(a for a, b, e in _time_voice(voice) if e['pitch'])
+        stats['onset_error_frames'] = stats['first_active_frame'] - round(first_note*60*44100/bpm)
+        if abs(stats['onset_error_frames']) > 11025 or stats['frames'] < minimum_frames:
+            raise ValueError(f"voice {stats['voice']} onset or duration mismatch")
+    for rule in version['spec']['rules']:
+        if rule['id'] == 'bhupali':
+            report['native'] = native_mode(version, out, bpm, rule)
+        if rule['id'] == 'transition-edges':
+            report['paths'] = game_paths(wav_path, out, bpm, rule)
+    (out / 'render-report.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
     return report

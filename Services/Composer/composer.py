@@ -958,7 +958,39 @@ def tempo(version: dict) -> int:
 
 
 def export_version(version: dict, fmt: str) -> bytes:
-    return export_score(version['score'], fmt, bpm=tempo(version), parts=instruments(version))
+    data = export_score(version['score'], fmt, bpm=tempo(version), parts=instruments(version))
+    if fmt == 'musicxml':
+        from xml.etree import ElementTree as ET
+        root = ET.fromstring(data)
+        meter = next((r['value'] for r in version['spec']['rules'] if r['id']=='meter'), [4,4])
+        for vi, part in enumerate(root.findall('part')):
+            root.findall('part-list/score-part')[vi].find('part-name').text = instruments(version)[vi].get('name',f'Voice {vi+1}')
+            first = part.find('measure')
+            time = ET.SubElement(first.find('attributes'), 'time')
+            ET.SubElement(time,'beats').text = str(meter[0])
+            ET.SubElement(time,'beat-type').text = str(meter[1])
+            measure, index = first, 1
+            for (a,b,event),note in zip(_time_voice(version['score']['voices'][vi]),first.findall('note')):
+                width = 4*rational(meter)
+                if a and a % width == 0:
+                    index += 1
+                    measure = ET.SubElement(part,'measure',number=str(index))
+                if a // width != (b - (b-a)/2) // width or b > (a // width + 1) * width:
+                    raise ValueError('cross-bar note needs an explicit tie split: ' + event['id'])
+                if measure is not first:
+                    first.remove(note)
+                    measure.append(note)
+                source = event.get('source')
+                if isinstance(source,dict) and 'syllable' in source:
+                    ET.SubElement(ET.SubElement(note,'lyric'),'text').text = source['syllable']
+        ET.indent(root)
+        data = ET.tostring(root,encoding='utf-8',xml_declaration=True)
+    if fmt in ('musicxml', 'lilypond'):
+        decoded = decode_score(data,fmt)
+        project_events = lambda score: [[(e['pitch'],rational(e['duration'])) for e in line] for line in score['voices']]
+        if project_events(decoded) != project_events(version['score']):
+            raise ValueError('exchange round trip mismatch')
+    return data
 
 
 def export_score(score: dict, fmt: str, bpm: int | None = None, *, parts: list[dict] | None = None) -> bytes:
