@@ -107,8 +107,28 @@ def validate_spec(spec: dict) -> None:
         for item in items:
             if not isinstance(item, dict) or not isinstance(item.get("id"), str) or not isinstance(item.get("source"), dict):
                 raise ValueError(f"each {control} item needs id and source")
-            if control == "preferences" and (type(item.get("weight")) not in (int, float) or item["weight"] < 0):
-                raise ValueError("preference weight must be a non-negative number")
+            if control == 'preferences':
+                _weight(item.get('weight'))
+                if item.get('kind') not in ('pitch_class','density') or type(item.get('value')) is not int:
+                    raise ValueError('unknown preference kind or invalid target')
+
+
+def _weight(value):
+    if type(value) in (int,float):
+        result = Fraction(str(value))
+    else:
+        result = rational(value)
+    if result < 0:
+        raise ValueError('preference weight must be non-negative')
+    return result
+
+
+def _cost(terms):
+    return sum((rational(t['exact_cost']) for t in terms),Fraction(0))
+
+
+def _number(value):
+    return value.numerator if value.denominator == 1 else float(value)
 
 
 def append_version(project: dict, score: dict, spec: dict, operation: dict, parent: str | None) -> dict:
@@ -441,7 +461,9 @@ def preference_cost(spec: dict, score: dict) -> list[dict]:
             raw = abs(sounding - pref.get("value", sounding))
         else:
             continue
-        terms.append({"preference_id": pref["id"], "weight": pref["weight"], "raw_cost": raw, "weighted_cost": pref["weight"] * raw})
+        total = _weight(pref['weight']) * raw
+        terms.append(dict(preference_id=pref['id'], weight=pref['weight'], raw_cost=raw,
+                          weighted_cost=_number(total), exact_cost=[total.numerator,total.denominator]))
     return terms
 
 
@@ -817,7 +839,8 @@ def compose(project: dict, *, backend_name: str = 'rule', seed: int = 0, adapter
         score_digest = digest(score)
         if report["status"] != "passed": raise ValueError("backend candidate failed verification: " + json.dumps(report["violations"]))
         terms = preference_cost(base["spec"], score)
-        cost = sum(term["weighted_cost"] for term in terms)
+        exact = _cost(terms)
+        cost = _number(exact)
         candidates.append({'candidate_id': f'c{i + 1}', 'score': score, 'score_sha256': score_digest,
                            'input_sha256': digest(base), 'spec': spec, 'spec_sha256': digest(spec),
                            "backend": {"name": backend.name, "version": getattr(backend, "version", "1")}, "seed": seed + i,
@@ -829,8 +852,33 @@ def compose(project: dict, *, backend_name: str = 'rule', seed: int = 0, adapter
     return candidates
 
 
+def search_domain(spec: dict, domain: list[dict], *, limit: int | None = None) -> dict:
+    if limit is not None and (type(limit) is not int or limit < 0):
+        raise ValueError('nonnegative enumeration limit required')
+    scores = copy.deepcopy(domain)
+    rows = []
+    best, tied = None, []
+    for index,score in enumerate(scores[:limit]):
+        if any('id' not in event for voice in score['voices'] for event in voice):
+            raise ValueError('domain requires stable event IDs')
+        report = verify(score,spec)
+        cost = _cost(report['preference_costs'])
+        rows.append(dict(index=index, score_sha256=digest(score), violations=report['violations'],
+                         terms=report['preference_costs'], exact_cost=[cost.numerator,cost.denominator]))
+        if report['violations']:
+            continue
+        if best is None or cost < best:
+            best, tied = cost, [index]
+        elif cost == best:
+            tied.append(index)
+    remaining = len(scores)-len(rows)
+    status = 'budget_exhausted' if remaining else 'optimal_in_domain' if tied else 'infeasible_in_domain'
+    return dict(status=status, evidence='python_enumeration', spec_sha256=digest(spec), domain_sha256=digest(scores),
+                rows=rows, best_explored=tied, remaining=remaining, feasible=any(not r['violations'] for r in rows))
+
+
 def _ranking_key(candidate):
-    return (candidate['preference_cost'], candidate['information_bits'] or 0, candidate['score_sha256'])
+    return (_cost(candidate['verification']['preference_costs']), candidate['information_bits'] or 0, candidate['score_sha256'])
 
 
 def validate_candidates(parent: dict, candidates: list[dict]) -> None:
@@ -851,7 +899,7 @@ def validate_candidates(parent: dict, candidates: list[dict]) -> None:
         report = verify(item['score'],item['spec'])
         if item['verification'] != report or report['violations']:
             raise ValueError('stale verification')
-        if item['preference_cost'] != sum(term['weighted_cost'] for term in report['preference_costs']):
+        if item['preference_cost'] != _number(_cost(report['preference_costs'])):
             raise ValueError('invalid candidate cost')
         proposal = item.get('proposal',item.get('decisions',{}))
         probability = proposal.get('conditional_probability')
@@ -1018,7 +1066,7 @@ def compare(candidates: list[dict], selected: str | None = None) -> dict:
                          verification=c['verification']['status'],changed_from_best=changed))
     return dict(candidates=rows, ranking_scope='provided candidates only', same_scoring_rules=True,
                 tie_break=['information_bits','score_sha256'], recommended=best['candidate_id'],
-                tied_preference=[c['candidate_id'] for c in candidates if c['preference_cost']==best['preference_cost']],
+                tied_preference=[c['candidate_id'] for c in candidates if _ranking_key(c)[0] == _ranking_key(best)[0]],
                 selected=selected or best['candidate_id'])
 
 

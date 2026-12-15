@@ -49,6 +49,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("audit"); p.add_argument("project")
     p = sub.add_parser("rewrite"); p.add_argument("project"); p.add_argument("candidate"); p.add_argument("--writable", required=True, help="JSON file containing event_id or voice/start/end scopes"); p.add_argument("--output", required=True)
     p = sub.add_parser("verify"); p.add_argument("project"); p.add_argument("--version")
+    p = sub.add_parser('search-domain'); p.add_argument('spec'); p.add_argument('domain'); p.add_argument('--limit', type=int)
     p = sub.add_parser("compare"); p.add_argument("candidates")
     p = sub.add_parser("explain"); p.add_argument("project"); p.add_argument("--version"); p.add_argument("--event")
     p = sub.add_parser("certificate"); p.add_argument("project"); p.add_argument("--version"); p.add_argument("--output", required=True)
@@ -122,6 +123,11 @@ def main(argv: list[str] | None = None) -> int:
             v = current(read_project(args.project), args.version)
             result = verify(v['score'], v['spec']); dump(result)
             return int(result['status'] != 'passed')
+        elif args.command == 'search-domain':
+            from composer import search_domain
+            spec = json.loads(Path(args.spec).read_text(encoding='utf-8'))
+            domain = json.loads(Path(args.domain).read_text(encoding='utf-8'))
+            dump(search_domain(spec, domain, limit=args.limit))
         elif args.command == "compare": dump(compare(json.loads(Path(args.candidates).read_text(encoding="utf-8"))))
         elif args.command == "explain":
             project = read_project(args.project); dump(explain(current(project, args.version), args.event))

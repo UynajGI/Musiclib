@@ -75,6 +75,8 @@ assert check['report'] == c.verify(version['score'], version['spec'])
 
 四重奏支持 `rule`、`constraint`、`probability`、`llm`。`constraint` 的最优性范围限于列出的八拍局部域。内置概率后端按输入音程频数加一平滑后抽取样式，记录条件概率和自信息。选用 `llm` 时显式提供 `--chat-url` 和 `--model`，兼容 Chat Completions。模型收到未解析意图和候选声部、代价、摘要，只能在给定域中选择。工程保存请求正文与响应，授权信息通过环境变量 `COMPOSER_CHAT_KEY` 传递。仅在授权的测试环境设置 `COMPOSER_CHAT_URL` 和 `COMPOSER_CHAT_MODEL` 启用真实服务集成测试。
 
+`search-domain 规格.json 候选域.json --limit 2` 依次检查给定 ScoreData 数组的前两项，数组内的事件须含稳定编号。省略 `--limit` 可枚举全域。`search_domain` 用有理数比较带权代价，权重可写为 `[1,3]`。结果列出每项违反的约束、代价、已探索域内并列最佳者和剩余数量。`optimal_in_domain`、`infeasible_in_domain` 仅用于 Python 完整枚举的指定域，提前停止标为 `budget_exhausted`。
+
 ## 交付与证据范围
 
 `package` 保存工程、材料、规格、总谱、分谱、解释、复验结果、证书输入、重建的 Lean 源码与文件摘要。游戏包另存分段谱和切换图。`replay-package` 离线重建文件，复算候选、选择与修订记录。`--rebuild` 输出 `ComposerProof.lean` 和 `score-data.json`。Python 重放状态与远程 Lean 内核检查及公理审计分别记录。

@@ -89,6 +89,22 @@ class Workflows(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'hard_constraint_conflict'):
             c.generate('quartet-32',spec=c.prepare('96 BPM，100 BPM'),count=1)
 
+    def test_finite_domain(self):
+        spec = c.prepare('')
+        spec['controls']['preferences'].append(dict(id='D',kind='pitch_class',value=2,weight=[1,3],source={}))
+        domain = [material(x) for x in ('FE','DE','DD','DD')]
+        single = c.search_domain(spec,domain[:2])
+        self.assertEqual(single['best_explored'],[1])
+        self.assertEqual(single['rows'][0]['exact_cost'],[2,3])
+        tied = c.search_domain(spec,domain)
+        self.assertEqual(tied['best_explored'],[2,3])
+        self.assertEqual(tied['status'],'optimal_in_domain')
+        partial = c.search_domain(spec,domain,limit=1)
+        self.assertTrue(partial['feasible'])
+        self.assertEqual((partial['status'],partial['remaining']),('budget_exhausted',3))
+        spec['controls']['hard'].append(dict(id='need-C',kind='pitch_class',value=0,source={}))
+        self.assertEqual(c.search_domain(spec,domain)['status'],'infeasible_in_domain')
+
     def test_cli(self):
         with tempfile.TemporaryDirectory() as d:
             def run(*argv):
