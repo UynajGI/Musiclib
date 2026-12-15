@@ -1,6 +1,23 @@
-# 拍号、起音与节拍冲突的判定依据
+# Meter 模块与拍号来源
 
-逐拍复核时先列[原事件与延音](../../Core/README.md#延音与反复)，再按[节奏与节拍](../README.md#节奏与节拍)计算层、相位和共同周期。一个弱拍起奏的音延续过强拍，强拍有声音而无新起音；把延续误记为重起会改变切分检查。比较演奏时间时另查[变速与摇摆](../README.md#演奏与信号)。
+本页按 `Musiclib.Meter.*` 模块记录拍号、拍组、起音分析、切分和节拍不协和 API，并保留音乐理论和谱例定位。分层总览见[Math 模块索引](../README.md#循环节奏拍号与层)，事件/延音基础见[Core API](../../Core/README.md)。
+
+## 模块用途、主要声明与依赖
+
+| 模块 | 用途与主要声明 | 依赖 | 导入 |
+| --- | --- | --- | --- |
+| `Meter/Grid` | `Signature`、`Plan`：拍号分组、拍位等级、小节定位 | `Core.Time` | `Math.Meter.Grid` |
+| `Meter/Grouping` | `BeatGroups`：复合拍分组及分组时间位置 | `Meter.Grid` | `Math.Meter.Grouping` |
+| `Meter/Subdivision` | 网格的共同细分和有理时值关系 | `Meter.Grid` | `Math.Meter.Subdivision` |
+| `Meter/Layers` | `Track`、`coincidence`：不同周期网格的相位兼容和时间映射 | `Meter.Grid`、`Global.Indian`、`Transformational.TotalSerialism` | `Math.Meter.Layers` |
+| `Meter/LayerFamily` | 多层节拍的公共周期与位置条件 | `Meter.Layers` | `Math.Meter.LayerFamily` |
+| `Meter/Analysis` | `Plan.splitVoice`、`Plan.syncopations`、`harmonicRhythm`：按小节拆事件、检查跨强拍延音和和声变化 | `Meter.Grid`、Core 的 Score/Event 定义 | `Math.Meter.Analysis` |
+| `Meter/Dissonance` | `Layer`、`grouping_iff`、`clash`：位移型/分组型节拍不协和与有限窗起音检查 | `Meter.Analysis` | `Math.Meter.Dissonance` |
+| `Meter/Syncopation` | `Accent`：按拍位等级计算延音跨越强拍的切分 | `Core.Ties`、`Meter.Dissonance` | `Math.Meter.Syncopation` |
+
+依赖列仅列源码直接导入的本库模块。各模块的理论定义和外部依据见下文。
+
+逐拍复核时先列[原事件与延音](../../Core/README.md)，再按[节奏与节拍](../README.md#循环节奏拍号与层)计算层、相位和共同周期。一个弱拍起奏的音延续过强拍，强拍有声音而无新起音；把延续误记为重起会改变切分检查。比较演奏时间时另查[变速与摇摆](../README.md#和弦几何声学与演奏)。
 
 3/4 和 6/8 都可占三个四分音符，前者按三拍组织，后者可分作两组各三个八分音符。总时长相等时，重音层和拍位仍需按分组核对。[节拍层的同余条件](../../PLAN4-Chapters30-38.md#30-节拍层拍组与速度)另处理多个周期共用击点的情形。
 

@@ -1,8 +1,31 @@
-# 从旋律预期到声群计数的模型依据
+# Expectation 模块与模型来源
+
+本页按 Lean 模块记录旋律期待、语料预测、探测音和时间窗计数的用途、主要声明及直接依赖，并保留对应实验与文献定位。模块属于 `Musiclib.Expectation.*`，认知基础见 [Cognition 模块索引](../README.md#认知预测与局部作品)。
+
+## 模块用途、主要声明与依赖
+
+| 模块 | 用途与主要声明 | 依赖 | 导入 |
+| --- | --- | --- | --- |
+| `Expectation/Implication` | `Narmour.assess`：按前两段有向音程计算五项期待特征 | `Core.Pitch` | `Math.Expectation.Implication` |
+| `Expectation/Rescaling` | `Narmour.profile_ratio`、`enlargement`：整数半音缩放下比较特征 | `Expectation.Implication` | `Math.Expectation.Rescaling` |
+| `Expectation/Segmentation` | `Segmentation`：局部边界强度、极大值和谱段展开 | `Core.Time` | `Math.Expectation.Segmentation` |
+| `Expectation/Corpus` | `Corpus`：离散序列 n 元组计数与条件频率估计 | `Core.Time`、`Cognition.InfoTheory` | `Math.Expectation.Corpus` |
+| `Expectation/Response` | `Response.resolution`、`respond`：目标音到达时延与响应量 | `Expectation.Corpus` | `Math.Expectation.Response` |
+| `Expectation/Probes` | `Probes`、`KK`：十二音级探测音剖面及评分模型 | `Cognition.TPS`、`Cognition.Ensemble` | `Math.Expectation.Probes` |
+| `Expectation/Xenakis` | `Xenakis`、`Clock`：半开窗起音计数及齐次泊松时钟 | `Expectation.Corpus` | `Math.Expectation.Xenakis` |
+| `Expectation/Integration` | `Fit`、`Views`、`Xenakis.Joint`：模型拟合、历史视角混合、独立过程叠加 | `Xenakis`、`Cognition.TPS`、`Cognition.Ensemble` | `Math.Expectation.Integration` |
+| `Expectation/MarkedClock` | `Xenakis.Unordered`、`Clock`、`Enumeration`、`Label`：带音龄过程、给定总数和标记期望 | `Expectation.Xenakis` | `Math.Expectation.MarkedClock` |
+| `Expectation/Prediction` | `Prediction`、`Grammar`：上下文预测与派生语法模型 | `Expectation.Integration` | `Math.Expectation.Prediction` |
+| `Expectation/ContextKeys` | 上下文键的表示与比较 | `Expectation.Prediction` | `Math.Expectation.ContextKeys` |
+| `Expectation/Derivations` | `Prediction.Grammar`：推导及其概率汇总 | `Expectation.Prediction` | `Math.Expectation.Derivations` |
+| `Expectation/FibreWeights` | 推导纤维权重及推导到表层的概率汇总 | `Expectation.Prediction` | `Math.Expectation.FibreWeights` |
+| `Expectation/Inference` | `Inference`：由认知信息处理模型导出的推断 | `Cognition.Processing` | `Math.Expectation.Inference` |
+
+依赖列列出源码直接导入的本库模块；Mathlib 依赖省略。具体文献、实验读数及本库建模假设见下文分节。
 
 同一个音可以作为前一音程的延续、一个片段的开端或时间窗中的一次新起音。比较预测时，用同一段历史和候选集合；比较声群时，先指定按起音、占用还是音对计数。固定窗口的起音数与窗口内某一时刻仍在发声的音数，差别来自起音时刻和持续时间的共同作用。
 
-[认知与概率](../README.md#认知与概率)列出各分布的定义与声明。[听者和作品留出](../../Services/Corpus/README.md#听者刺激和作品留出)另列训练作品、探测位置与有效试次。按作品平均时，每首贡献一个数；按试次平均时，记录较多的作品权重更大。
+[认知与概率模块索引](../README.md#认知预测与局部作品)列出相关分布的定义与声明。[听者和作品留出](../../Services/Corpus/README.md#听者刺激和作品留出)另列训练作品、探测位置与有效试次。按作品平均时，每首贡献一个数；按试次平均时，记录较多的作品权重更大。
 
 | 问题 | 观察单位 | 资料 |
 | --- | --- | --- |
