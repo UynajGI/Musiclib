@@ -1,258 +1,41 @@
-# 巴赫众赞歌的对位规则与原谱审计
+# Corpus 审计：对位命中、原谱定位与抽样复核
 
-R003 第 6 小节，男低音和男高音从 B2–F♯3 同向上行到 E3–B3，前后均为纯五度。用[两条校验命令](../../Validation/README.md#r003-的两个规则集)固定声部下标 `3 2`，会在同一时刻读到 `parallel-perfect`。`chorale` 为此次进行加 3 分，`palestrina` 把它列为硬违规。[对位规则](../../../Syntax/README.md)决定判定方式，[原谱边界](#原谱边界索引)和[反例](#可回到原谱的反例)给出检验这次进行所需的两处谱音。
+本目录保存巴赫众赞歌审计生成的 CSV、JSONL 和边界抽样结果。数据由 `Audit.lean`、`details.py`、`audit_report.py` 和 `boundaries.py` 生成；规则定义在 `Syntax`。统计口径按 R 编号或 source member 选择，不能混用分母。
 
-复查时从一个声部对逐步扩大范围。先在[逐编号表](by-number.csv)查 `R003`：全曲共 6 对，`chorale` 的 6 对都通过，`palestrina` 有 5 对通过。全曲的软罚分分别为 6 和 159，包含其他声部对及其他规则的命中。再用[逐规则表](rules.csv)的 `catalog` 行查 371 个编号的合计，或用 `source` 行查去重后的 350 份谱。下表按编号汇总。
-
-按 R001–R371 编号，逐首检查同一批 2,230 对人声。硬命中决定该对声部能否通过，软命中按各自规则加权。
-
-| 规则集 | 硬命中 | 软命中 | 软罚分 |
-| --- | ---: | ---: | ---: |
-| `chorale` | 0 | 1,621 | 1,739 |
-| `palestrina` | 59 | 35,440 | 69,994 |
-
-59 次硬命中均为相邻发声段之间的平行纯音程，涉及 45 个编号、50 对声部。两套规则的权重和检查内容不同。查去重方法见[样本与分母](#样本与分母)，查终止的独立标记见[乐句标记](#独立和声文本的乐句标记)。[Lean 规则](../../../Syntax/Species.lean) · [完整规则表](rules.csv) · [复算步骤](#复现与核对)
-
-## 定旋律练习
-
-[Audit.lean](../Audit.lean) 的第三个可选参数写出 Fux 配对 JSONL。按每行依次作为定旋律、与其余每行配对的顺序，共有 4460 个有向对。把每个定旋律音视为一个练习小节，先要求全行无休止、时值为正且各音等长。R019、R154、R189 的第 0 行符合条件，每行可配三条其他声部。4451 对不适用，另 9 对分别运行 `speciesRules` 第一至第五类。每个 `runs` 条目保留规则、命中时间、两声部事件号、硬违规次数与软罚分。`details.py` 在原 JSON 上独立检查适用条件与计数。
-
-各类均检查这 9 对声部。表中硬违规次数与软罚分分别对 9 对求和。同一对声部可在多个位置触发规则。
-
-| Fux 类别 | 通过的配对 | 未通过的配对 | 硬违规次数 | 软罚分 |
-| --- | ---: | ---: | ---: | ---: |
-| 第一类 | 0 | 9 | 234 | 6 |
-| 第二类 | 0 | 9 | 329 | 6 |
-| 第三类 | 0 | 9 | 385 | 6 |
-| 第四类 | 0 | 9 | 397 | 6 |
-| 第五类 | 0 | 9 | 82 | 6 |
-
-## 两套自由节奏规则的和声与终止候选
-
-[details.py](../details.py) 将 `palestrina` 的 59 条硬命中写入 `hard-events.jsonl`，将两套规则的 37,061 条软命中按曲写入 `soft-events.jsonl`。软命中保留规则组 `profile`、规则 `rule` 和权重 `weight`。`chorale` 包含 59 条平行纯音程、676 条交叉与 886 条大跳。`palestrina` 包含 34,554 条不协和处理与 886 条大跳。一个大跳同时触发多个声部对或两套规则时，每次命中各占一行。
-
-两份文件都逐项列出各声部原谱事件与小节位置、记谱低音 `bass`、实际最低音 `lowest` 及所有发声半音值 `pitches`。忽略重复音与拼写，按八种完整音级集合匹配，包括大、小、减、增三和弦与属七、小七、大七、半减七和弦。`previousTime` 指上一个至少有一行开始新事件的时间点，`previousPitches` 为该时刻的音高。全曲起点的这两个字段分别为 `null` 和空数组。
-
-程序按记谱低音判断转位。若紧前的全谱事件边界为原位大三和弦或属七和弦，当前为原位大、小三和弦，记谱低音由属音到主音，女高音由导音或上主音到主音，列为正格终止候选。和弦或终止未满足相应条件时，该项记 `unknown`。这些条件是库内筛选规则。乐句边界与终止功能仍待人工标注。
-
-在 `palestrina` 的 59 条硬命中中，33 条匹配和弦，26 条没有匹配。按上述条件筛查这 59 条，正格终止候选为 0 条。以全曲起点为 0、四分音符为单位，R003 在 `t=24` 匹配 E 小三和弦。R004 在 `t=37` 匹配根音音级为 6 的大三和弦，实际最低音音级为 10，构成第一转位（C 为 0）。R008 在 `t=11/2` 的和弦记为 `unknown`。
-
-软命中的和声统计按 `soft-events.jsonl` 的记录数计算。`palestrina` 的 883 条正格终止候选包含同一时刻因不同声部对或规则而重复记录的命中。软罚分按每条记录的权重求和。乐句终止的实际次数需另按原谱标注。
-
-| 规则组 | 软命中 | 软罚分 | 和弦未匹配 | 正格终止候选 |
-| --- | ---: | ---: | ---: | ---: |
-| `chorale` | 1,621 | 1,739 | 266 | 0 |
-| `palestrina` | 35,440 | 69,994 | 13,893 | 883 |
-
-## 原谱边界索引
-
-`frames.db` 用 `(member, beat)` 标识一个源谱时刻，用 `(stream, ordinal)` 标识一条命中。一个时刻可对应多个编号、多个声部对和多条规则，也可能没有任何命中。查 R003 的平行五度时按编号和拍位定位；核对一条明细的原始字节时按文件种类和行号定位；统计终止候选时以源谱时刻去重。
-
-在下方复现命令之后运行。数据库仅在本地建立，文件名须未占用。`number` 取十进制编号与有理拍，`source` 取 wheel 内路径与有理拍，`hit` 取 `hard` 或 `soft` 与从零开始的原行号。按源谱查询时包含该谱全部编号。程序遍历所有谱行的事件起点并集，保留同音重奏，排除终点。它先核对同源各编号的所有帧，随后按流与行号还原两份 JSONL，逐字节检查。
+## 生成与定位
 
 ```sh
-python Services/Corpus/boundaries.py "$detail/frames.db" --build "$corpus" "$detail"
-python Services/Corpus/boundaries.py "$detail/frames.db" --query number 3 24
-python Services/Corpus/boundaries.py "$detail/frames.db" --query hit hard 0
+lake build ScoreIO Syntax.Species
+lake env lean --run Services/Corpus/Audit.lean CORPUS/scores RAW.jsonl FUX.jsonl
+python Services/Corpus/audit_report.py CORPUS RAW.jsonl --out recount
+python Services/Corpus/audit_report.py CORPUS RAW.jsonl --locate R003 3 2 24
+python Services/Corpus/details.py --corpus CORPUS --raw RAW.jsonl --fux FUX.jsonl --out DETAIL --number 3
 ```
 
-在 218 复验 `084c94e` 时，28,911 个源谱时刻中有 8,645 处无命中。883 条候选命中合并为 879 个编号时刻、823 个源谱时刻。全谱独立扫描也有 823 个候选，候选中已审 0、未审 823，误检率和漏检率均为 null。R278 第 23 拍由前一边界 45/2 拍的 B7 转到 E 大三和弦。
+`Audit.lean` 产出逐曲、逐方向声部对的规则命中。`audit_report.py --out` 写 `by-number.csv`、`by-voice-pair.csv`、`rules.csv`；`--locate` 接受 R 编号、两个声部下标和以四分音符为单位的全曲时刻，要求该时刻位于声部事件边界。定位 JSON 同时给出规则命中、原谱小节/偏移、Core 事件和 XML `noteIndex`。
 
-`df49914` 从无人工标注的库导出 75 行，覆盖 75 份不同源谱。在 218 上按 UTF-8、LF 换行保存的 `frames.sample.jsonl` 的 SHA-256 为 `70450b702a24d9fd8994b5c73536270954f2c98b656419b8a67408355b463ab5`。非候选两层分别涉及 350 份源谱，候选有命中层涉及 312 份。标注后重新取样，按剩余未审位置计算可选源谱数。
+`details.py` 产出 `summary.json`、`hard-events.jsonl`、`soft-events.jsonl`，并可按 `--number 1..371` 只写指定 Lean 乐谱；省略该参数则生成全部 R 文件。软事件按 `profile`、`rule`、`weight` 保留声部事件、和声与终止候选；硬事件来自 `palestrina`。
 
-`hitCandidates` 统计旧命中，`numberCandidates` 和 `sourceCandidates` 分别按编号或源谱合并同一拍的命中。`candidates` 另计全部源谱边界的候选。`frames.sample.jsonl` 按候选与否、命中与否分层。非候选中无命中 8,645 处、有命中 19,443 处。候选中无命中 0 处、有命中 823 处。`strata` 列各层总数、未审数、可选源谱数、抽样数、抽中源谱数和判定计数。每层至多取 25 个未审位置，先取可选位置较少的层。每轮每份源谱至多一处，优先取此前选得少的源谱。平局按前缀 `musiclib-12.2`、源路径和有理拍的 SHA-256 排序，字段间用零字节分隔。样本混排，仅给源路径和拍位。按源谱分散取样，汇报的是已审样本的误差。
+## 数据结构与分母
 
-人工回填时在每条 `member, beat` 后补 `reviewer`、`localKey`、`bassMotion`（低音进行）、`melodicGoal`（旋律去向）、`phraseEnd`（布尔值或 null）、`cadence`（`authentic`、`other`、`none`、`unknown`）和 `reason`。低音进行与旋律去向按原谱音名和音区填写，保留分析者的解释，与程序按相邻切片取得的 `frame.bassMotion` 和 `frame.sopranoMotion` 分列。未定文字项记 `unknown`。每人每位置一行，另选新库运行 `--build` 并加 `--reviews 标注.jsonl`。按源谱时刻计数，调性、低音进行、旋律去向、边界或类别有分歧时列出字段，原标注可用 `--query` 逐条取回。分歧、未知、未审各自计数，均排除于混淆矩阵。`confirmed` 取无分歧且信息齐全的正格终止，漏检分母为已判正格终止，误检分母为已判其他类别或无终止，分母为零时对应比例为 null。`test_audit.py` 的反例只在内存数据库和临时目录内运行。
+Score 与 locations 来自 `Corpus/import_chorales.py`。事件时值、时间和片段均为最简有理数；`measureIndex`、事件下标和 XML `noteIndex` 从 0 起。对位审计按两声部的事件起点并集切片；`soundingTransitions`、`soundingSlices`、`upperTransitions` 分别是规则实际使用的分母。`rules.csv` 同时写 `population=catalog`（371 个 R 编号）和 `population=source`（按 source member 去重）。
 
-## 独立和声文本的乐句标记
+命中记录不表示完整音乐学分析。`details.py` 的和声识别只匹配源码列出的有限和弦集合；终止字段是筛选候选，人工句法、调性和功能需独立标注。
 
-[对照程序](../roman.py)按只读方式打开原谱边界数据库。第一组取同版 wheel 的 `music21/corpus/bach/choraleAnalyses/riemenschneider001.rntxt` 至 `020`。按编号串联原字节的 SHA-256 为 `a42af755ed9afb872cb6041b1ac92bde43ce94d9e88e2989a3ebcf6db436076f`。第二组从 [When in Rome 固定提交的 ZIP](https://codeload.github.com/MarkGotham/When-in-Rome/zip/1c61fe41b8c2910296d7d2bcbf6476c7c1f2fe35) 取 001 至 371 的 `analysis.txt`、`remote.json`，两组文件各自按编号串联的摘要为 `06f8a90fde0c3b88ea46b2e41852fdfae53909b2dcb137190540aad73805fe9f`、`6821cc3967ed5b320b5c9cba9740282e9f7989326be8e608bbbcaf29ff88f596`。分析与许可见[末句举例](../../../Syntax/Harmony/Sources.md#bwv-436-末句)。仅在本地生成逐标记文件。两组文本有共同来源，分别统计。
+## 原谱边界抽样
+
+`boundaries.py` 将事件边界写入 SQLite，再按编号或 source member 合并同一拍的候选。典型入口：
 
 ```sh
-python Services/Corpus/roman.py "$wheel" "$detail/frames.db" "$work/marks.json"
-python Services/Corpus/roman.py "$wheel" "$detail/frames.db" "$work/rome.json" --rome "$studies/source.zip"
+python Services/Corpus/boundaries.py DETAIL/frames.db --build CORPUS DETAIL
+python Services/Corpus/boundaries.py DETAIL/frames.db --query number 3 24
+python Services/Corpus/boundaries.py DETAIL/frames.db --query hit hard 0
 ```
 
-`music21/romanText/rtObjects.py` 的 `RTPhraseBoundary` 用 `||` 表示乐句边界。[When in Rome 的语法](https://github.com/MarkGotham/When-in-Rome/blob/1c61fe41b8c2910296d7d2bcbf6476c7c1f2fe35/syntax.md#L95-L96)也允许同拍换调重释和弦。脚本按空白分词，独立记录 `:||`、`||:`、`:||:` 反复记号。单独的 `||` 取紧前的和声、局部调号和拍号，未标拍时取该小节首拍。保留原件路径、一基行号、零基词号、分析者和校对者，按变体、非小节行、同拍新调、文件不符、缺小节、小节号重复、拍号分母异于四、无事件边界的顺序分开记录。
-
-其余位置按原小节起点加拍号减 1 查源谱，核对女高音延长号、相邻边界的外声部进行及和弦成员。`counts` 中每组的两项依次为候选和非候选。`differingReadings` 列出同源同一时刻局部调号或和弦标法不同的编号。`remaining` 汇集没有通过上述定位条件的其余边界。乐句记号和延长号都没有给出完整的终止类别，`cadence` 留空。两组对照均不写入 `review`，误检与漏检仍按前述人工判定计算。
-
-### 标记与候选的交叉计数
-
-wheel 中 Andrew Jones 署名 6 份，Dmitri Tymoczko 署名 14 份。104 个独立 `||` 词中，3 个位于变体，6 个紧接同拍新调，1 个小节重号。余下 94 个里有 33 个候选。R011 的谱面有器乐段，女高音为 P6，原分析写作 BWV 41.6s，按纯人声小节号定位有疑义。隔离整份后，另在其余 19 个编号上比较全部 1,546 个事件边界。86 个此前定位的标记均与女高音延长号起点一致。
-
-| 19 个编号的事件边界 | 候选 | 非候选 | 合计 |
-| --- | ---: | ---: | ---: |
-| 定位到乐句标记 | 32 | 54 | 86 |
-| 其他边界 | 24 | 1,436 | 1,460 |
-| 合计 | 56 | 1,490 | 1,546 |
-
-变体例为 R002 第 23 行、R003 第 20 行、R020 第 23 行。R005 在 wheel 第 21 行、When in Rome 第 27 行出现同拍换调，后者将 D 大调 I 重读为 G 大调 V。R011 的 m30 对应两个同号小节片段。R009 的 `248(2).12` 和谱本的 `248.12-2` 分开保留。
-
-When in Rome 的 371 个编号中，369 个 `music21` 文件列表含对应的 wheel 源文件。R046 的目录区分器乐与声乐版本，缺少 wheel 的 `bwv248.9-1.mxl`。R248 指向 BWV 117.4，wheel 指向 BWV 177.4。两份原目录均保留。2,030 个 `||` 词按排除顺序互斥计数。另有 196 个 `:||`、8 个 `||:`、1 个 `:||:`。全部同拍新调有 21 处，其中 1 处先归入变体。
-
-| 分类 | 个数 | 原件示例 |
-| --- | ---: | --- |
-| 变体 | 52 | 带 `var` 的小节标签 |
-| 非小节行 | 2 | R046 第 20 行、R253 第 16 行 |
-| 同拍新调 | 20 | R005 第 27 行、R007 第 24 行 |
-| 源文件冲突 | 7 | R046、R248 |
-| 缺小节 | 12 | R049 第 25 行、R069 第 22 行 |
-| 小节号重复 | 7 | R011 第 58 行、R049 第 27 行 |
-| 拍号分母异于四 | 9 | R150、R194 的 3/2 和 R344 的 12/8 |
-| 无对应事件边界 | 9 | R121 第 22、25 行 |
-| 已定位 | 1,912 | R278 第 29 行的 E 大调主和弦 |
-
-`e1a38cf` 在 218 逐条复算两版原件。下表的标记与候选按编号计，延长号取第一条女高音谱行。后三列以相同的 `source.member` 和有理拍位合并。最后一列统计同一源谱时刻有多个局部调号或和弦标法的位置，逐处列出对应编号。版本间的重合与分歧可沿原行号查回。
-
-| 分析文本 | 已定位标记 | 候选 | 与延长号同拍 | 不同源谱时刻 | 源谱候选 | 标法分歧 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| music21 全 20 份 | 94 | 33 | 88 | 94 | 33 | 0 |
-| When in Rome 全 371 份 | 1,912 | 576 | 1,731 | 1,804 | 541 | 19 |
-
-上述计数以四分拍和文件、小节、时刻可对应为前提。R011 的六个标记与女高音延长号不同拍，故另列前述 19 份数据。两个版本中的同一作品不作两次独立审阅。
-
-## 按拼写与乐句边界筛查正格终止
-
-这里比较两套候选筛查。旧方法先看全谱音级集合，新方法再区分拼写、声部运动和句尾依据。复查一个位置，可从 [BWV 436 末句](../../../Syntax/Harmony/Sources.md#bwv-436-末句)的第 55 拍开始：[测试](../test_cadences.py)核对四个事件号 `[48,58,57,59]`、女高音延长号和 E 大调标记。乐句标记为句尾提供依据，终止类别另由独立审阅者填写。比较误检与漏检时，两套方法须使用同一批已判位置。
-
-[第二套筛查](../cadences.py)读取上述 wheel 和 When in Rome ZIP。在每份 MusicXML 上合并延音，取各声部起点并集。逐个比较当前与紧前的全谱时刻，以首行女高音和末行记谱低音为外声部。R150 的两个女高音都参加纵向音程计算。新筛查先独立生成全部判据，再按源谱路径和四分拍与 `frames.db` 对照全部原号、音高、拼写和小节位置，重算旧筛查。两套筛查均计入无规则命中的边界。
-
-新候选须同时满足下列条件。
-
-- 低音上行纯四度或下行纯五度。女高音上行小二度或下行大二度，落在低音的同名同变音音级。运动同时核对含音区的字母距离与半音数。
-- 前一时刻以低音作根音，必须含大三音，其余只允许根音、纯五音和小七音。到达时按当前低音判断大、小三和弦，至少含两个不同的和弦音。音程按字母和半音分别模七和模十二，保留省略音情形。
-- 以到达和弦的大、小调为局部解释。仅有根音及五音时并列两种调式。若有同拍、可定位的 `||` 调性，至少一种解释须与标记相符。`keys` 分列原谱可能调性、文献所记、相符项、分歧和歧义，保留同一原谱不同编号的所有读法。没有同拍调性标记时只取原谱可能调性。
-- 句尾依据至少有一项成立，即女高音延长号、可定位的 `||`、女高音下一事件为休止，或当前起奏为女高音末事件。各项均为本库筛选条件，人工终止类别另填。
+人工标签使用脚本规定的字段（调性、低音进行、旋律去向、句尾、终止类别和理由）。程序保留未审、未知和分歧，不将它们并入混淆矩阵。`test_audit.py` 的全量模式需要 `--corpus`、`--raw`，检查 detail 时再传 `--detail`：
 
 ```sh
-python Services/Corpus/cadences.py "$wheel" "$detail/frames.db" "$studies/source.zip" "$work/cadences"
-python Services/Corpus/test_cadences.py --wheel "$wheel" --database "$detail/frames.db" --rome "$studies/source.zip" -v
+python Services/Corpus/test_audit.py --corpus CORPUS --raw RAW.jsonl --detail DETAIL -v
 ```
 
-输出目录须未占用。`sources.json` 保存版本、源谱摘要、声部和编号映射以及无法定位的标记。`boundaries.jsonl` 含每个源谱时刻、原事件号、前一拍位 `previousTime`、音高、乐句和调性依据、原件行号、各项判据及 `legacy`、`spelled` 两列结果。按 `member, previousTime` 回查前一行。`summary.json` 的 `strata` 按两列的四种组合列出总体、入样及审阅状态。默认在每层按前述分散取样法至多选 25 条，混排后生成 `blind.jsonl`。加 `--all` 可取全谱，加 `--scope "$detail/frames.sample.jsonl"` 可沿用指定的 `member, beat` 清单。
-
-仅向每位审阅者分别提供原谱和同一份 `blind.jsonl`。保留 `ticket`、源路径、拍位、小节号、小节内偏移和原事件号，按[原谱边界索引](#原谱边界索引)的字段约定逐条填写八个空项。未审行可原样留空或删去。各人独立回填，保留原始文件。收到实际意见后，令 `first`、`second` 分别指向两份文件，按原抽样范围在新目录复算。
-
-```sh
-python Services/Corpus/cadences.py "$wheel" "$detail/frames.db" "$studies/source.zip" "$work/reviewed" \
-  --scope "$work/cadences/blind.jsonl" --reviews "$first" "$second"
-```
-
-每行核对固定版本、定位字段和任务摘要，拒绝范围外提交和同人同位置重复意见。新入口仅读取 `--reviews` 指定的盲审文件。`opinions.json` 保留原意见、文件名、行号和分歧字段。`outsideScope` 单列未抽中位置。已抽中位置按未审、分歧、信息未定、已判分列。`decided` 仅计信息完整且无分歧的源谱时刻，`multipleAgreed` 另要求至少两人意见一致，`reviewers` 按个人分别统计。每组的两套混淆矩阵用相同的已判时刻和正格终止定义。误检率为 `fp / reviewedNegative`，漏检率为 `fn / reviewedPositive`，对应分母分别为 `tn + fp` 和 `tp + fn`，分母为零时记 `null`。这些比例限于所列审阅范围。测试用的 `TEST` 记录仅写入临时目录。
-
-## 样本与分母
-
-以 `palestrina` 的平行纯音程为例，按编号计，命中频率为 59/151,352 次相邻发声转换，涉及 50/2,230 对声部、45/371 个编号。按源谱去重后，三项分别为 58/142,407、49/2,104 和 44/350。要回答“有多少首出现过”，用第三项；要回答“相邻进行中出现多频繁”，用第一项。
-
-同一份谱有几个编号，会影响「一共查了多少对声部」。输入是 music21 10.5.2 wheel 的 Riemenschneider 目录。370 个编号各有四个声部，每首取 6 对。R150 有女高音一、女高音二、女低音、男高音、男低音，取全 10 对。每对按原谱表位置，将较下方指定为 `cf`、较上方指定为 `cp`；局部唱到对方的音区时仍沿用这个分工。R011 保留兼标器乐齐奏的人声谱行，独立的器乐谱行不参加。反复段按书写顺序读一次。[全曲导入约定](../README.md)
-
-| 统计口径 | 样本数 | 声部对 | 双声部切片 | 双方发声的切片 | 前后均双方发声的相邻转换 | 上方相邻发声音符转换（按声部对） |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 每个 R 编号一次 | 371 | 2,230 | 156,570 | 154,800 | 151,352 | 118,805 |
-| 每个 wheel 源文件一次 | 350 | 2,104 | 147,391 | 145,681 | 142,407 | 111,782 |
-
-按源文件去重时，每个 `source.member` 取最小 R 编号。同源其他编号的两组 Lean 命中、权重、分母和索引已逐项比对。两种口径都保留 R150。其 690 个切片含 663 个双方发声切片，`chorale` 软命中 1、加权 1，`palestrina` 软命中 83、加权 165，两者硬命中均为 0。编号表保留源路径、代表编号、每规则计数、分母及剖面小计。[逐编号表](by-number.csv)
-
-## 四声部跨作品比较
-
-[Open Hymnal 固定版本](https://github.com/mzealey/openhymnal/tree/d35811b2d5c9b0bbc5887d60a2936454815416e8)中 Michael Praetorius（1610）四份谱面注明 public domain。[脚本](../praetorius.py)按 SHA-256 锁定四份 ABC，采用 Latin-1，检查调号、4/4 拍、四分音符单位和 `S1V1`、`S1V2`、`S2V1`、`S2V2` 四行。`Dear Christians, One and All, Rejoice` 中 `[B,2D2]` 与 `[G,,2G,2]` 同行多音，单列排除。其余三份依次为 `If God Had Not Been On Our Side`、`In Peace And Joy I Now Depart` 和 `The Mouth of Fools Doth God Confess`。逐行记录一基行列号，临时变音按本声部同小节字母传递，`z`、`x` 均作休止，同音延音合并且保留原段，核对四行小节边界。
-
-仅比较四声部、全曲 4/4 拍的众赞歌。巴赫按源文件取最小编号，普雷托里乌斯三首各计一次，每首按谱行从上到下取六个无序对。两组使用同一 `Audit.lean`、同一规则与下节逐项分母，ABC 另由事件时值重算分母。定旋律适用条件与 Fux 检查见本页首节。
-
-```sh
-hymns="$work/hymns"
-python Services/Corpus/praetorius.py "$hymns" --source "$studies/openhymnal"
-lake env lean --run Services/Corpus/Audit.lean "$hymns" "$work/hymns.jsonl" --four 3
-python Services/Corpus/praetorius.py "$hymns" --compare "$corpus" "$raw" "$work/hymns.jsonl"
-```
-
-`a2c311a` 在 218 逐行复核三首各 72、52、72 拍，共 18、13、18 小节。第 101 行 `F//`、`G//` 与第 123 行 `B,,//`、`C,//` 均取四分之一拍。下表的命中率保留原分数。平行纯音程、时值及上方大跳在两套规则中共用相同计数，交叉用 `chorale`，不协和处理用 `palestrina`。
-
-| 规则 | 巴赫 309 份，1,854 对 | 普雷托里乌斯 3 份，18 对 |
-| --- | ---: | ---: |
-| 正时值与等长 | 0/217,461 | 0/2,112 |
-| 平行纯音程 | 55/124,791 | 1/937 |
-| 声部交叉 | 581/127,716 | 1/1,032 |
-| 上方大跳 | 764/98,125 | 3/880 |
-| 不协和处理 | 28,585/127,716 | 128/1,032 |
-
-本批普雷托里乌斯样本的平行纯音程率较高，交叉、大跳和不协和处理的命中率较低。表中每次检查等权，长曲贡献更多检查位置。
-
-### 跨体裁补充样本
-
-沿用 [music21 10.5.2 发行包和版权说明](../README.md)。[导入器](../masses.py)对 `music21/corpus/palestrina/` 下全部 `.krn` 建立清单，只接受四条 `**kern` 音高谱行、每行单声、延音可闭合、每个切片同步且总时值相等的谱本。低至高的轨序反转为从上至下的声部序号。`inventory.json` 列出源文件摘要、原行、排除项和原因。合并延音后逐声部音高与时值完全相同的谱只计一次。巴赫按原文件去重后排除五声部的 R150，余 349 份。每份均取六个无序声部对，固定低声部为 `cf`。两组体裁和谱本不同，结果按规则及其实际分母分列。Fux 仍按前述有向配对单独报告。John Miller（2000）保留电子衍生权。只在本地读取和转换谱面。四轨原件 498 份，另有三轨 75 份、五轨 477 份、六轨 216 份、七轨 5 份和八轨 47 份。18 份原件的 `!!!ASW` 元数据含 Latin-1 字符，单独按此编码读入。其他行仍按 UTF-8 验证。`9af4f47` 实测剔除 4 份合并延音后重复的谱及 `Gloria_18` 第 638 行第三轨带延音结束符的休止 `0r]`，余 493 份、2,958 对。平行纯音程为 32/372,440，声部交叉为 22,968/410,884。巴赫四声部全体 349 份、2,094 对，分别为 58/141,761 与 630/145,018。
-
-```sh
-masses="$work/masses"
-n=$(python Services/Corpus/masses.py "$masses" --wheel "$wheel")
-lake env lean --run Services/Corpus/Audit.lean "$masses" "$work/masses.jsonl" --four "$n"
-python Services/Corpus/masses.py "$masses" --compare "$corpus" "$raw" "$work/masses.jsonl"
-```
-
-## 逐规则结果
-
-分母取决于每条规则究竟查了多少个位置。检查正时值与等长，要先看配对两侧每个事件，再看整对声部的总长；按编号是 261,539 次事件检查和 2,230 次整对检查。检查平行进行则看相邻的发声区间。只要配对内一方开始新事件，就切出一个新区间，同音重奏也算，其他谱行的起音不算。查旋律大跳只看上方连续两个发声音符，下方此时可以休止。软分等于命中次数乘以权重。[时间对齐与计分](../../../Syntax/RuleSet.lean)
-
-| 剖面 | 规则 | 硬命中 | 软命中 × 权重 | 加权分 | 分母 | 命中率 | 涉及编号 |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| chorale | `positive-equal-duration` | 0 | — | 0 | 263,769 | 0% | 0 |
-| chorale | `parallel-perfect` | 0 | 59 × 3 | 177 | 151,352 | 0.039% | 45 |
-| chorale | `voice-crossing` | 0 | 676 × 1 | 676 | 154,800 | 0.437% | 207 |
-| chorale | `upper-leap-over-fifth` | 0 | 886 × 1 | 886 | 118,805 | 0.746% | 248 |
-| palestrina | `positive-equal-duration` | 0 | — | 0 | 263,769 | 0% | 0 |
-| palestrina | `parallel-perfect` | 59 | — | 0 | 151,352 | 0.039% | 45 |
-| palestrina | `dissonance-treatment` | 0 | 34,554 × 2 | 69,108 | 154,800 | 22.322% | 371 |
-| palestrina | `upper-leap-over-fifth` | 0 | 886 × 1 | 886 | 118,805 | 0.746% | 248 |
-
-按正时值和两部等长检查，`chorale` 的 2,230 对全数通过。导入时已经要求各人声共享小节起点和终点。加上 `palestrina` 的硬规则后，2,180 对通过；共有 326 个编号的所有配对都通过。
-
-按 350 个源文件计，`chorale` 为硬 0、软 1,529、加权 1,645。`palestrina` 为硬 58、软 33,341、加权 65,841。去重后共有 58 个平行纯音程、630 个交叉切片、841 个大跳配对命中、32,500 个不协和处理命中。每项的硬软分类、权重、分母、涉及配对及源文件数见 `population=source` 的八行。[两种口径的逐规则表](rules.csv)
-
-## 可回到原谱的反例
-
-读表时先找编号和声部，再看小节号与偏移。S、A、T、B 依次是女高音、女低音、男高音、男低音。`t` 从全曲起点计，小节偏移从当前小节起点计，单位都是四分音符。`cf/cp` 是导入后的声部下标，`e` 指合并延音后的 Core 事件，`n` 指该声部在该 XML 小节的 `<note>`。下标均从 0 起。延音跨小节时，按 `开始 ≤ t < 结束` 选当前发声的原谱段 `segment`。[定位字段](../README.md)
-
-| 编号 / BWV | 配对 `cf/cp` | 全曲 `t` | 原小节号＋偏移 | 当前 `e` / 当前 `n`（先 cf 后 cp） | 谱面与规则命中 |
-| --- | --- | ---: | --- | --- | --- |
-| R001 / 269 | A/S `1/0` | 0 | `0`＋0 | `0,0` / `0,0` | A 的 D4 与 S 的 G4 构成纯四度。男低音 G2、男高音 B3 补全 G 大三和弦，`palestrina` 标记该上声部对。 |
-| R003 / 153.1 | B/T `3/2` | 24 | `6`＋3 | `30,30` / `4,3` | 上一切片 `t=23` 为 B2–F♯3，此处为 E3–B3，两声部同向上行且保持纯五度。`chorale` 加 3 分，`palestrina` 记 1 个硬命中。 |
-| R017 / 145.5 | B/T `3/2` | 3 | `2`＋0 | `3,4` / `0,0` | 两声部先同唱 B3。男低音 B3 延过小节线，男高音下行至 G♯3，产生交叉。男低音的事件 3 始于 `1`＋2 的 `n=3`，此处须引用 `2` 号小节 `n=0`、`tie=stop`。 |
-| R002 / 347 | A/S `1/0` | 16 | `4a`＋0 | `15,17` / `0,0` | S 从上一切片的 E4 跳至 E5。该旋律动作进入 A/S、T/S、B/S 三个配对的 `upper-leap-over-fifth` 统计。 |
-| R150 / 27.6 | S2/S1 `1/0` | 18 | `5`＋2 | `17,19` / `2,2` | S2 的 F4 与 S1 的 B♭4 构成纯四度，其余三部为 D4、B♭3、B♭2。五声部合奏构成根位 B♭ 大三和弦，`palestrina` 标记双女高音之间的四度。 |
-| R001 / 269 | B/A `3/1` | 55 | `19`＋0 | `53,54` / `0,0` | 男低音 G3 在此小节使用 `tie=stop` 的续音段，女低音进入 A4。到 `t=56`，女低音维持 A4，男低音下行至 F♯3。`palestrina` 对 `t=55` 的九度给出软命中。 |
-
-## 这些数字支持怎样的规则调整
-
-- **对和声音程保留低音上下文。** R001 与 R150 都在完整的大三和弦里出现被标记的上方纯四度。全样本中，T/A 有 8,148/26,578（30.66%）个发声切片被标为不协和处理，B/T 有 3,920/27,198（14.41%）。这项比例包含各类不协和。若目标是四部和声分析，可先单列两个上方声部间的四度，再检查同一时刻实际低音与和弦组成。单凭切片总数无法断言其余各处的和声功能。[声部组合表](by-voice-pair.csv)
-- **把解决方向和重拍位置作为显式条件。** R001 `t=55` 的解决动作来自下方声部。当前规则识别的预备延留由 `cp` 保持、随后下行级进。经过音或辅助音的弱位以 `cf` 事件开始后的时刻判定。审查众赞歌的具体乐句时，可把上方解决与下方解决分列，并接入原拍号和弱起位置。34,554 这一数字刻画该双声部规则在巴赫语料上的响应，关于帕莱斯特里纳写作习惯的频率仍需相应语料。
-- **交叉按用途选单位。** 676 个交叉切片合并相邻命中后为 406 段，计段时遇到休止或非交叉切片即中断。男高音／女低音占 395 个切片，男低音／男高音 222 个，女低音／女高音 59 个。R017 示范了一个由延音与另一部下行共同形成的交叉。定位时用切片，比较交叉出现次数时用连续段，比较持续时间则须另按有理时值累加。[声部组合表](by-voice-pair.csv)
-- **旋律大跳按上方谱行去重。** 检测阈值是相邻上方发声音符相差超过 7 个半音。以 `(编号, cp, 目标事件)` 识别每次旋律动作，886/118,805 个配对命中变为 531/61,189 个旋律转换。最低谱行从不担任 `cp`，该数字覆盖其余谱行。R002 的八度展示了同一动作如何被三个低声部重复计入。[逐编号表](by-number.csv)
-- **平行纯音程需要保留前后两个位置。** 程序检查相邻发声切片，同向运动且两次均属同一种纯一度／八度类或纯五度类时命中。R003 给出了可直接读谱的平行五度。跨休止、跨装饰性中间音的骨架进行，以及隐伏五度属于不同的检测问题。若要比较结构层次上的平行，应先给出声部简化及取样条件，再另计分母。五种 `speciesRules` 练习都要求定旋律等时。本次选用的两个剖面允许原谱定时的人声担任 `cf`。[规则定义](../../../Syntax/Species.lean)
-
-## 复现与核对
-
-从仓库根运行。先按[导入手册](../README.md#获取和导入)准备对应版本。
-
-`corpus` 指向前一步导出的谱和定位表，`raw` 用来保存逐条命中。Lean 的 `rules.inspect cf cp` 产生原始记录，Python 按编号、按声部组合、按规则重算三张表，并从定位表的绝对起点独立重建分母。
-
-`--locate R017 3 2 3` 可以查到上表那处男高音与男低音的交叉。
-
-```sh
-corpus=Services/Corpus/data/chorales
-work=$(mktemp -d)
-raw="$work/audit.jsonl"
-fux="$work/fux.jsonl"
-detail="$work/detail"
-lake build +Syntax.Species ScoreIO
-lake env lean --run Services/Corpus/VerifyScores.lean "$corpus/scores"
-lake env lean --run Services/Corpus/Audit.lean "$corpus/scores" "$raw" "$fux"
-python Services/Corpus/audit_report.py "$corpus" "$raw" --out "$work/recount"
-python Services/Corpus/audit_report.py "$corpus" "$raw" --locate R017 3 2 3
-python Services/Corpus/details.py --corpus "$corpus" --raw "$raw" --fux "$fux" --out "$detail"
-python Services/Corpus/test_audit.py --corpus "$corpus" --raw "$raw" --detail "$detail" -v
-```
-
-原结果用 Lean 4.34.0、规则提交 `81bcacb` 和导入器提交 `4367fff` 算得。用固定 wheel 独立再导一次，371 份乐谱、371 份定位表和 manifest 与原输入逐字节相同，manifest 的 SHA-256 是 `fefb45d4f3e7920f739fbb2b6d5546c01f10f1c3541a3ba52e1fda96f287d367`。Lean 读回全部乐谱。两批输入分别审计，得到逐字节相同的 2,230 行 JSONL，SHA-256 为 `d7ea2937bb55fe2a91ed16132c8b2d795ca51c2a372af54bdce51773c902c2e8`。
-
-重算时逐对核对声部顺序、按原事件起点算出的分母、每次命中的两个事件和当时的原谱段。两套规则共用的检查还要核对全部命中位置、Lean 的硬命中数和软罚分。回归测试从这些记录重算已提交的三张 CSV，核对上表六处原谱位置及偏移为分数的情形。`--detail` 指向全量导出目录。测试逐曲比对 `soft-events.jsonl` 与 Lean 的规则组、规则、权重、声部对、命中时间、事件下标和重复次数，按原谱重新取前一时刻与当前时刻的各声部，再把各规则的命中数与 `rules.csv` 的 `catalog` 行核对。[导入测试](../test_import_chorales.py) · [审计测试](../test_audit.py)
+历史 CSV/JSON 记录对应其提交和输入摘要。当前 worktree 未运行 Lean 或全量审计，本文不把历史数字表述为本轮通过结果。
