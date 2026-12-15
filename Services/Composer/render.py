@@ -104,9 +104,9 @@ def render(project: dict, output: str | Path, soundfont: str | Path, bpm: int | 
         stats['tail_active_frames'] = max(0, stats['last_active_frame'] - minimum_frames + 1)
         if abs(stats['onset_error_frames']) > 11025 or stats['frames'] < minimum_frames:
             raise ValueError(f"voice {stats['voice']} onset or duration mismatch")
-        onsets.append(stats['first_active_frame'])
-    report['voice_onset_spread_frames'] = max(onsets) - min(onsets)
-    if report['voice_onset_spread_frames'] > 11025:
+        onsets.append(stats['onset_error_frames'])
+    report['voice_onset_error_spread_frames'] = max(onsets) - min(onsets)
+    if report['voice_onset_error_spread_frames'] > 11025:
         raise ValueError('rendered voices are not synchronized')
     report['tail_frames'] = full['frames'] - minimum_frames
     for rule in version['spec']['rules']:

@@ -33,7 +33,7 @@ class DeliveryPaths(unittest.TestCase):
             self.assertGreater(redirect['peak_step_pcm'], 0)
             self.assertEqual(redirect['fade_frames'], 40)
             with wave.open(str(root/redirect['path']), 'rb') as part:
-                seam = part.getnframes() - redirect['gap_frames']
+                seam = redirect['join_frame']
                 part.setpos(seam - redirect['fade_frames'])
                 faded = part.readframes(redirect['fade_frames'])
                 self.assertEqual(faded[-4:], bytes(4))
