@@ -1,2 +1,2 @@
 -r ../IO/requirements.txt
-z3-solver>=4.12,<5
+-r ../Synthesis/requirements.txt
