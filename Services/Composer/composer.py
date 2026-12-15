@@ -1057,6 +1057,27 @@ def select(project: dict, candidates: list[dict], candidate_id: str, *, operatio
     return append_version(project, chosen['score'], chosen['spec'], record, parent['version_id'])
 
 
+def fix_voice(project: dict, voice_index: int, *, properties: tuple[str, ...] = ('pitch', 'duration')) -> dict:
+    parent = current(project)
+    if type(voice_index) is not int or not 0 <= voice_index < len(parent['score']['voices']):
+        raise ValueError('voice index is out of range')
+    if not properties or set(properties) - {'pitch', 'duration', 'tie', 'articulation', 'velocity'}:
+        raise ValueError('unsupported fixed voice properties')
+    spec = copy.deepcopy(parent['spec'])
+    for start, _, event in _time_voice(parent['score']['voices'][voice_index]):
+        spec['controls']['locked'].append(dict(
+            id=f'fixed-v{voice_index}-{event["id"]}', target=dict(event_id=event['id'], voice=voice_index,
+                start=[start.numerator, start.denominator]),
+            properties={key: copy.deepcopy(event[key]) for key in properties if key in event},
+            source=dict(kind='fixed-voice', version=1)))
+    report = verify(parent['score'], spec)
+    if report['violations']:
+        raise ValueError(json.dumps(report['violations'], ensure_ascii=False))
+    return append_version(project, parent['score'], spec,
+                          dict(kind='fix-voice', voice=voice_index, properties=list(properties), verification=report),
+                          parent['version_id'])
+
+
 def continue_piece(project: dict, *, backend_name: str = 'rule', seed: int = 0, count: int = 2,
                    width: int = 4, timeout_ms: int = 2000, candidate_id: str = 'c1', adapters: dict | None = None) -> dict:
     prefix = current(project)['score']['voices']
@@ -1068,7 +1089,43 @@ def continue_piece(project: dict, *, backend_name: str = 'rule', seed: int = 0, 
     return select(project, candidates, candidate_id, operation='continue_piece')
 
 
-def arrange(project: dict, parts: list[dict] | str) -> dict:
+def _fit_voice_to_range(voice: list[dict], bounds: list[int], locked_ids: set[str]) -> tuple[list[dict], list[dict]]:
+    low, high = bounds
+    if type(low) is not int or type(high) is not int or low > high:
+        raise ValueError(f'invalid instrument range: {bounds}')
+    notes = [(index, event, _midi_pitch(event['pitch'])) for index, event in enumerate(voice) if event.get('pitch')]
+    domains = []
+    for _, event, original in notes:
+        if event['id'] in locked_ids:
+            choices = [original] if low <= original <= high else []
+        else:
+            choices = [pitch for pitch in range(low, high + 1) if (pitch - original) % 12 == 0]
+        if not choices:
+            raise ValueError(f'no in-range pitch candidate for event {event["id"]}')
+        domains.append(choices)
+    if not notes:
+        return copy.deepcopy(voice), []
+    states = {pitch: (abs(pitch - notes[0][2]), 0, (pitch,)) for pitch in domains[0]}
+    for i in range(1, len(notes)):
+        original = notes[i][2]
+        next_states = {}
+        for pitch in domains[i]:
+            options = [(cost + abs(pitch - original), motion + abs(pitch - prior), path + (pitch,))
+                       for prior, (cost, motion, path) in states.items()]
+            next_states[pitch] = min(options)
+        states = next_states
+    selected = min(states.values())[2]
+    result = copy.deepcopy(voice)
+    changes = []
+    for (index, event, original), pitch in zip(notes, selected):
+        if pitch == original:
+            continue
+        result[index]['pitch'] = _pitch_from_midi(pitch)
+        changes.append(dict(event_id=event['id'], from_midi=original, to_midi=pitch))
+    return result, changes
+
+
+def arrange(project: dict, parts: list[dict] | str, *, backtrack: bool = True) -> dict:
     parent = current(project)
     spec, score = copy.deepcopy((parent['spec'], parent['score']))
     if parts == 'orchestra':
@@ -1081,13 +1138,20 @@ def arrange(project: dict, parts: list[dict] | str) -> dict:
     if len(parts) != len(score['voices']):
         raise ValueError('arrangement requires one part per voice')
     spec['instruments'] = copy.deepcopy(parts)
+    ranges = {str(i): p['range'] for i, p in enumerate(parts)}
+    changes = []
+    if backtrack:
+        locked_ids = {item.get('target', {}).get('event_id') for item in spec['controls']['locked']}
+        for vi, voice in enumerate(score['voices']):
+            score['voices'][vi], moved = _fit_voice_to_range(voice, ranges[str(vi)], locked_ids)
+            changes.extend(dict(voice=vi, **change) for change in moved)
     spec['rules'] = [r for r in spec['rules'] if r['id'] != 'instrument-range']
-    spec['rules'].append(dict(id='instrument-range', ranges={str(i): p['range'] for i, p in enumerate(parts)}))
+    spec['rules'].append(dict(id='instrument-range', ranges=ranges))
     report = verify(score, spec)
     if report['violations']:
         raise ValueError(json.dumps(report['violations'], ensure_ascii=False))
     return append_version(project, score, spec, dict(kind='arrange', verification=report,
-                          voice_map=list(range(len(parts)))), parent['version_id'])
+                          register_changes=changes, voice_map=list(range(len(parts)))), parent['version_id'])
 
 
 def rewrite_middle(project: dict) -> dict:
@@ -1189,6 +1253,26 @@ def generate(family: str = 'custom', *, material: dict | None = None, spec: dict
     continue_piece(project, backend_name=backend_name, seed=seed, count=count, candidate_id=candidate_id,
                    width=width, timeout_ms=timeout_ms, adapters=adapters)
     return project
+
+
+def transform_score(score: dict, transform: Any, *, context: dict | None = None) -> dict:
+    """Apply an explicitly supplied pure transform and validate its ScoreData result."""
+    if not callable(transform):
+        raise ValueError('transform must be callable')
+    result = transform(copy.deepcopy(score), copy.deepcopy(context or {}))
+    if not isinstance(result, dict):
+        raise ValueError('transform must return ScoreData')
+    validate_score(result)
+    score_events(result)
+    return result
+
+
+def rewrite_with_transform(project: dict, transform: Any, *, writable: list[dict],
+                           context: dict | None = None, spec: dict | None = None,
+                           operation: str = 'transform') -> dict:
+    parent = current(project)
+    score = transform_score(parent['score'], transform, context=context)
+    return rewrite(project, score, writable=writable, spec=spec, operation=operation)
 
 
 def rewrite(project: dict, score: dict, *, writable: list[dict], spec: dict | None = None, operation: str = 'rewrite') -> dict:
