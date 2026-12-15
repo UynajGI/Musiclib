@@ -1697,6 +1697,17 @@ def generate_lean_certificate(project: dict, version_id: str | None = None) -> s
         events = [dict(pitch=_pitch_from_midi(k) if k is not None else None,duration=d)
                   for k,d in zip(keys,durations,strict=True)]
         witnesses.append((voice, start, events, label))
+    if 'harmonic-layout' in rules:
+        slots = rules['harmonic-layout']['slots']
+        start = 0
+        while start < len(slots):
+            first = slots[start]
+            end = start + 1
+            while end < len(slots) and slots[end]['section'] == first['section'] and slots[end]['voice'] == first['voice']:
+                end += 1
+            reference = [dict(pitch=s['pitch'],duration=s['duration']) for s in slots[start:end]]
+            witnesses.append((first['voice'], start, reference, 'layout_theme'))
+            start = end
     if rules.get('quartet',{}).get('inversion'):
         degrees = strings.degrees(version['spec']['source_materials'][0]['events'])
         for entry in range(32,96,16):

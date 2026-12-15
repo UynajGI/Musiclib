@@ -28,6 +28,30 @@ class Delivery(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'rerun changed'):
                 release.rerun(path)
 
+    def test_external_program(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            program = Path(tmp)/'outside.py'
+            archive = Path(tmp)/'piece.zip'
+            program.write_text('from Services.Composer import generate, layout\n'
+                               'def run(spec):\n'
+                               '    return generate(spec=spec, count=1, candidate_fn=layout.propose)\n', encoding='utf-8')
+            from Services.Composer import layout
+            spec = layout.prepare(c.build_score([[67,69]]),tonic=0,mode='major',meter=[2,4],
+                                  parts=[dict(range=[65,71]),dict(range=[48,60])],
+                                  sections=[dict(id='A',bars=1,voice=0)])
+            project = c.generate(spec=spec,count=1,candidate_fn=layout.propose)
+            with self.assertRaisesRegex(ValueError,'requires inputs'):
+                release.package(project,archive,program=program)
+            release.package(project,archive,program=program,inputs=dict(spec=spec))
+            with self.assertRaisesRegex(ValueError,'trusted local program'):
+                release.rerun(archive)
+            self.assertEqual(release.rerun(archive,trusted_program=program)['versions'],2)
+            program.write_text('raise AssertionError()\n',encoding='utf-8')
+            with self.assertRaisesRegex(ValueError,'caller.py'):
+                release.rerun(archive,trusted_program=program)
+            release.package(project,archive,program=program,inputs=dict(spec=spec))
+            self.assertEqual(release.replay(archive,None)['versions'],2)
+
     def test_song_symbols(self):
         project = c.generate('song',material=dict(chords=[1,2,3,4,5,6,7,8]),count=1)
         version = c.revise(project,'bridge-texture')

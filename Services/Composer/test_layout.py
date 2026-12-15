@@ -45,6 +45,7 @@ class Layout(unittest.TestCase):
         spec['rules'][-1] = parallel_perfect_rule('chorale')
         version = current(generate(spec=spec,count=1))
         choice = version['operation']['candidates'][0]
+        self.assertEqual(choice['decisions']['explored'], [1,1])
         self.assertEqual(choice['decisions']['parallel_cost'],[3,1])
         self.assertEqual(choice['preference_cost'],3)
         with self.assertRaisesRegex(ValueError,'layout theme'):

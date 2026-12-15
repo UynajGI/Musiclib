@@ -1,11 +1,12 @@
 import argparse
 import json
 from pathlib import Path
+import runpy
+import sys
 
-if __package__:
-    from . import composer
-else:
-    import composer
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from Services.Composer import composer
 
 
 def run(family, material, options, stage, control):
@@ -28,5 +29,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('inputs', type=Path)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--trusted-program')
     args = parser.parse_args()
-    composer.write_project(run(**json.loads(args.inputs.read_bytes())), args.output)
+    entry = runpy.run_path(args.trusted_program)['run'] if args.trusted_program else run
+    composer.write_project(entry(**json.loads(args.inputs.read_bytes())), args.output)

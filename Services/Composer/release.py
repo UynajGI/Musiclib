@@ -1,5 +1,4 @@
 import hashlib
-import hashlib
 from importlib.metadata import PackageNotFoundError, version as dependency_version
 import json
 from pathlib import Path
@@ -30,9 +29,11 @@ PROGRAM_SOURCES = ('__init__.py', 'work_program.py', 'composer.py', 'repertoire.
                    'parallel_proof.py', 'layout.py')
 
 
-def _program_files(inputs):
+def _program_files(inputs, program):
     root = Path(__file__).parent
     sources = {name: (root / name).read_text(encoding='utf-8').encode() for name in PROGRAM_SOURCES}
+    if program is not None:
+        sources['caller.py'] = Path(program).read_text(encoding='utf-8').encode()
     materials = c.canonical(json.loads((root / 'materials.json').read_bytes()))
     runtime = dict(_environment(), source_sha256={name: hashlib.sha256(data).hexdigest()
                                                   for name, data in sources.items()})
@@ -86,8 +87,10 @@ def freeze(project, *, program_files=None):
     return files
 
 
-def package(project, target, *, inputs=None):
-    files = freeze(project, program_files=_program_files(inputs) if inputs is not None else None)
+def package(project, target, *, inputs=None, program=None):
+    if program is not None and inputs is None:
+        raise ValueError('caller program requires inputs')
+    files = freeze(project, program_files=_program_files(inputs, program) if inputs is not None else None)
     target = Path(target)
     target.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(target, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
@@ -103,13 +106,15 @@ def _read_delivery(path):
         return {r.filename: archive.read(r) for r in records}
 
 
-def rerun(path):
+def rerun(path, *, trusted_program=None):
     files = _read_delivery(path)
     c.replay_delivery(files)
     if 'inputs.json' not in files:
         raise ValueError('delivery has no program inputs')
+    if ('caller.py' in files) != (trusted_program is not None):
+        raise ValueError('only caller deliveries require a trusted local program')
     inputs = json.loads(files['inputs.json'])
-    local_files = _program_files(inputs)
+    local_files = _program_files(inputs, trusted_program)
     for name, value in local_files.items():
         if files.get(name) != value:
             raise ValueError('local program or environment mismatch: ' + name)
@@ -118,8 +123,12 @@ def rerun(path):
         temp_root = Path(temporary)
         inputs_path, output_path = temp_root / 'inputs.json', temp_root / 'project.json'
         inputs_path.write_bytes(files['inputs.json'])
-        subprocess.run([sys.executable, str(source_root / 'work_program.py'), str(inputs_path), str(output_path)],
-                       cwd=source_root, check=True, capture_output=True, text=True)
+        command = [sys.executable, '-I', '-B', str(source_root / 'work_program.py'), str(inputs_path), str(output_path)]
+        if trusted_program is not None:
+            command.extend(['--trusted-program', str(Path(trusted_program).resolve(strict=True))])
+        result = subprocess.run(command, cwd=temp_root, capture_output=True, text=True)
+        if result.returncode:
+            raise ValueError('program rerun failed: ' + result.stderr.strip())
         fresh = json.loads(output_path.read_text(encoding='utf-8'))
     frozen = json.loads(files['project.json'])
     if fresh['current'] != frozen['current'] or fresh['versions'] != frozen['versions']:
@@ -141,7 +150,8 @@ def replay(path, rebuild):
         source_hashes = runtime.get('source_sha256')
         if isinstance(source_hashes, str):
             source_hashes = {'work_program.py':source_hashes}
-        elif not isinstance(source_hashes, dict) or set(source_hashes) != set(PROGRAM_SOURCES):
+        elif not isinstance(source_hashes, dict) or set(source_hashes) not in (
+                set(PROGRAM_SOURCES), set(PROGRAM_SOURCES) | {'caller.py'}):
             raise ValueError('incomplete frozen source manifest')
         source_names = tuple(sorted(source_hashes))
         names = (*source_names, *fixed_names)

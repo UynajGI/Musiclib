@@ -63,7 +63,9 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("manifest"); p.add_argument("project"); p.add_argument("--output", required=True)
     p = sub.add_parser('render'); p.add_argument('project'); p.add_argument('output'); p.add_argument('--soundfont', required=True); p.add_argument('--bpm', type=int)
     p = sub.add_parser("package"); p.add_argument("project"); p.add_argument("output")
+    p.add_argument('--inputs'); p.add_argument('--program')
     p = sub.add_parser('replay-package'); p.add_argument('package'); p.add_argument('--rebuild')
+    p = sub.add_parser('rerun-package'); p.add_argument('package'); p.add_argument('--trusted-program')
     args = parser.parse_args(argv)
     try:
         if args.command == "sample": c.write_project(c.make_sample(args.name), args.output)
@@ -152,7 +154,10 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "render":
             dump(render(c.read_project(args.project), args.output, args.soundfont, args.bpm))
         elif args.command == "package":
-            release.package(c.read_project(args.project), args.output)
+            inputs = json.loads(Path(args.inputs).read_bytes()) if args.inputs else None
+            release.package(c.read_project(args.project), args.output, inputs=inputs, program=args.program)
+        elif args.command == 'rerun-package':
+            dump(release.rerun(args.package, trusted_program=args.trusted_program))
         elif args.command == 'replay-package':
             dump(release.replay(args.package, args.rebuild))
         return 0
