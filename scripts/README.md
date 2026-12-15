@@ -25,7 +25,9 @@
 
 ## 按导入列表获取 Mathlib 缓存
 
-在 Bash 4 或更高版本中运行。提取脚本未找到任何 Mathlib 导入时会报错。用临时文件接收模块名，确保提取失败时停止执行后续步骤。
+[导入提取器](mathlib_imports.py) 用 `git ls-files -z '*.lean'` 枚举受跟踪的源文件，再读取工作区内容。它匹配单行 `import Mathlib.…` 和 `public import Mathlib.…`，允许行尾 `--` 注释。未跟踪文件和单独的 `import Mathlib` 不进入清单。若出现 `no Mathlib imports found`，先检查文件是否受 Git 跟踪以及导入写法。
+
+在 Bash 4 或更高版本中运行。子 shell 将错误处理和临时文件清理限制在本次调用中。
 
 ```bash
 (
@@ -49,7 +51,14 @@
 lake env lean --run scripts/audit_axioms.lean Core.Pitch Core.Time
 ```
 
-检查器调用 `Lean.collectAxioms` 追踪每条声明的传递依赖，只允许 `propext`、`Classical.choice`、`Quot.sound`。未提供模块或选中的模块合计没有声明时会报错。成功输出 `Checked … declarations in … modules.`。`Musiclib.lean` 只做聚合导入，因此整库审计须列出定义所在的模块。
+检查器调用 `Lean.collectAxioms` 追踪每条声明的传递依赖，只允许 `propext`、`Classical.choice`、`Quot.sound`。`Musiclib.lean` 只做聚合导入，整库审计须列出定义所在的模块。
+
+| 输出 | 含义与处理 |
+| --- | --- |
+| `Checked N declarations in M modules.` | `N` 是选中的声明数，`M` 是传入的模块数。 |
+| `supply at least one module to audit` | 缺少模块参数，检查生成的模块列表。 |
+| `no declarations found` | 所选模块合计没有声明，检查是否只传入了聚合入口。 |
+| `… depends on forbidden axiom …` | 按输出中的模块、声明和公理名追查证明依赖。 |
 
 以下 Bash 命令与 [CI 的模块选择](../.github/workflows/ci.yml)一致，覆盖 Git 跟踪的三组库源码及四个根入口：
 
@@ -63,7 +72,7 @@ for line in sys.stdin:
 lake env lean --run scripts/audit_axioms.lean "${modules[@]}"
 ```
 
-CI 还编译一个间接依赖额外公理的私有定理，核对审计器是否报告定理和公理名。服务模块 `Services.Synthesis.Templates` 在构建服务目标后另行审计。
+CI 的负对照中，私有定理 `hiddenDependency` 经另一个模块的 `importedDependency` 依赖 `foreignAssumption`。审计须失败且输出包含 `hiddenDependency depends on forbidden axiom foreignAssumption`。服务模块 `Services.Synthesis.Templates` 在构建服务目标后另行审计。
 
 ## 蓝图引用检查
 

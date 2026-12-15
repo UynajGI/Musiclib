@@ -1,38 +1,18 @@
-# Topos 模块与文献来源
+# 音乐拓扑斯的地址、形式与局部作品
 
-本页按 `Musiclib.Math.Topos.*` 模块整理具名对象、地址、时间窗层、递归和下降的用途、主要声明及本库所采用的原著版本。文献与 Lean 声明的细项对应见[形式化服务：音乐拓扑斯](../../Services/Formalization/README.md#音乐拓扑斯的定义与证明)。
+[数学库索引](../README.md#地址与局部作品) · [专著定义与证明对照](../../Services/Formalization/README.md)
 
-## 模块用途、主要声明与依赖
+模块名以 `Math.Topos` 开头，声明位于 `Musiclib.Math.Topos` 及其子命名空间。[Math.Topos.Basic](Basic.lean) 通过 [Coordination](Coordination.lean) 导入形式、地址和协调图。[Math.Topos.Denotator](Denotator.lean) 直接使用 Mathlib 的范畴论对象：`FormSpace` 是小地址范畴上的预层，`Coordinate` 在给定地址取值，`Denotator.readdress_comp` 说明沿两个地址箭头相继限制与沿复合箭头限制一致。
 
-| 模块 | 用途与主要声明 | 依赖 | 导入 |
-| --- | --- | --- | --- |
-| `Topos/Denotator` | `Denotator`：以预层/Yoneda 表示坐标对象 | Mathlib CategoryTheory.Yoneda | `Math.Topos.Denotator` |
-| `Topos/ModuleAddress` | `ModuleAddress`：模上的半线性仿射地址与变址 | `Denotator`、`Core.Pitch` | `Math.Topos.ModuleAddress` |
-| `Topos/EmptyAddress` | `EmptyAddress.Indexed`：带系数环索引的空模、箭头及具名点拉回 | `ModuleAddress` | `Math.Topos.EmptyAddress` |
-| `Topos/TimeSite` | 时间开集上的站点和音高赋值层 | `Denotator`、`Core.Pitch` | `Math.Topos.TimeSite` |
-| `Topos/Forms` | `Form`、`interpret`：时间窗上的形式与层解释 | `TimeSite` | `Math.Topos.Forms` |
-| `Topos/Coordination` | `Family`、`Presentation`、`Identifier.mono_iff`：坐标协调族和标识 | `Forms`、`ModuleAddress` | `Math.Topos.Coordination` |
-| `Topos/CoordinationImage` | `SingleLeg` 等：协调图下标识像的恢复条件 | `Coordination` | `Math.Topos.CoordinationImage` |
-| `Topos/Diagram` | `Body`、`Entry`、`Program`：形式图、引用条目和求值程序 | `CoordinationImage`、`Power` | `Math.Topos.Diagram` |
-| `Topos/Power` | 内部幂对象与指数对象比较 | `Denotator`、Mathlib topos/monoidal closed | `Math.Topos.Power` |
-| `Topos/TerminalPower` | 终端幂/sheaf 上的逐点构造性质 | `Forms` | `Math.Topos.TerminalPower` |
-| `Topos/Descent` | `Transition`、`descent`、`unique_class`：局部坐标相容及粘合 | `Forms` | `Math.Topos.Descent` |
-| `Topos/AddressWindows` | `simple_pair`、`comparison_iso`：固定地址后的时间窗积比较 | `Diagram` | `Math.Topos.AddressWindows` |
-| `Topos/OrbitDescent` | `CoordinateAction`、`different_orbits`：交叠同轨、严格代表与全局轨道 | `Descent` | `Math.Topos.OrbitDescent` |
-| `Topos/Recursion` | `Program.wellFounded_unique`、`Sequence.terminal`、`Duet`：依赖递归及流的终余代数 | `Diagram`、Mathlib endofunctor algebra/limits | `Math.Topos.Recursion` |
-| `Topos/Basic` | 基础对象与原著定义的有限模型对照 | `Coordination` | `Math.Topos.Basic` |
-
-表中依赖是本库直接 imports；Mathlib 依赖仅在说明核心数学基础处列出。每个单模块路径均可直接导入，源码目录和总入口见[Math 模块索引](../README.md#认知预测与局部作品)。
-
-固定地址时，先用[标识与协调图](Coordination.lean)检查逐坐标相容，再用[标识像](CoordinationImage.lean)判断能否恢复对象。改用时间窗覆盖时，另核重叠处坐标是否一致。原文到声明的对应关系见[定义与证明对照](../../Services/Formalization/README.md#音乐拓扑斯的定义与证明)。
-
-在 49.3 和 49.6 的对象上，阶段 53 增加两种库内构造。[AddressWindows](AddressWindows.lean) 先在小范畴的地址 `A` 取值，再取各开窗到 `F(A)` 的所有函数。`simple_pair` 比较常值预层和简单形式，`comparison_iso` 对任意两个预层成立。[OrbitDescent](OrbitDescent.lean) 允许与限制交换的群作用。二窗交叠处同轨即可选择严格相容的代表；将右窗代表固定后，左窗的两种选择能否由右窗稳定子联系，恰好决定粘合结果是否全局同轨。`different_orbits` 取全部十二音级置换为作用群。
-
-给一段旋律换名称、换观察地址或换窗口，改变的是不同对象。49.2 核对地址映射，49.3 核对形式与标识，49.5 给出递归所需的依赖条件，49.6 讨论局部读数能否确定作品。各版本原文与声明逐条对读见[专著定义表](../../Services/Formalization/README.md#音乐拓扑斯的定义与证明)。
+**文献版本。**
 
 Mazzola，[《Mathematical Music Theory—Status Quo 2000》](https://www.epos.uni-osnabrueck.de/books/m/ma_nl004/pages/42.htm)，收入 2004 年论文集，第 42–77 页。[稿本](http://repmus.ircam.fr/_media/mamux/documents/mazzola-status-2001.pdf) §2.2（13–15 页）给出形式空间、标识与协调图，§2.4（17–18 页）把名称、地址、形式和坐标合为具名对象。[版本对照](../../Services/Formalization/README.md#音乐拓扑斯的定义与证明)与 [Basic.lean](Basic.lean) 说明原文定义以及小地址范畴的选择。
 
 ## 按环区分的空模（49.2）
+
+[Math.Topos.ModuleAddress](ModuleAddress.lean) 导入 `Denotator` 和 `Core.Pitch`。`ModuleAddress.Change` 把标量同态、半线性部分与平移量合成地址箭头。`same_points_distinct_scalars` 展示相同点函数可带不同标量同态。[Math.Topos.EmptyAddress](EmptyAddress.lean) 在此基础上增加 `EmptyAddress.Indexed.Mod.empty`，以 `fromEmpty` 和 `no_incoming` 刻画空源与空目标的态射。
+
+**来源与条件。**
 
 已核 [Mazzola 2002 专著《The Topos of Music》](https://doi.org/10.1007/978-3-0348-8141-8)附录 E.3 印刷第 1090–1091 页。Definition 140 给出平移与半线性映射的合成，Sorite 13 (i)–(ii) 给出由零点还原平移量与复合。第 1091 页首段在 E.3.1 之前写明 “an additional object ∅ᵣ for each ring R”，接着规定从空模 ∅ᵣ 到 S-模 N 的态射与 Hom(R,S) 双射，非空 N 到 ∅ᵣ 的态射集为空。
 
@@ -42,9 +22,23 @@ Mazzola，[《Mathematical Music Theory—Status Quo 2000》](https://www.epos.u
 
 ## 形式版本与标识（49.3）
 
+[Math.Topos.Coordination](Coordination.lean) 导入 `Forms` 和 `ModuleAddress`。`Identifier.mono_iff` 将标识的单态射条件化为逐地址单射。[Math.Topos.CoordinationImage](CoordinationImage.lean) 用 `Presentation.imageAt` 检验相容坐标是否落在标识像中，`unique_on_image` 刻画像内恢复。[Math.Topos.Diagram](Diagram.lean) 依赖 `CoordinationImage` 和 `Power`，`Body.frameIso` 给出版本之间的框架同构。
+
+**来源与条件。**
+
 2002 年专著 §6.2.2 印刷第 63–64 页 Definition 3 (i)–(iv) 列出五类符号、非空名、标识及协调图。第 64 页 (iii) 给出标识方向；(iv) 的 Simple 项列单顶点可表预层，本库据此选取可表框架。[2004 年后记第 81 页](https://www.epos.uni-osnabrueck.de/books/m/ma_nl004/pages/81.htm)使用四类，[第 82 页 Remark 2](https://www.epos.uni-osnabrueck.de/books/m/ma_nl004/pages/82.htm)指出单点图可用于改名。[Diagram](Diagram.lean) 的 `Body.revise` 仅替换 Syn；`Entry.recover` 与 `Entry.image_iff` 沿框架同构保持原标识及其像，包括非满标识。`Program.revise_resolves` 处理已经求值的条目，保留各前驱引用与空间。`Form.interpret` 的时间窗层采用另一组构造。蓝图 `thm:p4-revision`。
 
+## 时间窗、形式与内部幂
+
+[Math.Topos.TimeSite](TimeSite.lean) 从 `Core.Pitch` 和 `Denotator` 构造时间开窗上的音级赋值。`existsUnique_pitch_gluing` 由交窗一致性给出唯一整体赋值。[Math.Topos.Forms](Forms.lean) 递归解释形式，`rawSum_not_sheaf` 和 `rawPower_not_sheaf` 检查逐窗构造的层条件。
+
+[Math.Topos.Power](Power.lean) 依赖 `Denotator`，以 `internalPower` 和 `powerSections` 描述预层的内部幂。[Math.Topos.TerminalPower](TerminalPower.lean) 导入 `Forms`，比较终对象内部幂与逐点幂的层化。在 Sierpiński 空间上，`internalThree` 的全局截面对应三个开集，`rawTwo` 的全局截面只有两个值。
+
+**模型条件。** [Math.Topos.AddressWindows](AddressWindows.lean) 依赖 `Diagram`，先固定小范畴中的地址 `A`，再取时间窗到 `F(A)` 的所有函数。`comparison_iso` 对任意两个预层给出二元积的比较同构，`simple_pair` 比较常值预层与简单形式。该解释与上述内部幂比较使用不同的构造。
+
 ## 良基递归与函子不动点（49.5）
+
+[Math.Topos.Recursion](Recursion.lean) 导入 `Diagram`。`Diagram.Program.wellFounded_unique` 按条目的良基依赖求解；`Recursion.initialAlgebra` 和 `Recursion.terminalCoalgebra` 分别给出初代数与终余代数。`Recursion.Sequence.terminal` 直接处理串流形式的递归方程。
 
 `Program.ObjectAt` 使用 `solve` 求出的条目空间。给定同一依赖关系上构造具名对象的函数，`objects_unique` 在每个固定地址给出唯一对象族。`Named.Element` 则在每个地址上以名称和该名称对应的坐标组成依赖和，`transport_name`、`transport_natural` 逐分量使用 [restrict_naturality](Coordination.lean)。形式空间不随名称变化时，`constantEquiv` 与 [Denotator](Denotator.lean) 一一对应，`constant_name` 与 `constant_readdress` 分别给出名称和变址的相容性。
 

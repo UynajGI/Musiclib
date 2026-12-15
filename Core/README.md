@@ -29,30 +29,25 @@ Core.JumpRules
 
 ## 依赖关系
 
+箭头从依赖模块指向导入它的模块。`Frequency` 只依赖 Mathlib，其余模块的库内依赖如下：
+
 ```text
-Frequency
-
-Pitch ──┐
-       └─> Time ──> ScoreTree ──> AlgebraicScore ──> Sounding ──> Ties ──> Repeats
-
-Repeats ──> JumpRules（按源码命名空间组织）
+Pitch → Time → ScoreTree → AlgebraicScore → Sounding → Ties → Repeats → JumpRules
 ```
 
-具体关系如下：
-
-| 领域 | 源文件 | 直接导入 | 依赖中的主要对象 |
+| 领域 | 源文件 | 直接导入 | 主要对象 |
 | --- | --- | --- | --- |
-| 频率与律制坐标 | `Core/Frequency.lean` | `Mathlib.Algebra.Order.Positive.Field`、`Mathlib.Analysis.SpecialFunctions.Log.Base` | `Frequency`、对数和音分 |
-| 音高与书写音程 | `Core/Pitch.lean` | `Mathlib.Data.ZMod.Basic` | `SpelledPitch`、`Interval`、`PitchClass12` |
-| 时间、节拍、事件、声部 | `Core/Time.lean` | `Core.Pitch`、`Mathlib.Data.NNRat.Defs` | `Duration`、`Event`、`Voice`、`Score` |
-| 泛型谱树 | `Core/ScoreTree.lean` | `Core.Time`、`Mathlib.Algebra.Order.Ring.NNRat` | `ScoreTree`、`PositiveDuration` |
-| 轨道解释 | `Core/AlgebraicScore.lean` | `Core.ScoreTree` | `Algebraic.Score`、`Algebraic.Trackwise` |
-| 发声集合 | `Core/Sounding.lean` | `Core.AlgebraicScore`、Multiset 相关 Mathlib 模块 | `Sounding.Note`、`collect`、`Equivalent` |
-| 延音合并 | `Core/Ties.lean` | `Core.Sounding`、`Mathlib.Logic.Relation` | `Ties.Block`、`Ties.Merge`、`normalize` |
-| 反复展开 | `Core/Repeats.lean` | `Core.Ties` | `Repeats.Passage`、`Visit`、`play` |
-| 跳转执行规则 | `Core/JumpRules.lean` | `Core.Ties`（源码中使用 `Repeats` 的类型） | `Repeats.JumpRules`、`Step`、`Trace` |
+| 频率与律制坐标 | [Frequency](Frequency.lean) | `Mathlib.Algebra.Order.Positive.Field`、`Mathlib.Analysis.SpecialFunctions.Log.Base` | `Frequency`、对数和音分 |
+| 音高与书写音程 | [Pitch](Pitch.lean) | `Mathlib.Data.ZMod.Basic` | `SpelledPitch`、`Interval`、`PitchClass12` |
+| 时间、节拍、事件、声部 | [Time](Time.lean) | `Core.Pitch`、`Mathlib.Data.NNRat.Defs` | `Duration`、`Event`、`Voice`、`Score` |
+| 泛型谱树 | [ScoreTree](ScoreTree.lean) | `Core.Time`、`Mathlib.Algebra.Order.Ring.NNRat` | `ScoreTree`、`PositiveDuration` |
+| 轨道解释 | [AlgebraicScore](AlgebraicScore.lean) | `Core.ScoreTree` | `Algebraic.Score`、`Algebraic.Trackwise` |
+| 发声集合 | [Sounding](Sounding.lean) | `Core.AlgebraicScore`、`Mathlib.Data.Multiset.AddSub`、`Mathlib.Data.Multiset.MapFold` | `Sounding.Note`、`collect`、`Equivalent` |
+| 延音合并 | [Ties](Ties.lean) | `Core.Sounding`、`Mathlib.Logic.Relation` | `Ties.Block`、`Ties.Merge`、`normalize` |
+| 反复展开 | [Repeats](Repeats.lean) | `Core.Ties` | `Repeats.Passage`、`Visit`、`play` |
+| 跳转执行规则 | [JumpRules](JumpRules.lean) | `Core.Repeats` | `Repeats.JumpRules`、`Step`、`Trace` |
 
-`Core.JumpRules` 的声明位于 `Musiclib.Core.Repeats` 命名空间，并使用 `Core.Repeats` 中的 `Passage`、`Position` 和 `Event`。聚合入口先导入 `Core.Repeats`，再导入 `Core.JumpRules`；使用跳转 API 时可直接导入 `Core`，或确保 `Core.Repeats` 已先进入导入环境。
+使用跳转规则时，直接 `import Core.JumpRules` 即可。打开 `Musiclib.Core.Repeats` 命名空间后，可用 `#check JumpRules.Step` 查看单步转换，用 `#check JumpRules.Trace` 查看完整轨迹。
 
 ## `Core/Frequency.lean`：频率与对数坐标
 
@@ -268,7 +263,11 @@ import Core.Sounding
 
 **典型入口**：验证谱面转换是否保持实际发声时使用 `Sounding.same_sound`；从树直接获得带起音的音符集合时使用 `Sounding.collect`；需要定义可组合的“同声”关系时使用 `Sounding.Equivalent`。
 
-## `Core/Ties.lean`：延音链、正规形与重奏
+## 延音与反复
+
+分析挂留时，先用 [Ties](Ties.lean) 区分跨拍延续和同音重新起奏。若谱面含反复，用 [Repeats](Repeats.lean) 的 `Visit` 区分同一原谱位置的不同演奏轮次。含跳转的谱段还可用 [JumpRules](JumpRules.lean) 的 `Trace` 追踪每个输出事件。
+
+### `Core/Ties.lean`：延音链、正规形与重奏
 
 **命名空间**：`Musiclib.Core.Ties`
 
@@ -355,7 +354,7 @@ import Core.Repeats
 import Core.JumpRules
 ```
 
-源码中的 `JumpRules.lean` 使用 `Core.Repeats` 声明的 `Passage`、`Position` 和 `Event`，而文件头直接导入的是 `Core.Ties`。聚合入口 `Core.lean` 已在其前导入 `Core.Repeats`，因此从 `Core` 使用完整跳转 API 时类型均可见。
+[JumpRules](JumpRules.lean) 直接导入 [Core.Repeats](Repeats.lean)。`Step` 描述一次发声或静默跳转，`Trace` 记录沿途输出的原谱位置与事件。
 
 ### 核心类型与定义
 

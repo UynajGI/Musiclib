@@ -66,7 +66,7 @@
 | 54.11 | [ConstrainedPreference](Syntax/Analysis/ConstrainedPreference.lean) | 分组分支数、节拍相位和中心许可共同限定可行域。`commute_iff` 表明筛选与取偏好最大项可交换，当且仅当可行域为空或含有全局最大项。 |
 | 54.12 | [ModalSkeleton](Syntax/Traditions/ModalSkeleton.lean) | 删音保留三段骨干、段端点和两段上行枢纽 17、48 时，保持逐音正时值和返回分支（Rast 经 48，Acemli 经 44）。主音、基线与候选共同移调任意整数格时，`recognizes_transpose_iff` 给出识别的双向保持。 |
 | 54.13 | [OralOrnaments](Syntax/Traditions/OralOrnaments.lean) | `insertion_iff` 要求折返音距吟诵音一格，音节总长至少三格。合并保留骨干子列、歌词、音节边界、总格数和末音。吟诵音、原句与归约句共同移调任意整数步时，`Reduces.translate_iff` 给出归约关系的双向保持。 |
-| 54.14 | [TonalPaths](Syntax/Harmony/TonalPaths.lean) | 相邻调区时间连续，后区入口非 `.stay` 且通过连接检查。严格模式下 `path_strict_each_region_has_cadence` 要求每个区块（含首区）内有完全或不完全正格终止。同谱末两列可读作 C 大调的 V7/V–V 或 G 大调的 V7–I。 |
+| 54.14 | [TonalPaths](Syntax/Harmony/TonalPaths.lean) | 相邻调区时间连续，后区入口非 `.stay` 且通过连接检查。严格模式（`r.passing = false`）下，`path_strict_block_cadence` 给出每个区块（含首区）内的完全或不完全正格终止；`path_strict_each_region_has_cadence` 给出相邻区块中后区的同一结论。同谱末两列可读作 C 大调的 V7/V–V 或 G 大调的 V7–I。 |
 
 ## 阶段 53 的证明结果
 

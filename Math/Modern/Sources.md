@@ -1,23 +1,14 @@
-# Modern 模块与模型来源
+# 序列、随机曲段与离散信号
 
-本页按 `Musiclib.Modern.*` 模块整理序列、谱量化、随机过程和磁带算子的声明及其音乐/信号处理依据。数学模块索引见[Math 模块总览](../README.md#集合音程与变换网络)及[和弦几何、声学与演奏](../README.md#和弦几何声学与演奏)。
+[数学库索引](../README.md#现代技法) · [音列变换](../README.md#集合与变换) · [风格与媒体规则](../../Syntax/Styles/Sources.md)
 
-## 模块用途、主要声明与依赖
-
-| 模块 | 用途与主要声明 | 依赖 | 导入 |
-| --- | --- | --- | --- |
-| `Modern/Rows` | `blocks`、`reblock`、`blockAction`、`same_block`、`marginal_iff`、`pairing`：重排序列分块并核对统计量 | `Transformational.TotalSerialism`、`Tuning.FiveLimit` | `Math.Modern.Rows` |
-| `Modern/Spectral` | `quantize`、`merge`、`pitch_strict_iff`、`partial_order`：有限谱、分音量化和序关系 | `Acoustics.Spectralism` | `Math.Modern.Spectral` |
-| `Modern/Chance` | `Form`、`correlated`、`independent`、`two_clouds`、`duplicate_count`：有限随机过程与方差 | `Expectation.Xenakis` | `Math.Modern.Chance` |
-| `Modern/Tape` | `splice`、`rewind`、`shift_fir`、`stretch_fir`、`causal_fir`、`commute_iff`：离散时间剪接与信号算子 | `Acoustics.Spectralism` | `Math.Modern.Tape` |
-
-依赖列列出本库直接 imports。下面各节保留每组声明的论文、章节和取值条件。
-
-比较重复先定观察单位：参数行按下标读，循环声部按相位读，离散信号按样本读。相同音高序列可以搭配不同的时值行；相同采样点也可能来自不同频率。对应定理见[变换与音列](../README.md#集合音程与变换网络)和[演奏与信号](../README.md#和弦几何声学与演奏)，具体编配见[风格与媒体](../../Syntax/README.md#风格与媒体)。
-
-文献提供作曲技法和信号处理术语，分块、步长、量化网格、概率与信号例由本库选取。38.2 比较循环重排后的相位，38.3 按频率或音分检验误差，38.4 按正权路径检查终止，38.5 在离散采样时刻检查信号算子。[风格与媒体规则](../../Syntax/Styles/Sources.md)另按乐谱和播放记录核对。
+`Math.Modern` 的前三个模块在 `Musiclib.Modern` 下声明对象，磁带算子位于 `Musiclib.Modern.Tape`。参数列按下标比较，循环声部按相位比较，离散信号按样本比较。各节给出这些观察量保持不变的条件。
 
 ## 38.2 序列、分组与相位
+
+[Math.Modern.Rows](Rows.lean) 导入 `Math.Transformational.TotalSerialism` 和 `Math.Tuning.FiveLimit`。`reblock` 重排位置，`same_block` 检查分块是否保持；`first` 求单列的相位首返，`first_sync` 求两列同时复位的最小正轮数。
+
+**来源与条件。**
 
 Milton Babbitt，[“Some Aspects of Twelve-Tone Composition (1955)”](https://doi.org/10.1515/9781400841226.38)，收录于 *The Collected Essays of Milton Babbitt*，Princeton University Press，2011，第 38–47 页。十二音行采用 [Serialism](../Transformational/Serialism.lean) 的 `rowAction` 和 `forms`。原形 P 保持原列，倒影 I 关于零轴取负，逆行 R 反转位置，逆行倒影 RI 同时进行这两种操作。[TotalSerialism](../Transformational/TotalSerialism.lean) 为各参数设置独立的位置置换。
 
@@ -26,6 +17,10 @@ Milton Babbitt，[“Some Aspects of Twelve-Tone Composition (1955)”](https://
 Steve Reich，[“Music as a Gradual Process (1968)”](https://doi.org/10.1093/acprof:oso/9780195151152.003.0004)，收录于 *Writings on Music 1965–2000*，Oxford University Press，2004，第 34–36 页。Russell Hartenberger，[“Clapping Music”](https://doi.org/10.1017/cbo9781316584965.014)，收录于 *Performance Practice in the Music of Steve Reich*，Cambridge University Press，2016，第 153–167 页。两篇文献提供渐进过程和相位偏移的音乐背景。`first` 给出每轮偏移 d 格的 n 格循环相位首返周期 n/gcd(n,d)。`sync` 和 `first_sync` 给共同回归的整除条件和最小正轮数。`interlock` 取 12 格移 2 和 8 格移 1，两个周期分别为 6、8，首次同步在第 24 轮。
 
 ## 38.3 量化、分音与采样
+
+[Math.Modern.Spectral](Spectral.lean) 导入 `Math.Acoustics.Spectralism`。`cell` 和 `merge` 比较音分量化后的格点，`partial_order` 比较带误差的分音次序，`samples` 与 `alias_iff` 判定两个频率的复指数在给定采样率下是否可辨。
+
+**来源与条件。**
 
 John Chowning，[“The Synthesis of Complex Audio Spectra by Means of Frequency Modulation”](https://doi.org/10.17743/jaes.1973.21.7.526)，*Journal of the Audio Engineering Society* 21(7)，1973，第 526–534 页。频率调制合成的候选频率沿用 [Spectralism](../Acoustics/Spectralism.lean) 的 `fm`，取有限阶对称边带频率的绝对值。`quantize` 以 200 音分作一全音，等分后取最近格点，半格取上。[Spectral](Spectral.lean) 的 `merge`、`pitch_strict_iff` 给同格合并和严格保序条件。`quarter_grid` 每全音分四格，0 与 24 音分同格，25 音分量化到 50。`partial_order` 要求基频大于相邻两分音的共同误差上界的两倍。
 

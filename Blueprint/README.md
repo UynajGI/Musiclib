@@ -1,6 +1,6 @@
 # Musiclib 证明蓝图导读
 
-蓝图按数学定义、定理及依赖关系组织。它面向阅读证明结构和核对 Lean 声明；历史任务的编号、原文条件和验收记录保存在阶段计划中，当前模块入口则以 [Core](../Core/README.md)、[Math](../Math/README.md)、[Syntax](../Syntax/README.md) 为准。
+从网页核对一条定理时，先读条目中的输入与假设，再把 `\lean{...}` 中的完整声明名放在 `#check` 后。用 `import Musiclib` 导入公共接口。要查定义和证明，按下表进入 [Core](../Core/README.md)、[Math](../Math/README.md) 或 [Syntax](../Syntax/README.md) 的源码索引。原文版本、页码和验收记录见各阶段计划。
 
 [在线蓝图](https://uynajgi.github.io/Musiclib/) · [LaTeX 正文](src/content.tex) · [阶段 53](src/p5.tex) · [阶段 54](src/p6.tex) · [主页](../README.md) · [理论手册](../THEORY.md)
 

@@ -1,39 +1,14 @@
-# Expectation 模块与模型来源
+# 旋律预期、概率推断与随机声群
 
-本页按 Lean 模块记录旋律期待、语料预测、探测音和时间窗计数的用途、主要声明及直接依赖，并保留对应实验与文献定位。模块属于 `Musiclib.Expectation.*`，认知基础见 [Cognition 模块索引](../README.md#认知预测与局部作品)。
+[数学库索引](../README.md#认知与概率) · [语料与留出试验](../../Services/Corpus/README.md)
 
-## 模块用途、主要声明与依赖
-
-| 模块 | 用途与主要声明 | 依赖 | 导入 |
-| --- | --- | --- | --- |
-| `Expectation/Implication` | `Narmour.assess`：按前两段有向音程计算五项期待特征 | `Core.Pitch` | `Math.Expectation.Implication` |
-| `Expectation/Rescaling` | `Narmour.profile_ratio`、`enlargement`：整数半音缩放下比较特征 | `Expectation.Implication` | `Math.Expectation.Rescaling` |
-| `Expectation/Segmentation` | `Segmentation`：局部边界强度、极大值和谱段展开 | `Core.Time` | `Math.Expectation.Segmentation` |
-| `Expectation/Corpus` | `Corpus`：离散序列 n 元组计数与条件频率估计 | `Core.Time`、`Cognition.InfoTheory` | `Math.Expectation.Corpus` |
-| `Expectation/Response` | `Response.resolution`、`respond`：目标音到达时延与响应量 | `Expectation.Corpus` | `Math.Expectation.Response` |
-| `Expectation/Probes` | `Probes`、`KK`：十二音级探测音剖面及评分模型 | `Cognition.TPS`、`Cognition.Ensemble` | `Math.Expectation.Probes` |
-| `Expectation/Xenakis` | `Xenakis`、`Clock`：半开窗起音计数及齐次泊松时钟 | `Expectation.Corpus` | `Math.Expectation.Xenakis` |
-| `Expectation/Integration` | `Fit`、`Views`、`Xenakis.Joint`：模型拟合、历史视角混合、独立过程叠加 | `Xenakis`、`Cognition.TPS`、`Cognition.Ensemble` | `Math.Expectation.Integration` |
-| `Expectation/MarkedClock` | `Xenakis.Unordered`、`Clock`、`Enumeration`、`Label`：带音龄过程、给定总数和标记期望 | `Expectation.Xenakis` | `Math.Expectation.MarkedClock` |
-| `Expectation/Prediction` | `Prediction`、`Grammar`：上下文预测与派生语法模型 | `Expectation.Integration` | `Math.Expectation.Prediction` |
-| `Expectation/ContextKeys` | 上下文键的表示与比较 | `Expectation.Prediction` | `Math.Expectation.ContextKeys` |
-| `Expectation/Derivations` | `Prediction.Grammar`：推导及其概率汇总 | `Expectation.Prediction` | `Math.Expectation.Derivations` |
-| `Expectation/FibreWeights` | 推导纤维权重及推导到表层的概率汇总 | `Expectation.Prediction` | `Math.Expectation.FibreWeights` |
-| `Expectation/Inference` | `Inference`：由认知信息处理模型导出的推断 | `Cognition.Processing` | `Math.Expectation.Inference` |
-
-依赖列列出源码直接导入的本库模块；Mathlib 依赖省略。具体文献、实验读数及本库建模假设见下文分节。
-
-同一个音可以作为前一音程的延续、一个片段的开端或时间窗中的一次新起音。比较预测时，用同一段历史和候选集合；比较声群时，先指定按起音、占用还是音对计数。固定窗口的起音数与窗口内某一时刻仍在发声的音数，差别来自起音时刻和持续时间的共同作用。
-
-[认知与概率模块索引](../README.md#认知预测与局部作品)列出相关分布的定义与声明。[听者和作品留出](../../Services/Corpus/README.md#听者刺激和作品留出)另列训练作品、探测位置与有效试次。按作品平均时，每首贡献一个数；按试次平均时，记录较多的作品权重更大。
-
-| 问题 | 观察单位 | 资料 |
-| --- | --- | --- |
-| 哪个音更符合前文？ | 旋律中的相邻音程、有限候选与给定评分 | [暗示与实现](#暗示与实现) · [旋律分段](#旋律分段) |
-| 剖面能否推广到另一调式？ | 十二个音级的汇总评分 | [探测音与调性](#探测音评分与调性层级) |
-| 一段时间内有多少次进入？ | 窗内新增起音，另计仍在发声的音 | [随机音乐与声群](#随机音乐与声群) |
+`Math.Expectation` 中的声明位于 `Musiclib.Expectation` 及其子命名空间，分布与信息量沿用 `Musiclib.Cognition`。旋律模型比较同一段历史之后的候选事件，语法模型把推导映到乐谱，声群模型分开统计起音、发声音和音对。每一种统计量都要指定观察单位。
 
 ## 暗示与实现
+
+[Math.Expectation.Implication](Implication.lean) 导入 `Core.Pitch`，`Narmour.assess` 把两个有向音程变成五项特征。`return_excludes_shrinking` 检查音区回归得分与缩小阈值的关系。[Math.Expectation.Rescaling](Rescaling.lean) 复用这五项定义，`profile_ratio` 比较同比例伸缩前后的评分。
+
+**来源与条件。**
 
 Eugene Narmour，*The Analysis and Cognition of Basic Melodic Structures: The Implication-Realization Model*，University of Chicago Press，1990。`Implication.lean` 采用 E. Glenn Schellenberg、Mayumi Adachi、Kelly T. Purdy 与 Margaret C. McKinnon 在 [Expectancy in Melody: Tests of Children and Adults](https://doi.org/10.1037/0096-3445.131.4.511)（2002，表 1、表 2 及相邻正文）给出的五项量化方法。
 
@@ -45,6 +20,10 @@ Eugene Narmour，*The Analysis and Cognition of Basic Melodic Structures: The Im
 
 ## 旋律分段
 
+[Math.Expectation.Segmentation](Segmentation.lean) 依赖 `Core.Time`。`tones` 合并音前休止，`Cues` 记录三种间隔线索，`flatten_phrases` 检查分段后再拼接能否还原音列。另一种做法由 [Implication](Implication.lean) 的 `Narmour.preferences` 给出，按候选切点集合比较总分。
+
+**来源与条件。**
+
 `Narmour.preferences` 允许任意有限列自然数评分，在非空的有限候选集上比较总分。`FourNotes.local_failure` 取音高 60、62、63、65，第一项加总所选边界的相邻半音距离，第二项给中间切点加两分。禁止相邻切点同时选取；一次操作至多增加和删除各一个切点。该邻域、加分及四音例均由库内指定，与上文实验表的五项预测分开。
 
 Emilios Cambouropoulos，[The Local Boundary Detection Model (LBDM) and its Application in the Study of Expressive Timing](https://www.ofai.at/papers/oefai-tr-2001-11.pdf)，2001，第 2.1 节、图 1。`Segmentation.lean` 按半音数、起音间隔、前音结束至后音开始的休止时值分别计算强度，三项的上限依次为十二个半音、四拍、四拍。这里一拍取四分音符。连续休止累加，附在随后发声的音上，末尾休止不参与计算。
@@ -52,6 +31,10 @@ Emilios Cambouropoulos，[The Local Boundary Detection Model (LBDM) and its Appl
 相邻间隔的变化率为 `|x − y| / (x + y)`，二者均为零时取零。区间强度为本区间长度乘以左右变化率之和。每条曲线除以自身最大值，全零曲线保持为零。沿用图 1 的实验权重 1/4、1/2、1/4。实现选取严格局部极大值，端点复制自身作为缺失的邻居，因此端点与等高平台不切分。`isolated_peak` 证明平稳背景上单个增大的间隔产生强度峰值。`flatten_phrases` 证明按次序拼合分段可还原带前置休止的发声音列。`wholeToneLine` 的两个算例仅改变中间休止，分段分别为四音一组和两音一组。
 
 ## 语料估计与风格统计
+
+[Math.Expectation.Corpus](Corpus.lean) 导入 `Core.Time` 和 `Math.Cognition.InfoTheory`。`collect` 收集后继事件，`estimate` 计算条件频率，`train` 构造上下文模型。[Math.Expectation.Integration](Integration.lean) 导入 `Xenakis`、`Math.Cognition.TPS` 与 `Math.Cognition.Ensemble`，在 `Views` 中组合不同的历史编码。
+
+**来源与条件。**
 
 Marcus T. Pearce 与 Geraint A. Wiggins，[Expectation in Melody: The Influence of Context and Learning](https://doi.org/10.1525/mp.2006.23.5.377)，*Music Perception* 23(5)，2006，377–405。`Corpus.lean` 使用文中讨论的 n 元组频数与可变阶上下文。`pitchClasses` 把单声部转为十二平均律音级序列，忽略休止、音区和等音拼写。也可以直接提供其他离散字母表的观测序列。
 

@@ -1,48 +1,34 @@
-# Sound 模块与测量来源
+# 振动、传播与听觉模型
 
-本页按 `Musiclib.Sound.*` 模块整理声学、听觉和音色 API 的用途、主要声明与依赖，并保留论文、量纲和测量条件。模块导航见[Math 模块索引](../README.md#和弦几何声学与演奏)，接收端测量见[Audio 服务](../../Services/Audio/README.md)。
+[数学库索引](../README.md#声学与听觉) · [实测音频](../../Services/Audio/README.md) · [配器分析](../../Syntax/Instruments/Sources.md)
 
-## 模块用途、主要声明与依赖
+`Math.Sound` 中的声明位于 `Musiclib.Sound` 及其子命名空间。时域样本保留相位，`Musiclib.Acoustics.Spectrum` 只保留频率与振幅。由压力波形转到功率、声级或听觉线索时，须指定参考量、位置和时间窗。
 
-| 模块 | 用途与主要声明 | 依赖 | 导入 |
-| --- | --- | --- | --- |
-| `Sound/Modes` | `StringModel`、`Pipe`、`Mode`、`modalSpectrum`：弦/管模态与衰减振动 | `Acoustics.Roughness` | `Math.Sound.Modes` |
-| `Sound/Waves` | `Waves`：模态波形及微分性质 | `Sound.Modes` | `Math.Sound.Waves` |
-| `Sound/Orthogonality` | `Waves`：周期区间上的正交关系 | `Sound.Waves` | `Math.Sound.Orthogonality` |
-| `Sound/Expansion` | `Expansion`：周期函数的傅里叶表示 | Mathlib Fourier/无穷和模块 | `Math.Sound.Expansion` |
-| `Sound/Stiffness` | `Waves`：弦刚度修正和频率关系 | `Sound.Waves` | `Math.Sound.Stiffness` |
-| `Sound/Oscillator` | `Oscillator`、`Scene`：阻尼振子和耦合振子 | `Sound.Scene`、`Sound.Waves` | `Math.Sound.Oscillator` |
-| `Sound/VirtualPitch` | `fundamental_of_spacing`、`overtonePair_missing`：谐波列的缺失基频 | `Sound.Modes` | `Math.Sound.VirtualPitch` |
-| `Sound/Resonance` | `Resonance`：谐波频率比、共振和分频近似 | `Sound.VirtualPitch` | `Math.Sound.Resonance` |
-| `Sound/Room` | `convolve`、`Measurement`、`DiffuseRoom`：离散房间响应、RT60 与扩散声场 | `Core.Frequency` | `Math.Sound.Room` |
-| `Sound/Propagation` | `Scene`、`DiffuseRoom`：自由场传播、方向辐射和房间路径 | `Sound.Scene` | `Math.Sound.Propagation` |
-| `Sound/Levels` | `PressureWindow`：声压/能量窗与声级换算 | `Sound.Modes`、`Sound.Room` | `Math.Sound.Levels` |
-| `Sound/Spatial` | `ReceiverPair`、`Binaural`：双耳到达时差、能量差与卷积 | `Sound.Room` | `Math.Sound.Spatial` |
-| `Sound/Scene` | 声学场景与路径响应的组合模型 | `Sound.VirtualPitch`、`Sound.Timbre`、`Sound.Room` | `Math.Sound.Scene` |
-| `Sound/Hearing` | `criticalWidth`、`erb`、`bandPower`、`MaskingModel`：听觉滤波与掩蔽 | `Acoustics.Roughness` | `Math.Sound.Hearing` |
-| `Sound/Masking` | `Scene`：延迟相关的时间掩蔽 | `Sound.Gain`、`Sound.Scene` | `Math.Sound.Masking` |
-| `Sound/Timbre` | `Envelope`、`Timbre`、`describe`、`distance`：音色特征 | `Sound.Hearing` | `Math.Sound.Timbre` |
-| `Sound/Gain` | `Envelope`：输入相关增益和包络作用 | `Sound.Timbre` | `Math.Sound.Gain` |
-| `Sound/Identification` | `Identification`：基于观测映射的声音辨识 | `Math.Observation`、`Sound.Spatial`、`Sound.VirtualPitch` | `Math.Sound.Identification` |
-| `Sound/Streams` | `Streams`：音高/音色与起音连续性判据 | `Core.Pitch`、`Sound.Scene` | `Math.Sound.Streams` |
+## 声压、功率与声级
 
-依赖列列出本库直接导入；Mathlib 依赖省略。各处物理近似、变量单位及测量引用见以下对应章节。
+[Math.Sound.Levels](Levels.lean) 导入 [Modes](Modes.lean) 和 [Room](Room.lean)。`modalPressure` 叠加带相位的振动，`PressureWindow` 指定有限观测窗。`superposition` 展开均方声压，`additive_iff` 将均方值可加化为交叉项为零；`level_equivalence` 比较声强级与声压级。
 
-从[数学模型](../README.md#和弦几何声学与演奏)到[实测音频](../../Services/Audio/README.md)时，先确定记录量是压强、功率、声级还是阈值。两个声源相加时需保留相位或另给交叉项条件；按频带判断[配器余量](../../Syntax/Instruments/Sources.md)还要统一校准、参考量和观测时段。
-
-| 要比较的量 | 建模条件 | 复核位置 |
-| --- | --- | --- |
-| 周期与频率 | 区分弦位移和气柱声压的边界条件 | [振动模态](#弦气柱和模态) · [缺失基频](#缺失基频) |
-| 频带与听觉反应 | 给出滤波带宽、遮蔽声与目标声的相对起音 | [传播和时间掩蔽](#耦合传播与时间掩蔽) · [听觉滤波](#听觉滤波掩蔽与响度) |
-| 接收端响应 | 固定位置、方向、时窗和采样率后比较左右耳 | [混响](#房间响应与混响) · [双耳定位](#双耳定位) |
+**量纲与条件。** 声强级按声强比的十进对数乘 10，声压级按均方根声压比的十进对数乘 20。换算要求参考量及介质阻抗相容。`opposite_sources` 用反相抵消说明两个声源的单独功率不足以给出叠加后的均方声压。
 
 ## 弦、气柱和模态
+
+[Math.Sound.Modes](Modes.lean) 导入 `Math.Acoustics.Roughness`，从振动的频率与振幅包络构造 `modalSpectrum`。[Math.Sound.Waves](Waves.lean) 据此检查波动方程与管端条件，`open_pipe` 和 `stopped_pipe` 分别处理两端开口与单端封闭的情况。[Orthogonality](Orthogonality.lean) 的 `full_orthogonal`、`half_orthogonal` 比较两类振型。[Stiffness](Stiffness.lean) 在同一模块基础上引入刚度，`ratio_to_first` 将分音频率与第一分音比较。
+
+[Math.Sound.Expansion](Expansion.lean) 直接使用 Mathlib 的傅里叶分析。`sine_expansion` 和 `stopped_expansion` 各自要求输入属于指定的对称子空间，同时给出振型展开和能量级数的和。
+
+**来源与条件。**
 
 - [OpenStax，《University Physics》，弦上的波速](https://phys.libretexts.org/Bookshelves/University_Physics/University_Physics_(OpenStax)/Book%3A_University_Physics_I_-_Mechanics_Sound_Oscillations_and_Waves_(OpenStax)/16%3A_Waves/16.04%3A_Wave_Speed_on_a_Stretched_String)及[驻波和共振](https://phys.libretexts.org/Bookshelves/University_Physics/University_Physics_(OpenStax)/Book%3A_University_Physics_I_-_Mechanics_Sound_Oscillations_and_Waves_(OpenStax)/16%3A_Waves/16.07%3A_Standing_Waves_and_Resonance)。`StringModel` 在两端固定、均匀柔弦和小振幅近似下取波速 `c = √(T/μ)`、基频 `c/(2L)`，张力用 N、线密度用 kg/m、长度用 m、频率用 Hz。`shape` 给出单位振幅振型，位置区间为 `[0,L]`。
 - [OpenStax，《College Physics》17.5，气柱驻波](https://phys.libretexts.org/Bookshelves/College_Physics/College_Physics_1e_(OpenStax)/17%3A_Physics_of_Hearing/17.05%3A_Sound_Interference_and_Resonance-_Standing_Waves_in_Air_Columns)。`Pipe` 采用等截面理想管，忽略端部修正。两端开口的基频为 `c/(2L)`，单端封闭的基频为 `c/(4L)`。后者只保留奇次谐波。两类模型的编号都从 0 开始。
 - [Julius O. Smith III，《Physical Audio Signal Processing》，Modal Expansion](https://www.dsprelated.com/freebooks/pasp/Modal_Expansion.html)。`Mode` 采用自由衰减解 `A exp(−dt) cos(2πft + φ)`，`d` 的单位为 s⁻¹，`t` 按秒计，物理区间为 `t ≥ 0`。每个分音可设独立衰减率，`d = 0` 对应无阻尼。`modalSpectrum` 在指定时刻取振幅包络，沿用 `Spectrum` 的集合语义，相同的频率与振幅对只保留一次。相位保留在 `displacement` 中。
 
 ## 耦合、传播与时间掩蔽
+
+[Math.Sound.Scene](Scene.lean) 导入 `VirtualPitch`、`Timbre` 和 `Room`。`Coupling` 表示双振子，`Radiation` 表示方向响应，`temporal` 引入起音时差。[Math.Sound.Oscillator](Oscillator.lean) 依赖 `Scene` 和 `Waves`，`energy_deriv` 计算能量变化率，`Scene.normal_iff` 检查耦合系统的简正模。
+
+[Math.Sound.Propagation](Propagation.lean) 依赖 `Scene`。`reflection_tail` 对有界输入 `|x| ≤ M`、路径增益绝对值不超过 `A rⁱ` 且 `0 ≤ r < 1` 的反射序列，给出保留前 `n` 条路径后的误差界 `A M rⁿ/(1−r)`。
+
+**来源与条件。**
 
 [Scene.lean](Scene.lean) 的双振子取相同的单位质量、相同的原有刚度和非负连接弹簧刚度。直接代入刚度矩阵求出同相与反相的角频率平方。[Leishman 与 Strong（2017）](https://doi.org/10.1121/1.4989016) 测量演奏中乐器向不同方向的声辐射，包含演奏者身体对声波的衍射和吸收。`intensity` 采用各向同性自由场近似，平均声强按功率除以球面积计算，物理取值为正半径。`spreading` 在此假设下给出距离加倍时声强降至四分之一的关系。`Radiation` 表示给定频带和方向相对自由场参照的非负均方根声压比。在同介质、相同特性阻抗的远场行波近似下，声强比为声压比平方。`directedRoom` 对同一出射方向的路径施加这个压力比，方向不同的路径需分别求和。`isotropic` 和 `shadow` 分别检查单位响应和该方向响应为零。实测方向、声级标定及插值需由测量数据指定。
 
@@ -53,6 +39,10 @@
 音流组织参照 Bregman 的 *Auditory Scene Analysis*（1990）。`coherent` 分别限制相邻起奏间隔及频差和音色距离的加权和。`grounded` 要求基频与音色描述来自相同的输入频谱。权重和容差为本库试算参数。[Wu 等的两项音流实验](../../Services/Audio/README.md#音流分组的听者留出)分别按起奏间隔、半音差和全部实验条件比较留出听者的漏报率与整合报告比例。这里估计条件均值。音色距离和前、后向掩蔽的衰减参数另待实测。
 
 ## 听觉滤波、掩蔽与响度
+
+[Math.Sound.Hearing](Hearing.lean) 依赖 `Math.Acoustics.Roughness`，`bandPower` 从频谱计算带内功率，`MaskingModel` 比较目标功率与阈值，`sone_doubling` 给出响度级变化与响度倍数的关系。[Math.Sound.Masking](Masking.lean) 依赖 `Gain` 和 `Scene`，`temporal_gain` 检验增益与阈值的配合，`no_static_decoder` 检查缺少相对起音时刻的观察能否判定掩蔽。
+
+**来源与条件。**
 
 - `criticalWidth` 采用 [Zwicker 与 Terhardt（1980）](https://doi.org/10.1121/1.385079) 的临界带宽近似，系数见 [Völk（2015）式 (1)](https://pub.dega-akustik.de/DAGA_2015/data/articles/000054.pdf)。`erb` 采用 [Glasberg 与 Moore（1990）式 (3)](http://audres.org/stn/dlmsupp/DLM-refs/Glasberg1990HearRes47-103.pdf) 的等效矩形带宽，两式都将输入的 Hz 换为 kHz，输出 Hz。两种带宽可以分别传给 `bandPower`。
 - [Moore（2008），Basic auditory processes involved in the analysis of speech sounds](https://pmc.ncbi.nlm.nih.gov/articles/PMC2606789/) 讨论掩蔽的功率谱模型。这里采用矩形通带近似，中心两侧的半带宽边界均包含在内。分音振幅按均方根值解释，忽略相位和交叉项，带内功率由振幅平方求和。`MaskingModel` 使用静听阈功率加带内掩蔽功率乘以指定系数，探测音须先超过静听阈。1 kHz 算例取静听阈 0、系数 1/2、掩蔽音振幅为探测音的 2 倍，比较 1050 Hz 与 1200 Hz。这组数值用于检验带内外分支。
