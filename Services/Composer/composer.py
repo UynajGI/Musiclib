@@ -1113,8 +1113,14 @@ def rewrite(project: dict, score: dict, *, writable: list[dict], spec: dict | No
         boundary_ids.update(event.get("id") for field in ("first", "last") if (event := boundary.get(field)))
         if boundary_ids & changed: changed_boundaries.append({"boundary": boundary.get("at", boundary.get("section")), "event_ids": sorted(boundary_ids & changed)})
     dependencies = sorted(changed | {eid for boundary in changed_boundaries for eid in boundary["event_ids"]})
+    origin = parent['operation'].get('origin_decisions')
+    if origin is None and 'selected' in parent['operation']:
+        selected = next(c for c in parent['operation']['candidates'] if c['candidate_id'] == parent['operation']['selected'])
+        origin = dict(version_id=parent['version_id'], selected=selected['candidate_id'],
+                      backend=selected['backend'], parameters=selected['decisions'].get('parameters',{}))
     return append_version(project, score, actual_spec,
-        {"kind": operation, "writable": writable, "changed_event_ids": sorted(changed),
+        {'origin_decisions': origin,
+         "kind": operation, "writable": writable, "changed_event_ids": sorted(changed),
          'incremental': incremental['dependencies'],
          "dependencies": dependencies, "verification": report, "changed_boundaries": changed_boundaries}, parent["version_id"])
 
@@ -1148,8 +1154,26 @@ def explain(version: dict, event_id_query: str | None = None) -> dict:
     if event_id_query:
         if event_id_query not in index: raise ValueError(f"unknown event id: {event_id_query}")
         vi, ei, event = index[event_id_query]
-        return {"version_id": version["version_id"], "event": event, "voice": vi, "index": ei,
-                "generation_record": version["operation"], "analysis": "event-level source and stored verification only"}
+        spec, op = version['spec'], version['operation']
+        rules = {r['id']:r for r in spec['rules']}
+        start, end, _ = _time_voice(score['voices'][vi])[ei]
+        width = 4*rational(rules.get('meter',{}).get('value',[4,4]))
+        section = next((s['id'] for s in rules.get('form',{}).get('segments',[])
+                        if rational(s['start']) <= start < rational(s['end'])),None)
+        source = event.get('source')
+        source_id = source.get('event_id') if isinstance(source,dict) else None
+        origin = op.get('origin_decisions') or {}
+        chosen = next((x for x in op.get('candidates',[]) if x['candidate_id']==op.get('selected')), {})
+        parameters = origin.get('parameters',chosen.get('decisions',{}).get('parameters',{}))
+        blocks = parameters.get('generation',parameters).get('decisions',[])
+        decision = next((block for block in blocks if block['offset'] <= start < block['offset']+8),None)
+        return dict(version_id=version['version_id'],event=event,voice=vi,index=ei,
+                    generation_record=op, original_decision=decision,
+                    analysis=dict(section=section, bar=int(start//width)+1, start=str(start),end=str(end),
+                                  source_event=index[source_id][2] if source_id in index else None,
+                                  changed_in_revision=event_id_query in op.get('changed_event_ids',[]),
+                                  bindings=[item['id'] for group in ('hard','locked') for item in spec['controls'][group]
+                                            if item.get('target',{}).get('event_id')==event_id_query]))
     return {"version_id": version["version_id"], "operation": version["operation"], "score_sha256": version["score_sha256"],
             "spec_sha256": version["spec_sha256"], "verification": version["operation"].get("verification", "not stored")}
 

@@ -40,6 +40,12 @@ class Workflows(unittest.TestCase):
                     self.assertEqual(a[:32] + a[96:], b[:32] + b[96:])
                 self.assertIn('theorem quartet', c.generate_lean_certificate(project))
                 self.assertTrue(revised['operation']['changed_event_ids'])
+                explanation = c.explain(revised,'q3-e033')
+                self.assertEqual(explanation['analysis']['section'],'development')
+                self.assertEqual(explanation['analysis']['bar'],9)
+                self.assertEqual(explanation['analysis']['source_event'],source['voices'][0][0])
+                self.assertEqual(explanation['original_decision']['offset'],32)
+                self.assertTrue(explanation['original_decision']['domain'])
                 for beat in (31, 95, 96, 127):
                     score = deepcopy(revised['score'])
                     score['voices'][0][beat]['pitch']['alter'] += 1
