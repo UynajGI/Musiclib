@@ -1,4 +1,28 @@
-# 音乐拓扑斯的地址、形式与局部作品
+# Topos 模块与文献来源
+
+本页按 `Musiclib.Math.Topos.*` 模块整理具名对象、地址、时间窗层、递归和下降的用途、主要声明及本库所采用的原著版本。文献与 Lean 声明的细项对应见[形式化服务：音乐拓扑斯](../../Services/Formalization/README.md#音乐拓扑斯的定义与证明)。
+
+## 模块用途、主要声明与依赖
+
+| 模块 | 用途与主要声明 | 依赖 | 导入 |
+| --- | --- | --- | --- |
+| `Topos/Denotator` | `Denotator`：以预层/Yoneda 表示坐标对象 | Mathlib CategoryTheory.Yoneda | `Math.Topos.Denotator` |
+| `Topos/ModuleAddress` | `ModuleAddress`：模上的半线性仿射地址与变址 | `Denotator`、`Core.Pitch` | `Math.Topos.ModuleAddress` |
+| `Topos/EmptyAddress` | `EmptyAddress.Indexed`：带系数环索引的空模、箭头及具名点拉回 | `ModuleAddress` | `Math.Topos.EmptyAddress` |
+| `Topos/TimeSite` | 时间开集上的站点和音高赋值层 | `Denotator`、`Core.Pitch` | `Math.Topos.TimeSite` |
+| `Topos/Forms` | `Form`、`interpret`：时间窗上的形式与层解释 | `TimeSite` | `Math.Topos.Forms` |
+| `Topos/Coordination` | `Family`、`Presentation`、`Identifier.mono_iff`：坐标协调族和标识 | `Forms`、`ModuleAddress` | `Math.Topos.Coordination` |
+| `Topos/CoordinationImage` | `SingleLeg` 等：协调图下标识像的恢复条件 | `Coordination` | `Math.Topos.CoordinationImage` |
+| `Topos/Diagram` | `Body`、`Entry`、`Program`：形式图、引用条目和求值程序 | `CoordinationImage`、`Power` | `Math.Topos.Diagram` |
+| `Topos/Power` | 内部幂对象与指数对象比较 | `Denotator`、Mathlib topos/monoidal closed | `Math.Topos.Power` |
+| `Topos/TerminalPower` | 终端幂/sheaf 上的逐点构造性质 | `Forms` | `Math.Topos.TerminalPower` |
+| `Topos/Descent` | `Transition`、`descent`、`unique_class`：局部坐标相容及粘合 | `Forms` | `Math.Topos.Descent` |
+| `Topos/AddressWindows` | `simple_pair`、`comparison_iso`：固定地址后的时间窗积比较 | `Diagram` | `Math.Topos.AddressWindows` |
+| `Topos/OrbitDescent` | `CoordinateAction`、`different_orbits`：交叠同轨、严格代表与全局轨道 | `Descent` | `Math.Topos.OrbitDescent` |
+| `Topos/Recursion` | `Program.wellFounded_unique`、`Sequence.terminal`、`Duet`：依赖递归及流的终余代数 | `Diagram`、Mathlib endofunctor algebra/limits | `Math.Topos.Recursion` |
+| `Topos/Basic` | 基础对象与原著定义的有限模型对照 | `Coordination` | `Math.Topos.Basic` |
+
+表中依赖是本库直接 imports；Mathlib 依赖仅在说明核心数学基础处列出。每个单模块路径均可直接导入，源码目录和总入口见[Math 模块索引](../README.md#认知预测与局部作品)。
 
 固定地址时，先用[标识与协调图](Coordination.lean)检查逐坐标相容，再用[标识像](CoordinationImage.lean)判断能否恢复对象。改用时间窗覆盖时，另核重叠处坐标是否一致。原文到声明的对应关系见[定义与证明对照](../../Services/Formalization/README.md#音乐拓扑斯的定义与证明)。
 

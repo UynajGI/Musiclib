@@ -1,6 +1,34 @@
-# 声学与听觉模型的量纲、来源和测量
+# Sound 模块与测量来源
 
-从[数学模型](../README.md#声学与听觉)到[实测音频](../../Services/Audio/README.md)时，先确定记录量是压强、功率、声级还是阈值。两个声源相加时需保留相位或另给交叉项条件；按频带判断[配器余量](../../Syntax/Instruments/Sources.md)还要统一校准、参考量和观测时段。
+本页按 `Musiclib.Sound.*` 模块整理声学、听觉和音色 API 的用途、主要声明与依赖，并保留论文、量纲和测量条件。模块导航见[Math 模块索引](../README.md#和弦几何声学与演奏)，接收端测量见[Audio 服务](../../Services/Audio/README.md)。
+
+## 模块用途、主要声明与依赖
+
+| 模块 | 用途与主要声明 | 依赖 | 导入 |
+| --- | --- | --- | --- |
+| `Sound/Modes` | `StringModel`、`Pipe`、`Mode`、`modalSpectrum`：弦/管模态与衰减振动 | `Acoustics.Roughness` | `Math.Sound.Modes` |
+| `Sound/Waves` | `Waves`：模态波形及微分性质 | `Sound.Modes` | `Math.Sound.Waves` |
+| `Sound/Orthogonality` | `Waves`：周期区间上的正交关系 | `Sound.Waves` | `Math.Sound.Orthogonality` |
+| `Sound/Expansion` | `Expansion`：周期函数的傅里叶表示 | Mathlib Fourier/无穷和模块 | `Math.Sound.Expansion` |
+| `Sound/Stiffness` | `Waves`：弦刚度修正和频率关系 | `Sound.Waves` | `Math.Sound.Stiffness` |
+| `Sound/Oscillator` | `Oscillator`、`Scene`：阻尼振子和耦合振子 | `Sound.Scene`、`Sound.Waves` | `Math.Sound.Oscillator` |
+| `Sound/VirtualPitch` | `fundamental_of_spacing`、`overtonePair_missing`：谐波列的缺失基频 | `Sound.Modes` | `Math.Sound.VirtualPitch` |
+| `Sound/Resonance` | `Resonance`：谐波频率比、共振和分频近似 | `Sound.VirtualPitch` | `Math.Sound.Resonance` |
+| `Sound/Room` | `convolve`、`Measurement`、`DiffuseRoom`：离散房间响应、RT60 与扩散声场 | `Core.Frequency` | `Math.Sound.Room` |
+| `Sound/Propagation` | `Scene`、`DiffuseRoom`：自由场传播、方向辐射和房间路径 | `Sound.Scene` | `Math.Sound.Propagation` |
+| `Sound/Levels` | `PressureWindow`：声压/能量窗与声级换算 | `Sound.Modes`、`Sound.Room` | `Math.Sound.Levels` |
+| `Sound/Spatial` | `ReceiverPair`、`Binaural`：双耳到达时差、能量差与卷积 | `Sound.Room` | `Math.Sound.Spatial` |
+| `Sound/Scene` | 声学场景与路径响应的组合模型 | `Sound.VirtualPitch`、`Sound.Timbre`、`Sound.Room` | `Math.Sound.Scene` |
+| `Sound/Hearing` | `criticalWidth`、`erb`、`bandPower`、`MaskingModel`：听觉滤波与掩蔽 | `Acoustics.Roughness` | `Math.Sound.Hearing` |
+| `Sound/Masking` | `Scene`：延迟相关的时间掩蔽 | `Sound.Gain`、`Sound.Scene` | `Math.Sound.Masking` |
+| `Sound/Timbre` | `Envelope`、`Timbre`、`describe`、`distance`：音色特征 | `Sound.Hearing` | `Math.Sound.Timbre` |
+| `Sound/Gain` | `Envelope`：输入相关增益和包络作用 | `Sound.Timbre` | `Math.Sound.Gain` |
+| `Sound/Identification` | `Identification`：基于观测映射的声音辨识 | `Math.Observation`、`Sound.Spatial`、`Sound.VirtualPitch` | `Math.Sound.Identification` |
+| `Sound/Streams` | `Streams`：音高/音色与起音连续性判据 | `Core.Pitch`、`Sound.Scene` | `Math.Sound.Streams` |
+
+依赖列列出本库直接导入；Mathlib 依赖省略。各处物理近似、变量单位及测量引用见以下对应章节。
+
+从[数学模型](../README.md#和弦几何声学与演奏)到[实测音频](../../Services/Audio/README.md)时，先确定记录量是压强、功率、声级还是阈值。两个声源相加时需保留相位或另给交叉项条件；按频带判断[配器余量](../../Syntax/Instruments/Sources.md)还要统一校准、参考量和观测时段。
 
 | 要比较的量 | 建模条件 | 复核位置 |
 | --- | --- | --- |

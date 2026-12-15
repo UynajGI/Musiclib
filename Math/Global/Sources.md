@@ -1,6 +1,26 @@
-# 律名、音级表与调律实测的取值依据
+# 各地律制模块与来源
 
-按[各地律制](../README.md#各地律制)找计算模块，按[历史记谱与各地传统](../../Syntax/README.md#历史记谱与各地传统)找行进规则。例如同一列音可以全部落在母表内，同时触犯某一方向的禁边。复算时将母表、上行、下行与流派限制分列，避免从音级归属直接推定乐句许可。
+本页按 `Musiclib.Global.*` 模块整理 Lean API，并保留论文、原典、版本、页码和建模取值依据。可从[各地律制模块索引](../README.md#调律音阶与地区音列)进入；Core 的基础音高与时间定义见 [Core API](../../Core/README.md)。
+
+## 模块用途、主要声明与依赖
+
+| 模块 | 用途与主要声明 | 依赖 | 导入 |
+| --- | --- | --- | --- |
+| `Global/Greek` | `Musiclib.Global.Greek`：希腊四音列与接续关系 | `Math.Tuning.Basic` | `Math.Global.Greek` |
+| `Global/Chinese` | `Musiclib.Global.Chinese`：宫调音集、调式与相关表格 | `Math.Tuning.EqualTemperament`、`Core.Time` | `Math.Global.Chinese` |
+| `Global/Lu` | `Musiclib.Global.Chinese`、`Chinese.Repertory`：律名、律高与文献条目 | `Math.Global.Chinese` | `Math.Global.Lu` |
+| `Global/Zheng` | `Musiclib.Global.Chinese.Zheng`：宫调正音、主音位置和计数 | `Math.Global.Lu` | `Math.Global.Zheng` |
+| `Global/ZhuMeasure` | `Musiclib.Global.Chinese.ZhuMeasure`：朱载堉长度表、递推截位和误差界 | `Math.Global.Lu` | `Math.Global.ZhuMeasure` |
+| `Global/ZhuCents` | `Musiclib.Global.Chinese.ZhuCents`：表值到音分的误差界 | `Math.Global.ZhuMeasure` | `Math.Global.ZhuCents` |
+| `Global/Indian` | `Musiclib.Global.Indian`：śruti/grāma 次序、周期和 Tihai 条件 | `Math.Tuning.Basic` | `Math.Global.Indian` |
+| `Global/Carnatic` | `Musiclib.Global.Carnatic`：母表、派生音列及对数频率偏移 | `Math.Global.Indian` | `Math.Global.Carnatic` |
+| `Global/CarnaticEdges` | `Musiclib.Global.Carnatic`：上下行有向禁边与守禁母表判据 | `Math.Global.Carnatic` | `Math.Global.CarnaticEdges` |
+| `Global/Maqam` | `Musiclib.Global.Maqam`：不同等分下的 maqam 音程步数 | `Core.Pitch` | `Math.Global.Maqam` |
+| `Global/Gamelan` | `Musiclib.Global.Gamelan`：甘美兰实测音分表与声部关系 | `Math.Acoustics.Sethares`、`Core.Pitch` | `Math.Global.Gamelan` |
+
+每行“依赖”列列出源码中的本库直接 `import`；Mathlib 依赖省略。各行导入名是单模块入口，聚合入口见 [`Math.lean`](../../Math.lean)。
+
+按[历史记谱与各地传统](../../Syntax/README.md#历史记谱与各地传统)找行进规则。例如同一列音可以全部落在母表内，同时触犯某一方向的禁边。复算时将母表、上行、下行与流派限制分列，避免从音级归属直接推定乐句许可。
 
 同名音级在不同表中可能采用不同的八度和起点。查算频率时，先确定所引版本按相生顺序、音高顺序还是相邻音程排列，再将条目换成库内坐标。[各地版本对照](../../PLAN4-Chapters39-44.md)另列原书页码和未校材料。
 

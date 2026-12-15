@@ -1,6 +1,19 @@
-# 序列重排、随机曲段与信号处理的模型来源
+# Modern 模块与模型来源
 
-比较重复先定观察单位：参数行按下标读，循环声部按相位读，离散信号按样本读。相同音高序列可以搭配不同的时值行；相同采样点也可能来自不同频率。对应定理见[变换与音列](../README.md#集合与变换)和[演奏与信号](../README.md#演奏与信号)，具体编配见[风格与媒体](../../Syntax/README.md#风格与媒体)。
+本页按 `Musiclib.Modern.*` 模块整理序列、谱量化、随机过程和磁带算子的声明及其音乐/信号处理依据。数学模块索引见[Math 模块总览](../README.md#集合音程与变换网络)及[和弦几何、声学与演奏](../README.md#和弦几何声学与演奏)。
+
+## 模块用途、主要声明与依赖
+
+| 模块 | 用途与主要声明 | 依赖 | 导入 |
+| --- | --- | --- | --- |
+| `Modern/Rows` | `blocks`、`reblock`、`blockAction`、`same_block`、`marginal_iff`、`pairing`：重排序列分块并核对统计量 | `Transformational.TotalSerialism`、`Tuning.FiveLimit` | `Math.Modern.Rows` |
+| `Modern/Spectral` | `quantize`、`merge`、`pitch_strict_iff`、`partial_order`：有限谱、分音量化和序关系 | `Acoustics.Spectralism` | `Math.Modern.Spectral` |
+| `Modern/Chance` | `Form`、`correlated`、`independent`、`two_clouds`、`duplicate_count`：有限随机过程与方差 | `Expectation.Xenakis` | `Math.Modern.Chance` |
+| `Modern/Tape` | `splice`、`rewind`、`shift_fir`、`stretch_fir`、`causal_fir`、`commute_iff`：离散时间剪接与信号算子 | `Acoustics.Spectralism` | `Math.Modern.Tape` |
+
+依赖列列出本库直接 imports。下面各节保留每组声明的论文、章节和取值条件。
+
+比较重复先定观察单位：参数行按下标读，循环声部按相位读，离散信号按样本读。相同音高序列可以搭配不同的时值行；相同采样点也可能来自不同频率。对应定理见[变换与音列](../README.md#集合音程与变换网络)和[演奏与信号](../README.md#和弦几何声学与演奏)，具体编配见[风格与媒体](../../Syntax/README.md#风格与媒体)。
 
 文献提供作曲技法和信号处理术语，分块、步长、量化网格、概率与信号例由本库选取。38.2 比较循环重排后的相位，38.3 按频率或音分检验误差，38.4 按正权路径检查终止，38.5 在离散采样时刻检查信号算子。[风格与媒体规则](../../Syntax/Styles/Sources.md)另按乐谱和播放记录核对。
 
