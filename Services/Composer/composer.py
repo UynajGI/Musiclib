@@ -803,7 +803,11 @@ def certificate_bundle(project: dict, version_id: str | None = None) -> dict:
     # This is a frozen certificate input. Lean replay is delegated to the designated remote runner.
     score_data = {"version": 1, "voices": [[{"pitch": event["pitch"], "duration": event["duration"]} for event in voice]
                                       for voice in final_score["voices"]]}
-    return {"format": "musiclib.composer.certificate-input", "format_version": 1, "project_id": project["project_id"],
+    lean_source = generate_lean_certificate(project, version['version_id'])
+    declarations = re.findall(r'^theorem ([A-Za-z0-9_]+)', lean_source, re.MULTILINE)
+    return {'format':'musiclib.composer.certificate-input', 'format_version':1,'project_id':project['project_id'],
+            'lean_source_sha256':hashlib.sha256(lean_source.encode()).hexdigest(),
+            'declarations':['ComposerProof.'+name for name in declarations],
             "version_id": version["version_id"], "score_sha256": digest(final_score), "spec_sha256": digest(version["spec"]),
             "event_manifest": event_manifest, "score_data": score_data,
             "propositions": ["ScoreData v1 decodes to a non-empty Lean score"],
@@ -860,6 +864,47 @@ def generate_lean_certificate(project: dict, version_id: str | None = None) -> s
                   '    tracks.all (fun xs ↦ decide (xs.length = 128) &&',
                   '      decide (xs.take 8 = (xs.drop 96).take 8) &&',
                   '      xs.all (fun e ↦ match e with | .note _ d => decide (d = 1) | .rest _ => false)) = true := by decide +kernel']
+    witnesses = []
+    rules = {r['id']:r for r in version['spec']['rules']}
+    def expect(start, keys, durations):
+        if type(start) is not int or start < 0:
+            raise ValueError('expected a natural number event offset')
+        events = [dict(pitch=_pitch_from_midi(k) if k is not None else None,duration=d)
+                  for k,d in zip(keys,durations,strict=True)]
+        witnesses.append((start, events))
+    if 'movement-themes' in rules:
+        rule = rules['movement-themes']
+        for start in rule['entries']:
+            expect(start,rule['theme'] if start in rule['returns'] else rule['theme'][::-1],[[1,1]]*8)
+    if 'band' in rules:
+        rule = rules['band']
+        for start in rule['entries']:
+            expect(start,rule['melody'],[[1,1]]*8)
+    if 'bhupali' in rules:
+        rule = rules['bhupali']
+        for start in range(0,32,8):
+            expect(start,[rule['tonic']+d for d in rule['route']],rules['rhythm-cycle']['durations'])
+    if 'row-groups' in rules:
+        rule = rules['row-groups']
+        for i, transform in enumerate(rule['transforms']):
+            start = 12*i
+            keys = [60 + d if ((start+j)//rule['width'])%2 == 0 else None
+                    for j,d in enumerate(repertoire.row_form(rule['row'],transform))]
+            expect(start,keys,[[1,1]]*12)
+    if 'cue-timing' in rules and 'theme' in rules['cue-timing']:
+        rule = rules['cue-timing']
+        for cue in rule['cues']:
+            expect(cue['beat'],rule['theme'],[[1,1]]*8)
+    if 'transition-edges' in rules and 'tonic' in rules['transition-edges']:
+        rule = rules['transition-edges']
+        for region in rule['sections']:
+            for start in (int(rational(region['start'])),int(rational(region['end']))-1):
+                expect(start,[rule['tonic']],[[1,1]])
+    for i,(start,reference) in enumerate(witnesses):
+        literal = lean_score_literal(dict(version=1,voices=[reference]))
+        lines += [f'def reference{i} : Score := {literal}',
+                  f'theorem material_{i} : (tracks.take 1).map (fun xs ↦ (xs.drop {start}).take {len(reference)}) =',
+                  f'    reference{i}.voices.map Voice.events := by decide +kernel']
     return '\n'.join([*lines, 'end ComposerProof', ''])
 
 

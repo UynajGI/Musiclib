@@ -5,10 +5,9 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import zipfile
 from pathlib import Path
 
-from composer import (ALLOWED_CONTROLS, canonical, export_version, certificate_bundle, compare, compose,
+from composer import (ALLOWED_CONTROLS, export_version, certificate_bundle, compare, compose,
                       arrange, continue_piece, generate, rewrite_middle, select,
                       current, explain, export_score, generate_lean_certificate, import_score, make_sample, migration,
                       new_project, package_manifest, prepare, read_project, replay_bundle, replay_delivery,
