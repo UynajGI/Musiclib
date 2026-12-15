@@ -42,6 +42,25 @@ class Listening(unittest.TestCase):
                 self.assertAlmostEqual(meta['matched']['lufs'],-23,delta=0.1)
                 self.assertLess(meta['matched']['dbtp'],-1)
 
+    @unittest.skipUnless(shutil.which('ffmpeg'),'FFmpeg required')
+    def test_silence_and_peak_headroom(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            reference, revision = folder/'quiet.wav', folder/'transient.wav'
+            native_audio.write_pcm(reference, [0] * 88200)
+            with self.assertRaisesRegex(ValueError, 'silent'):
+                l._measure(reference)
+            samples = [round(800*math.sin(2*math.pi*440*i/44100)) for i in range(88200)]
+            native_audio.write_pcm(reference, samples)
+            samples[44100] = 32767
+            native_audio.write_pcm(revision, samples)
+            stats = l._match(dict(reference=reference, revision=revision), folder)
+            target = stats['revision']['lufs'] - stats['revision']['dbtp'] - 2
+            self.assertLess(target, -23)
+            for meta in stats.values():
+                self.assertAlmostEqual(meta['matched']['lufs'], target, delta=0.1)
+            self.assertAlmostEqual(stats['revision']['matched']['dbtp'], -2, delta=0.1)
+
     @unittest.skipUnless(os.getenv('COMPOSER_SOUNDFONT'),'set COMPOSER_SOUNDFONT for full rendering')
     def test_blind_packets(self):
         with tempfile.TemporaryDirectory() as directory:

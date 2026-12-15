@@ -4,6 +4,8 @@ Musiclib 是用 Lean 4 编写的音乐理论库。你可以用带拼写的音高
 
 [理论范围与模型条件](THEORY.md) · [阶段 54 验收](PLAN6.md#验收记录) · [蓝图导读](Blueprint/README.md) · [在线蓝图](https://uynajgi.github.io/Musiclib/) · [服务手册](Services/README.md)
 
+[Musiclib Composer](Services/Composer/README.md) 提供 Python SDK 和命令行工具，可从主题生成乐谱、改写指定段落、查询音符来源并导出 Lean 证书。参阅[总体规划](COMPOSER.md)和[公理设计说明](Services/Composer/DESIGN.md)。
+
 ## 快速开始
 
 工具链由 [lean-toolchain](lean-toolchain) 固定为 `leanprover/lean4:v4.34.0`。依赖和目标由 [lakefile.toml](lakefile.toml) 声明，Mathlib 固定为 `v4.34.0`。在仓库根目录准备 elan、Lean 和 Lake 后：
