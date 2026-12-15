@@ -272,7 +272,9 @@ def conflicts(spec: dict, score: dict) -> list[dict]:
     for item in spec["controls"]["locked"]:
         target = item.get("target", {})
         eid = target.get("event_id")
-        if eid not in index: continue
+        if eid not in index:
+            result.append(dict(kind='missing_locked_event', constraint_id=item['id'], event_id=eid, source=item['source']))
+            continue
         event = index[eid][2]
         properties = item.get("properties", {key: item[key] for key in ("pitch", "duration", "tie", "articulation", "velocity") if key in item})
         for field, expected in properties.items():
@@ -334,6 +336,118 @@ def _time_voice(voice: list[dict]) -> list[tuple[Fraction, Fraction, dict]]:
     return out
 
 
+def _flat_notes(score: dict, voice_index: int = 0) -> list[dict]:
+    return [event for event in score['voices'][voice_index] if event.get('pitch') is not None]
+
+
+def verify_rules(score: dict, spec: dict) -> tuple[list[dict], dict]:
+    """Evaluate explicit musical and media rules against final score events."""
+    errors: list[dict] = []
+    evidence: dict = {}
+    timed = [_time_voice(voice) for voice in score['voices']]
+    known = {'quartet', 'meter', 'tempo', 'form', 'sample-family', 'sections', 'motif-return',
+             'pitch-class-set', 'prime-row', 'chord-bass', 'lyrics-alignment', 'cue-timing',
+             'transition-edges', 'instrument-range', 'rhythm-cycle'}
+    for rule in spec.get('rules', []):
+        kind = rule.get('id')
+        if kind not in known:
+            errors.append({'kind': 'unsupported_rule', 'rule_id': kind, 'source': rule.get('source')})
+            continue
+        if kind == 'form':
+            segments = rule.get('segments', [])
+            bounds = [(Fraction(*s['start']), Fraction(*s['end']), s.get('id')) for s in segments]
+            gaps = []
+            for (_, prior_end, prior_id), (next_start, _, next_id) in zip(bounds, bounds[1:]):
+                if prior_end != next_start:
+                    gaps.append({'left': prior_id, 'right': next_id, 'left_end': str(prior_end), 'right_start': str(next_start)})
+            if segments and bounds[0][0] != 0:
+                gaps.append({'left': None, 'right': bounds[0][2], 'left_end': '0', 'right_start': str(bounds[0][0])})
+            work_end = max((line[-1][1] for line in timed), default=Fraction(0))
+            if bounds and bounds[-1][1] != work_end:
+                gaps.append({'left': bounds[-1][2], 'right': None, 'left_end': str(bounds[-1][1]), 'right_start': str(work_end)})
+            if gaps: errors.append({'kind': 'form_not_contiguous_or_complete', 'rule_id': kind, 'gaps': gaps})
+            evidence[kind] = {'segments': [{'id': sid, 'start': [a.numerator,a.denominator], 'end': [b.numerator,b.denominator]} for a,b,sid in bounds]}
+        elif kind == 'meter':
+            numerator, denominator = rule['value']
+            measure_beats = Fraction(numerator * 4, denominator)
+            bad = []
+            for vi, voice in enumerate(score['voices']):
+                length = sum((rational(e['duration']) for e in voice), Fraction(0))
+                if length % measure_beats: bad.append({'voice': vi, 'duration': str(length)})
+            if bad: errors.append({'kind': 'meter_duration_mismatch', 'rule_id': kind, 'voices': bad})
+            evidence[kind] = {'quarter_beats_per_bar': [measure_beats.numerator, measure_beats.denominator]}
+        elif kind == 'motif-return':
+            source_id = rule['source_material']
+            source = next((m for m in spec.get('source_materials', []) if m.get('id') == source_id), None)
+            if source is None:
+                errors.append({'kind': 'missing_motive_source', 'rule_id': kind, 'source_material': source_id}); continue
+            reference = source['events']; start = rational(rule['start'])
+            duration = sum((rational(x['duration']) for x in reference), Fraction(0))
+            for vi, voice in enumerate(timed):
+                actual = [(e.get('pitch'), e['duration']) for a, _, e in voice if start <= a < start + duration]
+                expected = [(e.get('pitch'), e['duration']) for e in reference]
+                if actual != expected: errors.append({'kind': 'motive_return_mismatch', 'rule_id': kind, 'voice': vi, 'start': str(start)})
+                evidence[f'{kind}:{vi}'] = {'event_count': len(actual), 'start': [start.numerator,start.denominator]}
+        elif kind == 'pitch-class-set':
+            allowed = set(rule['classes']); bad=[]
+            for vi, voice in enumerate(score['voices']):
+                for ei, event in enumerate(voice):
+                    if event.get('pitch') and _midi_pitch(event['pitch']) % 12 not in allowed:
+                        bad.append({'voice':vi,'event':ei,'id':event['id'],'pitch_class':_midi_pitch(event['pitch'])%12})
+            if bad: errors.append({'kind':'pitch_class_outside_set','rule_id':kind,'events':bad})
+            evidence[kind] = {'allowed_classes':sorted(allowed)}
+        elif kind == 'prime-row':
+            row = rule['row']; vi = rule.get('voice',0); start = rule.get('start',0)
+            actual = [_midi_pitch(e['pitch']) % 12 for e in _flat_notes(score,vi)][start:start+len(row)]
+            if actual != row: errors.append({'kind':'prime_row_mismatch','rule_id':kind,'voice':vi,'start_index':start,'expected':row,'actual':actual})
+            evidence[kind] = {'expected':row,'actual':actual}
+        elif kind == 'chord-bass':
+            vi = rule.get('voice',len(score['voices'])-1); roots=rule['roots']; width=rule.get('beats_per_chord',4); bad=[]
+            for ci, root in enumerate(roots):
+                beat=Fraction(ci*width); event=next((e for a,b,e in timed[vi] if a<=beat<b),None)
+                if event is None or event.get('pitch') is None or _midi_pitch(event['pitch'])%12 != root:
+                    bad.append({'chord_index':ci,'beat':str(beat),'root':root,'event_id':event.get('id') if event else None})
+            if bad: errors.append({'kind':'chord_bass_mismatch','rule_id':kind,'events':bad})
+            evidence[kind] = {'voice':vi,'roots_checked':len(roots)}
+        elif kind == 'lyrics-alignment':
+            vi=rule.get('voice',0); notes=_flat_notes(score,vi); syllables=rule['syllables']
+            if len(notes)<len(syllables): errors.append({'kind':'lyric_syllable_without_note','rule_id':kind,'syllables':len(syllables),'notes':len(notes)})
+            evidence[kind] = {'syllables':len(syllables),'sounding_notes':len(notes),'aligned_prefix':min(len(syllables),len(notes))}
+        elif kind == 'cue-timing':
+            bpm=rule['bpm']; fps=Fraction(*rule['fps']); cues=[]
+            for cue in rule['cues']:
+                frames=Fraction(cue['beat']*60,bpm)*fps; error=abs(frames-cue['frame'])
+                entry={'cue':cue['id'],'expected_frame':cue['frame'],'actual_frame':float(frames),'error_frames':float(error),'tolerance_frames':cue['tolerance_frames']}
+                cues.append(entry)
+                if error>cue['tolerance_frames']: errors.append({'kind':'cue_timing_out_of_tolerance','rule_id':kind,**entry})
+            evidence[kind]={'fps':[fps.numerator,fps.denominator],'cues':cues}
+        elif kind == 'transition-edges':
+            points={s['id']:Fraction(*s['start']) for s in rule.get('sections',[])}; results=[]
+            for edge in rule['edges']:
+                a=points.get(edge['from']); b=points.get(edge['to']); valid=a is not None and b is not None and b>a and b-a<=Fraction(*edge['max_gap'])
+                entry={'from':edge['from'],'to':edge['to'],'valid':valid,'gap':str(b-a) if a is not None and b is not None else None}
+                results.append(entry)
+                if not valid: errors.append({'kind':'invalid_transition_edge','rule_id':kind,**entry})
+            evidence[kind]={'edges':results}
+        elif kind == 'instrument-range':
+            ranges=rule['ranges']; bad=[]
+            for voice, bounds in ranges.items():
+                vi=int(voice); low,high=bounds
+                for ei,event in enumerate(score['voices'][vi]):
+                    if event.get('pitch') and not low<=_midi_pitch(event['pitch'])<=high:
+                        bad.append({'voice':vi,'event':ei,'id':event['id'],'midi':_midi_pitch(event['pitch']),'range':bounds})
+            if bad: errors.append({'kind':'instrument_range_violation','rule_id':kind,'events':bad})
+            evidence[kind]={'ranges':ranges}
+        elif kind == 'rhythm-cycle':
+            cycle=[rational(d) for d in rule['durations']]; bad=[]
+            for vi,voice in enumerate(score['voices']):
+                actual=[rational(e['duration']) for e in voice[:len(cycle)]]
+                if actual!=cycle: bad.append({'voice':vi,'expected':[str(x) for x in cycle],'actual':[str(x) for x in actual]})
+            if bad: errors.append({'kind':'rhythm_cycle_mismatch','rule_id':kind,'voices':bad})
+            evidence[kind]={'cycle':[str(x) for x in cycle]}
+    return errors, evidence
+
+
 def verify(score: dict, spec: dict, *, segments: list[dict] | None = None, quartet: bool = False) -> dict:
     validate_score(score); validate_spec(spec)
     violations = conflicts(spec, score)
@@ -341,6 +455,8 @@ def verify(score: dict, spec: dict, *, segments: list[dict] | None = None, quart
     totals = [voice[-1][1] for voice in voices]
     if len(set(totals)) > 1:
         violations.append({"kind": "ensemble_duration_mismatch", "voice_durations": [[x.numerator, x.denominator] for x in totals]})
+    rule_violations, rule_evidence = verify_rules(score, spec)
+    violations.extend(rule_violations)
     quartet = quartet or any(r.get('id') == 'quartet' for r in spec['rules'])
     if quartet:
         for vi, voice in enumerate(voices):
@@ -400,7 +516,7 @@ def verify(score: dict, spec: dict, *, segments: list[dict] | None = None, quart
         ensemble = {"method": "pairwise-temporal-scan", "joint_choice_scope": "existing JointChoice covers the declared 2/3 voice theorem only"}
     return {"status": "failed" if violations else "passed", "violations": violations,
             "voice_duration": [[x.numerator, x.denominator] for x in totals], "boundaries": boundaries,
-            "boundary_events": boundary_events, "motive_return": motive_return,
+            "boundary_events": boundary_events, "motive_return": motive_return, "rule_evidence": rule_evidence,
             "ensemble_check": ensemble, "preference_costs": preference_cost(spec, score),
             "coverage": {"program_checked": ["event schema", "stable IDs", "locked values", "duration alignment", "segment bounds", "ensemble windows"],
                          "lean_proved": [], "unverified": ["tonal counterpoint, instrument playability, listening quality"]}}
@@ -442,22 +558,17 @@ def rewrite(project: dict, score: dict, *, writable: list[dict], spec: dict | No
     validate_score(score)
     before = parent["score"]
     old = score_events(before); new = score_events(score)
-    allowed_ids = set()
-    for scope in writable:
-        if "event_id" in scope: allowed_ids.add(scope["event_id"])
-        elif "voice" in scope and "start" in scope and "end" in scope:
-            vi = scope["voice"]
-            start, end = Fraction(*scope["start"]), Fraction(*scope["end"])
-            for candidate in (before, score):
-                if not 0 <= vi < len(candidate["voices"]): continue
-                cursor = Fraction(0)
-                for event in candidate["voices"][vi]:
-                    if start <= cursor < end: allowed_ids.add(event["id"])
-                    cursor += rational(event["duration"])
-        else: raise ValueError("writable scope requires event_id or voice/start/end")
-    changed = set(old) | set(new)
-    changed = {eid for eid in changed if eid not in old or eid not in new or old[eid][2] != new[eid][2]}
-    outside = changed - allowed_ids
+    def positions(piece):
+        return {e['id']: (vi, start, end, e) for vi, voice in enumerate(piece['voices'])
+                for start, end, e in _time_voice(voice)}
+    left, right = positions(before), positions(score)
+    changed = {eid for eid in left.keys() | right.keys() if left.get(eid) != right.get(eid)}
+    def permitted(key, row):
+        return any(s.get('event_id') == key or (s.get('voice') == row[0] and
+                   rational(s['start']) <= row[1] < row[2] <= rational(s['end'])) for s in writable)
+    outside = {key for key in changed for table in (left, right)
+               if key in table and not permitted(key, table[key])}
+    outside.update(key for key in changed if key in {s['target']['event_id'] for s in parent['spec']['controls']['locked']})
     if outside:
         raise ValueError(f"rewrite changed locked/out-of-scope events: {sorted(outside)}")
     actual_spec = copy.deepcopy(spec or parent["spec"])
@@ -557,7 +668,8 @@ def generate_lean_certificate(project: dict, version_id: str | None = None) -> s
              'theorem round_trip : (ScoreData.encode certifiedScore).decode = .ok certifiedScore :=',
              '  ScoreData.decode_encode certifiedScore']
     if any(r['id'] == 'quartet' for r in version['spec']['rules']):
-        reference = version['spec']['source_materials'][0]['theme']
+        source = version['spec']['source_materials'][0]
+        reference = source.get('events') or source['theme']
         literal = lean_score_literal(dict(version=1, voices=[reference]))
         lines += [f'def theme : Score := {literal}',
                   'theorem quartet : tracks.length = 4 ∧ beats = 128 ∧',
@@ -591,9 +703,52 @@ def _io_module(fmt: str):
     return __import__(modules[fmt])
 
 
+def _pitch_from_midi(key: int) -> dict:
+    names = [('C',0),('C',1),('D',0),('D',1),('E',0),('F',0),('F',1),('G',0),('G',1),('A',0),('A',1),('B',0)]
+    if not 0 <= key <= 127: raise ValueError(f'MIDI key outside 0..127: {key}')
+    letter, alter = names[key % 12]
+    return {'letter': letter, 'alter': alter, 'octave': key // 12 - 1}
+
+
+def decode_midi_score(data: bytes) -> dict:
+    try:
+        import mido
+    except ImportError as error:
+        raise RuntimeError('MIDI import requires mido') from error
+    midi_file = mido.MidiFile(file=__import__('io').BytesIO(data))
+    if midi_file.ticks_per_beat <= 0: raise ValueError('SMPTE MIDI time is unsupported')
+    voices=[]
+    for ti, track in enumerate(midi_file.tracks):
+        absolute=0; active={}; notes=[]
+        for message in track:
+            absolute += message.time
+            if message.type in ('note_on','note_off'):
+                channel_key=(message.channel,message.note)
+                if message.type=='note_on' and message.velocity>0:
+                    if channel_key in active: raise ValueError('overlapping repeated MIDI key in track cannot be represented as monophonic voice')
+                    active[channel_key]=absolute
+                else:
+                    if channel_key not in active: raise ValueError('unmatched MIDI note-off')
+                    start=active.pop(channel_key)
+                    if absolute<=start: raise ValueError('zero-duration MIDI note')
+                    notes.append((start,absolute,message.note))
+        if active: raise ValueError('unterminated MIDI note')
+        if not notes: continue
+        notes.sort()
+        events=[]; cursor=0
+        for start,end,key in notes:
+            if start<cursor: raise ValueError('overlapping MIDI polyphony cannot be represented by one sequential voice')
+            if start>cursor: events.append({'id':event_id(),'pitch':None,'duration':[start-cursor,midi_file.ticks_per_beat], 'source':{'kind':'midi-rest','track':ti}})
+            events.append({'id':event_id(),'pitch':_pitch_from_midi(key),'duration':[end-start,midi_file.ticks_per_beat],
+                           'source':{'kind':'midi','track':ti,'ticks':[start,end],'key':key}})
+            cursor=end
+        voices.append(events)
+    if not voices: raise ValueError('MIDI contains no pitched notes')
+    score={'version':1,'voices':voices}; validate_score(score); return score
+
+
 def decode_score(data: bytes, fmt: str) -> dict:
-    if fmt == "midi":
-        raise ValueError("MIDI note import lacks spelling and rest structure; preserve as exchange notes and provide an explicit score conversion")
+    if fmt == 'midi': return decode_midi_score(data)
     score = _io_module(fmt).read(data)
     validate_score(score)
     return score
@@ -606,17 +761,49 @@ def import_score(path: str | Path, fmt: str) -> dict:
     return score
 
 
-def export_score(score: dict, fmt: str, bpm: int | None = None) -> bytes:
+def instruments(version: dict) -> list[dict]:
+    spec = version['spec']
+    if 'instruments' in spec:
+        return spec['instruments']
+    if any(rule['id'] == 'quartet' for rule in spec['rules']):
+        return [{'program': p} for p in [40, 40, 41, 42]]
+    return [{'program': 0} for _ in version['score']['voices']]
+
+
+def tempo(version: dict) -> int:
+    return next((r['value'] for r in version['spec']['rules'] if r['id'] == 'tempo'), 96)
+
+
+def export_version(version: dict, fmt: str) -> bytes:
+    return export_score(version['score'], fmt, bpm=tempo(version), parts=instruments(version))
+
+
+def export_score(score: dict, fmt: str, bpm: int | None = None, *, parts: list[dict] | None = None) -> bytes:
     validate_score(score)
     module = _io_module(fmt)
     # Exchange formats cannot carry Composer IDs; record and report that projection loss separately.
     data = module.write(score_without_ids(score))
-    if fmt == "midi" and bpm is not None:
-        if bpm <= 0: raise ValueError("tempo must be positive quarter notes per minute")
+    if fmt == 'midi':
         from io import BytesIO
         import mido
         midi_file = mido.MidiFile(file=BytesIO(data))
-        midi_file.tracks[0].insert(0, mido.MetaMessage("set_tempo", tempo=round(60_000_000 / bpm), time=0))
+        if parts is not None and len(parts) != len(midi_file.tracks):
+            raise ValueError('one instrument per voice required')
+        for vi, track in enumerate(midi_file.tracks):
+            part = parts[vi] if parts else None
+            channel = 9 if part and part.get('drums') else module.CHANNELS[vi]
+            notes = iter(e for e in score['voices'][vi] if e['pitch'])
+            for msg in track:
+                if msg.is_meta:
+                    continue
+                msg.channel = channel
+                if msg.type == 'note_on':
+                    msg.velocity = next(notes).get('velocity', 64)
+            if part and channel != 9:
+                track.insert(0, mido.Message('program_change', channel=channel, program=part['program'], time=0))
+        if bpm is not None:
+            if bpm <= 0: raise ValueError('tempo must be positive quarter notes per minute')
+            midi_file.tracks[0].insert(0, mido.MetaMessage('set_tempo', tempo=round(60_000_000 / bpm), time=0))
         output = BytesIO(); midi_file.save(file=output); data = output.getvalue()
     return data
 
@@ -649,8 +836,14 @@ def replay_delivery(files: dict[str, bytes]) -> dict:
             raise ValueError(f"delivery package file hash mismatch: {name}")
     project = json.loads(files["project.json"])
     certificate = json.loads(files["certificate.json"])
-    if digest(json.loads(files['score.json'])) != current(project)['score_sha256']:
+    version = current(project)
+    if digest(json.loads(files['score.json'])) != version['score_sha256']:
         raise ValueError('delivery score mismatch')
+    certificate = json.loads(files['certificate.json'])
+    if files.get('score-data.json') != canonical(certificate.get('score_data')):
+        raise ValueError('delivery ScoreData mismatch')
+    if 'certificate.lean' in files and files['certificate.lean'].decode('utf-8') != generate_lean_certificate(project, version['version_id']):
+        raise ValueError('delivery Lean certificate mismatch')
     if manifest != package_manifest(project, {k: v for k, v in files.items() if k != 'manifest.json'}):
         raise ValueError('delivery manifest mismatch')
     result = replay_bundle(certificate, project)
@@ -661,25 +854,27 @@ def replay_delivery(files: dict[str, bytes]) -> dict:
 
 
 def make_sample(name: str) -> dict:
-    """Small real event fixtures; quartet sample is a complete 32-bar, four-part piece."""
+    """Create deterministic, source-traceable event fixtures from authored material."""
+    material_path = Path(__file__).with_name('materials.json')
+    materials = json.loads(material_path.read_text(encoding='utf-8'))
     pitches = {"long-form": ["C", "E", "G"], "song": ["C", "D", "E", "G"],
                "cross-tradition": ["D", "E", "F", "A"], "media": ["C", "G", "F", "D"]}
     if name == "quartet-32":
-        base = [["D", 5], ["A", 4], ["D", 4], ["A", 3]]
+        bases = [74, 69, 62, 57]
+        theme = materials['theme']
         voices = []
-        for vi, (letter, octave) in enumerate(base):
+        for vi, base_midi in enumerate(bases):
             events = []
             for beat in range(128):
-                # Opening two-bar motive returns at bar 25; material is constructed as actual score events.
-                motif_index = beat % 8 if beat < 8 or beat >= 96 else (beat + vi * 2) % 16
-                motif = [0, 2, 4, 7, 4, 2, 1, 0]
-                offsets = motif[motif_index % 8]
-                letters = list("DEFGABC")
-                root_ix = letters.index(letter)
-                step = (root_ix + offsets) % 7
-                pitch = {"letter": letters[step], "alter": 0, "octave": octave + (root_ix + offsets) // 7}
-                events.append({"id": f"q{vi+1}-e{beat+1:03d}", "pitch": pitch, "duration": [1, 1],
-                               "source": {"kind": "generated", "motif": "opening-2-bars", "motif_event": motif_index % 8}})
+                if beat < 8 or beat >= 96:
+                    motif_index = beat % 8
+                    midi_pitch = theme[motif_index] + (base_midi - 74)
+                else:
+                    motif_index = (beat + vi * 2) % 16
+                    offsets = [0, 2, 4, 7, 4, 2, 1, 0][motif_index % 8]
+                    midi_pitch = base_midi + offsets
+                events.append({"id": f"q{vi+1}-e{beat+1:03d}", "pitch": _pitch_from_midi(midi_pitch), "duration": [1, 1],
+                               "source": {"kind": "generated", "motif": "opening-motive", "material_event": motif_index % 8}})
             voices.append(events)
         score = {"version": 1, "voices": voices}
         spec = {"controls": {k: [] for k in ALLOWED_CONTROLS}, "rules": [{"id": "meter", "value": [4, 4]},
@@ -687,8 +882,8 @@ def make_sample(name: str) -> dict:
                 {"id": "opening", "start": [0, 1], "end": [32, 1]},
                 {"id": "development", "start": [32, 1], "end": [96, 1]},
                 {"id": "return", "start": [96, 1], "end": [128, 1]}]}],
-            "source_materials": [{"id": "opening-motive", "source": "authored fixture", "bars": [1, 2],
-                "theme": copy.deepcopy(voices[0][:8])}]}
+            "source_materials": [{"id": "opening-motive", "source": "materials.json", "bars": [1, 2],
+                "events": copy.deepcopy(voices[0][:8])}]}
         project = new_project("32-bar string quartet", score, spec, {"family": "quartet", "bars": 32, "tempo_bpm": 96,
             "duration_seconds_at_constant_tempo": 80, "rendered": False, "listening_review": "not performed"})
         return project

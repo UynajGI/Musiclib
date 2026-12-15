@@ -8,7 +8,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-from composer import (ALLOWED_CONTROLS, append_version, certificate_bundle, compare, compose,
+from composer import (ALLOWED_CONTROLS, canonical, export_version, certificate_bundle, compare, compose,
                       current, explain, export_score, generate_lean_certificate, import_score, make_sample, migration,
                       new_project, package_manifest, prepare, read_project, replay_bundle, replay_delivery,
                       rewrite, verify, write_project)
@@ -28,6 +28,8 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("sample"); p.add_argument("name", choices=["quartet-32", "long-form", "song", "cross-tradition", "media"]); p.add_argument("output")
     p = sub.add_parser("prepare"); p.add_argument("text"); p.add_argument("--score"); p.add_argument("--output")
     p = sub.add_parser("import"); p.add_argument("format", choices=["musicxml", "midi", "lilypond"]); p.add_argument("input"); p.add_argument("output")
+    p = sub.add_parser("generate"); p.add_argument("family", choices=["quartet-32", "long-form", "song", "cross-tradition", "media"]); p.add_argument("output"); p.add_argument("--seed", type=int, default=0)
+    p = sub.add_parser("audit"); p.add_argument("project")
     p = sub.add_parser("compose"); p.add_argument("project"); p.add_argument("--backend", choices=["rule", "constraint", "probability", "llm"], default="rule"); p.add_argument("--seed", type=int, default=0); p.add_argument("--count", type=int, default=2); p.add_argument("--output")
     p = sub.add_parser("rewrite"); p.add_argument("project"); p.add_argument("candidate"); p.add_argument("--writable", required=True, help="JSON file containing event_id or voice/start/end scopes"); p.add_argument("--output", required=True)
     p = sub.add_parser("verify"); p.add_argument("project"); p.add_argument("--version")
@@ -45,6 +47,18 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         if args.command == "sample": write_project(make_sample(args.name), args.output)
+        elif args.command == "generate":
+            project = make_sample(args.family)
+            project['metadata']['generation_seed'] = args.seed
+            write_project(project, args.output)
+        elif args.command == 'audit':
+            project = read_project(args.project); version = current(project)
+            from composer import verify_rules
+            errors, evidence = verify_rules(version['score'], version['spec'])
+            dump({'schema_version': project['schema_version'], 'project_id': project['project_id'],
+                  'version_id': version['version_id'], 'score_sha256': version['score_sha256'],
+                  'spec_sha256': version['spec_sha256'], 'rule_errors': errors, 'rule_evidence': evidence,
+                  'axiom_audit': 'Lean axiom audit pending remote execution'})
         elif args.command == "prepare":
             score = json.loads(Path(args.score).read_text(encoding="utf-8")) if args.score else None
             result = prepare(args.text, score)
@@ -74,9 +88,8 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "replay": dump(replay_bundle(json.loads(Path(args.certificate).read_text(encoding="utf-8")), read_project(args.project)))
         elif args.command == "export":
             project = read_project(args.project); version = current(project, args.version)
-            bpm = project.get("metadata", {}).get("tempo_bpm")
             Path(args.output).parent.mkdir(parents=True, exist_ok=True)
-            Path(args.output).write_bytes(export_score(version["score"], args.format, bpm=bpm if args.format == "midi" else None))
+            Path(args.output).write_bytes(export_version(version, args.format))
         elif args.command == "migrate":
             project = read_project(args.project); dump(migration(project)["project"], args.output)
         elif args.command == "manifest":
@@ -91,7 +104,12 @@ def main(argv: list[str] | None = None) -> int:
             score_json = json.dumps(version["score"], ensure_ascii=False, indent=2).encode()
             cert_json = json.dumps(certificate, ensure_ascii=False, indent=2).encode()
             project_json = Path(args.project).read_bytes()
-            files = {"project.json": project_json, "certificate.json": cert_json, "score.json": score_json}
+            files = {"project.json": project_json, "certificate.json": cert_json, "score.json": score_json,
+                     'score-data.json': canonical(certificate['score_data']),
+                     'certificate.lean': generate_lean_certificate(project).encode(),
+                     'score.musicxml': export_version(version, 'musicxml'),
+                     'score.lilypond': export_version(version, 'lilypond'),
+                     'score.mid': export_version(version, 'midi')}
             manifest = package_manifest(project, files)
             files["manifest.json"] = json.dumps(manifest, ensure_ascii=False, indent=2).encode()
             target = Path(args.output); target.parent.mkdir(parents=True, exist_ok=True)

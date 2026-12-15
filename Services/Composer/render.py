@@ -9,7 +9,7 @@ import subprocess
 import wave
 from pathlib import Path
 
-from composer import current, export_score
+from composer import current, export_score, instruments
 
 
 def wave_metrics(path: Path) -> dict:
@@ -41,7 +41,7 @@ def render(project: dict, output: str | Path, soundfont: str | Path, bpm: int = 
     for index, voice in enumerate(score["voices"], start=1):
         one = {"version": 1, "voices": [voice]}
         midi_path = out / f"voice-{index:02d}.mid"
-        midi_path.write_bytes(export_score(one, "midi", bpm=bpm))
+        midi_path.write_bytes(export_score(one, 'midi', bpm=bpm, parts=[instruments(version)[index - 1]]))
         wav_path = out / f"voice-{index:02d}.wav"
         subprocess.run(["fluidsynth", "-ni", "-F", str(wav_path), "-T", "wav", "-O", "s16", "-r", "44100",
                         str(soundfont), str(midi_path)], check=True, capture_output=True, text=True)
@@ -53,7 +53,7 @@ def render(project: dict, output: str | Path, soundfont: str | Path, bpm: int = 
                         "channels": channels, "sample_rate": 44100, "pcm_bits": 16, **wave_metrics(wav_path)})
         all_notes += sum(event.get("pitch") is not None for event in voice)
     midi_path = out / "full-score.mid"
-    midi_path.write_bytes(export_score(score, "midi", bpm=bpm))
+    midi_path.write_bytes(export_score(score, 'midi', bpm=bpm, parts=instruments(version)))
     wav_path = out / "full-score.wav"
     subprocess.run(["fluidsynth", "-ni", "-F", str(wav_path), "-T", "wav", "-O", "s16", "-r", "44100",
                     str(soundfont), str(midi_path)], check=True)

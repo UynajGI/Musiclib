@@ -49,6 +49,37 @@ class ComposerIntegrationTests(unittest.TestCase):
             composer.rewrite(project, changed, writable=[{"event_id": changed["voices"][0][0]["id"]}])
         self.assertEqual(project["current"], "v1")
 
+    def test_locked_positions_and_partial_windows(self):
+        project = composer.make_sample('quartet-32')
+        frozen = copy.deepcopy(project)
+        for change in ('reorder', 'cross_voice', 'drift', 'partial_window'):
+            score = copy.deepcopy(composer.current(project)['score'])
+            a, b = score['voices'][:2]
+            writable = [dict(event_id=a[40]['id'])]
+            if change == 'reorder':
+                a[-2:] = reversed(a[-2:])
+            elif change == 'cross_voice':
+                a[60], b[60] = b[60], a[60]
+            elif change == 'drift':
+                writable.append(dict(event_id=a[42]['id']))
+                a[40]['duration'], a[42]['duration'] = [3, 2], [1, 2]
+            else:
+                writable = [dict(voice=0, start=[40, 1], end=[81, 2])]
+                a[40]['pitch']['octave'] -= 1
+            with self.assertRaisesRegex(ValueError, 'out-of-scope'):
+                composer.rewrite(project, score, writable=writable)
+            self.assertEqual(project, frozen)
+
+    def test_allowed_edit_keeps_parent(self):
+        project = composer.make_sample('song')
+        parent = copy.deepcopy(composer.current(project))
+        score = copy.deepcopy(parent['score'])
+        event = score['voices'][0][1]
+        event['pitch']['letter'] = 'E'
+        version = composer.rewrite(project, score, writable=[dict(event_id=event['id'])])
+        self.assertEqual(composer.current(project, version['parent']), parent)
+        self.assertEqual(version['score'], score)
+
     def test_certificate_is_frozen_and_stale_evidence_is_rejected(self):
         project = composer.make_sample("media")
         bundle = composer.certificate_bundle(project)
@@ -119,7 +150,8 @@ class ComposerIntegrationTests(unittest.TestCase):
             composer.write_project(project, path)
             cert = json.dumps(composer.certificate_bundle(project)).encode()
             files = {"project.json": path.read_bytes(), "certificate.json": cert,
-                     "score.json": json.dumps(composer.current(project)["score"]).encode()}
+                     'score-data.json': composer.canonical(json.loads(cert)['score_data']),
+                     'score.json': json.dumps(composer.current(project)['score']).encode()}
             manifest = composer.package_manifest(project, files)
             files["manifest.json"] = json.dumps(manifest).encode()
             result = composer.replay_delivery(files)
