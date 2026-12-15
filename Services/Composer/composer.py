@@ -457,12 +457,29 @@ def verify_rules(score: dict, spec: dict) -> tuple[list[dict], dict]:
                 entry={'cue':cue['id'],'expected_frame':cue['frame'],'actual_frame':float(frames),'error_frames':float(error),'tolerance_frames':cue['tolerance_frames']}
                 cues.append(entry)
                 if error>cue['tolerance_frames']: errors.append({'kind':'cue_timing_out_of_tolerance','rule_id':kind,**entry})
+                if 'theme' in rule:
+                    actual = [_midi_pitch(e['pitch']) if e['pitch'] else None for a, b, e in timed[0]
+                              if cue['beat'] <= a < cue['beat'] + len(rule['theme']) and b-a == 1]
+                    if actual != rule['theme'] or bpm != next((r['value'] for r in spec['rules'] if r['id']=='tempo'), 96):
+                        errors.append(dict(kind='cue_material_mismatch', **entry))
             evidence[kind]={'fps':[fps.numerator,fps.denominator],'cues':cues}
         elif kind == 'transition-edges':
-            points={s['id']:Fraction(*s['start']) for s in rule.get('sections',[])}; results=[]
+            regions = {s['id']:(rational(s['start']), rational(s['end'])) for s in rule['sections']}
+            results=[]
+            if not rule['edges']:
+                errors.append(dict(kind='missing_transitions'))
             for edge in rule['edges']:
-                a=points.get(edge['from']); b=points.get(edge['to']); valid=a is not None and b is not None and b>a and b-a<=Fraction(*edge['max_gap'])
-                entry={'from':edge['from'],'to':edge['to'],'valid':valid,'gap':str(b-a) if a is not None and b is not None else None}
+                left, right = regions.get(edge['from']), regions.get(edge['to'])
+                valid = bool(left and right and edge.get('state','tonic') == 'tonic')
+                gap = rational(edge.get('gap',[0,1]))
+                valid = valid and 0 <= gap <= rational(edge['max_gap']) and gap % 4 == 0
+                if valid:
+                    valid = left[1] % 4 == right[0] % 4
+                    for line in timed:
+                        last = next((e for a,b,e in line if b == left[1]), None)
+                        first = next((e for a,b,e in line if a == right[0]), None)
+                        valid = valid and bool(last and first and not last.get('tie') and last['pitch'] == first['pitch'])
+                entry = {'from':edge['from'],'to':edge['to'],'valid':valid,'gap':str(gap)}
                 results.append(entry)
                 if not valid: errors.append({'kind':'invalid_transition_edge','rule_id':kind,**entry})
             evidence[kind]={'edges':results}
@@ -477,9 +494,13 @@ def verify_rules(score: dict, spec: dict) -> tuple[list[dict], dict]:
             evidence[kind]={'ranges':ranges}
         elif kind == 'rhythm-cycle':
             cycle=[rational(d) for d in rule['durations']]; bad=[]
+            if not cycle:
+                errors.append(dict(kind='empty_cycle'))
+                continue
             for vi,voice in enumerate(score['voices']):
-                actual=[rational(e['duration']) for e in voice[:len(cycle)]]
-                if actual!=cycle: bad.append({'voice':vi,'expected':[str(x) for x in cycle],'actual':[str(x) for x in actual]})
+                for start in range(0, len(voice), len(cycle)):
+                    actual=[rational(e['duration']) for e in voice[start:start+len(cycle)]]
+                    if actual!=cycle: bad.append({'voice':vi, 'start_index':start,'expected':[str(x) for x in cycle],'actual':[str(x) for x in actual]})
             if bad: errors.append({'kind':'rhythm_cycle_mismatch','rule_id':kind,'voices':bad})
             evidence[kind]={'cycle':[str(x) for x in cycle]}
     return errors, evidence

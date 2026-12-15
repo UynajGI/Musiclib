@@ -5,6 +5,36 @@ import composer as c
 
 
 class Repertoire(unittest.TestCase):
+    def test_groups(self):
+        for family, material, vi, index, failure in [
+            ('mode', dict(route=[0,2,4,2,4,7,4,2]),0,22,'invalid_route'),
+            ('serial', dict(row=[0,5,3,9,1,10,6,7,2,11,8,4]),0,0,'row_mismatch'),
+            ('song', dict(chords=[0,7,5,3,2,4,7,0]),3,20,'drum_mismatch'),
+            ('game', dict(theme=[74,76,79,78,81,78,76,74]),0,63,'invalid_transition_edge'),
+            ('film', dict(fps=[30,1]),0,32,'cue_material_mismatch')]:
+            with self.subTest(family=family):
+                project = c.generate(family, material=material)
+                version = c.current(project)
+                self.assertEqual(c.verify(version['score'], version['spec'])['status'], 'passed')
+                for fmt in ('musicxml','lilypond','midi'):
+                    self.assertTrue(c.export_version(version,fmt))
+                score = deepcopy(version['score'])
+                score['voices'][vi][index]['pitch']['alter'] += 1
+                failures = c.verify(score,version['spec'])['violations']
+                self.assertIn(failure, [e['kind'] for e in failures])
+
+    def test_cycle_and_edges(self):
+        version = c.current(c.generate('mode'))
+        score = deepcopy(version['score'])
+        score['voices'][0][16]['duration'] = [1,2]
+        score['voices'][0][17]['duration'] = [3,2]
+        self.assertIn('rhythm_cycle_mismatch', [x['kind'] for x in c.verify(score, version['spec'])['violations']])
+        version = c.current(c.generate('game'))
+        spec = deepcopy(version['spec'])
+        rule = next(r for r in spec['rules'] if r['id']=='transition-edges')
+        rule['edges'][-1]['gap'] = [1,2]
+        self.assertIn('invalid_transition_edge', [x['kind'] for x in c.verify(version['score'],spec)['violations']])
+
     def test_long_form(self):
         for theme in ([74,78,81,86,81,78,76,74], [74,76,79,78,81,78,76,74]):
             project = c.generate('long-form', material=dict(theme=theme))
