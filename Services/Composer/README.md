@@ -1,47 +1,82 @@
 # Musiclib Composer
 
-Python implementation is available before any Lean execution; it validates the Composer JSON envelope and uses the repository's existing score exchange modules for supported formats.
+Composer 用 Python 创建版本化作品工程。`generate` 读取文字规格或结构化规格及材料，生成完整候选并选定一版。`sample` 只读取固定示例。项目的 `versions` 保存父版本、规格、谱面、操作和依赖。事件身份用 `id` 表示，时刻与时值采用以四分音符为单位的 `[分子, 分母]`。声部和拍位从 0 开始，改写窗口左闭右开。
 
-## Run
+## 在 218 复验
 
-From repository root:
-
-```sh
-python Services/Composer/cli.py sample quartet-32 _out/quartet.json
-python Services/Composer/cli.py verify _out/quartet.json
-python Services/Composer/cli.py compose _out/quartet.json --backend rule --seed 17 --count 2 --output _out/candidates.json
-python Services/Composer/cli.py certificate _out/quartet.json --output _out/certificate.json
-python Services/Composer/cli.py replay _out/quartet.json _out/certificate.json
-python Services/Composer/cli.py export _out/quartet.json musicxml _out/quartet.musicxml
-python Services/Composer/cli.py export _out/quartet.json lilypond _out/quartet.ly
-python Services/Composer/cli.py export _out/quartet.json midi _out/quartet.mid
-python Services/Composer/test_composer.py
-```
-
-Use `python Services/Composer/cli.py --help` for command syntax. The four family fixtures are named `long-form`, `song`, `cross-tradition`, and `media`; `quartet-32` is the complete 32-bar/four-voice timing fixture. They are authored event fixtures, not model-generated or rendered performances. They do not carry listening evaluations.
-
-## SDK
-
-Add `Services/Composer` to `PYTHONPATH` and import `composer`. The public functions include `prepare`, `new_project`, `compose`, `rewrite`, `verify`, `compare`, `explain`, `certificate_bundle`, `replay_bundle`, `import_score`, `export_score`, and `migration`. Probability and LLM backends require actual configured adapters. The probability adapter must return a measured conditional probability for a candidate that passes hard constraints; no probability is synthesized by the deterministic backends.
-
-## Certificate lifecycle
-
-`certificate` creates a frozen input manifest bound to project/version, spec, score and final events. `replay` detects stale or cross-project packages in Python. The result explicitly remains pending remote Lean execution. The Lean command and axiom audit command are included in the manifest for the remote runner; Python replay does not claim a Lean theorem. Arbitrary Lean snippets are not accepted by the SDK.
-
-## Export limitations
-
-MusicXML, LilyPond and MIDI are projected through existing IO implementations. Composer IDs and provenance are intentionally absent from the exchanged score; they remain in the project and manifest. Existing IO subsets reject unsupported notation rather than silently flattening it. Current MIDI output requires `mido` and uses PPQN 480; WAV rendering also requires LilyPond, FluidSynth and a soundfont. No render or listening measurement is recorded by fixture creation.
-
-## Verification on 218
-
-From a clean checkout at the same commit, run the Python test command above. For actual exchange and audio checks, install `Services/IO/requirements.txt`, LilyPond, FluidSynth and TimGM6mb soundfont, then run:
+以下命令在同一提交的仓库根目录执行。使用 Python 3.10 或更新版本。依赖包括仓库的谱面交换模块、mido 和 z3-solver。
 
 ```sh
-python Services/Composer/cli.py sample quartet-32 _out/quartet.json
-python Services/Composer/cli.py export _out/quartet.json musicxml _out/quartet.musicxml
-python Services/Composer/cli.py export _out/quartet.json midi _out/quartet.mid
-python Services/Composer/cli.py export _out/quartet.json lilypond _out/quartet.ly
-python Services/IO/check_render.py _out/render --soundfont /usr/share/sounds/sf2/TimGM6mb.sf2
+python -m pip install -r Services/Composer/requirements.txt
+python -m unittest discover -s Services/Composer
+python Services/Composer/experiments.py > experiments.json
 ```
 
-The existing `check_render.py` uses the legacy fixed 120 BPM assumption for its two old examples; Composer exports retain their own tempo in project metadata, but the current MIDI exporter does not encode tempo. The first example MIDI explicitly needs 625000 microseconds per quarter note (96 BPM); 128 beats at 96 BPM is 80 seconds. Until tempo-map and Composer-aware render support land, `check_render.py` is not an acceptance test for the quartet's 80-second timing. Remote verification should separately run the generated certificate manifest's Lean replay and `scripts/audit_axioms.lean` against the relevant imported modules.
+[公理设计与验收](DESIGN.md) 记录了实验的样本范围、对照矩阵和测量方法。`experiments.py` 输出本次测量，发布时将其与 Git 提交号一同保存。`test_workflows.py` 检查 CLI 和 SDK 的四重奏流程。`test_repertoire.py` 检查材料替换、同题改写、越界及证据失效。`test_release.py` 检查离线重建、排名和包内文件。`test_composer.py` 检查项目和格式的兼容性。
+
+## 四重奏
+
+```sh
+python Services/Composer/cli.py prepare 'D 大调弦乐四重奏，4/4 拍，32 小节，每分钟 96 个四分音符' --output _out/spec.json
+python Services/Composer/cli.py generate quartet-32 _out/q.json --spec _out/spec.json --backend constraint --seed 17 --count 2 --select c2
+python Services/Composer/cli.py rewrite-middle _out/q.json _out/revision.json
+python Services/Composer/cli.py verify _out/revision.json
+python Services/Composer/cli.py explain _out/revision.json --event q3-e033
+python Services/Composer/cli.py certificate _out/revision.json --output _out/cert.json
+python Services/Composer/cli.py replay _out/revision.json _out/cert.json
+python Services/Composer/cli.py package _out/revision.json _out/q.zip
+python Services/Composer/cli.py replay-package _out/q.zip --rebuild _out/rebuilt
+```
+
+`--material` 接受 ScoreData v1 单声部主题，需提供 D 大调 C♯5 至 D6 内的八个四分音符。默认主题在 `materials.json` 中。`prepare` 按字面提取显式条件，保存原文和匹配位置。给定主题的拼写、时值及演奏字段保留在开头。`rewrite-middle` 改写第 9–24 小节，锁定前八小节和再现部。`verify --version v2` 复查选定的原版。MIDI 写入 96 BPM 的每拍 625000 微秒和程序号 40、40、41、42。128 拍对应 80 秒，音源尾音另计。
+
+## 四组作品与局部修改
+
+```sh
+python Services/Composer/cli.py generate long-form _out/chamber.json
+python Services/Composer/cli.py arrange _out/chamber.json orchestra _out/orchestra.json
+python Services/Composer/cli.py revise _out/orchestra.json middle-orchestration _out/movement.json
+python Services/Composer/cli.py generate song _out/song.json
+python Services/Composer/cli.py revise _out/song.json bridge-texture _out/bridge.json
+python Services/Composer/cli.py generate mode _out/mode.json
+python Services/Composer/cli.py revise _out/mode.json ornament _out/ornament.json
+python Services/Composer/cli.py generate serial _out/row.json
+python Services/Composer/cli.py revise _out/row.json regroup _out/regroup.json
+python Services/Composer/cli.py generate film _out/film.json
+python Services/Composer/cli.py revise _out/film.json move-cue _out/cue.json
+python Services/Composer/cli.py generate game _out/game.json
+python Services/Composer/cli.py revise _out/game.json redirect _out/path.json
+```
+
+| 类别 | `--material` JSON 字段 | 修订与复核 |
+|---|---|---|
+| `long-form` | `theme` 为八个 MIDI 音高 | 三乐章各 64 拍，三声部扩为九声部。中间乐章改配器和交替奏法，保留原三声部及两端乐章。 |
+| `song` | `theme`、八个音级根音 `chords`、八个音节 `lyrics` | 仅给和弦时从副歌根音生成旋律。桥段与末次副歌调整钢琴，保留歌词位置、歌声、低音和鼓组。 |
+| `mode` | `route` 为八步 Bhupali 路径，使用 0、2、4、7、9 | 保留八拍周期和主干音，添加装饰音。原生频率比保存在 `tuning.json`。 |
+| `serial` | `row` 为 0–11 的排列 | 保持原列，更换分组宽度、变换次序与声部交替。 |
+| `film` | `theme`、帧率 `fps`、`cues` | 每个提示记录 `id`、`beat`、`frame`、`tolerance_frames`。第二个提示后移两拍，重算时间窗内的材料。 |
+| `game` | `theme`、`edges` | 把过渡到紧张的边改到返回段，调整过渡低音，核对各边的状态、落拍和首尾音高。 |
+
+## SDK 和后端
+
+SDK 和 CLI 共用 `composer.py`。以下代码以默认生成器创建两个候选，选中后改写，再比较增量复验和全曲复验的完整结果。
+
+```python
+from Services.Composer import composer as c
+
+project = c.generate('song', material={'chords':[0,7,5,3,2,4,7,0]}, seed=17)
+parent = c.current(project)
+version = c.revise(project, 'bridge-texture')
+check = c.verify_incremental(parent, version['score'], version['spec'])
+assert check['report'] == c.verify(version['score'], version['spec'])
+```
+
+`prepare(text, score)` 创建初始工程。`compose` 返回候选列表，`compare` 记录并列、逐项代价与差异事件，`select` 写入选中的版本。`continue_piece` 要求保留输入前缀。`rewrite` 接受可写事件或有理拍区间。`verify_incremental` 从父版本重建时间窗，复用起止时刻和声部实音完全相同的音程关系，重新检查全曲约束。`arrange` 可以接收每声部的 `name`、`program` 和 `range` 组成的数组。`migrate` 支持 ScoreData v1 与旧版 Composer 工程。
+
+四重奏支持 `rule`、`constraint`、`probability`、`llm`。`constraint` 的最优性范围限于列出的八拍局部域。内置概率后端按输入音程频数加一平滑后抽取样式，记录条件概率和自信息。选用 `llm` 时显式提供 `--chat-url` 和 `--model`，兼容 Chat Completions。模型收到未解析意图和候选声部、代价、摘要，只能在给定域中选择。工程保存请求正文与响应，授权信息通过环境变量 `COMPOSER_CHAT_KEY` 传递。仅在授权的测试环境设置 `COMPOSER_CHAT_URL` 和 `COMPOSER_CHAT_MODEL` 启用真实服务集成测试。
+
+## 交付与证据范围
+
+`package` 保存工程、材料、规格、总谱、分谱、解释、复验结果、证书输入、重建的 Lean 源码与文件摘要。游戏包另存分段谱和切换图。`replay-package` 离线重建文件，复算候选、选择与修订记录。`--rebuild` 输出 `ComposerProof.lean` 和 `score-data.json`。Python 重放状态与远程 Lean 内核检查及公理审计分别记录。
+
+MusicXML 与 LilyPond 回读核对拼写音高、时值和声部顺序。MIDI 使用 480 PPQN 和十二平均律音高，丢失异名拼写和原生频率比。项目保留稳定编号和来源。包内 `exchange.json` 记录格式损失。音频、听评和外部模型调用需各自独立的实际执行记录。上述 Python 验收范围到源码重建与交付重放为止。

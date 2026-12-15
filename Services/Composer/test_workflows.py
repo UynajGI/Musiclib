@@ -78,6 +78,17 @@ class Workflows(unittest.TestCase):
         self.assertEqual((conflict['voice'], conflict['beat']), (3, '16'))
         self.assertEqual([s['kind'] for s in conflict['sources']], ['hit','rest'])
 
+    def test_literal_and_structured_input(self):
+        text = '用给定的2小节主题写D大调弦乐四重奏。开头8小节，中间16小节，最后8小节。4/4拍，每分钟 96 个四分音符。'
+        spec = c.prepare(text)
+        hard = {item['kind']:item['value'] for item in spec['controls']['hard']}
+        self.assertEqual(hard,dict(key='D major',voice_count=4,meter=[4,4],tempo=96))
+        canonical = c.current(c.generate('quartet-32',spec=spec,count=1))
+        self.assertEqual(c.tempo(canonical),96)
+        self.assertEqual(canonical['score'],c.current(c.generate('quartet-32',count=1))['score'])
+        with self.assertRaisesRegex(ValueError,'hard_constraint_conflict'):
+            c.generate('quartet-32',spec=c.prepare('96 BPM，100 BPM'),count=1)
+
     def test_cli(self):
         with tempfile.TemporaryDirectory() as d:
             def run(*argv):

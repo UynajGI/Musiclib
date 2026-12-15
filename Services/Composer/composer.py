@@ -163,15 +163,20 @@ def prepare(text: str, score: dict | None = None) -> dict:
     controls = {k: [] for k in ALLOWED_CONTROLS}
     controls["unresolved"].append({"id": "intent-1", "text": text,
         "source": {"kind": "natural_language", "text": text}, "reason": "No semantic parser was configured; intent is not promoted to a hard constraint."})
-    for pattern, name, unit in ((r"(?i)(\d+)\s*(?:小节|bars?)", "length", "bars"),
-                                (r"(?i)(\d+)\s*(?:bpm|每分钟)", "tempo", "quarter_per_minute"),
-                                (r"(?i)(\d+)\s*/\s*(\d+)\s*(?:拍|meter)?", "meter", "beats")):
-        match = re.search(pattern, text)
-        if match:
-            value: Any = [int(match[1]), int(match[2])] if name == "meter" else int(match[1])
-            controls["hard"].append({"id": f"parsed-{name}", "kind": name, "value": value, "unit": unit,
-                "source": {"kind": "explicit_text", "text": text, "span": list(match.span())}})
-    spec = {'controls': controls, 'rules': [], 'parser': {'name': 'literal-explicit-v2', 'semantic_model': None}}
+    for pattern, name, unit in ((r'(?i)(\d+)\s*(?:小节|bars?)', 'length', 'bars'),
+                                (r'(?i)(?:(\d+)\s*bpm|每分钟\s*(\d+)\s*(?:个四分音符|拍)?)', 'tempo', 'quarter_per_minute'),
+                                (r'(?i)(\d+)\s*/\s*(\d+)\s*(?:拍|meter)?', 'meter', 'beats')):
+        matches = list(re.finditer(pattern,text))
+        if name == 'length':
+            matches = [m for m in matches if not re.search(r'(?:开头|中间|最后|前|第|到|[-–—])\s*$', text[:m.start()])
+                       and not re.match(r'\s*(?:的)?主题',text[m.end():])]
+        for index, match in enumerate(matches):
+            value = [int(match[1]),int(match[2])] if name == 'meter' else int(next(v for v in match.groups() if v))
+            if any(x <= 0 for x in (value if isinstance(value,list) else [value])):
+                raise ValueError(f'invalid {name} at {match.start()}')
+            controls['hard'].append(dict(id=f'parsed-{name}' + (f'-{index}' if index else ''), kind=name, value=value, unit=unit,
+                source=dict(kind='explicit_text',text=text,span=list(match.span()))))
+    spec = {'controls': controls, 'rules': [], 'parser': {'name': 'literal-explicit-v3', 'semantic_model': None}}
     if re.search(r'弦乐四重奏|string quartet', text, re.I):
         spec['family'] = 'quartet-32'
         for kind, value, pattern in [('voice_count', 4, '弦乐四重奏|string quartet'), ('key', 'D major', r'D\s*(?:大调|major)')]:
