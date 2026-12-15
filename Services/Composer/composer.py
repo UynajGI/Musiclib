@@ -579,12 +579,17 @@ def verify(score: dict, spec: dict, *, segments: list[dict] | None = None, quart
         # Pairwise vertical dissonance report; intentionally diagnostic, not a universal hard rule.
         windows = []
         points = sorted({t for voice in voices for a, b, e in voice for t in (a, b)})
+        indices = [0] * len(voices)
         for a, b in zip(points, points[1:]):
-            if a == b: continue
             active = []
             for vi, voice in enumerate(voices):
-                event = next((e for x, y, e in voice if x <= a and b <= y and e.get("pitch") is not None), None)
-                if event: active.append((vi, _midi_pitch(event["pitch"])))
+                while indices[vi] < len(voice) and voice[indices[vi]][1] <= a:
+                    indices[vi] += 1
+                if indices[vi] == len(voice):
+                    continue
+                x, y, event = voice[indices[vi]]
+                if x <= a and b <= y and event.get('pitch'):
+                    active.append((vi, _midi_pitch(event['pitch'])))
             if len(active) >= 4:
                 windows.append({"start": [a.numerator, a.denominator], "end": [b.numerator, b.denominator],
                                 'voices': [vi for vi, _ in active], 'simultaneous_voice_count': len(active),
