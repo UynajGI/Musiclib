@@ -929,9 +929,16 @@ def validate_candidates(parent: dict, candidates: list[dict]) -> None:
     for rank, item in enumerate(candidates,1):
         if item['rank'] != rank or item['scoring_rules_sha256'] != scoring or item['input_sha256'] != digest(parent):
             raise ValueError('invalid candidate rank, scoring rules or parent')
-        for field in ('preferences','locked','hard','unresolved'):
-            if item['spec']['controls'][field] != base['controls'][field]:
-                raise ValueError('changed candidate controls')
+        expected = base
+        if base.get('family') == 'quartet-32':
+            expected = strings.settings(base,parent['score']['voices'][0][:8])
+        elif base.get('family') in repertoire.FAMILIES:
+            generation_seed = item['spec'].get('generation_seed')
+            if type(generation_seed) is not int:
+                raise ValueError('missing generation seed')
+            expected = repertoire.proposal(dict(spec=base,seed=generation_seed),_pitch_from_midi,'rule')['patch']['spec']
+        if item['spec'] != expected:
+            raise ValueError('candidate specification does not match parent')
         if any(item[key + '_sha256'] != digest(item[key]) for key in ('score','spec')):
             raise ValueError('altered candidate')
         report = verify(item['score'],item['spec'])

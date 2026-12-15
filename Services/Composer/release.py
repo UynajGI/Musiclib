@@ -92,6 +92,11 @@ def replay(path, rebuild):
                 raise ValueError('selected score or spec does not match frozen decision')
             if c.compare(candidates,op['selected']) != op.get('comparison'):
                 raise ValueError('stale candidate comparison')
+        if op['kind'] in ('arrange','orchestrate'):
+            reconstructed = dict(project,versions=versions[:len(known)-1],current=parent)
+            parts = 'orchestra' if op['kind'] == 'orchestrate' else v['spec']['instruments']
+            if c.arrange(reconstructed,parts) != v:
+                raise ValueError('stale orchestration or voice mapping')
         if 'writable' in op:
             reconstructed = dict(project,versions=versions[:len(known)-1],current=parent)
             revision = c.rewrite(reconstructed,v['score'],writable=op['writable'],spec=v['spec'],operation=op['kind'])

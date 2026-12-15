@@ -31,6 +31,25 @@ class Delivery(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
                 release.replay(output,None)
 
+    def test_parent_binding(self):
+        project = c.generate('long-form',count=1)
+        parent = c.current(project)
+        version = c.arrange(project,'orchestra')
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / 'orchestra.zip'
+            release.package(project,output)
+            self.assertEqual(release.replay(output,None)['versions'],3)
+            version['operation']['voice_map'][0]['target'] = 8
+            release.package(project,output)
+            with self.assertRaisesRegex(ValueError,'voice mapping'):
+                release.replay(output,None)
+        candidate = parent['operation']['candidates'][0]
+        candidate['spec'] = deepcopy(candidate['spec'])
+        candidate['spec']['instruments'][0]['program'] = 41
+        candidate['spec_sha256'] = c.digest(candidate['spec'])
+        with self.assertRaisesRegex(ValueError,'does not match parent'):
+            c.validate_candidates(c.current(project,'v1'),[dict(candidate,verification=parent['operation']['verification'])])
+
     def test_selection_and_revision_replay(self):
         project = c.generate('song',candidate_id='c2')
         base = c.current(project)
