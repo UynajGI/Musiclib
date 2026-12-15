@@ -119,6 +119,13 @@ class Repertoire(unittest.TestCase):
         rule['edges'][-1]['gap'] = [1,2]
         self.assertIn('invalid_transition_edge', [x['kind'] for x in c.verify(version['score'],spec)['violations']])
 
+    def test_midi_end_of_track_silence(self):
+        version = c.current(c.generate('serial',count=1))
+        decoded = c.decode_midi_score(c.export_version(version,'midi'))
+        self.assertEqual(len(decoded['voices']),2)
+        self.assertEqual([sum(c.rational(e['duration']) for e in line) for line in decoded['voices']],[48,48])
+        self.assertIsNone(decoded['voices'][0][-1]['pitch'])
+
     def test_long_form(self):
         for theme in ([74,78,81,86,81,78,76,74], [74,76,79,78,81,78,76,74]):
             project = c.generate('long-form', material=dict(theme=theme))

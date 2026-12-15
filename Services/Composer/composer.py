@@ -1326,7 +1326,8 @@ def decode_midi_score(data: bytes) -> dict:
                     if absolute<=start: raise ValueError('zero-duration MIDI note')
                     notes.append((start,absolute,message.note))
         if active: raise ValueError('unterminated MIDI note')
-        if not notes: continue
+        if not notes and (not absolute or not any(m.type=='program_change' for m in track)):
+            continue
         notes.sort()
         events=[]; cursor=0
         for start,end,key in notes:
@@ -1335,6 +1336,9 @@ def decode_midi_score(data: bytes) -> dict:
             events.append({'id':event_id(),'pitch':_pitch_from_midi(key),'duration':[end-start,midi_file.ticks_per_beat],
                            'source':{'kind':'midi','track':ti,'ticks':[start,end],'key':key}})
             cursor=end
+        if absolute > cursor:
+            events.append(dict(id=event_id(), pitch=None, duration=[absolute-cursor,midi_file.ticks_per_beat],
+                               source=dict(kind='midi-rest',track=ti)))
         voices.append(events)
     if not voices: raise ValueError('MIDI contains no pitched notes')
     score={'version':1,'voices':voices}; validate_score(score); return score
@@ -1430,6 +1434,33 @@ def export_score(score: dict, fmt: str, bpm: int | None = None, *, parts: list[d
             if bpm <= 0: raise ValueError('tempo must be positive quarter notes per minute')
             midi_file.tracks[0].insert(0, mido.MetaMessage('set_tempo', tempo=round(60_000_000 / bpm), time=0))
         output = BytesIO(); midi_file.save(file=output); data = output.getvalue()
+        decoded = mido.MidiFile(file=BytesIO(data))
+        if decoded.ticks_per_beat != module.PPQN or len(decoded.tracks) != len(score['voices']):
+            raise ValueError('MIDI resolution or track count mismatch')
+        tempos = [m.tempo for track in decoded.tracks for m in track if m.type == 'set_tempo']
+        if tempos != ([] if bpm is None else [round(60_000_000 / bpm)]):
+            raise ValueError('MIDI tempo mismatch')
+        for vi,track in enumerate(decoded.tracks):
+            part = parts[vi] if parts else None
+            channel = 9 if part and part.get('drums') else module.CHANNELS[vi]
+            programs = [(m.channel,m.program) for m in track if m.type == 'program_change']
+            if programs != ([(channel,part['program'])] if part and channel != 9 else []):
+                raise ValueError(f'MIDI program mismatch at voice {vi}')
+            expected, actual = [], []
+            timed = _time_voice(score['voices'][vi])
+            for a,b,e in timed:
+                if not e['pitch']:
+                    continue
+                key = _midi_pitch(e['pitch'])
+                expected.extend([(a,channel,key,e.get('velocity',64)),(b,channel,key,0)])
+            ticks = 0
+            for msg in track:
+                ticks += msg.time
+                if msg.type in ('note_on','note_off'):
+                    velocity = msg.velocity if msg.type == 'note_on' else 0
+                    actual.append((Fraction(ticks,module.PPQN),msg.channel,msg.note,velocity))
+            if actual != expected or Fraction(ticks,module.PPQN) != timed[-1][1]:
+                raise ValueError(f'MIDI event or duration mismatch at voice {vi}')
     return data
 
 
