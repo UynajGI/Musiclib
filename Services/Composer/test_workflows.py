@@ -45,7 +45,12 @@ class Workflows(unittest.TestCase):
                 revised = c.rewrite_middle(project)
                 for a, b in zip(selected['score']['voices'], revised['score']['voices']):
                     self.assertEqual(a[:32] + a[96:], b[:32] + b[96:])
-                self.assertIn('theorem quartet', c.generate_lean_certificate(project))
+                proof = c.generate_lean_certificate(project)
+                self.assertIn('theorem quartet',proof)
+                for start in range(32,96,16):
+                    self.assertIn(f'viola_inversion_{start} :\n    ((tracks.drop 2).take 1)',proof)
+                    self.assertIn(f'violin_imitation_{start+8} :\n    ((tracks.drop 0).take 1)',proof)
+                self.assertIn('(xs.drop 88).take 7',proof)
                 self.assertTrue(revised['operation']['changed_event_ids'])
                 explanation = c.explain(revised,'q3-e033')
                 self.assertEqual(explanation['analysis']['section'],'development')

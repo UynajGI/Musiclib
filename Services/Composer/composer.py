@@ -1307,45 +1307,59 @@ def generate_lean_certificate(project: dict, version_id: str | None = None) -> s
                   '      xs.all (fun e ↦ match e with | .note _ d => decide (d = 1) | .rest _ => false)) = true := by decide +kernel']
     witnesses = []
     rules = {r['id']:r for r in version['spec']['rules']}
-    def expect(start, keys, durations):
+    def expect(voice, start, keys, durations, label):
         if type(start) is not int or start < 0:
             raise ValueError('expected a natural number event offset')
         events = [dict(pitch=_pitch_from_midi(k) if k is not None else None,duration=d)
                   for k,d in zip(keys,durations,strict=True)]
-        witnesses.append((start, events))
+        witnesses.append((voice, start, events, label))
+    if rules.get('quartet',{}).get('inversion'):
+        degrees = strings.degrees(version['spec']['source_materials'][0]['events'])
+        for entry in range(32,96,16):
+            for vi,delay,axis,role in [(2,0,-7,'viola_inversion'),(0,8,7,'violin_imitation')]:
+                start = entry + delay
+                # Beat 95 is reserved for the connection to the reprise.
+                events = [dict(pitch=strings.pitch(axis-degree),duration=[1,1])
+                          for degree in degrees[:95-start]]
+                witnesses.append((vi,start,events,f'{role}_{start}'))
     if 'movement-themes' in rules:
         rule = rules['movement-themes']
         for start in rule['entries']:
-            expect(start,rule['theme'] if start in rule['returns'] else rule['theme'][::-1],[[1,1]]*8)
+            expect(0,start,rule['theme'] if start in rule['returns'] else rule['theme'][::-1],[[1,1]]*8,'movement')
     if 'band' in rules:
         rule = rules['band']
         for start in rule['entries']:
-            expect(start,rule['melody'],[[1,1]]*8)
+            expect(0,start,rule['melody'],[[1,1]]*8,'chorus')
     if 'bhupali' in rules:
         rule = rules['bhupali']
         degrees = repertoire.cycle_degrees(rule)
         for start in range(0,4*len(degrees),len(degrees)):
-            expect(start,[rule['tonic']+d for d in degrees],rules['rhythm-cycle']['durations'])
+            expect(0,start,[rule['tonic']+d for d in degrees],rules['rhythm-cycle']['durations'],'cycle')
     if 'row-groups' in rules:
         rule = rules['row-groups']
+        row = version['spec']['material']['row']
+        width = rule['width']
         for i, transform in enumerate(rule['transforms']):
             start = 12*i
-            keys = [60 + d if ((start+j)//rule['width'])%2 == 0 else None
-                    for j,d in enumerate(repertoire.row_form(rule['row'],transform))]
-            expect(start,keys,[[1,1]]*12)
+            form = repertoire.row_form(row,transform)
+            for vi in (0,1):
+                keys = [60 - 12*vi + pc if ((start+j)//width)%2 == vi else None
+                        for j,pc in enumerate(form)]
+                expect(vi,start,keys,[[1,1]]*12,f'serial_{transform}_voice{vi+1}_group{width}')
     if 'cue-timing' in rules and 'theme' in rules['cue-timing']:
         rule = rules['cue-timing']
         for cue in rule['cues']:
-            expect(cue['beat'],rule['theme'],[[1,1]]*8)
+            expect(0,cue['beat'],rule['theme'],[[1,1]]*8,'cue')
     if 'transition-edges' in rules and 'tonic' in rules['transition-edges']:
         rule = rules['transition-edges']
         for region in rule['sections']:
             for start in (int(rational(region['start'])),int(rational(region['end']))-1):
-                expect(start,[rule['tonic']],[[1,1]])
-    for i,(start,reference) in enumerate(witnesses):
+                expect(0,start,[rule['tonic']],[[1,1]],'tonic')
+    for i,(vi,start,reference,label) in enumerate(witnesses):
         literal = lean_score_literal(dict(version=1,voices=[reference]))
         lines += [f'def reference{i} : Score := {literal}',
-                  f'theorem material_{i} : (tracks.take 1).map (fun xs ↦ (xs.drop {start}).take {len(reference)}) =',
+                  f'theorem material_{i}_{label} :',
+                  f'    ((tracks.drop {vi}).take 1).map (fun xs ↦ (xs.drop {start}).take {len(reference)}) =',
                   f'    reference{i}.voices.map Voice.events := by decide +kernel']
     return '\n'.join([*lines, 'end ComposerProof', ''])
 

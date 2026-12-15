@@ -129,6 +129,20 @@ class Repertoire(unittest.TestCase):
             edges.remove(next(e for e in edges if e['from']==a and e['to']==b))
             self.assertIn(kind,[v['kind'] for v in c.verify(version['score'],spec)['violations']])
 
+    def test_serial_certificates(self):
+        for seed in (0,1,2):
+            project = c.generate('serial',seed=seed,count=1)
+            for revision in (False,True):
+                if revision:
+                    c.revise(project,'regroup')
+                proof = c.generate_lean_certificate(project)
+                width = [3,4,6][(seed+int(revision))%3]
+                self.assertEqual(proof.count('theorem material_'),8)
+                for transform in ('P','I','R','RI'):
+                    for voice in (0,1):
+                        name = f'serial_{transform}_voice{voice+1}_group{width}'
+                        self.assertIn(f'{name} :\n    ((tracks.drop {voice}).take 1)',proof)
+
     def test_midi_end_of_track_silence(self):
         version = c.current(c.generate('serial',count=1))
         decoded = c.decode_midi_score(c.export_version(version,'midi'))
