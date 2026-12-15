@@ -57,7 +57,9 @@ def build_score(voices: list[list[dict | int | None]]) -> dict:
             raise ValueError("each voice must contain at least one event")
         events = []
         for item in voice:
-            if isinstance(item, dict):
+            if isinstance(item, dict) and set(item) == {'letter','alter','octave'}:
+                event = dict(pitch=copy.deepcopy(item),duration=[1,1])
+            elif isinstance(item, dict):
                 event = copy.deepcopy(item)
                 if type(event.get('pitch')) is int:
                     event['pitch'] = _pitch_from_midi(event['pitch'])
@@ -65,10 +67,11 @@ def build_score(voices: list[list[dict | int | None]]) -> dict:
             else:
                 pitch = _pitch_from_midi(item) if type(item) is int else item
                 event = {"pitch": copy.deepcopy(pitch), "duration": [1, 1]}
-            event.setdefault("id", event_id())
+            event.setdefault('id',f'input-v{len(score["voices"])}-e{len(events)}')
             events.append(event)
         score["voices"].append(events)
     validate_score(score)
+    score_events(score)
     return score
 
 
@@ -279,6 +282,12 @@ class RuleBackend:
     def propose(self, request: dict) -> dict:
         if 'voicing_domain' in request['spec']:
             return _choose_voicing(request, self.name)
+        if any(r['id']=='harmonic-layout' for r in request['spec'].get('rules',[])):
+            if __package__:
+                from . import layout
+            else:
+                import layout
+            return layout.propose(request)
         if request['spec'].get('family') == 'quartet-32':
             return strings.generate(request, self.name)
         if request['spec'].get('family') in repertoire.FAMILIES:
@@ -608,6 +617,15 @@ def _interval_quality(left: dict, right: dict) -> tuple[int, int]:
     return diatonic % 7, chromatic % 12
 
 
+def _parallel_quality(a, b, x, y):
+    if (_midi_pitch(x)-_midi_pitch(a))*(_midi_pitch(y)-_midi_pitch(b)) <= 0:
+        return None
+    quality = _interval_quality(a,b)
+    if quality in ((0,0),(4,7)) and quality == _interval_quality(x,y):
+        return quality
+    return None
+
+
 def _parallel_perfect(score: dict, segments: list[dict] | None = None) -> list[dict]:
     voices = [_time_voice(voice) for voice in score['voices']]
     end = max((voice[-1][1] for voice in voices), default=Fraction(0))
@@ -634,14 +652,12 @@ def _parallel_perfect(score: dict, segments: list[dict] | None = None) -> list[d
                 for vj in sorted(x for x in prior_map.keys() & current_map.keys() if x > vi):
                     left0, right0 = prior_map[vi][1], prior_map[vj][1]
                     left1, right1 = current_map[vi][1], current_map[vj][1]
-                    q0, q1 = _interval_quality(left0, right0), _interval_quality(left1, right1)
-                    motion_left = (_midi_pitch(left1) > _midi_pitch(left0)) - (_midi_pitch(left1) < _midi_pitch(left0))
-                    motion_right = (_midi_pitch(right1) > _midi_pitch(right0)) - (_midi_pitch(right1) < _midi_pitch(right0))
-                    if q0 in ((0, 0), (4, 7)) and q0 == q1 and motion_left != 0 and motion_left == motion_right:
+                    quality = _parallel_quality(left0,right0,left1,right1)
+                    if quality is not None:
                         findings.append(dict(kind='parallel-perfect', start=[current[0].numerator, current[0].denominator],
                             voices=[vi, vj], events=[prior_map[vi][0], prior_map[vj][0],
                                                      current_map[vi][0], current_map[vj][0]],
-                            quality=list(q1)))
+                            quality=list(quality)))
     return findings
 
 
@@ -1382,6 +1398,14 @@ def generate(family: str = 'custom', *, material: dict | None = None, spec: dict
                     spec['controls']['defaults'].append(dict(id=family+'-'+name,kind=name,value=default,
                                                            source=dict(kind='family',version=1)))
     if family not in repertoire.FAMILIES | {'quartet-32'}:
+        if spec and any(r.get('id')=='harmonic-layout' for r in spec['rules']):
+            themes = [m['events'] for m in spec.get('source_materials',[]) if m.get('id')=='theme']
+            if len(themes)!=1:
+                raise ValueError('expected one frozen layout theme')
+            frozen = dict(version=1,voices=themes)
+            if material is not None and material != frozen:
+                raise ValueError('material differs from frozen layout theme')
+            material = frozen
         if material is None:
             raise ValueError('custom generation requires ScoreData material; use build_score for arbitrary voices')
         validate_score(material)

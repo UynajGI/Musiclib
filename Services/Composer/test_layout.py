@@ -1,11 +1,14 @@
 from copy import deepcopy
 from fractions import Fraction
+import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-from Services.Composer import build_score, current, generate, layout, release, rewrite, verify
+from Services.Composer import build_score, current, generate, layout, parallel_perfect_rule, read_project, release, rewrite, verify
 
 
 class Layout(unittest.TestCase):
@@ -30,6 +33,28 @@ class Layout(unittest.TestCase):
             release.package(project, package)
             self.assertEqual(release.replay(package, None)['status'],'package-integrity-passed')
         return project
+
+    def test_forced_parallel(self):
+        theme = build_score([[67,69]])
+        spec = layout.prepare(theme, tonic=0, mode='major', meter=[1,4],
+                              parts=[dict(range=[67,69]),dict(range=[60,62])],
+                              sections=[dict(id='AB',bars=2,voice=0,chords=[0,1])],
+                              rules=[parallel_perfect_rule('palestrina')])
+        with self.assertRaisesRegex(ValueError,'no voicing'):
+            generate(spec=spec,count=1)
+        spec['rules'][-1] = parallel_perfect_rule('chorale')
+        version = current(generate(spec=spec,count=1))
+        choice = version['operation']['candidates'][0]
+        self.assertEqual(choice['decisions']['parallel_cost'],[3,1])
+        self.assertEqual(choice['preference_cost'],3)
+        with self.assertRaisesRegex(ValueError,'layout theme'):
+            generate(material=build_score([[67,67]]),spec=spec,count=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            source, target = Path(tmp)/'spec.json', Path(tmp)/'project.json'
+            source.write_text(json.dumps(spec),encoding='utf-8')
+            subprocess.run([sys.executable,str(Path(__file__).with_name('cli.py')),'generate','custom',
+                            str(target),'--spec',str(source),'--count','1'],check=True,capture_output=True)
+            self.assertEqual(current(read_project(target)),version)
 
     def test_reorder(self):
         a,b,c = self.sections

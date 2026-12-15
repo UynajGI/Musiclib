@@ -132,9 +132,9 @@ def _voicings(slot, ranges):
                 yield row
 
 
-def _parallel(left, right):
-    return any((left[a]-left[b])%12 in (0,7) and (left[a]-left[b])%12 == (right[a]-right[b])%12
-               and (right[a]-left[a])*(right[b]-left[b])>0 for a,b in combinations(range(len(left)),2))
+def _spelling(slot, row):
+    return tuple(slot['pitch'] if vi==slot['voice'] else c._pitch_from_midi(key)
+                 for vi,key in enumerate(row))
 
 
 def propose(request):
@@ -142,26 +142,40 @@ def propose(request):
     slots = next(r for r in spec['rules'] if r['id']=='harmonic-layout')['slots']
     ranges = [part['range'] for part in spec['instruments']]
     random = Random(request['seed'])
-    states = {(): (0,())}
+    rule = next((r for r in spec['rules'] if r['id']=='parallel-perfect'),None)
+    weight = c._parallel_weight(rule) if rule else 0
+    states = {(): (0,0,())}
+    previous = {}
+    pairs = list(combinations(range(len(ranges)),2))
     counts = []
     for slot in slots:
-        layer = {}
+        layer, pitches = {}, {}
         for row in _voicings(slot,ranges):
-            choices = [(cost+sum(abs(a-b) for a,b in zip(prev,row)),path+(row,))
-                       for prev,(cost,path) in states.items() if not prev or not _parallel(prev,row)]
+            choices = []
+            pitches[row] = current = _spelling(slot,row)
+            for prev,(penalty,motion,path) in states.items():
+                hits = 0
+                if prev and rule:
+                    last = previous[prev]
+                    hits = sum(c._parallel_quality(last[i],last[j],current[i],current[j]) is not None
+                               for i,j in pairs)
+                if hits and weight is None:
+                    continue
+                distance = sum(abs(a-b) for a,b in zip(prev,row))
+                choices.append((penalty+hits*(weight or 0),motion+distance,path+(row,)))
             if choices:
                 layer[row] = min(choices)
         if not layer:
             raise ValueError(f'no voicing in explored domain at {slot}')
         counts.append(len(layer))
-        order = sorted(layer, key=lambda row: (layer[row][0],random.random()))
+        order = sorted(layer, key=lambda row: (layer[row][:2],random.random()))
         states = {row:layer[row] for row in order[:request['budget']['width']]}
-    cost,path = min(states.values(),key=lambda item:item[0])
+        previous = pitches
+    penalty,cost,path = min(states.values(),key=lambda item:item[:2])
     voices = [[] for _ in ranges]
     for i,(slot,row) in enumerate(zip(slots,path)):
-        for vi,note in enumerate(row):
-            pitch = slot['pitch'] if vi==slot['voice'] else c._pitch_from_midi(note)
+        for vi,pitch in enumerate(_spelling(slot,row)):
             voices[vi].append(dict(id=f'v{vi}-s{i}',pitch=pitch,duration=slot['duration'],
                                    source=dict(section=slot['section'],theme_event=slot['source_id'])))
     return dict(patch=dict(score=dict(version=1,voices=voices)),parameters=dict(seed=request['seed'],
-                budget=request['budget']),explored=counts,motion_cost=cost)
+                budget=request['budget']),explored=counts,motion_cost=cost,parallel_cost=_pair(penalty))
