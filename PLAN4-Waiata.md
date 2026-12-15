@@ -1,6 +1,8 @@
 # Māori waiata 的音节边界与旋律比较（44.4）
 
-核对 Davies 谱例先查[两小节转写](Syntax/Traditions/WaiataDavies.lean)，再分别比较[音节分界](Syntax/Traditions/WaiataBreaks.lean)与[节律](Syntax/Traditions/WaiataMetre.lean)。涉及句末附加音节时，另查[词条及体裁](PLAN4-Waiata-Text.md)。
+本附录保存第四版 44.4 的 waiata 谱例和音节边界来源。依次核对 [Davies 两小节转写](Syntax/Traditions/WaiataDavies.lean)、[音节分界](Syntax/Traditions/WaiataBreaks.lean)与[节律](Syntax/Traditions/WaiataMetre.lean)；句末附加音节和体裁依据见[文本附录](PLAN4-Waiata-Text.md)。
+
+[39–44 原著对照](PLAN4-Chapters39-44.md) · [第四版来源总表](PLAN4-Sources.md) · [旋法与传统](Syntax/README.md#历史记谱与各地传统)
 
 Davies 所记《He Waiata Aroha》前两小节的歌词不同，逐音节的音高和时值分组相同。另有两份公开转录记载旧曲配新词的做法：Rangimarie 团体改编动作歌，旅游演出者用《Little Brown Jug》的曲调演唱毛利语歌词。后两例均未逐音标出各音节的起止位置。
 
@@ -49,7 +51,7 @@ Davies 在同一附录[第 241 页，第 169 至 175 行](https://github.com/jon
 
 Forrest Panther 等，[*Morphological segmentations of Non-Māori Speaking New Zealanders match proficient speakers*](https://doi.org/10.1017/S1366728923000329)，*Bilingualism: Language and Cognition* 27（2024），1–15 页，第 13 页 §5 左栏第 3 段，文中明确提到 “a single syllable containing an optional consonant and a long vowel”。作者在 *Te Aka* 词典的双音拍（bimoraic）词中区分双音节、含双元音和含长元音的情形。一个长元音所在的音节可以占两个音拍。此处音拍（mora）为语音单位；该文研究词的切分，未规定音乐节拍或配音。第 1 页列 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 许可。
 
-下面分开比较计量元音、音节与音符。若只保留逐音的高低关系，重配造成的音节边界移动会被忽略。句末另加音节的情形见[词典条文与可行条件](PLAN4-Waiata-Text.md)。
+比较旋律时需要同时记录逐音高低关系和音节边界，才能区分同一音列的不同配词。增加句末音节时，见[词典条文与可行条件](PLAN4-Waiata-Text.md)。若保留音节边界、只在音节内插入折返音，可另查[阶段 54 的辅助音模型](Syntax/Traditions/OralOrnaments.lean)：`insertion_iff` 要求辅助音距吟诵音一格，音节总长至少三格。这一条件取自库内的离散装饰模型。
 
 | 对象 | 文献依据与模型条件 |
 | --- | --- |

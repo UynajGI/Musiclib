@@ -1,65 +1,102 @@
 # 构建缓存、证明审计与证书生成
 
-从仓库根执行命令。需要 Lean、Lake 或编译缓存的步骤在构建环境执行。只读[全库手册](../THEORY.md)和查找源码时无需生成缓存。
+[库入口与导入示例](../README.md) · [理论手册](../THEORY.md) · [证明蓝图](../Blueprint/README.md) · [CI 工作流](../.github/workflows/ci.yml)
+
+以下命令从仓库根目录执行。编译和审计使用匹配 [Lean 工具链](../lean-toolchain) 与 [Mathlib 版本](../lakefile.toml)的构建环境。工作流先获取缓存并构建 `Musiclib`，再审计模块、验证证书和渲染蓝图。
 
 ## 选择检查范围
 
-| 问题 | 检查对象 | 结果如何解释 |
+| 需要核对的结果 | 操作 | 通过条件 |
 | --- | --- | --- |
-| 一条声明用了哪些公理？ | 输入定义该声明的模块名，见[公理审计](#检查定理用了哪些公理)。 | 参数只选了两个模块时，报告覆盖这两个模块中的声明及其传递公理依赖。 |
-| 蓝图里的名字是否可用？ | 先从[蓝图正文](../Blueprint/src/content.tex)渲染出声明清单，再查 `import Musiclib` 后的环境。 | 缺失名称或 `sorryAx` 会使检查失败。未在网页引用的模块另由整库审计覆盖。 |
-| 排除小阶 Vuza 卡农的枚举能否重建？ | 生成后比较 [Minimum.lean](../Math/Rhythm/Minimum.lean)，再核对该模块的证明。 | 文件一致性、证明正确性和[任意阶分类](../Math/Rhythm/Classification.lean)分别核查。 |
-| 原谱、外部求解或论文审阅是否可复现？ | 按[服务手册](../Services/README.md)准备输入文件与指定版本。 | 语料、音频、原件和人工意见有各自的检查步骤。 |
+| 声明依赖的公理 | [按定义所在模块审计](#检查定理用了哪些公理) | 所有选中声明的传递公理依赖均在允许列表中。 |
+| 网页的 Lean 引用 | [重新渲染并检查声明清单](#蓝图引用检查) | 清单非空，声明可从 `import Musiclib` 查询且无 `sorryAx` 依赖。 |
+| Vuza 最小阶的有限枚举 | [重建证书](#核对节奏卡农证书) | 生成文件与提交一致，最小阶定理由 Lean 验证。 |
+| 原谱、求解器输出或论文审阅 | [各项服务的复核步骤](../Services/README.md) | 按服务手册准备对应版本的原件、依赖和输入。 |
 
 ## 脚本与写入范围
 
-| 目的 | 输入与结果 | 写入范围 |
+| 脚本 | 输入 | 输出与副作用 |
 | --- | --- | --- |
-| [获取 Mathlib 缓存](mathlib_imports.py) | 从已跟踪源码提取直接导入，交由缓存命令获取传递依赖 | 构建与依赖目录 |
-| [审计声明](audit_axioms.lean) | 指定模块名，追踪公开及私有声明的传递公理依赖 | 输出检查结果 |
-| [核查蓝图](check_blueprint.lean) | 按渲染生成的 `Blueprint/lean_decls` 查公共入口 | 先按[蓝图手册](../Blueprint/README.md#本地构建)生成清单 |
-| [重建 Vuza 证书](vuza_certificates.py) | 生成 1–71 阶的排除证书 | 改写 `Math/Rhythm/Minimum.lean` |
-| [复用 Windows 依赖目录](link_cache.ps1) | 指向已有的共享包目录 | 当前检出的 `.lake/packages` 联接 |
+| [mathlib_imports.py](mathlib_imports.py) | Git 跟踪的 Lean 源文件 | 在标准输出逐行列出排序、去重后的直接 Mathlib 导入。后续缓存命令写入依赖和构建目录。 |
+| [audit_axioms.lean](audit_axioms.lean) | 一个或多个已构建的模块名 | 输出声明数和模块数；遇到禁用公理时报出模块、声明及公理名。 |
+| [check_blueprint.lean](check_blueprint.lean) | `Blueprint/lean_decls` 和 `Musiclib` 的导入环境 | 输出引用数或首个检查错误。 |
+| [vuza_certificates.py](vuza_certificates.py) | 1–71 阶的枚举条件 | **覆盖**已跟踪的 [Math/Rhythm/Minimum.lean](../Math/Rhythm/Minimum.lean)。 |
+| [link_cache.ps1](link_cache.ps1) | Windows 上已有的共享依赖目录 | 在当前检出目录建立 `.lake/packages` 目录联接。 |
 
 ## 按导入列表获取 Mathlib 缓存
 
-首次在 Git 工作树构建时，`mathlib_imports.py` 从 Git 跟踪的 Lean 文件提取直接引用的 Mathlib 模块，排序并去重。下面的命令适用于 Bash 4 或更新版本，下载对应版本的模块和传递依赖。缺失缓存的模块在构建时从源码编译。
+在 Bash 4 或更高版本中运行。提取脚本未找到任何 Mathlib 导入时会报错。用临时文件接收模块名，确保提取失败时停止执行后续步骤。
 
 ```bash
-mapfile -t modules < <(python3 scripts/mathlib_imports.py)
-lake exe cache get "${modules[@]}"
-lake build
+(
+  set -e
+  imports=$(mktemp)
+  trap 'rm -f "$imports"' EXIT
+  python3 scripts/mathlib_imports.py > "$imports"
+  mapfile -t modules < "$imports"
+  lake exe cache get "${modules[@]}"
+  lake build
+)
 ```
+
+缓存命令会获取指定模块及其传递依赖。也可以直接执行 `lake build`；缺少缓存的依赖由构建过程从源码编译。默认目标 `Musiclib` 包含 `Core`、`Math`、`Syntax`。服务目标另见 [Lake 配置](../lakefile.toml)。
 
 ## 检查定理用了哪些公理
 
-在仓库根运行 `lake build` 后，可以用下面的命令检查一个或多个模块。参数是用空格隔开的 Lean 模块名。
+构建后，将声明所在的模块名作为参数。以下命令只检查 `Core.Pitch` 与 `Core.Time` 中的声明，包括私有声明：
 
 ```sh
 lake env lean --run scripts/audit_axioms.lean Core.Pitch Core.Time
 ```
 
-检查器从每条声明追到它间接使用的公理，私有声明也算。允许的只有 `propext`、`Classical.choice`、`Quot.sound`。CI 对版本库里的 `Core`、`Math`、`Syntax` 和 `Musiclib` 全部模块做这项检查。它还编译一个间接使用额外公理的私有定理，核对报告能否同时指出定理名和公理名。[检查器](audit_axioms.lean) · [CI 中的完整命令](../.github/workflows/ci.yml)
+检查器调用 `Lean.collectAxioms` 追踪每条声明的传递依赖，只允许 `propext`、`Classical.choice`、`Quot.sound`。未提供模块或选中的模块合计没有声明时会报错。成功输出 `Checked … declarations in … modules.`。`Musiclib.lean` 只做聚合导入，因此整库审计须列出定义所在的模块。
+
+以下 Bash 命令与 [CI 的模块选择](../.github/workflows/ci.yml)一致，覆盖 Git 跟踪的三组库源码及四个根入口：
+
+```bash
+mapfile -t modules < <(git ls-files '*.lean' | python3 -c 'import sys
+from pathlib import PurePosixPath as P
+for line in sys.stdin:
+    p = P(line.strip())
+    if p.parts[0].split(".")[0] in {"Musiclib", "Core", "Math", "Syntax"}:
+        print(".".join(p.with_suffix("").parts))')
+lake env lean --run scripts/audit_axioms.lean "${modules[@]}"
+```
+
+CI 还编译一个间接依赖额外公理的私有定理，核对审计器是否报告定理和公理名。服务模块 `Services.Synthesis.Templates` 在构建服务目标后另行审计。
+
+## 蓝图引用检查
+
+[蓝图正文](../Blueprint/src/content.tex)和分册中的 `\lean{...}` 由渲染器写入声明清单。更新正文或分册后，先按[蓝图构建步骤](../Blueprint/README.md#本地构建)重新渲染，再在仓库根目录运行：
+
+```sh
+lake env lean --run scripts/check_blueprint.lean
+```
+
+`empty Lean declaration list` 表示清单为空；`unknown Lean declaration` 时检查完整命名空间和聚合导入；`depends on sorryAx` 时追溯该声明的证明依赖。报告统计的是蓝图列出的引用，整库声明数由[模块审计](#检查定理用了哪些公理)给出。
 
 ## 核对节奏卡农证书
 
-生成器会改写已跟踪的 `Math/Rhythm/Minimum.lean`。先查看该文件是否有需要保留的本地改动，再在无本地改动的检出目录运行。最后一行比较工作区与暂存区中的版本。
+[生成器](vuza_certificates.py)选择要搜索的因子和待检查的平移，生成 1–71 阶的排除证书。请在目标文件没有本地改动的独立检出目录中执行。第一条命令检查已暂存及未暂存的变动；若有输出，先保留原改动，换用干净的检出目录。
 
 ```sh
-python scripts/vuza_certificates.py
-git diff --exit-code -- Math/Rhythm/Minimum.lean
+git status --short -- Math/Rhythm/Minimum.lean
 ```
 
-Python 为枚举选择因子和待检查的平移，Lean 负责验证各批结果，并证明枚举覆盖了所有可能的铺砌。[蓝图检查方法](../Blueprint/README.md) · [证书生成器](vuza_certificates.py)
+```sh
+python3 scripts/vuza_certificates.py
+git diff --exit-code HEAD -- Math/Rhythm/Minimum.lean
+```
+
+文件比较检查生成结果是否可复现。Lean 验证各批证书和枚举覆盖范围，得到 [least_vuza_order](../Math/Rhythm/Minimum.lean)。任意 `n > 1` 的存在性由[分类定理](../Math/Rhythm/Classification.lean)给出，证明关系见[蓝图导读](../Blueprint/README.md#读一个条目核对一个证明)。
 
 ## Windows 上复用已经构建的 Mathlib
 
-若本机已有与 `lean-toolchain` 和依赖清单匹配的包目录，可让新检出目录的 `.lake/packages` 指向它，省去再次下载和编译。这是一条 Windows 目录联接（junction）。默认共享路径是仓库父目录下的 `.lake/packages`；在另一个工作树或其他目录布局中，可用 `-Shared` 指定现有包目录。
+[link_cache.ps1](link_cache.ps1) 用 Windows 目录联接复用已有的 `.lake/packages`。默认共享目录位于仓库的父目录下。工作树布局不同时，用 `-Shared` 指定已存在且与工具链、依赖清单匹配的目录。两种调用任选其一。
 
 ```powershell
 pwsh -File scripts/link_cache.ps1
-# 或显式指定共享目录
 pwsh -File scripts/link_cache.ps1 -Shared 'D:\Musiclib\.lake\packages'
 ```
 
-脚本保留已有链接，遇到空的普通包目录会用联接替换，遇到非空普通目录会停下并提示先移走。共享目标中的文件保持原样。`.lake/` 已被 Git 忽略，联接只在这次检出中有效。也可以直接运行 `lake build`，由 Lake 获取依赖。elan 按 `lean-toolchain` 选择 `v4.34.0`。[联接脚本](link_cache.ps1) · [构建说明](../README.md)
+脚本保留已有链接；若当前包目录为空则替换为联接，若为非空普通目录则停止。建立联接后，后续对包目录的写入会作用于共享目标。`.lake/` 由 Git 忽略，联接只在当前检出目录生效。

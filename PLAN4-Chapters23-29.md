@@ -1,8 +1,8 @@
 # 音高、变换与循环结构的原著对照（23–29）
 
-以下按第四版编号核对原著。若从声明出发，先查[记谱](Core/README.md)、[集合与变换](Math/README.md#集合与变换)、[音阶](Math/README.md#律制与音阶)或[循环铺砌](Math/README.md#节奏与节拍)。有限循环群的分类、推广到其他群的命题与逐表校勘分别列在[全库证明范围](THEORY.md)。
+本册是第四版任务 23–29 的来源与命题附录，共保留 28 项。先按[第四版索引](PLAN4-Index.md#音高与离散结构)查编号，再按当前声明查[Core](Core/README.md)、[集合与变换](Math/README.md#集合与变换)、[律制与音阶](Math/README.md#律制与音阶)或[节奏与节拍](Math/README.md#节奏与节拍)。有限循环群分类、其他群推广和逐表校勘分别记录，不合并为单一结论。 [第四版总表](PLAN4.md) · [来源总表](PLAN4-Sources.md) · [证明蓝图](Blueprint/README.md#记谱与结构) · [理论范围](THEORY.md)
 
-一张谱可按书写音高、键号或音级比较。三种比较保留的信息逐步减少，因而需要分别寻找逆映射或反例。同样，音集、音列与带重数的循环计数各有自己的相等条件。
+以下原文对照以第四版验收时的量词为准。比较同一张谱时，书写音高、键号与音级保留的信息依次减少。后续研究分别处理了[谱面跳转](Core/JumpRules.lean)、[音阶的循环嵌入](Math/Tuning/CyclicEmbedding.lean)、[良构性与 Myhill 性质](Math/Tuning/GeneratorSpectrum.lean)、[紧群三阶相关](Math/SetTheory/CompactEvaluation.lean)和[有限交换群铺砌](Math/SetTheory/AbelianTiling.lean)，条件见[53.1–53.5](THEORY.md#记谱与数学结构)。
 
 [52.1–52.3](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4.md#L546) 的本组范围为 [23.1–29.4](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4.md#L275) 共 28 项，核对版本 `c543f94`。入口 [Musiclib](Musiclib.lean) 导入 [Core](Core.lean)、[Math](Math.lean)、[Syntax](Syntax.lean)。下文的声明名按链接所在模块读取；蓝图链接指向相应定理及完整命名空间。原著定位沿用[逐项对照](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/PLAN4-Index.md#L5)、[来源记录](PLAN4-Sources.md)与[原件核对记录](https://github.com/UynajGI/Musiclib/blob/c543f942400d08c906fe05f2b96c5d042d07fa90/Services/Formalization/README.md#L25)。
 
