@@ -160,6 +160,22 @@ def _number(value):
     return value.numerator if value.denominator == 1 else float(value)
 
 
+def parallel_perfect_rule(profile: str) -> dict:
+    if profile not in ('palestrina', 'chorale'):
+        raise ValueError('parallel-perfect profile must be palestrina or chorale')
+    return dict(id='parallel-perfect', version=1, profile=profile)
+
+
+def _parallel_weight(rule):
+    profile = rule.get('profile')
+    severity = rule.get('severity', {'palestrina':'hard', 'chorale':'soft'}.get(profile))
+    if rule.get('version',1)!=1 or profile not in (None,'palestrina','chorale') or severity not in ('hard','soft'):
+        raise ValueError('invalid parallel-perfect version, profile or severity')
+    if severity == 'hard':
+        return None
+    return _weight(rule.get('weight',3 if profile=='chorale' else 1))
+
+
 def empty_spec(*, rules: list[dict] | None = None, **metadata) -> dict:
     spec = {'controls': {key: [] for key in ALLOWED_CONTROLS}, 'rules': copy.deepcopy(rules or [])}
     spec.update(copy.deepcopy(metadata))
@@ -529,6 +545,11 @@ def conflicts(spec: dict, score: dict) -> list[dict]:
     return result
 
 
+def _form_segments(spec: dict) -> list[dict] | None:
+    rule = next((item for item in spec.get('rules', []) if item.get('id') == 'form'), None)
+    return rule.get('segments') if rule else None
+
+
 def preference_cost(spec: dict, score: dict) -> list[dict]:
     terms = []
     for pref in spec["controls"]["preferences"]:
@@ -544,6 +565,20 @@ def preference_cost(spec: dict, score: dict) -> list[dict]:
             continue
         total = _weight(pref['weight']) * raw
         terms.append(dict(preference_id=pref['id'], weight=pref['weight'], raw_cost=raw,
+                          weighted_cost=_number(total), exact_cost=[total.numerator,total.denominator]))
+    for rule in spec.get('rules', []):
+        if rule.get('id') != 'parallel-perfect':
+            continue
+        try:
+            cost = _parallel_weight(rule)
+        except ValueError:
+            continue
+        if cost is None:
+            continue
+        weight = cost.numerator if cost.denominator==1 else [cost.numerator,cost.denominator]
+        findings = _parallel_perfect(score)
+        total = cost * len(findings)
+        terms.append(dict(preference_id='parallel-perfect', weight=weight, raw_cost=len(findings),
                           weighted_cost=_number(total), exact_cost=[total.numerator,total.denominator]))
     return terms
 
@@ -566,7 +601,8 @@ def _interval_quality(left: dict, right: dict) -> tuple[int, int]:
     return diatonic % 7, chromatic % 12
 
 
-def _parallel_perfect(score: dict, segments: list[dict] | None = None) -> list[dict]:
+def _parallel_perfect(score: dict, segments: list[dict] | None = None,
+                      pair: tuple[int, int] | None = None) -> list[dict]:
     voices = [_time_voice(voice) for voice in score['voices']]
     end = max((voice[-1][1] for voice in voices), default=Fraction(0))
     regions = [(Fraction(0), end)] if not segments else [
@@ -681,7 +717,7 @@ def _verify_rules(score: dict, spec: dict) -> tuple[list[dict], dict]:
     timed = [_time_voice(voice) for voice in score['voices']]
     known = {'quartet', 'meter', 'tempo', 'form', 'sample-family', 'sections', 'motif-return',
              'pitch-class-set', 'prime-row', 'chord-bass', 'lyrics-alignment', 'cue-timing',
-             'transition-edges', 'instrument-range', 'rhythm-cycle'}
+             'transition-edges', 'instrument-range', 'rhythm-cycle', 'parallel-perfect'}
     for rule in spec.get('rules', []):
         kind = rule.get('id')
         if kind == 'harmonic-layout':
@@ -702,6 +738,21 @@ def _verify_rules(score: dict, spec: dict) -> tuple[list[dict], dict]:
         if kind == 'quartet' and rule.get('version') == 2:
             failures, evidence[kind] = strings.inspect(score, spec, rule, _midi_pitch)
             errors.extend(failures)
+        elif kind == 'parallel-perfect':
+            if kind in evidence:
+                errors.append(dict(kind='duplicate_rule',rule_id=kind))
+                continue
+            profile = rule.get('profile')
+            value = _parallel_weight(rule)
+            severity = 'hard' if value is None else 'soft'
+            weight = None if value is None else _number(value)
+            findings = _parallel_perfect(score)
+            evidence[kind] = dict(profile=profile, severity=severity, weight=weight if severity == 'soft' else None,
+                                  findings=findings,
+                                  segment_scans=[dict(segment=segment.get('id'), findings=_parallel_perfect(score,[segment]))
+                                                 for segment in (_form_segments(spec) or [])])
+            if severity == 'hard':
+                errors.extend(dict(rule_id=kind, severity='hard', **finding) for finding in findings)
         elif kind == 'tempo':
             if type(rule['value']) is not int or not 4 <= rule['value'] <= 1000:
                 errors.append(dict(kind='invalid_tempo', value=rule['value']))
@@ -1511,8 +1562,14 @@ def generate_lean_certificate(project: dict, version_id: str | None = None) -> s
     if verify(score, version['spec'])['status'] != 'passed':
         raise ValueError('cannot certify an invalid score')
     total = sum((rational(e['duration']) for e in score['voices'][0]), Fraction(0))
-    lines = ['import Services.IO.ScoreData', 'open Musiclib.Core Musiclib.ScoreIO',
-             'namespace ComposerProof', 'set_option maxRecDepth 8192', 'set_option maxHeartbeats 12000000',
+    has_parallel_rule = any(r.get('id') == 'parallel-perfect' for r in version['spec']['rules'])
+    imports = ['import Services.IO.ScoreData']
+    opens = ['open Musiclib.Core Musiclib.ScoreIO']
+    if has_parallel_rule:
+        imports.append('import Services.Validation.Check')
+        opens.append('open Musiclib.Syntax Musiclib.Syntax.Counterpoint')
+    lines = [*imports, *opens, 'namespace ComposerProof',
+             'set_option maxRecDepth 8192', 'set_option maxHeartbeats 12000000',
              f'def certifiedScore : Score := {lean_score_literal(score)}',
              f'def beats : Duration := NNRat.divNat {total.numerator} {total.denominator}',
              'def tracks := certifiedScore.voices.map Voice.events',
@@ -1530,6 +1587,14 @@ def generate_lean_certificate(project: dict, version_id: str | None = None) -> s
                   '    tracks.all (fun xs ↦ decide (xs.length = 128) &&',
                   '      decide (xs.take 8 = (xs.drop 96).take 8) &&',
                   '      xs.all (fun e ↦ match e with | .note _ d => decide (d = 1) | .rest _ => false)) = true := by decide +kernel']
+    if has_parallel_rule:
+        if __package__:
+            from . import parallel_proof
+        else:
+            import parallel_proof
+        rule = next(r for r in version['spec']['rules'] if r['id']=='parallel-perfect')
+        weight = _parallel_weight(rule)
+        lines.extend(parallel_proof.declarations(score,_parallel_perfect(score),weight))
     witnesses = []
     rules = {r['id']:r for r in version['spec']['rules']}
     def expect(voice, start, keys, durations, label):
