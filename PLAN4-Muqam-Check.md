@@ -1,6 +1,8 @@
 # 维吾尔十二木卡姆的曲数、转接与节拍（43.4）
 
-对照[套曲](Syntax/Traditions/Muqam.lean)、[周期](Syntax/Traditions/MuqamMetre.lean)与[转接](Syntax/Traditions/MuqamTransfer.lean)时，先固定哪几曲计入同一段。跨地区的同名问题单列在[名称与选段](PLAN4-Muqam-Names.md)，其他传统的计量单位见[演奏资料](Syntax/Traditions/Sources.md)。
+本附录保存第四版任务 43.4 对套曲曲数、段落转接和节拍的来源核对。阅读时先固定计入同一段的曲目，再对照[套曲](Syntax/Traditions/Muqam.lean)、[周期](Syntax/Traditions/MuqamMetre.lean)和[转接](Syntax/Traditions/MuqamTransfer.lean)。地区同名与选段另见[名称附录](PLAN4-Muqam-Names.md)，其他传统的计量单位见[演奏资料](Syntax/Traditions/Sources.md)，模型条件见[理论手册](THEORY.md)。
+
+[39–44 原著对照](PLAN4-Chapters39-44.md) · [第四版来源总表](PLAN4-Sources.md) · [各地传统手册](Syntax/README.md#历史记谱与各地传统)
 
 六篇公开文献中可确定达斯坦的歌曲与过渡曲次序。曲数随间奏是否计入而变。具体选段的节拍仍缺同一版本中能同时定位曲名、节拍分组与转接位置的谱页或文字。页码均指印刷页。
 
@@ -56,4 +58,10 @@ Aktoty Toleugaliyeva、Timur Vural，[《Uygur Halkının Kültürü ve Müziği
 1. 黎海涛，[《对吐尔地·阿洪演唱版〈恰尔尕木卡姆〉的记谱研究》](https://doi.org/10.7666/d.d172145)。已获题录与摘要，摘要提及第三部分对音高和节奏记录所作的分析，尚待核对正文与所附曲谱。
 2. [Imin、Tudaji、Juma（2019），第 78 至 79 页](https://doi.org/10.2991/icassee-19.2019.15)和 [Tursun、Tudaji、Juma（2019），第 180 至 181 页](https://doi.org/10.2991/icassee-19.2019.35)提供版本线索：1960 年维文两册本、1993 年新疆人民出版社维汉文十二卷本、1997 年中国大百科全书出版社维汉文十三卷本。本轮未取得这些版本的谱页。
 
-核对一处转接的最小记录包括版本、套曲名、相邻两曲或两段、卷页和小节、分组或拍号及交界位置。拍号给出计量框架，拍内重音与达卜击点仍须对照谱例。
+将文献记录与 Lean 输入对应时，按下表区分三类证据。拍号给出计量框架，拍内重音与达卜击点另按谱例核对。
+
+| 核对对象 | 资料字段 | 证明入口 |
+| --- | --- | --- |
+| 曲数和次序 | 版本、套曲名、歌曲与间奏的计数方式 | [套曲](Syntax/Traditions/Muqam.lean) · [达斯坦的成对展开](Syntax/Traditions/Dastan.lean) |
+| 转接位置 | 相邻两曲或两段、卷页和小节、交界位置 | [转接与替换](Syntax/Traditions/MuqamTransfer.lean) |
+| 周期 | 各段分组或拍号、起止位置和计量单位 | [周期条件](Syntax/Traditions/MuqamMetre.lean) |

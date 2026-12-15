@@ -1,6 +1,8 @@
 # Waiata 的句末配词与诵念延音（44.4）
 
-这里分列词典释义和体裁。用于[句末条件](Syntax/Traditions/WaiataEnding.lean)时要先确定音节是否另占位置；比较旋律时回到[音节边界与谱例](PLAN4-Waiata.md)保留的实际时值。
+本附录记录第四版 44.4 中歌词词条、歌行位置和 karakia 诵念时值的来源。使用[句末条件](Syntax/Traditions/WaiataEnding.lean)前，应先判定附加音节是否占独立位置；比较实际时值时回到[谱例和音节边界](PLAN4-Waiata.md)。
+
+[39–44 原著对照](PLAN4-Chapters39-44.md) · [第四版来源总表](PLAN4-Sources.md)
 
 H. W. Williams 在 `Ī (ii)` 条把无特定义的 `i` 明确放在歌行或歌节末尾。`Kawa (i)` 条另记诵念时有时延长首音节，适用体裁是 karakia。两条分别给出音节的位置和元音长度的变化。
 
@@ -29,7 +31,14 @@ Herbert W. Williams，[*A Dictionary of the Maori Language*](https://nzetc.victo
 
 ## 固定旋律下的句末配词
 
-[WaiataEnding](Syntax/Traditions/WaiataEnding.lean) 只采用 `Ī (ii)` 的句末位置。按[配词模型](PLAN4-Waiata.md)另设每个音节占连续非空音组，保留所有重复音。给定任意两节的吟诵音和一段须保持分组的前缀，`retune_data`、`same_suffix` 将整句比较化为前缀之后的相对音列比较。设余段原有 m 个音节、N 个音符。`canEnd_iff` 给出在余段末另加一音节而保持旋律的充要条件 `m<N`，包括前缀为空的全句重配。`last_iff` 限于只拆最后一组；`finalSize_iff` 把分给新增音节的全部可行音符数刻画为 `0<k<N`。
+[WaiataEnding](Syntax/Traditions/WaiataEnding.lean) 采用 `Ī (ii)` 的句末位置。[配词模型](PLAN4-Waiata.md)另设每个音节占连续非空音组，保留所有重复音。给定两节的吟诵音和一段保持分组的前缀，设余段原有 `m` 个音节、`N` 个音符。
+
+| 声明 | 比较条件或结论 |
+| --- | --- |
+| `retune_data`、`same_suffix` | 整句比较可化为前缀之后的相对音列比较。 |
+| `canEnd_iff` | 余段末另加一音节而保持旋律的充要条件为 `m < N`。前缀为空时对应全句重配。 |
+| `last_iff` | 保持前面的分组，只拆最后一组。 |
+| `finalSize_iff` | 新增音节可分得的音符数 `k` 满足 `0 < k < N`。 |
 
 ### 只拆末组与全句重配
 

@@ -1,6 +1,8 @@
 # Segah 在布哈拉与喀什的名称和选段（43.4）
 
-查[Segah 谱例](Syntax/Traditions/Segah.lean)时，按地区、套曲名和选段三个字段匹配下文的引文。若比较的是段内过渡曲或小节数，另查[曲数与节拍](PLAN4-Muqam-Check.md)及[各地传统](Syntax/README.md#历史记谱与各地传统)。
+本附录记录第四版 43.4 的地区名称和选段对照。阅读[Segah 谱例](Syntax/Traditions/Segah.lean)时，分别核对地区、套曲名和具体选段；曲数、段内过渡曲和节拍见[曲数与节拍附录](PLAN4-Muqam-Check.md)。当前传统模型入口见[Syntax 手册](Syntax/README.md#历史记谱与各地传统)。
+
+[39–44 原著对照](PLAN4-Chapters39-44.md) · [第四版来源总表](PLAN4-Sources.md)
 
 两地文献都用 `Segah` 作套曲名。布哈拉一侧见 Botirova（2025）第 38 页的 `Shashmaqom Segah`，喀什一侧见 De Zorzi（2019）第 234 页的 `On Ikki Muqam` 第十一项 `Segah`。De Zorzi 本人的布哈拉名单写作 `Segoh`。以下按印刷页码定位。
 
@@ -30,7 +32,12 @@
 
 ## 选段对应与反例
 
-把第七首 tarona 兼作转接的功能计作一项，才可按原次序核对整段。另与达斯坦作比较时，相同的歌曲数与过渡曲数仍允许不同排列。
+核对[布哈拉选段](Syntax/Traditions/Segah.lean)时，输入包括有序曲目、曲目角色和正整数时长。第七首 `tarona` 兼作转接，只计一项。比较达斯坦时，另给角色映射，并说明是否保持相邻关系。
+
+| 判定 | 对应声明 |
+| --- | --- |
+| 选段能否还原、边界与末曲是否正确 | `parse_iff`、`ordered`、`bridge_iff`、`finish_iff` |
+| 两地曲数相同是否推出角色次序相同 | `equal_counts` 给出相同计数、不同次序的实例；`incompatible` 检查指定歌曲保持紧邻时能否嵌入交替序列。 |
 
 [Segah](Syntax/Traditions/Segah.lean) 按 Botirova 第 41 页的次序取十一项。`parse_iff`、`ordered` 证明输入可还原为指定选段恰当它是该段的逐项展开，第七首兼作 `suporish`，仍只计一次。给每项赋正整数时长；`bridge_iff` 判定第七首与 `Talqini` 的交界，`finish_iff` 判定 `Ufari` 及选段总时长。`rejected` 分别漏去第七首或在末尾追加项目。`first_barline` 另取四分音符为单位，从小节首起，第一首 `tarona` 落在小节线上恰须首曲拍数为偶数。
 

@@ -1,6 +1,8 @@
 # Musiclib 基础阶段归档（0–5）
 
-阶段 0–5 确立了记谱对象、数学模型、句法规则和外部服务的分工。下表按最初的研究问题定位实现，各节同时列出后续可核查的结果。按当前代码查阅见[记谱](Core/README.md)、[数学模型](Math/README.md)、[音乐句法](Syntax/README.md)和[全库证明范围](THEORY.md)。
+阶段 0–5 的六组问题对应[证明蓝图第 1–6 章](Blueprint/README.md#记谱与结构)。各节保留原问题，并将后续结果链接到当前声明。库的构建和导入方法见[首页](README.md)，后续研究见[阶段 6–11](PLAN2-Review.md)。
+
+从记谱到谱例复核，Lean 库分三步处理同一份输入。先在 [Core](Core/README.md) 确定音高拼写、事件和起音位置，再在 [Math](Math/README.md) 选择等价关系、变换或距离，最后在 [Syntax](Syntax/README.md) 检查给定声部和规则。原谱位置、测量和人工意见分别由[服务手册](Services/README.md)登记。定理假设与反例见[全库证明范围](THEORY.md)。
 
 | 阶段 | 当时的问题 | 复核入口 |
 | --- | --- | --- |

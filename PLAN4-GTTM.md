@@ -1,8 +1,16 @@
 # GTTM 归约规则与候选筛选（36.2）
 
-本页对读规则编号、许可和偏好。要在作品上复查，先按[分组与归约](Syntax/README.md#归约与分组)找到对应检查，再从[BWV 436 全曲记录](Syntax/Analysis/Sources.md#bwv-436-全曲与局部归约)核对保留事件。独立读法的收录情况见[13.3](PLAN3.md#分项证据)。
+本附录保存第四版任务 36.2 的 GTTM 规则编号、采用许可、偏好次序和原文定位。按[第四版索引](PLAN4-Index.md#时间与句法)查同组任务，按[归约与分组手册](Syntax/README.md#归约与分组)查当前定义，再从[BWV 436 记录](Syntax/Analysis/Sources.md#bwv-436-全曲与局部归约)回到事件。独立读法记录见[阶段 12–22 的分项证据](PLAN3.md#分项证据)。
 
-给定同一组和弦，哪些事件能作中心，哪些读法更受偏好，取决于两类规则。良构规则限制候选，偏好规则比较合格读法。若要核对一处选择，先查[规则编号](#四类规则的编号与条件)，再查[版本与页码](#版本与页码)及[筛选次序](#时间跨度偏好的次序)。
+[30–38 原著对照](PLAN4-Chapters30-38.md) · [第四版来源总表](PLAN4-Sources.md) · [理论范围](THEORY.md)
+
+同一组和弦中，良构规则限定哪些事件能作中心，偏好规则比较合格读法。先查[规则编号](#四类规则的编号与条件)和[版本与页码](#版本与页码)，再查[筛选次序](#时间跨度偏好的次序)。
+
+| 比较问题 | 声明与适用范围 |
+| --- | --- |
+| 稳定度和终止标记何时选出相同读法？ | [SpanPreference](Syntax/Analysis/SpanPreference.lean) 的 `order_iff` 以非空候选列为前提，比较 TSRPR 6、7 的两种次序。 |
+| 如何比较多条线索？ | [阶段 54](PLAN6.md#验收记录)的 [PreferenceOrder](Syntax/Analysis/PreferenceOrder.lean) 用 `select_eq_lex` 将任意有限次序的逐层筛选化为字典序取最大，保留并列项。 |
+| 能否先按偏好取最大，再检查硬约束？ | [ConstrainedPreference](Syntax/Analysis/ConstrainedPreference.lean) 的 `commute_iff` 要求可行域为空，或可行域中至少有一个全局最优项。 |
 
 [第 36 阶段](PLAN4-Chapters30-38.md#36-申克分析与生成理论)的公开教学页可定位 **TSRWFR 3b 融合、3c 变换、3d 保留终止、4 两事件终止的直接从属关系，以及 PRPR 6 的四项或五项结构偏好**。下列编号按教学页记录。1983 年原书与 MIT Press 电子版的逐字校勘仍缺原页。名称空间为 `Musiclib.Syntax.Analysis.GTTM`。
 
