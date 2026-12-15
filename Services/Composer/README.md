@@ -12,11 +12,48 @@ python -m unittest discover -s Services/Composer
 python Services/Composer/experiments.py > experiments.json
 python Services/Composer/portfolio.py _out/portfolio-rule --backend rule
 python Services/Composer/portfolio.py _out/portfolio-constraint --backend constraint
+python Services/Composer/portfolio.py _out/portfolio-probability --backend probability
 ```
 
-`portfolio.py` 每次使用新目录，依次运行七类作品的原材料与替换材料。`summary.json` 汇总每项的生成、修订、全曲复验时间和 Python 内存峰值。各项另存 `negative.json`、初版与修订版交付包、重放结果和证书源码。任一失败时脚本返回非零状态。
+`portfolio.py` 每次使用新目录，依次运行四重奏、长篇、歌曲、旋法、序列、影视、游戏七类作品的原材料与替换材料。每个后端共 14 项。`summary.json` 汇总每项的生成、修订、全曲复验时间和 Python 内存峰值。各项另存 `negative.json`、初版与修订版交付包、重放结果和证书源码。任一失败时脚本返回非零状态。
 
 [公理设计与验收](DESIGN.md) 记录了实验的样本范围、对照矩阵和测量方法。`experiments.py` 输出本次测量，发布时将其与 Git 提交号一同保存。`test_workflows.py` 检查 CLI 和 SDK 的四重奏流程。`test_repertoire.py` 检查材料替换、同题改写、越界及证据失效。`test_release.py` 检查离线重建、排名和包内文件。`test_composer.py` 检查项目和格式的兼容性。
+
+## 库外作曲程序
+
+将仓库根目录加入 `PYTHONPATH`。在库外保存 `piece.py`，每次调用 `run(**inputs)` 返回完整的工程字典。以下例子只写主题和曲式。引擎选择各时刻的和弦及其余声部。
+
+```python
+from Services.Composer import build_score, generate, layout, parallel_perfect_rule
+
+
+def run(seed):
+    theme = build_score([[dict(pitch=67,duration=[1,2]),dict(pitch=69,duration=[1,2]),72]])
+    spec = layout.prepare(theme, tonic=0, mode='major', meter=[2,4],
+                          parts=[dict(range=[65,76],program=40),dict(range=[48,64],program=42)],
+                          sections=[dict(id='A',bars=2,voice=0),dict(id='B',bars=3,voice=0),
+                                    dict(id='C',bars=1,voice=0,cadence=True)],
+                          transforms={'B':lambda events:events[::-1]},
+                          rules=[parallel_perfect_rule('chorale')])
+    return generate(spec=spec, seed=seed, count=1, width=12, candidate_fn=layout.propose)
+```
+
+`build_score` 接受按声部排列的事件，MIDI 音高整数、拼写音高、`None` 休止或含 `pitch`、`duration` 的字典均可。默认时值为一个四分音符。自动编号按声部与事件位置确定。`new_project` 可直接接收已有 ScoreData 和 `empty_spec()`。`fix_voice(project, i)` 锁定第 i 声部的音高和时值。`rewrite(project, score, writable=[dict(voice=0,start=[2,1],end=[4,1])])` 只允许该声部第 2 到第 4 拍之间的改动。
+
+`layout.prepare` 接收单声部有音高的主题。`tonic` 用 0–11 表示主音，0 为 C。`mode` 可取 `major` 或 `minor`。声部按从高到低排列，`range` 含两端，`program` 缺省为 0。每段 `id` 唯一，`bars` 是正整数，`voice` 指定主题声部。`transform` 可含 `shift` 半音数、`reverse`、`axis` 倒影音高和 `stretch` 时值比。随后按段名调用 `transforms` 中的函数，保留每个主题事件的 `id`。动机循环，超过小节余量的音符截短。可选 `chords` 每小节一个从 0 开始的音阶级数。`cadence=True` 约束段末为主和弦且低音为主音。规格中 `harmonic-layout.slots` 记录每次起音、来源和和弦域。成谱每音的 `source.theme_event` 指向主题事件。
+
+`generate(spec=spec)` 可直接读取冻结的曲式主题。`candidate_fn(request)` 接收 `spec`、`score`、`seed` 和 `budget`，返回 `{'patch':{'score':完整谱面}}` 和可序列化的决策数据。可以先调用 `layout.propose(request)` 再加工结果。`parallel_perfect_rule('palestrina')` 在配音时排除平行纯音程。`chorale` 默认每处计 3 分，可用 `dict(rule,weight=[1,3])` 设置有理权重。每次起音只保留 `width` 个状态，优先降低平行代价，再降低声部移动距离。成谱后 `verify(score,spec)` 全曲重查。`current(project)` 返回当前版本，`current(project,'v2')` 读取指定父版。
+
+`layout.revoice(project,'B',pitches={'v1-s6':60})` 在 B 段指定事件的 MIDI 音高并重新求解。事件编号用成谱的 `id`。其余段落和显式锁定的事件保持原值。无解时捕获 `layout.VoicingConflict`，从 `details` 读取 `rule`、`beat`、`events` 与 `locks`。失败不写版本。去掉 `pitches` 后再次调用即可撤销临时条件并重求解。若要构造跨段平行五度，可让前段以 G4 和 C4 终止，下一段以 A4 开始，临时要求低音为 D4，同时允许 F4 作为替代。
+
+```sh
+python -c "import json, piece, pathlib; from Services.Composer import write_project; pathlib.Path('inputs.json').write_text(json.dumps(dict(seed=17))); write_project(piece.run(seed=17),'project.json')"
+python -m Services.Composer.cli package project.json piece.zip --inputs inputs.json --program piece.py
+python -m Services.Composer.cli replay-package piece.zip --rebuild proof
+python -m Services.Composer.cli rerun-package piece.zip --trusted-program piece.py
+```
+
+Python 接口为 `from Services.Composer import release`，再调用 `release.package(project,path,inputs=inputs,program=local_path)`、`release.replay(path,proof_directory)` 和 `release.rerun(path,trusted_program=local_path)`。库外入口采用单文件，依赖标准库和公开 SDK。重跑只执行显式信任的本地文件，要求 Python、依赖版本、SDK 与入口源码相符。请先审阅程序和输入。重放只重建数据及证书源码。实际 Lean 编译和公理审计在 218 或 CI 单独执行。
 
 ## 四重奏
 
@@ -91,7 +128,7 @@ assert check['report'] == c.verify(version['score'], version['spec'])
 
 歌曲的总谱与主旋律分谱中，每小节首音前都有一个 MusicXML `harmony` 标记，十个根音按 `band.chords` 排列。歌词保留在两次副歌。音列证书逐声部核对 P、I、R、RI 的分组、音高和休止；四重奏改写证书从输入主题计算四次中提琴倒影和延迟八拍的第一小提琴模仿。第 95 拍保留用于再现衔接，末次模仿止于第 94 拍。
 
-`package` 保存工程、材料、规格、总谱、分谱、解释、复验结果、证书输入、重建的 Lean 源码与文件摘要。游戏包另存分段谱和切换图。`replay-package` 离线重建文件，复算候选、选择与修订记录。`--rebuild` 输出 `ComposerProof.lean` 和 `score-data.json`。Python 重放状态与远程 Lean 内核检查及公理审计分别记录。
+`package` 保存工程、材料、规格、总谱、分谱、解释、复验结果、证书输入、重建的 Lean 源码与文件摘要；带 `inputs` 的程序包还保存 `work_program.py`、依赖版本、运行时版本和参与重跑的源码哈希。游戏包另存分段谱和切换图。`replay-package` 离线重建文件，复算候选、选择与修订记录；`rerun` 先比对可信工作树源码与冻结哈希，再在独立 Python 子进程重跑程序，不执行包内未信任源码。`--rebuild` 输出 `ComposerProof.lean` 和 `score-data.json`。Python 重放状态与远程 Lean 内核检查及公理审计分别记录。
 
 MusicXML 与 LilyPond 回读核对拼写音高、时值和声部顺序。MIDI 使用 480 PPQN 和十二平均律音高，丢失异名拼写和原生频率比。项目保留稳定编号和来源。包内 `exchange.json` 记录格式损失。音频、听评和外部模型调用需各自独立的实际执行记录。上述 Python 验收范围到源码重建与交付重放为止。
 
@@ -116,4 +153,4 @@ python -m Services.Composer.listening report _out/listen
 python -m Services.Composer.listening import _out/listen _out/returned/feedback.json
 python -m Services.Composer.listening report _out/listen > _out/listening-report.json
 ```
-`unreviewed` 表示未评，`incomplete` 表示尚未收齐，收齐后按登记标准给出 `passed` 或 `failed`。报告保留技术复核、响度、票数、分歧及原始理由与时间点。问卷自报身份，不采集实名。设置上述音色库变量后，`test_listening.py` 运行实际渲染到匿名分发的集成测试，测试不写入真人记录。
+`unreviewed` 表示未评，`incomplete` 表示尚未收齐，收齐后按登记标准给出 `passed` 或 `failed`。报告保留技术复核、响度、票数、分歧及原始理由与时间点。问卷自报身份，不采集实名。设置上述音色库变量后，`test_listening.py` 运行实际渲染到匿名分发的集成测试，测试不写入真人记录。游戏听评会按规则中的实际 `gap` 生成间隔并回读每条切换音频；旋法听评使用原生音高混音并记录每个事件的实测频率与误差。
