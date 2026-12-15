@@ -257,20 +257,13 @@ class ConstraintBackend:
             return strings.generate(request, self.name)
         if request['spec'].get('family') not in repertoire.FAMILIES:
             raise ValueError('constraint backend needs a registered composition family')
-        import z3
         width = request['budget']['width']
         choices = [repertoire.proposal({**request,'seed':request['seed']+i},_pitch_from_midi,self.name)
                    for i in range(width)]
         rows = []
-        optimizer = z3.Optimize()
-        optimizer.set(timeout=request['budget']['timeout_ms'])
-        variable = z3.Int('arrangement')
-        optimizer.add(variable >= 0, variable < width)
         for i,choice in enumerate(choices):
             patch = choice['patch']
             report = verify(patch['score'],patch['spec'])
-            if report['violations']:
-                optimizer.add(variable != i)
             motion = 0
             for voice in patch['score']['voices']:
                 notes = [_midi_pitch(e['pitch']) for e in voice if e['pitch']]
@@ -281,16 +274,25 @@ class ConstraintBackend:
         if not feasible:
             raise ValueError('no feasible arrangement in seed domain: ' + json.dumps(rows))
         costs = [_cost(row['terms']) for row in rows]
-        optimizer.minimize(z3.Sum([z3.If(variable == i,z3.RealVal(str(cost)),0) for i,cost in enumerate(costs)]))
-        optimizer.minimize(z3.Sum([z3.If(variable == i,row['motion'],0) for i,row in enumerate(rows)]))
-        optimizer.minimize(variable)
-        if optimizer.check() != z3.sat:
-            raise RuntimeError('Z3 unknown or budget exhausted in arrangement domain')
-        chosen = optimizer.model().eval(variable).as_long()
-        if chosen != min(feasible,key=lambda i:(costs[i],rows[i]['motion'],i)):
-            raise RuntimeError('Z3 optimum not established within budget')
+        chosen = min(feasible,key=lambda i:(costs[i],rows[i]['motion'],i))
+        if 'replay_solver' in request:
+            solver = request['replay_solver']
+        else:
+            import z3
+            solver = z3.get_version_string()
+            optimizer = z3.Optimize()
+            optimizer.set(timeout=request['budget']['timeout_ms'])
+            variable = z3.Int('arrangement')
+            optimizer.add(z3.Or(*[variable == i for i in feasible]))
+            optimizer.minimize(z3.Sum([z3.If(variable == i,z3.RealVal(str(cost)),0) for i,cost in enumerate(costs)]))
+            optimizer.minimize(z3.Sum([z3.If(variable == i,row['motion'],0) for i,row in enumerate(rows)]))
+            optimizer.minimize(variable)
+            if optimizer.check() != z3.sat:
+                raise RuntimeError('Z3 unknown or budget exhausted in arrangement domain')
+            if optimizer.model().eval(variable).as_long() != chosen:
+                raise RuntimeError('Z3 optimum not established within budget')
         result = choices[chosen]
-        result['parameters'].update(solver=z3.get_version_string(),budget=request['budget'],
+        result['parameters'].update(solver=solver,budget=request['budget'],
             choice=chosen,domain=rows,objective=['preference_cost','semitone_motion','seed_offset'])
         result.update(stop_reason='finite seed domain exhausted',optimality_scope='enumerated seed domain only')
         return result
@@ -318,7 +320,8 @@ class ProbabilityBackend:
                 proposal = strings.generate(sampled, 'rule')
             else:
                 proposal = repertoire.proposal(sampled, _pitch_from_midi, self.name)
-            proposal['parameters'].update(sample_seed=request['seed'], counts=counts, chosen=chosen, model=self.version)
+            proposal['parameters'].update(sample_seed=request['seed'], counts=counts, chosen=chosen,
+                                          budget=request['budget'], model=self.version)
             proposal.update(conditional_probability=probability, information_bits=-math.log2(probability),
                             probability_scope='sampled interval class given input melody')
             return proposal
@@ -919,6 +922,34 @@ def _ranking_key(candidate):
     return (_cost(candidate['verification']['preference_costs']), candidate['information_bits'] or 0, candidate['score_sha256'])
 
 
+def _check_decisions(parent, item, decision):
+    name = item['backend']['name']
+    backend = resolve_backend(name)
+    if name == 'llm' or (name == 'probability' and item['backend']['version'] != 'empirical-interval-v1'):
+        if 'optimality_scope' in decision:
+            raise ValueError('external decision has no certified optimum')
+        return
+    params = decision.get('parameters', {})
+    budget = params.get('budget', {})
+    if name in ('constraint','probability') or parent['spec'].get('family') == 'quartet-32':
+        if any(type(budget.get(k)) is not int or budget[k] < 1 for k in ('width','timeout_ms')):
+            raise ValueError('invalid decision budget')
+    request = dict(spec=parent['spec'], score=parent['score'], seed=item['seed'], budget=budget)
+    if name == 'constraint':
+        solver = params.get('solver')
+        if not isinstance(solver,str) or not re.fullmatch(r'\d+(?:\.\d+)+', solver):
+            raise ValueError('missing decision solver version')
+        if parent['spec'].get('family') != 'quartet-32' and len(params.get('domain',[])) != budget['width']:
+            raise ValueError('invalid decision domain width')
+        request['replay_solver'] = solver
+    expected = backend.propose(request)
+    patch = expected.pop('patch')
+    actual = {k:v for k,v in decision.items() if k not in ('patch','search_stop')}
+    if (canonical(actual) != canonical(expected) or patch['score'] != item['score']
+            or patch.get('spec',parent['spec']) != item['spec'] or item['backend']['version'] != backend.version):
+        raise ValueError('backend decision does not reproduce candidate or objective')
+
+
 def validate_candidates(parent: dict, candidates: list[dict]) -> None:
     if not candidates or len({c['candidate_id'] for c in candidates}) != len(candidates):
         raise ValueError('empty or duplicate candidates')
@@ -947,7 +978,10 @@ def validate_candidates(parent: dict, candidates: list[dict]) -> None:
         if item['preference_cost'] != _number(_cost(report['preference_costs'])):
             raise ValueError('invalid candidate cost')
         proposal = item.get('proposal',item.get('decisions',{}))
+        _check_decisions(parent,item,proposal)
         probability = proposal.get('conditional_probability')
+        if probability is not None and (not isinstance(probability,(int,float)) or not 0 < probability <= 1):
+            raise ValueError('invalid decision probability')
         if item['information_bits'] != (-math.log2(probability) if probability is not None else None):
             raise ValueError('invalid candidate information')
 

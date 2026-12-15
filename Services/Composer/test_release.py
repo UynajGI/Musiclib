@@ -70,6 +70,29 @@ class Delivery(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'empty or duplicate'):
                 release.replay(output,None)
 
+    def test_decision_replay(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'decision.zip'
+            for family, engine in [('quartet-32','rule'), ('quartet-32','constraint'),
+                                   ('quartet-32','probability'), ('song','constraint')]:
+                project = c.generate(family,backend_name=engine,count=1,width=2)
+                release.package(project,path)
+                release.replay(path,None)
+                decision = c.current(project)['operation']['candidates'][0]['decisions']
+                original = deepcopy(decision)
+                decision['optimality_scope'] = 'global'
+                release.package(project,path)
+                with self.assertRaisesRegex(ValueError,'decision'):
+                    release.replay(path,None)
+                decision.clear()
+                decision.update(original)
+                params = decision['parameters']
+                domain = params['decisions'][0]['domain'] if family == 'quartet-32' else params['domain']
+                domain[-1]['motion'] += 1
+                release.package(project,path)
+                with self.assertRaisesRegex(ValueError,'decision'):
+                    release.replay(path,None)
+
     def test_probability(self):
         p = c.generate('quartet-32', backend_name='probability')
         decision = c.current(p)['operation']['candidates'][0]['decisions']

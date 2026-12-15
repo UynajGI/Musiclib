@@ -75,6 +75,9 @@ def select_style(rows, engine, request, offset):
         raise ValueError(f'no feasible voicing at beat {offset}: {rows}')
     if engine == 'rule':
         return feasible[0], 'first feasible in seeded order'
+    best = min(feasible, key=lambda i: (rows[i]['motion'], i))
+    if 'replay_solver' in request:
+        return best, f"Z3 {request['replay_solver']} minimum motion in listed eight-beat domain"
     import z3
     optimizer = z3.Optimize()
     optimizer.set(timeout=request['budget']['timeout_ms'])
@@ -86,7 +89,7 @@ def select_style(rows, engine, request, offset):
     if optimizer.check() != z3.sat or str(target.lower()) != str(target.upper()):
         raise RuntimeError('Z3 unknown or budget exhausted at beat ' + str(offset))
     choice = optimizer.model().eval(variable).as_long()
-    if rows[choice]['motion'] != min(rows[i]['motion'] for i in feasible):
+    if choice != best:
         raise ValueError('inconsistent Z3 objective')
     return choice, f'Z3 {z3.get_version_string()} minimum motion in listed eight-beat domain'
 
@@ -133,8 +136,15 @@ def generate(request, engine):
                 velocity = 64 if beat < 32 else 58 + (beat - 32) // 2 if beat < 96 else 72 - (beat - 96)
                 lines[vi].append(dict(id=f'q{vi+1}-e{beat+1:03d}', pitch=pitch(degree), duration=[1, 1],
                                       source=source, velocity=velocity))
+    parameters = dict(strategy=engine, seed=seed, budget=request['budget'], decisions=decisions)
+    if engine == 'constraint':
+        if 'replay_solver' in request:
+            parameters['solver'] = request['replay_solver']
+        else:
+            import z3
+            parameters['solver'] = z3.get_version_string()
     return dict(patch=dict(score=dict(version=1, voices=lines), spec=spec), materials=spec['source_materials'],
-                parameters=dict(strategy=engine, seed=seed, budget=request['budget'], decisions=decisions),
+                parameters=parameters,
                 stop_reason='15 local decisions and one exact reprise', optimality_scope='local enumerated blocks only' if engine == 'constraint' else 'feasible')
 
 
