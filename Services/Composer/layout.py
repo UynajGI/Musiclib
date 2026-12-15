@@ -42,6 +42,7 @@ def prepare(theme, *, tonic, mode, meter, parts, sections, tempo=96, transforms=
     source = theme['voices'][0]
     slots, form = [], []
     start = Fraction(0)
+    parts = [{'program':0, **part} for part in parts]
     ranges = [part['range'] for part in parts]
     if width <= 0 or any(not 0 <= lo <= hi <= 127 for lo,hi in ranges):
         raise ValueError('invalid meter or instrument ranges')
