@@ -23,6 +23,46 @@ class Repertoire(unittest.TestCase):
                 failures = c.verify(score,version['spec'])['violations']
                 self.assertIn(failure, [e['kind'] for e in failures])
 
+    def test_revisions(self):
+        alternate = [74,76,79,78,81,78,76,74]
+        for family,control,material in [
+            ('long-form','middle-orchestration',dict(theme=alternate)),
+            ('song','bridge-texture',dict(theme=alternate,lyrics='晚风吹过山川河流')),
+            ('mode','ornament',dict(route=[0,2,4,2,4,7,4,2])),
+            ('serial','regroup',dict(row=[0,5,3,9,1,10,6,7,2,11,8,4])),
+            ('film','move-cue',dict(theme=alternate,fps=[30,1])),
+            ('game','redirect',dict(theme=alternate))]:
+            with self.subTest(family=family):
+                project = c.generate(family, material=material, count=1)
+                if family == 'long-form':
+                    c.arrange(project,'orchestra')
+                parent = deepcopy(c.current(project))
+                cert = c.certificate_bundle(project)
+                changed = c.revise(project,control)
+                self.assertEqual(parent,c.current(project,changed['parent']))
+                self.assertTrue(changed['operation']['changed_event_ids'])
+                self.assertEqual(changed['operation']['verification'],c.verify(changed['score'],changed['spec']))
+                with self.assertRaisesRegex(ValueError,'stale'):
+                    c.replay_bundle(cert,project)
+                c.replay_bundle(c.certificate_bundle(project),project)
+                for fmt in ('musicxml','lilypond','midi'):
+                    self.assertTrue(c.export_version(changed,fmt))
+                before, after = parent['score']['voices'], changed['score']['voices']
+                if family == 'long-form':
+                    self.assertEqual(before[:3], after[:3])
+                    for old,new in zip(before,after):
+                        self.assertEqual(old[:64]+old[128:],new[:64]+new[128:])
+                elif family == 'song':
+                    self.assertEqual(before[0], after[0])
+                    self.assertEqual(before[2:], after[2:])
+                elif family == 'mode':
+                    self.assertEqual(len(after[0]),48)
+                elif family == 'serial':
+                    self.assertEqual(changed['spec']['material']['row'],material['row'])
+                else:
+                    for old,new in zip(before,after):
+                        self.assertEqual(old[:16]+old[32:],new[:16]+new[32:])
+
     def test_cycle_and_edges(self):
         version = c.current(c.generate('mode'))
         score = deepcopy(version['score'])

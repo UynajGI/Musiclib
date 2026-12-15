@@ -725,15 +725,28 @@ def rewrite_middle(project: dict) -> dict:
     if spec.get('family') != 'quartet-32':
         raise ValueError('requires generated quartet')
     strings.invert(score, spec)
-    known = {lock['target']['event_id'] for lock in spec['controls']['locked']}
-    for vi, line in enumerate(score['voices']):
-        for beat, event in enumerate(line):
-            if 32 <= beat < 96 or event['id'] in known:
-                continue
-            spec['controls']['locked'].append(dict(id='keep-' + event['id'], target=dict(event_id=event['id'], voice=vi, start=[beat,1]),
-                properties=copy.deepcopy(event), source=dict(kind='revision', parent=parent['version_id'])))
     windows = [dict(voice=vi, start=[32,1], end=[96,1]) for vi in range(4)]
-    return rewrite(project, score, writable=windows, spec=spec, operation='inversion-imitation')
+    return _commit_variant(project, parent, score, spec, windows, 'inversion-imitation')
+
+
+def revise(project: dict, control: str) -> dict:
+    parent = current(project)
+    spec, score = copy.deepcopy((parent['spec'], parent['score']))
+    windows = repertoire.variant(score, spec, control, _pitch_from_midi)
+    return _commit_variant(project, parent, score, spec, windows, control)
+
+
+def _commit_variant(project, parent, score, spec, windows, operation):
+    known = {lock['target']['event_id'] for lock in spec['controls']['locked'] if 'start' in lock['target']
+             and 'voice' in lock['target'] and 'id' in lock.get('properties', {})}
+    for vi, line in enumerate(parent['score']['voices']):
+        for a, b, event in _time_voice(line):
+            if event['id'] in known or any(w['voice'] == vi and rational(w['start']) <= a < b <= rational(w['end']) for w in windows):
+                continue
+            spec['controls']['locked'].append(dict(id='keep-' + event['id'],
+                target=dict(event_id=event['id'], voice=vi, start=[a.numerator,a.denominator]),
+                properties=copy.deepcopy(event), source=dict(kind='revision', parent=parent['version_id'])))
+    return rewrite(project, score, writable=windows, spec=spec, operation=operation)
 
 
 def generate(family: str, *, material: dict | None = None, spec: dict | None = None, seed: int = 0,
@@ -911,8 +924,9 @@ def generate_lean_certificate(project: dict, version_id: str | None = None) -> s
             expect(start,rule['melody'],[[1,1]]*8)
     if 'bhupali' in rules:
         rule = rules['bhupali']
-        for start in range(0,32,8):
-            expect(start,[rule['tonic']+d for d in rule['route']],rules['rhythm-cycle']['durations'])
+        degrees = repertoire.cycle_degrees(rule)
+        for start in range(0,4*len(degrees),len(degrees)):
+            expect(start,[rule['tonic']+d for d in degrees],rules['rhythm-cycle']['durations'])
     if 'row-groups' in rules:
         rule = rules['row-groups']
         for i, transform in enumerate(rule['transforms']):

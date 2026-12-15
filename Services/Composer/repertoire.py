@@ -102,6 +102,7 @@ def proposal(request, note, engine):
         bpm = next((r['value'] for r in spec['rules'] if r['id'] == 'tempo'), 96)
         voices, parts, rules = media(material, seed, note, family, bpm)
     spec['instruments'] = deepcopy(parts)
+    spec['generation_seed'] = seed
     spec['rules'] = [r for r in spec['rules'] if r['id'] not in {rule['id'] for rule in rules} | {'instrument-range'}]
     spec['rules'] += rules + [range_rule(parts)]
     spec['source_materials'] = [dict(id='source', source='input', data=material)]
@@ -210,6 +211,100 @@ def media(material, seed, note, family, bpm):
     return lines, [part('Strings',48,48,96), part('Bass',42,36,76)], rules
 
 
+def variant(score, spec, control, note):
+    family = spec['family']
+    lines = score['voices']
+    rules = {r['id']: r for r in spec['rules']}
+    seed = spec['generation_seed']
+    material = spec['material']
+    def windows(voices, start, end):
+        return [dict(voice=i, start=[start,1], end=[end,1]) for i in voices]
+    if family == 'long-form' and control == 'middle-orchestration':
+        if 'doubling' not in rules:
+            raise ValueError('arrange orchestra before changing the middle movement')
+        for assignment in rules['doubling']['mapping']:
+            target = assignment['target']
+            shift = assignment['semitones']
+            parent = assignment['source']
+            if target == 3:
+                parent, shift = 1, 12
+            if target == 6:
+                parent, shift = 2, 12
+            assignment['middle'] = dict(source=parent, semitones=shift, pulse=target % 2)
+            for beat in range(64,128):
+                origin = lines[parent][beat]
+                e = lines[target][beat]
+                e['pitch'] = note(key(origin['pitch']) + shift) if beat % 2 == target % 2 else None
+                e['source'] = dict(event_id=origin['id'], beat=beat, transform='antiphonal-doubling')
+        return windows(range(3,len(lines)),64,128)
+    if family == 'song' and control == 'bridge-texture':
+        for beat in range(16,32):
+            root = rules['band']['chords'][beat // 4]
+            line = lines[1][beat]
+            line['pitch'] = note(60 + root + [0,7,4,7][beat%4]) if beat%2 == 0 or beat >= 24 else None
+            line['velocity'] = 52 if beat < 24 else 76
+        return windows([1],16,32)
+    if family == 'mode' and control == 'ornament':
+        mode_rule = rules['bhupali']
+        route = mode_rule['route']
+        if 'ornamented' in mode_rule:
+            raise ValueError('ornament already applied')
+        for vi,line in enumerate(lines):
+            expanded = []
+            for i,e in enumerate(line):
+                e['duration'] = [1,2] if i % 2 == 0 else [1,1]
+                expanded.append(e)
+                if i % 2 == 0:
+                    next_degree = route[(i+1)%8]
+                    added = event(mode_rule['tonic']+next_degree if vi == 0 else 50,vi,i,note,e['id'])
+                    added.update(id=e['id']+'-ornament',duration=[1,2])
+                    expanded.append(added)
+            lines[vi] = expanded
+        mode_rule['ornamented'] = True
+        rules['rhythm-cycle']['durations'] = [[1,2],[1,2],[1,1]] * 4
+        return windows([0,1],0,32)
+    if family == 'serial' and control == 'regroup':
+        lines[:], _, updated = serial(material,seed+1,note)
+        for rule in updated:
+            rules[rule['id']].update(rule)
+        return windows([0,1],0,48)
+    if family == 'film' and control == 'move-cue':
+        timing = rules['cue-timing']
+        cues = deepcopy(timing['cues'])
+        if len(cues) < 2:
+            raise ValueError('second cue required')
+        cue = cues[1]
+        start = cue['beat']
+        cue['beat'] += 2
+        cue['frame'] = round(Fraction(cue['beat']*60, timing['bpm']) * Fraction(*timing['fps']))
+        material['cues'] = cues
+        updated, _, _ = media(material,seed,note,family,timing['bpm'])
+        timing['cues'] = cues
+        for vi,line in enumerate(lines):
+            line[start:start+10] = updated[vi][start:start+10]
+        return windows([0,1],start,start+10)
+    if family == 'game' and control == 'redirect':
+        edges = deepcopy(rules['transition-edges']['edges'])
+        edge = next((e for e in edges if e['from'] == 'transition' and e['to'] == 'tension'),None)
+        if not edge:
+            raise ValueError('missing transition to tension')
+        edge['to'] = 'return'
+        material['edges'] = edges
+        rules['transition-edges']['edges'] = edges
+        for beat in range(24,31):
+            lines[1][beat]['pitch'] = note(48 + material['theme'][0] % 12)
+            lines[1][beat]['velocity'] = 72-4*(beat-24)
+        return windows([1],24,31)
+    raise ValueError(f'unsupported revision {control} for {family}')
+
+
+def cycle_degrees(rule):
+    route = rule['route']
+    if not rule.get('ornamented'):
+        return route
+    return [d for a,b in zip(route[::2],route[1::2]) for d in (a,b,b)]
+
+
 CHECKS = {'movement-themes', 'doubling', 'band', 'bhupali', 'row-groups'}
 
 
@@ -218,6 +313,8 @@ def inspect(score, spec, rule):
     lines = score['voices']
     errors = []
     if kind == 'movement-themes':
+        if rule['theme'] != spec['material']['theme'] or rule['entries'] != [0,64,128] or rule['returns'] != [0,128] or rule['cadences'] != [63,127,191]:
+            errors.append(dict(kind='movement_source_mismatch'))
         notes = [key(e['pitch']) if e['pitch'] else None for e in lines[0]]
         for start in rule['entries']:
             expected = rule['theme'] if start in rule['returns'] else rule['theme'][::-1]
@@ -228,11 +325,16 @@ def inspect(score, spec, rule):
                 errors.append(dict(kind='movement_cadence_mismatch', voice=0, beat=beat))
     if kind == 'doubling':
         for assignment in rule['mapping']:
-            source, target = assignment['source'], assignment['target']
-            for beat, (a, b) in enumerate(zip(lines[source], lines[target])):
-                if b['pitch'] is None and 64 <= beat < 128:
-                    continue
-                if not a['pitch'] or not b['pitch'] or key(b['pitch']) - key(a['pitch']) != assignment['semitones']:
+            target = assignment['target']
+            for beat,b in enumerate(lines[target]):
+                middle = 64 <= beat < 128
+                binding = assignment.get('middle', assignment) if middle else assignment
+                sounding = not middle or ((beat % 2 == binding['pulse']) if 'pulse' in binding else (target + beat) % 3 != 0)
+                source = lines[binding['source']]
+                a = source[beat] if beat < len(source) else None
+                expected = key(a['pitch']) + binding['semitones'] if sounding and a and a['pitch'] else None
+                actual = key(b['pitch']) if b['pitch'] else None
+                if not a or b.get('source',{}).get('event_id') != a['id'] or actual != expected:
                     errors.append(dict(kind='invalid_doubling', voice=target, beat=beat, event_id=b['id']))
     if kind == 'band':
         for entry in rule['entries']:
@@ -252,13 +354,21 @@ def inspect(score, spec, rule):
             errors.append(dict(kind='invalid_route', route=route))
         elif any(abs(degrees.index(a)-degrees.index(b)) > 1 for a,b in zip(route, route[1:]+[0])):
             errors.append(dict(kind='invalid_route', route=route))
+        if (rule['version'] != 1 or degrees != [0,2,4,7,9] or rule['ratios'] != [[1,1],[9,8],[5,4],[3,2],[5,3]]
+                or rule['beats'] != 8 or rule['cycle'] != 'Keharwa' or route != spec['material']['route']):
+            errors.append(dict(kind='mode_definition_mismatch'))
+        cycle = cycle_degrees(rule)
+        if not cycle or len(lines[0]) != 4*len(cycle):
+            return errors + [dict(kind='invalid_cycle_length')], dict(checked=kind, passed=False)
         for i, e in enumerate(lines[0]):
-            if not e['pitch'] or key(e['pitch']) != rule['tonic'] + route[i % 8]:
+            if not e['pitch'] or key(e['pitch']) != rule['tonic'] + cycle[i % len(cycle)]:
                 errors.append(dict(kind='invalid_route', index=i, event_id=e['id']))
     if kind == 'row-groups':
         row = rule['row']
         if row != spec['material']['row'] or sorted(row) != list(range(12)):
-            errors.append(dict(kind='invalid_prime_row'))
+            return [dict(kind='invalid_prime_row')], dict(checked=kind, passed=False)
+        if rule['width'] not in (3,4,6) or sorted(rule['transforms']) != ['I','P','R','RI'] or any(len(line) != 48 for line in lines):
+            return [dict(kind='invalid_row_coverage')], dict(checked=kind, passed=False)
         for i, transform in enumerate(rule['transforms']):
             for j, expected in enumerate(row_form(row,transform)):
                 beat = 12*i + j

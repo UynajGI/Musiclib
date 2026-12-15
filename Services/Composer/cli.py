@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from composer import (ALLOWED_CONTROLS, export_version, certificate_bundle, compare, compose,
-                      arrange, continue_piece, generate, rewrite_middle, select,
+                      arrange, continue_piece, generate, revise, rewrite_middle, select,
                       current, explain, export_score, generate_lean_certificate, import_score, make_sample, migration,
                       new_project, package_manifest, prepare, read_project, replay_bundle, replay_delivery,
                       rewrite, verify, write_project)
@@ -43,6 +43,7 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument('--timeout-ms', type=int, default=2000)
     p = sub.add_parser('select'); p.add_argument('project'); p.add_argument('candidates'); p.add_argument('id'); p.add_argument('output')
     p = sub.add_parser('rewrite-middle'); p.add_argument('project'); p.add_argument('output')
+    p = sub.add_parser('revise'); p.add_argument('project'); p.add_argument('control'); p.add_argument('output')
     p = sub.add_parser('arrange'); p.add_argument('project'); p.add_argument('parts'); p.add_argument('output')
     p = sub.add_parser("audit"); p.add_argument("project")
     p = sub.add_parser("rewrite"); p.add_argument("project"); p.add_argument("candidate"); p.add_argument("--writable", required=True, help="JSON file containing event_id or voice/start/end scopes"); p.add_argument("--output", required=True)
@@ -61,6 +62,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         if args.command == "sample": write_project(make_sample(args.name), args.output)
+        elif args.command == 'revise':
+            project = read_project(args.project)
+            revise(project, args.control)
+            write_project(project, args.output)
         elif args.command in ('generate', 'continue_piece', 'compose', 'select', 'arrange', 'rewrite-middle'):
             def load(path):
                 return json.loads(Path(path).read_text(encoding='utf-8')) if path else None
