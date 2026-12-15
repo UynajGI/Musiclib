@@ -39,6 +39,10 @@
 | `rule` | 4/4 | 0 bit | 3.267 | 12,329,654 | 0 |
 | `constraint` | 4/4 | 0 bit | 3.597 | 12,880,627 | 0 |
 
+## 作品集复验
+
+218 在 `2255243` 上运行 `portfolio.py`，`rule` 与 `constraint` 各通过 14/14 项。每个后端分别对七类作品使用原材料和替换材料。每项检查初版与修订版的交付包重放、父版本保留、旧证书失效、增量与全曲复验一致及指定负例检出。长篇作品另检查九声部配器版。两组汇总分别保存在 `portfolio-rule/summary.json` 和 `portfolio-constraint/summary.json`。本批未执行 Lean、音频合成、听评或外部模型调用。
+
 ## 复验
 
 在 218 从仓库根目录运行 `python Services/Composer/experiments.py > experiments.json`。新版在每一步成功后计数，记录预算、逐步耗时、失败位置、Python 分配峰值、实际候选数、变动事件与边界数、失效的绑定摘要及求解预算耗尽次数。单因素对照与音域过低、事件缺失、清单不全、宽度为零四项负例单列。失败之后未运行的阶段不计为受影响。`tracemalloc` 的峰值只覆盖 Python 跟踪的分配。
