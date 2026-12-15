@@ -92,6 +92,17 @@ def prepare(theme, *, tonic, mode, meter, parts, sections, tempo=96, transforms=
                                harmony,*deepcopy(rules)])
 
 
+def _covers_chord(notes, chord, cadence):
+    classes = {n % 12 for n in notes}
+    if not classes <= set(chord):
+        return False
+    if len(classes) == min(3,len(notes)):
+        return True
+    if not cadence or sum(n % 12 == chord[0] for n in notes) != 2:
+        return False
+    return len(notes) == 2 or (len(notes) == 3 and chord[1] in classes)
+
+
 def inspect(score, rule):
     voices, slots = score['voices'], rule['slots']
     if rule['version'] != 1 or len(voices)!=rule['voices'] or any(len(v)!=len(slots) for v in voices):
@@ -108,8 +119,7 @@ def inspect(score, rule):
         notes = [c._midi_pitch(e['pitch']) for e in events]
         if any(a<=b for a,b in zip(notes,notes[1:])):
             errors.append(dict(kind='voice_crossing',**where))
-        classes = {n%12 for n in notes}
-        if not any(classes <= set(chord) and len(classes)==min(3,len(notes)) for chord in slot['chords']):
+        if not any(_covers_chord(notes,chord,slot['cadence']) for chord in slot['chords']):
             errors.append(dict(kind='chord_mismatch',**where))
         if slot['cadence']:
             if notes[-1]%12 != rule['scale'][0]:
@@ -129,7 +139,7 @@ def _voicings(slot, ranges):
                        (vi!=len(ranges)-1 or not slot['cadence'] or n%12==chord[0])]
             rows = [row+(n,) for row in rows for n in allowed if not row or row[-1]>n]
         for row in rows:
-            if len({n%12 for n in row})==min(3,len(row)):
+            if _covers_chord(row,chord,slot['cadence']):
                 yield row
 
 

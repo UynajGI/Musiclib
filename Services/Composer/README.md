@@ -38,9 +38,9 @@ def run(seed):
     return generate(spec=spec, seed=seed, count=1, width=12, candidate_fn=layout.propose)
 ```
 
-`build_score` 接受按声部排列的事件，MIDI 音高整数、拼写音高、`None` 休止或含 `pitch`、`duration` 的字典均可。默认时值为一个四分音符。自动编号按声部与事件位置确定。`new_project` 可直接接收已有 ScoreData 和 `empty_spec()`。`fix_voice(project, i)` 锁定第 i 声部的音高和时值。`rewrite(project, score, writable=[dict(voice=0,start=[2,1],end=[4,1])])` 只允许该声部第 2 到第 4 拍之间的改动。
+`build_score` 接受按声部排列的事件，MIDI 音高整数、拼写音高、`None` 休止或含 `pitch`、`duration` 的字典均可。默认时值为一个四分音符。自动编号按声部与事件位置确定。`score['voices'][i]` 是第 i 声部的有序事件列表。每个事件有 `id`、`pitch` 和 `duration`。起音为该声部前序时值之和，使用 `Fraction(*event['duration'])` 精确累加。`verify(score,spec)['status'] == 'passed'` 表示检查通过，`violations` 记录违规项。`new_project` 可直接接收已有 ScoreData 和 `empty_spec()`。`fix_voice(project, i)` 锁定第 i 声部的音高和时值。`rewrite(project, score, writable=[dict(voice=0,start=[2,1],end=[4,1])])` 只允许该声部第 2 到第 4 拍之间的改动。
 
-`layout.prepare` 接收单声部有音高的主题。`tonic` 用 0–11 表示主音，0 为 C。`mode` 可取 `major` 或 `minor`。声部按从高到低排列，`range` 含两端，`program` 缺省为 0。每段 `id` 唯一，`bars` 是正整数，`voice` 指定主题声部。`transform` 可含 `shift` 半音数、`reverse`、`axis` 倒影音高和 `stretch` 时值比。随后按段名调用 `transforms` 中的函数，保留每个主题事件的 `id`。动机循环，超过小节余量的音符截短。可选 `chords` 每小节一个从 0 开始的音阶级数。`cadence=True` 约束段末为主和弦且低音为主音。规格中 `harmonic-layout.slots` 记录每次起音、来源和和弦域。成谱每音的 `source.theme_event` 指向主题事件。
+`layout.prepare` 接收单声部有音高的主题。`tonic` 用 0–11 表示主音，0 为 C。`mode` 可取 `major` 或 `minor`。声部按从高到低排列，`range` 含两端，`program` 缺省为 0。每段 `id` 唯一，`bars` 是正整数，`voice` 指定主题声部。`transform` 可含 `shift` 半音数、`reverse`、`axis` 倒影音高和 `stretch` 时值比。随后按段名调用 `transforms` 中的函数，保留每个主题事件的 `id`。动机循环，超过小节余量的音符截短。可选 `chords` 每小节一个从 0 开始的音阶级数。`cadence=True` 约束段末为主和弦且低音为主音。终止时两声部可同奏不同八度的主音，三声部重复主音时须保留和弦三音。规格中 `harmonic-layout.slots` 记录每次起音、来源和和弦域。成谱每音的 `source.theme_event` 指向主题事件。
 
 `generate(spec=spec)` 可直接读取冻结的曲式主题。`candidate_fn(request)` 接收 `spec`、`score`、`seed` 和 `budget`，返回 `{'patch':{'score':完整谱面}}` 和可序列化的决策数据。可以先调用 `layout.propose(request)` 再加工结果。`parallel_perfect_rule('palestrina')` 在配音时排除平行纯音程。`chorale` 默认每处计 3 分，可用 `dict(rule,weight=[1,3])` 设置有理权重。每次起音只保留 `width` 个状态，优先降低平行代价，再降低声部移动距离。成谱后 `verify(score,spec)` 全曲重查。`current(project)` 返回当前版本，`current(project,'v2')` 读取指定父版。
 

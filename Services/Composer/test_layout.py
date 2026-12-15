@@ -57,6 +57,18 @@ class Layout(unittest.TestCase):
                             str(target),'--spec',str(source),'--count','1'],check=True,capture_output=True)
             self.assertEqual(current(read_project(target)),version)
 
+    def test_cadence_doubles_tonic(self):
+        for ranges in ([[72,72],[60,60]], [[72,72],[64,64],[60,60]], [[72,72],[67,67],[60,60]]):
+            spec = layout.prepare(build_score([[72]]),tonic=0,mode='major',meter=[1,4],
+                                  parts=[dict(range=r) for r in ranges],
+                                  sections=[dict(id='end',bars=1,voice=0,cadence=True)])
+            if ranges[1][0] == 67:
+                with self.assertRaises(layout.VoicingConflict):
+                    generate(spec=spec,count=1)
+            else:
+                version = current(generate(spec=spec,count=1))
+                self.assertEqual(verify(version['score'],version['spec'])['status'],'passed')
+
     def test_locked_boundary(self):
         spec = layout.prepare(build_score([[67]]), tonic=0, mode='major', meter=[1,4],
                               parts=[dict(range=[67,69]), dict(range=[60,65])],
