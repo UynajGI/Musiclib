@@ -819,9 +819,39 @@ def compose(project: dict, *, backend_name: str = 'rule', seed: int = 0, adapter
                            "proposal": proposal, "verification": report, "preference_cost": cost,
                            "scoring_rules_sha256": digest({"preferences": base["spec"]["controls"]["preferences"], "rules": base["spec"].get("rules", [])}),
                            "information_bits": proposal.get("information_bits")})
-    candidates.sort(key=lambda c: (c["preference_cost"], c["information_bits"] if c["information_bits"] is not None else 0, c["score_sha256"]))
+    candidates.sort(key=_ranking_key)
     for rank, candidate in enumerate(candidates, 1): candidate["rank"] = rank
     return candidates
+
+
+def _ranking_key(candidate):
+    return (candidate['preference_cost'], candidate['information_bits'] or 0, candidate['score_sha256'])
+
+
+def validate_candidates(parent: dict, candidates: list[dict]) -> None:
+    if not candidates or len({c['candidate_id'] for c in candidates}) != len(candidates):
+        raise ValueError('empty or duplicate candidates')
+    base = parent['spec']
+    scoring = digest(dict(preferences=base['controls']['preferences'],rules=base['rules']))
+    if candidates != sorted(candidates,key=_ranking_key):
+        raise ValueError('invalid candidate order')
+    for rank, item in enumerate(candidates,1):
+        if item['rank'] != rank or item['scoring_rules_sha256'] != scoring or item['input_sha256'] != digest(parent):
+            raise ValueError('invalid candidate rank, scoring rules or parent')
+        for field in ('preferences','locked','hard','unresolved'):
+            if item['spec']['controls'][field] != base['controls'][field]:
+                raise ValueError('changed candidate controls')
+        if any(item[key + '_sha256'] != digest(item[key]) for key in ('score','spec')):
+            raise ValueError('altered candidate')
+        report = verify(item['score'],item['spec'])
+        if item['verification'] != report or report['violations']:
+            raise ValueError('stale verification')
+        if item['preference_cost'] != sum(term['weighted_cost'] for term in report['preference_costs']):
+            raise ValueError('invalid candidate cost')
+        proposal = item.get('proposal',item.get('decisions',{}))
+        probability = proposal.get('conditional_probability')
+        if item['information_bits'] != (-math.log2(probability) if probability is not None else None):
+            raise ValueError('invalid candidate information')
 
 
 def select(project: dict, candidates: list[dict], candidate_id: str, *, operation: str = 'compose') -> dict:
@@ -829,15 +859,9 @@ def select(project: dict, candidates: list[dict], candidate_id: str, *, operatio
     chosen = next((c for c in candidates if c['candidate_id'] == candidate_id), None)
     if not chosen or any(c['input_sha256'] != digest(parent) for c in candidates):
         raise ValueError('unknown candidate or stale parent')
-    for candidate in candidates:
-        if any(candidate[key + '_sha256'] != digest(candidate[key]) for key in ('score', 'spec')):
-            raise ValueError('altered candidate')
-        if candidate['verification'] != verify(candidate['score'], candidate['spec']):
-            raise ValueError('stale verification')
+    validate_candidates(parent,candidates)
     report = chosen['verification']
-    if report['status'] != 'passed':
-        raise ValueError('cannot select failed candidate')
-    record = dict(kind=operation, selected=candidate_id, comparison=compare(candidates), verification=report,
+    record = dict(kind=operation, selected=candidate_id, comparison=compare(candidates,candidate_id), verification=report,
                   candidates=[{k: v for k, v in c.items() if k not in ('verification', 'proposal')} |
                               dict(decisions={k: v for k, v in c['proposal'].items() if k != 'patch'}) for c in candidates])
     return append_version(project, chosen['score'], chosen['spec'], record, parent['version_id'])
@@ -970,14 +994,27 @@ def rewrite(project: dict, score: dict, *, writable: list[dict], spec: dict | No
          "dependencies": dependencies, "verification": report, "changed_boundaries": changed_boundaries}, parent["version_id"])
 
 
-def compare(candidates: list[dict]) -> dict:
-    if not candidates: raise ValueError("no candidates to compare")
-    base_hashes = {c['scoring_rules_sha256'] for c in candidates}
-    return {"candidates": [{"id": c["candidate_id"], "rank": c["rank"], "score_sha256": c["score_sha256"],
-                            "preference_cost": c["preference_cost"], "information_bits": c["information_bits"],
-                            "backend": c["backend"], "verification": c["verification"]["status"]} for c in candidates],
-            "ranking_scope": "provided candidates only", "same_scoring_rules": len(base_hashes) == 1,
-            "selected": candidates[0]["candidate_id"]}
+def compare(candidates: list[dict], selected: str | None = None) -> dict:
+    if not candidates:
+        raise ValueError('no candidates to compare')
+    if len({(c['input_sha256'], c['scoring_rules_sha256']) for c in candidates}) != 1:
+        raise ValueError('different inputs or scoring rules')
+    best = min(candidates,key=_ranking_key)
+    def positions(item):
+        return {e['id']:(vi,a,b,e) for vi,line in enumerate(item['score']['voices']) for a,b,e in _time_voice(line)}
+    reference = positions(best)
+    rows = []
+    for c in candidates:
+        actual = positions(c)
+        changed = sorted(k for k in reference.keys() | actual.keys() if reference.get(k) != actual.get(k))
+        rows.append(dict(id=c['candidate_id'],rank=c['rank'],score_sha256=c['score_sha256'],
+                         preference_cost=c['preference_cost'],terms=c['verification']['preference_costs'],
+                         information_bits=c['information_bits'],backend=c['backend'],
+                         verification=c['verification']['status'],changed_from_best=changed))
+    return dict(candidates=rows, ranking_scope='provided candidates only', same_scoring_rules=True,
+                tie_break=['information_bits','score_sha256'], recommended=best['candidate_id'],
+                tied_preference=[c['candidate_id'] for c in candidates if c['preference_cost']==best['preference_cost']],
+                selected=selected or best['candidate_id'])
 
 
 def explain(version: dict, event_id_query: str | None = None) -> dict:

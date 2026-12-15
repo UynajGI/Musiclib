@@ -31,6 +31,26 @@ class Delivery(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
                 release.replay(output,None)
 
+    def test_selection_and_revision_replay(self):
+        project = c.generate('song',candidate_id='c2')
+        base = c.current(project)
+        self.assertEqual(base['operation']['comparison']['selected'],'c2')
+        c.revise(project,'bridge-texture')
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / 'song.zip'
+            release.package(project,output)
+            checked = release.replay(output,None)
+            self.assertIn('chords-and-lyrics.json',checked['reconstructed'])
+            self.assertIn('part-1.musicxml',checked['reconstructed'])
+            base['operation']['candidates'][0]['rank'] = 9
+            release.package(project,output)
+            with self.assertRaisesRegex(ValueError,'candidate rank'):
+                release.replay(output,None)
+            base['operation']['candidates'] = []
+            release.package(project,output)
+            with self.assertRaisesRegex(ValueError,'empty or duplicate'):
+                release.replay(output,None)
+
     def test_probability(self):
         p = c.generate('quartet-32', backend_name='probability')
         decision = c.current(p)['operation']['candidates'][0]['decisions']

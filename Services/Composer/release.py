@@ -18,8 +18,33 @@ def freeze(project):
              'verification.json': c.canonical(c.verify(version['score'], version['spec'])),
              'score.musicxml': c.export_version(version,'musicxml'),
              'score.lilypond': c.export_version(version,'lilypond'), 'score.mid': c.export_version(version,'midi')}
+    spec = version['spec']
+    rules = {r['id']:r for r in spec['rules']}
+    files['spec.json'] = c.canonical(spec)
+    files['materials.json'] = c.canonical(spec.get('source_materials',[]))
+    files['exchange.json'] = c.canonical(dict(
+        tempo_bpm=c.tempo(version), instruments=c.instruments(version),
+        native_fields=['id','source','controls','rule evidence'],
+        midi=dict(ppqn=480, pitch='12-TET MIDI key', losses=['enharmonic spelling','frequency ratios']),
+        notation=dict(checked=['spelled pitch','duration','voice order'], losses=['frequency ratios','velocity']),
+        audio='not included', listening='not performed'))
+    for rule, filename in [('cue-timing','cues'), ('transition-edges','transitions'), ('band','chords-and-lyrics'),
+                           ('bhupali','tuning'), ('rhythm-cycle','cycle'), ('row-groups','series'),
+                           ('movement-themes','movements'), ('doubling','orchestration')]:
+        if rule in rules:
+            files[filename+'.json'] = c.canonical(rules[rule])
+    if 'transition-edges' in rules:
+        for i,section in enumerate(rules['transition-edges']['sections']):
+            a, b = c.rational(section['start']), c.rational(section['end'])
+            lines = [[e for start,end,e in c._time_voice(line) if a <= start and end <= b] for line in version['score']['voices']]
+            segment = dict(version=1,voices=lines)
+            files[f'section-{i+1}.mid'] = c.export_score(segment,'midi',c.tempo(version),parts=c.instruments(version))
+            files[f'section-{i+1}.ly'] = c.export_score(segment,'lilypond')
     for i, line in enumerate(version['score']['voices']):
         score = dict(version=1,voices=[line])
+        part = dict(score=score,spec=dict(instruments=[c.instruments(version)[i]],
+                                         rules=[r for r in spec['rules'] if r['id'] in ('meter','tempo')]))
+        files[f'part-{i+1}.musicxml'] = c.export_version(part,'musicxml')
         files[f'part-{i+1}.ly'] = c.export_score(score,'lilypond')
         files[f'part-{i+1}.mid'] = c.export_score(score,'midi',c.tempo(version),parts=[c.instruments(version)[i]])
     files['manifest.json'] = c.canonical(c.package_manifest(project, files))
@@ -59,16 +84,19 @@ def replay(path, rebuild):
         op = v['operation']
         if 'verification' in op and op['verification'] != c.verify(v['score'],v['spec']):
             raise ValueError('stale decision verification')
-        for candidate in op.get('candidates',[]):
-            if candidate['input_sha256'] != c.digest(known[parent]):
-                raise ValueError('candidate parent mismatch')
-            report = c.verify(candidate['score'],candidate['spec'])
-            if report['violations'] or candidate['preference_cost'] != sum(t['weighted_cost'] for t in report['preference_costs']):
-                raise ValueError('invalid candidate or selection cost')
-            if any(candidate[k+'_sha256'] != c.digest(candidate[k]) for k in ('score','spec')):
-                raise ValueError('changed candidate payload')
-            if candidate['candidate_id'] == op['selected'] and candidate['score'] != v['score']:
-                raise ValueError('selected score does not match frozen decision')
+        if op['kind'] in ('compose','continue_piece') or 'selected' in op:
+            candidates = [dict(item,verification=c.verify(item['score'],item['spec'])) for item in op.get('candidates',[])]
+            c.validate_candidates(known[parent], candidates)
+            selected = next((x for x in candidates if x['candidate_id']==op['selected']),None)
+            if not selected or selected['score'] != v['score'] or selected['spec'] != v['spec']:
+                raise ValueError('selected score or spec does not match frozen decision')
+            if c.compare(candidates,op['selected']) != op.get('comparison'):
+                raise ValueError('stale candidate comparison')
+        if 'writable' in op:
+            reconstructed = dict(project,versions=versions[:len(known)-1],current=parent)
+            revision = c.rewrite(reconstructed,v['score'],writable=op['writable'],spec=v['spec'],operation=op['kind'])
+            if revision != v:
+                raise ValueError('stale revision dependencies')
     if rebuild:
         target = Path(rebuild)
         target.mkdir(parents=True, exist_ok=True)
