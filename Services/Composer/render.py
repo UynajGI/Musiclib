@@ -94,12 +94,21 @@ def render(project: dict, output: str | Path, soundfont: str | Path, bpm: int | 
               "pdf_bytes": pdf.stat().st_size, "note_count": all_notes, "audio_decoded_by": "Python wave module"}
     report['soundfont_sha256'] = hashlib.sha256(soundfont.read_bytes()).hexdigest()
     full['sha256'] = hashlib.sha256(wav_path.read_bytes()).hexdigest()
-    report['tail_frames'] = full['frames'] - minimum_frames
+    full['tail_active_frames'] = max(0, full['last_active_frame'] - minimum_frames + 1)
+    onsets = []
     for voice, stats in zip(score['voices'], outputs):
         first_note = next(a for a, b, e in _time_voice(voice) if e['pitch'])
-        stats['onset_error_frames'] = stats['first_active_frame'] - round(first_note*60*44100/bpm)
+        expected_onset = round(first_note*60*44100/bpm)
+        stats['expected_onset_frame'] = expected_onset
+        stats['onset_error_frames'] = stats['first_active_frame'] - expected_onset
+        stats['tail_active_frames'] = max(0, stats['last_active_frame'] - minimum_frames + 1)
         if abs(stats['onset_error_frames']) > 11025 or stats['frames'] < minimum_frames:
             raise ValueError(f"voice {stats['voice']} onset or duration mismatch")
+        onsets.append(stats['first_active_frame'])
+    report['voice_onset_spread_frames'] = max(onsets) - min(onsets)
+    if report['voice_onset_spread_frames'] > 11025:
+        raise ValueError('rendered voices are not synchronized')
+    report['tail_frames'] = full['frames'] - minimum_frames
     for rule in version['spec']['rules']:
         if rule['id'] == 'bhupali':
             report['native'] = native_mode(version, out, bpm, rule)

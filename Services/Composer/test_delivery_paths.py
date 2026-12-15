@@ -1,3 +1,4 @@
+from array import array
 from pathlib import Path
 import tempfile
 import unittest
@@ -29,6 +30,21 @@ class DeliveryPaths(unittest.TestCase):
             paths = native_audio.game_paths(source,root,96,rule)
             redirect = paths[-1]
             self.assertEqual(redirect['gap_frames'],20000)
+            self.assertGreater(redirect['peak_step_pcm'], 0)
+            self.assertEqual(redirect['fade_frames'], 40)
+            with wave.open(str(root/redirect['path']), 'rb') as part:
+                seam = part.getnframes() - redirect['gap_frames']
+                part.setpos(seam - redirect['fade_frames'])
+                faded = part.readframes(redirect['fade_frames'])
+                self.assertEqual(faded[-4:], bytes(4))
+                part.setpos(seam + redirect['gap_frames'] - redirect['fade_frames'])
+                faded = part.readframes(redirect['fade_frames'])
+                self.assertEqual(faded[-4:], bytes(4))
+            with wave.open(str(root/redirect['path']), 'rb') as part:
+                samples = array('h', part.readframes(part.getnframes()))
+                samples[seam * 2] = 1
+                with self.assertRaisesRegex(ValueError, 'nonzero transition boundary'):
+                    native_audio.validate_transition_boundaries(samples, 2, seam, redirect['gap_frames'])
             with wave.open(str(root/redirect['path']),'rb') as part:
                 self.assertEqual(part.getnframes(),180000)
                 part.setpos(79999)

@@ -65,13 +65,31 @@ def native_mode(version, output, bpm, rule):
     return dict(mix='native-mix.wav', sample_rate=RATE, pitches=measurements)
 
 
+def validate_transition_boundaries(samples, channels, join_frame, gap_frames):
+    boundaries = (join_frame - 1, join_frame, join_frame + gap_frames - 1, join_frame + gap_frames)
+    if any(samples[frame * channels + channel]
+           for frame in boundaries for channel in range(channels)):
+        raise ValueError("nonzero transition boundary or gap")
+
+
+def transition_peak_step(samples, channels, join_frame, gap_frames, fade_frames):
+    boundary_frames = set(range(join_frame - fade_frames + 1, join_frame + fade_frames))
+    second_join = join_frame + gap_frames
+    boundary_frames.update(range(second_join - fade_frames + 1, second_join + fade_frames))
+    return max(
+        abs(samples[frame * channels + channel] - samples[(frame - 1) * channels + channel])
+        for frame in boundary_frames
+        for channel in range(channels)
+    )
+
+
 def game_paths(source, output, bpm, rule):
     with wave.open(str(source),'rb') as wav:
         params = wav.getparams()
         if params.sampwidth != 2:
             raise ValueError("game paths require 16-bit PCM")
         width = 2 * params.nchannels
-        fade = max(1, round(params.framerate * 0.005))
+        fade = max(2, round(params.framerate * 0.005))
         chunks = {}
         for region in rule['sections']:
             a,b = [round(Fraction(*region[k])*60*wav.getframerate()/bpm) for k in ('start','end')]
@@ -81,10 +99,12 @@ def game_paths(source, output, bpm, rule):
             samples = array("h", wav.readframes(b-a))
             if sys.byteorder != "little":
                 samples.byteswap()
-            for i in range(fade * params.nchannels):
-                gain = (i // params.nchannels) / fade
-                samples[i] = round(samples[i] * gain)
-                samples[-1-i] = round(samples[-1-i] * gain)
+            for frame in range(fade):
+                gain = frame / (fade - 1)
+                left, right = frame * params.nchannels, (len(samples) // params.nchannels - fade + frame) * params.nchannels
+                for channel in range(params.nchannels):
+                    samples[left + channel] = round(samples[left + channel] * gain)
+                    samples[right + channel] = round(samples[right + channel] * (1 - gain))
             if sys.byteorder != "little":
                 samples.byteswap()
             chunks[region["id"]] = samples.tobytes()
@@ -104,9 +124,13 @@ def game_paths(source, output, bpm, rule):
             actual = wav.readframes(wav.getnframes())
             if wav.getparams()[:3] != params[:3] or actual != pcm:
                 raise ValueError("transition PCM mismatch")
-        if any(actual[len(a)-width:len(a)+(frames+1)*width]):
-            raise ValueError("nonzero transition boundary or gap")
-        report.append(dict(edge=edge,path=path.name,join_frame=len(a)//width,gap_frames=frames,
-                           fade_frames=fade,peak_step_pcm=0,frames=len(actual)//width,
+            join_frame = len(a) // width
+            samples = array("h", actual)
+            if sys.byteorder != "little":
+                samples.byteswap()
+            peak_step = transition_peak_step(samples, params.nchannels, join_frame, frames, fade)
+            validate_transition_boundaries(samples, params.nchannels, join_frame, frames)
+        report.append(dict(edge=edge,path=path.name,join_frame=join_frame,gap_frames=frames,
+                           fade_frames=fade,peak_step_pcm=peak_step,frames=len(actual)//width,
                            sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
     return report
