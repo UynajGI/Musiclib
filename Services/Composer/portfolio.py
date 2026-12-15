@@ -8,10 +8,12 @@ import time
 import tracemalloc
 
 if __package__:
-    from . import composer as c, release
+    from . import composer as c, release, render, listening
 else:
     import composer as c
     import release
+    import render
+    import listening
 
 
 CASES = {
@@ -98,19 +100,44 @@ def exercise(family, material, folder, options):
                 incremental=revised['operation']['incremental'], counterexample=failure)
 
 
+def render_pair(folder, args):
+    before = folder/('orchestra' if (folder/'orchestra').is_dir() else 'initial')
+    after = folder/'revised'
+    outputs = {}
+    for path in (before,after):
+        project = c.read_project(path/'project.json')
+        report = render.render(project,path/'audio',args.soundfont)
+        outputs[path.name] = report['full_score']['sha256']
+    result = dict(mixes=outputs,listening='unreviewed')
+    if args.listeners is not None:
+        registration = listening.register(project,before/'audio',after/'audio',folder/'listening',
+                                          args.listeners,args.required,args.conditions)
+        result['protocol_sha256'] = registration['protocol']
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('output',type=Path)
     parser.add_argument('--backend',choices=['rule','constraint'],default='rule')
     parser.add_argument('--seed',type=int,default=17)
+    parser.add_argument('--soundfont',type=Path)
+    parser.add_argument('--listeners',type=int)
+    parser.add_argument('--required',type=int)
+    parser.add_argument('--conditions')
     args = parser.parse_args()
+    if any(x is not None for x in (args.listeners,args.required,args.conditions)):
+        if not (args.soundfont and args.conditions and args.listeners and args.required and 1<=args.required<=args.listeners):
+            parser.error('provide --soundfont, --conditions, --listeners and --required for listening')
     args.output.mkdir(parents=True,exist_ok=False)
     options = dict(backend_name=args.backend,seed=args.seed,count=2,width=4,timeout_ms=2000)
     defaults = json.loads(Path(__file__).with_name('materials.json').read_text(encoding='utf-8'))
     rows = []
     summary = dict(python=platform.python_version(),platform=platform.platform(),
                    packages={name:version(name) for name in ('mido','z3-solver')},
-                   excluded=['Lean execution','synthesis','listening','external chat'],cases=rows)
+                   excluded=['Lean execution','human listening','external chat'],cases=rows)
+    if not args.soundfont:
+        summary['excluded'].append('synthesis')
     for family in CASES:
         for label,material in [('base',None),('replacement',replacement(family,defaults))]:
             tracemalloc.start()
@@ -124,6 +151,11 @@ def main():
             finally:
                 _, peak = tracemalloc.get_traced_memory()
                 tracemalloc.stop()
+            if args.soundfont and result['status']=='passed':
+                try:
+                    result.update(render_pair(args.output/family/label,args))
+                except Exception as error:
+                    result.update(status='failed',error=f'{type(error).__name__}: {error}')
             rows.append(dict(family=family,material=label,peak_python_bytes=peak,**result))
             (args.output/'summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf-8')
             print(family,label,result['status'],result.get('error',''),flush=True)

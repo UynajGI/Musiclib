@@ -4,12 +4,13 @@ import os
 from pathlib import Path
 import shutil
 import tempfile
+from types import SimpleNamespace
 import unittest
 
 import composer as c
 import listening as l
 import native_audio
-import render
+import portfolio
 
 
 class Listening(unittest.TestCase):
@@ -45,13 +46,16 @@ class Listening(unittest.TestCase):
     def test_blind_packets(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            session = root/'study'
+            session = root/'listening'
             sf = os.environ['COMPOSER_SOUNDFONT']
             project = c.generate('song',count=1)
-            render.render(project,root/'before',sf)
+            portfolio.deliver(project,root/'initial')
             c.revise(project,'bridge-texture')
-            render.render(project,root/'after',sf)
-            result = l.register(project,root/'before',root/'after',session,2,2,'test conditions')
+            portfolio.deliver(project,root/'revised')
+            options = SimpleNamespace(soundfont=sf,listeners=2,required=2,conditions='test conditions')
+            summary = portfolio.render_pair(root,options)
+            result = l.report(session)
+            self.assertEqual(summary['protocol_sha256'],result['protocol'])
             self.assertEqual(result['status'],'unreviewed')
             packets = list((session/'packets').iterdir())
             self.assertEqual(len(packets),2)

@@ -58,6 +58,11 @@ class Workflows(unittest.TestCase):
                 self.assertEqual(explanation['analysis']['source_event'],source['voices'][0][0])
                 self.assertEqual(explanation['original_decision']['offset'],32)
                 self.assertTrue(explanation['original_decision']['domain'])
+                brief = c.explain_event(revised,'q3-e033')
+                self.assertIn('调内倒影',brief['summary'])
+                self.assertNotIn('generation_record',brief)
+                self.assertEqual(brief['original_selection']['candidate'],'c2')
+                self.assertEqual(brief['source']['event_id'],source['voices'][0][0]['id'])
                 for beat in (31, 95, 96, 127):
                     score = deepcopy(revised['score'])
                     score['voices'][0][beat]['pitch']['alter'] += 1

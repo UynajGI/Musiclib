@@ -1231,6 +1231,33 @@ def explain(version: dict, event_id_query: str | None = None) -> dict:
             "spec_sha256": version["spec_sha256"], "verification": version["operation"].get("verification", "not stored")}
 
 
+def explain_event(version: dict, event_id_query: str) -> dict:
+    if not event_id_query:
+        raise ValueError('brief explanation requires an event ID')
+    detail = explain(version,event_id_query)
+    analysis, event = detail['analysis'],detail['event']
+    source = event.get('source') or {}
+    op = detail['generation_record']
+    origin = op.get('origin_decisions') or op
+    vi = detail['voice']
+    instrument = instruments(version)[vi].get('name',f'Voice {vi+1}')
+    text = f"第 {analysis['bar']} 小节，{instrument}，第 {analysis['start']} 拍起。"
+    if isinstance(source,dict) and source.get('event_id'):
+        text += f"材料来源：{source['event_id']}。"
+        if source.get('transform')=='diatonic-inversion':
+            text += f"以 {source['axis']} 为轴作调内倒影，移位 {source['octaves']} 个八度，延迟 {source['delay_beats']} 拍。"
+    selection = dict(version=origin.get('version_id',version['version_id']),candidate=origin.get('selected'))
+    block = detail['original_decision']
+    if block:
+        chosen = block['domain'][block['choice']]
+        selection.update(offset=block['offset'],objective=block['objective'],choice=block['choice'],
+                         motion=chosen['motion'], alternatives=[dict(valid=r['valid'],motion=r['motion'])
+                                                                for r in block['domain']])
+        text += f"原版第 {block['offset']} 拍起的八拍段选择方案 {block['choice']}，声部移动总量 {chosen['motion']} 级。"
+    return dict(summary=text,event=event_id_query,version=version['version_id'],operation=op['kind'],
+                analysis=analysis,source=source,original_selection=selection,listening='unreviewed')
+
+
 def certificate_bundle(project: dict, version_id: str | None = None) -> dict:
     version = current(project, version_id)
     final_score = version["score"]

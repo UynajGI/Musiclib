@@ -25,7 +25,7 @@ python Services/Composer/cli.py prepare 'D 大调弦乐四重奏，4/4 拍，32 
 python Services/Composer/cli.py generate quartet-32 _out/q.json --spec _out/spec.json --backend constraint --seed 17 --count 2 --select c2
 python Services/Composer/cli.py rewrite-middle _out/q.json _out/revision.json
 python Services/Composer/cli.py verify _out/revision.json
-python Services/Composer/cli.py explain _out/revision.json --event q3-e033
+python Services/Composer/cli.py explain _out/revision.json --event q3-e033 --brief
 python Services/Composer/cli.py certificate _out/revision.json --output _out/cert.json
 python Services/Composer/cli.py replay _out/revision.json _out/cert.json
 python Services/Composer/cli.py package _out/revision.json _out/q.zip
@@ -35,6 +35,8 @@ python Services/Composer/cli.py replay-package _out/q.zip --rebuild _out/rebuilt
 `--material` 接受 ScoreData v1 单声部主题，需提供 D 大调 C♯5 至 D6 内的八个四分音符。默认主题在 `materials.json` 中。`prepare` 按字面提取显式条件，保存原文和匹配位置。给定主题的拼写、时值及演奏字段保留在开头。`rewrite-middle` 改写第 9–24 小节，锁定前八小节和再现部。`verify --version v2` 复查选定的原版。MIDI 写入 96 BPM 的每拍 625000 微秒和程序号 40、40、41、42。128 拍对应 80 秒，音源尾音另计。
 
 ## 四组作品与局部修改
+
+查询事件时，`--brief` 给出位置、材料来源、改写方式和原始候选编号。四重奏另列该八拍段的选择规则、各方案可行性和声部移动量。省略 `--brief` 可查看完整生成记录。
 
 ```sh
 python Services/Composer/cli.py generate long-form _out/chamber.json
@@ -94,6 +96,8 @@ assert check['report'] == c.verify(version['score'], version['spec'])
 MusicXML 与 LilyPond 回读核对拼写音高、时值和声部顺序。MIDI 使用 480 PPQN 和十二平均律音高，丢失异名拼写和原生频率比。项目保留稳定编号和来源。包内 `exchange.json` 记录格式损失。音频、听评和外部模型调用需各自独立的实际执行记录。上述 Python 验收范围到源码重建与交付重放为止。
 
 ## 听评登记
+
+批量交付可用 `python -m Services.Composer.portfolio _out/audio-portfolio --backend rule --soundfont "$COMPOSER_SOUNDFONT"`。每类原材料和替换材料分别渲染参考版与修订版，音频、分轨和 PDF 存在各版本的 `audio/` 下。长篇作品的参考版使用九声部配器。追加 `--listeners 3 --required 2 --conditions '固定耳机和音量，各听两遍，影视组同步播放同一画面'` 可为每对音频生成单独的 `listening/` 目录。实验峰值内存汇总只统计渲染前的 Python 阶段。
 
 安装 FluidSynth、LilyPond 和带有 `loudnorm` 的 FFmpeg，将 `COMPOSER_SOUNDFONT` 设为本机音色库文件的绝对路径。以歌曲为例，先按上面的命令生成 `song.json` 和 `bridge.json`。使用同一音色库、速度和播放设备，只改变桥段和末次副歌的钢琴织体。以下命令为三位听者分别登记问卷，每题至少两票偏好修订版才通过。
 

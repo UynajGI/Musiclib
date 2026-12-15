@@ -54,6 +54,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser('search-domain'); p.add_argument('spec'); p.add_argument('domain'); p.add_argument('--limit', type=int)
     p = sub.add_parser("compare"); p.add_argument("candidates")
     p = sub.add_parser("explain"); p.add_argument("project"); p.add_argument("--version"); p.add_argument("--event")
+    p.add_argument('--brief',action='store_true')
     p = sub.add_parser("certificate"); p.add_argument("project"); p.add_argument("--version"); p.add_argument("--output", required=True)
     p = sub.add_parser("lean-certificate"); p.add_argument("project"); p.add_argument("--version"); p.add_argument("--output", required=True)
     p = sub.add_parser("replay"); p.add_argument("project"); p.add_argument("certificate")
@@ -129,7 +130,8 @@ def main(argv: list[str] | None = None) -> int:
             dump(c.search_domain(spec, domain, limit=args.limit))
         elif args.command == "compare": dump(c.compare(json.loads(Path(args.candidates).read_text(encoding="utf-8"))))
         elif args.command == "explain":
-            project = c.read_project(args.project); dump(c.explain(c.current(project, args.version), args.event))
+            version = c.current(c.read_project(args.project),args.version)
+            dump(c.explain_event(version,args.event) if args.brief else c.explain(version,args.event))
         elif args.command == "certificate":
             project = c.read_project(args.project); dump(c.certificate_bundle(project, args.version), args.output)
         elif args.command == "lean-certificate":
