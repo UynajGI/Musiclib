@@ -1,8 +1,11 @@
 import hashlib
-from importlib.metadata import version as dependency_version
+from importlib.metadata import PackageNotFoundError, version as dependency_version
 import json
 from pathlib import Path
 import platform
+import subprocess
+import sys
+import tempfile
 import zipfile
 
 if __package__:
@@ -13,15 +16,25 @@ else:
 
 
 def _environment():
-    return dict(python=platform.python_version(),
-                dependencies={p:dependency_version(p) for p in ('mido','z3-solver','packaging')})
+    dependencies = {}
+    for package in ('mido', 'z3-solver', 'packaging'):
+        try:
+            dependencies[package] = dependency_version(package)
+        except PackageNotFoundError:
+            dependencies[package] = None
+    return dict(python=platform.python_version(), dependencies=dependencies)
 
 
 def _program_files(inputs):
-    program = Path(work_program.__file__).read_text(encoding='utf-8').encode()
-    materials = c.canonical(json.loads(Path(__file__).with_name('materials.json').read_bytes()))
-    return {'work_program.py':program, 'inputs.json':c.canonical(inputs), 'defaults.json':materials,
-            'runtime.json':c.canonical(dict(_environment(), source_sha256=hashlib.sha256(program).hexdigest()))}
+    root = Path(__file__).parent
+    source_names = ('__init__.py', 'work_program.py', 'composer.py', 'repertoire.py', 'quartet.py',
+                    'parallel_proof.py', 'layout.py')
+    sources = {name: (root / name).read_bytes() for name in source_names if (root / name).is_file()}
+    materials = c.canonical(json.loads((root / 'materials.json').read_bytes()))
+    runtime = dict(_environment(), source_sha256={name: hashlib.sha256(data).hexdigest()
+                                                  for name, data in sources.items()})
+    return {**sources, 'inputs.json': c.canonical(inputs), 'defaults.json': materials,
+            'runtime.json': c.canonical(runtime)}
 
 
 def freeze(project, *, program_files=None):
@@ -93,10 +106,18 @@ def rerun(path):
     if 'inputs.json' not in files:
         raise ValueError('delivery has no program inputs')
     inputs = json.loads(files['inputs.json'])
-    for name, value in _program_files(inputs).items():
+    local_files = _program_files(inputs)
+    for name, value in local_files.items():
         if files.get(name) != value:
             raise ValueError('local program or environment mismatch: ' + name)
-    fresh = work_program.run(**inputs)
+    source_root = Path(work_program.__file__).parent
+    with tempfile.TemporaryDirectory() as temporary:
+        temp_root = Path(temporary)
+        inputs_path, output_path = temp_root / 'inputs.json', temp_root / 'project.json'
+        inputs_path.write_bytes(files['inputs.json'])
+        subprocess.run([sys.executable, str(source_root / 'work_program.py'), str(inputs_path), str(output_path)],
+                       cwd=source_root, check=True, capture_output=True, text=True)
+        fresh = json.loads(output_path.read_text(encoding='utf-8'))
     frozen = json.loads(files['project.json'])
     if fresh['current'] != frozen['current'] or fresh['versions'] != frozen['versions']:
         raise ValueError('program rerun changed score, spec or decisions')
@@ -110,12 +131,21 @@ def replay(path, rebuild):
     project = json.loads(files['project.json'])
     program = None
     if 'inputs.json' in files:
-        names = ('work_program.py','inputs.json','defaults.json','runtime.json')
+        fixed_names = ('inputs.json','defaults.json','runtime.json')
+        if not all(name in files for name in fixed_names):
+            raise ValueError('incomplete frozen program')
+        runtime = json.loads(files['runtime.json'])
+        source_hashes = runtime.get('source_sha256')
+        if not isinstance(source_hashes, dict) or 'work_program.py' not in source_hashes:
+            raise ValueError('incomplete frozen source manifest')
+        source_names = tuple(sorted(source_hashes))
+        names = (*source_names, *fixed_names)
         if not all(name in files for name in names):
             raise ValueError('incomplete frozen program')
         program = {name:files[name] for name in names}
-        if hashlib.sha256(program['work_program.py']).hexdigest() != json.loads(program['runtime.json'])['source_sha256']:
-            raise ValueError('program source digest mismatch')
+        for name, expected_hash in source_hashes.items():
+            if hashlib.sha256(program[name]).hexdigest() != expected_hash:
+                raise ValueError('program source digest mismatch: ' + name)
     expected = freeze(project, program_files=program)
     if expected.keys() != files.keys():
         raise ValueError('unexpected or missing delivery outputs')
