@@ -81,7 +81,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.command == 'select':
                 select(project, load(args.candidates), args.id)
             if args.command == 'arrange':
-                arrange(project, load(args.parts))
+                arrange(project, 'orchestra' if args.parts == 'orchestra' else load(args.parts))
             if args.command == 'rewrite-middle':
                 rewrite_middle(project)
             write_project(project, args.output)

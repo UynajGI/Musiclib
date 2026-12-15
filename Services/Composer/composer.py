@@ -14,9 +14,10 @@ from pathlib import Path
 from typing import Any, Protocol
 
 if __package__:
-    from . import quartet as strings
+    from . import quartet as strings, repertoire
 else:
     import quartet as strings
+    import repertoire
 
 SCHEMA = "musiclib.composer.project"
 VERSION = 1
@@ -197,6 +198,8 @@ class RuleBackend:
     def propose(self, request: dict) -> dict:
         if request['spec'].get('family') == 'quartet-32':
             return strings.generate(request, self.name)
+        if request['spec'].get('family') in repertoire.FAMILIES:
+            return repertoire.proposal(request, _pitch_from_midi, self.name)
         score = copy.deepcopy(request['score'])
         seed = request['seed']
         locked = {item.get("target", {}).get("event_id") for item in request["spec"]["controls"]["locked"]}
@@ -374,6 +377,10 @@ def verify_rules(score: dict, spec: dict) -> tuple[list[dict], dict]:
              'transition-edges', 'instrument-range', 'rhythm-cycle'}
     for rule in spec.get('rules', []):
         kind = rule.get('id')
+        if kind in repertoire.CHECKS:
+            failures, evidence[kind] = repertoire.inspect(score, spec, rule)
+            errors.extend(failures)
+            continue
         if kind not in known:
             errors.append({'kind': 'unsupported_rule', 'rule_id': kind, 'source': rule.get('source')})
             continue
@@ -623,9 +630,16 @@ def continue_piece(project: dict, *, backend_name: str = 'rule', seed: int = 0, 
     return select(project, candidates, candidate_id, operation='continue_piece')
 
 
-def arrange(project: dict, parts: list[dict]) -> dict:
+def arrange(project: dict, parts: list[dict] | str) -> dict:
     parent = current(project)
     spec, score = copy.deepcopy((parent['spec'], parent['score']))
+    if parts == 'orchestra':
+        mapping = repertoire.orchestrate(score, spec, _pitch_from_midi)
+        report = verify(score, spec)
+        if report['violations']:
+            raise ValueError(json.dumps(report['violations']))
+        return append_version(project, score, spec, dict(kind='orchestrate', verification=report,
+                              voice_map=mapping), parent['version_id'])
     if len(parts) != len(score['voices']):
         raise ValueError('arrangement requires one part per voice')
     spec['instruments'] = copy.deepcopy(parts)
@@ -651,8 +665,18 @@ def rewrite_middle(project: dict) -> dict:
 def generate(family: str, *, material: dict | None = None, spec: dict | None = None, seed: int = 0,
              backend_name: str = 'rule', count: int = 2, candidate_id: str = 'c1', width: int = 4,
              timeout_ms: int = 2000) -> dict:
+    family = {'cross-tradition':'mode', 'media':'game'}.get(family, family)
     if family != 'quartet-32':
-        raise ValueError('unknown generation family: ' + family)
+        defaults = json.loads(Path(__file__).with_name('materials.json').read_text(encoding='utf-8'))
+        data = repertoire.inputs(family, material or {}, defaults)
+        source = dict(version=1, voices=[[dict(id=f'input-{i}', pitch=_pitch_from_midi(key), duration=[1,1])
+                                         for i, key in enumerate(data['theme'])]])
+        spec = copy.deepcopy(spec or prepare('4/4 拍，96 BPM'))
+        spec.update(family=family, material=data)
+        project = new_project(family, source, spec, dict(family=family, listening_review='not performed'))
+        candidates = compose(project, backend_name=backend_name, seed=seed, count=count, width=width, timeout_ms=timeout_ms)
+        select(project, candidates, candidate_id)
+        return project
     if material is None:
         keys = json.loads(Path(__file__).with_name('materials.json').read_text(encoding='utf-8'))['theme']
         material = dict(version=1, voices=[[dict(id=f'input-{i}', pitch=_pitch_from_midi(key), duration=[1,1])
