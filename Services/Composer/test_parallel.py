@@ -10,12 +10,13 @@ class Parallel(unittest.TestCase):
     def setUp(self):
         self.score = build_score([[76,76],[54,59],[47,52],[36,36]])
         self.eid = self.score['voices'][1][1]['id']
+        self.meter = dict(id='meter',value=[2,4])
         self.form = dict(id='form',segments=[dict(id=str(i), start=[i,1],end=[i+1,1]) for i in range(2)])
 
     def test_backends(self):
         for backend in ('rule','constraint','probability'):
             for profile in ('palestrina','chorale'):
-                spec = empty_spec(rules=[self.form,parallel_perfect_rule(profile)],
+                spec = empty_spec(rules=[self.form,self.meter,parallel_perfect_rule(profile)],
                                   voicing_domain=[{}, {self.eid:60},{self.eid:62}])
                 project = generate(material=self.score,spec=spec,count=1,seed=17,backend_name=backend)
                 version = current(project)
@@ -36,7 +37,7 @@ class Parallel(unittest.TestCase):
 
     def test_boundary_lock_and_weight(self):
         rule = parallel_perfect_rule('palestrina')
-        spec = empty_spec(rules=[self.form,rule],voicing_domain=[{}, {self.eid:60}])
+        spec = empty_spec(rules=[self.form,self.meter,rule],voicing_domain=[{}, {self.eid:60}])
         with self.assertRaisesRegex(ValueError,'budget_exhausted'):
             generate(material=self.score,spec=spec,width=1)
         locked = deepcopy(spec)
@@ -44,7 +45,7 @@ class Parallel(unittest.TestCase):
             properties=dict(pitch=self.score['voices'][1][1]['pitch']),source=dict(kind='locked return')))
         with self.assertRaisesRegex(ValueError,'infeasible_in_domain'):
             generate(material=self.score,spec=locked)
-        rule.update(severity='soft',weight=[1,3])
+        spec['rules'][-1].update(severity='soft',weight=[1,3])
         report = verify(self.score,spec)
         self.assertEqual(report['preference_costs'][0]['exact_cost'],[1,3])
         self.assertEqual(report['status'],'passed')
