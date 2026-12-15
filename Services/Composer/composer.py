@@ -988,6 +988,22 @@ def generate(family: str, *, material: dict | None = None, spec: dict | None = N
              backend_name: str = 'rule', count: int = 2, candidate_id: str = 'c1', width: int = 4,
              timeout_ms: int = 2000, adapters: dict | None = None) -> dict:
     family = {'cross-tradition':'mode', 'media':'game'}.get(family, family)
+    if spec is not None:
+        validate_spec(spec)
+        if spec.get('family',family) != family:
+            raise ValueError('incompatible generation family')
+        spec = copy.deepcopy(spec)
+        spec.setdefault('rules',[])
+        for name, default in [('tempo',96), ('meter',[4,4])]:
+            explicit = [i['value'] for i in spec['controls']['hard'] if i.get('kind') == name]
+            saved = [r['value'] for r in spec['rules'] if r['id'] == name]
+            if saved and explicit and saved[0] != explicit[0]:
+                raise ValueError('specification and hard constraint disagree: ' + name)
+            if not saved:
+                spec['rules'].append(dict(id=name,value=explicit[0] if explicit else default))
+                if not explicit and family != 'quartet-32':
+                    spec['controls']['defaults'].append(dict(id=family+'-'+name,kind=name,value=default,
+                                                           source=dict(kind='family',version=1)))
     if family != 'quartet-32':
         defaults = json.loads(Path(__file__).with_name('materials.json').read_text(encoding='utf-8'))
         data = repertoire.inputs(family, material or {}, defaults)
@@ -1031,7 +1047,13 @@ def rewrite(project: dict, score: dict, *, writable: list[dict], spec: dict | No
     outside.update(key for key in changed if key in {s['target']['event_id'] for s in parent['spec']['controls']['locked']})
     if outside:
         raise ValueError(f"rewrite changed locked/out-of-scope events: {sorted(outside)}")
-    actual_spec = copy.deepcopy(spec or parent["spec"])
+    actual_spec = copy.deepcopy(spec or parent['spec'])
+    validate_spec(actual_spec)
+    if actual_spec.get('family') != parent['spec'].get('family'):
+        raise ValueError('rewrite cannot change the composition family')
+    for group in ('locked','hard'):
+        if any(item not in actual_spec['controls'][group] for item in parent['spec']['controls'][group]):
+            raise ValueError('rewrite removed a parent constraint: ' + group)
     incremental = verify_incremental(parent, score, actual_spec)
     report = incremental['report']
     if report["status"] != "passed": raise ValueError("rewritten score failed verification: " + json.dumps(report["violations"]))

@@ -31,7 +31,10 @@ def settings(spec, theme):
     degrees(theme)
     result = deepcopy(spec)
     controls = result['controls']
-    options = {r['kind']: r['value'] for r in controls['hard'] if 'value' in r}
+    options = {r['id']:r['value'] for r in result['rules'] if r['id'] in ('meter','tempo')}
+    options.update({r['kind']: r['value'] for r in controls['hard'] if 'value' in r})
+    if options.get('meter',[4,4]) != [4,4]:
+        raise ValueError('quartet-32 requires 4/4 meter')
     for key, value in [('meter', [4, 4]), ('length', 32), ('key', 'D major'), ('tempo', 96)]:
         if key not in options:
             item = dict(id='quartet-' + key, kind=key, value=value, source=dict(kind='quartet-32', version=1))

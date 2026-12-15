@@ -89,6 +89,19 @@ class Workflows(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'hard_constraint_conflict'):
             c.generate('quartet-32',spec=c.prepare('96 BPM，100 BPM'),count=1)
 
+    def test_structured_tempo_and_parent_constraints(self):
+        spec = c.prepare('')
+        spec['rules'] = [dict(id='tempo',value=108)]
+        q = c.generate('quartet-32',spec=spec,count=1)
+        self.assertEqual(c.tempo(c.current(q)),108)
+        revised = c.rewrite_middle(q)
+        unlocked = deepcopy(revised['spec'])
+        unlocked['controls']['locked'].clear()
+        with self.assertRaisesRegex(ValueError,'removed a parent constraint'):
+            c.rewrite(q,deepcopy(revised['score']),writable=[],spec=unlocked)
+        self.assertEqual(c.current(q), revised)
+        self.assertEqual(c.tempo(c.current(c.generate('film',spec=spec,count=1))),108)
+
     def test_finite_domain(self):
         spec = c.prepare('')
         spec['controls']['preferences'].append(dict(id='D',kind='pitch_class',value=2,weight=[1,3],source={}))
