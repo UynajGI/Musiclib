@@ -46,6 +46,38 @@ class Workflows(unittest.TestCase):
                     self.assertEqual(c.verify(score, revised['spec'])['status'], 'failed')
             self.assertNotEqual(*accompaniments)
 
+    def test_locked_return_conflict(self):
+        q = c.generate('quartet-32', count=1)
+        version = c.rewrite_middle(q)
+        frozen = deepcopy(q)
+        spec = deepcopy(version['spec'])
+        target = version['score']['voices'][0][96]
+        spec['controls']['hard'].append(dict(id='new-first', kind='event_pitch', target=dict(event_id=target['id']),
+                                           value=c._pitch_from_midi(70), source=dict(kind='user')))
+        report = c.verify(version['score'],spec)
+        conflict = next(e for e in report['violations'] if e['kind']=='lock_hard_conflict')
+        self.assertEqual((conflict['voice'],conflict['beat']),(0,'96'))
+        self.assertEqual(len(conflict['sources']),2)
+        self.assertEqual(q,frozen)
+        score = deepcopy(version['score'])
+        score['voices'][0][96]['id'] = 'replacement'
+        issues = c.verify(score, spec)['violations']
+        self.assertTrue(any(i['kind'] == 'lock_hard_conflict' and i.get('missing') for i in issues))
+        self.assertIn('missing_locked_event', [i['kind'] for i in issues])
+
+    def test_drum_constraints_and_chord_input(self):
+        song = c.current(c.generate('song', material=dict(chords=[0,7,5,3,2,4,7,0])))
+        self.assertEqual(song['spec']['material']['theme'], [65,69,72,69,63,67,70,67])
+        beat = song['score']['voices'][3][16]
+        spec = deepcopy(song['spec'])
+        for label, value in [('hit', beat['pitch']), ('rest', None)]:
+            spec['controls']['hard'].append(dict(id=label, kind='event_pitch', target=dict(event_id=beat['id']),
+                                                value=value, source=dict(kind=label)))
+        issues = c.verify(song['score'], spec)['violations']
+        conflict = next(i for i in issues if i['kind'] == 'hard_constraint_conflict')
+        self.assertEqual((conflict['voice'], conflict['beat']), (3, '16'))
+        self.assertEqual([s['kind'] for s in conflict['sources']], ['hit','rest'])
+
     def test_cli(self):
         with tempfile.TemporaryDirectory() as d:
             def run(*argv):

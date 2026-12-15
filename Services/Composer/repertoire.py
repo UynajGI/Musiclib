@@ -76,6 +76,11 @@ def inputs(family, material, defaults):
     if 'voices' in material:
         material = dict(theme=[key(e['pitch']) for e in material['voices'][0]])
     result = {**deepcopy(defaults), **deepcopy(material)}
+    if family == 'song' and 'chords' in material and 'theme' not in material:
+        roots = material['chords']
+        if len(roots) != 8:
+            raise ValueError('song requires eight pitch-class roots')
+        result['theme'] = [60 + roots[2+i//4] + [0,4,7,4][i%4] for i in range(8)]
     if len(result['theme']) != 8:
         raise ValueError('eight theme pitches required')
     return result

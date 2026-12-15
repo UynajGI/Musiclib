@@ -307,6 +307,12 @@ def _item_matches(item: dict, event: dict) -> bool:
 def conflicts(spec: dict, score: dict) -> list[dict]:
     result = []
     index = score_events(score)
+    locations = {e['id']: (vi, start) for vi, line in enumerate(score['voices']) for start, _, e in _time_voice(line)}
+    def location(eid):
+        if eid not in locations:
+            return dict(missing=True)
+        voice, start = locations[eid]
+        return dict(voice=voice, beat=str(start))
     for item in spec["controls"]["locked"]:
         target = item.get("target", {})
         eid = target.get("event_id")
@@ -314,6 +320,10 @@ def conflicts(spec: dict, score: dict) -> list[dict]:
             result.append(dict(kind='missing_locked_event', constraint_id=item['id'], event_id=eid, source=item['source']))
             continue
         event = index[eid][2]
+        vi, start = locations[eid]
+        if target.get('voice', vi) != vi or ('start' in target and rational(target['start']) != start):
+            result.append(dict(kind='locked_position_conflict', constraint_id=item['id'], event_id=eid,
+                               target=target, source=item['source'], **location(eid)))
         properties = item.get("properties", {key: item[key] for key in ("pitch", "duration", "tie", "articulation", "velocity") if key in item})
         for field, expected in properties.items():
             if event.get(field) != expected:
@@ -323,7 +333,8 @@ def conflicts(spec: dict, score: dict) -> list[dict]:
         for right in spec["controls"]["hard"][i + 1:]:
             if left.get("target") == right.get("target") and left.get("kind") == right.get("kind") and left.get("value") != right.get("value"):
                 result.append({"kind": "hard_constraint_conflict", "constraint_ids": [left["id"], right["id"]],
-                               "sources": [left["source"], right["source"]], "target": left.get("target")})
+                               "sources": [left["source"], right["source"]], "target": left.get("target"),
+                               **(location(left['target']['event_id']) if 'event_id' in left.get('target', {}) else {})})
     for item in spec["controls"]["hard"]:
         kind, value, target = item.get("kind"), item.get("value"), item.get("target", {})
         valid = True
@@ -337,8 +348,19 @@ def conflicts(spec: dict, score: dict) -> list[dict]:
             meter = next((r['value'] for r in spec['rules'] if r['id'] == 'meter'), [4,4])
             valid = all(sum(rational(e['duration']) for e in voice) == value * 4 * rational(meter) for voice in score['voices'])
         elif kind == "total_duration": valid = all(sum((rational(e["duration"]) for e in voice), Fraction(0)) == rational(value) for voice in score["voices"])
-        elif kind == "event_pitch": valid = target.get("event_id") in index and index[target["event_id"]][2].get("pitch") == value
-        elif kind == "event_duration": valid = target.get("event_id") in index and rational(index[target["event_id"]][2]["duration"]) == rational(value)
+        elif kind in ('event_pitch', 'event_duration'):
+            eid = target.get('event_id')
+            field = kind.removeprefix('event_')
+            def matches(actual):
+                return rational(actual) == rational(value) if field == 'duration' else actual == value
+            valid = eid in index and matches(index[eid][2].get(field))
+            for lock in spec['controls']['locked']:
+                if lock.get('target', {}).get('event_id') != eid:
+                    continue
+                properties = lock.get('properties', lock)
+                if field in properties and not matches(properties[field]):
+                    result.append(dict(kind='lock_hard_conflict', event_id=eid, field=field, **location(eid),
+                                       constraint_ids=[lock['id'], item['id']], sources=[lock['source'], item['source']]))
         elif kind == "pitch_class": valid = any(_midi_pitch(e["pitch"]) % 12 == value for voice in score["voices"] for e in voice if e.get("pitch"))
         elif kind == "pitch_range":
             vi = target.get("voice")
@@ -703,6 +725,13 @@ def rewrite_middle(project: dict) -> dict:
     if spec.get('family') != 'quartet-32':
         raise ValueError('requires generated quartet')
     strings.invert(score, spec)
+    known = {lock['target']['event_id'] for lock in spec['controls']['locked']}
+    for vi, line in enumerate(score['voices']):
+        for beat, event in enumerate(line):
+            if 32 <= beat < 96 or event['id'] in known:
+                continue
+            spec['controls']['locked'].append(dict(id='keep-' + event['id'], target=dict(event_id=event['id'], voice=vi, start=[beat,1]),
+                properties=copy.deepcopy(event), source=dict(kind='revision', parent=parent['version_id'])))
     windows = [dict(voice=vi, start=[32,1], end=[96,1]) for vi in range(4)]
     return rewrite(project, score, writable=windows, spec=spec, operation='inversion-imitation')
 
