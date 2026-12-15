@@ -43,6 +43,33 @@ def event_id() -> str:
     return str(uuid.uuid4())
 
 
+def build_score(voices: list[list[dict | int | None]]) -> dict:
+    """Build a ScoreData v1 score from arbitrary voices and exact-duration events.
+
+    Each event may be a MIDI key, a spelled pitch, a rest (None), or a mapping
+    with ``pitch`` and ``duration``. Durations default to one quarter note.
+    """
+    if not isinstance(voices, list) or not voices:
+        raise ValueError("at least one voice is required")
+    score = {"version": 1, "voices": []}
+    for voice in voices:
+        if not isinstance(voice, list) or not voice:
+            raise ValueError("each voice must contain at least one event")
+        events = []
+        for item in voice:
+            if isinstance(item, dict):
+                event = copy.deepcopy(item)
+                event.setdefault("duration", [1, 1])
+            else:
+                pitch = _pitch_from_midi(item) if type(item) is int else item
+                event = {"pitch": copy.deepcopy(pitch), "duration": [1, 1]}
+            event.setdefault("id", event_id())
+            events.append(event)
+        score["voices"].append(events)
+    validate_score(score)
+    return score
+
+
 def validate_score(score: dict) -> None:
     if not isinstance(score, dict) or score.get("version") != 1 or not isinstance(score.get("voices"), list) or not score["voices"]:
         raise ValueError("score must use ScoreData v1 with one or more voices")
@@ -129,6 +156,12 @@ def _cost(terms):
 
 def _number(value):
     return value.numerator if value.denominator == 1 else float(value)
+
+
+def empty_spec(*, rules: list[dict] | None = None, **metadata) -> dict:
+    spec = {'controls': {key: [] for key in ALLOWED_CONTROLS}, 'rules': copy.deepcopy(rules or [])}
+    spec.update(copy.deepcopy(metadata))
+    return spec
 
 
 def append_version(project: dict, score: dict, spec: dict, operation: dict, parent: str | None) -> dict:
@@ -853,18 +886,25 @@ def _midi_pitch(pitch: dict) -> int:
 
 
 def compose(project: dict, *, backend_name: str = 'rule', seed: int = 0, adapters: dict | None = None,
-            count: int = 2, width: int = 4, timeout_ms: int = 2000) -> list[dict]:
+            count: int = 2, width: int = 4, timeout_ms: int = 2000,
+            candidate_fn: Any = None) -> list[dict]:
     if min(count, width, timeout_ms) < 1:
         raise ValueError('candidate count, width and timeout_ms must be positive')
     base = current(project)
     candidates = []
     for i in range(count):
         backend = resolve_backend(backend_name, adapters)
+        if candidate_fn is not None:
+            backend = copy.copy(backend)
+            backend.name, backend.version = 'custom', 'caller-supplied-v1'
         request = {"spec": copy.deepcopy(base["spec"]), "score": copy.deepcopy(base["score"]),
                    'parent_version': base['version_id'], 'writable': [], 'context': {}, 'seed': seed + i,
                    'budget': dict(width=width, timeout_ms=timeout_ms)}
         try:
-            proposal = backend.propose(copy.deepcopy(request))
+            proposal = (candidate_fn(copy.deepcopy(request)) if candidate_fn is not None
+                        else backend.propose(copy.deepcopy(request)))
+            if not isinstance(proposal, dict):
+                raise ValueError('candidate function must return a proposal mapping')
         except (TimeoutError, RuntimeError) as error:
             if not candidates or (not isinstance(error, TimeoutError) and 'budget exhausted' not in str(error)):
                 raise
@@ -876,6 +916,8 @@ def compose(project: dict, *, backend_name: str = 'rule', seed: int = 0, adapter
         if score is None: raise ValueError("backend returned no complete score candidate")
         validate_score(score)
         spec = proposal['patch'].get('spec', base['spec'])
+        if candidate_fn is not None and spec != base['spec']:
+            raise ValueError('custom candidate function cannot override the specification')
         if backend_name == 'llm' or (backend_name == 'probability' and backend.model is not None):
             expected = base['spec']
             if base['spec'].get('family') == 'quartet-32':
@@ -936,6 +978,10 @@ def _ranking_key(candidate):
 
 def _check_decisions(parent, item, decision):
     name = item['backend']['name']
+    if name == 'custom':
+        if 'optimality_scope' in decision:
+            raise ValueError('custom candidate function has no certified optimum')
+        return
     backend = resolve_backend(name)
     if name == 'llm' or (name == 'probability' and item['backend']['version'] != 'empirical-interval-v1'):
         if 'optimality_scope' in decision:
@@ -1075,9 +1121,9 @@ def _commit_variant(project, parent, score, spec, windows, operation):
     return rewrite(project, score, writable=windows, spec=spec, operation=operation)
 
 
-def generate(family: str, *, material: dict | None = None, spec: dict | None = None, seed: int = 0,
+def generate(family: str = 'custom', *, material: dict | None = None, spec: dict | None = None, seed: int = 0,
              backend_name: str = 'rule', count: int = 2, candidate_id: str = 'c1', width: int = 4,
-             timeout_ms: int = 2000, adapters: dict | None = None) -> dict:
+             timeout_ms: int = 2000, adapters: dict | None = None, candidate_fn: Any = None) -> dict:
     family = {'cross-tradition':'mode', 'media':'game'}.get(family, family)
     if spec is not None:
         validate_spec(spec)
@@ -1095,6 +1141,19 @@ def generate(family: str, *, material: dict | None = None, spec: dict | None = N
                 if not explicit and family != 'quartet-32':
                     spec['controls']['defaults'].append(dict(id=family+'-'+name,kind=name,value=default,
                                                            source=dict(kind='family',version=1)))
+    if family not in repertoire.FAMILIES | {'quartet-32'}:
+        if material is None:
+            raise ValueError('custom generation requires ScoreData material; use build_score for arbitrary voices')
+        validate_score(material)
+        source = copy.deepcopy(material)
+        score_events(source)
+        project_spec = copy.deepcopy(spec or empty_spec())
+        project_spec['family'] = family
+        project = new_project(family, source, project_spec, dict(family=family, listening_review='not performed'))
+        candidates = compose(project, backend_name=backend_name, seed=seed, count=count, width=width,
+                             timeout_ms=timeout_ms, adapters=adapters, candidate_fn=candidate_fn)
+        select(project, candidates, candidate_id)
+        return project
     if family != 'quartet-32':
         defaults = json.loads(Path(__file__).with_name('materials.json').read_text(encoding='utf-8'))
         if material and 'voices' in material:

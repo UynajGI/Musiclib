@@ -49,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser('revise'); p.add_argument('project'); p.add_argument('control'); p.add_argument('output')
     p = sub.add_parser('arrange'); p.add_argument('project'); p.add_argument('parts'); p.add_argument('output')
     p = sub.add_parser("audit"); p.add_argument("project")
-    p = sub.add_parser("rewrite"); p.add_argument("project"); p.add_argument("candidate"); p.add_argument("--writable", required=True, help="JSON file containing event_id or voice/start/end scopes"); p.add_argument("--output", required=True)
+    p = sub.add_parser("rewrite"); p.add_argument("project"); p.add_argument("candidate"); p.add_argument("--writable", required=True, help="JSON file containing event_id or voice/start/end scopes"); p.add_argument("--spec", help="JSON file containing the revised specification"); p.add_argument("--output", required=True)
     p = sub.add_parser("verify"); p.add_argument("project"); p.add_argument("--version")
     p = sub.add_parser('search-domain'); p.add_argument('spec'); p.add_argument('domain'); p.add_argument('--limit', type=int)
     p = sub.add_parser("compare"); p.add_argument("candidates")
@@ -119,7 +119,8 @@ def main(argv: list[str] | None = None) -> int:
             c.write_project(project, args.output)
         elif args.command == 'rewrite':
             project = c.read_project(args.project); candidate = json.loads(Path(args.candidate).read_text(encoding="utf-8")); scopes = json.loads(Path(args.writable).read_text(encoding="utf-8"))
-            c.rewrite(project, candidate["score"], writable=scopes); c.write_project(project, args.output)
+            revised_spec = json.loads(Path(args.spec).read_text(encoding="utf-8")) if args.spec else None
+            c.rewrite(project, candidate["score"], writable=scopes, spec=revised_spec); c.write_project(project, args.output)
         elif args.command == "verify":
             v = c.current(c.read_project(args.project), args.version)
             result = c.verify(v['score'], v['spec']); dump(result)
