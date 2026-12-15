@@ -19,6 +19,16 @@ python Services/Composer/portfolio.py _out/portfolio-probability --backend proba
 
 [公理设计与验收](DESIGN.md) 记录了实验的样本范围、对照矩阵和测量方法。`experiments.py` 输出本次测量，发布时将其与 Git 提交号一同保存。`test_workflows.py` 检查 CLI 和 SDK 的四重奏流程。`test_repertoire.py` 检查材料替换、同题改写、越界及证据失效。`test_release.py` 检查离线重建、排名和包内文件。`test_composer.py` 检查项目和格式的兼容性。
 
+## 独立证书审计
+
+在 218 或 CI 上用同一版 Musiclib 构建 `Services.IO.ScoreData` 和 `Services.Validation.Check`。在仓库根目录运行以下命令。最后一个参数可以换成一份或多份库外交付包。
+
+```sh
+python -m Services.Composer.acceptance _out/audit --lean-root "$PWD" --jobs 4 _out/portfolio-*/*/*/*/delivery.zip
+```
+
+审计程序从工程重新生成命题，核对冻结摘要，按源码摘要去重。每份源码都用 `lean --error=hasSorry` 编译并执行 `#print axioms`。`audit.json` 记录包和证明之间的对应关系、逐条公理依赖和九个 R003 对照。每组对照在同一批三个候选上分别检查严格模式、权重 3、权重 1/3。Lean 核对各声部对的接受结果、违规位置和代价。Python 核对候选排序、并列最优、单元素域与预算耗尽。
+
 ## 库外作曲程序
 
 将仓库根目录加入 `PYTHONPATH`。在库外保存 `piece.py`，每次调用 `run(**inputs)` 返回完整的工程字典。以下例子只写主题和曲式。引擎选择各时刻的和弦及其余声部。
