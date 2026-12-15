@@ -18,10 +18,11 @@ def declarations(score, findings, weight):
             locations.append(f'⟨NNRat.divNat {n} {d}, some {bottom}, some {top}⟩')
         expected = ', '.join(locations)
         cost = len(locations)*weight if weight is not None else 0
+        accepted = 'false' if weight is None and locations else 'true'
         name = f'pair_{lower}_{upper}'
         lines.extend([f'def {name} := Musiclib.Validation.inspect parallelsOnly',
                       f'  certifiedScore.voices[{lower}] certifiedScore.voices[{upper}]',
-                      f'theorem {name}_checked : {name}.accepted = true ∧',
+                      f'theorem {name}_checked : {name}.accepted = {accepted} ∧',
                       f'    {name}.findings.map Violation.toFinding = [{expected}] ∧',
                       f'    {name}.softPenalty * {cost.denominator} = {cost.numerator} * costDenominator :=',
                       '  by decide +kernel'])
