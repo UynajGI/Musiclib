@@ -558,6 +558,51 @@ def _time_voice(voice: list[dict]) -> list[tuple[Fraction, Fraction, dict]]:
     return out
 
 
+def _interval_quality(left: dict, right: dict) -> tuple[int, int]:
+    letters = 'CDEFGAB'
+    a, b = (left, right) if _midi_pitch(left) <= _midi_pitch(right) else (right, left)
+    diatonic = (b['octave'] * 7 + letters.index(b['letter'])) - (a['octave'] * 7 + letters.index(a['letter']))
+    chromatic = _midi_pitch(b) - _midi_pitch(a)
+    return diatonic % 7, chromatic % 12
+
+
+def _parallel_perfect(score: dict, segments: list[dict] | None = None) -> list[dict]:
+    voices = [_time_voice(voice) for voice in score['voices']]
+    end = max((voice[-1][1] for voice in voices), default=Fraction(0))
+    regions = [(Fraction(0), end)] if not segments else [
+        (rational(segment['start']), rational(segment['end'])) for segment in segments]
+    findings = []
+    for start, stop in regions:
+        points = sorted({start, stop} | {t for voice in voices for a, b, _ in voice
+                                        for t in (a, b) if start < t < stop})
+        windows = []
+        for a, b in zip(points, points[1:]):
+            active = []
+            for vi, voice in enumerate(voices):
+                event_index = next((ei for ei, (left, right, event) in enumerate(voice)
+                                    if left <= a and b <= right and event.get('pitch')), None)
+                if event_index is not None:
+                    event = voice[event_index][2]
+                    active.append((vi, event_index, event['pitch']))
+            windows.append((a, active))
+        for previous, current in zip(windows, windows[1:]):
+            prior_map = {vi: (ei, pitch) for vi, ei, pitch in previous[1]}
+            current_map = {vi: (ei, pitch) for vi, ei, pitch in current[1]}
+            for vi in sorted(prior_map.keys() & current_map.keys()):
+                for vj in sorted(x for x in prior_map.keys() & current_map.keys() if x > vi):
+                    left0, right0 = prior_map[vi][1], prior_map[vj][1]
+                    left1, right1 = current_map[vi][1], current_map[vj][1]
+                    q0, q1 = _interval_quality(left0, right0), _interval_quality(left1, right1)
+                    motion_left = (_midi_pitch(left1) > _midi_pitch(left0)) - (_midi_pitch(left1) < _midi_pitch(left0))
+                    motion_right = (_midi_pitch(right1) > _midi_pitch(right0)) - (_midi_pitch(right1) < _midi_pitch(right0))
+                    if q0 in ((0, 0), (4, 7)) and q0 == q1 and motion_left != 0 and motion_left == motion_right:
+                        findings.append(dict(kind='parallel-perfect', start=[current[0].numerator, current[0].denominator],
+                            voices=[vi, vj], events=[prior_map[vi][0], prior_map[vj][0],
+                                                     current_map[vi][0], current_map[vj][0]],
+                            quality=list(q1)))
+    return findings
+
+
 def _flat_notes(score: dict, voice_index: int = 0) -> list[dict]:
     return [event for event in score['voices'][voice_index] if event.get('pitch') is not None]
 
@@ -639,6 +684,14 @@ def _verify_rules(score: dict, spec: dict) -> tuple[list[dict], dict]:
              'transition-edges', 'instrument-range', 'rhythm-cycle'}
     for rule in spec.get('rules', []):
         kind = rule.get('id')
+        if kind == 'harmonic-layout':
+            if __package__:
+                from . import layout
+            else:
+                import layout
+            failures, evidence[kind] = layout.inspect(score,rule)
+            errors.extend(failures)
+            continue
         if kind in repertoire.CHECKS:
             failures, evidence[kind] = repertoire.inspect(score, spec, rule)
             errors.extend(failures)
