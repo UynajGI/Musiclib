@@ -17,6 +17,7 @@ else:
 
 
 CASES = {
+    'quartet-32': ('inversion-imitation',0,95,'invalid_section_connection'),
     'long-form': ('middle-orchestration',0,128,'movement_theme_mismatch'),
     'song': ('bridge-texture',3,16,'drum_mismatch'),
     'mode': ('ornament',0,0,'invalid_route'),
@@ -54,8 +55,6 @@ def deliver(project, path, *, inputs=None):
 
 
 def exercise(family, material, folder, options):
-    if options.get('backend_name') == 'probability':
-        raise ValueError('portfolio requires deterministic rule or constraint backend')
     control, vi, index, failure = CASES[family]
     started = time.perf_counter()
     project = c.generate(family, material=material, **options)
@@ -124,7 +123,7 @@ def render_pair(folder, args):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('output',type=Path)
-    parser.add_argument('--backend',choices=['rule','constraint'],default='rule')
+    parser.add_argument('--backend',choices=['rule','constraint','probability'],default='rule')
     parser.add_argument('--seed',type=int,default=17)
     parser.add_argument('--soundfont',type=Path)
     parser.add_argument('--listeners',type=int)
@@ -140,7 +139,7 @@ def main():
     rows = []
     summary = dict(python=platform.python_version(),platform=platform.platform(),
                    packages={name:version(name) for name in ('mido','z3-solver')},
-                   excluded=['Lean execution','human listening','external chat','quartet-32'],cases=rows)
+                   excluded=['Lean execution','human listening','external chat'],cases=rows)
     if not args.soundfont:
         summary['excluded'].append('synthesis')
     for family in CASES:

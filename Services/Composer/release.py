@@ -25,11 +25,13 @@ def _environment():
     return dict(python=platform.python_version(), dependencies=dependencies)
 
 
+PROGRAM_SOURCES = ('__init__.py', 'work_program.py', 'composer.py', 'repertoire.py', 'quartet.py',
+                   'parallel_proof.py', 'layout.py')
+
+
 def _program_files(inputs):
     root = Path(__file__).parent
-    source_names = ('__init__.py', 'work_program.py', 'composer.py', 'repertoire.py', 'quartet.py',
-                    'parallel_proof.py', 'layout.py')
-    sources = {name: (root / name).read_bytes() for name in source_names if (root / name).is_file()}
+    sources = {name: (root / name).read_text(encoding='utf-8').encode() for name in PROGRAM_SOURCES}
     materials = c.canonical(json.loads((root / 'materials.json').read_bytes()))
     runtime = dict(_environment(), source_sha256={name: hashlib.sha256(data).hexdigest()
                                                   for name, data in sources.items()})
@@ -136,7 +138,9 @@ def replay(path, rebuild):
             raise ValueError('incomplete frozen program')
         runtime = json.loads(files['runtime.json'])
         source_hashes = runtime.get('source_sha256')
-        if not isinstance(source_hashes, dict) or 'work_program.py' not in source_hashes:
+        if isinstance(source_hashes, str):
+            source_hashes = {'work_program.py':source_hashes}
+        elif not isinstance(source_hashes, dict) or set(source_hashes) != set(PROGRAM_SOURCES):
             raise ValueError('incomplete frozen source manifest')
         source_names = tuple(sorted(source_hashes))
         names = (*source_names, *fixed_names)
