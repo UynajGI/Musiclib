@@ -64,6 +64,18 @@ def exercise(family, material, folder, options):
     inputs = dict(family=family,material=material,options=options,control=control)
     hashes = dict(initial=deliver(project,folder/'initial',inputs=dict(inputs,stage='initial')))
     if family == 'long-form':
+        parts = deepcopy(initial['spec']['instruments'])
+        parts[0]['range'] = [30,40]
+        try:
+            c.arrange(project,parts)
+        except ValueError as error:
+            if 'instrument_range_violation' not in str(error) or 'movement-themes' not in str(error):
+                raise
+            (folder/'range-conflict.json').write_bytes(c.canonical(dict(parts=parts,diagnostic=str(error))))
+        else:
+            raise ValueError('accepted impossible theme range')
+        if c.current(project) != initial:
+            raise ValueError('failed arrangement changed the parent')
         c.arrange(project,'orchestra')
         hashes['orchestra'] = deliver(project,folder/'orchestra',inputs=dict(inputs,stage='orchestra'))
     parent = deepcopy(c.current(project))
@@ -96,7 +108,34 @@ def exercise(family, material, folder, options):
     local = c.verify_incremental(parent,damaged,revised['spec'])
     if full != local['report'] or failure not in {v['kind'] for v in full['violations']}:
         raise ValueError(f'missed counterexample for {failure}')
-    (folder/'negative.json').write_bytes(c.canonical(dict(voice=vi,index=index,event=event,violations=full['violations'])))
+    negative = dict(voice=vi,index=index,event=event,violations=full['violations'])
+    if family in ('film','game','song'):
+        spec = deepcopy(revised['spec'])
+        rules = {r['id']:r for r in spec['rules']}
+        if family == 'film':
+            cue = rules['cue-timing']['cues'][1]
+            cue['frame'] += cue['tolerance_frames'] + 1
+            expected = 'cue_timing_out_of_tolerance'
+        elif family == 'game':
+            rules['transition-edges']['edges'][-1]['gap'] = [1,2]
+            expected = 'invalid_transition_edge'
+        else:
+            drum = revised['score']['voices'][vi][index]
+            for label,value in [('hit',drum['pitch']),('rest',None)]:
+                spec['controls']['hard'].append(dict(id=label,kind='event_pitch',target=dict(event_id=drum['id']),
+                                                    value=value,source=dict(kind=label)))
+            expected = 'hard_constraint_conflict'
+        check = c.verify(revised['score'],spec)
+        if check != c.verify_incremental(parent,revised['score'],spec)['report']:
+            raise ValueError('constraint counterexample differs in incremental verification')
+        issue = next((e for e in check['violations'] if e['kind']==expected),None)
+        if not issue:
+            raise ValueError(f'missed constraint counterexample for {expected}')
+        if family == 'song' and (issue['voice']!=vi or issue['beat']!=str(index) or
+                                 [s['kind'] for s in issue['sources']]!=['hit','rest']):
+            raise ValueError('incomplete drum conflict diagnosis')
+        negative.update(constraint=issue,changed_spec=spec)
+    (folder/'negative.json').write_bytes(c.canonical(negative))
     return dict(score_sha256=hashes, options=options, candidate_count=len(candidates),
                 budget_exhaustions=sum('search_stop' in item['decisions'] for item in candidates),
                 events=sum(map(len,revised['score']['voices'])), generation_seconds=generated,

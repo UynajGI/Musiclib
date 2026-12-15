@@ -57,6 +57,30 @@ class Layout(unittest.TestCase):
                             str(target),'--spec',str(source),'--count','1'],check=True,capture_output=True)
             self.assertEqual(current(read_project(target)),version)
 
+    def test_locked_boundary(self):
+        spec = layout.prepare(build_score([[67]]), tonic=0, mode='major', meter=[1,4],
+                              parts=[dict(range=[67,69]), dict(range=[60,65])],
+                              sections=[dict(id='A',bars=1,voice=0,chords=[0],cadence=True),
+                                        dict(id='B',bars=1,voice=0,chords=[1],transform=dict(shift=2)),
+                                        dict(id='C',bars=1,voice=0,chords=[0])],
+                              rules=[parallel_perfect_rule('palestrina')])
+        project = generate(spec=spec,count=1)
+        before = deepcopy(project)
+        with self.assertRaises(layout.VoicingConflict) as conflict:
+            layout.revoice(project,'B',pitches={'v1-s1':62})
+        details = conflict.exception.details
+        self.assertEqual(details['rule'],'parallel-perfect')
+        self.assertEqual(details['events'],['v0-s0','v1-s0','v0-s1','v1-s1'])
+        self.assertEqual(details['locks']['v1-s0']['version'], 'v2')
+        self.assertEqual(project,before)
+        new = layout.revoice(project,'B')
+        self.assertEqual(current(project,new['parent']),current(before))
+        self.assertEqual(new['score'],current(before)['score'])
+        with tempfile.TemporaryDirectory() as tmp:
+            package = Path(tmp)/'locked.zip'
+            release.package(project,package)
+            self.assertEqual(release.replay(package,None)['versions'],3)
+
     def test_reorder(self):
         a,b,c = self.sections
         self.sections = [dict(b,bars=6),dict(a,bars=10),dict(c,bars=8)]
