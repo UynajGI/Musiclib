@@ -277,6 +277,8 @@ class RuleBackend:
     version: str = "1"
 
     def propose(self, request: dict) -> dict:
+        if 'voicing_domain' in request['spec']:
+            return _choose_voicing(request, self.name)
         if request['spec'].get('family') == 'quartet-32':
             return strings.generate(request, self.name)
         if request['spec'].get('family') in repertoire.FAMILIES:
@@ -309,6 +311,8 @@ class ConstraintBackend:
     version: str = "1"
 
     def propose(self, request: dict) -> dict:
+        if 'voicing_domain' in request['spec']:
+            return _choose_voicing(request, self.name)
         if request['spec'].get('family') == 'quartet-32':
             return strings.generate(request, self.name)
         if request['spec'].get('family') not in repertoire.FAMILIES:
@@ -361,6 +365,9 @@ class ProbabilityBackend:
     version: str | None = None
 
     def propose(self, request: dict) -> dict:
+        if self.model is None and 'voicing_domain' in request['spec']:
+            self.version = 'weighted-voicing-v1'
+            return _choose_voicing(request, self.name)
         if self.model is None and request['spec'].get('family') in repertoire.FAMILIES | {'quartet-32'}:
             import random
             self.version = 'empirical-interval-v1'
@@ -601,8 +608,7 @@ def _interval_quality(left: dict, right: dict) -> tuple[int, int]:
     return diatonic % 7, chromatic % 12
 
 
-def _parallel_perfect(score: dict, segments: list[dict] | None = None,
-                      pair: tuple[int, int] | None = None) -> list[dict]:
+def _parallel_perfect(score: dict, segments: list[dict] | None = None) -> list[dict]:
     voices = [_time_voice(voice) for voice in score['voices']]
     end = max((voice[-1][1] for voice in voices), default=Fraction(0))
     regions = [(Fraction(0), end)] if not segments else [
@@ -1078,6 +1084,55 @@ def search_domain(spec: dict, domain: list[dict], *, limit: int | None = None) -
                 rows=rows, best_explored=tied, remaining=remaining, feasible=any(not r['violations'] for r in rows))
 
 
+def _choose_voicing(request, backend):
+    spec, budget = request['spec'], request['budget']
+    domain = spec['voicing_domain']
+    if not isinstance(domain,list) or not domain:
+        raise ValueError('voicing_domain requires a nonempty list of pitch assignments')
+    scores = []
+    for assignment in domain[:budget['width']]:
+        score = copy.deepcopy(request['score'])
+        events = score_events(score)
+        if not isinstance(assignment,dict) or not assignment.keys() <= events.keys():
+            raise ValueError('invalid voicing event IDs')
+        for eid, pitch in assignment.items():
+            events[eid][2]['pitch'] = _pitch_from_midi(pitch) if type(pitch) is int else copy.deepcopy(pitch)
+        scores.append(score)
+    result = search_domain(spec, scores)
+    result['remaining'] = len(domain)-len(scores)
+    if result['remaining']:
+        result['status'] = 'budget_exhausted'
+    if not result['feasible']:
+        raise ValueError(json.dumps(result))
+    indices = [row['index'] for row in result['rows'] if not row['violations']]
+    costs = {i:rational(result['rows'][i]['exact_cost']) for i in indices}
+    chosen = result['best_explored'][0]
+    params = dict(budget=budget,domain=result['rows'],seed=request['seed'])
+    proposal = dict(parameters=params,search=result)
+    if backend == 'probability':
+        import random
+        weights = [1/(1+costs[i]) for i in indices]
+        chosen = random.Random(request['seed']).choices(indices, weights=weights)[0]
+        probability = float(weights[indices.index(chosen)]/sum(weights))
+        proposal.update(conditional_probability=probability,information_bits=-math.log2(probability))
+    elif backend == 'constraint':
+        if 'replay_solver' in request:
+            params['solver'] = request['replay_solver']
+        else:
+            import z3
+            params['solver'] = z3.get_version_string()
+            optimizer = z3.Optimize()
+            optimizer.set(timeout=budget['timeout_ms'])
+            variable = z3.Int('voicing')
+            optimizer.add(z3.Or(*[variable==i for i in indices]))
+            optimizer.minimize(z3.Sum([z3.If(variable==i,z3.RealVal(str(costs[i])),0) for i in indices]))
+            optimizer.minimize(variable)
+            if optimizer.check()!=z3.sat or optimizer.model().eval(variable).as_long()!=chosen:
+                raise RuntimeError('budget exhausted or unconfirmed voicing optimum')
+    proposal.update(chosen=chosen,patch=dict(score=scores[chosen]))
+    return proposal
+
+
 def _ranking_key(candidate):
     return (_cost(candidate['verification']['preference_costs']), candidate['information_bits'] or 0, candidate['score_sha256'])
 
@@ -1089,7 +1144,7 @@ def _check_decisions(parent, item, decision):
             raise ValueError('custom candidate function has no certified optimum')
         return
     backend = resolve_backend(name)
-    if name == 'llm' or (name == 'probability' and item['backend']['version'] != 'empirical-interval-v1'):
+    if name == 'llm' or (name == 'probability' and item['backend']['version'] not in ('empirical-interval-v1','weighted-voicing-v1')):
         if 'optimality_scope' in decision:
             raise ValueError('external decision has no certified optimum')
         return
@@ -1103,7 +1158,8 @@ def _check_decisions(parent, item, decision):
         solver = params.get('solver')
         if not isinstance(solver,str) or not re.fullmatch(r'\d+(?:\.\d+)+', solver):
             raise ValueError('missing decision solver version')
-        if parent['spec'].get('family') != 'quartet-32' and len(params.get('domain',[])) != budget['width']:
+        expected_width = min(budget['width'],len(parent['spec']['voicing_domain'])) if 'voicing_domain' in parent['spec'] else budget['width']
+        if parent['spec'].get('family') != 'quartet-32' and len(params.get('domain',[])) != expected_width:
             raise ValueError('invalid decision domain width')
         request['replay_solver'] = solver
     expected = backend.propose(request)
