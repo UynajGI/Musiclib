@@ -9,7 +9,12 @@ import subprocess
 import wave
 from pathlib import Path
 
-from composer import current, export_score, instruments
+if __package__:
+    from .composer import current, export_score, instruments, tempo as version_tempo, verify, _time_voice
+    from .native_audio import native_mode, game_paths
+else:
+    from composer import current, export_score, instruments, tempo as version_tempo, verify, _time_voice
+    from native_audio import native_mode, game_paths
 
 
 def wave_metrics(path: Path) -> dict:
@@ -35,7 +40,6 @@ def wave_metrics(path: Path) -> dict:
 
 
 def render(project: dict, output: str | Path, soundfont: str | Path, bpm: int | None = None) -> dict:
-    from composer import tempo as version_tempo, verify, _time_voice
     version = current(project)
     if bpm is None:
         bpm = version_tempo(version)
@@ -87,7 +91,6 @@ def render(project: dict, output: str | Path, soundfont: str | Path, bpm: int | 
     report = {"version_id": version["version_id"], "score_sha256": version["score_sha256"], "tempo_bpm": bpm,
               "tempo_microseconds_per_quarter": tempo, "voices": outputs, "full_score": full,
               "pdf_bytes": pdf.stat().st_size, "note_count": all_notes, "audio_decoded_by": "Python wave module"}
-    from native_audio import native_mode, game_paths
     import hashlib
     report['soundfont_sha256'] = hashlib.sha256(soundfont.read_bytes()).hexdigest()
     report['tail_frames'] = full['frames'] - minimum_frames

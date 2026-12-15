@@ -17,6 +17,13 @@ def material(text):
 
 
 class Workflows(unittest.TestCase):
+    def test_sdk_entrypoints(self):
+        root = Path(__file__).resolve().parents[2]
+        for args in (['-c','from Services.Composer import cli, render, native_audio, experiments'],
+                     ['-m','Services.Composer.cli','prepare','96 BPM'],
+                     ['Services/Composer/cli.py','prepare','96 BPM']):
+            subprocess.run([sys.executable,*args],cwd=root,check=True,capture_output=True)
+
     def test_quartet(self):
         for engine in ('rule', 'constraint'):
             accompaniments = []
@@ -94,6 +101,9 @@ class Workflows(unittest.TestCase):
         self.assertEqual(canonical['score'],c.current(c.generate('quartet-32',count=1))['score'])
         with self.assertRaisesRegex(ValueError,'hard_constraint_conflict'):
             c.generate('quartet-32',spec=c.prepare('96 BPM，100 BPM'),count=1)
+        for key in ('C 大调','降D大调','D minor','D大调，C大调'):
+            with self.assertRaisesRegex(ValueError,'hard_constraint_conflict.*requires D major'):
+                c.generate('quartet-32',spec=c.prepare(key+'弦乐四重奏，4/4 拍，32 小节，96 BPM'),count=1)
 
     def test_structured_tempo_and_parent_constraints(self):
         spec = c.prepare('')

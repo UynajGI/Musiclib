@@ -296,7 +296,9 @@ def variant(score, spec, control, note):
         edge = next((e for e in edges if e['from'] == 'transition' and e['to'] == 'tension'),None)
         if not edge:
             raise ValueError('missing transition to tension')
-        edge['to'] = 'return'
+        if any(e['from'] == 'transition' and e['to'] == 'return' for e in edges):
+            raise ValueError('transition already has a return route')
+        edges.append(dict(edge, to='return'))
         material['edges'] = edges
         rules['transition-edges']['edges'] = edges
         for beat in range(24,31):

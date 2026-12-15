@@ -90,11 +90,22 @@ def read_event(note, divisions):
 
 
 def read_measure(measure, divisions, start, voices):
-    shape(measure, 'print', 'attributes', 'note', 'backup', attrs=('number', 'width', 'implicit'))
+    shape(measure, 'print', 'attributes', 'harmony', 'note', 'backup', attrs=('number', 'width', 'implicit'))
     cursor = start
     end = start
     for item in measure:
         if item.tag == 'print':
+            continue
+        if item.tag == 'harmony':
+            shape(item, 'root', 'kind')
+            if [c.tag for c in item] != ['root','kind'] or text(item[1]) != 'major':
+                raise ValueError('expected a major chord symbol')
+            root = item[0]
+            shape(root, 'root-step', 'root-alter')
+            if [c.tag for c in root] not in (['root-step'], ['root-step','root-alter']):
+                raise ValueError('invalid chord root structure')
+            if text(root[0]) not in tuple('CDEFGAB') or (len(root) == 2 and abs(integer(root[1])) > 1):
+                raise ValueError('invalid chord root')
             continue
         if item.tag == 'attributes':
             if end != start:

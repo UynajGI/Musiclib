@@ -7,8 +7,11 @@ import sys
 import time
 import tracemalloc
 
-import composer as c
-import release
+if __package__:
+    from . import composer as c, release
+else:
+    import composer as c
+    import release
 
 
 MATERIALS = [[74,78,76,81,79,78,76,74], [74,79,78,83,81,76,78,74]]

@@ -119,6 +119,16 @@ class Repertoire(unittest.TestCase):
         rule['edges'][-1]['gap'] = [1,2]
         self.assertIn('invalid_transition_edge', [x['kind'] for x in c.verify(version['score'],spec)['violations']])
 
+    def test_redirect_connectivity(self):
+        project = c.generate('game',count=1)
+        version = c.revise(project,'redirect')
+        for a,b,kind in [('transition','tension','unreachable_section'),('return','calm','no_return_to_entry')]:
+            spec = deepcopy(version['spec'])
+            edges = next(r for r in spec['rules'] if r['id'] == 'transition-edges')['edges']
+            self.assertTrue(any(e['from']=='transition' and e['to']=='return' for e in edges))
+            edges.remove(next(e for e in edges if e['from']==a and e['to']==b))
+            self.assertIn(kind,[v['kind'] for v in c.verify(version['score'],spec)['violations']])
+
     def test_midi_end_of_track_silence(self):
         version = c.current(c.generate('serial',count=1))
         decoded = c.decode_midi_score(c.export_version(version,'midi'))

@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 import zipfile
 
 import composer as c
@@ -12,6 +13,23 @@ import release
 
 
 class Delivery(unittest.TestCase):
+    def test_song_symbols(self):
+        project = c.generate('song',material=dict(chords=[1,2,3,4,5,6,7,8]),count=1)
+        version = c.revise(project,'bridge-texture')
+        band = next(r for r in version['spec']['rules'] if r['id'] == 'band')
+        files = release.freeze(project)
+        for name in ('score.musicxml','part-1.musicxml'):
+            xml = ET.fromstring(files[name])
+            measures = xml.find('part').findall('measure')
+            self.assertEqual(len(measures),10)
+            self.assertEqual(len(xml.findall('.//harmony')),10)
+            for bar, pc in zip(measures,band['chords'],strict=True):
+                pitch = c._pitch_from_midi(60+pc)
+                self.assertEqual(bar.findtext('harmony/root/root-step'),pitch['letter'])
+                self.assertEqual(int(bar.findtext('harmony/root/root-alter','0')),pitch['alter'])
+                self.assertEqual(bar.findtext('harmony/kind'),'major')
+            self.assertEqual([n.text for n in xml.findall('.//lyric/text')],2*band['lyrics'])
+
     def test_freeze_and_reconstruct(self):
         with tempfile.TemporaryDirectory() as folder:
             output = Path(folder) / 'package.zip'

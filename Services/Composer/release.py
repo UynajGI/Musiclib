@@ -42,8 +42,9 @@ def freeze(project):
             files[f'section-{i+1}.ly'] = c.export_score(segment,'lilypond')
     for i, line in enumerate(version['score']['voices']):
         score = dict(version=1,voices=[line])
+        fields = ('meter','tempo','band') if i == 0 else ('meter','tempo')
         part = dict(score=score,spec=dict(instruments=[c.instruments(version)[i]],
-                                         rules=[r for r in spec['rules'] if r['id'] in ('meter','tempo')]))
+                                         rules=[r for r in spec['rules'] if r['id'] in fields]))
         files[f'part-{i+1}.musicxml'] = c.export_version(part,'musicxml')
         files[f'part-{i+1}.ly'] = c.export_score(score,'lilypond')
         files[f'part-{i+1}.mid'] = c.export_score(score,'midi',c.tempo(version),parts=[c.instruments(version)[i]])

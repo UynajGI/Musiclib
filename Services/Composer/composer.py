@@ -179,7 +179,7 @@ def write_project(project: dict, path: str | Path) -> None:
 
 
 def prepare(text: str, score: dict | None = None) -> dict:
-    """Conservative text preparation: retain intent verbatim, only parse explicit tempo/meter/length."""
+    """Retain intent verbatim alongside explicit controls."""
     controls = {k: [] for k in ALLOWED_CONTROLS}
     controls["unresolved"].append({"id": "intent-1", "text": text,
         "source": {"kind": "natural_language", "text": text}, "reason": "No semantic parser was configured; intent is not promoted to a hard constraint."})
@@ -196,13 +196,18 @@ def prepare(text: str, score: dict | None = None) -> dict:
                 raise ValueError(f'invalid {name} at {match.start()}')
             controls['hard'].append(dict(id=f'parsed-{name}' + (f'-{index}' if index else ''), kind=name, value=value, unit=unit,
                 source=dict(kind='explicit_text',text=text,span=list(match.span()))))
-    spec = {'controls': controls, 'rules': [], 'parser': {'name': 'literal-explicit-v3', 'semantic_model': None}}
-    if re.search(r'弦乐四重奏|string quartet', text, re.I):
+    spec = {'controls': controls, 'rules': [], 'parser': {'name': 'literal-explicit-v4', 'semantic_model': None}}
+    if ensemble := re.search(r'弦乐四重奏|string quartet', text, re.I):
         spec['family'] = 'quartet-32'
-        for kind, value, pattern in [('voice_count', 4, '弦乐四重奏|string quartet'), ('key', 'D major', r'D\s*(?:大调|major)')]:
-            if match := re.search(pattern, text, re.I):
-                controls['hard'].append(dict(id='parsed-' + kind, kind=kind, value=value,
-                    source=dict(kind='explicit_text', text=text, span=list(match.span()))))
+        controls['hard'].append(dict(id='parsed-voice_count', kind='voice_count', value=4,
+            source=dict(kind='explicit_text', text=text, span=list(ensemble.span()))))
+        pattern = r'(?<![a-z])([升降]?)([a-g])([#♯b♭]?)\s*(大调|小调|major|minor)'
+        for i,match in enumerate(re.finditer(pattern,text,re.I)):
+            accidental = (match[1] + match[3]).translate(str.maketrans('升降♯♭','#b#b'))
+            mode = 'major' if match[4].lower() in ('大调','major') else 'minor'
+            controls['hard'].append(dict(id='parsed-key' + (f'-{i}' if i else ''), kind='key',
+                value=f'{match[2].upper()}{accidental} {mode}',
+                source=dict(kind='explicit_text', text=text, span=list(match.span()))))
     spec['rules'] = [dict(id=i['kind'], value=i['value']) for i in controls['hard'] if i['kind'] in ('tempo', 'meter')]
     if score is not None:
         validate_score(score)
@@ -705,6 +710,13 @@ def _verify_rules(score: dict, spec: dict) -> tuple[list[dict], dict]:
                 results.append(entry)
                 if not valid: errors.append({'kind':'invalid_transition_edge','rule_id':kind,**entry})
             evidence[kind]={'edges':results}
+            if spec.get('family') == 'game':
+                for origin, target, failure in [('from','to','unreachable_section'), ('to','from','no_return_to_entry')]:
+                    seen = {'calm'}
+                    for _ in regions:
+                        seen |= {e[target] for e in results if e['valid'] and e[origin] in seen}
+                    for section in sorted(regions.keys() - seen):
+                        errors.append(dict(kind=failure,rule_id=kind,entry='calm',section=section))
         elif kind == 'instrument-range':
             ranges=rule['ranges']; bad=[]
             for voice, bounds in ranges.items():
@@ -1442,6 +1454,7 @@ def export_version(version: dict, fmt: str) -> bytes:
         from xml.etree import ElementTree as ET
         root = ET.fromstring(data)
         meter = next((r['value'] for r in version['spec']['rules'] if r['id']=='meter'), [4,4])
+        chords = next((r['chords'] for r in version['spec']['rules'] if r['id']=='band'), None)
         for vi, part in enumerate(root.findall('part')):
             root.findall('part-list/score-part')[vi].find('part-name').text = instruments(version)[vi].get('name',f'Voice {vi+1}')
             first = part.find('measure')
@@ -1462,6 +1475,16 @@ def export_version(version: dict, fmt: str) -> bytes:
                 source = event.get('source')
                 if isinstance(source,dict) and 'syllable' in source:
                     ET.SubElement(ET.SubElement(note,'lyric'),'text').text = source['syllable']
+            if vi == 0 and chords is not None:
+                for measure, pc in zip(part.findall('measure'),chords,strict=True):
+                    harmony = ET.Element('harmony')
+                    chord_root = ET.SubElement(harmony,'root')
+                    pitch = _pitch_from_midi(60 + pc)
+                    ET.SubElement(chord_root,'root-step').text = pitch['letter']
+                    if pitch['alter']:
+                        ET.SubElement(chord_root,'root-alter').text = str(pitch['alter'])
+                    ET.SubElement(harmony,'kind').text = 'major'
+                    measure.insert(list(measure).index(measure.find('note')),harmony)
         ET.indent(root)
         data = ET.tostring(root,encoding='utf-8',xml_declaration=True)
     if fmt in ('musicxml', 'lilypond'):

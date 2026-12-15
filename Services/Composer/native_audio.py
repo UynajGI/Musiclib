@@ -4,7 +4,10 @@ import math
 import sys
 import wave
 
-from composer import _midi_pitch, _time_voice
+if __package__:
+    from .composer import _midi_pitch, _time_voice
+else:
+    from composer import _midi_pitch, _time_voice
 
 
 RATE = 44100

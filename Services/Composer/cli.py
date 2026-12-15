@@ -7,11 +7,13 @@ import json
 import sys
 from pathlib import Path
 
-from composer import (ALLOWED_CONTROLS, export_version, certificate_bundle, compare, compose,
-                      arrange, continue_piece, generate, revise, rewrite_middle, select,
-                      current, explain, export_score, generate_lean_certificate, import_score, make_sample, migration,
-                      new_project, package_manifest, prepare, read_project, replay_bundle, replay_delivery,
-                      rewrite, verify, write_project)
+if __package__:
+    from . import composer as c, release
+    from .render import render
+else:
+    import composer as c
+    import release
+    from render import render
 
 
 def dump(value: object, path: str | None = None) -> None:
@@ -63,11 +65,11 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser('replay-package'); p.add_argument('package'); p.add_argument('--rebuild')
     args = parser.parse_args(argv)
     try:
-        if args.command == "sample": write_project(make_sample(args.name), args.output)
+        if args.command == "sample": c.write_project(c.make_sample(args.name), args.output)
         elif args.command == 'revise':
-            project = read_project(args.project)
-            revise(project, args.control)
-            write_project(project, args.output)
+            project = c.read_project(args.project)
+            c.revise(project, args.control)
+            c.write_project(project, args.output)
         elif args.command in ('generate', 'continue_piece', 'compose', 'select', 'arrange', 'rewrite-middle'):
             def load(path):
                 return json.loads(Path(path).read_text(encoding='utf-8')) if path else None
@@ -78,84 +80,78 @@ def main(argv: list[str] | None = None) -> int:
                     if args.backend != 'llm' or not args.chat_url or not args.model:
                         raise ValueError('use --backend llm with both --chat-url and --model')
                     import os
-                    from composer import chat_adapters
-                    options['adapters'] = chat_adapters(args.chat_url, args.model, os.environ.get('COMPOSER_CHAT_KEY'))
+                    options['adapters'] = c.chat_adapters(args.chat_url, args.model, os.environ.get('COMPOSER_CHAT_KEY'))
             if args.command == 'generate':
-                project = generate(args.family, material=load(args.material), spec=load(args.spec),
+                project = c.generate(args.family, material=load(args.material), spec=load(args.spec),
                                    candidate_id=args.select, **options)
             else:
-                project = read_project(args.project)
+                project = c.read_project(args.project)
             if args.command == 'compose':
-                dump(compose(project, **options), args.output)
+                dump(c.compose(project, **options), args.output)
                 return 0
             if args.command == 'continue_piece':
-                continue_piece(project, candidate_id=args.select, **options)
+                c.continue_piece(project, candidate_id=args.select, **options)
             if args.command == 'select':
-                select(project, load(args.candidates), args.id)
+                c.select(project, load(args.candidates), args.id)
             if args.command == 'arrange':
-                arrange(project, 'orchestra' if args.parts == 'orchestra' else load(args.parts))
+                c.arrange(project, 'orchestra' if args.parts == 'orchestra' else load(args.parts))
             if args.command == 'rewrite-middle':
-                rewrite_middle(project)
-            write_project(project, args.output)
+                c.rewrite_middle(project)
+            c.write_project(project, args.output)
         elif args.command == 'audit':
-            project = read_project(args.project); version = current(project)
-            from composer import verify_rules
-            errors, evidence = verify_rules(version['score'], version['spec'])
+            project = c.read_project(args.project); version = c.current(project)
+            errors, evidence = c.verify_rules(version['score'], version['spec'])
             dump({'schema_version': project['schema_version'], 'project_id': project['project_id'],
                   'version_id': version['version_id'], 'score_sha256': version['score_sha256'],
                   'spec_sha256': version['spec_sha256'], 'rule_errors': errors, 'rule_evidence': evidence,
                   'axiom_audit': 'Lean axiom audit pending remote execution'})
         elif args.command == "prepare":
             score = json.loads(Path(args.score).read_text(encoding="utf-8")) if args.score else None
-            result = prepare(args.text, score)
+            result = c.prepare(args.text, score)
             if args.output:
-                if score is not None: write_project(result, args.output)
+                if score is not None: c.write_project(result, args.output)
                 else: dump(result, args.output)
             else: dump(result)
         elif args.command == "import":
-            score = import_score(args.input, args.format)
-            project = new_project(Path(args.input).stem, score, {"controls": {k: [] for k in ALLOWED_CONTROLS}, "rules": []}, {"import": args.format})
-            write_project(project, args.output)
+            score = c.import_score(args.input, args.format)
+            project = c.new_project(Path(args.input).stem, score, {"controls": {k: [] for k in c.ALLOWED_CONTROLS}, "rules": []}, {"import": args.format})
+            c.write_project(project, args.output)
         elif args.command == 'rewrite':
-            project = read_project(args.project); candidate = json.loads(Path(args.candidate).read_text(encoding="utf-8")); scopes = json.loads(Path(args.writable).read_text(encoding="utf-8"))
-            rewrite(project, candidate["score"], writable=scopes); write_project(project, args.output)
+            project = c.read_project(args.project); candidate = json.loads(Path(args.candidate).read_text(encoding="utf-8")); scopes = json.loads(Path(args.writable).read_text(encoding="utf-8"))
+            c.rewrite(project, candidate["score"], writable=scopes); c.write_project(project, args.output)
         elif args.command == "verify":
-            v = current(read_project(args.project), args.version)
-            result = verify(v['score'], v['spec']); dump(result)
+            v = c.current(c.read_project(args.project), args.version)
+            result = c.verify(v['score'], v['spec']); dump(result)
             return int(result['status'] != 'passed')
         elif args.command == 'search-domain':
-            from composer import search_domain
             spec = json.loads(Path(args.spec).read_text(encoding='utf-8'))
             domain = json.loads(Path(args.domain).read_text(encoding='utf-8'))
-            dump(search_domain(spec, domain, limit=args.limit))
-        elif args.command == "compare": dump(compare(json.loads(Path(args.candidates).read_text(encoding="utf-8"))))
+            dump(c.search_domain(spec, domain, limit=args.limit))
+        elif args.command == "compare": dump(c.compare(json.loads(Path(args.candidates).read_text(encoding="utf-8"))))
         elif args.command == "explain":
-            project = read_project(args.project); dump(explain(current(project, args.version), args.event))
+            project = c.read_project(args.project); dump(c.explain(c.current(project, args.version), args.event))
         elif args.command == "certificate":
-            project = read_project(args.project); dump(certificate_bundle(project, args.version), args.output)
+            project = c.read_project(args.project); dump(c.certificate_bundle(project, args.version), args.output)
         elif args.command == "lean-certificate":
-            project = read_project(args.project); target = Path(args.output); target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(generate_lean_certificate(project, args.version), encoding="utf-8")
-        elif args.command == "replay": dump(replay_bundle(json.loads(Path(args.certificate).read_text(encoding="utf-8")), read_project(args.project)))
+            project = c.read_project(args.project); target = Path(args.output); target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(c.generate_lean_certificate(project, args.version), encoding="utf-8")
+        elif args.command == "replay": dump(c.replay_bundle(json.loads(Path(args.certificate).read_text(encoding="utf-8")), c.read_project(args.project)))
         elif args.command == "export":
-            project = read_project(args.project); version = current(project, args.version)
+            project = c.read_project(args.project); version = c.current(project, args.version)
             Path(args.output).parent.mkdir(parents=True, exist_ok=True)
-            Path(args.output).write_bytes(export_version(version, args.format))
+            Path(args.output).write_bytes(c.export_version(version, args.format))
         elif args.command == "migrate":
             source = json.loads(Path(args.project).read_text(encoding='utf-8'))
-            dump(migration(source)['project'], args.output)
+            dump(c.migration(source)['project'], args.output)
         elif args.command == "manifest":
-            project = read_project(args.project); certificate = certificate_bundle(project)
-            dump(package_manifest(project, {"certificate.json": json.dumps(certificate, sort_keys=True).encode()}), args.output)
+            project = c.read_project(args.project); certificate = c.certificate_bundle(project)
+            dump(c.package_manifest(project, {"certificate.json": json.dumps(certificate, sort_keys=True).encode()}), args.output)
         elif args.command == "render":
-            from render import render
-            dump(render(read_project(args.project), args.output, args.soundfont, args.bpm))
+            dump(render(c.read_project(args.project), args.output, args.soundfont, args.bpm))
         elif args.command == "package":
-            from release import package
-            package(read_project(args.project), args.output)
+            release.package(c.read_project(args.project), args.output)
         elif args.command == 'replay-package':
-            from release import replay
-            dump(replay(args.package, args.rebuild))
+            dump(release.replay(args.package, args.rebuild))
         return 0
     except (ValueError, OSError, RuntimeError, KeyError) as error:
         parser.exit(2, f"musiclib-composer: {error}\n")

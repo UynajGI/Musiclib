@@ -31,6 +31,9 @@ def settings(spec, theme):
     degrees(theme)
     result = deepcopy(spec)
     controls = result['controls']
+    for item in controls['hard']:
+        if item.get('kind') == 'key' and item.get('value') != 'D major':
+            raise ValueError(f"hard_constraint_conflict: {item['id']} specifies {item.get('value')}; quartet-32 requires D major")
     options = {r['id']:r['value'] for r in result['rules'] if r['id'] in ('meter','tempo')}
     options.update({r['kind']: r['value'] for r in controls['hard'] if 'value' in r})
     if options.get('meter',[4,4]) != [4,4]:
