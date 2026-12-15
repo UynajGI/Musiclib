@@ -408,7 +408,74 @@ def _flat_notes(score: dict, voice_index: int = 0) -> list[dict]:
     return [event for event in score['voices'][voice_index] if event.get('pitch') is not None]
 
 
+def _contract_errors(score: dict, spec: dict) -> list[dict]:
+    family = spec.get('family')
+    required = {'quartet-32': (4,128,['quartet']), 'long-form': (3,192,['movement-themes']),
+                'song': (4,40,['band','chord-bass']), 'mode': (2,32,['bhupali','rhythm-cycle']),
+                'serial': (2,48,['row-groups']), 'film': (2,64,['cue-timing']), 'game': (2,64,['transition-edges'])}
+    if family not in required:
+        return []
+    count, beats, checks = required[family]
+    rules = {r['id']:r for r in spec['rules']}
+    if family == 'long-form' and ('doubling' in rules or len(score['voices']) == 9):
+        count = 9
+        checks.append('doubling')
+    missing = sorted(set(checks + ['form','instrument-range','meter','tempo']) - rules.keys())
+    errors = []
+    if missing or len(rules) != len(spec['rules']):
+        errors.append(dict(kind='invalid_rule_inventory', missing=missing, duplicate=len(rules)!=len(spec['rules'])))
+    if count != len(score['voices']) or count != len(spec.get('instruments', [])):
+        errors.append(dict(kind='invalid_part_count', expected=count, actual=len(score['voices'])))
+    if errors:
+        return errors
+    if rules['meter'].get('value') != [4,4]:
+        errors.append(dict(kind='invalid_family_meter'))
+    if not rules['form'].get('segments'):
+        errors.append(dict(kind='missing_form'))
+    if rules['instrument-range'].get('ranges',{}).keys() != {str(i) for i in range(count)}:
+        errors.append(dict(kind='incomplete_range_checks'))
+    for vi,line in enumerate(score['voices']):
+        if sum((rational(e['duration']) for e in line), Fraction(0)) != beats:
+            errors.append(dict(kind='wrong_part_length',voice=vi,beats=beats))
+        if family != 'mode' and (len(line) != beats or any(rational(e['duration']) != 1 for e in line)):
+            errors.append(dict(kind='invalid_beat_grid',voice=vi))
+    if family == 'quartet-32':
+        if rules['quartet'].get('version') != 2 or not spec.get('source_materials'):
+            errors.append(dict(kind='invalid_quartet_contract'))
+        return errors
+    source = spec.get('source_materials', [])
+    material = spec.get('material', {})
+    if not source or source[0].get('data') != material:
+        errors.append(dict(kind='material_snapshot_mismatch'))
+    if family == 'song':
+        band = rules['band']
+        chords = [material['chords'][i] for i in (0,1,2,3,4,5,2,3,6,7)]
+        if (band['melody'] != material['theme'] or band['lyrics'] != list(material['lyrics']) or band['entries'] != [8,24]
+                or band['chords'] != chords or rules['chord-bass']['roots'] != chords):
+            errors.append(dict(kind='song_source_mismatch'))
+    if family in ('film','game'):
+        _, _, media = repertoire.media(material,spec['generation_seed'],_pitch_from_midi,family,rules['tempo']['value'])
+        for expected in media:
+            if rules[expected['id']] != expected:
+                errors.append(dict(kind='media_source_mismatch', rule_id=expected['id']))
+    if family == 'long-form' and count == 9:
+        if sorted(a['target'] for a in rules['doubling']['mapping']) != list(range(3,9)):
+            errors.append(dict(kind='incomplete_doubling'))
+    return errors
+
+
 def verify_rules(score: dict, spec: dict) -> tuple[list[dict], dict]:
+    try:
+        errors = _contract_errors(score,spec)
+        if any(e['kind'] in ('invalid_part_count','invalid_rule_inventory','invalid_quartet_contract') for e in errors):
+            return errors, {}
+        issues, evidence = _verify_rules(score, spec)
+        return errors + issues, evidence
+    except (KeyError, TypeError, IndexError, ValueError, ZeroDivisionError) as error:
+        return [dict(kind='invalid_rule_parameters', reason=str(error))], {}
+
+
+def _verify_rules(score: dict, spec: dict) -> tuple[list[dict], dict]:
     """Evaluate explicit musical and media rules against final score events."""
     errors: list[dict] = []
     evidence: dict = {}
@@ -548,6 +615,27 @@ def verify_rules(score: dict, spec: dict) -> tuple[list[dict], dict]:
 
 
 def verify(score: dict, spec: dict, *, segments: list[dict] | None = None, quartet: bool = False) -> dict:
+    return _verify(score,spec,segments,quartet,{}, {})
+
+
+def verify_incremental(parent: dict, score: dict, spec: dict) -> dict:
+    old = parent['score']
+    if digest(old) != parent['score_sha256'] or digest(parent['spec']) != parent['spec_sha256']:
+        raise ValueError('invalid verification parent')
+    cached = {}
+    _verify(old,parent['spec'],None,False,{},cached)
+    fresh = {}
+    report = _verify(score,spec,None,False,cached,fresh)
+    old_rules = {r['id']:r for r in parent['spec']['rules']}
+    new_rules = {r['id']:r for r in spec['rules']}
+    affected = sorted(k for k in old_rules.keys() | new_rules.keys() if old_rules.get(k) != new_rules.get(k))
+    reused = len(cached.keys() & fresh.keys())
+    return dict(report=report, dependencies=dict(parent=parent['version_id'], changed_rules=affected,
+                reused_windows=reused, recomputed_windows=len(fresh)-reused, invalidated_windows=len(cached)-reused,
+                recomputed='controls, form, transitions, global rules and preferences'))
+
+
+def _verify(score, spec, segments, quartet, cached, fresh):
     validate_score(score); validate_spec(spec)
     violations = conflicts(spec, score)
     voices = [_time_voice(v) for v in score["voices"]]
@@ -612,10 +700,15 @@ def verify(score: dict, spec: dict, *, segments: list[dict] | None = None, quart
                 x, y, event = voice[indices[vi]]
                 if x <= a and b <= y and event.get('pitch'):
                     active.append((vi, _midi_pitch(event['pitch'])))
+            key = (a,b,tuple(active))
+            if key in cached:
+                fresh[key] = cached[key]
+            else:
+                fresh[key] = [[vi, vj, p - q] for vi, p in active for vj, q in active if vi < vj]
             if len(active) >= 4:
                 windows.append({"start": [a.numerator, a.denominator], "end": [b.numerator, b.denominator],
                                 'voices': [vi for vi, _ in active], 'simultaneous_voice_count': len(active),
-                                'pairs': [[vi, vj, p - q] for vi, p in active for vj, q in active if vi < vj]})
+                                'pairs': fresh[key]})
                 if quartet and spec.get('family') == 'quartet-32' and any(d <= 0 for _, _, d in windows[-1]['pairs']):
                     violations.append(dict(kind='quartet_crossing', beat=str(a), pairs=windows[-1]['pairs']))
         ensemble = {"method": "all-voice-common-time-window", "four_voice_windows": windows, "joint_choice_scope": "2/3 voices only; not used as quartet certificate"}
@@ -733,6 +826,7 @@ def revise(project: dict, control: str) -> dict:
     parent = current(project)
     spec, score = copy.deepcopy((parent['spec'], parent['score']))
     windows = repertoire.variant(score, spec, control, _pitch_from_midi)
+    spec['source_materials'][0]['data'] = copy.deepcopy(spec['material'])
     return _commit_variant(project, parent, score, spec, windows, control)
 
 
@@ -797,7 +891,8 @@ def rewrite(project: dict, score: dict, *, writable: list[dict], spec: dict | No
     if outside:
         raise ValueError(f"rewrite changed locked/out-of-scope events: {sorted(outside)}")
     actual_spec = copy.deepcopy(spec or parent["spec"])
-    report = verify(score, actual_spec)
+    incremental = verify_incremental(parent, score, actual_spec)
+    report = incremental['report']
     if report["status"] != "passed": raise ValueError("rewritten score failed verification: " + json.dumps(report["violations"]))
     changed_boundaries = []
     for boundary in report["boundary_events"]:
@@ -807,6 +902,7 @@ def rewrite(project: dict, score: dict, *, writable: list[dict], spec: dict | No
     dependencies = sorted(changed | {eid for boundary in changed_boundaries for eid in boundary["event_ids"]})
     return append_version(project, score, actual_spec,
         {"kind": operation, "writable": writable, "changed_event_ids": sorted(changed),
+         'incremental': incremental['dependencies'],
          "dependencies": dependencies, "verification": report, "changed_boundaries": changed_boundaries}, parent["version_id"])
 
 

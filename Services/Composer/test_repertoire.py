@@ -63,6 +63,25 @@ class Repertoire(unittest.TestCase):
                     for old,new in zip(before,after):
                         self.assertEqual(old[:16]+old[32:],new[:16]+new[32:])
 
+    def test_invalidation_and_missing_rules(self):
+        for family, rule in [('long-form','movement-themes'), ('film','cue-timing'), ('game','transition-edges'),
+                             ('song','band'), ('serial','row-groups'), ('mode','bhupali'), ('quartet-32','quartet')]:
+            with self.subTest(family=family):
+                v = c.current(c.generate(family, count=1))
+                spec = deepcopy(v['spec'])
+                spec['rules'] = [r for r in spec['rules'] if r['id'] != rule]
+                self.assertIn('invalid_rule_inventory',[e['kind'] for e in c.verify(v['score'],spec)['violations']])
+        project = c.generate('long-form', count=1)
+        parent = c.arrange(project,'orchestra')
+        version = c.revise(project,'middle-orchestration')
+        self.assertEqual(version['operation']['incremental']['reused_windows'],128)
+        score = deepcopy(version['score'])
+        score['voices'][0][128]['pitch']['alter'] += 1
+        incremental = c.verify_incremental(parent,score,version['spec'])
+        self.assertEqual(incremental['report'],c.verify(score,version['spec']))
+        self.assertEqual(incremental['report']['status'],'failed')
+        self.assertEqual(incremental['dependencies']['invalidated_windows'],65)
+
     def test_cycle_and_edges(self):
         version = c.current(c.generate('mode'))
         score = deepcopy(version['score'])
