@@ -1,0 +1,49 @@
+from copy import deepcopy
+import json
+import math
+from pathlib import Path
+import tempfile
+import unittest
+import zipfile
+
+import composer as c
+import release
+
+
+class Delivery(unittest.TestCase):
+    def test_freeze_and_reconstruct(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / 'package.zip'
+            for family in ('long-form','song','mode','serial','film','game'):
+                project = c.generate(family, count=1)
+                release.package(project,output)
+                result = release.replay(output,folder)
+                self.assertIn('certificate.lean',result['reconstructed'])
+                self.assertEqual((Path(folder)/'ComposerProof.lean').read_text(encoding='utf-8'), c.generate_lean_certificate(project))
+            files = release.freeze(project)
+            del files['manifest.json']
+            files['score.mid'] += b'tamper'
+            files['manifest.json'] = c.canonical(c.package_manifest(project,files))
+            with zipfile.ZipFile(output,'w') as archive:
+                for name,data in files.items():
+                    archive.writestr(name,data)
+            with self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
+                release.replay(output,None)
+
+    def test_probability(self):
+        p = c.generate('quartet-32', backend_name='probability')
+        decision = c.current(p)['operation']['candidates'][0]['decisions']
+        params = decision['parameters']
+        p = params['counts'][params['chosen']] / sum(params['counts'])
+        self.assertEqual(p,decision['conditional_probability'])
+        self.assertEqual(-math.log2(p),decision['information_bits'])
+        with self.assertRaisesRegex(RuntimeError,'real adapter'):
+            c.compose(c.make_sample('media'),backend_name='llm')
+
+    def test_migration(self):
+        version = c.current(c.make_sample('song'))
+        legacy = dict(schema=c.SCHEMA,schema_version=0,title='legacy',score=version['score'],spec=version['spec'])
+        frozen = deepcopy(legacy)
+        self.assertEqual(c.current(c.migration(legacy)['project'])['score'],version['score'])
+        self.assertEqual(legacy,frozen)
+        self.assertEqual(c.current(c.migration(legacy['score'])['project'])['score'],version['score'])

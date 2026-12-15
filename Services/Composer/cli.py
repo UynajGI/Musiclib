@@ -58,7 +58,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("manifest"); p.add_argument("project"); p.add_argument("--output", required=True)
     p = sub.add_parser("render"); p.add_argument("project"); p.add_argument("output"); p.add_argument("--soundfont", required=True); p.add_argument("--bpm", type=int, default=96)
     p = sub.add_parser("package"); p.add_argument("project"); p.add_argument("output")
-    p = sub.add_parser("replay-package"); p.add_argument("package")
+    p = sub.add_parser('replay-package'); p.add_argument('package'); p.add_argument('--rebuild')
     args = parser.parse_args(argv)
     try:
         if args.command == "sample": write_project(make_sample(args.name), args.output)
@@ -125,7 +125,8 @@ def main(argv: list[str] | None = None) -> int:
             Path(args.output).parent.mkdir(parents=True, exist_ok=True)
             Path(args.output).write_bytes(export_version(version, args.format))
         elif args.command == "migrate":
-            project = read_project(args.project); dump(migration(project)["project"], args.output)
+            source = json.loads(Path(args.project).read_text(encoding='utf-8'))
+            dump(migration(source)['project'], args.output)
         elif args.command == "manifest":
             project = read_project(args.project); certificate = certificate_bundle(project)
             dump(package_manifest(project, {"certificate.json": json.dumps(certificate, sort_keys=True).encode()}), args.output)
@@ -133,26 +134,11 @@ def main(argv: list[str] | None = None) -> int:
             from render import render
             dump(render(read_project(args.project), args.output, args.soundfont, args.bpm))
         elif args.command == "package":
-            project = read_project(args.project); version = current(project)
-            certificate = certificate_bundle(project)
-            score_json = json.dumps(version["score"], ensure_ascii=False, indent=2).encode()
-            cert_json = json.dumps(certificate, ensure_ascii=False, indent=2).encode()
-            project_json = Path(args.project).read_bytes()
-            files = {"project.json": project_json, "certificate.json": cert_json, "score.json": score_json,
-                     'score-data.json': canonical(certificate['score_data']),
-                     'certificate.lean': generate_lean_certificate(project).encode(),
-                     'score.musicxml': export_version(version, 'musicxml'),
-                     'score.lilypond': export_version(version, 'lilypond'),
-                     'score.mid': export_version(version, 'midi')}
-            manifest = package_manifest(project, files)
-            files["manifest.json"] = json.dumps(manifest, ensure_ascii=False, indent=2).encode()
-            target = Path(args.output); target.parent.mkdir(parents=True, exist_ok=True)
-            with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-                for name, data in files.items(): archive.writestr(name, data)
-        elif args.command == "replay-package":
-            with zipfile.ZipFile(args.package) as archive:
-                files = {name: archive.read(name) for name in archive.namelist() if not name.startswith("/") and ".." not in Path(name).parts}
-            dump(replay_delivery(files))
+            from release import package
+            package(read_project(args.project), args.output)
+        elif args.command == 'replay-package':
+            from release import replay
+            dump(replay(args.package, args.rebuild))
         return 0
     except (ValueError, OSError, RuntimeError, KeyError) as error:
         parser.exit(2, f"musiclib-composer: {error}\n")

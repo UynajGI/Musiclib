@@ -240,8 +240,27 @@ class ProbabilityBackend:
     version: str | None = None
 
     def propose(self, request: dict) -> dict:
+        if self.model is None and request['spec'].get('family') in repertoire.FAMILIES | {'quartet-32'}:
+            import random
+            self.version = 'empirical-interval-v1'
+            pitches = [_midi_pitch(e['pitch']) for e in request['score']['voices'][0] if e['pitch']]
+            width = min(4, request['budget']['width'])
+            counts = [1] * width
+            for a, b in zip(pitches, pitches[1:]):
+                counts[abs(b-a) % width] += 1
+            chosen = random.Random(request['seed']).choices(range(width), weights=counts)[0]
+            probability = counts[chosen] / sum(counts)
+            sampled = {**request, 'seed':chosen}
+            if request['spec']['family'] == 'quartet-32':
+                proposal = strings.generate(sampled, 'rule')
+            else:
+                proposal = repertoire.proposal(sampled, _pitch_from_midi, self.name)
+            proposal['parameters'].update(sample_seed=request['seed'], counts=counts, chosen=chosen, model=self.version)
+            proposal.update(conditional_probability=probability, information_bits=-math.log2(probability),
+                            probability_scope='sampled interval class given input melody')
+            return proposal
         if self.model is None:
-            raise RuntimeError("probability backend is unavailable: configure a real model adapter")
+            raise RuntimeError('probability backend is unavailable: configure a real model adapter')
         result = self.model(request)
         if not isinstance(result, dict) or "candidate" not in result or "conditional_probability" not in result:
             raise ValueError("probability adapter must return candidate and conditional_probability")
@@ -603,7 +622,7 @@ def compose(project: dict, *, backend_name: str = 'rule', seed: int = 0, adapter
         if score is None: raise ValueError("backend returned no complete score candidate")
         validate_score(score)
         spec = proposal['patch'].get('spec', base['spec'])
-        if backend_name in ('llm', 'probability') and spec != base['spec']:
+        if (backend_name == 'llm' or (backend_name == 'probability' and backend.model is not None)) and spec != base['spec']:
             raise ValueError('external adapter cannot override the specification')
         report = verify(score, spec)
         score_digest = digest(score)
@@ -969,9 +988,19 @@ def export_score(score: dict, fmt: str, bpm: int | None = None, *, parts: list[d
 
 def migration(project: dict, target_version: int = VERSION) -> dict:
     if target_version != VERSION: raise ValueError(f"no migration path to schema {target_version}")
-    current(project)
-    return {"project": copy.deepcopy(project), "migration": {"from": project["schema_version"], "to": target_version,
-            "preserved_versions": len(project["versions"]), "created_new_version": False}}
+    source = copy.deepcopy(project)
+    if source.get('version') == 1 and 'voices' in source:
+        result = new_project('Imported ScoreData', source)
+        return dict(project=result, migration=dict(source='ScoreData v1', to=target_version, created_new_version=True))
+    old = source.get('schema_version')
+    if old == 0 and source.get('schema') == SCHEMA:
+        result = new_project(source['title'], source['score'], source.get('spec'), source.get('metadata'))
+        if source.get('project_id'):
+            result['project_id'] = source['project_id']
+        return dict(project=result, migration={'from':0, 'to':target_version, 'created_new_version':True})
+    current(source)
+    return {'project': source, 'migration': {'from':old, 'to':target_version,
+            'preserved_versions':len(source['versions']), 'created_new_version':False}}
 
 
 def package_manifest(project: dict, files: dict[str, bytes]) -> dict:
