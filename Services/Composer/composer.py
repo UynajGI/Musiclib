@@ -59,6 +59,8 @@ def build_score(voices: list[list[dict | int | None]]) -> dict:
         for item in voice:
             if isinstance(item, dict):
                 event = copy.deepcopy(item)
+                if type(event.get('pitch')) is int:
+                    event['pitch'] = _pitch_from_midi(event['pitch'])
                 event.setdefault("duration", [1, 1])
             else:
                 pitch = _pitch_from_midi(item) if type(item) is int else item
