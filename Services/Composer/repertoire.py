@@ -3,6 +3,8 @@ from fractions import Fraction
 
 
 FAMILIES = {'long-form', 'song', 'mode', 'serial', 'film', 'game'}
+MOVEMENTS = ('I', 'II', 'III')
+SONG_SECTIONS = ('verse', 'chorus', 'bridge', 'final-chorus', 'outro')
 
 
 def part(name, program, low, high):
@@ -47,7 +49,7 @@ def chamber(material, seed, note):
         low = 40 + ((theme[(local // 4) % 8] + seed) % 12)
         for vi, value in enumerate((pitch, inner, low)):
             voices[vi].append(event(value, vi, beat, note, source))
-    return voices, CHAMBER, [dict(id='form', segments=sections(['I', 'II', 'III'], 64)),
+    return voices, CHAMBER, [dict(id='form', segments=sections(MOVEMENTS, 64)),
                              dict(id='movement-themes', entries=[0,64,128], returns=[0,128], cadences=[63,127,191], theme=theme)]
 
 
@@ -128,7 +130,6 @@ def song(material, seed, note):
         raise ValueError('one lyric syllable per chorus note required')
     parts = [part('Voice', 53, 48, 88), part('Piano', 0, 36, 96), part('Bass', 33, 28, 67),
              dict(name='Drums', drums=True, program=0, range=[35,81])]
-    names = ['verse', 'chorus', 'bridge', 'final-chorus', 'outro']
     expanded = [roots[i] for i in (0,1,2,3,4,5,2,3,6,7)]
     lines = [[], [], [], []]
     for beat in range(40):
@@ -143,7 +144,7 @@ def song(material, seed, note):
             if vi == 0 and section in (1,3):
                 record['source']['syllable'] = lyrics[index]
             lines[vi].append(record)
-    return lines, parts, [dict(id='form', segments=sections(names, 8)),
+    return lines, parts, [dict(id='form', segments=sections(SONG_SECTIONS, 8)),
                           dict(id='chord-bass', voice=2, roots=expanded),
                           dict(id='band', lyrics=lyrics, entries=[8,24], melody=melody, chords=expanded)]
 
@@ -318,6 +319,15 @@ def cycle_degrees(rule):
 CHECKS = {'movement-themes', 'doubling', 'band', 'bhupali', 'row-groups'}
 
 
+def _form_errors(spec, kind, expected):
+    actual = next((r['segments'] for r in spec['rules'] if r['id'] == 'form'), [])
+    def bounds(segments):
+        return [(s.get('id'), Fraction(*s['start']), Fraction(*s['end'])) for s in segments]
+    if bounds(actual) == bounds(expected):
+        return []
+    return [dict(kind='form_mismatch', rule_id=kind, expected=expected, actual=actual)]
+
+
 def inspect(score, spec, rule):
     kind = rule['id']
     lines = score['voices']
@@ -325,6 +335,9 @@ def inspect(score, spec, rule):
     if kind == 'movement-themes':
         if rule['theme'] != spec['material']['theme'] or rule['entries'] != [0,64,128] or rule['returns'] != [0,128] or rule['cadences'] != [63,127,191]:
             errors.append(dict(kind='movement_source_mismatch'))
+        movements = [dict(id=name, start=[entry,1], end=[cadence+1,1])
+                     for name, entry, cadence in zip(MOVEMENTS, rule['entries'], rule['cadences'])]
+        errors.extend(_form_errors(spec, kind, movements))
         notes = [key(e['pitch']) if e['pitch'] else None for e in lines[0]]
         for start in rule['entries']:
             expected = rule['theme'] if start in rule['returns'] else rule['theme'][::-1]
@@ -347,6 +360,7 @@ def inspect(score, spec, rule):
                 if not a or b.get('source',{}).get('event_id') != a['id'] or actual != expected:
                     errors.append(dict(kind='invalid_doubling', voice=target, beat=beat, event_id=b['id']))
     if kind == 'band':
+        errors.extend(_form_errors(spec, kind, sections(SONG_SECTIONS, len(rule['melody']))))
         for entry in rule['entries']:
             segment = lines[0][entry:entry+8]
             if [key(e['pitch']) if e['pitch'] else None for e in segment] != rule['melody'] or [e.get('source',{}).get('syllable') for e in segment] != rule['lyrics']:
@@ -379,9 +393,21 @@ def inspect(score, spec, rule):
             return [dict(kind='invalid_prime_row')], dict(checked=kind, passed=False)
         if rule['width'] not in (3,4,6) or sorted(rule['transforms']) != ['I','P','R','RI'] or any(len(line) != 48 for line in lines):
             return [dict(kind='invalid_row_coverage')], dict(checked=kind, passed=False)
+        errors.extend(_form_errors(spec, kind, sections(rule['transforms'], len(row))))
+        source_ids = spec['material'].get('source_ids')
+        if (not isinstance(source_ids, list) or len(source_ids) != len(row)
+                or not all(isinstance(s, str) and s for s in source_ids) or len(set(source_ids)) != len(row)):
+            return errors + [dict(kind='invalid_row_sources')], dict(checked=kind, passed=False)
         for i, transform in enumerate(rule['transforms']):
+            sources = source_ids[::-1] if transform in ('R', 'RI') else source_ids
             for j, expected in enumerate(row_form(row,transform)):
                 beat = 12*i + j
+                for vi, line in enumerate(lines):
+                    source = line[beat].get('source')
+                    source_id = source.get('event_id') if isinstance(source, dict) else None
+                    if source_id != sources[j]:
+                        errors.append(dict(kind='row_source_mismatch', beat=beat, voice=vi, event_id=line[beat]['id'],
+                                           transform=transform, expected=sources[j], actual=source_id))
                 actual = [(vi, key(line[beat]['pitch']) % 12) for vi, line in enumerate(lines) if beat < len(line) and line[beat]['pitch']]
                 if actual != [((beat // rule['width']) % 2, expected)]:
                     errors.append(dict(kind='row_mismatch', beat=beat, expected=expected, actual=[list(a) for a in actual]))

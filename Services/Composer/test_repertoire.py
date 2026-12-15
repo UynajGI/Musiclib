@@ -34,6 +34,43 @@ class Repertoire(unittest.TestCase):
             self.assertEqual(result['spec']['material'][field],values)
             self.assertEqual(result['score']['voices'][0][0]['source']['event_id'],'original-0')
 
+    def test_family_form_boundaries(self):
+        for family, rule in [('long-form', 'movement-themes'), ('song', 'band'), ('serial', 'row-groups')]:
+            version = c.current(c.generate(family, count=1))
+            spec = deepcopy(version['spec'])
+            segments = next(r['segments'] for r in spec['rules'] if r['id'] == 'form')
+            for left, right in zip(segments, segments[1:]):
+                with self.subTest(family=family, section=right['id']):
+                    boundary = right['start'][0]
+                    left['end'] = right['start'] = [boundary+1, 1]
+                    issues = c.verify(version['score'], spec)['violations']
+                    self.assertNotIn('form_not_contiguous_or_complete', [e['kind'] for e in issues])
+                    self.assertIn(('form_mismatch', rule), [(e['kind'], e.get('rule_id')) for e in issues])
+                    left['end'] = right['start'] = [2*boundary, 2]
+            self.assertEqual(c.verify(version['score'], spec)['status'], 'passed')
+            segments[0]['id'], segments[1]['id'] = segments[1]['id'], segments[0]['id']
+            issues = c.verify(version['score'], spec)['violations']
+            self.assertIn('form_mismatch', [e['kind'] for e in issues])
+
+    def test_serial_sources(self):
+        source = dict(version=1, voices=[[dict(id=f'original-{i}', pitch=c._pitch_from_midi(60+i), duration=[1,1])
+                                         for i in range(12)]])
+        version = c.current(c.generate('serial', material=source, count=1))
+        spec = version['spec']
+        transforms = next(r['transforms'] for r in spec['rules'] if r['id'] == 'row-groups')
+        for order, transform in enumerate(transforms):
+            beat = 12*order + 1
+            expected, wrong = (10, 1) if transform in ('R', 'RI') else (1, 10)
+            for vi in (0, 1):
+                with self.subTest(transform=transform, voice=vi):
+                    score = deepcopy(version['score'])
+                    event = score['voices'][vi][beat]
+                    self.assertEqual(event['source']['event_id'], f'original-{expected}')
+                    event['source']['event_id'] = f'original-{wrong}'
+                    issues = c.verify(score, spec)['violations']
+                    self.assertEqual([e['kind'] for e in issues], ['row_source_mismatch'])
+                    self.assertEqual((issues[0]['voice'], issues[0]['beat']), (vi, beat))
+
     def test_constraint_backend(self):
         for family in sorted(c.repertoire.FAMILIES):
             with self.subTest(family=family):
