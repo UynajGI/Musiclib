@@ -289,6 +289,52 @@ class LLMBackend:
                 "stop_reason": "actual structured adapter response"}
 
 
+def chat_adapters(endpoint: str, model: str, api_key: str | None) -> dict:
+    from urllib.parse import urlsplit
+    from urllib.request import Request, urlopen
+    address = urlsplit(endpoint)
+    if not model or not address.hostname or '@' in address.netloc or not (
+            address.scheme == 'https' or address.scheme == 'http' and address.hostname in ('localhost','127.0.0.1','::1')):
+        raise ValueError('a model and HTTPS or localhost chat completions URL are required')
+
+    def propose(request):
+        choices = []
+        options = []
+        for i in range(request['budget']['width']):
+            proposal = RuleBackend().propose({**request,'seed':request['seed']+i})
+            patch = proposal['patch']
+            spec = patch.get('spec',request['spec'])
+            report = verify(patch['score'],spec)
+            if report['violations']:
+                continue
+            options.append(dict(choice=len(choices),seed=request['seed']+i,terms=report['preference_costs'],
+                                score_sha256=digest(patch['score']),
+                                parts=[[_midi_pitch(e['pitch']) if e['pitch'] else None for e in line] for line in patch['score']['voices']]))
+            choices.append(proposal)
+        if not choices:
+            raise ValueError('no verified choices for chat model')
+        prompt = dict(intent=request['spec']['controls']['unresolved'], options=options)
+        messages = [dict(role='system', content='Choose one listed musical arrangement. Return JSON with integer choice and string reason.'),
+                    dict(role='user',content=canonical(prompt).decode())]
+        payload = dict(model=model, messages=messages, response_format=dict(type='json_object'))
+        headers = {'Content-Type':'application/json'}
+        if api_key:
+            headers['Authorization'] = 'Bearer ' + api_key
+        with urlopen(Request(endpoint,data=canonical(payload),headers=headers),timeout=request['budget']['timeout_ms']/1000) as response:
+            reply = json.loads(response.read(1024*1024))
+        completion = reply['choices'][0]
+        if completion['finish_reason'] != 'stop':
+            raise ValueError('incomplete chat proposal')
+        result = json.loads(completion['message']['content'])
+        i = result.get('choice')
+        if type(i) is not int or not 0 <= i < len(choices) or not isinstance(result.get('reason'),str):
+            raise ValueError('invalid chat choice')
+        chosen = choices[i]
+        return dict(proposal=chosen['patch'], materials=chosen['materials'], model=reply['model'],
+                    parameters=dict(request=payload, response=reply, selected=result, generation=chosen['parameters']))
+    return dict(llm=propose, llm_version='chat-completions-choice-v1')
+
+
 def resolve_backend(name: str, adapters: dict | None = None) -> Backend:
     adapters = adapters or {}
     if name == "rule": return RuleBackend()
@@ -737,13 +783,31 @@ def compose(project: dict, *, backend_name: str = 'rule', seed: int = 0, adapter
         request = {"spec": copy.deepcopy(base["spec"]), "score": copy.deepcopy(base["score"]),
                    'parent_version': base['version_id'], 'writable': [], 'context': {}, 'seed': seed + i,
                    'budget': dict(width=width, timeout_ms=timeout_ms)}
-        proposal = backend.propose(request)
+        try:
+            proposal = backend.propose(copy.deepcopy(request))
+        except (TimeoutError, RuntimeError) as error:
+            if not candidates or (not isinstance(error, TimeoutError) and 'budget exhausted' not in str(error)):
+                raise
+            for candidate in candidates:
+                candidate['proposal']['search_stop'] = dict(kind='budget_exhausted', reason=str(error),
+                    verified=len(candidates), requested=count, remaining=count-len(candidates))
+            break
         score = proposal.get("patch", {}).get("score")
         if score is None: raise ValueError("backend returned no complete score candidate")
         validate_score(score)
         spec = proposal['patch'].get('spec', base['spec'])
-        if (backend_name == 'llm' or (backend_name == 'probability' and backend.model is not None)) and spec != base['spec']:
-            raise ValueError('external adapter cannot override the specification')
+        if backend_name == 'llm' or (backend_name == 'probability' and backend.model is not None):
+            expected = base['spec']
+            if base['spec'].get('family') == 'quartet-32':
+                expected = strings.settings(base['spec'],base['score']['voices'][0][:8])
+            elif base['spec'].get('family') in repertoire.FAMILIES:
+                chosen_seed = spec.get('generation_seed', request['seed'])
+                if type(chosen_seed) is not int or chosen_seed not in range(request['seed'],request['seed']+width):
+                    raise ValueError('out-of-domain seed')
+                expected = repertoire.proposal({**request,'seed':chosen_seed},_pitch_from_midi,'rule')['patch']['spec']
+            if 'spec' in proposal['patch'] and spec != expected:
+                raise ValueError('external adapter cannot override the specification')
+            spec = copy.deepcopy(expected)
         report = verify(score, spec)
         score_digest = digest(score)
         if report["status"] != "passed": raise ValueError("backend candidate failed verification: " + json.dumps(report["violations"]))
@@ -780,9 +844,9 @@ def select(project: dict, candidates: list[dict], candidate_id: str, *, operatio
 
 
 def continue_piece(project: dict, *, backend_name: str = 'rule', seed: int = 0, count: int = 2,
-                   width: int = 4, timeout_ms: int = 2000, candidate_id: str = 'c1') -> dict:
+                   width: int = 4, timeout_ms: int = 2000, candidate_id: str = 'c1', adapters: dict | None = None) -> dict:
     prefix = current(project)['score']['voices']
-    candidates = compose(project, backend_name=backend_name, seed=seed, count=count, width=width, timeout_ms=timeout_ms)
+    candidates = compose(project, backend_name=backend_name, seed=seed, count=count, width=width, timeout_ms=timeout_ms, adapters=adapters)
     for c in candidates:
         voices = c['score']['voices']
         if len(voices) < len(prefix) or any(voices[i][:len(v)] != v for i, v in enumerate(prefix)):
@@ -845,7 +909,7 @@ def _commit_variant(project, parent, score, spec, windows, operation):
 
 def generate(family: str, *, material: dict | None = None, spec: dict | None = None, seed: int = 0,
              backend_name: str = 'rule', count: int = 2, candidate_id: str = 'c1', width: int = 4,
-             timeout_ms: int = 2000) -> dict:
+             timeout_ms: int = 2000, adapters: dict | None = None) -> dict:
     family = {'cross-tradition':'mode', 'media':'game'}.get(family, family)
     if family != 'quartet-32':
         defaults = json.loads(Path(__file__).with_name('materials.json').read_text(encoding='utf-8'))
@@ -855,7 +919,7 @@ def generate(family: str, *, material: dict | None = None, spec: dict | None = N
         spec = copy.deepcopy(spec or prepare('4/4 拍，96 BPM'))
         spec.update(family=family, material=data)
         project = new_project(family, source, spec, dict(family=family, listening_review='not performed'))
-        candidates = compose(project, backend_name=backend_name, seed=seed, count=count, width=width, timeout_ms=timeout_ms)
+        candidates = compose(project, backend_name=backend_name, seed=seed, count=count, width=width, timeout_ms=timeout_ms, adapters=adapters)
         select(project, candidates, candidate_id)
         return project
     if material is None:
@@ -868,7 +932,7 @@ def generate(family: str, *, material: dict | None = None, spec: dict | None = N
     spec['family'] = family
     project = new_project(family, material, spec, dict(family=family, listening_review='not performed'))
     continue_piece(project, backend_name=backend_name, seed=seed, count=count, candidate_id=candidate_id,
-                   width=width, timeout_ms=timeout_ms)
+                   width=width, timeout_ms=timeout_ms, adapters=adapters)
     return project
 
 

@@ -39,6 +39,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             p.add_argument('output'); p.add_argument('--select', default='c1')
         p.add_argument('--backend', default='rule'); p.add_argument('--seed', type=int, default=0)
+        p.add_argument('--chat-url'); p.add_argument('--model')
         p.add_argument('--count', type=int, default=2); p.add_argument('--width', type=int, default=4)
         p.add_argument('--timeout-ms', type=int, default=2000)
     p = sub.add_parser('select'); p.add_argument('project'); p.add_argument('candidates'); p.add_argument('id'); p.add_argument('output')
@@ -72,6 +73,12 @@ def main(argv: list[str] | None = None) -> int:
             if args.command in ('generate', 'continue_piece', 'compose'):
                 options = dict(seed=args.seed, backend_name=args.backend, count=args.count,
                                width=args.width, timeout_ms=args.timeout_ms)
+                if args.chat_url or args.model:
+                    if args.backend != 'llm' or not args.chat_url or not args.model:
+                        raise ValueError('use --backend llm with both --chat-url and --model')
+                    import os
+                    from composer import chat_adapters
+                    options['adapters'] = chat_adapters(args.chat_url, args.model, os.environ.get('COMPOSER_CHAT_KEY'))
             if args.command == 'generate':
                 project = generate(args.family, material=load(args.material), spec=load(args.spec),
                                    candidate_id=args.select, **options)

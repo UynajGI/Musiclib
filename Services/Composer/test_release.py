@@ -1,6 +1,7 @@
 from copy import deepcopy
 import json
 import math
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -39,6 +40,18 @@ class Delivery(unittest.TestCase):
         self.assertEqual(-math.log2(p),decision['information_bits'])
         with self.assertRaisesRegex(RuntimeError,'real adapter'):
             c.compose(c.make_sample('media'),backend_name='llm')
+
+    @unittest.skipUnless(os.getenv('COMPOSER_CHAT_URL') and os.getenv('COMPOSER_CHAT_MODEL'), 'chat endpoint not configured')
+    def test_chat_delivery(self):
+        adapters = c.chat_adapters(os.environ['COMPOSER_CHAT_URL'],os.environ['COMPOSER_CHAT_MODEL'],os.getenv('COMPOSER_CHAT_KEY'))
+        project = c.generate('quartet-32',backend_name='llm',adapters=adapters,count=1,width=2,timeout_ms=60000)
+        candidate = c.current(project)['operation']['candidates'][0]
+        decision = candidate['decisions']
+        self.assertEqual(decision['model'],decision['parameters']['response']['model'])
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / 'chat.zip'
+            release.package(project,output)
+            self.assertEqual(release.replay(output,None)['status'],'package-integrity-passed')
 
     def test_migration(self):
         version = c.current(c.make_sample('song'))
