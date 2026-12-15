@@ -150,14 +150,28 @@ class Repertoire(unittest.TestCase):
         self.assertEqual([sum(c.rational(e['duration']) for e in line) for line in decoded['voices']],[48,48])
         self.assertIsNone(decoded['voices'][0][-1]['pitch'])
 
+    def test_arrange_pitch_locks(self):
+        project = c.new_project('range', c.build_score([[72,76]]), c.empty_spec())
+        c.fix_voice(project,0,properties=('duration',))
+        parent = deepcopy(c.current(project))
+        result = c.arrange(project,[dict(range=[60,71])])
+        self.assertEqual([m['to_midi'] for m in result['operation']['register_changes']],[60,64])
+        self.assertEqual(c.current(project,result['parent']),parent)
+        c.fix_voice(project,0)
+        frozen = deepcopy(project)
+        with self.assertRaisesRegex(ValueError,'instrument_range_violation'):
+            c.arrange(project,[dict(range=[48,59])])
+        self.assertEqual(project,frozen)
+
     def test_long_form(self):
         for theme in ([74,78,81,86,81,78,76,74], [74,76,79,78,81,78,76,74]):
             project = c.generate('long-form', material=dict(theme=theme))
             chamber = deepcopy(c.current(project))
             parts = deepcopy(chamber['spec']['instruments'])
             parts[0]['range'] = [30,40]
-            with self.assertRaisesRegex(ValueError, 'instrument_range_violation'):
+            with self.assertRaisesRegex(ValueError, 'instrument_range_violation.*movement-themes'):
                 c.arrange(project, parts)
+            self.assertEqual(c.current(project), chamber)
             orchestra = c.arrange(project, 'orchestra')
             self.assertEqual(len(orchestra['score']['voices']), 9)
             self.assertEqual(chamber['score']['voices'], orchestra['score']['voices'][:3])

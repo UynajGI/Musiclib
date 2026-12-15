@@ -1251,19 +1251,21 @@ def continue_piece(project: dict, *, backend_name: str = 'rule', seed: int = 0, 
     return select(project, candidates, candidate_id, operation='continue_piece')
 
 
-def _fit_voice_to_range(voice: list[dict], bounds: list[int], locked_ids: set[str]) -> tuple[list[dict], list[dict]]:
+def _fit_voice_to_range(vi, voice, bounds, locked):
     low, high = bounds
-    if type(low) is not int or type(high) is not int or low > high:
+    if type(low) is not int or type(high) is not int or not 0 <= low <= high <= 127:
         raise ValueError(f'invalid instrument range: {bounds}')
     notes = [(index, event, _midi_pitch(event['pitch'])) for index, event in enumerate(voice) if event.get('pitch')]
     domains = []
-    for _, event, original in notes:
-        if event['id'] in locked_ids:
+    for index, event, original in notes:
+        if event['id'] in locked:
             choices = [original] if low <= original <= high else []
         else:
             choices = [pitch for pitch in range(low, high + 1) if (pitch - original) % 12 == 0]
         if not choices:
-            raise ValueError(f'no in-range pitch candidate for event {event["id"]}')
+            raise ValueError(json.dumps([dict(kind='instrument_range_violation', rule_id='instrument-range',
+                voice=vi, event=index, id=event['id'], midi=original, range=bounds,
+                source=locked.get(event['id']))],ensure_ascii=False))
         domains.append(choices)
     if not notes:
         return copy.deepcopy(voice), []
@@ -1303,9 +1305,21 @@ def arrange(project: dict, parts: list[dict] | str, *, backtrack: bool = True) -
     ranges = {str(i): p['range'] for i, p in enumerate(parts)}
     changes = []
     if backtrack:
-        locked_ids = {item.get('target', {}).get('event_id') for item in spec['controls']['locked']}
+        locked = {item['target']['event_id']:item['source'] for item in spec['controls']['locked']
+                  if 'pitch' in item.get('properties',item)}
+        for rule in spec['rules']:
+            if rule['id']=='movement-themes':
+                indices = set(rule['cadences'])
+                for start in rule['entries']:
+                    indices.update(range(start,start+len(rule['theme'])))
+                for index in indices:
+                    locked.setdefault(score['voices'][0][index]['id'],dict(rule=rule['id'],beat=index))
+            if rule['id']=='harmonic-layout':
+                for index,slot in enumerate(rule['slots']):
+                    event = score['voices'][slot['voice']][index]
+                    locked.setdefault(event['id'],dict(rule=rule['id'],source_id=slot['source_id']))
         for vi, voice in enumerate(score['voices']):
-            score['voices'][vi], moved = _fit_voice_to_range(voice, ranges[str(vi)], locked_ids)
+            score['voices'][vi], moved = _fit_voice_to_range(vi, voice, ranges[str(vi)], locked)
             changes.extend(dict(voice=vi, **change) for change in moved)
     spec['rules'] = [r for r in spec['rules'] if r['id'] != 'instrument-range']
     spec['rules'].append(dict(id='instrument-range', ranges=ranges))
