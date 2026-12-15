@@ -4,7 +4,7 @@ from itertools import combinations
 def declarations(score, findings, weight):
     severity = '.hard' if weight is None else f'.soft {weight.numerator}'
     denominator = 1 if weight is None else weight.denominator
-    lines = ['open Musiclib.Syntax Musiclib.Syntax.Counterpoint',
+    lines = ['open Musiclib.Syntax.Counterpoint.Species',
              'def parallelsOnly : CounterpointRuleSet :=',
              f'  ⟨[⟨\"parallel-perfect\", {severity}, parallels⟩]⟩',
              f'def costDenominator : Nat := {denominator}']
