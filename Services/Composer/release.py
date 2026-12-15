@@ -1,14 +1,30 @@
+import hashlib
+from importlib.metadata import version as dependency_version
 import json
 from pathlib import Path
+import platform
 import zipfile
 
 if __package__:
-    from . import composer as c
+    from . import composer as c, work_program
 else:
     import composer as c
+    import work_program
 
 
-def freeze(project):
+def _environment():
+    return dict(python=platform.python_version(),
+                dependencies={p:dependency_version(p) for p in ('mido','z3-solver','packaging')})
+
+
+def _program_files(inputs):
+    program = Path(work_program.__file__).read_text(encoding='utf-8').encode()
+    materials = c.canonical(json.loads(Path(__file__).with_name('materials.json').read_bytes()))
+    return {'work_program.py':program, 'inputs.json':c.canonical(inputs), 'defaults.json':materials,
+            'runtime.json':c.canonical(dict(_environment(), source_sha256=hashlib.sha256(program).hexdigest()))}
+
+
+def freeze(project, *, program_files=None):
     version = c.current(project)
     cert = c.certificate_bundle(project)
     files = {'project.json': c.canonical(project), 'certificate.json': c.canonical(cert),
@@ -48,12 +64,14 @@ def freeze(project):
         files[f'part-{i+1}.musicxml'] = c.export_version(part,'musicxml')
         files[f'part-{i+1}.ly'] = c.export_score(score,'lilypond')
         files[f'part-{i+1}.mid'] = c.export_score(score,'midi',c.tempo(version),parts=[c.instruments(version)[i]])
+    if program_files:
+        files.update(program_files)
     files['manifest.json'] = c.canonical(c.package_manifest(project, files))
     return files
 
 
-def package(project, target):
-    files = freeze(project)
+def package(project, target, *, inputs=None):
+    files = freeze(project, program_files=_program_files(inputs) if inputs is not None else None)
     target = Path(target)
     target.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(target, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
@@ -61,15 +79,44 @@ def package(project, target):
             archive.writestr(name, data)
 
 
-def replay(path, rebuild):
+def _read_delivery(path):
     with zipfile.ZipFile(path) as archive:
         records = archive.infolist()
         if len(records) != len(set(archive.namelist())) or sum(r.file_size for r in records) > 128*1024*1024:
             raise ValueError('duplicate or oversized delivery')
-        files = {r.filename: archive.read(r) for r in records}
+        return {r.filename: archive.read(r) for r in records}
+
+
+def rerun(path):
+    files = _read_delivery(path)
+    c.replay_delivery(files)
+    if 'inputs.json' not in files:
+        raise ValueError('delivery has no program inputs')
+    inputs = json.loads(files['inputs.json'])
+    for name, value in _program_files(inputs).items():
+        if files.get(name) != value:
+            raise ValueError('local program or environment mismatch: ' + name)
+    fresh = work_program.run(**inputs)
+    frozen = json.loads(files['project.json'])
+    if fresh['current'] != frozen['current'] or fresh['versions'] != frozen['versions']:
+        raise ValueError('program rerun changed score, spec or decisions')
+    return dict(status='program-rerun-passed',versions=len(fresh['versions']),
+                score_sha256=c.current(fresh)['score_sha256'])
+
+
+def replay(path, rebuild):
+    files = _read_delivery(path)
     result = c.replay_delivery(files)
     project = json.loads(files['project.json'])
-    expected = freeze(project)
+    program = None
+    if 'inputs.json' in files:
+        names = ('work_program.py','inputs.json','defaults.json','runtime.json')
+        if not all(name in files for name in names):
+            raise ValueError('incomplete frozen program')
+        program = {name:files[name] for name in names}
+        if hashlib.sha256(program['work_program.py']).hexdigest() != json.loads(program['runtime.json'])['source_sha256']:
+            raise ValueError('program source digest mismatch')
+    expected = freeze(project, program_files=program)
     if expected.keys() != files.keys():
         raise ValueError('unexpected or missing delivery outputs')
     for name, data in expected.items():

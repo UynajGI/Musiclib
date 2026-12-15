@@ -13,6 +13,21 @@ import release
 
 
 class Delivery(unittest.TestCase):
+    def test_rerun_from_inputs(self):
+        options = dict(backend_name='probability', seed=17, count=2)
+        project = c.generate('song', **options)
+        c.revise(project, 'bridge-texture')
+        inputs = dict(family='song', material=None, options=options, stage='revised', control='bridge-texture')
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)/'delivery.zip'
+            release.package(project, path, inputs=inputs)
+            self.assertEqual(release.rerun(path)['score_sha256'], c.current(project)['score_sha256'])
+            options['seed'] = 18
+            release.package(project, path, inputs=inputs)
+            self.assertEqual(release.replay(path, None)['status'], 'package-integrity-passed')
+            with self.assertRaisesRegex(ValueError, 'rerun changed'):
+                release.rerun(path)
+
     def test_song_symbols(self):
         project = c.generate('song',material=dict(chords=[1,2,3,4,5,6,7,8]),count=1)
         version = c.revise(project,'bridge-texture')

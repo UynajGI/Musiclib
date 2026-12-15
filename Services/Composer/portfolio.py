@@ -39,13 +39,16 @@ def replacement(family, defaults):
     return dict(theme=defaults['alternate'])
 
 
-def deliver(project, path):
+def deliver(project, path, *, inputs=None):
     path.mkdir(parents=True,exist_ok=True)
     c.write_project(project,path/'project.json')
     restored = c.read_project(path/'project.json')
     if restored != project:
         raise ValueError('project round trip mismatch')
-    release.package(restored,path/'delivery.zip')
+    release.package(restored,path/'delivery.zip',inputs=inputs)
+    if inputs is not None:
+        rerun = release.rerun(path/'delivery.zip')
+        (path/'rerun.json').write_bytes(c.canonical(rerun))
     replay = release.replay(path/'delivery.zip',path)
     (path/'replay.json').write_bytes(c.canonical(replay))
     return c.current(restored)['score_sha256']
@@ -58,10 +61,11 @@ def exercise(family, material, folder, options):
     initial = c.current(project)
     candidates = initial['operation']['candidates']
     generated = time.perf_counter()-started
-    hashes = dict(initial=deliver(project,folder/'initial'))
+    inputs = dict(family=family,material=material,options=options,control=control)
+    hashes = dict(initial=deliver(project,folder/'initial',inputs=dict(inputs,stage='initial')))
     if family == 'long-form':
         c.arrange(project,'orchestra')
-        hashes['orchestra'] = deliver(project,folder/'orchestra')
+        hashes['orchestra'] = deliver(project,folder/'orchestra',inputs=dict(inputs,stage='orchestra'))
     parent = deepcopy(c.current(project))
     old = c.certificate_bundle(project)
     started = time.perf_counter()
@@ -81,7 +85,7 @@ def exercise(family, material, folder, options):
     verification_time = time.perf_counter()-started
     if report['status'] != 'passed' or report != revised['operation']['verification']:
         raise ValueError('incremental verification differs from full verification')
-    hashes['revised'] = deliver(project,folder/'revised')
+    hashes['revised'] = deliver(project,folder/'revised',inputs=dict(inputs,stage='revised'))
     damaged = deepcopy(revised['score'])
     event = damaged['voices'][vi][index]
     if family == 'quartet-32':
