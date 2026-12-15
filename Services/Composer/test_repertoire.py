@@ -23,6 +23,20 @@ class Repertoire(unittest.TestCase):
                 failures = c.verify(score,version['spec'])['violations']
                 self.assertIn(failure, [e['kind'] for e in failures])
 
+    def test_constraint_backend(self):
+        for family in sorted(c.repertoire.FAMILIES):
+            with self.subTest(family=family):
+                spec = c.prepare('4/4 拍，96 BPM')
+                spec['controls']['preferences'].append(dict(id='D',kind='pitch_class',value=2,weight=[1,3],source={}))
+                project = c.generate(family, spec=spec, backend_name='constraint', count=1, width=3)
+                version = c.current(project)
+                params = version['operation']['candidates'][0]['decisions']['parameters']
+                domain = params['domain']
+                self.assertEqual(len(domain),3)
+                optimal = min((c._cost(x['terms']),x['motion'],i) for i,x in enumerate(domain) if not x['violations'])
+                self.assertEqual(params['choice'],optimal[2])
+                self.assertEqual(version['score_sha256'],domain[optimal[2]]['score_sha256'])
+
     def test_revisions(self):
         alternate = [74,76,79,78,81,78,76,74]
         for family,control,material in [

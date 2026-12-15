@@ -255,7 +255,45 @@ class ConstraintBackend:
     def propose(self, request: dict) -> dict:
         if request['spec'].get('family') == 'quartet-32':
             return strings.generate(request, self.name)
-        raise ValueError('constraint backend needs a registered composition family')
+        if request['spec'].get('family') not in repertoire.FAMILIES:
+            raise ValueError('constraint backend needs a registered composition family')
+        import z3
+        width = request['budget']['width']
+        choices = [repertoire.proposal({**request,'seed':request['seed']+i},_pitch_from_midi,self.name)
+                   for i in range(width)]
+        rows = []
+        optimizer = z3.Optimize()
+        optimizer.set(timeout=request['budget']['timeout_ms'])
+        variable = z3.Int('arrangement')
+        optimizer.add(variable >= 0, variable < width)
+        for i,choice in enumerate(choices):
+            patch = choice['patch']
+            report = verify(patch['score'],patch['spec'])
+            if report['violations']:
+                optimizer.add(variable != i)
+            motion = 0
+            for voice in patch['score']['voices']:
+                notes = [_midi_pitch(e['pitch']) for e in voice if e['pitch']]
+                motion += sum(abs(a-b) for a,b in zip(notes,notes[1:]))
+            rows.append(dict(seed=request['seed']+i,score_sha256=digest(patch['score']),motion=motion,
+                             terms=report['preference_costs'],violations=report['violations']))
+        feasible = [i for i,row in enumerate(rows) if not row['violations']]
+        if not feasible:
+            raise ValueError('no feasible arrangement in seed domain: ' + json.dumps(rows))
+        costs = [_cost(row['terms']) for row in rows]
+        optimizer.minimize(z3.Sum([z3.If(variable == i,z3.RealVal(str(cost)),0) for i,cost in enumerate(costs)]))
+        optimizer.minimize(z3.Sum([z3.If(variable == i,row['motion'],0) for i,row in enumerate(rows)]))
+        optimizer.minimize(variable)
+        if optimizer.check() != z3.sat:
+            raise RuntimeError('Z3 unknown or budget exhausted in arrangement domain')
+        chosen = optimizer.model().eval(variable).as_long()
+        if chosen != min(feasible,key=lambda i:(costs[i],rows[i]['motion'],i)):
+            raise RuntimeError('Z3 optimum not established within budget')
+        result = choices[chosen]
+        result['parameters'].update(solver=z3.get_version_string(),budget=request['budget'],
+            choice=chosen,domain=rows,objective=['preference_cost','semitone_motion','seed_offset'])
+        result.update(stop_reason='finite seed domain exhausted',optimality_scope='enumerated seed domain only')
+        return result
 
 
 @dataclass
