@@ -9,6 +9,7 @@ import zipfile
 from pathlib import Path
 
 from composer import (ALLOWED_CONTROLS, canonical, export_version, certificate_bundle, compare, compose,
+                      arrange, continue_piece, generate, rewrite_middle, select,
                       current, explain, export_score, generate_lean_certificate, import_score, make_sample, migration,
                       new_project, package_manifest, prepare, read_project, replay_bundle, replay_delivery,
                       rewrite, verify, write_project)
@@ -28,9 +29,23 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("sample"); p.add_argument("name", choices=["quartet-32", "long-form", "song", "cross-tradition", "media"]); p.add_argument("output")
     p = sub.add_parser("prepare"); p.add_argument("text"); p.add_argument("--score"); p.add_argument("--output")
     p = sub.add_parser("import"); p.add_argument("format", choices=["musicxml", "midi", "lilypond"]); p.add_argument("input"); p.add_argument("output")
-    p = sub.add_parser("generate"); p.add_argument("family", choices=["quartet-32", "long-form", "song", "cross-tradition", "media"]); p.add_argument("output"); p.add_argument("--seed", type=int, default=0)
+    for name in ('generate', 'continue_piece', 'compose'):
+        p = sub.add_parser(name)
+        if name == 'generate':
+            p.add_argument('family'); p.add_argument('--material'); p.add_argument('--spec')
+        else:
+            p.add_argument('project')
+        if name == 'compose':
+            p.add_argument('--output')
+        else:
+            p.add_argument('output'); p.add_argument('--select', default='c1')
+        p.add_argument('--backend', default='rule'); p.add_argument('--seed', type=int, default=0)
+        p.add_argument('--count', type=int, default=2); p.add_argument('--width', type=int, default=4)
+        p.add_argument('--timeout-ms', type=int, default=2000)
+    p = sub.add_parser('select'); p.add_argument('project'); p.add_argument('candidates'); p.add_argument('id'); p.add_argument('output')
+    p = sub.add_parser('rewrite-middle'); p.add_argument('project'); p.add_argument('output')
+    p = sub.add_parser('arrange'); p.add_argument('project'); p.add_argument('parts'); p.add_argument('output')
     p = sub.add_parser("audit"); p.add_argument("project")
-    p = sub.add_parser("compose"); p.add_argument("project"); p.add_argument("--backend", choices=["rule", "constraint", "probability", "llm"], default="rule"); p.add_argument("--seed", type=int, default=0); p.add_argument("--count", type=int, default=2); p.add_argument("--output")
     p = sub.add_parser("rewrite"); p.add_argument("project"); p.add_argument("candidate"); p.add_argument("--writable", required=True, help="JSON file containing event_id or voice/start/end scopes"); p.add_argument("--output", required=True)
     p = sub.add_parser("verify"); p.add_argument("project"); p.add_argument("--version")
     p = sub.add_parser("compare"); p.add_argument("candidates")
@@ -47,9 +62,28 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         if args.command == "sample": write_project(make_sample(args.name), args.output)
-        elif args.command == "generate":
-            project = make_sample(args.family)
-            project['metadata']['generation_seed'] = args.seed
+        elif args.command in ('generate', 'continue_piece', 'compose', 'select', 'arrange', 'rewrite-middle'):
+            def load(path):
+                return json.loads(Path(path).read_text(encoding='utf-8')) if path else None
+            if args.command in ('generate', 'continue_piece', 'compose'):
+                options = dict(seed=args.seed, backend_name=args.backend, count=args.count,
+                               width=args.width, timeout_ms=args.timeout_ms)
+            if args.command == 'generate':
+                project = generate(args.family, material=load(args.material), spec=load(args.spec),
+                                   candidate_id=args.select, **options)
+            else:
+                project = read_project(args.project)
+            if args.command == 'compose':
+                dump(compose(project, **options), args.output)
+                return 0
+            if args.command == 'continue_piece':
+                continue_piece(project, candidate_id=args.select, **options)
+            if args.command == 'select':
+                select(project, load(args.candidates), args.id)
+            if args.command == 'arrange':
+                arrange(project, load(args.parts))
+            if args.command == 'rewrite-middle':
+                rewrite_middle(project)
             write_project(project, args.output)
         elif args.command == 'audit':
             project = read_project(args.project); version = current(project)
@@ -70,13 +104,13 @@ def main(argv: list[str] | None = None) -> int:
             score = import_score(args.input, args.format)
             project = new_project(Path(args.input).stem, score, {"controls": {k: [] for k in ALLOWED_CONTROLS}, "rules": []}, {"import": args.format})
             write_project(project, args.output)
-        elif args.command == "compose":
-            project = read_project(args.project); dump(compose(project, backend_name=args.backend, seed=args.seed, count=args.count), args.output)
-        elif args.command == "rewrite":
+        elif args.command == 'rewrite':
             project = read_project(args.project); candidate = json.loads(Path(args.candidate).read_text(encoding="utf-8")); scopes = json.loads(Path(args.writable).read_text(encoding="utf-8"))
             rewrite(project, candidate["score"], writable=scopes); write_project(project, args.output)
         elif args.command == "verify":
-            v = current(read_project(args.project), args.version); dump(verify(v["score"], v["spec"], quartet=len(v["score"]["voices"]) == 4))
+            v = current(read_project(args.project), args.version)
+            result = verify(v['score'], v['spec']); dump(result)
+            return int(result['status'] != 'passed')
         elif args.command == "compare": dump(compare(json.loads(Path(args.candidates).read_text(encoding="utf-8"))))
         elif args.command == "explain":
             project = read_project(args.project); dump(explain(current(project, args.version), args.event))

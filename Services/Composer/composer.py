@@ -13,6 +13,11 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any, Protocol
 
+if __package__:
+    from . import quartet as strings
+else:
+    import quartet as strings
+
 SCHEMA = "musiclib.composer.project"
 VERSION = 1
 ALLOWED_CONTROLS = {"locked", "hard", "preferences", "defaults", "unresolved"}
@@ -165,10 +170,17 @@ def prepare(text: str, score: dict | None = None) -> dict:
             value: Any = [int(match[1]), int(match[2])] if name == "meter" else int(match[1])
             controls["hard"].append({"id": f"parsed-{name}", "kind": name, "value": value, "unit": unit,
                 "source": {"kind": "explicit_text", "text": text, "span": list(match.span())}})
-    spec = {"controls": controls, "rules": [], "parser": {"name": "literal-explicit-v1", "semantic_model": None}}
+    spec = {'controls': controls, 'rules': [], 'parser': {'name': 'literal-explicit-v2', 'semantic_model': None}}
+    if re.search(r'弦乐四重奏|string quartet', text, re.I):
+        spec['family'] = 'quartet-32'
+        for kind, value, pattern in [('voice_count', 4, '弦乐四重奏|string quartet'), ('key', 'D major', r'D\s*(?:大调|major)')]:
+            if match := re.search(pattern, text, re.I):
+                controls['hard'].append(dict(id='parsed-' + kind, kind=kind, value=value,
+                    source=dict(kind='explicit_text', text=text, span=list(match.span()))))
+    spec['rules'] = [dict(id=i['kind'], value=i['value']) for i in controls['hard'] if i['kind'] in ('tempo', 'meter')]
     if score is not None:
         validate_score(score)
-        return new_project("Prepared work", score, spec)
+        return new_project('Prepared work', copy.deepcopy(score), spec)
     return spec
 
 
@@ -183,8 +195,10 @@ class RuleBackend:
     version: str = "1"
 
     def propose(self, request: dict) -> dict:
-        score = copy.deepcopy(request["score"])
-        seed = request["seed"]
+        if request['spec'].get('family') == 'quartet-32':
+            return strings.generate(request, self.name)
+        score = copy.deepcopy(request['score'])
+        seed = request['seed']
         locked = {item.get("target", {}).get("event_id") for item in request["spec"]["controls"]["locked"]}
         changed = []
         letters = "CDEFGAB"
@@ -211,7 +225,9 @@ class ConstraintBackend:
     version: str = "1"
 
     def propose(self, request: dict) -> dict:
-        return RuleBackend().propose({**request, "score": request["score"]}) | {"parameters": {"solver": "bounded-local-check", "seed": request["seed"]}}
+        if request['spec'].get('family') == 'quartet-32':
+            return strings.generate(request, self.name)
+        raise ValueError('constraint backend needs a registered composition family')
 
 
 @dataclass
@@ -289,7 +305,15 @@ def conflicts(spec: dict, score: dict) -> list[dict]:
     for item in spec["controls"]["hard"]:
         kind, value, target = item.get("kind"), item.get("value"), item.get("target", {})
         valid = True
-        if kind == "voice_count": valid = len(score["voices"]) == value
+        if kind == 'voice_count': valid = len(score['voices']) == value
+        elif kind in ('meter', 'tempo'):
+            valid = any(r['id'] == kind and r['value'] == value for r in spec['rules'])
+        elif kind == 'key':
+            valid = value == 'D major' and all(_midi_pitch(e['pitch']) % 12 in (1,2,4,6,7,9,11)
+                                                for voice in score['voices'] for e in voice if e['pitch'])
+        elif kind == 'length':
+            meter = next((r['value'] for r in spec['rules'] if r['id'] == 'meter'), [4,4])
+            valid = all(sum(rational(e['duration']) for e in voice) == value * 4 * rational(meter) for voice in score['voices'])
         elif kind == "total_duration": valid = all(sum((rational(e["duration"]) for e in voice), Fraction(0)) == rational(value) for voice in score["voices"])
         elif kind == "event_pitch": valid = target.get("event_id") in index and index[target["event_id"]][2].get("pitch") == value
         elif kind == "event_duration": valid = target.get("event_id") in index and rational(index[target["event_id"]][2]["duration"]) == rational(value)
@@ -353,7 +377,13 @@ def verify_rules(score: dict, spec: dict) -> tuple[list[dict], dict]:
         if kind not in known:
             errors.append({'kind': 'unsupported_rule', 'rule_id': kind, 'source': rule.get('source')})
             continue
-        if kind == 'form':
+        if kind == 'quartet' and rule.get('version') == 2:
+            failures, evidence[kind] = strings.inspect(score, spec, rule, _midi_pitch)
+            errors.extend(failures)
+        elif kind == 'tempo':
+            if type(rule['value']) is not int or not 4 <= rule['value'] <= 1000:
+                errors.append(dict(kind='invalid_tempo', value=rule['value']))
+        elif kind == 'form':
             segments = rule.get('segments', [])
             bounds = [(Fraction(*s['start']), Fraction(*s['end']), s.get('id')) for s in segments]
             gaps = []
@@ -510,7 +540,10 @@ def verify(score: dict, spec: dict, *, segments: list[dict] | None = None, quart
                 if event: active.append((vi, _midi_pitch(event["pitch"])))
             if len(active) >= 4:
                 windows.append({"start": [a.numerator, a.denominator], "end": [b.numerator, b.denominator],
-                                "voices": [vi for vi, _ in active], "simultaneous_voice_count": len(active)})
+                                'voices': [vi for vi, _ in active], 'simultaneous_voice_count': len(active),
+                                'pairs': [[vi, vj, p - q] for vi, p in active for vj, q in active if vi < vj]})
+                if quartet and spec.get('family') == 'quartet-32' and any(d <= 0 for _, _, d in windows[-1]['pairs']):
+                    violations.append(dict(kind='quartet_crossing', beat=str(a), pairs=windows[-1]['pairs']))
         ensemble = {"method": "all-voice-common-time-window", "four_voice_windows": windows, "joint_choice_scope": "2/3 voices only; not used as quartet certificate"}
     else:
         ensemble = {"method": "pairwise-temporal-scan", "joint_choice_scope": "existing JointChoice covers the declared 2/3 voice theorem only"}
@@ -526,24 +559,31 @@ def _midi_pitch(pitch: dict) -> int:
     return 12 * (pitch["octave"] + 1) + {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}[pitch["letter"]] + pitch["alter"]
 
 
-def compose(project: dict, *, backend_name: str = "rule", seed: int = 0, adapters: dict | None = None, count: int = 2) -> list[dict]:
-    if count < 1: raise ValueError("candidate count must be positive")
+def compose(project: dict, *, backend_name: str = 'rule', seed: int = 0, adapters: dict | None = None,
+            count: int = 2, width: int = 4, timeout_ms: int = 2000) -> list[dict]:
+    if min(count, width, timeout_ms) < 1:
+        raise ValueError('candidate count, width and timeout_ms must be positive')
     base = current(project)
     candidates = []
     for i in range(count):
         backend = resolve_backend(backend_name, adapters)
         request = {"spec": copy.deepcopy(base["spec"]), "score": copy.deepcopy(base["score"]),
-                   "parent_version": base["version_id"], "writable": [], "context": {}, "seed": seed + i, "budget": {}}
+                   'parent_version': base['version_id'], 'writable': [], 'context': {}, 'seed': seed + i,
+                   'budget': dict(width=width, timeout_ms=timeout_ms)}
         proposal = backend.propose(request)
         score = proposal.get("patch", {}).get("score")
         if score is None: raise ValueError("backend returned no complete score candidate")
         validate_score(score)
-        report = verify(score, base["spec"], quartet=len(score["voices"]) == 4)
+        spec = proposal['patch'].get('spec', base['spec'])
+        if backend_name in ('llm', 'probability') and spec != base['spec']:
+            raise ValueError('external adapter cannot override the specification')
+        report = verify(score, spec)
         score_digest = digest(score)
         if report["status"] != "passed": raise ValueError("backend candidate failed verification: " + json.dumps(report["violations"]))
         terms = preference_cost(base["spec"], score)
         cost = sum(term["weighted_cost"] for term in terms)
-        candidates.append({"candidate_id": f"c{i + 1}", "score": score, "score_sha256": score_digest,
+        candidates.append({'candidate_id': f'c{i + 1}', 'score': score, 'score_sha256': score_digest,
+                           'input_sha256': digest(base), 'spec': spec, 'spec_sha256': digest(spec),
                            "backend": {"name": backend.name, "version": getattr(backend, "version", "1")}, "seed": seed + i,
                            "proposal": proposal, "verification": report, "preference_cost": cost,
                            "scoring_rules_sha256": digest({"preferences": base["spec"]["controls"]["preferences"], "rules": base["spec"].get("rules", [])}),
@@ -553,7 +593,81 @@ def compose(project: dict, *, backend_name: str = "rule", seed: int = 0, adapter
     return candidates
 
 
-def rewrite(project: dict, score: dict, *, writable: list[dict], spec: dict | None = None, operation: str = "rewrite") -> dict:
+def select(project: dict, candidates: list[dict], candidate_id: str, *, operation: str = 'compose') -> dict:
+    parent = current(project)
+    chosen = next((c for c in candidates if c['candidate_id'] == candidate_id), None)
+    if not chosen or any(c['input_sha256'] != digest(parent) for c in candidates):
+        raise ValueError('unknown candidate or stale parent')
+    for candidate in candidates:
+        if any(candidate[key + '_sha256'] != digest(candidate[key]) for key in ('score', 'spec')):
+            raise ValueError('altered candidate')
+        if candidate['verification'] != verify(candidate['score'], candidate['spec']):
+            raise ValueError('stale verification')
+    report = chosen['verification']
+    if report['status'] != 'passed':
+        raise ValueError('cannot select failed candidate')
+    record = dict(kind=operation, selected=candidate_id, comparison=compare(candidates), verification=report,
+                  candidates=[{k: v for k, v in c.items() if k not in ('verification', 'proposal')} |
+                              dict(decisions={k: v for k, v in c['proposal'].items() if k != 'patch'}) for c in candidates])
+    return append_version(project, chosen['score'], chosen['spec'], record, parent['version_id'])
+
+
+def continue_piece(project: dict, *, backend_name: str = 'rule', seed: int = 0, count: int = 2,
+                   width: int = 4, timeout_ms: int = 2000, candidate_id: str = 'c1') -> dict:
+    prefix = current(project)['score']['voices']
+    candidates = compose(project, backend_name=backend_name, seed=seed, count=count, width=width, timeout_ms=timeout_ms)
+    for c in candidates:
+        voices = c['score']['voices']
+        if len(voices) < len(prefix) or any(voices[i][:len(v)] != v for i, v in enumerate(prefix)):
+            raise ValueError('continuation changed the locked prefix')
+    return select(project, candidates, candidate_id, operation='continue_piece')
+
+
+def arrange(project: dict, parts: list[dict]) -> dict:
+    parent = current(project)
+    spec, score = copy.deepcopy((parent['spec'], parent['score']))
+    if len(parts) != len(score['voices']):
+        raise ValueError('arrangement requires one part per voice')
+    spec['instruments'] = copy.deepcopy(parts)
+    spec['rules'] = [r for r in spec['rules'] if r['id'] != 'instrument-range']
+    spec['rules'].append(dict(id='instrument-range', ranges={str(i): p['range'] for i, p in enumerate(parts)}))
+    report = verify(score, spec)
+    if report['violations']:
+        raise ValueError(json.dumps(report['violations'], ensure_ascii=False))
+    return append_version(project, score, spec, dict(kind='arrange', verification=report,
+                          voice_map=list(range(len(parts)))), parent['version_id'])
+
+
+def rewrite_middle(project: dict) -> dict:
+    parent = current(project)
+    spec, score = copy.deepcopy((parent['spec'], parent['score']))
+    if spec.get('family') != 'quartet-32':
+        raise ValueError('requires generated quartet')
+    strings.invert(score, spec)
+    windows = [dict(voice=vi, start=[32,1], end=[96,1]) for vi in range(4)]
+    return rewrite(project, score, writable=windows, spec=spec, operation='inversion-imitation')
+
+
+def generate(family: str, *, material: dict | None = None, spec: dict | None = None, seed: int = 0,
+             backend_name: str = 'rule', count: int = 2, candidate_id: str = 'c1', width: int = 4,
+             timeout_ms: int = 2000) -> dict:
+    if family != 'quartet-32':
+        raise ValueError('unknown generation family: ' + family)
+    if material is None:
+        keys = json.loads(Path(__file__).with_name('materials.json').read_text(encoding='utf-8'))['theme']
+        material = dict(version=1, voices=[[dict(id=f'input-{i}', pitch=_pitch_from_midi(key), duration=[1,1])
+                                             for i, key in enumerate(keys)]])
+    material = copy.deepcopy(material)
+    score_events(material)
+    spec = copy.deepcopy(spec or prepare('D 大调弦乐四重奏，4/4 拍，32 小节，96 BPM'))
+    spec['family'] = family
+    project = new_project(family, material, spec, dict(family=family, listening_review='not performed'))
+    continue_piece(project, backend_name=backend_name, seed=seed, count=count, candidate_id=candidate_id,
+                   width=width, timeout_ms=timeout_ms)
+    return project
+
+
+def rewrite(project: dict, score: dict, *, writable: list[dict], spec: dict | None = None, operation: str = 'rewrite') -> dict:
     parent = current(project)
     validate_score(score)
     before = parent["score"]
@@ -572,7 +686,7 @@ def rewrite(project: dict, score: dict, *, writable: list[dict], spec: dict | No
     if outside:
         raise ValueError(f"rewrite changed locked/out-of-scope events: {sorted(outside)}")
     actual_spec = copy.deepcopy(spec or parent["spec"])
-    report = verify(score, actual_spec, quartet=len(score["voices"]) == 4)
+    report = verify(score, actual_spec)
     if report["status"] != "passed": raise ValueError("rewritten score failed verification: " + json.dumps(report["violations"]))
     changed_boundaries = []
     for boundary in report["boundary_events"]:
@@ -587,7 +701,7 @@ def rewrite(project: dict, score: dict, *, writable: list[dict], spec: dict | No
 
 def compare(candidates: list[dict]) -> dict:
     if not candidates: raise ValueError("no candidates to compare")
-    base_hashes = {c["verification"].get("rule_version", "current") for c in candidates}
+    base_hashes = {c['scoring_rules_sha256'] for c in candidates}
     return {"candidates": [{"id": c["candidate_id"], "rank": c["rank"], "score_sha256": c["score_sha256"],
                             "preference_cost": c["preference_cost"], "information_bits": c["information_bits"],
                             "backend": c["backend"], "verification": c["verification"]["status"]} for c in candidates],
