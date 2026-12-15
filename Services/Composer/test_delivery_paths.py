@@ -17,6 +17,8 @@ class DeliveryPaths(unittest.TestCase):
         version = composer.revise(project, 'redirect')
         rule = next(r for r in version['spec']['rules'] if r['id']=='transition-edges')
         rule['edges'][-1].update(gap=[4,1], max_gap=[4,1])
+        version = composer.current(composer.generate('game', material=dict(edges=rule['edges']), count=1))
+        rule = next(r for r in version['spec']['rules'] if r['id']=='transition-edges')
         self.assertEqual(composer.verify(version['score'],version['spec'])['status'], 'passed')
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
