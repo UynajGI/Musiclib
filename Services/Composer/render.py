@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import shutil
 import struct
 import subprocess
@@ -91,8 +92,8 @@ def render(project: dict, output: str | Path, soundfont: str | Path, bpm: int | 
     report = {"version_id": version["version_id"], "score_sha256": version["score_sha256"], "tempo_bpm": bpm,
               "tempo_microseconds_per_quarter": tempo, "voices": outputs, "full_score": full,
               "pdf_bytes": pdf.stat().st_size, "note_count": all_notes, "audio_decoded_by": "Python wave module"}
-    import hashlib
     report['soundfont_sha256'] = hashlib.sha256(soundfont.read_bytes()).hexdigest()
+    full['sha256'] = hashlib.sha256(wav_path.read_bytes()).hexdigest()
     report['tail_frames'] = full['frames'] - minimum_frames
     for voice, stats in zip(score['voices'], outputs):
         first_note = next(a for a, b, e in _time_voice(voice) if e['pitch'])
@@ -102,6 +103,7 @@ def render(project: dict, output: str | Path, soundfont: str | Path, bpm: int | 
     for rule in version['spec']['rules']:
         if rule['id'] == 'bhupali':
             report['native'] = native_mode(version, out, bpm, rule)
+            report['native']['sha256'] = hashlib.sha256((out / report['native']['mix']).read_bytes()).hexdigest()
         if rule['id'] == 'transition-edges':
             report['paths'] = game_paths(wav_path, out, bpm, rule)
     (out / 'render-report.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')

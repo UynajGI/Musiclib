@@ -61,9 +61,11 @@ python Services/Composer/cli.py revise _out/game.json redirect _out/path.json
 | `mode` | `route` 为八步 Bhupali 路径，使用 0、2、4、7、9 | 保留八拍周期和主干音，添加装饰音。原生频率比保存在 `tuning.json`。 |
 | `serial` | `row` 为 0–11 的排列 | 保持原列，更换分组宽度、变换次序与声部交替。 |
 | `film` | `theme`、帧率 `fps`、`cues` | 每个提示记录 `id`、`beat`、`frame`、`tolerance_frames`。第二个提示后移两拍，重算时间窗内的材料。 |
-| `game` | `theme`、`edges` | 把过渡到紧张的边改到返回段，调整过渡低音，核对各边的状态、落拍和首尾音高。 |
+| `game` | `theme`、`edges` | 保留过渡到紧张的路径，增加过渡到返回的分支，调整过渡低音。检查各边状态、落拍、首尾音高和各段与入口间的双向可达性。 |
 
 ## SDK 和后端
+
+从仓库根目录执行 `python -m Services.Composer.cli --help` 可查看命令行入口，直接运行 `python Services/Composer/cli.py` 使用同一组子命令。四重奏限定 D 大调，显式指定其他调性时报告约束冲突。
 
 SDK 和 CLI 共用 `composer.py`。以下代码以默认生成器创建两个候选，选中后改写，再比较增量复验和全曲复验的完整结果。
 
@@ -85,6 +87,29 @@ assert check['report'] == c.verify(version['score'], version['spec'])
 
 ## 交付与证据范围
 
+歌曲的总谱与主旋律分谱中，每小节首音前都有一个 MusicXML `harmony` 标记，十个根音按 `band.chords` 排列。歌词保留在两次副歌。音列证书逐声部核对 P、I、R、RI 的分组、音高和休止；四重奏改写证书从输入主题计算四次中提琴倒影和延迟八拍的第一小提琴模仿。第 95 拍保留用于再现衔接，末次模仿止于第 94 拍。
+
 `package` 保存工程、材料、规格、总谱、分谱、解释、复验结果、证书输入、重建的 Lean 源码与文件摘要。游戏包另存分段谱和切换图。`replay-package` 离线重建文件，复算候选、选择与修订记录。`--rebuild` 输出 `ComposerProof.lean` 和 `score-data.json`。Python 重放状态与远程 Lean 内核检查及公理审计分别记录。
 
 MusicXML 与 LilyPond 回读核对拼写音高、时值和声部顺序。MIDI 使用 480 PPQN 和十二平均律音高，丢失异名拼写和原生频率比。项目保留稳定编号和来源。包内 `exchange.json` 记录格式损失。音频、听评和外部模型调用需各自独立的实际执行记录。上述 Python 验收范围到源码重建与交付重放为止。
+
+## 听评登记
+
+安装 FluidSynth、LilyPond 和带有 `loudnorm` 的 FFmpeg，将 `COMPOSER_SOUNDFONT` 设为本机音色库文件的绝对路径。以歌曲为例，先按上面的命令生成 `song.json` 和 `bridge.json`。使用同一音色库、速度和播放设备，只改变桥段和末次副歌的钢琴织体。以下命令为三位听者分别登记问卷，每题至少两票偏好修订版才通过。
+
+```sh
+python -m Services.Composer.cli render _out/song.json _out/before --soundfont "$COMPOSER_SOUNDFONT"
+python -m Services.Composer.cli render _out/bridge.json _out/after --soundfont "$COMPOSER_SOUNDFONT"
+python -m Services.Composer.listening register _out/bridge.json _out/before _out/after _out/listen --listeners 3 --required 2 --conditions '同一耳机和音量，关闭音效和自动增益，依次完整播放 A、B 各两遍'
+python -m Services.Composer.listening report _out/listen
+```
+
+`register` 从修订工程读取父版本和当前版本，核对两份渲染报告、乐谱及音频摘要。七类作品分别预置问题。旋法作品采用原生音高混音。影视听评须在播放条件中指定同一画面及同步起点。综合响度按 EBU R128 测量，统一目标为 −23 LUFS，必要时一起下调以保留峰值余量。对整段施加固定增益后复测，单份与目标的偏差最多 0.10 LU，真峰值上限 −1 dBTP。
+
+组织者保留 `protocol.json`，仅向每位听者分发一个不同的 `packets/<编号>` 子目录。A/B 顺序按听者独立随机化。听者听完后填写 `feedback.json`，逐题填写 `preference`（`A`、`B` 或 `tie`）、`reason`（理由）、`seconds`（从零开始的秒数），并将 `confirmed_human` 设为 `true` 确认本人按登记条件试听。将每份实际收回的问卷依次导入，问卷路径以实际文件为准。
+
+```sh
+python -m Services.Composer.listening import _out/listen _out/returned/feedback.json
+python -m Services.Composer.listening report _out/listen > _out/listening-report.json
+```
+`unreviewed` 表示未评，`incomplete` 表示尚未收齐，收齐后按登记标准给出 `passed` 或 `failed`。报告保留技术复核、响度、票数、分歧及原始理由与时间点。问卷自报身份，不采集实名。设置上述音色库变量后，`test_listening.py` 运行实际渲染到匿名分发的集成测试，测试不写入真人记录。
