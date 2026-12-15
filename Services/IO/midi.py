@@ -55,7 +55,8 @@ def read(data):
         raise ValueError('trailing bytes after MIDI tracks')
     notes = []
     channels = set()
-    for track in midi.tracks:
+    tempo_seen = False
+    for track_index, track in enumerate(midi.tracks):
         active = None
         channel = None
         tick = 0
@@ -67,6 +68,11 @@ def read(data):
             tick += message.time
             if message.type == 'end_of_track' and index == len(track) - 1:
                 break
+            if message.type == 'set_tempo':
+                if track_index != 0 or tick != 0 or tempo_seen or message.tempo <= 0:
+                    raise ValueError('tempo change is only supported once at tick zero in the first track')
+                tempo_seen = True
+                continue
             if message.type not in ('note_on', 'note_off') or message.channel == 9:
                 raise ValueError(f'unsupported MIDI message or percussion channel: {message.type}')
             if channel is None:
