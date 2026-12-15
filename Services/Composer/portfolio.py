@@ -1,0 +1,134 @@
+import argparse
+from copy import deepcopy
+from importlib.metadata import version
+import json
+from pathlib import Path
+import platform
+import time
+import tracemalloc
+
+if __package__:
+    from . import composer as c, release
+else:
+    import composer as c
+    import release
+
+
+CASES = {
+    'quartet-32': ('inversion-imitation',0,95,'invalid_section_connection'),
+    'long-form': ('middle-orchestration',0,128,'movement_theme_mismatch'),
+    'song': ('bridge-texture',3,16,'drum_mismatch'),
+    'mode': ('ornament',0,0,'invalid_route'),
+    'serial': ('regroup',0,0,'row_mismatch'),
+    'film': ('move-cue',0,0,'cue_material_mismatch'),
+    'game': ('redirect',0,63,'invalid_transition_edge')}
+
+
+def replacement(family, defaults):
+    if family == 'quartet-32':
+        return dict(version=1,voices=[[dict(id=f'input-{i}',pitch=c._pitch_from_midi(k),duration=[1,1])
+                                      for i,k in enumerate(defaults['alternate'])]])
+    if family == 'song':
+        return dict(chords=[0,7,5,3,2,4,7,0])
+    if family == 'mode':
+        return dict(route=defaults['route2'])
+    if family == 'serial':
+        return dict(row=defaults['row2'])
+    return dict(theme=defaults['alternate'])
+
+
+def deliver(project, path):
+    path.mkdir(parents=True,exist_ok=True)
+    c.write_project(project,path/'project.json')
+    restored = c.read_project(path/'project.json')
+    if restored != project:
+        raise ValueError('project round trip mismatch')
+    release.package(restored,path/'delivery.zip')
+    replay = release.replay(path/'delivery.zip',path)
+    (path/'replay.json').write_bytes(c.canonical(replay))
+    return c.current(restored)['score_sha256']
+
+
+def exercise(family, material, folder, options):
+    control, vi, index, failure = CASES[family]
+    started = time.perf_counter()
+    project = c.generate(family, material=material, **options)
+    initial = c.current(project)
+    candidates = initial['operation']['candidates']
+    generated = time.perf_counter()-started
+    hashes = dict(initial=deliver(project,folder/'initial'))
+    if family == 'long-form':
+        c.arrange(project,'orchestra')
+        hashes['orchestra'] = deliver(project,folder/'orchestra')
+    parent = deepcopy(c.current(project))
+    old = c.certificate_bundle(project)
+    started = time.perf_counter()
+    revised = c.rewrite_middle(project) if family == 'quartet-32' else c.revise(project,control)
+    revision_time = time.perf_counter()-started
+    if parent != c.current(project,revised['parent']) or not revised['operation']['changed_event_ids']:
+        raise ValueError('revision missing or parent changed')
+    try:
+        c.replay_bundle(old,project)
+    except ValueError as error:
+        if 'stale' not in str(error):
+            raise
+    else:
+        raise ValueError('accepted stale evidence')
+    started = time.perf_counter()
+    report = c.verify(revised['score'],revised['spec'])
+    verification_time = time.perf_counter()-started
+    if report['status'] != 'passed' or report != revised['operation']['verification']:
+        raise ValueError('incremental verification differs from full verification')
+    hashes['revised'] = deliver(project,folder/'revised')
+    damaged = deepcopy(revised['score'])
+    event = damaged['voices'][vi][index]
+    if family == 'quartet-32':
+        event['tie'] = True
+    else:
+        event['pitch']['alter'] += 1
+    full = c.verify(damaged,revised['spec'])
+    local = c.verify_incremental(parent,damaged,revised['spec'])
+    if full != local['report'] or failure not in {v['kind'] for v in full['violations']}:
+        raise ValueError(f'missed counterexample for {failure}')
+    (folder/'negative.json').write_bytes(c.canonical(dict(voice=vi,index=index,event=event,violations=full['violations'])))
+    return dict(score_sha256=hashes, options=options, candidate_count=len(candidates),
+                budget_exhaustions=sum('search_stop' in item['decisions'] for item in candidates),
+                events=sum(map(len,revised['score']['voices'])), generation_seconds=generated,
+                revision_seconds=revision_time, full_verification_seconds=verification_time,
+                incremental=revised['operation']['incremental'], counterexample=failure)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('output',type=Path)
+    parser.add_argument('--backend',choices=['rule','constraint'],default='rule')
+    parser.add_argument('--seed',type=int,default=17)
+    args = parser.parse_args()
+    args.output.mkdir(parents=True,exist_ok=False)
+    options = dict(backend_name=args.backend,seed=args.seed,count=2,width=4,timeout_ms=2000)
+    defaults = json.loads(Path(__file__).with_name('materials.json').read_text(encoding='utf-8'))
+    rows = []
+    summary = dict(python=platform.python_version(),platform=platform.platform(),
+                   packages={name:version(name) for name in ('mido','z3-solver')},
+                   excluded=['Lean execution','synthesis','listening','external chat'],cases=rows)
+    for family in CASES:
+        for label,material in [('base',None),('replacement',replacement(family,defaults))]:
+            tracemalloc.start()
+            try:
+                result = exercise(family,material,args.output/family/label,options)
+                if label == 'replacement' and result['score_sha256']['initial'] == rows[-1].get('score_sha256',{}).get('initial'):
+                    raise ValueError('material replacement did not change the generated score')
+                result['status'] = 'passed'
+            except Exception as error:
+                result = dict(status='failed',error=f'{type(error).__name__}: {error}')
+            finally:
+                _, peak = tracemalloc.get_traced_memory()
+                tracemalloc.stop()
+            rows.append(dict(family=family,material=label,peak_python_bytes=peak,**result))
+            (args.output/'summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf-8')
+            print(family,label,result['status'],result.get('error',''),flush=True)
+    return int(any(r['status'] != 'passed' for r in rows))
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

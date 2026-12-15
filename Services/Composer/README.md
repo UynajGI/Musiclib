@@ -10,7 +10,11 @@ Composer 用 Python 创建版本化作品工程。`generate` 读取文字规格�
 python -m pip install -r Services/Composer/requirements.txt
 python -m unittest discover -s Services/Composer
 python Services/Composer/experiments.py > experiments.json
+python Services/Composer/portfolio.py _out/portfolio-rule --backend rule
+python Services/Composer/portfolio.py _out/portfolio-constraint --backend constraint
 ```
+
+`portfolio.py` 每次使用新目录，依次运行七类作品的原材料与替换材料。`summary.json` 汇总每项的生成、修订、全曲复验时间和 Python 内存峰值。各项另存 `negative.json`、初版与修订版交付包、重放结果和证书源码。任一失败时脚本返回非零状态。
 
 [公理设计与验收](DESIGN.md) 记录了实验的样本范围、对照矩阵和测量方法。`experiments.py` 输出本次测量，发布时将其与 Git 提交号一同保存。`test_workflows.py` 检查 CLI 和 SDK 的四重奏流程。`test_repertoire.py` 检查材料替换、同题改写、越界及证据失效。`test_release.py` 检查离线重建、排名和包内文件。`test_composer.py` 检查项目和格式的兼容性。
 
