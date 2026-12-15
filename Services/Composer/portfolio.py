@@ -104,7 +104,7 @@ def render_pair(folder, args):
     before = folder/('orchestra' if (folder/'orchestra').is_dir() else 'initial')
     after = folder/'revised'
     outputs = {}
-    for path in (before,after):
+    for path in dict.fromkeys((folder/'initial',before,after)):
         project = c.read_project(path/'project.json')
         report = render.render(project,path/'audio',args.soundfont)
         outputs[path.name] = report['full_score']['sha256']
@@ -119,7 +119,7 @@ def render_pair(folder, args):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('output',type=Path)
-    parser.add_argument('--backend',choices=['rule','constraint'],default='rule')
+    parser.add_argument('--backend',choices=['rule','constraint','probability'],default='rule')
     parser.add_argument('--seed',type=int,default=17)
     parser.add_argument('--soundfont',type=Path)
     parser.add_argument('--listeners',type=int)

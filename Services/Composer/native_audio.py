@@ -1,5 +1,6 @@
 from array import array
 from fractions import Fraction
+import hashlib
 import math
 import sys
 import wave
@@ -67,20 +68,45 @@ def native_mode(version, output, bpm, rule):
 def game_paths(source, output, bpm, rule):
     with wave.open(str(source),'rb') as wav:
         params = wav.getparams()
+        if params.sampwidth != 2:
+            raise ValueError("game paths require 16-bit PCM")
+        width = 2 * params.nchannels
+        fade = max(1, round(params.framerate * 0.005))
         chunks = {}
         for region in rule['sections']:
             a,b = [round(Fraction(*region[k])*60*wav.getframerate()/bpm) for k in ('start','end')]
+            if a < 0 or b > params.nframes or b-a < 2*fade:
+                raise ValueError("missing or short audio region")
             wav.setpos(a)
-            chunks[region['id']] = wav.readframes(b-a)
+            samples = array("h", wav.readframes(b-a))
+            if sys.byteorder != "little":
+                samples.byteswap()
+            for i in range(fade * params.nchannels):
+                gain = (i // params.nchannels) / fade
+                samples[i] = round(samples[i] * gain)
+                samples[-1-i] = round(samples[-1-i] * gain)
+            if sys.byteorder != "little":
+                samples.byteswap()
+            chunks[region["id"]] = samples.tobytes()
     report = []
     for i, edge in enumerate(rule['edges']):
         a,b = chunks[edge['from']], chunks[edge['to']]
         path = output / f'transition-{i+1}.wav'
-        with wave.open(str(path),'wb') as wav:
+        gap = Fraction(*edge.get("gap", [0,1]))
+        frames = round(gap * 60 * params.framerate / bpm)
+        if not 0 <= gap <= Fraction(*edge["max_gap"]) or gap % 4 or frames > params.nframes:
+            raise ValueError("invalid or unsupported transition gap")
+        pcm = a + bytes(frames * width) + b
+        with wave.open(str(path),"wb") as wav:
             wav.setparams(params)
-            wav.writeframes(a+b)
-        width = params.nchannels*params.sampwidth
-        jump = max(abs(int.from_bytes(a[-width:][j:j+2],'little',signed=True)-int.from_bytes(b[j:j+2],'little',signed=True))
-                   for j in range(0,width,2))
-        report.append(dict(edge=edge,path=path.name,join_frame=len(a)//width,peak_step_pcm=jump))
+            wav.writeframes(pcm)
+        with wave.open(str(path),"rb") as wav:
+            actual = wav.readframes(wav.getnframes())
+            if wav.getparams()[:3] != params[:3] or actual != pcm:
+                raise ValueError("transition PCM mismatch")
+        if any(actual[len(a)-width:len(a)+(frames+1)*width]):
+            raise ValueError("nonzero transition boundary or gap")
+        report.append(dict(edge=edge,path=path.name,join_frame=len(a)//width,gap_frames=frames,
+                           fade_frames=fade,peak_step_pcm=0,frames=len(actual)//width,
+                           sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
     return report

@@ -75,6 +75,30 @@ def _match(sources, folder):
     return stats
 
 
+def _game_track(folder, render, version, target, destination):
+    rule = next(r for r in version['spec']['rules'] if r['id']=='transition-edges')
+    paths = render['paths']
+    if [p['edge'] for p in paths] != rule['edges']:
+        raise ValueError('rendered paths do not match score')
+    route = [('calm','calm'), ('transition',target)]
+    with wave.open(str(destination),'wb') as out:
+        for index,(a,b) in enumerate(route):
+            matches = [(i,p) for i,p in enumerate(paths) if (p['edge']['from'],p['edge']['to'])==(a,b)]
+            if len(matches)!=1:
+                raise ValueError('missing or ambiguous listening path')
+            i, path = matches[0]
+            source = folder/f'transition-{i+1}.wav'
+            if path['path']!=source.name or path['sha256']!=_hash(source):
+                raise ValueError('transition audio mismatch')
+            with wave.open(str(source),'rb') as part:
+                if not index:
+                    out.setparams(part.getparams())
+                if part.getparams()[:3]!=out.getparams()[:3] or part.getnframes()!=path['frames']:
+                    raise ValueError('inconsistent listening path format')
+                out.writeframes(part.readframes(part.getnframes()))
+    return route
+
+
 def _track(version, folder):
     render = _read(folder/'render-report.json')
     check = c.verify(version['score'],version['spec'])
@@ -109,6 +133,12 @@ def register(project, reference, revision, output, listeners, required, conditio
     output.mkdir(parents=True,exist_ok=False)
     (output/'responses').mkdir()
     with tempfile.TemporaryDirectory(dir=output) as temporary:
+        if family=='game':
+            for role, version, folder, target in [('reference',parent,reference,'tension'),
+                                                  ('revision',latest,revision,'return')]:
+                sources[role] = Path(temporary)/f'{role}-paths.wav'
+                versions[role]['paths'] = _game_track(folder,_read(folder/'render-report.json'),
+                                                       version,target,sources[role])
         audio = _match(sources,Path(temporary))
         assignments = {secrets.token_hex(12):secrets.choice(['A','B']) for _ in range(listeners)}
         protocol = dict(registered=datetime.now(timezone.utc).isoformat(),project=project['project_id'],
