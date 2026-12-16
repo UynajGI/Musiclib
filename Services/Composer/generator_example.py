@@ -32,36 +32,64 @@ def run(seed):
     return result.select(result.best_explored[0]).commit()
 
 
+def melodies(plan, seed):
+    selected = []
+    for trial in range(seed, seed + 12):
+        result = solve(plan, seed=trial, max_nodes=50000)
+        if not result.feasible:
+            continue
+        chosen = result.best_explored[0]
+        pitches = [e['pitch'] for e in chosen.score['voices'][0]]
+        distinct = {tuple(sorted(p.items())) for p in pitches}
+        if len(distinct) < 5 or max(pitches.count(p) for p in pitches) > len(pitches) // 2:
+            continue
+        if selected:
+            prior = selected[0].candidate.score['voices'][0]
+            differences = sum(e['pitch'] != p for e, p in zip(prior, pitches, strict=True))
+            if differences < len(pitches) // 2:
+                continue
+        selected.append(result.select(chosen))
+        if len(selected) == 2:
+            return selected
+    raise ValueError('no two sufficiently distinct melodies within seed budget')
+
+
+def revise_bass(form, first, seed):
+    voice = dict(version=1, voices=[first.score['voices'][0]])
+    fixed = form.bind('melody', score=voice, fit='exact').lock('melody', fields=['pitch', 'duration', 'onset', 'rest'])
+    for trial in range(seed, seed + 8):
+        completion = solve(fixed, order='harmony_first', seed=trial, max_nodes=50000)
+        for other in completion.candidates:
+            bass = other.score['voices'][1]
+            if bass == first.score['voices'][1]:
+                continue
+            if other.score['voices'][0] != voice['voices'][0]:
+                raise ValueError('melody changed')
+            parent = completion.select(other)
+            project = parent.commit()
+            edit = parent.reopen(part='bass', beats=(16, 24), fields=['pitch'])
+            revision = solve(edit, order='left_to_right', seed=trial + 1, max_nodes=5000, max_solutions=None)
+            changed = [x for x in revision.candidates if x.score['voices'][1][4:6] != bass[4:6]]
+            if changed:
+                revision.select(min(changed, key=lambda x: x.cost)).commit(project)
+                return project, completion.metrics, revision.metrics
+    raise ValueError('no changed bass within the writable window and seed budget')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('out', type=Path)
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     form, free = plans()
-    result = solve(free, order='smallest_domain', seed=17, max_nodes=50000)
-    melodies = {}
-    for chosen in result.candidates:
-        key = json.dumps([e['pitch'] for e in chosen.score['voices'][0]], sort_keys=True)
-        melodies.setdefault(key, chosen)
-    if len(melodies) < 2:
-        raise ValueError('two distinct melodies required')
-    for i, candidate in enumerate(list(melodies.values())[:2]):
-        write_project(result.select(candidate).commit(), args.out / f'melody-{i}.json')
-    first = result.best_explored[0]
-    voice = dict(version=1, voices=[first.score['voices'][0]])
-    fixed = form.bind('melody', score=voice, fit='exact').lock('melody', fields=['pitch', 'duration', 'onset', 'rest'])
-    completion = solve(fixed, order='harmony_first', seed=17, max_nodes=50000)
-    other = next(x for x in completion.candidates if x.score['voices'][1] != first.score['voices'][1])
-    if other.score['voices'][0] != voice['voices'][0]:
-        raise ValueError('melody changed')
-    parent = completion.select(other)
-    project = parent.commit()
-    edit = parent.reopen(part='bass', beats=(16, 24), fields=['pitch'])
-    revision = solve(edit, order='left_to_right', seed=18, max_nodes=5000)
-    revision.select(revision.best_explored[0]).commit(project)
+    first, second = melodies(free, 17)
+    piece = first.commit()
+    write_project(piece, args.out / 'melody-0.json')
+    write_project(second.commit(), args.out / 'melody-1.json')
+    project, fixed, revision = revise_bass(form, first.candidate, 17)
     write_project(project, args.out / 'revision.json')
-    release.package(result.select(first).commit(), args.out / 'piece.zip', inputs={'seed': 17}, program=__file__)
-    stats = dict(free=result.metrics, fixed=completion.metrics, revision=revision.metrics)
+    release.package(piece, args.out / 'piece.zip', inputs={'seed': first.result.record['seed']}, program=__file__)
+    stats = dict(free=first.result.metrics, alternate=second.result.metrics, fixed=fixed, revision=revision)
     (args.out / 'metrics.json').write_text(json.dumps(stats, indent=2), encoding='utf-8')
 
 

@@ -14,7 +14,7 @@ python -m Services.Composer.generator_example _out/generator
 python -m Services.Composer.acceptance _out/generator-audit --lean-root "$PWD" _out/generator/piece.zip
 ```
 
-`melody-0.json` 与 `melody-1.json` 保存各自的配声、求解记录和复验结果。`revision.json` 保留固定旋律后的父版本与局部改写版本。`metrics.json` 分列三次求解的耗时、节点、规则删值和内存。`piece.zip` 含常规证书与生成器证书，`audit.json` 用 `proof` 和 `generator_proof` 分别关联两份源码及其公理报告。
+`melody-0.json` 与 `melody-1.json` 保存各自的配声、求解记录和复验结果。示例从种子 17 开始尝试最多 12 个种子。每条旋律至少含五种音高，单个音高最多占一半，两条旋律至少一半的位置音高不同。`revision.json` 保留固定旋律后的父版本与局部改写版本，低音在第 16 至 24 拍内至少改变一个音。`metrics.json` 分列两次选中的旋律求解、固定旋律配声和局部改写的耗时、节点、规则删值和内存。`piece.zip` 含常规证书与生成器证书，`audit.json` 用 `proof` 和 `generator_proof` 分别关联两份源码及其公理报告。
 
 库外使用时将仓库根目录加入 `PYTHONPATH`。以下程序生成 D 大调三小节旋律并从成谱复查规则。
 

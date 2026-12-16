@@ -247,6 +247,38 @@ class _Network:
                 else:
                     self.hints[var].append((names[1], test))
 
+    def ordered_values(self, var, domains, rng):
+        values = list(domains[var])
+        if var.startswith('h:'):
+            previous = domains.get(f'h:{int(var[2:]) - 1}', [])
+            return _weighted(values, [1 if previous == [h] else 4 for h in values], rng)
+        event = self.events[var]
+        line = self.lines[event['part']]
+        index = line.index(var)
+        neighbors = [domains[line[i]][0] for i in (index - 1, index + 1)
+                     if 0 <= i < len(line) and len(domains.get(line[i], [])) == 1]
+        harmony = domains[f"h:{event['bar']}"]
+        chord = self.chords[harmony[0]] if len(harmony) == 1 else []
+        model = self.data['model'] if self.data['enabled'] else None
+
+        def weight(k):
+            pc = k % 12
+            value = 2 if pc in self.pcs else 1
+            if pc in chord and q(event['onset']) % q(self.data['width']) == 0:
+                value *= 2
+            for other in neighbors:
+                distance = abs(k - other)
+                value *= 0.02 if distance == 0 else 1 / (1 + max(0, distance - 2)) ** 1.5
+            if model:
+                value *= model['counts'].get(str(pc), 0) + model['smoothing']
+            return value
+
+        if model or len(line) > 1 and 'domain' not in event['item']:
+            values = _weighted(values, [weight(k) for k in values], rng)
+        for other, test in self.hints[var]:
+            values.sort(key=lambda k: not any(test(k, v) for v in domains[other]))
+        return values
+
     def propagate(self, domains, changed):
         queue = deque(range(len(self.rules)) if changed is None else self.by_var[changed])
         while queue:
@@ -471,14 +503,7 @@ def solve(plan, *, seed=0, order='smallest_domain', max_nodes=50000, max_solutio
                     continue
             var = _choose(dom, net.position if net else position, order)
             if var:
-                values = list(dom[var])
-                if net and var.startswith('p:'):
-                    if d['enabled']:
-                        model = d['model']
-                        weights = [model['counts'].get(str(x % 12), 0) + model['smoothing'] for x in values]
-                        values = _weighted(values, weights, rng)
-                    for other, test in net.hints[var]:
-                        values.sort(key=lambda k: not any(test(k, v) for v in dom[other]))
+                values = net.ordered_values(var, dom, rng) if net else list(dom[var])
                 if suggest:
                     state = _readonly(dict(seed=seed, node=record['nodes'], domains=dom, context=d,
                                            assignment={k: v[0] for k, v in dom.items() if len(v) == 1}))

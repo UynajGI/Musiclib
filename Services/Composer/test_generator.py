@@ -146,23 +146,31 @@ class TimeAndSearch(unittest.TestCase):
 class Composition(unittest.TestCase):
     def test_eight_bars_and_accompaniment(self):
         form, free = generator_example.plans()
-        result = solve(free, seed=17, max_nodes=50000)
-        self.assertGreaterEqual(len({keys(x) for x in result.candidates}), 2)
-        for row in result.candidates[:2]:
-            version = current(result.select(row).commit())
+        first, second = generator_example.melodies(free, 17)
+        a, b = keys(first.candidate), keys(second.candidate)
+        self.assertGreaterEqual(sum(x != y for x, y in zip(a, b, strict=True)), len(a) // 2)
+        for selection in (first, second):
+            result, row = selection.result, selection.candidate
+            pitches = keys(row)
+            self.assertGreaterEqual(len(set(pitches)), 5)
+            self.assertLessEqual(max(pitches.count(p) for p in pitches), len(pitches) // 2)
+            version = current(selection.commit())
             self.assertEqual(version['score']['voices'], row.score['voices'])
             self.assertEqual(version['spec']['generator']['record'], result.record)
             self.assertEqual(row.harmony[-2:], ['V', 'I'])
             self.assertEqual(row.evidence['totals'], [[32, 1], [32, 1]])
             self.assertTrue(row.evidence['returns'][0]['valid'])
             self.assertEqual(verify(version['score'], version['spec'])['status'], 'passed')
-        chosen = result.best_explored[0]
-        source = dict(version=1, voices=[chosen.score['voices'][0]])
-        fixed = form.bind('melody', score=source).lock('melody', ['pitch', 'duration', 'onset', 'rest'])
-        completion = solve(fixed, order='harmony_first', seed=17, max_nodes=50000)
-        self.assertTrue(any(keys(x, 1) != keys(chosen, 1) for x in completion.candidates))
-        for row in completion.candidates:
-            self.assertEqual(row.score['voices'][0], source['voices'][0])
+        repeated = generator_example.run(first.result.record['seed'])
+        self.assertEqual(current(repeated)['score'], first.candidate.score)
+        project, _, _ = generator_example.revise_bass(form, first.candidate, 17)
+        old, new = [version['score']['voices'] for version in project['versions']]
+        self.assertEqual(old[0], first.candidate.score['voices'][0])
+        self.assertEqual(new[0], old[0])
+        self.assertNotEqual(old[1], first.candidate.score['voices'][1])
+        changes = {i for i, (x, y) in enumerate(zip(old[1], new[1], strict=True)) if x['pitch'] != y['pitch']}
+        self.assertTrue(changes and changes <= {4, 5})
+        self.assertEqual(old[1][:4] + old[1][6:], new[1][:4] + new[1][6:])
         self.assertTrue({'first_feasible_s', 'elapsed_s', 'nodes', 'complete', 'peak_bytes', 'deleted',
                          'budget_exhaustions', 'local_check_s'} <= result.metrics.keys())
 
@@ -221,7 +229,9 @@ def run(seed):
             return [999, 71, 71]
         result = solve(rhythm, suggest=suggest, max_solutions=2)
         self.assertEqual(keys(result.candidates[0]), (71,) * 4)
-        self.assertEqual(result.record['responses'][0]['order'], [71, *range(62, 71)])
+        ordered = result.record['responses'][0]['order']
+        self.assertEqual(ordered[0], 71)
+        self.assertEqual(sorted(ordered), list(range(62, 72)))
         for x in result.candidates:
             self.assertEqual([e['duration'] for e in x.score['voices'][0]], [[1, 1], [1, 2], [1, 2], [2, 1]])
         response = candidate_function(rhythm, suggest=suggest)(dict(seed=1, budget=dict(width=1, timeout_ms=30000)))
@@ -255,7 +265,7 @@ class Revisions(unittest.TestCase):
         plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1), ('B', 1), ('C', 1)],
                     parts={'lead': (60, 62), 'bass': (48, 49)})
         plan = plan.rhythm('lead', [(2,), (1, 1)]).share('lead', source='A', target='C', fields=['theme'])
-        result = solve(plan, max_solutions=1)
+        result = solve(plan, max_solutions=1, suggest=lambda state, var: sorted(state['domains'][var]))
         self.parent = result.select(result.candidates[0])
         self.project = self.parent.commit()
         self.original = deepcopy(current(self.project))
@@ -293,7 +303,8 @@ class Revisions(unittest.TestCase):
     def test_stale_identity_with_identical_score(self):
         plan = self.parent.reopen(part='bass', beats=(2, 4), fields=['pitch'])
         first = solve(plan)
-        first.select(first.candidates[0]).commit(self.project)
+        unchanged = next(x for x in first.candidates if x.score == self.original['score'])
+        first.select(unchanged).commit(self.project)
         self.assertEqual(current(self.project)['score'], self.original['score'])
         with self.assertRaisesRegex(ValueError, 'stale parent version'):
             first.select(first.candidates[-1]).commit(self.project)
@@ -410,7 +421,7 @@ class Evidence(unittest.TestCase):
         score, spec = version['score'], version['spec']
         self.assertEqual(verify(score, spec)['status'], 'passed')
         broken = deepcopy(score)
-        broken['voices'][0][1]['pitch'] = c._pitch_from_midi(65)
+        broken['voices'][0][1]['pitch'] = c._pitch_from_midi(keys(result.candidates[0])[1] + 1)
         report = verify(broken, spec)
         self.assertEqual(report['status'], 'failed')
         self.assertIn('return', {v['kind'] for v in report['violations']})
