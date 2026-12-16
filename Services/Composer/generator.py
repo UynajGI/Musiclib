@@ -15,7 +15,7 @@ from .generator_check import derivations, midi, role_ok, section_at, shape, veri
 from .generator_plan import Plan, Note, event_data, pair, q, scale, section_bars, spell, triad
 from .generator_rules import accepts, bounds, formal_rules, instances, parallel_rules
 from .generator_harmony import analyze, harmony_constraints, local_key, slot, spelled, tones, track
-from .generator_structure import arrangement, instruments, pattern, phrase_rows, structural
+from .generator_structure import arrangement, counterpoint, instruments, pattern, phrase_rows, structural
 
 
 def _readonly(value):
@@ -302,6 +302,8 @@ class _Network:
             self.add(*rule)
         for rule in structural(d,timelines):
             self.add(*rule)
+        for rule in counterpoint(d,timelines,self.pitch):
+            self.add(*rule)
         for left, right, link in problem.links:
             if {'theme', 'pitch'} & set(link['fields']):
                 for x, y in zip(self.rows[left], self.rows[right]):
@@ -361,9 +363,14 @@ class _Network:
             self.by_var[name].append(len(self.rules))
         self.rules.append((kind, names, predicate))
 
-    def pitch(self, var, key):
+    def pitch(self, var, key, symbol=None):
         event = self.events[var]
-        return event['item'].get('pitch') or spell(local_key(self.data,q(event['onset'])),key)
+        if 'pitch' in event['item']:
+            return event['item']['pitch']
+        local = local_key(self.data,q(event['onset']))
+        if symbol and 'track' in self.data:
+            return spelled(analyze(local,symbol),key)
+        return spell(local,key)
 
     def parallel(self, names, keys):
         return c._parallel_quality(*(self.pitch(n, k) for n, k in zip(names, keys)))
@@ -536,10 +543,8 @@ class _Network:
             for x in line:
                 e = self.events[x]
                 item = e['item']
-                pitch = None if item['rest'] else self.pitch(x, domains[x][0])
-                if pitch and 'pitch' not in item and 'track' in self.data:
-                    i = slot(self.data,q(e['onset']))
-                    pitch = spelled(analyze(self.data['track'][i]['key'],harmony[i]),domains[x][0])
+                i = slot(self.data,q(e['onset']))
+                pitch = None if item['rest'] else self.pitch(x,domains[x][0],harmony[i])
                 event = item.get('fixed', dict(id=e['id'], pitch=pitch, duration=item['duration']))
                 events.append(deepcopy(event))
             voices.append(events)

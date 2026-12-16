@@ -8,7 +8,7 @@ from . import composer as c
 from .generator_plan import Grammar, pair, q, scale, section_bars, triad
 from .generator_rules import accepts, formal_rules, instances, parallel_rules
 from .generator_harmony import analyze, harmony_constraints, local_key, slot, spelled, tones, track
-from .generator_structure import arrangement, instruments, pattern, phrase_rows, section_span, structural
+from .generator_structure import arrangement, counterpoint, instruments, pattern, phrase_rows, section_span, structural
 
 
 def windows(score):
@@ -219,8 +219,10 @@ def verify_plan(plan, score, harmony, *, performance=None):
     values.update({f'h:{i}':h for i,h in enumerate(harmony)})
     checked = []
     if all(h in s['choices'] for s,h in zip(spans,harmony)):
-        for source in (harmony_constraints,structural):
-            for kind,names,test in source(data,timeline):
+        spelled_notes = {'p:'+e['id']:e['pitch'] for line in lines.values() for _,_,e in line}
+        poly = counterpoint(data,timeline,lambda v,k,s: spelled_notes[v])
+        for source in (harmony_constraints(data,timeline),structural(data,timeline),poly):
+            for kind,names,test in source:
                 valid = test(*(values[n] for n in names))
                 checked.append(dict(kind=kind,variables=names,valid=valid))
                 if not valid:

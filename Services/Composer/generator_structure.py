@@ -114,8 +114,6 @@ def structural(data, lines):
             t,x = notes[-1]
             pc = scale(local_key(data,t))[degree-1]
             yield 'phrase_ending',[x],lambda k,pc=pc: k%12==pc
-    if data.get('polyphony'):
-        yield from counterpoint(data,lines)
 
 
 def strength(data,t):
@@ -128,42 +126,81 @@ def strength(data,t):
     return 2 if beat.denominator==1 else 1 if beat.denominator==2 else 0
 
 
-def treatment(notes, accents, linked):
-    def stable(x,y):
-        return abs(x-y)%12 in (0,3,4,7,8,9)
-    if len(notes)==2:
-        return stable(*notes)
-    a,b,x,y,c,d = notes
-    if stable(x,y):
-        return True
-    if not stable(a,b) or not stable(c,d):
+def _step(x,y):
+    c,d = y[0]-x[0], y[1]-x[1]
+    return abs(d)==1 and abs(c) in (1,2) and c*d>0
+
+
+def _leap(x,y):
+    c,d = y[0]-x[0], y[1]-x[1]
+    return abs(d)>=2 and abs(c)>=3 and c*d>0
+
+
+def _ornament(left,mid,right,j):
+    if not left or not right or not left['stable'] or not right['stable']:
         return False
-    left,mid,right = accents
-    for i,(p,q,r,s,t,u) in enumerate(((a,x,c,b,y,d),(b,y,d,a,x,c))):
-        if t != u or linked[i+2] or abs(q-r) not in (1,2):
+    a,b,c = [r['notes'][j] for r in (left,mid,right)]
+    x,y,z = [r['notes'][1-j] for r in (left,mid,right)]
+    weak = mid['strength'] < min(left['strength'],right['strength'])
+    strong = mid['strength'] > max(left['strength'],right['strength'])
+    resolves = right['attacks'][j]
+    if not mid['attacks'][j]:
+        return (strong and left['ids'][j]==mid['ids'][j] and x!=y and y==z
+                and resolves and _step(b,c) and c[0]<b[0])
+    if weak and x==y and y!=z and a!=b and b==c:
+        return True
+    if not resolves or y!=z:
+        return False
+    motion = (b[0]-a[0])*(c[0]-b[0])
+    if strong and _leap(a,b) and _step(b,c) and motion<0:
+        return True
+    return weak and x==y and _step(a,b) and (
+        _step(b,c) and (motion>0 or a==c) or _leap(b,c) and motion<0)
+
+
+def _pair_valid(frames, notes, i, j):
+    ds = [None]
+    for accent,active,attacks in frames:
+        ids = active[i],active[j]
+        if not all(ids):
+            if ds[-1]:
+                ds.append(None)
             continue
-        if mid < min(left,right) and s==t and not linked[i] and abs(p-q) in (1,2) and (p==r or (q-p)*(r-q)>0):
-            return True
-        if mid > max(left,right) and linked[i] and s!=t and q>r:
-            return True
-    return False
+        a,b = map(notes.get,ids)
+        low,high = (a,b) if a[0]<=b[0] else (b,a)
+        interval = ((high[1]-low[1])%7,(high[0]-low[0])%12)
+        upper = any(notes[v][0]<low[0] for v in active if v)
+        stable = interval in ((0,0),(2,3),(2,4),(4,7),(5,8),(5,9)) or upper and interval==(3,5)
+        old = ds[-1]
+        if old and old['ids']==ids and old['stable']==stable:
+            continue
+        if old and interval in ((0,0),(4,7)) and old['interval']==interval:
+            p,q = old['notes']
+            if (a[0]-p[0])*(b[0]-q[0])>0:
+                return False
+        ds.append(dict(ids=ids,notes=(a,b),stable=stable,interval=interval,strength=accent,
+                       attacks=(attacks[i],attacks[j])))
+    ds.append(None)
+    return all(not m or m['stable'] or _ornament(l,m,r,0) or _ornament(l,m,r,1)
+               for l,m,r in zip(ds,ds[1:],ds[2:]))
 
 
-def counterpoint(data,lines):
-    for left,right in combinations(lines.values(),2):
-        times = sorted({a for line in (left,right) for a,_,_ in line})
-        frames = [(t,tuple(next((x for a,b,x in line if a<=t<b),None) for line in (left,right))) for t in times]
-        for i,(t,mid) in enumerate(frames):
-            if not all(mid):
-                continue
-            prev = frames[i-1][1] if i else ()
-            post = frames[i+1][1] if i+1<len(frames) else ()
-            if prev and all(prev):
-                yield 'poly_parallel',list(prev+mid),lambda a,b,x,y: not (
-                    (a-x)*(b-y)>0 and abs(a-b)%12==abs(x-y)%12 and abs(a-b)%12 in (0,7))
-            if not prev or not post or not all(prev+post):
-                yield 'consonance',list(mid),lambda a,b: treatment([a,b],(),())
-                continue
-            accents = tuple(strength(data,s) for s,_ in frames[i-1:i+2])
-            linked = tuple(x==y for pair in (prev,post) for x,y in zip(mid,pair))
-            yield 'dissonance',list(prev+mid+post),lambda *ks,a=accents,l=linked: treatment(ks,a,l)
+def counterpoint(data,lines,pitch):
+    if not data.get('polyphony'):
+        return
+    frames = []
+    for t in sorted({a for line in lines.values() for a,_,_ in line}):
+        current = [next(((a,x) for a,b,x in line if a<=t<b),(t,None)) for line in lines.values()]
+        frames.append((strength(data,t),[x for _,x in current],[a==t for a,_ in current]))
+    onsets = {v:a for line in lines.values() for a,_,v in line if v}
+    harmonies = {v:f'h:{slot(data,t)}' for v,t in onsets.items()}
+    names = list(onsets)+list(dict.fromkeys(harmonies.values()))
+    for i,j in combinations(range(len(lines)),2):
+        def valid(*args,i=i,j=j):
+            values = dict(zip(names,args))
+            notes = {}
+            for v,h in harmonies.items():
+                p = pitch(v,values[v],values[h])
+                notes[v] = values[v],7*p['octave']+'CDEFGAB'.index(p['letter'])
+            return _pair_valid(frames,notes,i,j)
+        yield f'poly_{i}_{j}',names,valid

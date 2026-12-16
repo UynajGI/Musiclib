@@ -36,7 +36,7 @@ project = result.select(row).commit()
 
 `phrase(part, section, grammar)` 整段推导，替换同一声部同一段的文法即可重新生成。`A(1)` 可以趋向下一小节的音。`develop(part, (start, end), at=...)` 关联两个完整事件窗口，支持 `transpose`、`axis`、`reverse` 和 `stretch`。`period` 共享句首动机并分别收在第五级、第一级。`sequence` 按指定半音步长模进。`contour` 的 `peak` 指定唯一最高音的绝对起拍，`ending` 指定末音级数。`canon('x', 'y', delay=1, transpose=7)` 逐事件比较延迟一拍的重叠区间，包括休止和时值。直接移调的动机证书同时核对 `Phrase.sameMotive` 的判定结果，该判据要求至少两音、无休止、拼写音程和节奏相同。
 
-`polyphony()` 检查共同发声时段的平行纯音程和不协和音，支持弱位经过音、辅助音及强位延留音。证书逐对调用 `Polyphony.inspectPair` 和 `parallelTimes`。`texture` 按段指定 `melody`、`bass`、`accompaniment` 或 `silent`，伴奏型以从 1 开始的和弦音序号表示，0 为休止。`orchestrate` 为每个声部指定 `violin`、`viola`、`cello`、`flute` 之一，可用 `('viola','pizzicato')` 选择奏法。`Instruments.Chair.valid` 按声部检查实际谱面。MIDI 导出使用对应的 GM 音色编号 40、41、42、73。
+`polyphony()` 检查共同发声时段的平行纯音程和不协和音，支持经过音、辅助音、倚音、延留音、先现音和逸音。证书逐对调用 `Polyphony.inspectPair` 和 `parallelTimes`。`texture` 按段指定 `melody`、`bass`、`accompaniment` 或 `silent`，伴奏型以从 1 开始的和弦音序号表示，0 为休止。`orchestrate` 为每个声部指定 `violin`、`viola`、`cello`、`flute` 之一，可用 `('viola','pizzicato')` 选择奏法。`Instruments.Chair.valid` 按声部检查实际谱面。MIDI 导出使用对应的 GM 音色编号 40、41、42、73。
 
 `learn_style(score, license='CC0', version='1', harmony=['I','V'], width=2, phrases=[2])` 按每小节两拍统计和声、拍位、相邻音程、句首、句尾和句长。`phrases` 指定分句起拍，休止也触发分句。`plan.style(model, enabled=False)` 关闭模型排序。比较可行集合时使用 `max_solutions=None` 并确认两次搜索都耗尽有限域。`record['deletions']` 中 `phase='rhythm'` 的记录给出节奏定值前的时段支持剪枝，可与 `propagate=False` 对照。证书源码生成与 Lean 内核审计分别记录，包复验从版本工程重新生成源码与声明清单。
 

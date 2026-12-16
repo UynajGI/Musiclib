@@ -240,9 +240,7 @@ def checkSpan (t : Duration) (bass : Int) (tones : List Int) : Bool :=
                      f'(Musiclib.Meter.full ⟨{den.bit_length()-1}, List.replicate {n} 1⟩)⟩')
         lines.append('def frames := Polyphony.frames meterPlan certifiedScore')
         for i,j in combinations(range(len(data['names'])),2):
-            ids = {'p:'+e['id'] for v in (i,j) for e in score['voices'][v]}
-            errors = {'poly_parallel','consonance','dissonance'}
-            valid = not any(v['kind'] in errors and set(v['variables'])<=ids for v in report['violations'])
+            valid = not any(v['kind']==f'poly_{i}_{j}' for v in report['violations'])
             expr = (f'(Polyphony.parallelTimes frames {i} {j}).isEmpty && '
                     f'(Polyphony.inspectPair frames {i} {j}).all (fun d ↦ d.resolution.isSome)')
             _test(lines,f'poly_{i}_{j}',expr,valid)
