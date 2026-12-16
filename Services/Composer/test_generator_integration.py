@@ -1,4 +1,5 @@
 from copy import deepcopy
+from fractions import Fraction
 from io import BytesIO
 import json
 from pathlib import Path
@@ -7,8 +8,11 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from Services.Composer import (Chord, Grammar, Note, Plan, Rest, acceptance, build_score,
-                               check_coverage, composer as c, current, generator_certificate,
-                               harmony_at, learn_style, music_rule, release, solve, verify, verify_plan)
+                               check_coverage, compile_plan, composer as c, current, final_degree,
+                               generator_certificate, harmony_at, learn_style, music_rule, release,
+                               reopen, solve, verify, verify_plan)
+from Services.Composer.generator_harmony import analyze, spelled
+from Services.Composer.generator_proof import replay_generator
 
 
 def satb():
@@ -19,6 +23,102 @@ def satb():
 
 def fingerprints(result):
     return {c.digest([x.score, x.harmony]) for x in result.candidates}
+
+
+class GeneratorRegression(unittest.TestCase):
+    def test_reopen_rest_and_pitch(self):
+        plan = Plan(key='C major', meter=(1, 4), sections=[('A', 1)], parts={'x': (60, 60)})
+        result = solve(plan.rhythm('x', [[Rest()], [Note(60)]]), max_solutions=None)
+        parents = {r.score['voices'][0][0]['pitch'] is None: result.select(r) for r in result.candidates}
+        rule = music_rule('avoid', 'pitch', 'x', allowed=[61])
+        for rest, parent in parents.items():
+            project = parent.commit()
+            edit = parent.reopen(part='x', beats=(0, 1), fields=['pitch', 'rest'])
+            revised = solve(edit.require(final_degree('x', 1) if rest else rule), max_solutions=None)
+            chosen, = revised.candidates
+            pitch = chosen.score['voices'][0][0]['pitch']
+            self.assertEqual(None if pitch is None else c._midi_pitch(pitch), 60 if rest else None)
+            revised.select(chosen).commit(project)
+            proof = replay_generator(current(project), current(project, 'v1'))
+            self.assertEqual(proof['program'], 'passed')
+        soft = solve(parents[False].reopen(part='x', beats=(0, 1), fields=['pitch', 'rest']).prefer(rule, [1, 3]),
+                     max_solutions=None)
+        self.assertEqual({r.cost for r in soft.candidates}, {0, Fraction(1, 3)})
+
+    def test_reopen_windows_and_locks(self):
+        plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)], parts={'x': (60, 60)})
+        rows = [[a, b] for a in (Rest(), Note(60)) for b in (Rest(), Note(60))]
+        result = solve(plan.rhythm('x', rows + [[Note(60, 2)]]), max_solutions=None)
+        parent = result.select(next(r for r in result.candidates if all(e['pitch'] is None for e in r.score['voices'][0])))
+        pitch = parent.reopen(part='x', beats=(0, 2), fields=['pitch'])
+        edit = reopen(pitch, part='x', beats=(0, 1), fields=['rest'])
+        self.assertEqual(len(compile_plan(edit).rhythm['r:x:0']), 2)
+        self.assertEqual({tuple(e['pitch'] is None for e in r.score['voices'][0]) for r in solve(edit).candidates},
+                         {(True, True), (False, True)})
+        for locked in (pitch, edit.lock('x', ['pitch']), edit.lock('x', ['rest'])):
+            self.assertEqual(len(compile_plan(locked).rhythm['r:x:0']), 1)
+            self.assertEqual([r.score for r in solve(locked).candidates], [parent.candidate.score])
+
+    def test_reopen_legacy_domain_replay(self):
+        plan = Plan(key='C major', meter=(1, 4), sections=[('A', 1)], parts={'x': (60, 60)})
+        result = solve(plan.rhythm('x', [[Rest()], [Note(60)]]), max_solutions=None)
+        parent = result.select(next(r for r in result.candidates if r.score['voices'][0][0]['pitch'] is None))
+        project = parent.commit()
+        edit = parent.reopen(part='x', beats=(0, 1), fields=['pitch', 'rest'])
+        legacy = solve(edit, max_solutions=1)
+        legacy.record['algorithm'] = 'finite-domain-v1'
+        legacy.record['rhythm']['r:x:0'] = legacy.record['rhythm']['r:x:0'][:1]
+        legacy.select(legacy.candidates[0]).commit(project)
+        self.assertEqual(replay_generator(current(project), current(project, 'v1'))['program'], 'passed')
+
+    def test_contextual_proposal(self):
+        base = Plan(key='C major', meter=(2, 4), sections=[('A', 1), ('B', 1)], parts={'lead': (60, 60)})
+        grammar = Grammar.bar(2, [(1, 'C(2)', {'section': 'A'})])
+        plan = base.propose('lead', grammar)
+        result = solve(plan, max_solutions=None)
+        row, = result.candidates
+        self.assertEqual(row.evidence, verify_plan(plan, row.score, row.harmony))
+        self.assertEqual([len(e['matches']) for e in row.evidence['grammar']], [1, 0])
+        self.assertEqual(result.record['rhythm']['r:lead:1'], compile_plan(base).rhythm['r:lead:1'])
+        proof = replay_generator(current(result.select(row).commit()), None)
+        self.assertEqual(proof, generator_certificate(plan, row.score, row.harmony))
+        self.assertEqual(proof['program'], 'passed')
+        self.assertEqual(fingerprints(solve(base)), fingerprints(result))
+        with self.assertRaisesRegex(ValueError, 'context'):
+            solve(base.require(grammar))
+        for body, reason in [('C(1)', 'length'), ('bar', 'depth'), ('missing', 'unknown grammar token')]:
+            invalid = Grammar.bar(2, [(1, 'C(2)', {'section': 'A'}), (1, body, {'section': 'B'})])
+            with self.assertRaisesRegex(ValueError, reason):
+                solve(base.propose('lead', invalid))
+
+    def test_chorale_spelled_resolution(self):
+        harmonies = ['I7', 'V7/IV']
+        keys = [(71, 70), (67, 67), (64, 64), (48, 48)]
+        plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)],
+                    parts={'s': (60, 79), 'a': (55, 74), 't': (48, 67), 'b': (40, 60)})
+        held = plan.progression([(1, 'I7'), (1, 'I7')], chorale=True)
+        for part, pair in zip('satb', keys):
+            plan = plan.line(part, [Note([k], 1) for k in pair])
+            held = held.line(part, [Note([pair[0]], 1)] * 2)
+        result = solve(held)
+        item, = result.candidates
+        positive = replay_generator(current(result.select(item).commit()), None)
+        self.assertIn('= true := by decide', positive['source'].split('theorem chorale_checked')[1])
+        slots = [(1, h) for h in harmonies]
+        strict = plan.progression(slots, chorale=True)
+        score = build_score([list(pair) for pair in keys])
+        for voice, pair in zip(score['voices'], keys):
+            for event, h, k in zip(voice, harmonies, pair):
+                event['pitch'] = spelled(analyze('C major', h), k)
+        for propagate in (True, False):
+            self.assertFalse(solve(strict, propagate=propagate).feasible)
+        report = verify_plan(strict, score, harmonies)
+        self.assertEqual([e['kind'] for e in report['violations']], ['resolution'])
+        proof = generator_certificate(strict, score, harmonies)
+        self.assertIn('= false := by decide', proof['source'].split('theorem chorale_checked')[1])
+        ordinary = solve(plan.progression(slots))
+        self.assertTrue(ordinary.feasible)
+        self.assertEqual(replay_generator(current(ordinary.select(ordinary.candidates[0]).commit()), None)['program'], 'passed')
 
 
 class Composition(unittest.TestCase):
@@ -204,7 +304,6 @@ class Composition(unittest.TestCase):
             self.assertEqual(release.rerun(path, trusted_program=caller)['status'], 'program-rerun-passed')
 
     def test_assignment_reconstruction(self):
-        from Services.Composer.generator_proof import replay_generator
         plan = Plan(key='C major', meter=(1, 4), sections=[('A', 1)], parts={'x': (60, 72)})
         plan = plan.progression([(1, 'I')])
         result = solve(plan, max_solutions=1)

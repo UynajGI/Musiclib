@@ -170,17 +170,30 @@ def distributed(a, keys):
     return pcs.count(root) == 2 or a['degree'] == 5 and pcs.count(third) == 2
 
 
-def resolution(a, b, x, y, version):
+def _diatonic(pitch):
+    return 7 * pitch['octave'] + 'CDEFGAB'.index(pitch['letter'])
+
+
+def resolution(a, b, x, y, version, *, chorale=False):
+    up = y == x + 1
+    down = y is not None and x - y in (1, 2)
+    held = y == x
+    if chorale and y is not None:
+        src, dst = spelled(a, x), spelled(b, y)
+        steps = _diatonic(dst) - _diatonic(src)
+        up = up and steps == 1
+        down = down and steps == -1
+        held = src == dst
     if a['target'] is not None and (x+1) % 12 == a['target']:
-        return y is not None and (y == x+1 or y == x and a['target'] == b['target'])
+        return up or held and a['target'] == b['target']
     if x % 12 == a['seventh']:
-        return y is not None and (x-y in (1,2) or y == x and a['seventh'] == b['seventh'])
+        return down or held and a['seventh'] == b['seventh']
     if a['tonic'] and a['inversion'] == 2 and x % 12 in a['tones'][:2]:
         root = x % 12 == a['tones'][0]
         dest = scale(a['key'])[6 if root else 1]
         if version >= 2 and root:
             dest = (a['tones'][0] - 1) % 12
-        return y is not None and x-y in (1,2) and y % 12 == dest
+        return down and y % 12 == dest
     return True
 
 
@@ -226,7 +239,8 @@ def harmony_constraints(data, lines):
                     k is not None and cadence_ok(data['cadence'],l[s],m[r],k))
             for x,y in zip(old,now):
                 if x:
-                    yield 'resolution', [prev,h,x]+([y] if y else []), lambda s,r,u,v=None,l=left,m=table: resolution(l[s],m[r],u,v,data['version'])
+                    yield 'resolution', [prev,h,x]+([y] if y else []), lambda s,r,u,v=None,l=left,m=table: resolution(
+                        l[s], m[r], u, v, data['version'], chorale=satb)
                 if satb:
                     yield 'leap', [x,y], lambda a,b: abs(a-b) <= 12
             if satb:

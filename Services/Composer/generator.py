@@ -11,7 +11,7 @@ from types import MappingProxyType
 import tracemalloc
 
 from . import composer as c
-from .generator_check import derivations, midi, role_ok, section_at, shape, verify_plan, recheck
+from .generator_check import derivations, edit_fields, midi, role_ok, section_at, shape, verify_plan, recheck
 from .generator_plan import Plan, Note, event_data, pair, q, scale, section_bars, spell, triad
 from .generator_rules import accepts, bounds, formal_rules, instances, parallel_rules
 from .generator_harmony import analyze, harmony_constraints, local_key, slot, spelled, tones, track
@@ -68,6 +68,8 @@ def _options(data, part, bar, material, rng):
             choices = [[dict(event_data(Note(duration=d)), rest=role == 'R') for role, d in r['events']] for r in hard]
     options = [dict(items=row, derivations=[]) for row in choices]
     for entry, rows in decorations:
+        if not rows:
+            continue
         ordered = _weighted(rows, [q(row['probability']) for row in rows], rng)
         new = []
         for option in options:
@@ -104,7 +106,40 @@ def _length_score(option, counts):
     return Fraction(sum(counts.get(str(k), 0) for k in lengths), len(lengths) or 1)
 
 
+_ALGORITHM = 'finite-domain-v2'
+
+
+def _edit_options(data, part, bar, options, algorithm):
+    width = q(data['width'])
+    start, end = bar * width, (bar + 1) * width
+    old = data['edit']['score']['voices'][data['names'].index(part)]
+    row = [(a, b, e) for a, b, e in c._time_voice(old) if start <= a < end]
+    original = shape(e for _, _, e in row)
+    if algorithm == 'finite-domain-v1':
+        if any(w['part'] == part and 'duration' in w['fields'] and q(w['start']) < end and q(w['end']) > start
+               for w in data['edit']['windows']):
+            return options
+        return [o for o in options if shape(o['items']) == original]
+    fields = [edit_fields(data, part, a, b) for a, b, _ in row]
+    retime = any('duration' in allowed for allowed in fields)
+
+    def matches(items):
+        candidate = shape(items)
+        if len(candidate) != len(original) or any(x[0] != y[0] for x, y in zip(candidate, original)):
+            return retime
+        return all(r == rest or {'pitch', 'rest'} <= allowed
+                   for (_, r), (_, rest), allowed in zip(candidate, original, fields))
+
+    return [o for o in options if matches(o['items'])]
+
+
 def compile_plan(plan, *, seed=0):
+    return _compile_plan(plan, seed, _ALGORITHM)
+
+
+def _compile_plan(plan, seed, algorithm):
+    if algorithm not in ('finite-domain-v1', _ALGORITHM):
+        raise ValueError('unsupported generator algorithm')
     data = plan.data
     rng = Random(seed)
     rhythm, harmony, links = {}, {}, []
@@ -127,12 +162,7 @@ def compile_plan(plan, *, seed=0):
             options = _options(data, p, bar, material[p][bar], rng)
             if data['edit'] and p not in data['lines'] and not any(
                     x['part']==p and bar in section_bars(data,x['section']) for x in data.get('phrases',[])):
-                w = q(data['width'])
-                old = data['edit']['score']['voices'][data['names'].index(p)]
-                row = [e for a, _, e in c._time_voice(old) if bar * w <= a < (bar + 1) * w]
-                if not any(x['part'] == p and 'duration' in x['fields'] and q(x['start']) < (bar + 1) * w
-                           and q(x['end']) > bar * w for x in data['edit']['windows']):
-                    options = [o for o in options if shape(o['items']) == shape(row)]
+                options = _edit_options(data, p, bar, options, algorithm)
             if data['version'] >= 2 and data['enabled']:
                 lengths = data['model'].get('conditional', {}).get('length', {})
                 options.sort(key=lambda opt: _length_score(opt, lengths), reverse=True)
@@ -607,7 +637,7 @@ class _Network:
 
 
 def check_assignment(plan, record, assignment, mapping, score, harmony):
-    problem = compile_plan(plan, seed=record['seed'])
+    problem = _compile_plan(plan, record['seed'], record['algorithm'])
     if c.digest([problem.rhythm, problem.harmony]) != c.digest([record['rhythm'], record['harmony']]):
         raise ValueError('stale compiled generator domains')
     choices = {}
@@ -777,7 +807,7 @@ def solve(plan, *, seed=0, order='smallest_domain', max_nodes=50000, max_solutio
         problem = compile_plan(plan, seed=seed)
         d = plan.data
         rng = Random(seed)
-        record = dict(algorithm='finite-domain-v1', seed=seed, order=order, max_nodes=max_nodes,
+        record = dict(algorithm=_ALGORITHM, seed=seed, order=order, max_nodes=max_nodes,
                       max_solutions=max_solutions, timeout_ms=timeout_ms, propagation=propagate,
                       plan_sha256=c.digest(d), rules=_rules(d), rhythm=problem.rhythm, harmony=problem.harmony,
                       branches=[], deletions=[], complete=[], unexplored=[], responses=[], nodes=0, stop=None)

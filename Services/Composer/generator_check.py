@@ -49,7 +49,8 @@ def derivations(data, part, bar):
     for entry in data['grammars']:
         if entry['part'] == part and bar in entry['bars']:
             g = Grammar(**entry['grammar'])
-            yield entry, g.expand(context=dict(key=local_key(data,bar*q(data['width'])), part=part, bar=bar, section=section_at(data, bar)))
+            context = dict(key=local_key(data, bar*q(data['width'])), part=part, bar=bar, section=section_at(data, bar))
+            yield entry, g.expand(context=context, optional=not entry['hard'])
 
 
 def midi(event):
@@ -134,6 +135,11 @@ def _native(cfg, line, issues):
     return path
 
 
+def edit_fields(data, part, a, b):
+    return {field for w in data['edit']['windows'] if w['part'] == part and q(w['start']) <= a and b <= q(w['end'])
+            for field in w['fields']} - set(data['locks'].get(part, []))
+
+
 def edit_errors(data, score, harmony):
     edit = data['edit']
     if not edit:
@@ -145,8 +151,7 @@ def edit_errors(data, score, harmony):
             for a, b, e in c._time_voice(line):
                 catalog[e['id']] = part, a, b, e
     def allowed(part, a, b):
-        return {field for w in edit['windows'] if w['part'] == part and q(w['start']) <= a and b <= q(w['end'])
-                for field in w['fields']} - set(data['locks'].get(part, []))
+        return edit_fields(data, part, a, b)
     for eid in sorted(old.keys() | new.keys()):
         if eid not in old or eid not in new:
             part, a, b, _ = (old if eid in old else new)[eid]

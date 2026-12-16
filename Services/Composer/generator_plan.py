@@ -165,7 +165,7 @@ class Grammar:
     def bar(cls, length, alternatives, **settings):
         return cls(length, {'bar': alternatives}, **settings)
 
-    def expand(self, *, context=None):
+    def expand(self, *, context=None, optional=False):
         context = context or {}
         if self.direction not in (-1, 1) or min(self.depth, self.max_events, self.limit) <= 0:
             raise ValueError('invalid grammar bounds')
@@ -211,6 +211,8 @@ class Grammar:
                 pending.append((parts + tail, events, tree + [[head, i, level]], weight * q(w),
                                 [level + 1] * len(parts) + rest))
         if not rows:
+            if optional and cuts.keys() == {'context'}:
+                return []
             raise ValueError('no complete grammar derivation: ' + str(dict(cuts)))
         total = sum(q(r['weight']) for r in rows)
         for row in rows:
