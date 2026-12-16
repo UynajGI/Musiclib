@@ -511,9 +511,31 @@ class Plan:
 
     def canon(self, part, target, *, delay, transpose=0):
         d = self.data
-        if q(delay)<=0:
+        delay = q(delay)
+        if delay <= 0:
             raise ValueError('positive delay required')
-        return self.develop(part,(0,d['bars']*q(d['width'])-q(delay)),at=delay,target=target,transpose=transpose)
+        stop = d['bars'] * q(d['width']) - delay
+        plan = self.develop(part, (0, stop), at=delay, target=target, transpose=transpose)
+        if target in d['lines'] or target in d['rhythms'] or any(
+                x['part'] == target for field in ('phrases','grammars','textures') for x in d.get(field, [])):
+            return plan
+        source = d['lines'].get(part)
+        options = d['rhythms'].get(part, [])
+        if not source and len(options) == 1:
+            source = options[0] * d['bars']
+        if not source:
+            return plan
+        answer = [Rest(delay)]
+        elapsed = Fraction(0)
+        for event in source:
+            duration = q(event['duration'])
+            elapsed += duration
+            if elapsed > stop:
+                raise ValueError('canon window must end on a source event boundary')
+            answer.append(Rest(duration) if event['rest'] else Note(duration=duration))
+            if elapsed == stop:
+                break
+        return plan.line(target, answer)
 
     def sequence(self, part, beats, *, step, copies):
         a,b = map(q,beats)

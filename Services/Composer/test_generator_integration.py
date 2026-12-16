@@ -114,9 +114,10 @@ class Composition(unittest.TestCase):
 
     def test_delayed_canon(self):
         plan = Plan(key='C major', meter=(2, 4), sections=[('A', 2)], parts={'x': (60, 62), 'y': (67, 70)})
-        plan = plan.line('x', [Rest(), Note(60), Note(62), Rest()]).line('y', [Rest(), Rest(), Note(), Note()])
+        plan = plan.line('x', [Rest(), Note(60), Note(62), Rest()])
         plan = plan.canon('x', 'y', delay=1, transpose=7)
         item = solve(plan).candidates[0]
+        self.assertEqual([e['pitch'] is None for e in item.score['voices'][1]], [True, True, False, False])
         self.assertEqual(c._midi_pitch(item.score['voices'][1][-1]['pitch']), 69)
         bad = deepcopy(item.score)
         bad['voices'][1][-1]['pitch'] = c._pitch_from_midi(70)
