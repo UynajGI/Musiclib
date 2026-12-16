@@ -197,3 +197,22 @@ class Composition(unittest.TestCase):
             release.package(project, path, inputs={'seed':17}, program=caller)
             release.replay(path, False)
             self.assertEqual(release.rerun(path, trusted_program=caller)['status'], 'program-rerun-passed')
+
+    def test_assignment_reconstruction(self):
+        from Services.Composer.generator_proof import replay_generator
+        plan = Plan(key='C major', meter=(1, 4), sections=[('A', 1)], parts={'x': (60, 72)})
+        plan = plan.progression([(1, 'I')])
+        result = solve(plan, max_solutions=1)
+        row = result.candidates[0]
+        version = current(result.select(row).commit())
+        frozen = version['spec']['generator']
+        var = 'p:' + row.score['voices'][0][0]['id']
+        other = 72 if row.assignment[var] == 60 else 60
+        row.assignment[var] = other
+        with self.assertRaisesRegex(ValueError, 'reconstruction'):
+            result.select(row).commit()
+        frozen['assignment'][var] = other
+        frozen['record']['complete'][0]['assignment'][var] = other
+        frozen['identity'] = c.digest([version['version_id'], {k:v for k,v in frozen.items() if k!='identity'}])
+        with self.assertRaisesRegex(ValueError, 'reconstruction'):
+            replay_generator(version, None)

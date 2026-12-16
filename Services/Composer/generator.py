@@ -575,6 +575,26 @@ class _Network:
         return score, harmony, hits
 
 
+def check_assignment(plan, record, assignment, mapping, score, harmony):
+    problem = compile_plan(plan, seed=record['seed'])
+    if c.digest([problem.rhythm, problem.harmony]) != c.digest([record['rhythm'], record['harmony']]):
+        raise ValueError('stale compiled generator domains')
+    choices = {}
+    for key, options in problem.rhythm.items():
+        index = assignment.get(key)
+        if type(index) is not int or index not in range(len(options)):
+            raise ValueError('invalid rhythm assignment')
+        choices[key] = [index]
+    net = _Network(problem, choices, record)
+    if set(assignment) != choices.keys() | net.domains.keys() or any(
+            assignment[k] not in values for k, values in net.domains.items()):
+        raise ValueError('invalid generator assignment')
+    domains = {k: [assignment[k]] for k in net.domains}
+    actual, labels, _ = net.realize(domains)
+    if actual != score or labels != harmony or c.digest(net.events) != c.digest(mapping):
+        raise ValueError('generator assignment reconstruction mismatch')
+
+
 @dataclass
 class Realization:
     score: dict
@@ -629,6 +649,7 @@ class Selection:
         evidence = verify_plan(plan, chosen.score, chosen.harmony)
         if evidence != chosen.evidence or evidence['status'] != 'passed':
             raise ValueError('candidate evidence mismatch')
+        check_assignment(plan, self.result.record, chosen.assignment, chosen.mapping, chosen.score, chosen.harmony)
         frozen = dict(version=1, plan=data, harmony=chosen.harmony, record=self.result.record,
                       mapping=chosen.mapping, assignment=chosen.assignment, evidence=evidence)
         spec = c.empty_spec(rules=parallel_rules(data) + [dict(id='meter', value=data['meter']), dict(id='tempo', value=data['bpm'])],

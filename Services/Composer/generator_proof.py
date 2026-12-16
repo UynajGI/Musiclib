@@ -412,4 +412,7 @@ def replay_generator(version, parent):
             row['assignment'] == frozen['assignment'] and row['score_sha256'] == c.digest(score)
             and row['cost'] == evidence['exact_cost'] and not row['violations'] for row in record['complete']):
         raise ValueError('inconsistent generator decision')
+    if any(key in plan.data for key in ('track','orchestra','motives','polyphony','phrases','textures','contours')):
+        from .generator import check_assignment
+        check_assignment(plan, record, frozen['assignment'], frozen['mapping'], score, harmony)
     return generator_certificate(plan, score, harmony)
