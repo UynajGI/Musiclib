@@ -13,7 +13,7 @@ import tracemalloc
 from . import composer as c
 from .generator_check import derivations, midi, role_ok, section_at, shape, verify_plan, recheck
 from .generator_plan import Plan, Note, event_data, pair, q, scale, section_bars, spell, triad
-from .generator_rules import accepts, formal_rules, instances, parallel_rules
+from .generator_rules import accepts, bounds, formal_rules, instances, parallel_rules
 from .generator_harmony import analyze, harmony_constraints, local_key, slot, spelled, tones, track
 
 
@@ -117,6 +117,115 @@ def _rules(data):
         for i, r in enumerate(formal_rules(data))] + [
         dict(id=x['kind'], version=1, scope=x.get('part', 'bars'), propagation=True, checker='verify_plan')
         for x in data['controls']]
+
+
+def _joint(problem, d, dom, record):
+    width = q(d['width'])
+    spans = track(d)
+    chords = {f'h:{i}': {s:tones(d,i,s) for s in row['choices']} for i,row in enumerate(spans)}
+    harmony = problem.harmony.copy()
+    constraints = defaultdict(list)
+    events, pitches, parts = {}, {}, defaultdict(list)
+    for part in d['names']:
+        cursor = Fraction(0)
+        lo, hi = d['parts'][part]
+        controls = {r['kind'] for r in d['controls'] if r.get('part') == part}
+        for bar in range(d['bars']):
+            key = f'r:{part}:{bar}'
+            parts[part].append(key)
+            for opt in dom[key]:
+                t = cursor if part in d['lines'] else width*bar
+                row = problem.rhythm[key][opt]
+                notes = events[key,opt] = []
+                for j,item in enumerate(row['items']):
+                    start,t = t,t+q(item['duration'])
+                    var = (key,opt,j)
+                    notes.append((start,t,var))
+                    if item['rest']:
+                        pitches[var] = [None]
+                    else:
+                        values = [midi(item)] if 'pitch' in item else item.get('domain', range(lo,hi+1))
+                        pitches[var] = [k for k in values if lo <= k <= hi]
+                    rel = item.get('relative',{})
+                    roles = [x['row']['events'][j][0] for x in row['derivations'] if x['hard']]
+                    pcs = scale(local_key(d,start))
+                    for i,span in enumerate(spans):
+                        a,b = q(span['start']),q(span['end'])
+                        if start >= b or t <= a:
+                            continue
+                        h = f'h:{i}'
+                        down = 'downbeat' in controls and start <= -(-a//width)*width < min(t,b)
+                        onset = a <= start < b
+                        root = 'root' in controls and (onset or start <= a)
+                        need = down or 'track' in d and start <= a or onset and 'C' in roles
+                        def fits(k,s,m=chords[h],root=root,need=need,onset=onset,r=rel,pcs=pcs,
+                                 scale_only='scale' in controls or 'S' in roles, down=down):
+                            if k is None:
+                                return not down and not root and not d.get('chorale')
+                            chord = m[s]
+                            if need and k%12 not in chord or root and k%12 != chord[0]:
+                                return False
+                            if scale_only and k%12 not in pcs:
+                                return False
+                            if onset and r.get('reference') in ('degree','chord'):
+                                choices = pcs if r['reference'] == 'degree' else chord
+                                return r['value'] <= len(choices) and k%12 == choices[r['value']-1]
+                            return True
+                        constraints[key,opt,h].append((var,fits))
+                if part in d['lines']:
+                    cursor = t
+
+    def narrow(mapping,key,keep,**why):
+        removed = [k for k in mapping[key] if k not in keep]
+        if not removed:
+            return False
+        mapping[key] = [k for k in mapping[key] if k in keep]
+        record['deletions'].append(dict(rule='temporal_support',node=record['nodes'],phase='rhythm',
+                                          variable=str(key),removed=removed,**why))
+        return True
+
+    changed = True
+    while changed and all(dom.values()) and all(harmony.values()):
+        changed = False
+        for key,opts in dom.items():
+            for h,values in harmony.items():
+                support = set()
+                for opt in opts:
+                    checks = constraints[key,opt,h]
+                    allowed = [s for s in values if all(any(test(k,s) for k in pitches[v]) for v,test in checks)]
+                    support.update(allowed)
+                    for var,test in checks:
+                        start,stop,_ = events[key,opt][var[-1]]
+                        keep = [k for k in pitches[var] if any(test(k,s) for s in allowed)]
+                        changed |= narrow(pitches,var,keep,harmony=h,start=pair(start),end=pair(stop),support=allowed)
+                changed |= narrow(harmony,h,support,rhythm=key)
+        for rule in formal_rules(d):
+            if rule['kind'] != 'vertical' or rule['severity'] != 'hard':
+                continue
+            a,b = bounds(d,rule)
+            for j,p in enumerate(rule['parts']):
+                for key in parts[p]:
+                    for opt in dom[key]:
+                        for t,u,v in events[key,opt]:
+                            if u <= a or b <= t or None in pitches[v]:
+                                continue
+                            for other in parts[rule['parts'][1-j]]:
+                                def supported(k):
+                                    for o in dom[other]:
+                                        overlaps = [w for x,y,w in events[other,o] if max(t,x,a)<min(u,y,b)]
+                                        def ok(n):
+                                            if n is None:
+                                                return True
+                                            delta = n-k if j else k-n
+                                            return (delta%12 if rule['modulo_octave'] else delta) in rule['allowed']
+                                        if all(any(ok(n) for n in pitches[w]) for w in overlaps):
+                                            return True
+                                    return False
+                                keep = [k for k in pitches[v] if supported(k)]
+                                changed |= narrow(pitches,v,keep,start=pair(t),end=pair(u),other=other,formal=rule['id'])
+        for key,opts in dom.items():
+            changed |= narrow(dom,key,[o for o in opts if all(pitches[v] for _,_,v in events[key,o])])
+    return harmony,pitches
 
 
 class _Network:
@@ -557,6 +666,7 @@ def solve(plan, *, seed=0, order='smallest_domain', max_nodes=50000, max_solutio
         answers, seen = [], set()
         position = {f'r:{p}:{i}': (i, vi) for i in range(d['bars']) for vi, p in enumerate(d['names'])}
         rhythm = {k: list(range(len(opts))) for k, opts in problem.rhythm.items()}
+        joint = propagate and any(len(v)>1 for v in rhythm.values())
         rhythm_sections = {}
         if order == 'segmented':
             bars = _section_map(d)
@@ -581,8 +691,12 @@ def solve(plan, *, seed=0, order='smallest_domain', max_nodes=50000, max_solutio
                 dom = {**dom, key: [value]}
                 record['branches'].append(dict(node=record['nodes'], variable=key, value=value))
             if net is None:
+                if joint:
+                    supported, pitches = _joint(problem,d,dom,record)
+                    if not all(supported.values()):
+                        continue
                 for left, right, link in problem.links:
-                    if not {'rhythm', 'theme'} & set(link['fields']):
+                    if not propagate or not {'rhythm', 'theme'} & set(link['fields']):
                         continue
                     for source, target in ((left, right), (right, left)):
                         shapes = [shape(problem.rhythm[source][i]['items']) for i in dom[source]]
@@ -597,6 +711,12 @@ def solve(plan, *, seed=0, order='smallest_domain', max_nodes=50000, max_solutio
                     choices = dom
                     net = _Network(problem, choices, record)
                     dom = net.domains.copy()
+                    if joint:
+                        dom.update(supported)
+                        for key,row in net.rows.items():
+                            for j,var in enumerate(row):
+                                if var in dom:
+                                    dom[var] = pitches[key,choices[key][0],j]
                     change = None
             if net:
                 if not all(dom.values()):
