@@ -62,7 +62,7 @@ class Relative:
     def __post_init__(self):
         if self.reference not in ('degree', 'chord', 'previous') or type(self.value) != int:
             raise ValueError('relative pitch requires degree, chord or previous')
-        if self.reference != 'previous' and not 1 <= self.value <= (7 if self.reference == 'degree' else 3):
+        if self.reference != 'previous' and not 1 <= self.value <= 7:
             raise ValueError('invalid relative index')
 
 
@@ -327,9 +327,15 @@ class Plan:
             raise ValueError('unknown part: ' + part)
         return part
 
+    def progression(self, slots, *, keys=None, cadence=None, chorale=False, functional=True):
+        from .generator_harmony import progression
+        return self._update(**progression(self.data, slots, keys or {}, cadence, chorale, functional))
+
     def harmony(self, choices, unit='bar'):
         if unit != 'bar' or not choices:
             raise ValueError('nonempty bar harmony required')
+        if 'track' in self.data or any(not isinstance(s, str) or not s.isalpha() for s in choices):
+            return self.progression([(self.data['width'], choices)] * self.data['bars'])
         for symbol in choices:
             triad(self.data['key'], symbol)
         return self._update(chords=list(dict.fromkeys(choices)))
@@ -346,7 +352,7 @@ class Plan:
                 hard['section'] = section
             return self._update(rules=self.data['rules'] + [hard])
         if rule['kind'] == 'harmony_at':
-            if not all(b in range(self.data['bars']) for b in rule['bars']):
+            if not all(b in range(len(self.data['track']) if 'track' in self.data else self.data['bars']) for b in rule['bars']):
                 raise ValueError('invalid harmony bar')
         elif rule['kind'] in ('root', 'scale', 'final', 'downbeat'):
             self._part(rule['part'])

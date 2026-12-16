@@ -1,0 +1,225 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from fractions import Fraction
+from itertools import combinations
+import re
+
+from .generator_plan import pair, q, scale, section_bars, spell, triad
+
+
+DEGREES = 'I II III IV V VI VII'.split()
+CADENCES = ('perfectAuthentic', 'imperfectAuthentic', 'half', 'phrygianHalf', 'plagal', 'deceptive')
+
+
+@dataclass(frozen=True)
+class Chord:
+    symbol: str
+    inversion: int = 0
+
+    @property
+    def label(self):
+        return self.symbol + (f'@{self.inversion}' if self.inversion else '')
+
+    def tones(self, key):
+        return analyze(key, self.label)['tones']
+
+
+def analyze(key, symbol):
+    match = re.fullmatch(r'([ivIV]+)(7|9|11|13)?(?:/([ivIV]+))?(?:@([123]))?', symbol)
+    if not match:
+        raise ValueError('invalid chord: ' + symbol)
+    roman, size, applied, inv = match.groups()
+    d = DEGREES.index(roman.upper())
+    pcs = scale(key)
+    count = (int(size or 5) + 1) // 2
+    inversion = int(inv or 0)
+    if inversion >= count or applied and roman != 'V':
+        raise ValueError('invalid inversion or applied dominant')
+    target = DEGREES.index(applied.upper()) if applied else 0
+    major = key.endswith('major')
+    dominant = roman == 'V' or d == 4 and major
+    if dominant:
+        d = (target + 4) % 7
+        tones = [(pcs[target] + i) % 12 for i in (7, 11, 2, 5, 9, 0, 4)[:count]]
+    else:
+        tones = [pcs[(d + 2 * i) % 7] for i in range(count)]
+    if applied and (target == 0 or (pcs[(target + 4) % 7] - pcs[target]) % 12 != 7 or set(tones) <= set(pcs)):
+        raise ValueError('invalid secondary dominant')
+    region = 'D' if dominant or d == 6 and major else 'P' if d in (1, 3) else 'T' if d in (0, 2, 5) else None
+    return dict(key=key, degree=d, tones=tones, inversion=inversion, bass=tones[inversion],
+                seventh=tones[3] if count >= 4 else None, applied=target if applied else None,
+                target=pcs[target] if region == 'D' else None, region=region,
+                dominant=dominant and not applied, tonic=d == 0 and count == 3 and not applied)
+
+
+def progression(data, slots, keys, cadence, chorale, functional):
+    width = q(data['width'])
+    if cadence and (cadence not in CADENCES or len(slots) < 2):
+        raise ValueError('invalid final cadence')
+    if chorale and len(data['names']) != 4:
+        raise ValueError('chorale requires SATB order')
+    regions = {i: key for name, key in keys.items() for i in section_bars(data, name)}
+    rows, t = [], Fraction(0)
+    for dur, choices in slots:
+        stop = t + q(dur)
+        if stop <= t or stop > data['bars'] * width or not choices:
+            raise ValueError('invalid harmonic span')
+        key = regions.get(int(t // width), data['key'])
+        if any(t < b * width < stop and regions.get(b, data['key']) != key for b in range(data['bars'])):
+            raise ValueError('split chord at key change')
+        if isinstance(choices, (str, Chord)):
+            choices = [choices]
+        values = list(dict.fromkeys(x.label if isinstance(x, Chord) else x for x in choices))
+        for symbol in values:
+            a = analyze(key, symbol)
+            if chorale and (len(a['tones']) > 4 or key != data['key']):
+                raise ValueError('chorale requires triads or sevenths in one key')
+        rows.append(dict(start=pair(t), end=pair(stop), choices=values, key=key))
+        t = stop
+    if t != width * data['bars']:
+        raise ValueError('harmony must cover the form')
+    return dict(track=rows, chords=list(dict.fromkeys(s for r in rows for s in r['choices'])),
+                cadence=cadence, chorale=chorale, functional=chorale or functional)
+
+
+def track(data):
+    if 'track' in data:
+        return data['track']
+    width = q(data['width'])
+    return [dict(start=pair(i * width), end=pair((i+1) * width), key=data['key'], choices=data['chords'])
+            for i in range(data['bars'])]
+
+
+def slot(data, t):
+    if 'track' not in data:
+        return int(t // q(data['width']))
+    return next((i for i, x in enumerate(data['track']) if q(x['start']) <= t < q(x['end'])), len(data['track'])-1)
+
+
+def local_key(data, t):
+    return data['track'][slot(data, t)]['key'] if 'track' in data else data['key']
+
+
+def tones(data, i, symbol):
+    if 'track' in data:
+        return analyze(data['track'][i]['key'], symbol)['tones']
+    return triad(data['key'], symbol)
+
+
+def spelled(a, k):
+    key = a['key']
+    if k % 12 not in a['tones']:
+        return spell(key, k)
+    letters = 'CDEFGAB'
+    index = letters.index(key[0]) + a['degree'] + 2 * a['tones'].index(k % 12)
+    natural = (0, 2, 4, 5, 7, 9, 11)[index % 7]
+    alt = (k - natural + 6) % 12 - 6
+    return dict(letter=letters[index % 7], alter=alt, octave=(k-natural-alt)//12-1)
+
+
+def connects(a, b):
+    if a['applied'] is not None:
+        return a['target'] == b['tones'][0] and b['applied'] is None
+    if a['key'] != b['key']:
+        return True
+    if a['tonic'] and a['inversion'] == 2:
+        return b['dominant']
+    if b['tonic'] and b['inversion'] == 2:
+        return a['region'] == 'P'
+    if a['degree'] == 3 and len(a['tones']) == 3 and b['tonic']:
+        return True
+    return (a['region'], b['region']) in {('T','T'), ('T','P'), ('T','D'), ('P','P'), ('P','D'), ('D','D'), ('D','T')}
+
+
+def cadence_ok(form, a, b, k):
+    if a['key'] != b['key'] or not connects(a,b) or k % 12 not in b['tones']:
+        return False
+    root = a['inversion'] == b['inversion'] == 0
+    iv = a['degree'] == 3 and len(a['tones']) == 3 and a['applied'] is None
+    if form == 'plagal':
+        return iv and b['tonic'] and root
+    if form == 'deceptive':
+        return a['dominant'] and b['degree'] == 5 and len(b['tones']) == 3 and not b['inversion'] and b['applied'] is None
+    if form in ('half', 'phrygianHalf'):
+        half = not a['dominant'] and b['dominant'] and not b['inversion'] and len(b['tones']) == 3
+        return half and (form == 'half' or iv and a['inversion'] == 1 and a['key'].endswith('minor'))
+    perfect = root and k % 12 == b['tones'][0]
+    return a['dominant'] and b['tonic'] and b['inversion'] != 2 and perfect == (form == 'perfectAuthentic')
+
+
+def distributed(a, keys):
+    pcs = [k % 12 for k in keys]
+    root, third, fifth, *extra = a['tones']
+    if not {root, third, *extra} <= set(pcs):
+        return False
+    if any(pcs.count((x-1) % 12) > 1 for x in (scale(a['key'])[0], a['target']) if x is not None):
+        return False
+    if fifth not in pcs:
+        return not a['inversion'] and pcs.count(root) == (2 if extra else 3)
+    if extra or a['inversion'] == 1:
+        return True
+    if a['inversion'] == 2:
+        return pcs.count(fifth) == 2
+    return pcs.count(root) == 2 or a['degree'] == 5 and pcs.count(third) == 2
+
+
+def resolution(a, b, x, y):
+    if a['target'] is not None and (x+1) % 12 == a['target']:
+        return y is not None and (y == x+1 or y == x and a['target'] == b['target'])
+    if x % 12 == a['seventh']:
+        return y is not None and (x-y in (1,2) or y == x and a['seventh'] == b['seventh'])
+    if a['tonic'] and a['inversion'] == 2 and x % 12 in a['tones'][:2]:
+        return y is not None and x-y in (1,2) and y % 12 == scale(a['key'])[6 if x % 12 == a['tones'][0] else 1]
+    return True
+
+
+def motion(x, y, u, v, outer):
+    if (x-u)*(y-v) <= 0 or (u-v) % 12 not in (0,7):
+        return True
+    return (x-y) % 12 != (u-v) % 12 and (not outer or abs(x-u) <= 2)
+
+
+def harmony_constraints(data, lines):
+    if 'track' not in data:
+        return
+    satb = data['chorale']
+    before = None
+    for i, row in enumerate(data['track']):
+        t, stop = q(row['start']), q(row['end'])
+        h = f'h:{i}'
+        table = {s: analyze(row['key'], s) for s in row['choices']}
+        now = [next((x for a,b,x in line if a <= t < b), None) for line in lines.values()]
+        sounding = [x for x in now if x]
+        yield 'actual_inversion', [h, *sounding], lambda s,*ks,m=table: bool(ks) and min(ks)%12 == m[s]['bass']
+        for x in sounding:
+            yield 'chord_tone', [h,x], lambda s,k,m=table: k%12 in m[s]['tones']
+        if satb:
+            if len(sounding) != 4 or any(not any(a <= t and stop <= b and x for a,b,x in line) for line in lines.values()):
+                yield 'chorale_duration', [h], lambda _: False
+                return
+            for x, (lo,hi) in zip(now, ((60,79),(55,74),(48,67),(40,60))):
+                yield 'register', [x], lambda k,l=lo,u=hi: l <= k <= u
+            for x,y,n in zip(now,now[1:],(12,12,19)):
+                yield 'spacing', [x,y], lambda a,b,d=n: 0 <= a-b <= d
+            yield 'inversion', [h,now[-1]], lambda s,k,m=table: k%12 == m[s]['bass']
+            yield 'distribution', [h,*now], lambda s,*ks,m=table: distributed(m[s],ks)
+        if before:
+            prev, old, left = before
+            if data['functional']:
+                yield 'function', [prev,h], lambda s,r,l=left,m=table: connects(l[s],m[r])
+            if data['cadence'] and i == len(data['track'])-1:
+                yield 'cadence', [prev,h,*now[:1]] if now[0] else [prev,h], lambda s,r,k=None,l=left,m=table: (
+                    k is not None and cadence_ok(data['cadence'],l[s],m[r],k))
+            for x,y in zip(old,now):
+                if x:
+                    yield 'resolution', [prev,h,x]+([y] if y else []), lambda s,r,u,v=None,l=left,m=table: resolution(l[s],m[r],u,v)
+                if satb:
+                    yield 'leap', [x,y], lambda a,b: abs(a-b) <= 12
+            if satb:
+                for j,k in combinations(range(4),2):
+                    yield 'voice_leading', [old[j],old[k],now[j],now[k]], lambda *xs,o=(j,k)==(0,3): motion(*xs,o)
+                    if k == j+1:
+                        for x,y in ((old[j],now[k]),(now[j],old[k])):
+                            yield 'overlap', [x,y], lambda a,b: a >= b
+        before = h, now, table

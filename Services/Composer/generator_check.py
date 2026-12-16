@@ -7,6 +7,7 @@ from time import perf_counter
 from . import composer as c
 from .generator_plan import Grammar, pair, q, scale, section_bars, triad
 from .generator_rules import accepts, formal_rules, instances, parallel_rules
+from .generator_harmony import analyze, harmony_constraints, local_key, slot, spelled, tones, track
 
 
 def windows(score):
@@ -47,7 +48,7 @@ def derivations(data, part, bar):
     for entry in data['grammars']:
         if entry['part'] == part and bar in entry['bars']:
             g = Grammar(**entry['grammar'])
-            yield entry, g.expand(context=dict(key=data['key'], part=part, bar=bar, section=section_at(data, bar)))
+            yield entry, g.expand(context=dict(key=local_key(data,bar*q(data['width'])), part=part, bar=bar, section=section_at(data, bar)))
 
 
 def midi(event):
@@ -72,14 +73,15 @@ def role_ok(role, k, target, chord, pcs, cfg):
     return role == 'X'
 
 
-def _matches(row, events, chord, pcs, cfg):
-    keys = [midi(e) for e in events]
+def _matches(row, segment, chords, data, cfg):
+    keys = [midi(e) for _,_,e in segment]
     return len(row['events']) == len(keys) and all(
-        q(d) == q(events[i]['duration']) and role_ok(role, keys[i], next((v for v in keys[i + 1:] if v is not None), None), chord, pcs, cfg)
+        q(d) == q(segment[i][2]['duration']) and role_ok(role, keys[i], next((v for v in keys[i + 1:] if v is not None), None),
+            chords[slot(data,segment[i][0])],scale(local_key(data,segment[i][0])),cfg)
         for i, (role, d) in enumerate(row['events']))
 
 
-def _material(items, line, chords, pcs, width):
+def _material(items, line, chords, data):
     if len(items) != len(line):
         return False
     last = None
@@ -95,9 +97,10 @@ def _material(items, line, chords, pcs, width):
             ref, value = item['relative']['reference'], item['relative']['value']
             if ref == 'previous' and (last is None or k - last != value):
                 return False
-            if ref == 'degree' and k % 12 != pcs[value - 1]:
+            chord = chords[slot(data,a)]
+            if ref == 'degree' and k % 12 != scale(local_key(data,a))[value - 1]:
                 return False
-            if ref == 'chord' and k % 12 != chords[int(a // width)][value - 1]:
+            if ref == 'chord' and (value > len(chord) or k % 12 != chord[value-1]):
                 return False
         if k is not None:
             last = k
@@ -162,8 +165,8 @@ def edit_errors(data, score, harmony):
             issues.append(dict(kind='edit_lock', event=eid, fields=sorted(changed - fields), part=p,
                                before=[pair(a), pair(b)], after=[pair(u), pair(v)]))
     for i, (x, y) in enumerate(zip(edit['harmony'], harmony, strict=True)):
-        width = q(data['width'])
-        if x != y and not any('harmony' in allowed(p, i * width, (i + 1) * width) for p in data['names']):
+        span = track(data)[i]
+        if x != y and not any('harmony' in allowed(p,q(span['start']),q(span['end'])) for p in data['names']):
             issues.append(dict(kind='edit_harmony', bar=i))
     return issues
 
@@ -174,14 +177,14 @@ def verify_plan(plan, score, harmony, *, performance=None):
     if any(not e.get('id') for line in score['voices'] for e in line):
         raise ValueError('missing event id')
     c.score_events(score)
-    if len(score['voices']) != len(data['names']) or len(harmony) != data['bars']:
+    spans = track(data)
+    if len(score['voices']) != len(data['names']) or len(harmony) != len(spans):
         raise ValueError('part or harmony count mismatch')
     spec = c.empty_spec(rules=parallel_rules(data))
     base = c._verify_base(score, spec, None, False, {}, {})
     issues = list(base['violations']) + edit_errors(data, score, harmony)
     width = q(data['width'])
-    pcs = scale(data['key'])
-    chords = [triad(data['key'], h) for h in harmony]
+    chords = [tones(data,i,h) for i,h in enumerate(harmony)]
     lines = {p: c._time_voice(v) for p, v in zip(data['names'], score['voices'])}
     frames = windows(score)
     totals = [pair(line[-1][1]) for line in lines.values()]
@@ -197,10 +200,10 @@ def verify_plan(plan, score, harmony, *, performance=None):
     allocation, derivation, harmony_rows, shared = [], [], [], []
     root_parts = [x['part'] for x in data['controls'] if x['kind'] == 'root']
     for i, symbol in enumerate(harmony):
-        pos = width * i
+        pos = q(spans[i]['start'])
         required = [v for x in data['controls'] if x['kind'] == 'harmony_at'
                     for b, v in zip(x['bars'], x['values']) if b == i]
-        if symbol not in data['chords'] or any(symbol != v for v in required):
+        if symbol not in spans[i]['choices'] or any(symbol != v for v in required):
             issues.append(dict(kind='harmony_at', bar=i))
         sounds = [midi(e) for line in lines.values() for a, b, e in line if a <= pos < b and midi(e) is not None]
         low = min(sounds, default=None)
@@ -208,6 +211,18 @@ def verify_plan(plan, score, harmony, *, performance=None):
                                  outside=[k for k in sounds if k % 12 not in chords[i]]))
         if root_parts and (low is None or low % 12 != chords[i][0]):
             issues.append(dict(kind='actual_bass', bar=i, bass=low))
+        if 'track' in data:
+            harmony_rows[-1].update(start=pair(pos), end=spans[i]['end'], analysis=analyze(spans[i]['key'],symbol))
+    timeline = {p: [(a,b,'p:'+e['id'] if midi(e) is not None else None) for a,b,e in line] for p,line in lines.items()}
+    values = {'p:'+e['id']:midi(e) for line in lines.values() for _,_,e in line}
+    values.update({f'h:{i}':h for i,h in enumerate(harmony)})
+    checked = []
+    if all(h in s['choices'] for s,h in zip(spans,harmony)):
+        for kind,names,test in harmony_constraints(data,timeline):
+            valid = test(*(values[n] for n in names))
+            checked.append(dict(kind=kind,variables=names,valid=valid))
+            if not valid:
+                issues.append(checked[-1])
     for part, line in lines.items():
         lo, hi = data['parts'][part]
         controls = [x for x in data['controls'] if x.get('part') == part]
@@ -217,30 +232,33 @@ def verify_plan(plan, score, harmony, *, performance=None):
             allocation.append(dict(part=part, id=e['id'], key=k, bounds=[lo, hi]))
             if k is not None and not lo <= k <= hi:
                 issues.append(dict(kind='range', event=e['id'], key=k))
+            if k is not None and data.get('chorale') and e['pitch'] != spelled(harmony_rows[slot(data,a)]['analysis'],k):
+                issues.append(dict(kind='spelling',event=e['id']))
         if line[-1][1] != expected:
             continue
-        if part in data['lines'] and not _material(data['lines'][part], line, chords, pcs, width):
+        if part in data['lines'] and not _material(data['lines'][part], line, chords, data):
             issues.append(dict(kind='material', part=part))
         for rule in controls:
             kind = rule['kind']
-            if kind == 'final' and (not sounding or midi(sounding[-1][1]) % 12 != pcs[rule['degree'] - 1]):
+            if kind == 'final' and (not sounding or midi(sounding[-1][1]) % 12 != scale(local_key(data,sounding[-1][0]))[rule['degree'] - 1]):
                 issues.append(dict(kind=kind, part=part))
-            if kind == 'scale' and any(midi(e) % 12 not in pcs for _, e in sounding):
+            if kind == 'scale' and any(midi(e) % 12 not in scale(local_key(data,a)) for a,e in sounding):
                 issues.append(dict(kind=kind, part=part))
-            if kind == 'root' and any(midi(e) % 12 != chords[int(a // width)][0] for a, e in sounding):
+            if kind == 'root' and any(midi(e) % 12 != chords[slot(data,a)][0] for a, e in sounding):
                 issues.append(dict(kind=kind, part=part))
-        for bar, chord in enumerate(chords):
+        for bar in range(data['bars']):
             start = width * bar
+            chord = chords[slot(data,start)]
             segment = [(a, b, e) for a, b, e in line if start <= a < start + width]
             events = [e for _, _, e in segment]
             down = next((midi(e) for a, b, e in line if a <= start < b), None)
             for rule in controls:
                 if rule['kind'] in ('root', 'downbeat') and (down is None or down % 12 not in (chord[:1] if rule['kind'] == 'root' else chord)):
                     issues.append(dict(kind=rule['kind'], part=part, bar=bar))
-            if part in data['rhythms'] and not any(_material(row, segment, chords, pcs, width) for row in data['rhythms'][part]):
+            if part in data['rhythms'] and not any(_material(row, segment, chords, data) for row in data['rhythms'][part]):
                 issues.append(dict(kind='rhythm', part=part, bar=bar))
             for entry, options in derivations(data, part, bar):
-                matches = [r for r in options if _matches(r, events, chord, pcs, entry['grammar'])]
+                matches = [r for r in options if _matches(r, segment, chords, data, entry['grammar'])]
                 derivation.append(dict(part=part, bar=bar, hard=entry['hard'], matches=matches))
                 if entry['hard'] and not matches:
                     issues.append(dict(kind='grammar', part=part, bar=bar))
@@ -294,6 +312,8 @@ def verify_plan(plan, score, harmony, *, performance=None):
                 coverage=dict(program='whole_score', lean='pending', unverified=['listening', 'four_voice_cadence']))
     if results:
         report['formal_rules'] = results
+    if 'track' in data:
+        report['part_writing'] = checked
     return report
 
 

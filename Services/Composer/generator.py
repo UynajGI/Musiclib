@@ -14,6 +14,7 @@ from . import composer as c
 from .generator_check import derivations, midi, role_ok, section_at, shape, verify_plan, recheck
 from .generator_plan import Plan, Note, event_data, pair, q, scale, section_bars, spell, triad
 from .generator_rules import accepts, formal_rules, instances, parallel_rules
+from .generator_harmony import analyze, harmony_constraints, local_key, slot, spelled, tones, track
 
 
 def _readonly(value):
@@ -77,8 +78,8 @@ def compile_plan(plan, *, seed=0):
     rng = Random(seed)
     rhythm, harmony, links = {}, {}, []
     material = {p: _bars(data, p) for p in data['names']}
-    for bar in range(data['bars']):
-        values = list(data['chords'])
+    for bar, span in enumerate(track(data)):
+        values = list(span['choices'])
         for rule in data['controls']:
             if rule['kind'] == 'harmony_at':
                 for b, symbol in zip(rule['bars'], rule['values']):
@@ -86,10 +87,11 @@ def compile_plan(plan, *, seed=0):
                         values = [v for v in values if v == symbol]
         if data['edit']:
             w = q(data['width'])
-            if not any('harmony' in x['fields'] and q(x['start']) <= bar * w and (bar + 1) * w <= q(x['end'])
+            if not any('harmony' in x['fields'] and q(x['start']) <= q(span['start']) and q(span['end']) <= q(x['end'])
                        for x in data['edit']['windows']):
                 values = [v for v in values if v == data['edit']['harmony'][bar]]
         harmony[f'h:{bar}'] = values
+    for bar in range(data['bars']):
         for p in data['names']:
             key = f'r:{p}:{bar}'
             options = _options(data, p, bar, material[p][bar], rng)
@@ -123,10 +125,9 @@ class _Network:
         self.record = record
         self.rules, self.by_var, self.hints = [], defaultdict(list), defaultdict(list)
         self.domains = deepcopy(problem.harmony)
-        self.position = {f'h:{i}': (q(d['width']) * i, -1) for i in range(d['bars'])}
+        self.position = {f'h:{i}': (q(x['start']), -1) for i,x in enumerate(track(d))}
         self.events, self.lines, self.rows = {}, {}, {}
-        self.chords = {h: triad(d['key'], h) for h in d['chords']}
-        self.pcs = scale(d['key'])
+        self.chords = {f'h:{i}': {s: tones(d,i,s) for s in span['choices']} for i,span in enumerate(track(d))}
         old = {}
         if d['edit']:
             for line in d['edit']['score']['voices']:
@@ -167,8 +168,12 @@ class _Network:
                     if prev:
                         transitions[start].append((prev, var))
                     prev = var
-                self.roles(option, row, f'h:{i}')
+                self.roles(option, row)
             self.constraints(p)
+        timelines = {p: [(q(self.events[x]['onset']), q(self.events[x]['end']), x if x in self.domains else None)
+                         for x in line] for p,line in self.lines.items()}
+        for rule in harmony_constraints(d, timelines):
+            self.add(*rule)
         for left, right, link in problem.links:
             if {'theme', 'pitch'} & set(link['fields']):
                 for x, y in zip(self.rows[left], self.rows[right]):
@@ -177,7 +182,7 @@ class _Network:
         self.sections = {}
         if record['order'] == 'segmented':
             sections = _section_map(d)
-            self.sections = {f'h:{bar}': section for bar, section in enumerate(sections)}
+            self.sections = {f'h:{i}': sections[int(q(x['start'])//q(d['width']))] for i,x in enumerate(track(d))}
             self.sections.update({var: sections[e['bar']] for var, e in self.events.items()})
         self.transitions = []
         self.formal, self.soft, self.locations = [], defaultdict(list), {}
@@ -227,7 +232,8 @@ class _Network:
         self.rules.append((kind, names, predicate))
 
     def pitch(self, var, key):
-        return self.events[var]['item'].get('pitch') or spell(self.data['key'], key)
+        event = self.events[var]
+        return event['item'].get('pitch') or spell(local_key(self.data,q(event['onset'])),key)
 
     def parallel(self, names, keys):
         return c._parallel_quality(*(self.pitch(n, k) for n, k in zip(names, keys)))
@@ -239,14 +245,15 @@ class _Network:
         previous = None
         for var in notes:
             e = self.events[var]
-            h = f"h:{e['bar']}"
+            h = f"h:{slot(data,q(e['onset']))}"
+            pcs = scale(local_key(data,q(e['onset'])))
             rel = e['item'].get('relative')
             if rel:
                 n, ref = rel['value'], rel['reference']
                 if ref == 'degree':
-                    self.add('degree', [var], lambda k, x=n: k % 12 == self.pcs[x - 1])
+                    self.add('degree', [var], lambda k,x=n,p=pcs: k % 12 == p[x-1])
                 if ref == 'chord':
-                    self.add('chord', [var, h], lambda k, symbol, x=n: k % 12 == self.chords[symbol][x - 1])
+                    self.add('chord', [var,h], lambda k,s,x=n,m=self.chords[h]: x <= len(m[s]) and k%12 == m[s][x-1])
                 if ref == 'previous':
                     if not previous:
                         raise ValueError('relative pitch without previous note')
@@ -257,30 +264,33 @@ class _Network:
                     continue
                 kind = rule['kind']
                 if kind == 'scale':
-                    self.add(kind, [var], lambda k: k % 12 in self.pcs)
+                    self.add(kind, [var], lambda k,a=pcs: k % 12 in a)
                 if kind == 'final' and var == notes[-1]:
-                    self.add(kind, [var], lambda k, n=rule['degree']: k % 12 == self.pcs[n - 1])
+                    self.add(kind, [var], lambda k,n=rule['degree'],a=pcs: k % 12 == a[n-1])
                 if kind == 'root':
-                    self.add(kind, [var, h], lambda k, symbol: k % 12 == self.chords[symbol][0])
+                    self.add(kind, [var,h], lambda k,s,m=self.chords[h]: k%12 == m[s][0])
                 if kind == 'downbeat' and q(e['onset']) % width == 0:
-                    self.add(kind, [var, h], lambda k, symbol: k % 12 in self.chords[symbol])
+                    self.add(kind, [var,h], lambda k,s,m=self.chords[h]: k%12 in m[s])
 
-    def roles(self, option, row, harmony):
+    def roles(self, option, row):
         for derivation in option['derivations']:
             cfg = derivation['grammar']
             for i, (role, _) in enumerate(derivation['row']['events']):
                 if role in ('R', 'X'):
                     continue
                 var = row[i]
+                onset = q(self.events[var]['onset'])
+                harmony = f'h:{slot(self.data,onset)}'
+                pcs = scale(local_key(self.data,onset))
                 target = next((x for x in row[i + 1:] if x in self.domains), None)
                 if role == 'A':
                     names = [var, target]
                     def test(k, t, g=cfg):
-                        return role_ok('A', k, t, [], self.pcs, g)
+                        return role_ok('A', k, t, [], [], g)
                 else:
                     names = [var, harmony]
-                    def test(k, h, g=cfg, r=role):
-                        return role_ok(r, k, None, self.chords[h], self.pcs, g)
+                    def test(k,h,g=cfg,r=role,m=self.chords[harmony],a=pcs):
+                        return role_ok(r,k,None,m[h],a,g)
                 if derivation['hard']:
                     self.add('grammar-' + role, names, test)
                 else:
@@ -296,13 +306,16 @@ class _Network:
         index = line.index(var)
         neighbors = [domains[line[i]][0] for i in (index - 1, index + 1)
                      if 0 <= i < len(line) and len(domains.get(line[i], [])) == 1]
-        harmony = domains[f"h:{event['bar']}"]
-        chord = self.chords[harmony[0]] if len(harmony) == 1 else []
+        t = q(event['onset'])
+        h = f'h:{slot(self.data,t)}'
+        harmony = domains[h]
+        chord = self.chords[h][harmony[0]] if len(harmony) == 1 else []
+        pcs = scale(local_key(self.data,t))
         model = self.data['model'] if self.data['enabled'] else None
 
         def weight(k):
             pc = k % 12
-            value = 2 if pc in self.pcs else 1
+            value = 2 if pc in pcs else 1
             if pc in chord and q(event['onset']) % q(self.data['width']) == 0:
                 value *= 2
             for other in neighbors:
@@ -368,17 +381,20 @@ class _Network:
 
     def realize(self, domains):
         voices = []
+        harmony = [domains[f'h:{i}'][0] for i in range(len(self.chords))]
         for line in self.lines.values():
             events = []
             for x in line:
                 e = self.events[x]
                 item = e['item']
                 pitch = None if item['rest'] else self.pitch(x, domains[x][0])
+                if pitch and 'pitch' not in item and 'track' in self.data:
+                    i = slot(self.data,q(e['onset']))
+                    pitch = spelled(analyze(self.data['track'][i]['key'],harmony[i]),domains[x][0])
                 event = item.get('fixed', dict(id=e['id'], pitch=pitch, duration=item['duration']))
                 events.append(deepcopy(event))
             voices.append(events)
         score = dict(version=1, voices=voices)
-        harmony = [domains[f'h:{i}'][0] for i in range(self.data['bars'])]
         hits = []
         for onset, keys in self.transitions:
             quality = self.parallel(keys, [domains[x][0] for x in keys])
@@ -503,7 +519,7 @@ def _boundary(net, domains, section, bar):
     links = [link for link in net.data['shares'] if
              (section_bars(net.data, link['source']).start < bar) != (section_bars(net.data, link['target']).start < bar)]
     return dict(node=net.record['nodes'], section=net.data['sections'][section][0], beat=pair(beat),
-                harmony=[domains[f'h:{bar - 1}'], domains[f'h:{bar}']], events=adjacent,
+                harmony=[domains[f'h:{i}'] for i,x in enumerate(track(net.data)) if q(x['start']) <= beat <= q(x['end'])], events=adjacent,
                 pending=pending, shares=links)
 
 
