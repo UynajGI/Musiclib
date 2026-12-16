@@ -6,7 +6,7 @@ def run(seed):
                      order=['A', 'B', 'A', 'C'], returns=['lead'],
                      parts={'lead': (64, 84), 'middle': (50, 63), 'bass': (36, 48)})
     plan = plan.orchestrate({'lead': 'violin', 'middle': ('viola', 'pizzicato'), 'bass': 'cello'})
-    plan = plan.progression([(2, 'I')] * 6 + [(2, 'V7'), (2, 'I')],
+    plan = plan.progression([(2, ['I', 'vi']), (2, ['I', 'IV'])] * 3 + [(2, ['V', 'V7']), (2, 'I')],
                             keys={'B': 'G major'}, cadence='perfectAuthentic')
     grammar = Grammar(4, {'bar': [(1, 'head C(1) S(1)')],
                           'head': [(2, 'C(1) S(1)'), (1, 'C(1) A(1)')]})

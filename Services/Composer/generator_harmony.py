@@ -107,6 +107,12 @@ def tones(data, i, symbol):
     return triad(data['key'], symbol)
 
 
+def bass_pc(data, i, symbol):
+    if 'track' in data:
+        return analyze(data['track'][i]['key'],symbol)['bass']
+    return triad(data['key'],symbol)[0]
+
+
 def spelled(a, k):
     key = a['key']
     if k % 12 not in a['tones']:
@@ -191,7 +197,10 @@ def harmony_constraints(data, lines):
         table = {s: analyze(row['key'], s) for s in row['choices']}
         now = [next((x for a,b,x in line if a <= t < b), None) for line in lines.values()]
         sounding = [x for x in now if x]
-        yield 'actual_inversion', [h, *sounding], lambda s,*ks,m=table: bool(ks) and min(ks)%12 == m[s]['bass']
+        points = {t} | {a for line in lines.values() for a,_,_ in line if t<a<stop}
+        for point in sorted(points):
+            active = [x for line in lines.values() for a,b,x in line if a<=point<b and x]
+            yield 'actual_inversion', [h,*active], lambda s,*ks,m=table: bool(ks) and min(ks)%12==m[s]['bass']
         for x in sounding:
             yield 'chord_tone', [h,x], lambda s,k,m=table: k%12 in m[s]['tones']
         if satb:

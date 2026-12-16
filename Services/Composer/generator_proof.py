@@ -206,15 +206,22 @@ def sounding (t : Duration) (v : Voice) : Option Int := do
   let e ← (timeline v).find? fun e ↦ decide (e.start ≤ t ∧ t < e.stop)
   return (← e.pitch).chromatic
 
-def checkSpan (t : Duration) (bass : Int) (tones : List Int) : Bool :=
+def bassAt (t : Duration) (bass : Int) : Bool :=
   let ks := certifiedScore.voices.filterMap (sounding t)
-  ks.all (fun k ↦ tones.contains (k % 12)) &&
-    ks.any (fun k ↦ k % 12 == bass && ks.all (fun j ↦ decide (k ≤ j)))
+  ks.any (fun k ↦ k % 12 == bass && ks.all (fun j ↦ decide (k ≤ j)))
+
+def checkSpan (t u : Duration) (bass : Int) (tones : List Int) : Bool :=
+  let ks := certifiedScore.voices.filterMap (sounding t)
+  ks.all (fun k ↦ tones.contains (k % 12)) && bassAt t bass &&
+    certifiedScore.voices.all (fun v ↦ (timeline v).all (fun e ↦
+      if t < e.start ∧ e.start < u then bassAt e.start bass else true))
 ''')
         for i,row in enumerate(report['harmony']):
             bass = row['analysis']['bass']
-            expr = f'checkSpan {_duration(q(row["start"]))} {bass} {_ints(row["chord"])}'
-            _test(lines,f'span_{i}',expr,not row['outside'] and row['bass'] is not None and row['bass']%12==bass)
+            span = f'{_duration(q(row["start"]))} {_duration(q(row["end"]))}'
+            expr = f'checkSpan {span} {bass} {_ints(row["chord"])}'
+            valid = not row['outside'] and row['bass'] is not None and all(w['valid'] for w in row['bass_windows'])
+            _test(lines,f'span_{i}',expr,valid)
             scope.append(f'sonority_and_inversion:{i}')
     if data.get('motives'):
         if 'import Syntax.RuleSet' not in lines:

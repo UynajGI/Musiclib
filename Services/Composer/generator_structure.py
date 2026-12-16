@@ -1,7 +1,7 @@
 from fractions import Fraction
 from itertools import combinations
 
-from .generator_harmony import local_key, slot, tones
+from .generator_harmony import bass_pc, local_key, slot, track
 from .generator_plan import Grammar, Note, Relative, Rest, event_data, pair, q, scale, section_bars
 
 
@@ -76,8 +76,9 @@ def structural(data, lines):
                         if y and max(a,r,t)<min(b,s,u):
                             yield 'texture_'+role,[x,y],lambda k,l,high=role=='melody': k>=l if high else k<=l
             if role == 'bass':
-                i = slot(data,a)
-                yield 'texture_bass',[x,f'h:{i}'],lambda k,s,i=i: k%12==tones(data,i,s)[0]
+                for i,span in enumerate(track(data)):
+                    if max(a,t,q(span['start']))<min(b,u,q(span['end'])):
+                        yield 'texture_bass',[x,f'h:{i}'],lambda k,s,i=i: k%12==bass_pc(data,i,s)
     for i,link in enumerate(data.get('motives',[])):
         t,u,v = map(q,(link['start'],link['end'],link['at']))
         dur = u-t

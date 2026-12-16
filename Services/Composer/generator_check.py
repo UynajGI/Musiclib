@@ -214,6 +214,16 @@ def verify_plan(plan, score, harmony, *, performance=None):
             issues.append(dict(kind='actual_bass', bar=i, bass=low))
         if 'track' in data:
             harmony_rows[-1].update(start=pair(pos), end=spans[i]['end'], analysis=analyze(spans[i]['key'],symbol))
+            expected_bass = harmony_rows[-1]['analysis']['bass']
+            bass_windows = []
+            for frame in frames:
+                start,stop = max(pos,q(frame['start'])),min(q(spans[i]['end']),q(frame['end']))
+                if start>=stop:
+                    continue
+                low = min((e['key'] for e in frame['active']),default=None)
+                bass_windows.append(dict(start=pair(start),end=pair(stop),bass=low,expected=expected_bass,
+                                         valid=low is not None and low%12==expected_bass))
+            harmony_rows[-1]['bass_windows'] = bass_windows
     timeline = {p: [(a,b,'p:'+e['id'] if midi(e) is not None else None) for a,b,e in line] for p,line in lines.items()}
     values = {'p:'+e['id']:midi(e) for line in lines.values() for _,_,e in line}
     values.update({f'h:{i}':h for i,h in enumerate(harmony)})

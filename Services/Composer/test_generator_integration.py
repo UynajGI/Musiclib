@@ -53,6 +53,29 @@ class Composition(unittest.TestCase):
         self.assertTrue(solve(p).feasible)
         self.assertFalse(solve(p.progression([(1, 'V7/V'), (1, 'I')])).feasible)
 
+    def test_bass_changes_inside_span(self):
+        plan = Plan(key='C major',meter=(2,4),sections=[('A',1)],parts={'lead':(60,72),'bass':(48,55)})
+        plan = plan.progression([(2,'I')]).line('lead',[Note(64,2)])
+        plan = plan.line('bass',[Note(48),Note([48,52])])
+        fast, slow = [solve(plan,propagate=p,max_solutions=None) for p in (True,False)]
+        self.assertEqual(fingerprints(fast), fingerprints(slow))
+        self.assertEqual(len(fast.candidates),1)
+        item = fast.candidates[0]
+        bad = deepcopy(item.score)
+        bad['voices'][1][1]['pitch'] = c._pitch_from_midi(52)
+        report = verify_plan(plan,bad,item.harmony)
+        self.assertEqual([w['valid'] for w in report['harmony'][0]['bass_windows']],[True,False])
+        self.assertIn('actual_inversion',{x['kind'] for x in report['violations']})
+        proof = generator_certificate(plan,bad,item.harmony)
+        self.assertIn('= false := by decide',proof['source'].split('theorem span_0_checked')[1])
+
+    def test_bass_role_follows_inversion(self):
+        plan = Plan(key='C major',meter=(2,4),sections=[('A',1)],parts={'lead':(60,72),'bass':(48,55)})
+        plan = plan.progression([(2,Chord('I',1))]).texture('bass','A','bass')
+        result = solve(plan,max_solutions=None)
+        self.assertTrue(result.feasible)
+        self.assertEqual({x.evidence['harmony'][0]['bass'] for x in result.candidates},{52})
+
     def test_joint_support(self):
         plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)],
                     parts={'x': (60, 64), 'y': (48, 55)})
@@ -127,6 +150,8 @@ class Composition(unittest.TestCase):
         project = runpy.run_path(str(caller))['run'](17)
         parent, child = project['versions']
         self.assertEqual(child['parent'], parent['version_id'])
+        domains = parent['spec']['generator']['record']['harmony']
+        self.assertGreaterEqual(sum(len(v)>1 for v in domains.values()),2)
         edits = [(i,j) for i,(src,dst) in enumerate(zip(parent['score']['voices'], child['score']['voices']))
                  for j,(a,b) in enumerate(zip(src,dst)) if a != b]
         self.assertEqual(edits, [(0, 6)])
