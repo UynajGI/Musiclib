@@ -35,10 +35,72 @@ def domain_checks():
                                                prefix=short['status'],singleton=first['status'])
 
 
-def audit(source, target, lean_root):
-    declarations = re.findall(r'^theorem (\w+)',source,re.MULTILINE)
+def pair_names(count):
+    return [f'pair_{b}_{a}_checked' for a in range(count) for b in range(a + 1, count)]
+
+
+def certificate_names(version):
+    rules = {r['id']: r for r in version['spec']['rules']}
+    names = ['structure_ok', 'round_trip']
+    if 'quartet' in rules:
+        names.append('quartet')
+    if 'parallel-perfect' in rules:
+        names.extend(pair_names(len(version['score']['voices'])))
+    labels = []
+    slots = rules.get('harmonic-layout', {}).get('slots', [])
+    for i, slot in enumerate(slots):
+        if not i or any(slot[k] != slots[i-1][k] for k in ('section', 'voice')):
+            labels.append('layout_theme')
+    if rules.get('quartet', {}).get('inversion'):
+        for beat in range(32, 96, 16):
+            labels.extend((f'viola_inversion_{beat}', f'violin_imitation_{beat+8}'))
+    for rule, label in [('movement-themes', 'movement'), ('band', 'chorus')]:
+        labels.extend(label for _ in rules.get(rule, {}).get('entries', []))
+    if 'bhupali' in rules:
+        labels.extend(['cycle'] * 4)
+    if 'row-groups' in rules:
+        row = rules['row-groups']
+        labels.extend(f"serial_{op}_voice{v}_group{row['width']}" for op in row['transforms'] for v in (1, 2))
+    if 'theme' in rules.get('cue-timing', {}):
+        labels.extend('cue' for _ in rules['cue-timing']['cues'])
+    if 'tonic' in rules.get('transition-edges', {}):
+        labels.extend(['tonic'] * (2 * len(rules['transition-edges']['sections'])))
+    return names + [f'material_{i}_{label}' for i, label in enumerate(labels)]
+
+
+def check_declarations(source, expected):
+    declarations = re.findall(r'^theorem (\w+)', source, re.MULTILINE)
     if not declarations:
         raise ValueError('no certificate declarations')
+    if expected is not None and sorted(declarations) != sorted(expected):
+        raise ValueError(f'declaration coverage mismatch: expected {expected}, found {declarations}')
+    return declarations
+
+
+def package_sources(project, files):
+    from .generator_plan import Plan
+    from .generator_proof import check_coverage
+    version = c.current(project)
+    source = c.generate_lean_certificate(project)
+    key = hashlib.sha256(source.encode()).hexdigest()
+    if key != json.loads(files['certificate.json'])['lean_source_sha256'] or source.encode() != files['certificate.lean']:
+        raise ValueError('certificate digest mismatch')
+    outputs = {'proof': (source, certificate_names(version))}
+    if 'generator' in version['spec']:
+        plan = Plan.restore(version['spec']['generator']['plan'])
+        source = files['generator.lean'].decode('utf-8')
+        names = check_coverage(plan, source)
+        frozen = json.loads(files['generator.json'])
+        if frozen['source_sha256'] != c.digest(source) or frozen['expected'] != names:
+            raise ValueError('generator certificate mismatch')
+        outputs['generator_proof'] = (source, names)
+    for source, expected in outputs.values():
+        check_declarations(source, expected)
+    return outputs
+
+
+def audit(source, target, lean_root, expected=None):
+    declarations = check_declarations(source, expected)
     names = ['ComposerProof.'+name for name in declarations]
     target.write_text(source+'\n'+'\n'.join('#print axioms '+name for name in names)+'\n',encoding='utf-8')
     result = subprocess.run(['lake','env','lean','--error=hasSorry',str(target.resolve())],cwd=lean_root,
@@ -70,20 +132,20 @@ def main():
     for source,entry in domain_checks():
         key = hashlib.sha256(source.encode()).hexdigest()
         domains.append(dict(entry,sha256=key))
-        sources[key] = source
+        sources[key] = (source, pair_names(4))
     for path in args.packages:
         files = release._read_delivery(path)
-        result = release.replay(path,None)
+        result = release.replay(path, None)
         project = json.loads(files['project.json'])
-        source = c.generate_lean_certificate(project)
-        key = hashlib.sha256(source.encode()).hexdigest()
-        if key != json.loads(files['certificate.json'])['lean_source_sha256']:
-            raise ValueError(f'certificate digest mismatch: {path}')
-        records.append(dict(package=str(path),sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
-                            proof=key,status=result['status']))
-        sources[key] = source
+        record = dict(package=str(path), sha256=hashlib.sha256(path.read_bytes()).hexdigest(), status=result['status'])
+        for label, (source, names) in package_sources(project, files).items():
+            key = hashlib.sha256(source.encode()).hexdigest()
+            record[label] = key
+            sources[key] = (source, names)
+        records.append(record)
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        checks = {k:pool.submit(audit,v,args.output/(k+'.lean'),args.lean_root) for k,v in sources.items()}
+        checks = {k: pool.submit(audit, source, args.output / (k + '.lean'), args.lean_root, names)
+                  for k, (source, names) in sources.items()}
         proofs = {k:task.result() for k,task in checks.items()}
     summary = dict(packages=len(records),domain_cases=len(domains),sources=len(proofs),
                    declarations=sum(map(len,proofs.values())))

@@ -2,7 +2,36 @@
 
 Composer 用 Python 创建版本化作品工程。`generate` 读取文字规格或结构化规格及材料，生成完整候选并选定一版。`sample` 只读取固定示例。项目的 `versions` 保存父版本、规格、谱面、操作和依赖。事件身份用 `id` 表示，时刻与时值采用以四分音符为单位的 `[分子, 分母]`。声部和拍位从 0 开始，改写窗口左闭右开。
 
-[程序化音乐生成器设计方案](GENERATOR.md)说明如何从空谱生成旋律、和声与低音，并与现有的固定主题配声共用规则和证书。方案中的新接口为设计稿，本手册列出当前可运行的接口。
+[程序化音乐生成器设计方案](GENERATOR.md)说明从空谱作曲、固定主题配声和局部改写的验收条件。[八小节示例](generator_example.py)使用公开 SDK 依次生成两条旋律、固定其中一条重新配低音，再开放第 16 至 24 拍的低音音高。
+
+## 程序化生成器
+
+安装下节依赖后，在仓库根目录运行以下命令。最后一条命令在已构建 Lean 依赖的 218 或 CI 执行，审计输出目录须为新目录。
+
+```sh
+python -m unittest Services.Composer.test_generator
+python -m Services.Composer.generator_example _out/generator
+python -m Services.Composer.acceptance _out/generator-audit --lean-root "$PWD" _out/generator/piece.zip
+```
+
+`melody-0.json` 与 `melody-1.json` 保存各自的配声、求解记录和复验结果。`revision.json` 保留固定旋律后的父版本与局部改写版本。`metrics.json` 分列三次求解的耗时、节点、规则删值和内存。`piece.zip` 含常规证书与生成器证书，`audit.json` 用 `proof` 和 `generator_proof` 分别关联两份源码及其公理报告。
+
+库外使用时将仓库根目录加入 `PYTHONPATH`。以下程序生成 D 大调三小节旋律并从成谱复查规则。
+
+```python
+from Services.Composer import Plan, current, final_degree, in_scale, solve, verify
+
+plan = Plan(key='D major', meter=(3, 4), sections=[('A', 3)], parts={'reed': (62, 69)})
+plan = plan.rhythm('reed', [(1, 1, 1)]).require(in_scale('reed')).require(final_degree('reed', 1))
+result = solve(plan, seed=21, max_solutions=2)
+if not result.feasible:
+    raise RuntimeError(result.record['stop'])
+project = result.select(result.best_explored[0]).commit()
+version = current(project)
+print(result.record['status'], verify(version['score'], version['spec'])['status'])
+```
+
+`max_solutions` 限制收集的可行解数。遇到 `budget_exhausted` 时，`best_explored` 仅比较已检查的候选，`record['unexplored']` 保存未搜索分支。`generator.json` 的 `scope` 分列直接核对成谱、核对投影、仅经 Python 检查及未覆盖的性质。
 
 ## 在 218 复验
 

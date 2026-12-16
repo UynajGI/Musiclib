@@ -176,7 +176,7 @@ def verify_plan(plan, score, harmony, *, performance=None):
     if len(score['voices']) != len(data['names']) or len(harmony) != data['bars']:
         raise ValueError('part or harmony count mismatch')
     spec = c.empty_spec(rules=data['rules'])
-    base = c.verify(score, spec)
+    base = c._verify_base(score, spec, None, False, {}, {})
     issues = list(base['violations']) + edit_errors(data, score, harmony)
     width = q(data['width'])
     pcs = scale(data['key'])

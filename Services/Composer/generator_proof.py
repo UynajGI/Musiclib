@@ -102,10 +102,20 @@ def generator_certificate(plan, score, harmony):
         _test(lines, 'mode', _all(checks or ['false']), bool(checks) and all(x['valid'] for x in report['native']))
     lines.append('end ComposerProof')
     source = '\n'.join(lines) + '\n'
-    return dict(source=source, expected=check_coverage(plan, source), source_sha256=c.digest(source),
+    expected = check_coverage(plan, source)
+    projected = ['range']
+    if any(name.startswith('return_') for name in expected):
+        projected.append('transformed_events')
+    if 'bass_checked' in expected:
+        projected.append('actual_bass')
+    if 'mode_checked' in expected:
+        projected.append('native_path_and_cycle')
+    direct = ['form_length']
+    if any(name.startswith('pair_') for name in expected):
+        direct.append('parallel-perfect')
+    return dict(source=source, expected=expected, source_sha256=c.digest(source),
                 status='source_generated', program=report['status'], score_sha256=c.digest(score),
-                plan_sha256=c.digest(data), harmony=harmony, scope=dict(score=['form_length', 'parallel-perfect'] if data['rules'] else ['form_length'],
-                projected=['range', 'transformed_events', 'actual_bass', 'native_path_and_cycle'],
+                plan_sha256=c.digest(data), harmony=harmony, scope=dict(score=direct, projected=projected,
                 python_only=['grammar', 'performance', 'allocation_identity', 'section_connections'],
                 uncovered=['full_cadence', 'domain_optimality', 'listening']))
 

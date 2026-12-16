@@ -923,6 +923,24 @@ def verify_incremental(parent: dict, score: dict, spec: dict) -> dict:
 
 
 def _verify(score, spec, segments, quartet, cached, fresh):
+    report = _verify_base(score, spec, segments, quartet, cached, fresh)
+    if 'generator' not in spec:
+        return report
+    from Services.Composer.generator_check import verify_plan
+    from Services.Composer.generator_plan import Plan
+    frozen = spec['generator']
+    evidence = verify_plan(Plan.restore(frozen['plan']), score, frozen['harmony'])
+    issues = report['violations']
+    issues.extend(x for x in evidence['violations'] if x not in issues)
+    if evidence != frozen['evidence']:
+        issues.append(dict(kind='stale_generator_evidence'))
+    report['rule_evidence']['generator'] = evidence
+    report['preference_costs'].extend(t for t in evidence['terms'] if t.get('preference_id') == 'motion')
+    report['status'] = 'failed' if issues else 'passed'
+    return report
+
+
+def _verify_base(score, spec, segments, quartet, cached, fresh):
     validate_score(score); validate_spec(spec)
     violations = conflicts(spec, score)
     voices = [_time_voice(v) for v in score["voices"]]
