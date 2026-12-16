@@ -121,6 +121,9 @@ def compile_plan(plan, *, seed=0):
                     options = [o for o in options if shape(o['items']) == shape(row)]
             rhythm[key] = options
     for link in data['shares']:
+        if any((e['part'],e['section']) in ((link['part'],link['source']),(link['target_part'],link['target']))
+               for e in data.get('phrases',[])):
+            continue
         for i, j in zip(section_bars(data, link['source']), section_bars(data, link['target'])):
             links.append((f"r:{link['part']}:{i}", f"r:{link['target_part']}:{j}", link))
     return Problem(plan, rhythm, harmony, links)
@@ -304,9 +307,14 @@ class _Network:
             self.add(*rule)
         for rule in counterpoint(d,timelines,self.pitch):
             self.add(*rule)
-        for left, right, link in problem.links:
+        for link in d['shares']:
             if {'theme', 'pitch'} & set(link['fields']):
-                for x, y in zip(self.rows[left], self.rows[right]):
+                def section_line(part,section):
+                    bars = section_bars(d,section)
+                    return [x for x in self.lines[part] if self.events[x]['bar'] in bars]
+                left = section_line(link['part'],link['source'])
+                right = section_line(link['target_part'],link['target'])
+                for x, y in zip(left,right):
                     if x in self.domains and y in self.domains:
                         self.add('return', [x, y], lambda a, b, n=link['transpose']: a + n == b)
         self.sections = {}
@@ -322,10 +330,16 @@ class _Network:
         if parallels := parallel_rules(d):
             for onset, edges in transitions.items():
                 for (a, x), (b, y) in combinations(edges, 2):
-                    keys = [a, b, x, y]
+                    keys = self.spelling_inputs([a,b,x,y])
                     self.transitions.append((onset, keys))
                     if c._parallel_weight(parallels[0]) is None:
                         self.add('parallel-perfect', keys, lambda *ks, names=keys: not self.parallel(names, ks))
+
+    def spelling_inputs(self,names):
+        names = list(names)
+        if 'track' not in self.data:
+            return names
+        return names+[f'h:{slot(self.data,q(self.events[x]["onset"]))}' for x in names]
 
     def install_rules(self):
         lines = {p: [(q(self.events[x]['onset']), q(self.events[x]['end']), x if x in self.domains else None)
@@ -333,8 +347,11 @@ class _Network:
         for rule in formal_rules(self.data):
             for onset, names in instances(self.data, rule, lines):
                 def test(*keys, r=rule, variables=names):
-                    return accepts(r, [self.pitch(n, k) for n, k in zip(variables, keys)])
+                    symbols = keys[len(variables):] or [None]*len(variables)
+                    return accepts(r, [self.pitch(n,k,s) for n,k,s in zip(variables,keys,symbols)])
                 events = [self.events[x]['id'] for x in names]
+                if rule['kind']=='leap-recovery':
+                    names = self.spelling_inputs(names)
                 self.formal.append((rule['id'], pair(onset), events, names, test))
                 if rule['severity'] == 'hard':
                     if rule['kind'] == 'sonority':
@@ -373,7 +390,8 @@ class _Network:
         return spell(local,key)
 
     def parallel(self, names, keys):
-        return c._parallel_quality(*(self.pitch(n, k) for n, k in zip(names, keys)))
+        symbols = keys[4:] or [None]*4
+        return c._parallel_quality(*(self.pitch(n,k,s) for n,k,s in zip(names,keys,symbols)))
 
     def constraints(self, p):
         data = self.data
@@ -523,7 +541,7 @@ class _Network:
                 reason = dict(rule=kind, variable=name, removed=rejected,
                               premises={x: domains[x] for x in names if x != name}, locks=self.data['locks'])
                 reason.update(self.locations.get(index, {}))
-                if kind == 'parallel-perfect':
+                if kind == 'parallel-perfect' and 'track' not in self.data:
                     keys = [rejected[0] if x == name else domains[x][0] for x in names]
                     reason.update(start=self.events[names[-1]]['onset'], events=[self.events[x]['id'] for x in names],
                                   parts=[self.events[x]['part'] for x in names[:2]], quality=self.parallel(names, keys),
@@ -553,7 +571,7 @@ class _Network:
         for onset, keys in self.transitions:
             quality = self.parallel(keys, [domains[x][0] for x in keys])
             if quality:
-                hits.append((onset, tuple(self.events[x]['id'] for x in keys), quality))
+                hits.append((onset, tuple(self.events[x]['id'] for x in keys[:4]), quality))
         return score, harmony, hits
 
 
