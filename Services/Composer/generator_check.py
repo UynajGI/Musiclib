@@ -6,6 +6,7 @@ from time import perf_counter
 
 from . import composer as c
 from .generator_plan import Grammar, pair, q, scale, section_bars, triad
+from .generator_rules import accepts, formal_rules, instances, parallel_rules
 
 
 def windows(score):
@@ -175,7 +176,7 @@ def verify_plan(plan, score, harmony, *, performance=None):
     c.score_events(score)
     if len(score['voices']) != len(data['names']) or len(harmony) != data['bars']:
         raise ValueError('part or harmony count mismatch')
-    spec = c.empty_spec(rules=data['rules'])
+    spec = c.empty_spec(rules=parallel_rules(data))
     base = c._verify_base(score, spec, None, False, {}, {})
     issues = list(base['violations']) + edit_errors(data, score, harmony)
     width = q(data['width'])
@@ -265,27 +266,48 @@ def verify_plan(plan, score, harmony, *, performance=None):
     if any(type(x['velocity']) != int or not 1 <= x['velocity'] <= 127 for x in clock):
         issues.append(dict(kind='velocity'))
     terms = list(base['preference_costs'])
+    results = []
+    for rule in formal_rules(data):
+        timeline = {p: [(a, b, e if e['pitch'] is not None else None) for a, b, e in lines[p]]
+                    for p in rule['parts']}
+        checks = []
+        for onset, notes in instances(data, rule, timeline):
+            checks.append(dict(start=pair(onset), events=[e['id'] for e in notes],
+                               valid=accepts(rule, [e['pitch'] for e in notes])))
+        hits = [row for row in checks if not row['valid']]
+        cost = pair(q(rule.get('weight', 0)) * len(hits))
+        results.append(dict(rule=rule, checks=checks, hits=len(hits), exact_cost=cost))
+        if rule['severity'] == 'hard':
+            issues.extend(dict(kind='formal_rule', rule=rule['id'], parts=rule['parts'], **hit) for hit in hits)
+        else:
+            terms.append(dict(preference_id=rule['id'], formal_rule=rule['kind'], unit='violation',
+                              raw_cost=len(hits), weight=rule['weight'], exact_cost=cost))
     for pref in data['preferences']:
         keys = [midi(e) for _, _, e in lines[pref['part']] if midi(e) is not None]
         raw = sum(abs(y - x) for x, y in zip(keys, keys[1:]))
         terms.append(dict(preference_id='motion', part=pref['part'], unit='semitone', raw_cost=raw,
                           weight=pref['weight'], exact_cost=pair(q(pref['weight']) * raw)))
-    return dict(version=1, plan_sha256=c.digest(data), score_sha256=c.digest(score), status='failed' if issues else 'passed',
+    report = dict(version=1, plan_sha256=c.digest(data), score_sha256=c.digest(score), status='failed' if issues else 'passed',
                 violations=issues, terms=terms, exact_cost=pair(c._cost(terms)), form=boundaries, totals=totals,
                 windows=frames, parallels=c._parallel_perfect(score), harmony=harmony_rows, returns=shared,
                 grammar=derivation, allocation=allocation, native=path, performance=clock,
                 coverage=dict(program='whole_score', lean='pending', unverified=['listening', 'four_voice_cadence']))
+    if results:
+        report['formal_rules'] = results
+    return report
 
 
 def recheck(plan, score, harmony):
     begin = perf_counter()
     data = plan.data
     edit = data['edit']
-    spec = c.empty_spec(rules=data['rules'])
+    spec = c.empty_spec(rules=parallel_rules(data))
     parent = dict(score=edit['score'], spec=spec, score_sha256=c.digest(edit['score']),
                   spec_sha256=c.digest(spec), version_id=edit['parent'])
     delta = c.verify_incremental(parent, score, spec)
     if delta['report'] != c.verify(score, spec):
         raise ValueError('incremental verification differs from full verification')
     report = verify_plan(plan, score, harmony)
+    if 'formal_rules' in report:
+        delta['dependencies']['rechecked_rules'] = [x['rule']['id'] for x in report['formal_rules']]
     return dict(report=report, dependencies=delta['dependencies'], elapsed=perf_counter() - begin)

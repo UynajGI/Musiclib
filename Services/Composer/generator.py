@@ -13,6 +13,7 @@ import tracemalloc
 from . import composer as c
 from .generator_check import derivations, midi, role_ok, section_at, shape, verify_plan, recheck
 from .generator_plan import Plan, Note, event_data, pair, q, scale, section_bars, spell, triad
+from .generator_rules import accepts, formal_rules, instances, parallel_rules
 
 
 def _readonly(value):
@@ -108,7 +109,10 @@ def compile_plan(plan, *, seed=0):
 
 def _rules(data):
     return [dict(id=r['id'], version=1, scope='whole_score', propagation=c._parallel_weight(r) is None,
-                 checker='verify', lean='pair_checked', reads=['pitch', 'onset', 'duration']) for r in data['rules']] + [
+                 checker='verify', lean='pair_checked', reads=['pitch', 'onset', 'duration']) for r in parallel_rules(data)] + [
+        dict(r, scope=r['section'] or 'whole_score', propagation=r['severity'] == 'hard',
+             checker='verify_plan', lean=f'rule_{i}_checked', reads=['pitch', 'onset', 'duration'])
+        for i, r in enumerate(formal_rules(data))] + [
         dict(id=x['kind'], version=1, scope=x.get('part', 'bars'), propagation=True, checker='verify_plan')
         for x in data['controls']]
 
@@ -176,13 +180,43 @@ class _Network:
             self.sections = {f'h:{bar}': section for bar, section in enumerate(sections)}
             self.sections.update({var: sections[e['bar']] for var, e in self.events.items()})
         self.transitions = []
-        if d['rules']:
+        self.formal, self.soft, self.locations = [], defaultdict(list), {}
+        self.tables = {}
+        if formal_rules(d):
+            self.install_rules()
+        if parallels := parallel_rules(d):
             for onset, edges in transitions.items():
                 for (a, x), (b, y) in combinations(edges, 2):
                     keys = [a, b, x, y]
                     self.transitions.append((onset, keys))
-                    if c._parallel_weight(d['rules'][0]) is None:
+                    if c._parallel_weight(parallels[0]) is None:
                         self.add('parallel-perfect', keys, lambda *ks, names=keys: not self.parallel(names, ks))
+
+    def install_rules(self):
+        lines = {p: [(q(self.events[x]['onset']), q(self.events[x]['end']), x if x in self.domains else None)
+                     for x in line] for p, line in self.lines.items()}
+        for rule in formal_rules(self.data):
+            for onset, names in instances(self.data, rule, lines):
+                def test(*keys, r=rule, variables=names):
+                    return accepts(r, [self.pitch(n, k) for n, k in zip(variables, keys)])
+                events = [self.events[x]['id'] for x in names]
+                self.formal.append((rule['id'], pair(onset), events, names, test))
+                if rule['severity'] == 'hard':
+                    if rule['kind'] == 'sonority':
+                        self.tables[len(self.rules)] = rule
+                    self.locations[len(self.rules)] = dict(start=pair(onset), events=events, parts=rule['parts'])
+                    self.add(rule['id'], names, test)
+                else:
+                    for var in names:
+                        self.soft[var].append((names, test, q(rule['weight'])))
+
+    def check_predictions(self, domains, evidence):
+        expected = [(r, start, ids, test(*(domains[x][0] for x in names)))
+                    for r, start, ids, names, test in self.formal]
+        actual = [(row['rule']['id'], check['start'], check['events'], check['valid'])
+                  for row in evidence.get('formal_rules', []) for check in row['checks']]
+        if actual != expected:
+            raise ValueError('search and full score formal evidence disagree')
 
     def add(self, kind, names, predicate):
         if len(names) != len(set(names)):
@@ -282,26 +316,44 @@ class _Network:
             values = _weighted(values, [weight(k) for k in values], rng)
         for other, test in self.hints[var]:
             values.sort(key=lambda k: not any(test(k, v) for v in domains[other]))
+        ready = [(names, test, w) for names, test, w in self.soft.get(var, ())
+                 if all(n == var or len(domains[n]) == 1 for n in names)]
+        if ready:
+            values.sort(key=lambda k: sum(w for names, test, w in ready
+                                         if not test(*(k if n == var else domains[n][0] for n in names))))
         return values
 
     def propagate(self, domains, changed):
         queue = deque(range(len(self.rules)) if changed is None else self.by_var[changed])
         while queue:
-            kind, names, predicate = self.rules[queue.popleft()]
-            if len(names) > 2 and sum(len(domains[n]) > 1 for n in names) > 1:
+            index = queue.popleft()
+            kind, names, predicate = self.rules[index]
+            support = None
+            if index in self.tables:
+                table = self.tables[index]
+                modulus = table['modulo_octave']
+                keys = {n: {k: k % 12 if modulus else k for k in domains[n]} for n in names}
+                options = [set(keys[n].values()) for n in names]
+                rows = [row for row in table['allowed'] if all(k in opts for k, opts in zip(row, options))]
+                support = {n: {row[i] for row in rows} for i, n in enumerate(names)}
+            elif len(names) > 2 and sum(len(domains[n]) > 1 for n in names) > 1:
                 continue
             for name in names:
                 values = domains[name]
-                kept = []
-                for value in values:
-                    args = [[value] if k == name else domains[k] for k in names]
-                    if any(predicate(*xs) for xs in product(*args)):
-                        kept.append(value)
+                if support is not None:
+                    kept = [v for v in values if keys[name][v] in support[name]]
+                else:
+                    kept = []
+                    for value in values:
+                        args = [[value] if k == name else domains[k] for k in names]
+                        if any(predicate(*xs) for xs in product(*args)):
+                            kept.append(value)
                 if len(kept) == len(values):
                     continue
                 rejected = [x for x in values if x not in kept]
                 reason = dict(rule=kind, variable=name, removed=rejected,
                               premises={x: domains[x] for x in names if x != name}, locks=self.data['locks'])
+                reason.update(self.locations.get(index, {}))
                 if kind == 'parallel-perfect':
                     keys = [rejected[0] if x == name else domains[x][0] for x in names]
                     reason.update(start=self.events[names[-1]]['onset'], events=[self.events[x]['id'] for x in names],
@@ -391,7 +443,7 @@ class Selection:
             raise ValueError('candidate evidence mismatch')
         frozen = dict(version=1, plan=data, harmony=chosen.harmony, record=self.result.record,
                       mapping=chosen.mapping, assignment=chosen.assignment, evidence=evidence)
-        spec = c.empty_spec(rules=data['rules'] + [dict(id='meter', value=data['meter']), dict(id='tempo', value=data['bpm'])],
+        spec = c.empty_spec(rules=parallel_rules(data) + [dict(id='meter', value=data['meter']), dict(id='tempo', value=data['bpm'])],
                             generator=frozen)
         if project is None:
             if data['edit']:
@@ -567,10 +619,11 @@ def solve(plan, *, seed=0, order='smallest_domain', max_nodes=50000, max_solutio
                 record['dependencies'] = check['dependencies']
             else:
                 evidence = verify_plan(plan, score, harmony)
-            if d['rules']:
+            net.check_predictions(dom, evidence)
+            if parallels := parallel_rules(d):
                 actual = [(q(x['start']), tuple(score['voices'][v][i]['id'] for v, i in zip(x['voices'] * 2, x['events'])),
                            tuple(x['quality'])) for x in evidence['parallels']]
-                weight = c._parallel_weight(d['rules'][0])
+                weight = c._parallel_weight(parallels[0])
                 if sorted(actual) != sorted(predicted) or weight is not None and q(evidence['terms'][0]['exact_cost']) != weight * len(predicted):
                     raise ValueError('search and full score parallel evidence disagree')
             assignment = {k: v[0] for k, v in {**choices, **dom}.items()}

@@ -28,6 +28,7 @@ from .generator_plan import (
     harmony_at, in_scale, bass_on_root, final_degree, chord_tone_on_downbeat,
     melodic_motion, learn_style,
 )
+from .generator_rules import music_rule
 from .generator import Problem, Result, Realization, compile_plan, solve, reopen, candidate_function
 from .generator_check import verify_plan, recheck, performance_clock, windows
 from .generator_proof import generator_certificate, audit_generator, check_coverage
@@ -38,7 +39,7 @@ __all__ = [
     'chord_tone_on_downbeat', 'melodic_motion', 'learn_style', 'Problem', 'Result',
     'Realization', 'compile_plan', 'solve', 'reopen', 'candidate_function', 'verify_plan',
     'recheck', 'performance_clock', 'windows', 'generator_certificate', 'audit_generator',
-    'check_coverage',
+    'check_coverage', 'music_rule',
     "arrange",
     "build_score",
     "compare",

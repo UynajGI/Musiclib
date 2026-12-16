@@ -935,7 +935,8 @@ def _verify(score, spec, segments, quartet, cached, fresh):
     if evidence != frozen['evidence']:
         issues.append(dict(kind='stale_generator_evidence'))
     report['rule_evidence']['generator'] = evidence
-    report['preference_costs'].extend(t for t in evidence['terms'] if t.get('preference_id') == 'motion')
+    report['preference_costs'].extend(t for t in evidence['terms']
+                                      if t.get('preference_id') == 'motion' or 'formal_rule' in t)
     report['status'] = 'failed' if issues else 'passed'
     return report
 

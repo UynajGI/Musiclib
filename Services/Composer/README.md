@@ -35,6 +35,37 @@ print(result.record['status'], verify(version['score'], version['spec'])['status
 
 `solve(plan, order='segmented')` 先选择各段节奏，再选择和声与音高。两个阶段均按段落顺序搜索，段内优先处理剩余取值最少的变量。所有段落共用约束网络和回溯栈，后段无解时可重选前段取值。`record['section_boundaries']` 记录每次跨段时两侧的事件、和声、待解约束和跨段共享关系。同一边界的多条记录对应不同搜索分支。
 
+### 组合乐理规则
+
+`Plan(..., rules=[...])` 可组合多个 `music_rule` 和一条全曲 `parallel_perfect_rule`。每条规则使用唯一名称，默认硬约束。`require(rule)` 强制满足，`prefer(rule, weight)` 或 `music_rule(..., weight=[1, 3])` 按每次违反计费。下面的低、中、高声部共 18 种组合，允许两种三和弦配音，优先选 D3、F4、A4。
+
+```python
+from Services.Composer import Note, Plan, music_rule, solve
+
+plan = Plan(key='C major', meter=(1, 4), sections=[('A', 1)],
+            parts={'top': (65, 69), 'mid': (60, 65), 'low': (48, 52)})
+for part, domain in [('top', [67, 69]), ('mid', [60, 64, 65]), ('low', [48, 50, 52])]:
+    plan = plan.line(part, [Note(domain)])
+plan = plan.require(music_rule('triads', 'sonority', 'low', 'mid', 'top',
+                               allowed=[(0, 4, 7), (2, 5, 9)], modulo_octave=True))
+plan = plan.prefer(music_rule('target', 'sonority', 'top', 'mid', 'low',
+                              allowed=[(69, 65, 50)]), [1, 5])
+result = solve(plan, max_solutions=None)
+print(len(result.candidates), result.best_explored[0].cost)
+```
+
+| 类型 | 作用范围与允许值 |
+| --- | --- |
+| `pitch` | 一个声部。`allowed` 给出 MIDI 键号。 |
+| `melodic` | 一个声部相邻两音，后音减前音，单位为半音。休止断开连接。 |
+| `vertical` | 两声部共同发声时，第一声部减第二声部。用 `allowed=range(13)` 同时限制交叉和八度以上的间距。 |
+| `sonority` | 按指定声部次序列出允许的音高元组。只在所有指定声部共同发声时检查，每组重叠事件计一次。 |
+| `leap-recovery` | 一个声部，使用 `Phrase.Large` 和 `Phrase.Recovered` 检查大跳后的反向级进。保留音名拼写，跳后无音或休止计违规，无需 `allowed`。 |
+
+前四类可用 `modulo_octave=True` 将音高或差值按模 12 归一化。`section='B'` 限定段落，时间范围左闭右开。持续音按时间交集检查，旋律连接按后音起点归段，大跳的补偿音可以在下一段。无适用事件时记录空检查列表。软规则在其余相关变量确定后参与取值排序；最终代价按成谱重算。
+
+`result.record['deletions']` 保存剪枝原因。`candidate.evidence['formal_rules']` 逐条记录新规则的参数、事件、拍位、检查结果和精确代价。`generator_certificate` 按该列表顺序生成 `rule_0_checked` 等声明，从实际谱面重建规则事件。平行纯音程另按声部对生成声明。证书生成和 Lean 内核审计分开执行。
+
 ## 在 218 复验
 
 以下命令在同一提交的仓库根目录执行。使用 Python 3.10 或更新版本。依赖包括仓库的谱面交换模块、mido 和 z3-solver。

@@ -8,6 +8,7 @@ from fractions import Fraction
 from itertools import chain
 
 from . import composer as c
+from .generator_rules import validate_rules, weighted
 
 
 def q(x):
@@ -287,14 +288,11 @@ class Plan:
                 or any(type(n) != int or n <= 0 for _, n in sections)
                 or any(not 0 <= lo <= hi <= 127 for lo, hi in parts.values())):
             raise ValueError('invalid form or ranges')
-        if len(rules) > 1 or any(r['id'] != 'parallel-perfect' for r in rules):
-            raise ValueError('unsupported rule set')
-        for rule in rules:
-            c._parallel_weight(rule)
         data = dict(version=1, key=key, meter=meter, width=pair(width), sections=sections, bars=bars,
-                    names=list(parts), parts=parts, rules=rules, chords=['I'], controls=[], preferences=[],
+                    names=list(parts), parts=parts, rules=list(rules), chords=['I'], controls=[], preferences=[],
                     lines={}, rhythms={}, shares=[], grammars=[], locks={}, model=None, enabled=False,
                     edit=None, bpm=96, native=None)
+        validate_rules(data)
         object.__setattr__(self, 'raw', c.canonical(data))
 
     @property
@@ -305,6 +303,7 @@ class Plan:
     def restore(cls, data):
         if data['version'] != 1:
             raise ValueError('unsupported plan version')
+        validate_rules(data)
         obj = object.__new__(cls)
         object.__setattr__(obj, 'raw', c.canonical(data))
         return obj
@@ -338,6 +337,14 @@ class Plan:
     def require(self, rule, *, part=None, section=None):
         if isinstance(rule, Grammar):
             return self.propose(part or self.data['names'][0], rule, section=section, hard=True)
+        if 'id' in rule:
+            if part is not None:
+                raise ValueError('specify parts on the rule')
+            hard = dict(rule, severity='hard')
+            hard.pop('weight', None)
+            if section is not None:
+                hard['section'] = section
+            return self._update(rules=self.data['rules'] + [hard])
         if rule['kind'] == 'harmony_at':
             if not all(b in range(self.data['bars']) for b in rule['bars']):
                 raise ValueError('invalid harmony bar')
@@ -348,6 +355,8 @@ class Plan:
         return self._update(controls=self.data['controls'] + [rule])
 
     def prefer(self, rule, weight):
+        if 'id' in rule:
+            return self._update(rules=self.data['rules'] + [weighted(rule, weight)])
         if rule['kind'] != 'motion' or q(weight) < 0:
             raise ValueError('invalid preference or weight')
         self._part(rule['part'])

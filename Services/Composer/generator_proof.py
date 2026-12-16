@@ -7,12 +7,14 @@ import re
 from . import composer as c, parallel_proof
 from .generator_check import midi, verify_plan
 from .generator_plan import Plan, q
+from .generator_rules import bounds, formal_rules, parallel_rules
 
 
 def _expected(data):
     names = ['form_checked', 'allocation_checked']
-    if data['rules']:
+    if parallel_rules(data):
         names += [f'pair_{b}_{a}_checked' for a, b in combinations(range(len(data['names'])), 2)]
+    names.extend(f'rule_{i}_checked' for i, _ in enumerate(formal_rules(data)))
     if any(x['kind'] == 'root' for x in data['controls']):
         names.append('bass_checked')
     if data['native']:
@@ -53,6 +55,105 @@ def _theme(events, fields, offset):
     return _ints(values)
 
 
+_RULE_DEFS = '''
+structure RuleNote where
+  idx : Nat
+  start : Duration
+  stop : Duration
+  pitch : SpelledPitch
+
+def ruleNotes (i : Nat) (t : Duration) : List Event → List RuleNote
+  | [] => []
+  | .rest d :: es => ruleNotes (i+1) (t+d) es
+  | .note p d :: es => ⟨i,t,t+d,p⟩ :: ruleNotes (i+1) (t+d) es
+
+abbrev RuleRow := Duration × List Nat × Bool
+
+def rulePitch (a b : Duration) (ok : Int → Bool) (xs : List RuleNote) : List RuleRow :=
+  xs.filterMap fun x ↦
+    if a < x.stop ∧ x.start < b then some (max a x.start, [x.idx], ok x.pitch.chromatic)
+    else none
+
+def ruleTogether (a b : Duration) : List (List RuleNote) → List (Duration × List RuleNote)
+  | [] => [(a, [])]
+  | xs :: xss => xs.flatMap fun x ↦
+    let t := max a x.start
+    let u := min b x.stop
+    if t < u then (ruleTogether t u xss).map fun ⟨s, ys⟩ ↦ (s, x :: ys)
+    else []
+
+def ruleVertical (a b : Duration) (ok : List Int → Bool) (vs : List (List RuleNote)) :
+    List RuleRow :=
+  (ruleTogether a b vs).map fun ⟨t, xs⟩ ↦
+    (t, xs.map RuleNote.idx, ok (xs.map fun x ↦ x.pitch.chromatic))
+
+def ruleMelody (a b : Duration) (ok : Option (Int → Bool)) : List RuleNote → List RuleRow
+  | x :: y :: ys =>
+    let rest := ruleMelody a b ok (y :: ys)
+    if x.idx + 1 = y.idx ∧ a ≤ y.start ∧ y.start < b then
+      match ok with
+      | some f => (y.start, [x.idx,y.idx], f (y.pitch.chromatic - x.pitch.chromatic)) :: rest
+      | none =>
+        match ys with
+        | z :: _ =>
+          if y.idx + 1 = z.idx then
+            (y.start, [x.idx,y.idx,z.idx],
+              decide (Phrase.Large x.pitch y.pitch → Phrase.Recovered x.pitch y.pitch z.pitch)) :: rest
+          else (y.start, [x.idx,y.idx], decide (¬ Phrase.Large x.pitch y.pitch)) :: rest
+        | [] => (y.start, [x.idx,y.idx], decide (¬ Phrase.Large x.pitch y.pitch)) :: rest
+    else rest
+  | _ => []
+'''
+
+
+def _duration(t):
+    return f'(NNRat.divNat {t.numerator} {t.denominator})'
+
+
+def _rule_declarations(data, score, results):
+    lines = [_RULE_DEFS]
+    indices = {e['id']: j for voice in score['voices'] for j, e in enumerate(voice)}
+    for i, result in enumerate(results):
+        rule = result['rule']
+        scope = ' '.join(map(_duration, bounds(data, rule)))
+        voices = [f'(ruleNotes 0 0 certifiedScore.voices[{data["names"].index(p)}].events)'
+                  for p in rule['parts']]
+        kind = rule['kind']
+        if kind == 'leap-recovery':
+            expr = f'ruleMelody {scope} none {voices[0]}'
+        elif kind == 'sonority':
+            values = '(vs.map (fun v ↦ v % 12))' if rule['modulo_octave'] else 'vs'
+            test = f'(fun vs ↦ ({rule["allowed"]} : List (List Int)).contains {values})'
+            expr = f'ruleVertical {scope} {test} [{", ".join(voices)}]'
+        else:
+            value = '(v % 12)' if rule['modulo_octave'] else 'v'
+            test = f'(fun v ↦ {_ints(rule["allowed"])}.contains {value})'
+            if kind == 'vertical':
+                dyad = f'(fun vs ↦ match vs with | [x,y] => {test} (x-y) | _ => false)'
+                expr = f'ruleVertical {scope} {dyad} [{", ".join(voices)}]'
+            elif kind == 'melodic':
+                expr = f'ruleMelody {scope} (some {test}) {voices[0]}'
+            else:
+                expr = f'rulePitch {scope} {test} {voices[0]}'
+        rows = []
+        for item in result['checks']:
+            ids = [indices[e] for e in item['events']]
+            rows.append(f'({_duration(q(item["start"]))}, {ids}, {str(item["valid"]).lower()})')
+        w = q(rule.get('weight', 0))
+        cost = q(result['exact_cost'])
+        name = f'rule_{i}'
+        accepted = rule['severity'] == 'soft' or result['hits'] == 0
+        hard = str(rule['severity'] == 'hard').lower()
+        lines.extend([f'def {name} := {expr}',
+                      f'def {name}_hits := ({name}.filter (fun r ↦ !r.2.2)).length',
+                      f'theorem {name}_checked :',
+                      f'    {name} = [{", ".join(rows)}] ∧',
+                      f'    decide ({hard} = false ∨ {name}_hits = 0) = {str(accepted).lower()} ∧',
+                      f'    {name}_hits * {w.numerator} * {cost.denominator} = {cost.numerator} * {w.denominator} :=',
+                      '  by decide +kernel'])
+    return lines
+
+
 def generator_certificate(plan, score, harmony):
     data = plan.data
     report = verify_plan(plan, score, harmony)
@@ -69,9 +170,12 @@ def generator_certificate(plan, score, harmony):
         values = _ints([midi(e) for e in voice if midi(e) is not None])
         ranges.append(f'({values}.all (fun k ↦ decide ({lo} ≤ k ∧ k ≤ {hi})))')
     _test(lines, 'allocation', _all(ranges), not any(x['kind'] == 'range' for x in report['violations']))
-    if data['rules']:
-        weight = c._parallel_weight(data['rules'][0])
+    if parallels := parallel_rules(data):
+        weight = c._parallel_weight(parallels[0])
         lines.extend(parallel_proof.declarations(score, report['parallels'], weight))
+    if 'formal_rules' in report:
+        lines.insert(1, 'import Syntax.Phrase.Melody')
+        lines.extend(_rule_declarations(data, score, report['formal_rules']))
     if 'bass_checked' in _expected(data):
         checks = []
         for row in report['harmony']:
@@ -113,6 +217,7 @@ def generator_certificate(plan, score, harmony):
     direct = ['form_length']
     if any(name.startswith('pair_') for name in expected):
         direct.append('parallel-perfect')
+    direct.extend('rule:' + r['id'] for r in formal_rules(data))
     return dict(source=source, expected=expected, source_sha256=c.digest(source),
                 status='source_generated', program=report['status'], score_sha256=c.digest(score),
                 plan_sha256=c.digest(data), harmony=harmony, scope=dict(score=direct, projected=projected,
