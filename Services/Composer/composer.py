@@ -934,6 +934,8 @@ def _verify(score, spec, segments, quartet, cached, fresh):
     issues.extend(x for x in evidence['violations'] if x not in issues)
     if evidence != frozen['evidence']:
         issues.append(dict(kind='stale_generator_evidence'))
+    if 'instruments' in evidence and spec.get('instruments') != evidence['instruments']:
+        issues.append(dict(kind='stale_generator_instruments'))
     report['rule_evidence']['generator'] = evidence
     report['preference_costs'].extend(t for t in evidence['terms']
                                       if t.get('preference_id') == 'motion' or 'formal_rule' in t)

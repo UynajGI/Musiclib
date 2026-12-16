@@ -79,7 +79,7 @@ def check_declarations(source, expected):
 
 def package_sources(project, files):
     from .generator_plan import Plan
-    from .generator_proof import check_coverage
+    from .generator_proof import check_coverage, replay_generator
     version = c.current(project)
     source = c.generate_lean_certificate(project)
     key = hashlib.sha256(source.encode()).hexdigest()
@@ -93,6 +93,10 @@ def package_sources(project, files):
         frozen = json.loads(files['generator.json'])
         if frozen['source_sha256'] != c.digest(source) or frozen['expected'] != names:
             raise ValueError('generator certificate mismatch')
+        parent = c.current(project,version['parent']) if version['parent'] else None
+        rebuilt = replay_generator(version,parent)
+        if rebuilt.pop('source') != source or c.canonical(rebuilt) != c.canonical(frozen):
+            raise ValueError('generator certificate reconstruction mismatch')
         outputs['generator_proof'] = (source, names)
     for source, expected in outputs.values():
         check_declarations(source, expected)

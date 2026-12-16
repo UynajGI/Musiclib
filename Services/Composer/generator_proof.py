@@ -8,6 +8,7 @@ from . import composer as c, parallel_proof
 from .generator_check import midi, verify_plan
 from .generator_plan import Plan, q
 from .generator_rules import bounds, formal_rules, parallel_rules
+from .generator_structure import fragment, valid_window
 
 
 def _expected(data):
@@ -20,6 +21,15 @@ def _expected(data):
     if data['native']:
         names.append('mode_checked')
     names.extend(f'return_{i}_checked' for i in range(len(data['shares'])))
+    if data.get('chorale'):
+        names.append('chorale_checked')
+    elif 'track' in data:
+        names.extend(f'span_{i}_checked' for i in range(len(data['track'])))
+    if 'orchestra' in data:
+        names.extend(f'chair_{i}_checked' for i in range(len(data['names'])))
+    names.extend(f'motive_{i}_checked' for i,_ in enumerate(data.get('motives',[])))
+    if data.get('polyphony'):
+        names.extend(f'poly_{i}_{j}_checked' for i,j in combinations(range(len(data['names'])),2))
     return names
 
 
@@ -108,6 +118,135 @@ def ruleMelody (a b : Duration) (ok : Option (Int → Bool)) : List RuleNote →
 
 def _duration(t):
     return f'(NNRat.divNat {t.numerator} {t.denominator})'
+
+
+def _analysis(a):
+    tonic,mode = a['key'].split()
+    key = f'⟨⟨.{tonic[0]}, {tonic.count("#")-tonic.count("b")}, 4⟩, .{mode}⟩'
+    inv = ('root','first','second','third')[a['inversion']]
+    size = 'triad' if len(a['tones'])==3 else 'seventh'
+    dom = '.V' if size=='triad' else '.V7'
+    if a['applied'] is not None:
+        kind = f'.applied {a["applied"]} {dom}'
+    elif a['dominant']:
+        kind = f'.primary {dom}'
+    else:
+        kind = f'.natural {a["degree"]} .{size}'
+    return f'⟨{key}, {kind}, .{inv}⟩'
+
+
+_MOTIVE_DEFS = '''
+def phraseSlice (a b : Duration) (v : Voice) : Voice :=
+  ⟨(timeline v).filterMap fun e ↦
+    if a ≤ e.start ∧ e.start < b then some e.event else none⟩
+
+def related (base shift : Int) (invert : Bool) (factor : Duration) (x y : Event) : Bool :=
+  decide (x.duration * factor = y.duration) && match x,y with
+    | .rest _, .rest _ => true
+    | .note p _, .note r _ =>
+      decide ((if invert then base - p.chromatic else p.chromatic) + shift = r.chromatic)
+    | _, _ => false
+'''
+
+
+def _motive(lines, data, score, item, i):
+    a,b,t,factor = (q(item[k]) for k in ('start','end','at','stretch'))
+    dur = b-a
+    def window(name,p,start,end):
+        v = data['names'].index(p)
+        lines.append(f'def {name} : Voice := phraseSlice {_duration(start)} {_duration(end)} certifiedScore.voices[{v}]')
+        return fragment(c._time_voice(score['voices'][v]),start,end)
+    x,y = f'src{i}',f'dst{i}'
+    src = window(x,item['part'],a,b)
+    dst = window(y,item['target'],t,t+dur*factor)
+    ok = valid_window(src,dur) and valid_window(dst,dur*factor) and len(src)==len(dst)
+    axis,shift = item['axis'],item['transpose']
+    source = x+'.events'
+    if item['reverse']:
+        source += '.reverse'
+        src.reverse()
+    for (l,r,e),(u,v,z) in zip(src,dst):
+        k = midi(e)
+        expected = None if k is None else (k if axis is None else 2*axis-k)+shift
+        ok = ok and (r-l)*factor==v-u and midi(z)==expected
+    tests = [f'decide (Voice.elapsed {x}.events = {_duration(dur)})',
+             f'decide (Voice.elapsed {y}.events = {_duration(dur*factor)})',
+             f'decide ({x}.events.length = {y}.events.length)',
+             f'(({source}.zip {y}.events).all (fun p ↦ related ({2*(axis or 0)}) ({shift}) '
+             f'{str(axis is not None).lower()} {_duration(factor)} p.1 p.2))']
+    if axis is None and factor==1 and not item['reverse']:
+        def intervals(row):
+            notes = [e['pitch'] for _,_,e in row]
+            if len(notes)<2 or not all(notes):
+                return None
+            degrees = [7*p['octave']+'CDEFGAB'.index(p['letter']) for p in notes]
+            return [b-a for a,b in zip(degrees,degrees[1:])]
+        same = intervals(src) is not None and intervals(src)==intervals(dst)
+        tests.append(f'decide (Phrase.sameMotive {x} {y} = {str(same).lower()})')
+    _test(lines,f'motive_{i}',_all(tests),ok)
+
+
+def _library(lines,data,score,report):
+    scope = []
+    if data.get('chorale'):
+        lines.insert(1,'import Syntax.Harmony.Score')
+        rows = [f'({_duration(q(r["end"])-q(r["start"]))}, {_analysis(r["analysis"])})' for r in report['harmony']]
+        lines.append('def harmonicPlan : List (Duration × Harmony.Analysis) := ['+', '.join(rows)+']')
+        cadence = data['cadence']
+        test = 'Harmony.cadentialScore' if cadence else 'Harmony.checks'
+        expr = f'{test} Harmony.chorale certifiedScore harmonicPlan'+(' .'+cadence if cadence else '')
+        failures = {'form_length','spelling','chorale_duration','actual_inversion','chord_tone','register','spacing',
+                    'inversion','distribution','function','cadence','resolution','leap','voice_leading','overlap'}
+        _test(lines,'chorale',expr,not any(v['kind'] in failures for v in report['violations']))
+        scope.append(test)
+    elif 'track' in data:
+        lines.insert(1,'import Syntax.RuleSet')
+        lines.append('''
+def sounding (t : Duration) (v : Voice) : Option Int := do
+  let e ← (timeline v).find? fun e ↦ decide (e.start ≤ t ∧ t < e.stop)
+  return (← e.pitch).chromatic
+
+def checkSpan (t : Duration) (bass : Int) (tones : List Int) : Bool :=
+  let ks := certifiedScore.voices.filterMap (sounding t)
+  ks.all (fun k ↦ tones.contains (k % 12)) &&
+    ks.any (fun k ↦ k % 12 == bass && ks.all (fun j ↦ decide (k ≤ j)))
+''')
+        for i,row in enumerate(report['harmony']):
+            bass = row['analysis']['bass']
+            expr = f'checkSpan {_duration(q(row["start"]))} {bass} {_ints(row["chord"])}'
+            _test(lines,f'span_{i}',expr,not row['outside'] and row['bass'] is not None and row['bass']%12==bass)
+            scope.append(f'sonority_and_inversion:{i}')
+    if data.get('motives'):
+        lines.insert(1,'import Syntax.RuleSet') if 'import Syntax.RuleSet' not in lines else None
+        lines.insert(1,'import Syntax.Phrase.Motive')
+        lines.append(_MOTIVE_DEFS)
+        for i,item in enumerate(data['motives']):
+            _motive(lines,data,score,item,i)
+            scope.append(f'motive:{i}')
+    if 'orchestra' in data:
+        lines.insert(1,'import Syntax.Instruments.Orchestration')
+        for i,p in enumerate(data['names']):
+            cfg = data['orchestra'][p]
+            chair = f'⟨.{cfg["desk"]}, certifiedScore.voices[{i}], .{cfg["technique"]}, 1, fun _ _ ↦ 0⟩'
+            notes = {'p:'+e['id'] for e in score['voices'][i] if e['pitch']}
+            valid = bool(notes) and not any(v['kind']=='instrument' and v['variables'][0] in notes for v in report['violations'])
+            _test(lines,f'chair_{i}',f'Instruments.Chair.valid {chair}',valid)
+            scope.append('Instruments.Chair.valid:'+p)
+    if data.get('polyphony'):
+        lines.insert(1,'import Syntax.Polyphony.Free')
+        n,den = data['meter']
+        lines.append(f'def meterPlan : Musiclib.Meter.Plan := ⟨List.replicate {data["bars"]} '
+                     f'(Musiclib.Meter.full ⟨{den.bit_length()-1}, List.replicate {n} 1⟩)⟩')
+        lines.append('def frames := Polyphony.frames meterPlan certifiedScore')
+        for i,j in combinations(range(len(data['names'])),2):
+            ids = {'p:'+e['id'] for v in (i,j) for e in score['voices'][v]}
+            errors = {'poly_parallel','consonance','dissonance'}
+            valid = not any(v['kind'] in errors and set(v['variables'])<=ids for v in report['violations'])
+            expr = (f'(Polyphony.parallelTimes frames {i} {j}).isEmpty && '
+                    f'(Polyphony.inspectPair frames {i} {j}).all (fun d ↦ d.resolution.isSome)')
+            _test(lines,f'poly_{i}_{j}',expr,valid)
+            scope.append(f'Polyphony.PairValid:{i}:{j}')
+    return scope
 
 
 def _rule_declarations(data, score, results):
@@ -204,6 +343,7 @@ def generator_certificate(plan, score, harmony):
             if i:
                 checks.append(f'({_ints([names.index(x) for x in row["allowed"]])}.contains ({index}))')
         _test(lines, 'mode', _all(checks or ['false']), bool(checks) and all(x['valid'] for x in report['native']))
+    library = _library(lines,data,score,report)
     lines.append('end ComposerProof')
     source = '\n'.join(lines) + '\n'
     expected = check_coverage(plan, source)
@@ -218,11 +358,18 @@ def generator_certificate(plan, score, harmony):
     if any(name.startswith('pair_') for name in expected):
         direct.append('parallel-perfect')
     direct.extend('rule:' + r['id'] for r in formal_rules(data))
+    direct.extend(library)
+    python_only = ['grammar', 'performance', 'allocation_identity', 'section_connections']
+    if 'track' in data and not data['chorale']:
+        python_only.extend(['functional_progression','resolution'])
+    python_only.extend(k for k in ('textures','contours','phrases') if data.get(k))
+    uncovered = ['domain_optimality','listening']
+    if not data.get('chorale') or not data.get('cadence'):
+        uncovered.insert(0,'full_cadence')
     return dict(source=source, expected=expected, source_sha256=c.digest(source),
                 status='source_generated', program=report['status'], score_sha256=c.digest(score),
                 plan_sha256=c.digest(data), harmony=harmony, scope=dict(score=direct, projected=projected,
-                python_only=['grammar', 'performance', 'allocation_identity', 'section_connections'],
-                uncovered=['full_cadence', 'domain_optimality', 'listening']))
+                python_only=python_only, uncovered=uncovered))
 
 
 def audit_generator(plan, score, harmony, target, lean_root):

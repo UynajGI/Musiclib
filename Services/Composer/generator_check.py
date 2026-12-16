@@ -328,6 +328,8 @@ def verify_plan(plan, score, harmony, *, performance=None):
         report['part_writing'] = checked
     if 'orchestra' in data:
         report['instruments'] = instruments(data)
+    if data.get('chorale'):
+        report['coverage']['unverified'].remove('four_voice_cadence')
     return report
 
 
