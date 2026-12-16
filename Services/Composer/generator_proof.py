@@ -217,7 +217,8 @@ def checkSpan (t : Duration) (bass : Int) (tones : List Int) : Bool :=
             _test(lines,f'span_{i}',expr,not row['outside'] and row['bass'] is not None and row['bass']%12==bass)
             scope.append(f'sonority_and_inversion:{i}')
     if data.get('motives'):
-        lines.insert(1,'import Syntax.RuleSet') if 'import Syntax.RuleSet' not in lines else None
+        if 'import Syntax.RuleSet' not in lines:
+            lines.insert(1,'import Syntax.RuleSet')
         lines.insert(1,'import Syntax.Phrase.Motive')
         lines.append(_MOTIVE_DEFS)
         for i,item in enumerate(data['motives']):

@@ -6,6 +6,40 @@ Composer 用 Python 创建版本化作品工程。`generate` 读取文字规格�
 
 ## 程序化生成器
 
+库外程序 [composer_sections.py](../../examples/composer_sections.py) 只导入公开 SDK。`run(seed)` 展开 A、B、A 回归和尾声四段，在 B 段转到 G 大调，在尾声回到 C 大调并要求完全正格终止。三个声部分别由小提琴、中提琴和大提琴演奏。文法给出时值与音的功能，求解器选择具体音高。程序提交第一版后，仅重开小提琴第 `[6,7)` 拍的音高，返回含两版的工程。以下命令在仓库根目录执行。
+
+```sh
+PYTHONPATH="$PWD" python examples/composer_sections.py 17 /tmp/sections.json
+python -m unittest Services.Composer.test_generator_integration
+```
+
+下例直接从和声时段生成四声部终止，声部顺序为女高音、女低音、男高音、男低音。未指定节奏的声部随和弦换音。
+
+```python
+from Services.Composer import Chord, Plan, generator_certificate, solve, verify_plan
+
+plan = Plan(key='C major', meter=(2, 4), sections=[('end', 1)],
+            parts={'s': (60, 79), 'a': (55, 74), 't': (48, 67), 'b': (40, 60)})
+plan = plan.progression([(1, Chord('V7')), (1, 'I')],
+                        cadence='perfectAuthentic', chorale=True)
+result = solve(plan, seed=17, max_solutions=1)
+row = result.candidates[0]
+assert verify_plan(plan, row.score, row.harmony)['status'] == 'passed'
+proof = generator_certificate(plan, row.score, row.harmony)
+assert 'chorale_checked' in proof['expected']
+project = result.select(row).commit()
+```
+
+`progression` 的每项包含四分音符拍数和一个和弦或候选和弦列表，时段连续且覆盖全曲。`harmony_at` 在此模式下按时段编号，旧式 `harmony(['I', 'V'])` 按小节编号。`Chord('V7/V', 1)` 表示属调上的属七和弦第一转位，保存时写作 `V7/V@1`。三和弦可用 0 至 2，七和弦可用 0 至 3。普通模式支持 9、11、13 和弦，`keys={'B': 'G major'}` 只改变指定段的调。换调处要分开和声时段。`functional=False` 可关闭普通模式的功能进行筛选。每个时段起点复核实际最低音和发声音，换和弦时逐声部检查前一时段末尾的导音和七音。
+
+`chorale=True` 采用单调区、三和弦或七和弦、各声部每个时段内持续发声的模型。额外检查拼写、声部排列、重复音、平行进行、超越与外声部同向进入纯音程。`cadence` 可取 `perfectAuthentic`、`imperfectAuthentic`、`half`、`phrygianHalf`、`deceptive`、`plagal`。四声部证书从 `certifiedScore` 调用 `Harmony.cadentialScore` 或 `Harmony.checks`。普通模式的 `span_i_checked` 从谱面检查各时段和弦音和转位，功能进行与解决由 Python 复核。
+
+`phrase(part, section, grammar)` 整段推导，替换同一声部同一段的文法即可重新生成。`A(1)` 可以趋向下一小节的音。`develop(part, (start, end), at=...)` 关联两个完整事件窗口，支持 `transpose`、`axis`、`reverse` 和 `stretch`。`period` 共享句首动机并分别收在第五级、第一级。`sequence` 按指定半音步长模进。`contour` 的 `peak` 指定唯一最高音的绝对起拍，`ending` 指定末音级数。`canon('x', 'y', delay=1, transpose=7)` 逐事件比较延迟一拍的重叠区间，包括休止和时值。直接移调的动机证书同时核对 `Phrase.sameMotive` 的判定结果，该判据要求至少两音、无休止、拼写音程和节奏相同。
+
+`polyphony()` 检查共同发声时段的平行纯音程和不协和音，支持弱位经过音、辅助音及强位延留音。证书逐对调用 `Polyphony.inspectPair` 和 `parallelTimes`。`texture` 按段指定 `melody`、`bass`、`accompaniment` 或 `silent`，伴奏型以从 1 开始的和弦音序号表示，0 为休止。`orchestrate` 为每个声部指定 `violin`、`viola`、`cello`、`flute` 之一，可用 `('viola','pizzicato')` 选择奏法。`Instruments.Chair.valid` 按声部检查实际谱面。MIDI 导出使用对应的 GM 音色编号 40、41、42、73。
+
+`learn_style(score, license='CC0', version='1', harmony=['I','V'], width=2, phrases=[2])` 按每小节两拍统计和声、拍位、相邻音程、句首、句尾和句长。`phrases` 指定分句起拍，休止也触发分句。`plan.style(model, enabled=False)` 关闭模型排序。比较可行集合时使用 `max_solutions=None` 并确认两次搜索都耗尽有限域。`record['deletions']` 中 `phase='rhythm'` 的记录给出节奏定值前的时段支持剪枝，可与 `propagate=False` 对照。证书源码生成与 Lean 内核审计分别记录，包复验从版本工程重新生成源码与声明清单。
+
 安装下节依赖后，在仓库根目录运行以下命令。最后一条命令在已构建 Lean 依赖的 218 或 CI 执行，审计输出目录须为新目录。
 
 ```sh

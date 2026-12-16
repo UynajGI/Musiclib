@@ -24,8 +24,6 @@ def fingerprints(result):
 class Composition(unittest.TestCase):
     def test_chorale(self):
         plan = satb()
-        for part in plan.data['names']:
-            plan = plan.rhythm(part, [[1, 1]])
         result = solve(plan, max_solutions=1)
         self.assertTrue(result.feasible)
         chosen = result.candidates[0]

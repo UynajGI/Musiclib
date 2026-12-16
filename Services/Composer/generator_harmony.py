@@ -222,4 +222,5 @@ def harmony_constraints(data, lines):
                     if k == j+1:
                         for x,y in ((old[j],now[k]),(now[j],old[k])):
                             yield 'overlap', [x,y], lambda a,b: a >= b
-        before = h, now, table
+        last = [next((x for a,b,x in line if a < stop <= b),None) for line in lines.values()]
+        before = h, last, table

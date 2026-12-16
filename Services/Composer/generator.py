@@ -54,6 +54,11 @@ def _options(data, part, bar, material, rng):
         choices = [material]
     elif texture and (texture['pattern'] or texture['role']=='silent') and part not in data['rhythms']:
         choices = [pattern(data,texture)]
+    elif 'track' in data and part not in data['rhythms']:
+        start = bar*q(data['width'])
+        end = start+q(data['width'])
+        choices = [[event_data(Note(duration=q(x['end'])-q(x['start'])))
+                    for x in data['track'] if start<=q(x['start'])<end]]
     else:
         choices = data['rhythms'].get(part, [[event_data(Note(duration=data['width']))]])
     decorations = list(derivations(data, part, bar))
@@ -98,7 +103,6 @@ def compile_plan(plan, *, seed=0):
                     if b == bar:
                         values = [v for v in values if v == symbol]
         if data['edit']:
-            w = q(data['width'])
             if not any('harmony' in x['fields'] and q(x['start']) <= q(span['start']) and q(span['end']) <= q(x['end'])
                        for x in data['edit']['windows']):
                 values = [v for v in values if v == data['edit']['harmony'][bar]]
@@ -147,7 +151,7 @@ def _joint(problem, d, dom, record):
             key = f'r:{part}:{bar}'
             parts[part].append(key)
             for opt in dom[key]:
-                t = cursor if part in d['lines'] else width*bar
+                t = cursor
                 row = problem.rhythm[key][opt]
                 notes = events[key,opt] = []
                 for j,item in enumerate(row['items']):
@@ -185,8 +189,8 @@ def _joint(problem, d, dom, record):
                                 return r['value'] <= len(choices) and k%12 == choices[r['value']-1]
                             return True
                         constraints[key,opt,h].append((var,fits))
-                if part in d['lines']:
-                    cursor = t
+            if dom[key]:
+                cursor = t
 
     def narrow(mapping,key,keep,**why):
         removed = [k for k in mapping[key] if k not in keep]
