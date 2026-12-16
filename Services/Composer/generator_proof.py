@@ -30,6 +30,9 @@ def _expected(data):
     names.extend(f'motive_{i}_checked' for i,_ in enumerate(data.get('motives',[])))
     if data.get('polyphony'):
         names.extend(f'poly_{i}_{j}_checked' for i,j in combinations(range(len(data['names'])),2))
+    if data['version'] >= 2:
+        from .generator_timeline import declarations
+        names.extend(name + '_checked' for name in declarations(data))
     return names
 
 
@@ -200,7 +203,8 @@ def _library(lines,data,score,report):
         _test(lines,'chorale',expr,not any(v['kind'] in failures for v in report['violations']))
         scope.append(test)
     elif 'track' in data:
-        lines.insert(1,'import Syntax.RuleSet')
+        if 'import Syntax.RuleSet' not in lines:
+            lines.insert(1,'import Syntax.RuleSet')
         lines.append('''
 def sounding (t : Duration) (v : Voice) : Option Int := do
   let e ← (timeline v).find? fun e ↦ decide (e.start ≤ t ∧ t < e.stop)
@@ -220,6 +224,9 @@ def checkSpan (t u : Duration) (bass : Int) (tones : List Int) : Bool :=
             bass = row['analysis']['bass']
             span = f'{_duration(q(row["start"]))} {_duration(q(row["end"]))}'
             expr = f'checkSpan {span} {bass} {_ints(row["chord"])}'
+            if data['version'] >= 2:
+                expr = (f'Harmony.Analysis.valid analysis{i} && '
+                        f'checkSpan {span} {bass} (fullChord analysis{i} {len(row["chord"])})')
             valid = not row['outside'] and row['bass'] is not None and all(w['valid'] for w in row['bass_windows'])
             _test(lines,f'span_{i}',expr,valid)
             scope.append(f'sonority_and_inversion:{i}')
@@ -329,7 +336,7 @@ def generator_certificate(plan, score, harmony):
                           f'({values}.contains ({low}) && {values}.all (fun k ↦ decide (({low}) ≤ k)) && '
                           f'decide ((({low}) : Int) % 12 = {root}))')
         _test(lines, 'bass', _all(checks), not any(x['kind'] == 'actual_bass' for x in report['violations']))
-    for i, row in enumerate(report['returns']):
+    for i, row in enumerate(report['returns'] if data['version'] == 1 else []):
         link = row['link']
         fields = link['fields']
         a = _theme(row['source'], fields, link['transpose'])
@@ -349,12 +356,16 @@ def generator_certificate(plan, score, harmony):
             if i:
                 checks.append(f'({_ints([names.index(x) for x in row["allowed"]])}.contains ({index}))')
         _test(lines, 'mode', _all(checks or ['false']), bool(checks) and all(x['valid'] for x in report['native']))
-    library = _library(lines,data,score,report)
+    library = []
+    if data['version'] >= 2:
+        from .generator_timeline import emit
+        library.extend(emit(lines, data, score, report, _analysis, _test))
+    library.extend(_library(lines,data,score,report))
     lines.append('end ComposerProof')
     source = '\n'.join(lines) + '\n'
     expected = check_coverage(plan, source)
     projected = ['range']
-    if any(name.startswith('return_') for name in expected):
+    if data['version'] == 1 and any(name.startswith('return_') for name in expected):
         projected.append('transformed_events')
     if 'bass_checked' in expected:
         projected.append('actual_bass')
@@ -365,12 +376,16 @@ def generator_certificate(plan, score, harmony):
         direct.append('parallel-perfect')
     direct.extend('rule:' + r['id'] for r in formal_rules(data))
     direct.extend(library)
-    python_only = ['grammar', 'performance', 'allocation_identity', 'section_connections']
-    if 'track' in data and not data['chorale']:
-        python_only.extend(['functional_progression','resolution'])
-    python_only.extend(k for k in ('textures','contours','phrases') if data.get(k))
+    python_only = ['performance', 'allocation_identity', 'section_connections']
+    if data['version'] == 1:
+        python_only.insert(0, 'grammar')
+        if 'track' in data and not data['chorale']:
+            python_only.extend(['functional_progression','resolution'])
+        python_only.extend(k for k in ('textures','contours','phrases') if data.get(k))
+    elif data['grammars'] or data.get('phrases'):
+        python_only.extend(['production_expansion', 'selected_derivation'])
     uncovered = ['domain_optimality','listening']
-    if not data.get('chorale') or not data.get('cadence'):
+    if (data['version'] == 1 and not data.get('chorale')) or not data.get('cadence'):
         uncovered.insert(0,'full_cadence')
     return dict(source=source, expected=expected, source_sha256=c.digest(source),
                 status='source_generated', program=report['status'], score_sha256=c.digest(score),
@@ -412,7 +427,8 @@ def replay_generator(version, parent):
             row['assignment'] == frozen['assignment'] and row['score_sha256'] == c.digest(score)
             and row['cost'] == evidence['exact_cost'] and not row['violations'] for row in record['complete']):
         raise ValueError('inconsistent generator decision')
-    if any(key in plan.data for key in ('track','orchestra','motives','polyphony','phrases','textures','contours')):
+    if plan.data['version'] >= 2 or any(key in plan.data for key in (
+            'track','orchestra','motives','polyphony','phrases','textures','contours')):
         from .generator import check_assignment
         check_assignment(plan, record, frozen['assignment'], frozen['mapping'], score, harmony)
     return generator_certificate(plan, score, harmony)

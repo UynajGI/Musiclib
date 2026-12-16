@@ -406,7 +406,8 @@ class Evidence(unittest.TestCase):
     def test_projection_checks(self):
         good = generator_certificate(self.plan, self.score, self.harmony)
         self.assertEqual(good['program'], 'passed')
-        self.assertEqual(good['scope']['projected'], ['range', 'transformed_events', 'actual_bass'])
+        self.assertEqual(good['scope']['projected'], ['range', 'actual_bass'])
+        self.assertIn('return:0', good['scope']['score'])
         cases = [('form', 'form_length', 0, 1, 'duration', [1, 2]),
                  ('allocation', 'range', 0, 1, 'pitch', c._pitch_from_midi(73)),
                  ('return_0', 'return', 0, 2, 'pitch', c._pitch_from_midi(63)),

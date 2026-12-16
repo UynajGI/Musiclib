@@ -29,7 +29,8 @@ LEGACY_SOURCES = ('__init__.py', 'work_program.py', 'composer.py', 'repertoire.p
                   'parallel_proof.py', 'layout.py')
 GENERATOR_V1_SOURCES = LEGACY_SOURCES + ('generator.py', 'generator_plan.py', 'generator_check.py', 'generator_proof.py')
 GENERATOR_V2_SOURCES = GENERATOR_V1_SOURCES + ('generator_rules.py',)
-PROGRAM_SOURCES = GENERATOR_V2_SOURCES + ('generator_harmony.py','generator_structure.py')
+GENERATOR_V3_SOURCES = GENERATOR_V2_SOURCES + ('generator_harmony.py','generator_structure.py')
+PROGRAM_SOURCES = GENERATOR_V3_SOURCES + ('generator_timeline.py',)
 
 
 def _program_files(inputs, program):
@@ -164,7 +165,8 @@ def replay(path, rebuild):
         if isinstance(source_hashes, str):
             source_hashes = {'work_program.py':source_hashes}
         elif not isinstance(source_hashes, dict) or set(source_hashes) - {'caller.py'} not in (
-                set(LEGACY_SOURCES), set(GENERATOR_V1_SOURCES), set(GENERATOR_V2_SOURCES), set(PROGRAM_SOURCES)):
+                set(LEGACY_SOURCES), set(GENERATOR_V1_SOURCES), set(GENERATOR_V2_SOURCES),
+                set(GENERATOR_V3_SOURCES), set(PROGRAM_SOURCES)):
             raise ValueError('incomplete frozen source manifest')
         source_names = tuple(sorted(source_hashes))
         names = (*source_names, *fixed_names)

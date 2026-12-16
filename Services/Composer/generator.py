@@ -15,7 +15,7 @@ from .generator_check import derivations, midi, role_ok, section_at, shape, veri
 from .generator_plan import Plan, Note, event_data, pair, q, scale, section_bars, spell, triad
 from .generator_rules import accepts, bounds, formal_rules, instances, parallel_rules
 from .generator_harmony import analyze, harmony_constraints, local_key, slot, spelled, tones, track
-from .generator_structure import arrangement, counterpoint, instruments, pattern, phrase_rows, structural
+from .generator_structure import arrangement, counterpoint, instruments, pattern, phrase_rows, section_events, structural
 
 
 def _readonly(value):
@@ -90,6 +90,20 @@ class Problem:
     links: list
 
 
+def _length_score(option, counts):
+    lengths = []
+    n = 0
+    for event in option['items']:
+        if not event['rest']:
+            n += 1
+        elif n:
+            lengths.append(n)
+            n = 0
+    if n:
+        lengths.append(n)
+    return Fraction(sum(counts.get(str(k), 0) for k in lengths), len(lengths) or 1)
+
+
 def compile_plan(plan, *, seed=0):
     data = plan.data
     rng = Random(seed)
@@ -119,8 +133,16 @@ def compile_plan(plan, *, seed=0):
                 if not any(x['part'] == p and 'duration' in x['fields'] and q(x['start']) < (bar + 1) * w
                            and q(x['end']) > bar * w for x in data['edit']['windows']):
                     options = [o for o in options if shape(o['items']) == shape(row)]
+            if data['version'] >= 2 and data['enabled']:
+                lengths = data['model'].get('conditional', {}).get('length', {})
+                options.sort(key=lambda opt: _length_score(opt, lengths), reverse=True)
             rhythm[key] = options
     for link in data['shares']:
+        if data['version'] >= 2 and any(
+                sum(q(item['duration']) for item in opt['items']) != q(data['width'])
+                for p in (link['part'], link['target_part']) for j in range(data['bars'])
+                for opt in rhythm[f'r:{p}:{j}']):
+            continue
         if any((e['part'],e['section']) in ((link['part'],link['source']),(link['target_part'],link['target']))
                for e in data.get('phrases',[])):
             continue
@@ -174,14 +196,16 @@ def _joint(problem, d, dom, record):
                         if start >= b or t <= a:
                             continue
                         h = f'h:{i}'
-                        down = 'downbeat' in controls and start <= -(-a//width)*width < min(t,b)
+                        beat = max(start, a)
+                        first = -(-beat // width) * width < min(t, b)
+                        down = 'downbeat' in controls and first
                         onset = a <= start < b
-                        root = 'root' in controls and (onset or start <= a)
+                        root = 'root' in controls and (onset or first)
                         need = down or 'track' in d and start <= a or onset and 'C' in roles
                         def fits(k,s,m=chords[h],root=root,need=need,onset=onset,r=rel,pcs=pcs,
-                                 scale_only='scale' in controls or 'S' in roles, down=down):
+                                 scale_only='scale' in controls or 'S' in roles, down=down, first=first):
                             if k is None:
-                                return not down and not root and not d.get('chorale')
+                                return not down and not (root and first) and not d.get('chorale')
                             chord = m[s]
                             if need and k%12 not in chord or root and k%12 != chord[0]:
                                 return False
@@ -308,15 +332,17 @@ class _Network:
         for rule in counterpoint(d,timelines,self.pitch):
             self.add(*rule)
         for link in d['shares']:
-            if {'theme', 'pitch'} & set(link['fields']):
-                def section_line(part,section):
-                    bars = section_bars(d,section)
-                    return [x for x in self.lines[part] if self.events[x]['bar'] in bars]
-                left = section_line(link['part'],link['source'])
-                right = section_line(link['target_part'],link['target'])
-                for x, y in zip(left,right):
-                    if x in self.domains and y in self.domains:
-                        self.add('return', [x, y], lambda a, b, n=link['transpose']: a + n == b)
+            left = section_events(d, timelines[link['part']], link['source'])
+            right = section_events(d, timelines[link['target_part']], link['target'])
+            fields = set(link['fields'])
+            if not left or len(left) != len(right):
+                self.add('return', [], lambda: False)
+                continue
+            for (a,b,x), (t,u,y) in zip(left, right, strict=True):
+                if bool(x) != bool(y) or fields & {'theme','rhythm'} and b-a != u-t:
+                    self.add('return', [], lambda: False)
+                elif x and fields & {'theme','pitch'}:
+                    self.add('return', [x, y], lambda k, l, n=link['transpose']: k + n == l)
         self.sections = {}
         if record['order'] == 'segmented':
             sections = _section_map(d)
@@ -411,8 +437,9 @@ class _Network:
                     self.add('chord', [var,h], lambda k,s,x=n,m=self.chords[h]: x <= len(m[s]) and k%12 == m[s][x-1])
                 if ref == 'previous':
                     if not previous:
-                        raise ValueError('relative pitch without previous note')
-                    self.add('previous', [previous, var], lambda a, b, x=n: b - a == x)
+                        self.add('previous', [var], lambda _: False)
+                    else:
+                        self.add('previous', [previous, var], lambda a, b, x=n: b - a == x)
             previous = var
             for rule in data['controls']:
                 if rule.get('part') != p:
@@ -553,6 +580,10 @@ class _Network:
                 queue.extend(self.by_var[name])
         return all(domains.values())
 
+    def failed_rules(self, domains):
+        return [dict(kind=kind, variables=names) for kind, names, test in self.rules
+                if not test(*(domains[n][0] for n in names))]
+
     def realize(self, domains):
         voices = []
         harmony = [domains[f'h:{i}'][0] for i in range(len(self.chords))]
@@ -590,6 +621,8 @@ def check_assignment(plan, record, assignment, mapping, score, harmony):
             assignment[k] not in values for k, values in net.domains.items()):
         raise ValueError('invalid generator assignment')
     domains = {k: [assignment[k]] for k in net.domains}
+    if plan.data['version'] >= 2 and net.failed_rules(domains):
+        raise ValueError('generator assignment reconstruction violates selected hard constraint')
     actual, labels, _ = net.realize(domains)
     if actual != score or labels != harmony or c.digest(net.events) != c.digest(mapping):
         raise ValueError('generator assignment reconstruction mismatch')
@@ -849,10 +882,11 @@ def solve(plan, *, seed=0, order='smallest_domain', max_nodes=50000, max_solutio
                 if sorted(actual) != sorted(predicted) or weight is not None and q(evidence['terms'][0]['exact_cost']) != weight * len(predicted):
                     raise ValueError('search and full score parallel evidence disagree')
             assignment = {k: v[0] for k, v in {**choices, **dom}.items()}
-            record['complete'].append(dict(assignment=assignment, violations=evidence['violations'],
+            failed = net.failed_rules(dom)
+            record['complete'].append(dict(assignment=assignment, violations=evidence['violations'] or failed,
                                            cost=evidence['exact_cost'], score_sha256=c.digest(score)))
             fingerprint = c.digest([score, harmony])
-            if evidence['status'] == 'passed' and fingerprint not in seen:
+            if not failed and evidence['status'] == 'passed' and fingerprint not in seen:
                 if not answers:
                     metrics['first_feasible_s'] = perf_counter() - begin
                 answers.append(Realization(score, harmony, evidence, net.events, assignment))

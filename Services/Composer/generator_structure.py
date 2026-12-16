@@ -43,6 +43,14 @@ def fragment(line, start, stop):
     return [(a-start,b-start,x) for a,b,x in line if start <= a < stop]
 
 
+def section_events(data, line, section):
+    start, stop = section_span(data, section)
+    if data['version'] == 1:
+        return fragment(line, start, stop)
+    return [(max(a, start) - start, min(b, stop) - start, x)
+            for a, b, x in line if a < stop and start < b]
+
+
 def valid_window(xs, duration):
     return bool(xs) and xs[0][0] == 0 and xs[-1][1] == duration
 

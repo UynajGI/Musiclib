@@ -173,8 +173,12 @@ class Composition(unittest.TestCase):
         project = runpy.run_path(str(caller))['run'](17)
         parent, child = project['versions']
         self.assertEqual(child['parent'], parent['version_id'])
-        domains = parent['spec']['generator']['record']['harmony']
+        frozen = parent['spec']['generator']
+        domains = frozen['record']['harmony']
         self.assertGreaterEqual(sum(len(v)>1 for v in domains.values()),2)
+        self.assertTrue(frozen['plan']['enabled'])
+        self.assertEqual(frozen['plan']['model']['conditional']['length'], {'4':2})
+        self.assertEqual({len(o['items']) for o in frozen['record']['rhythm']['r:lead:0']}, {3,4})
         edits = [(i,j) for i,(src,dst) in enumerate(zip(parent['score']['voices'], child['score']['voices']))
                  for j,(a,b) in enumerate(zip(src,dst)) if a != b]
         self.assertEqual(edits, [(0, 6)])

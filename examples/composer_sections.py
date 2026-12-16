@@ -1,4 +1,4 @@
-from Services.Composer import Grammar, Plan, current, solve, verify, write_project
+from Services.Composer import Grammar, Plan, build_score, current, learn_style, solve, verify, write_project
 
 
 def run(seed):
@@ -8,7 +8,11 @@ def run(seed):
     plan = plan.orchestrate({'lead': 'violin', 'middle': ('viola', 'pizzicato'), 'bass': 'cello'})
     plan = plan.progression([(2, ['I', 'vi']), (2, ['I', 'IV'])] * 3 + [(2, ['V', 'V7']), (2, 'I')],
                             keys={'B': 'G major'}, cadence='perfectAuthentic')
-    grammar = Grammar(4, {'bar': [(1, 'head C(1) S(1)')],
+    sample = build_score([[72, 74, 76, 79, 71, 72, 74, 72]])
+    model = learn_style(sample, license='CC0', version='sections-1', width=2,
+                        harmony=['I', 'I', 'V', 'I'], phrases=[4])
+    plan = plan.style(model)
+    grammar = Grammar(4, {'bar': [(1, 'head C(1) S(1)'), (1, 'head C(2)')],
                           'head': [(2, 'C(1) S(1)'), (1, 'C(1) A(1)')]})
     for section, _ in plan.data['sections']:
         phrase = Grammar.bar(4, [(1, 'C(1) S(1) C(1) S(1)')]) if section == 'B' else grammar

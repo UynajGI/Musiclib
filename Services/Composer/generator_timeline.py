@@ -1,0 +1,336 @@
+from . import composer as c
+from .generator_check import derivations, midi
+from .generator_harmony import cadence_ok, connects, resolution, track
+from .generator_plan import q, scale
+from .generator_structure import phrase_rows, section_span, structural
+
+
+def _dur(t):
+    t = q(t)
+    return f'(NNRat.divNat {t.numerator} {t.denominator})'
+
+
+def _bool(x):
+    return str(bool(x)).lower()
+
+
+def _voice(data, name):
+    return f'certifiedScore.voices[{data["names"].index(name)}]'
+
+
+def _window(data, name, section):
+    a, b = section_span(data, section)
+    return f'{_dur(a)} {_dur(b)} {_voice(data, name)}'
+
+
+def _hard(data):
+    for bar in range(data['bars']):
+        for part in data['names']:
+            for entry, rows in derivations(data, part, bar):
+                if entry['hard']:
+                    yield part, bar, entry, rows
+
+
+def declarations(data):
+    if data['version'] < 2:
+        return []
+    names = [f'grammar_{i}' for i, _ in enumerate(_hard(data))]
+    for label in ('phrase', 'contour', 'texture'):
+        names.extend(f'{label}_{i}' for i, _ in enumerate(data.get(label + 's', [])))
+    names.extend(f'pattern_{i}' for i, e in enumerate(data.get('textures', [])) if e['pattern'])
+    if 'track' in data and not data['chorale']:
+        for i in range(1, len(data['track'])):
+            if data['functional']:
+                names.append(f'function_{i}')
+            names.extend(f'resolution_{i}_{j}' for j in range(len(data['names'])))
+        if data['cadence']:
+            names.append('cadence')
+    return names
+
+
+_WINDOWS = '''
+structure ContextSpan where
+  first : Duration
+  last : Duration
+  tones : List Int
+  scalePcs : List Int
+  bass : Int
+
+def inWindow (t u : Duration) (v : Voice) : List TimedEvent :=
+  (timeline v).filter fun e ↦ decide (t < e.stop ∧ e.start < u)
+
+def onsets (t u : Duration) (v : Voice) : List TimedEvent :=
+  (timeline v).filter fun e ↦ decide (t ≤ e.start ∧ e.start < u)
+
+def eventKey (e : TimedEvent) := e.pitch.map SpelledPitch.chromatic
+
+def returnEvents (byPitch byTime : Bool) (shift : Int) (t u : Duration) (v : Voice) :=
+  (inWindow t u v).map fun e ↦
+    ((eventKey e).map (fun k ↦ if byPitch then k + shift else 0),
+     if byTime then min u e.stop - max t e.start else 0)
+'''
+
+_STRUCTURE = '''
+def contextAt (t : Duration) :=
+  contexts.find? fun s ↦ decide (s.first ≤ t ∧ t < s.last)
+
+inductive Role where
+  | chord | scale | approach | rest | colour | anyNote
+
+def acceptsLeaf (direction : Int) (steps colours : List Int)
+    (role : Role) (e : TimedEvent) (tail : List TimedEvent) : Bool :=
+  match role, eventKey e with
+  | .rest, none => true
+  | .rest, some _ | _, none => false
+  | .chord, some k => (contextAt e.start).any (fun s ↦ s.tones.contains (k % 12))
+  | .scale, some k => (contextAt e.start).any (fun s ↦ s.scalePcs.contains (k % 12))
+  | .approach, some k =>
+    (tail.filterMap eventKey).head?.any fun n ↦ steps.contains ((n - k) * direction)
+  | .colour, some k => colours.contains (k % 12)
+  | .anyNote, some _ => true
+
+def derives (dir : Int) (steps colours : List Int) :
+    List TimedEvent → List (Role × Duration) → Bool
+  | [], [] => true
+  | e :: es, (r,d) :: rs =>
+    decide (e.event.duration = d) && acceptsLeaf dir steps colours r e es &&
+      derives dir steps colours es rs
+  | _, _ => false
+
+def checkGrammar (t u : Duration) (v : Voice) (dir : Int) (steps colours : List Int)
+    (rows : List (List (Role × Duration))) : Bool :=
+  let es := inWindow t u v
+  es.head?.any (fun e ↦ decide (e.start = t)) &&
+    es.getLast?.any (fun e ↦ decide (e.stop = u)) && rows.any (derives dir steps colours es)
+
+def checkContour (t u : Duration) (v : Voice) (peak : Option Duration)
+    (ending : Option Nat) : Bool :=
+  let notes := (onsets t u v).filterMap fun e ↦ (eventKey e).map fun k ↦ (e.start, k)
+  let top := match peak with
+    | none => true
+    | some a => notes.any fun x ↦ decide (x.1 = a) && notes.all fun y ↦
+        decide (x.1 = y.1 ∨ y.2 < x.2)
+  top && notes.getLast?.any fun last ↦ match ending with
+    | none => true
+    | some d => (contextAt last.1).any fun s ↦ s.scalePcs[d]? == some (last.2 % 12)
+
+inductive TextureRole where
+  | melody | bass | accompaniment | silent
+
+def textureOK (t u : Duration) (v : Voice) (role : TextureRole) : Bool :=
+  let row := (inWindow t u v).filter fun e ↦ e.pitch.isSome
+  match role with
+  | .silent => row.isEmpty
+  | .accompaniment => !row.isEmpty
+  | _ => !row.isEmpty && row.all fun e ↦ (eventKey e).any fun k ↦
+    let a := max t e.start
+    let b := min u e.stop
+    let extreme := certifiedScore.voices.all fun other ↦
+      ((inWindow a b other).filterMap eventKey).all fun n ↦ match role with
+        | .melody => decide (k ≥ n)
+        | _ => decide (k ≤ n)
+    extreme && match role with
+      | .bass => contexts.all fun h ↦
+          if a < h.last ∧ h.first < b then k % 12 == h.bass else true
+      | _ => true
+
+def patternOK (t u : Duration) (v : Voice) (d : Duration) (order : List Nat) : Bool :=
+  let es := inWindow t u v
+  es.head?.any (fun e ↦ decide (e.start = t)) && es.length == order.length &&
+    (es.zip order).all fun ⟨e,n⟩ ↦ decide (e.event.duration = d) && match n, eventKey e with
+      | 0, none => true
+      | j+1, some k => (contextAt e.start).any fun h ↦ h.tones[j]? == some (k % 12)
+      | _, _ => false
+'''
+
+_HARMONY = '''
+def atBoundary (t : Duration) (left : Bool) (v : Voice) : Option SpelledPitch := do
+  let e ← (timeline v).find? fun e ↦
+    if left then decide (e.start < t ∧ t ≤ e.stop) else decide (e.start ≤ t ∧ t < e.stop)
+  e.pitch
+
+def pc (p : SpelledPitch) := p.chromatic % 12
+
+def seventhOf (a : Harmony.Analysis) := (a.kind.tertian? a.key).bind Harmony.Chord.seventh
+
+def fullChord (a : Harmony.Analysis) (count : Nat) : List Int :=
+  let base := (a.kind.tones a.key).map pc
+  let extra := match a.kind with
+    | .natural d _ => [8,10,12].map fun n ↦ pc (Harmony.scalePitch a.key (d.val + n))
+    | _ => match a.kind.target? a.key with
+      | none => []
+      | some p => [9,0,4].map fun n ↦ (pc p + n) % 12
+  base ++ extra.take (count - 4)
+
+def anchorOK (a : Harmony.Analysis) (t : Duration) : Bool :=
+  let keys := (certifiedScore.voices.filterMap (atBoundary t false)).map SpelledPitch.chromatic
+  (a.kind.bass? a.key a.inversion).any fun bass ↦ keys.any fun k ↦
+    k % 12 == pc bass && keys.all (fun n ↦ decide (k ≤ n))
+
+def progressionOK (a b : Harmony.Analysis) (s t : Duration) : Bool :=
+  anchorOK a s && anchorOK b t &&
+  if Harmony.sameKey a.key b.key then Harmony.connects a b
+  else a.valid && b.valid && match a.kind, b.kind with
+    | .applied _ _, .applied _ _ => false
+    | .applied _ _, _ => (a.kind.target? a.key).any fun target ↦
+        (b.kind.tones b.key).head?.any fun root ↦ pc target == pc root
+    | _, _ => true
+
+def boundaryOK (a b : Harmony.Analysis) (t : Duration) (v : Voice) : Bool :=
+  match atBoundary t true v with
+  | none => true
+  | some x =>
+    let target := a.kind.target? a.key
+    let leading := target.any fun p ↦ (x.chromatic + 1) % 12 == pc p
+    let seventh := (seventhOf a).any fun p ↦ pc p == pc x
+    let tonic := pc a.key.tonic == pc x
+    let altered := a.sixFour && (tonic || pc (Harmony.scalePitch a.key 2) == pc x)
+    match atBoundary t false v with
+    | none => !(leading || seventh || altered)
+    | some y =>
+      let m : Harmony.Motion := ⟨x,y⟩
+      let down := decide (-2 ≤ m.delta ∧ m.delta ≤ -1)
+      if leading then
+        let held := (b.kind.target? b.key).any fun z ↦
+          m.delta == 0 && target.any (fun p ↦ pc p == pc z)
+        if target.any (fun p ↦ Harmony.sameSpelling (Harmony.offset p 6 11) x) &&
+            (m.delta != 1 || target.any (fun p ↦ Harmony.sameSpelling p y)) && !held then
+          Harmony.leadingResolution a b m
+        else m.delta == 1 || held
+      else if seventh then
+        let held := (seventhOf b).any fun p ↦ m.delta == 0 && pc x == pc p
+        if (seventhOf a).any (Harmony.sameSpelling x) && (!down || m.stepDown) && !held then
+          Harmony.seventhResolution a b m
+        else down || held
+      else if altered then
+        let dest := if tonic then Harmony.offset a.key.tonic 6 11 else Harmony.offset a.key.tonic 1 2
+        let src := if tonic then a.key.tonic else Harmony.scalePitch a.key 2
+        if Harmony.sameSpelling src x && Harmony.sameSpelling dest y && m.stepDown then
+          Harmony.alteredResolution a m
+        else down && pc y == pc dest
+      else true
+
+def cadenceOK (form : Harmony.Cadence) (a b : Harmony.Analysis) (t : Duration)
+    (soprano : Voice) : Bool :=
+  (atBoundary t false soprano).any fun p ↦
+    (b.kind.tones b.key).any fun x ↦ pc x == pc p && Harmony.cadence form a b x
+'''
+
+
+def _grammar_expr(window, cfg, rows):
+    roles = dict(C='chord', S='scale', A='approach', R='rest', L='colour', X='anyNote')
+    choices = ['[' + ', '.join(f'(.{roles[r]}, {_dur(d)})' for r, d in row['events']) + ']'
+               for row in rows]
+    return (f'checkGrammar {window} ({cfg["direction"]}) {cfg["distance"]} {cfg["colours"]} '
+            f'[{", ".join(choices)}]')
+
+
+def _structure(data, score, report):
+    width = q(data['width'])
+    records = iter(row for row in report['grammar'] if row['hard'] and 'bar' in row)
+    indexed = {(p, bar): [] for p in data['names'] for bar in range(data['bars'])}
+    for row in records:
+        indexed[row['part'], row['bar']].append(bool(row['matches']))
+    for i, (part, bar, entry, rows) in enumerate(_hard(data)):
+        w = f'{_dur(width*bar)} {_dur(width*(bar+1))} {_voice(data, part)}'
+        matches = indexed[part, bar]
+        yield f'grammar_{i}', _grammar_expr(w, entry['grammar'], rows), bool(matches) and matches.pop(0)
+    for i, entry in enumerate(data.get('phrases', [])):
+        w = _window(data, entry['part'], entry['section'])
+        expr = _grammar_expr(w, entry['grammar'], phrase_rows(data, entry))
+        yield f'phrase_{i}', expr, bool(report['grammar'][i]['matches'])
+    timeline = {p: [(a,b,'p:'+e['id'] if midi(e) is not None else None) for a,b,e in c._time_voice(line)]
+                for p,line in zip(data['names'], score['voices'], strict=True)}
+    values = {'p:'+e['id']: midi(e) for line in score['voices'] for e in line}
+    values.update({f'h:{i}': row['symbol'] for i,row in enumerate(report['harmony'])})
+
+    def valid(group, item):
+        subset = dict(data, orchestra={}, motives=[], contours=[], textures=[])
+        subset[group] = [item]
+        return all(test(*(values[x] for x in names)) for _, names, test in structural(subset, timeline))
+
+    for i, entry in enumerate(data.get('contours', [])):
+        w = _window(data, entry['part'], entry['section'])
+        peak = 'none' if entry['peak'] is None else f'(some {_dur(entry["peak"])})'
+        ending = 'none' if entry['ending'] is None else f'(some {entry["ending"]-1})'
+        yield f'contour_{i}', f'checkContour {w} {peak} {ending}', valid('contours', entry)
+    for i, entry in enumerate(data.get('textures', [])):
+        p, section = entry['part'], entry['section']
+        w = _window(data, p, section)
+        yield f'texture_{i}', f'textureOK {w} .{entry["role"]}', valid('textures', entry)
+        order = entry['pattern']
+        if not order:
+            continue
+        start, stop = section_span(data, section)
+        exprs = []
+        while start < stop:
+            exprs.append(f'patternOK {_dur(start)} {_dur(start+width)} {_voice(data,p)} '
+                         f'{_dur(width/len(order))} {order}')
+            start += width
+        ok = not any(v['kind'] == 'pattern' and v['part'] == p and
+                     section_span(data, section)[0] <= width*v['bar'] < stop for v in report['violations'])
+        yield f'pattern_{i}', ' && '.join(exprs), ok
+
+
+def _harmony(data, score, report):
+    analyses = [r['analysis'] for r in report['harmony']]
+    lines = [c._time_voice(v) for v in score['voices']]
+    for i, (a,b) in enumerate(zip(analyses, analyses[1:]), 1):
+        t = q(data['track'][i]['start'])
+        pair = f'analysis{i-1} analysis{i}'
+        if data['functional']:
+            s = _dur(data['track'][i-1]['start'])
+            anchors = all(r['bass'] is not None and r['bass'] % 12 == r['analysis']['bass']
+                          for r in report['harmony'][i-1:i+1])
+            yield f'function_{i}', f'progressionOK {pair} {s} {_dur(t)}', anchors and connects(a,b)
+        for j, line in enumerate(lines):
+            left = next((midi(e) for l,r,e in line if l < t <= r), None)
+            right = next((midi(e) for l,r,e in line if l <= t < r), None)
+            ok = left is None or resolution(a, b, left, right, data['version'])
+            expr = f'boundaryOK {pair} {_dur(t)} certifiedScore.voices[{j}]'
+            yield f'resolution_{i}_{j}', expr, ok
+            if j == 0 and data['cadence'] and i == len(analyses)-1:
+                expr = f'cadenceOK .{data["cadence"]} {pair} {_dur(t)} certifiedScore.voices[0]'
+                yield 'cadence', expr, right is not None and cadence_ok(data['cadence'], a, b, right)
+
+
+def emit(lines, data, score, report, analysis, test):
+    structure = (data.get('phrases') or data.get('textures') or data.get('contours') or
+                 any(g['hard'] for g in data['grammars']))
+    ordinary = 'track' in data and not data['chorale']
+    if not structure and not data['shares'] and not ordinary:
+        return []
+    if 'import Syntax.RuleSet' not in lines:
+        lines.insert(1, 'import Syntax.RuleSet')
+    lines.append(_WINDOWS)
+    scope = []
+    for i, row in enumerate(report['returns']):
+        link = row['link']
+        fields = set(link['fields'])
+        flags = f'{_bool(fields & {"theme", "pitch"})} {_bool(fields & {"theme", "rhythm"})}'
+        src = _window(data, link['part'], link['source'])
+        dst = _window(data, link['target_part'], link['target'])
+        lines.append(f'def original{i} := returnEvents {flags} ({link["transpose"]}) {src}')
+        lines.append(f'def reprise{i} := returnEvents {flags} 0 {dst}')
+        test(lines, f'return_{i}', f'!original{i}.isEmpty && original{i} == reprise{i}', row['valid'])
+        scope.append(f'return:{i}')
+    if structure:
+        spans = []
+        for span, row in zip(track(data), report['harmony'], strict=True):
+            bass = row['analysis']['bass'] if 'track' in data else row['chord'][0]
+            spans.append(f'⟨{_dur(span["start"])}, {_dur(span["end"])}, {row["chord"]}, '
+                         f'{scale(span["key"])}, {bass}⟩')
+        lines.append(f'def contexts : List ContextSpan := [{", ".join(spans)}]')
+        lines.append(_STRUCTURE)
+        for name, expr, ok in _structure(data, score, report):
+            test(lines, name, expr, ok)
+            scope.append(name)
+    if 'track' in data and not data['chorale']:
+        lines.insert(1, 'import Syntax.Harmony.PartWriting')
+        lines.append(_HARMONY)
+        for i, row in enumerate(report['harmony']):
+            lines.append(f'def analysis{i} : Harmony.Analysis := {analysis(row["analysis"])}')
+        for name, expr, ok in _harmony(data, score, report):
+            test(lines, name, expr, ok)
+            scope.append(name)
+    return scope

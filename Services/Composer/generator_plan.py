@@ -310,6 +310,27 @@ def section_bars(data, section):
     raise ValueError('unknown section: ' + section)
 
 
+def _validate_rhythm_sources(data):
+    for entry in data.get('phrases', []):
+        part = entry['part']
+        bars = set(section_bars(data, entry['section']))
+        if part in data['lines'] or part in data['rhythms'] or any(
+                g['part'] == part and bars.intersection(g['bars']) for g in data['grammars']):
+            raise ValueError('phrase needs a free rhythm')
+        if any(x['part'] == part and (x['pattern'] or x['role'] == 'silent') and
+               bars.intersection(section_bars(data, x['section'])) for x in data.get('textures', [])):
+            raise ValueError('phrase overlaps texture rhythm')
+    for entry in data.get('textures', []):
+        if entry['role'] == 'silent' and entry['pattern']:
+            raise ValueError('silent texture cannot specify a pattern')
+        if not entry['pattern'] and entry['role'] != 'silent':
+            continue
+        bars = set(section_bars(data, entry['section']))
+        if any(g['hard'] and g['part'] == entry['part'] and bars.intersection(g['bars'])
+               for g in data['grammars']):
+            raise ValueError('hard grammar overlaps texture rhythm')
+
+
 @dataclass(frozen=True, init=False)
 class Plan:
     raw: bytes
@@ -322,7 +343,7 @@ class Plan:
                 or any(type(n) != int or n <= 0 for _, n in sections)
                 or any(not 0 <= lo <= hi <= 127 for lo, hi in parts.values())):
             raise ValueError('invalid form or ranges')
-        data = dict(version=1, key=key, meter=meter, width=pair(width), sections=sections, bars=bars,
+        data = dict(version=2, key=key, meter=meter, width=pair(width), sections=sections, bars=bars,
                     names=list(parts), parts=parts, rules=list(rules), chords=['I'], controls=[], preferences=[],
                     lines={}, rhythms={}, shares=[], grammars=[], locks={}, model=None, enabled=False,
                     edit=None, bpm=96, native=None)
@@ -335,8 +356,10 @@ class Plan:
 
     @classmethod
     def restore(cls, data):
-        if data['version'] != 1:
+        if data['version'] not in (1, 2):
             raise ValueError('unsupported plan version')
+        if data['version'] == 2:
+            _validate_rhythm_sources(data)
         validate_rules(data)
         obj = object.__new__(cls)
         object.__setattr__(obj, 'raw', c.canonical(data))
