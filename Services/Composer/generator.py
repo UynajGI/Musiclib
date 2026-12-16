@@ -1,0 +1,544 @@
+from __future__ import annotations
+
+from collections import Counter, defaultdict, deque
+from copy import deepcopy
+from dataclasses import dataclass
+from fractions import Fraction
+from itertools import combinations, product
+from random import Random
+from time import perf_counter
+from types import MappingProxyType
+import tracemalloc
+
+from . import composer as c
+from .generator_check import derivations, midi, role_ok, section_at, shape, verify_plan, recheck
+from .generator_plan import Plan, Note, event_data, pair, q, scale, section_bars, spell, triad
+
+
+def _readonly(value):
+    if isinstance(value, dict):
+        return MappingProxyType({k: _readonly(v) for k, v in value.items()})
+    if isinstance(value, list):
+        return tuple(_readonly(v) for v in value)
+    return value
+
+
+def _weighted(values, weights, rng):
+    return [x for _, x in sorted(((rng.expovariate(float(w)), x) for x, w in zip(values, weights)), key=lambda t: t[0])]
+
+
+def _bars(data, part):
+    width = q(data['width'])
+    rows = [[] for _ in range(data['bars'])]
+    cursor = Fraction(0)
+    for item in data['lines'].get(part, []):
+        rows[int(cursor // width)].append(item)
+        cursor += q(item['duration'])
+    return rows
+
+
+def _options(data, part, bar, material, rng):
+    if part in data['lines']:
+        choices = [material]
+    else:
+        choices = data['rhythms'].get(part, [[event_data(Note(duration=data['width']))]])
+    decorations = list(derivations(data, part, bar))
+    if part not in data['lines'] and part not in data['rhythms']:
+        hard = next((rows for entry, rows in decorations if entry['hard']), None)
+        if hard:
+            choices = [[dict(event_data(Note(duration=d)), rest=role == 'R') for role, d in r['events']] for r in hard]
+    options = [dict(items=row, derivations=[]) for row in choices]
+    for entry, rows in decorations:
+        ordered = _weighted(rows, [q(row['probability']) for row in rows], rng)
+        new = []
+        for option in options:
+            matches = [r for r in ordered if [(q(d), role == 'R') for role, d in r['events']] == shape(option['items'])]
+            if not entry['hard']:
+                matches = matches[:1] or [None]
+            for row in matches:
+                extra = [] if row is None else [dict(row=row, hard=entry['hard'], grammar=entry['grammar'])]
+                new.append(dict(items=option['items'], derivations=option['derivations'] + extra,
+                                rank=ordered.index(row) if row else len(ordered)))
+        options = sorted(new, key=lambda x: x['rank'])
+    return list({c.digest(x): x for x in options}.values())
+
+
+@dataclass(frozen=True)
+class Problem:
+    plan: Plan
+    rhythm: dict
+    harmony: dict
+    links: list
+
+
+def compile_plan(plan, *, seed=0):
+    data = plan.data
+    rng = Random(seed)
+    rhythm, harmony, links = {}, {}, []
+    material = {p: _bars(data, p) for p in data['names']}
+    for bar in range(data['bars']):
+        values = list(data['chords'])
+        for rule in data['controls']:
+            if rule['kind'] == 'harmony_at':
+                for b, symbol in zip(rule['bars'], rule['values']):
+                    if b == bar:
+                        values = [v for v in values if v == symbol]
+        if data['edit']:
+            w = q(data['width'])
+            if not any('harmony' in x['fields'] and q(x['start']) <= bar * w and (bar + 1) * w <= q(x['end'])
+                       for x in data['edit']['windows']):
+                values = [v for v in values if v == data['edit']['harmony'][bar]]
+        harmony[f'h:{bar}'] = values
+        for p in data['names']:
+            key = f'r:{p}:{bar}'
+            options = _options(data, p, bar, material[p][bar], rng)
+            if data['edit'] and p not in data['lines']:
+                w = q(data['width'])
+                old = data['edit']['score']['voices'][data['names'].index(p)]
+                row = [e for a, _, e in c._time_voice(old) if bar * w <= a < (bar + 1) * w]
+                if not any(x['part'] == p and 'duration' in x['fields'] and q(x['start']) < (bar + 1) * w
+                           and q(x['end']) > bar * w for x in data['edit']['windows']):
+                    options = [o for o in options if shape(o['items']) == shape(row)]
+            rhythm[key] = options
+    for link in data['shares']:
+        for i, j in zip(section_bars(data, link['source']), section_bars(data, link['target'])):
+            links.append((f"r:{link['part']}:{i}", f"r:{link['target_part']}:{j}", link))
+    return Problem(plan, rhythm, harmony, links)
+
+
+def _rules(data):
+    return [dict(id=r['id'], version=1, scope='whole_score', propagation=c._parallel_weight(r) is None,
+                 checker='verify', lean='pair_checked', reads=['pitch', 'onset', 'duration']) for r in data['rules']] + [
+        dict(id=x['kind'], version=1, scope=x.get('part', 'bars'), propagation=True, checker='verify_plan')
+        for x in data['controls']]
+
+
+class _Network:
+    def __init__(self, problem, choices, record):
+        self.data = d = problem.plan.data
+        self.record = record
+        self.rules, self.by_var, self.hints = [], defaultdict(list), defaultdict(list)
+        self.domains = deepcopy(problem.harmony)
+        self.position = {f'h:{i}': (q(d['width']) * i, -1) for i in range(d['bars'])}
+        self.events, self.lines, self.rows = {}, {}, {}
+        self.chords = {h: triad(d['key'], h) for h in d['chords']}
+        self.pcs = scale(d['key'])
+        old = {}
+        if d['edit']:
+            for line in d['edit']['score']['voices']:
+                for a, b, e in c._time_voice(line):
+                    old[e['id']] = (a, b, e)
+        transitions = defaultdict(list)
+        for vi, p in enumerate(d['names']):
+            self.lines[p] = []
+            prev = None
+            t = Fraction(0)
+            lo, hi = d['parts'][p]
+            for i in range(d['bars']):
+                rk = f'r:{p}:{i}'
+                option = problem.rhythm[rk][choices[rk][0]]
+                row = self.rows[rk] = []
+                for j, item in enumerate(option['items']):
+                    eid = item['id'] or f'g:{p}:{i}:{j}'
+                    var = 'p:' + eid
+                    if var in self.events:
+                        raise ValueError('duplicate event identity ' + eid)
+                    start, t = t, t + q(item['duration'])
+                    self.events[var] = dict(id=eid, part=p, bar=i, item=item, onset=pair(start), end=pair(t))
+                    self.position[var] = (start, vi)
+                    row.append(var)
+                    self.lines[p].append(var)
+                    if item['rest']:
+                        prev = None
+                        continue
+                    values = [midi(item)] if 'pitch' in item else list(item.get('domain', range(lo, hi + 1)))
+                    self.domains[var] = values
+                    self.add('range', [var], lambda k, a=lo, b=hi: a <= k <= b)
+                    if eid in old:
+                        a, b, e = old[eid]
+                        if 'pitch' in d['locks'].get(p, []) or not any(
+                                x['part'] == p and 'pitch' in x['fields'] and q(x['start']) <= min(a, start)
+                                and max(b, t) <= q(x['end']) for x in d['edit']['windows']):
+                            self.add('edit_lock', [var], lambda k, fixed=midi(e): k == fixed)
+                    if prev:
+                        transitions[start].append((prev, var))
+                    prev = var
+                self.roles(option, row, f'h:{i}')
+            self.constraints(p)
+        for left, right, link in problem.links:
+            if {'theme', 'pitch'} & set(link['fields']):
+                for x, y in zip(self.rows[left], self.rows[right]):
+                    if x in self.domains and y in self.domains:
+                        self.add('return', [x, y], lambda a, b, n=link['transpose']: a + n == b)
+        self.transitions = []
+        if d['rules']:
+            for onset, edges in transitions.items():
+                for (a, x), (b, y) in combinations(edges, 2):
+                    keys = [a, b, x, y]
+                    self.transitions.append((onset, keys))
+                    if c._parallel_weight(d['rules'][0]) is None:
+                        self.add('parallel-perfect', keys, lambda *ks, names=keys: not self.parallel(names, ks))
+
+    def add(self, kind, names, predicate):
+        if len(names) != len(set(names)):
+            unique = list(dict.fromkeys(names))
+            return self.add(kind, unique, lambda *xs: predicate(*(xs[unique.index(n)] for n in names)))
+        for name in names:
+            self.by_var[name].append(len(self.rules))
+        self.rules.append((kind, names, predicate))
+
+    def pitch(self, var, key):
+        return self.events[var]['item'].get('pitch') or spell(self.data['key'], key)
+
+    def parallel(self, names, keys):
+        return c._parallel_quality(*(self.pitch(n, k) for n, k in zip(names, keys)))
+
+    def constraints(self, p):
+        data = self.data
+        width = q(data['width'])
+        notes = [var for var in self.lines[p] if var in self.domains]
+        previous = None
+        for var in notes:
+            e = self.events[var]
+            h = f"h:{e['bar']}"
+            rel = e['item'].get('relative')
+            if rel:
+                n, ref = rel['value'], rel['reference']
+                if ref == 'degree':
+                    self.add('degree', [var], lambda k, x=n: k % 12 == self.pcs[x - 1])
+                if ref == 'chord':
+                    self.add('chord', [var, h], lambda k, symbol, x=n: k % 12 == self.chords[symbol][x - 1])
+                if ref == 'previous':
+                    if not previous:
+                        raise ValueError('relative pitch without previous note')
+                    self.add('previous', [previous, var], lambda a, b, x=n: b - a == x)
+            previous = var
+            for rule in data['controls']:
+                if rule.get('part') != p:
+                    continue
+                kind = rule['kind']
+                if kind == 'scale':
+                    self.add(kind, [var], lambda k: k % 12 in self.pcs)
+                if kind == 'final' and var == notes[-1]:
+                    self.add(kind, [var], lambda k, n=rule['degree']: k % 12 == self.pcs[n - 1])
+                if kind == 'root':
+                    self.add(kind, [var, h], lambda k, symbol: k % 12 == self.chords[symbol][0])
+                if kind == 'downbeat' and q(e['onset']) % width == 0:
+                    self.add(kind, [var, h], lambda k, symbol: k % 12 in self.chords[symbol])
+
+    def roles(self, option, row, harmony):
+        for derivation in option['derivations']:
+            cfg = derivation['grammar']
+            for i, (role, _) in enumerate(derivation['row']['events']):
+                if role in ('R', 'X'):
+                    continue
+                var = row[i]
+                target = next((x for x in row[i + 1:] if x in self.domains), None)
+                if role == 'A':
+                    names = [var, target]
+                    def test(k, t, g=cfg):
+                        return role_ok('A', k, t, [], self.pcs, g)
+                else:
+                    names = [var, harmony]
+                    def test(k, h, g=cfg, r=role):
+                        return role_ok(r, k, None, self.chords[h], self.pcs, g)
+                if derivation['hard']:
+                    self.add('grammar-' + role, names, test)
+                else:
+                    self.hints[var].append((names[1], test))
+
+    def propagate(self, domains, changed):
+        queue = deque(range(len(self.rules)) if changed is None else self.by_var[changed])
+        while queue:
+            kind, names, predicate = self.rules[queue.popleft()]
+            if len(names) > 2 and sum(len(domains[n]) > 1 for n in names) > 1:
+                continue
+            for name in names:
+                values = domains[name]
+                kept = []
+                for value in values:
+                    args = [[value] if k == name else domains[k] for k in names]
+                    if any(predicate(*xs) for xs in product(*args)):
+                        kept.append(value)
+                if len(kept) == len(values):
+                    continue
+                rejected = [x for x in values if x not in kept]
+                reason = dict(rule=kind, variable=name, removed=rejected,
+                              premises={x: domains[x] for x in names if x != name}, locks=self.data['locks'])
+                if kind == 'parallel-perfect':
+                    keys = [rejected[0] if x == name else domains[x][0] for x in names]
+                    reason.update(start=self.events[names[-1]]['onset'], events=[self.events[x]['id'] for x in names],
+                                  parts=[self.events[x]['part'] for x in names[:2]], quality=self.parallel(names, keys),
+                                  fixed=[x for x in names if 'pitch' in self.events[x]['item']])
+                self.record['deletions'].append(reason)
+                domains[name] = kept
+                if not kept:
+                    return False
+                queue.extend(self.by_var[name])
+        return all(domains.values())
+
+    def realize(self, domains):
+        voices = []
+        for line in self.lines.values():
+            events = []
+            for x in line:
+                e = self.events[x]
+                item = e['item']
+                pitch = None if item['rest'] else self.pitch(x, domains[x][0])
+                event = item.get('fixed', dict(id=e['id'], pitch=pitch, duration=item['duration']))
+                events.append(deepcopy(event))
+            voices.append(events)
+        score = dict(version=1, voices=voices)
+        harmony = [domains[f'h:{i}'][0] for i in range(self.data['bars'])]
+        hits = []
+        for onset, keys in self.transitions:
+            quality = self.parallel(keys, [domains[x][0] for x in keys])
+            if quality:
+                hits.append((onset, tuple(self.events[x]['id'] for x in keys), quality))
+        return score, harmony, hits
+
+
+@dataclass
+class Realization:
+    score: dict
+    harmony: list
+    evidence: dict
+    mapping: dict
+    assignment: dict
+
+    @property
+    def cost(self):
+        return q(self.evidence['exact_cost'])
+
+
+@dataclass
+class Result:
+    plan: Plan
+    candidates: list
+    record: dict
+    metrics: dict
+
+    @property
+    def feasible(self):
+        return bool(self.candidates)
+
+    @property
+    def best_explored(self):
+        best = min((r.cost for r in self.candidates), default=None)
+        return [r for r in self.candidates if r.cost == best]
+
+    def select(self, candidate):
+        if candidate not in self.candidates:
+            raise ValueError('unknown candidate')
+        return Selection(self, candidate)
+
+
+@dataclass
+class Selection:
+    result: Result
+    candidate: Realization
+
+    def reopen(self, *, part, beats, fields):
+        plan = self.result.plan
+        parent = self.candidate
+        edit = dict(score=parent.score, harmony=parent.harmony,
+                    parent=getattr(parent, '_identity', c.digest([parent.score, parent.harmony])),
+                    version_id=getattr(parent, '_version', None), windows=[])
+        return reopen(plan._update(edit=edit), part=part, beats=beats, fields=fields)
+
+    def commit(self, project=None):
+        plan, chosen = self.result.plan, self.candidate
+        data = plan.data
+        evidence = verify_plan(plan, chosen.score, chosen.harmony)
+        if evidence != chosen.evidence or evidence['status'] != 'passed':
+            raise ValueError('candidate evidence mismatch')
+        frozen = dict(version=1, plan=data, harmony=chosen.harmony, record=self.result.record,
+                      mapping=chosen.mapping, assignment=chosen.assignment, evidence=evidence)
+        spec = c.empty_spec(rules=data['rules'] + [dict(id='meter', value=data['meter']), dict(id='tempo', value=data['bpm'])],
+                            generator=frozen)
+        if project is None:
+            if data['edit']:
+                raise ValueError('missing parent project')
+            project = c.new_project('Generator', chosen.score, spec)
+        else:
+            parent = c.current(project)
+            if not data['edit'] or parent['score'] != data['edit']['score'] or parent['spec']['generator']['harmony'] != data['edit']['harmony']:
+                raise ValueError('stale parent')
+            expected = data['edit'].get('version_id')
+            if expected and parent['version_id'] != expected:
+                raise ValueError('stale parent version')
+            if data['edit']['parent'] != parent['spec']['generator']['identity']:
+                raise ValueError('stale parent identity')
+            c.append_version(project, chosen.score, spec, dict(kind='generator_revision'), parent['version_id'])
+        version = c.current(project)
+        identity = c.digest([version['version_id'], frozen])
+        version['spec']['generator']['identity'] = identity
+        version['spec_sha256'] = c.digest(version['spec'])
+        self.candidate._identity = identity
+        self.candidate._version = version['version_id']
+        return project
+
+
+def reopen(plan, *, part, beats, fields):
+    data = plan.data
+    if not data['edit']:
+        raise ValueError('select a parent before reopening')
+    plan._part(part)
+    a, b = map(q, beats)
+    if not 0 <= a < b <= data['bars'] * q(data['width']):
+        raise ValueError('invalid writable range')
+    fields = set(fields)
+    if 'rhythm' in fields:
+        fields = fields - {'rhythm'} | {'onset', 'duration', 'pitch', 'rest'}
+    if not fields or fields - {'onset', 'duration', 'pitch', 'rest', 'harmony'}:
+        raise ValueError('unknown writable field')
+    data['edit']['windows'].append(dict(part=part, start=pair(a), end=pair(b), fields=sorted(fields)))
+    return Plan.restore(data)
+
+
+def _choose(domains, position, order):
+    def priority(k):
+        if order == 'smallest_domain':
+            return len(domains[k]), position[k]
+        if order == 'harmony_first':
+            return not k.startswith('h:'), position[k]
+        return position[k], len(domains[k])
+    return min((k for k, v in domains.items() if len(v) > 1), key=priority, default=None)
+
+
+def solve(plan, *, seed=0, order='smallest_domain', max_nodes=50000, max_solutions=4, suggest=None,
+          timeout_ms=None, propagate=True):
+    if order not in ('smallest_domain', 'left_to_right', 'harmony_first', 'segmented'):
+        raise ValueError('invalid variable order')
+    if max_nodes < 0 or max_solutions is not None and max_solutions < 1:
+        raise ValueError('invalid budget')
+    begin = perf_counter()
+    owned = not tracemalloc.is_tracing()
+    if owned:
+        tracemalloc.start()
+    try:
+        problem = compile_plan(plan, seed=seed)
+        d = plan.data
+        rng = Random(seed)
+        record = dict(algorithm='finite-domain-v1', seed=seed, order=order, max_nodes=max_nodes,
+                      max_solutions=max_solutions, timeout_ms=timeout_ms, propagation=propagate,
+                      plan_sha256=c.digest(d), rules=_rules(d), rhythm=problem.rhythm, harmony=problem.harmony,
+                      branches=[], deletions=[], complete=[], unexplored=[], responses=[], nodes=0, stop=None)
+        metrics = dict(first_feasible_s=None, local_check_s=0)
+        answers, seen = [], set()
+        position = {f'r:{p}:{i}': (i, vi) for i in range(d['bars']) for vi, p in enumerate(d['names'])}
+        rhythm = {k: list(range(len(opts))) for k, opts in problem.rhythm.items()}
+        stack = [(None, rhythm, None, {}, None)]
+        while stack:
+            if record['nodes'] >= max_nodes:
+                record['stop'] = 'max_nodes'
+                break
+            if timeout_ms is not None and (perf_counter() - begin) * 1000 >= timeout_ms:
+                record['stop'] = 'timeout'
+                break
+            if max_solutions is not None and len(answers) >= max_solutions:
+                record['stop'] = 'max_solutions'
+                break
+            net, dom, change, choices, branch = stack.pop()
+            record['nodes'] += 1
+            if branch is not None:
+                key, value = branch
+                dom = {**dom, key: [value]}
+                record['branches'].append(dict(node=record['nodes'], variable=key, value=value))
+            if net is None:
+                for left, right, link in problem.links:
+                    if not {'rhythm', 'theme'} & set(link['fields']):
+                        continue
+                    for source, target in ((left, right), (right, left)):
+                        shapes = [shape(problem.rhythm[source][i]['items']) for i in dom[source]]
+                        denied = [i for i in dom[target] if shape(problem.rhythm[target][i]['items']) not in shapes]
+                        if denied:
+                            record['deletions'].append(dict(rule='share', variable=target, removed=denied, source=source))
+                            dom[target] = [i for i in dom[target] if i not in denied]
+                if not all(dom.values()):
+                    record['deletions'].append(dict(rule='empty_rhythm', variable=next(k for k in dom if not dom[k]), removed=[]))
+                    continue
+                if all(len(v) == 1 for v in dom.values()):
+                    choices = dom
+                    net = _Network(problem, choices, record)
+                    dom = net.domains.copy()
+                    change = None
+            if net:
+                if not all(dom.values()):
+                    record['deletions'].append(dict(rule='empty_domain', variable=next(k for k in dom if not dom[k]), removed=[]))
+                    continue
+                if propagate and not net.propagate(dom, change):
+                    continue
+            var = _choose(dom, net.position if net else position, order)
+            if var:
+                values = list(dom[var])
+                if net and var.startswith('p:'):
+                    if d['enabled']:
+                        model = d['model']
+                        weights = [model['counts'].get(str(x % 12), 0) + model['smoothing'] for x in values]
+                        values = _weighted(values, weights, rng)
+                    for other, test in net.hints[var]:
+                        values.sort(key=lambda k: not any(test(k, v) for v in dom[other]))
+                if suggest:
+                    state = _readonly(dict(seed=seed, node=record['nodes'], domains=dom, context=d,
+                                           assignment={k: v[0] for k, v in dom.items() if len(v) == 1}))
+                    response = list(suggest(state, var))
+                    first = []
+                    for proposal in response:
+                        v = proposal['value'] if isinstance(proposal, dict) else proposal
+                        if v in values and v not in first:
+                            first.append(v)
+                    values = first + [v for v in values if v not in first]
+                    record['responses'].append(dict(variable=var, response=response, order=values))
+                for v in reversed(values):
+                    stack.append((net, dom, var, choices, (var, v)))
+                continue
+            score, harmony, predicted = net.realize(dom)
+            if d['edit']:
+                check = recheck(plan, score, harmony)
+                metrics['local_check_s'] += check['elapsed']
+                evidence = check['report']
+                record['dependencies'] = check['dependencies']
+            else:
+                evidence = verify_plan(plan, score, harmony)
+            if d['rules']:
+                actual = [(q(x['start']), tuple(score['voices'][v][i]['id'] for v, i in zip(x['voices'] * 2, x['events'])),
+                           tuple(x['quality'])) for x in evidence['parallels']]
+                weight = c._parallel_weight(d['rules'][0])
+                if sorted(actual) != sorted(predicted) or weight is not None and q(evidence['terms'][0]['exact_cost']) != weight * len(predicted):
+                    raise ValueError('search and full score parallel evidence disagree')
+            assignment = {k: v[0] for k, v in {**choices, **dom}.items()}
+            record['complete'].append(dict(assignment=assignment, violations=evidence['violations'],
+                                           cost=evidence['exact_cost'], score_sha256=c.digest(score)))
+            fingerprint = c.digest([score, harmony])
+            if evidence['status'] == 'passed' and fingerprint not in seen:
+                if not answers:
+                    metrics['first_feasible_s'] = perf_counter() - begin
+                answers.append(Realization(score, harmony, evidence, net.events, assignment))
+                seen.add(fingerprint)
+        record['unexplored'] = [dict(branch=b, fixed={k: v[0] for k, v in {**ch, **dom}.items() if len(v) == 1})
+                                for _, dom, _, ch, b in stack]
+        record['stop'] = record['stop'] or 'exhausted'
+        record['status'] = ('budget_exhausted' if stack else 'optimal_in_domain' if answers else 'infeasible_in_domain')
+        record['evidence'] = 'python_bounded_search' if stack else 'python_finite_search'
+        counts = Counter()
+        for deletion in record['deletions']:
+            counts[deletion['rule']] += len(deletion['removed'])
+        metrics.update(elapsed_s=perf_counter() - begin, nodes=record['nodes'], deleted=dict(counts),
+                       complete=len(record['complete']), peak_bytes=tracemalloc.get_traced_memory()[1],
+                       budget_exhaustions=int(bool(stack)))
+        return Result(plan, answers, record, metrics)
+    finally:
+        if owned:
+            tracemalloc.stop()
+
+
+def candidate_function(plan, *, suggest=None):
+    def candidate(request):
+        result = solve(plan, seed=request['seed'], max_solutions=request['budget']['width'],
+                       timeout_ms=request['budget']['timeout_ms'], suggest=suggest)
+        if not result.feasible:
+            raise RuntimeError('no complete candidate: ' + result.record['stop'])
+        chosen = result.best_explored[0]
+        return dict(patch=dict(score=chosen.score), search=result.record, evidence=chosen.evidence)
+    return candidate

@@ -25,8 +25,9 @@ def _environment():
     return dict(python=platform.python_version(), dependencies=dependencies)
 
 
-PROGRAM_SOURCES = ('__init__.py', 'work_program.py', 'composer.py', 'repertoire.py', 'quartet.py',
-                   'parallel_proof.py', 'layout.py')
+LEGACY_SOURCES = ('__init__.py', 'work_program.py', 'composer.py', 'repertoire.py', 'quartet.py',
+                  'parallel_proof.py', 'layout.py')
+PROGRAM_SOURCES = LEGACY_SOURCES + ('generator.py', 'generator_plan.py', 'generator_check.py', 'generator_proof.py')
 
 
 def _program_files(inputs, program):
@@ -52,6 +53,16 @@ def freeze(project, *, program_files=None):
              'score.musicxml': c.export_version(version,'musicxml'),
              'score.lilypond': c.export_version(version,'lilypond'), 'score.mid': c.export_version(version,'midi')}
     spec = version['spec']
+    if 'generator' in spec:
+        from Services.Composer.generator_proof import replay_generator
+        known = {}
+        for row in project['versions']:
+            checked = c.current(project, row['version_id'])
+            proof = replay_generator(checked, known.get(row['parent']))
+            known[row['version_id']] = checked
+            if row['version_id'] == version['version_id']:
+                files['generator.lean'] = proof.pop('source').encode()
+                files['generator.json'] = c.canonical(proof)
     rules = {r['id']:r for r in spec['rules']}
     files['spec.json'] = c.canonical(spec)
     files['materials.json'] = c.canonical(spec.get('source_materials',[]))
@@ -151,6 +162,7 @@ def replay(path, rebuild):
         if isinstance(source_hashes, str):
             source_hashes = {'work_program.py':source_hashes}
         elif not isinstance(source_hashes, dict) or set(source_hashes) not in (
+                set(LEGACY_SOURCES), set(LEGACY_SOURCES) | {'caller.py'},
                 set(PROGRAM_SOURCES), set(PROGRAM_SOURCES) | {'caller.py'}):
             raise ValueError('incomplete frozen source manifest')
         source_names = tuple(sorted(source_hashes))
