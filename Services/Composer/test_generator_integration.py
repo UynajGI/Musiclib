@@ -2,10 +2,12 @@ from copy import deepcopy
 from fractions import Fraction
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 import runpy
 from tempfile import TemporaryDirectory
 import unittest
+import wave
 
 from Services.Composer import (Chord, Grammar, Note, Plan, Rest, acceptance, build_score,
                                check_coverage, compile_plan, composer as c, current, final_degree,
@@ -13,6 +15,7 @@ from Services.Composer import (Chord, Grammar, Note, Plan, Rest, acceptance, bui
                                reopen, solve, verify, verify_plan)
 from Services.Composer.generator_harmony import analyze, spelled
 from Services.Composer.generator_proof import replay_generator
+from Services.Composer.render import render, wave_metrics
 
 
 def satb():
@@ -23,6 +26,47 @@ def satb():
 
 def fingerprints(result):
     return {c.digest([x.score, x.harmony]) for x in result.candidates}
+
+
+class RenderRegression(unittest.TestCase):
+    def test_recording_activity_checks(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'voice.wav'
+            for sample, silent, message in [(0, False, 'silent'), (256, True, 'unexpected activity'),
+                                            (32767, False, 'clipped'), (-32768, True, 'clipped')]:
+                with wave.open(str(path), 'wb') as output:
+                    output.setparams((1, 2, 44100, 0, 'NONE', 'not compressed'))
+                    output.writeframes(sample.to_bytes(2, 'little', signed=True) * 512)
+                with self.assertRaisesRegex(ValueError, message):
+                    wave_metrics(path, expect_silence=silent)
+
+    @unittest.skipUnless(os.getenv('COMPOSER_SOUNDFONT'), 'set COMPOSER_SOUNDFONT for full rendering')
+    def test_render_silent_texture(self):
+        import mido
+        plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)], parts={'x': (60, 60), 'y': (48, 48)})
+        result = solve(plan.texture('y', 'A', 'silent'))
+        project = result.select(result.candidates[0]).commit()
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            report = render(project, root, os.environ['COMPOSER_SOUNDFONT'])
+            self.assertEqual(report, json.loads((root / 'render-report.json').read_text(encoding='utf-8')))
+            sounding, silent = report['voices']
+            self.assertEqual(report['note_count'], 1)
+            self.assertIsNotNone(report['full_score']['first_active_frame'])
+            self.assertIsNotNone(sounding['onset_error_frames'])
+            self.assertEqual(report['voice_onset_error_spread_frames'], 0)
+            self.assertEqual((silent['midi'], silent['wav']), ('voice-02.mid', 'voice-02.wav'))
+            midi = mido.MidiFile(root / silent['midi'])
+            self.assertFalse(any(event.type == 'note_on' for event in midi))
+            self.assertAlmostEqual(midi.length, 2 * 60 / report['tempo_bpm'])
+            self.assertGreaterEqual(silent['frames'], report['full_score']['minimum_notated_frames'])
+            self.assertEqual(silent['clipped_samples'], 0)
+            for key in ('first_active_frame', 'last_active_frame', 'expected_onset_frame', 'onset_error_frames'):
+                self.assertIsNone(silent[key])
+            with self.assertRaisesRegex(ValueError, 'silent'):
+                wave_metrics(root / silent['wav'])
+            with self.assertRaisesRegex(ValueError, 'unexpected activity'):
+                wave_metrics(root / sounding['wav'], expect_silence=True)
 
 
 class GeneratorRegression(unittest.TestCase):

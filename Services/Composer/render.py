@@ -18,7 +18,7 @@ else:
     from native_audio import native_mode, game_paths
 
 
-def wave_metrics(path: Path) -> dict:
+def wave_metrics(path: Path, *, expect_silence: bool = False) -> dict:
     peak = 0
     clipped = 0
     first, last, offset = None, None, 0
@@ -35,8 +35,10 @@ def wave_metrics(path: Path) -> dict:
                         first = offset // channels
                     last = offset // channels
                 offset += 1
-    if first is None or clipped:
+    if clipped or (first is None and not expect_silence):
         raise ValueError(f'silent or clipped recording: {path}')
+    if expect_silence and first is not None:
+        raise ValueError(f'unexpected activity in all-rest voice: {path}')
     return dict(peak_pcm=peak, clipped_samples=clipped, first_active_frame=first, last_active_frame=last)
 
 
@@ -67,9 +69,11 @@ def render(project: dict, output: str | Path, soundfont: str | Path, bpm: int | 
             if wav.getnchannels() not in (1, 2) or wav.getsampwidth() != 2 or wav.getframerate() != 44100:
                 raise ValueError(f"unexpected WAV encoding: {wav_path}")
             frames, channels = wav.getnframes(), wav.getnchannels()
+        note_count = sum(event['pitch'] is not None for event in voice)
+        metrics = wave_metrics(wav_path, expect_silence=note_count == 0)
         outputs.append({"voice": index, "midi": midi_path.name, "wav": wav_path.name, "frames": frames,
-                        "channels": channels, "sample_rate": 44100, "pcm_bits": 16, **wave_metrics(wav_path)})
-        all_notes += sum(event.get("pitch") is not None for event in voice)
+                        "channels": channels, "sample_rate": 44100, "pcm_bits": 16, **metrics})
+        all_notes += note_count
     midi_path = out / "full-score.mid"
     midi_path.write_bytes(export_score(score, 'midi', bpm=bpm, parts=instruments(version)))
     wav_path = out / "full-score.wav"
@@ -97,13 +101,18 @@ def render(project: dict, output: str | Path, soundfont: str | Path, bpm: int | 
     full['tail_active_frames'] = max(0, full['last_active_frame'] - minimum_frames + 1)
     onsets = []
     for voice, stats in zip(score['voices'], outputs):
+        if stats['frames'] < minimum_frames:
+            raise ValueError(f"voice {stats['voice']} duration mismatch")
+        if stats['first_active_frame'] is None:
+            stats.update(expected_onset_frame=None, onset_error_frames=None, tail_active_frames=0)
+            continue
         first_note = next(a for a, b, e in _time_voice(voice) if e['pitch'])
         expected_onset = round(first_note*60*44100/bpm)
         stats['expected_onset_frame'] = expected_onset
         stats['onset_error_frames'] = stats['first_active_frame'] - expected_onset
         stats['tail_active_frames'] = max(0, stats['last_active_frame'] - minimum_frames + 1)
-        if abs(stats['onset_error_frames']) > 11025 or stats['frames'] < minimum_frames:
-            raise ValueError(f"voice {stats['voice']} onset or duration mismatch")
+        if abs(stats['onset_error_frames']) > 11025:
+            raise ValueError(f"voice {stats['voice']} onset mismatch")
         onsets.append(stats['onset_error_frames'])
     report['voice_onset_error_spread_frames'] = max(onsets) - min(onsets)
     if report['voice_onset_error_spread_frames'] > 11025:
