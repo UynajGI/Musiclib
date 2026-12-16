@@ -29,7 +29,7 @@ LEGACY_SOURCES = ('__init__.py', 'work_program.py', 'composer.py', 'repertoire.p
                   'parallel_proof.py', 'layout.py')
 GENERATOR_V1_SOURCES = LEGACY_SOURCES + ('generator.py', 'generator_plan.py', 'generator_check.py', 'generator_proof.py')
 GENERATOR_V2_SOURCES = GENERATOR_V1_SOURCES + ('generator_rules.py',)
-PROGRAM_SOURCES = GENERATOR_V2_SOURCES + ('generator_harmony.py',)
+PROGRAM_SOURCES = GENERATOR_V2_SOURCES + ('generator_harmony.py','generator_structure.py')
 
 
 def _program_files(inputs, program):

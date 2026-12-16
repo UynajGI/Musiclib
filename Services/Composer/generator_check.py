@@ -8,6 +8,7 @@ from . import composer as c
 from .generator_plan import Grammar, pair, q, scale, section_bars, triad
 from .generator_rules import accepts, formal_rules, instances, parallel_rules
 from .generator_harmony import analyze, harmony_constraints, local_key, slot, spelled, tones, track
+from .generator_structure import arrangement, instruments, pattern, phrase_rows, section_span, structural
 
 
 def windows(score):
@@ -218,11 +219,19 @@ def verify_plan(plan, score, harmony, *, performance=None):
     values.update({f'h:{i}':h for i,h in enumerate(harmony)})
     checked = []
     if all(h in s['choices'] for s,h in zip(spans,harmony)):
-        for kind,names,test in harmony_constraints(data,timeline):
-            valid = test(*(values[n] for n in names))
-            checked.append(dict(kind=kind,variables=names,valid=valid))
-            if not valid:
-                issues.append(checked[-1])
+        for source in (harmony_constraints,structural):
+            for kind,names,test in source(data,timeline):
+                valid = test(*(values[n] for n in names))
+                checked.append(dict(kind=kind,variables=names,valid=valid))
+                if not valid:
+                    issues.append(checked[-1])
+    for entry in data.get('phrases',[]):
+        t,u = section_span(data,entry['section'])
+        segment = [(a,b,e) for a,b,e in lines[entry['part']] if t<=a<u]
+        matches = [row for row in phrase_rows(data,entry) if _matches(row,segment,chords,data,entry['grammar'])]
+        derivation.append(dict(part=entry['part'],section=entry['section'],matches=matches,hard=True))
+        if not matches:
+            issues.append(dict(kind='phrase',part=entry['part'],section=entry['section']))
     for part, line in lines.items():
         lo, hi = data['parts'][part]
         controls = [x for x in data['controls'] if x.get('part') == part]
@@ -257,6 +266,9 @@ def verify_plan(plan, score, harmony, *, performance=None):
                     issues.append(dict(kind=rule['kind'], part=part, bar=bar))
             if part in data['rhythms'] and not any(_material(row, segment, chords, data) for row in data['rhythms'][part]):
                 issues.append(dict(kind='rhythm', part=part, bar=bar))
+            texture = arrangement(data,part,bar)
+            if texture and texture['pattern'] and not _material(pattern(data,texture),segment,chords,data):
+                issues.append(dict(kind='pattern',part=part,bar=bar))
             for entry, options in derivations(data, part, bar):
                 matches = [r for r in options if _matches(r, segment, chords, data, entry['grammar'])]
                 derivation.append(dict(part=part, bar=bar, hard=entry['hard'], matches=matches))
@@ -312,8 +324,10 @@ def verify_plan(plan, score, harmony, *, performance=None):
                 coverage=dict(program='whole_score', lean='pending', unverified=['listening', 'four_voice_cadence']))
     if results:
         report['formal_rules'] = results
-    if 'track' in data:
+    if 'track' in data or checked:
         report['part_writing'] = checked
+    if 'orchestra' in data:
+        report['instruments'] = instruments(data)
     return report
 
 

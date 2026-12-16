@@ -240,6 +240,10 @@ def replay_generator(version, parent):
     if frozen['version'] != 1 or frozen['identity'] != c.digest([version['version_id'], {k: v for k, v in frozen.items() if k != 'identity'}]):
         raise ValueError('generator version mismatch')
     plan = Plan.restore(frozen['plan'])
+    if 'orchestra' in plan.data:
+        from .generator_structure import instruments
+        if version['spec'].get('instruments') != instruments(plan.data):
+            raise ValueError('stale generator instruments')
     edit = plan.data['edit']
     if parent is not None and (not edit or edit['parent'] != parent['spec']['generator']['identity'] or
                                edit['score'] != parent['score'] or edit['harmony'] != parent['spec']['generator']['harmony']):

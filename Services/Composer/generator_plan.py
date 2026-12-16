@@ -218,15 +218,49 @@ class Grammar:
         return rows
 
 
-def learn_style(score, *, license, version):
+def learn_style(score, *, license, version, harmony=None, width=4, phrases=None):
     if not license.strip() or not version.strip():
         raise ValueError('training license and version required')
     c.validate_score(score)
     counts = Counter(str(c._midi_pitch(e['pitch']) % 12) for line in score['voices'] for e in line if e['pitch'])
     if not counts:
         raise ValueError('empty training material')
+    width = q(width)
+    if width<=0:
+        raise ValueError('positive training bar width required')
+    stats = {k:Counter() for k in ('chord','beat','chord_beat','interval','transition','opening','ending','length')}
+    cuts = {q(t) for t in phrases or []}
+    for line in score['voices']:
+        previous, length = None, 0
+        for t,_,e in c._time_voice(line):
+            if previous is not None and (t in cuts or not e['pitch']):
+                stats['ending'][str(previous%12)] += 1
+                stats['length'][str(length)] += 1
+                previous, length = None, 0
+            if not e['pitch']:
+                continue
+            k = c._midi_pitch(e['pitch'])
+            pc, beat = k%12, t%width
+            stats['beat'][f'{beat}:{pc}'] += 1
+            if harmony is not None:
+                if int(t//width)>=len(harmony):
+                    raise ValueError('training harmony shorter than score')
+                symbol = harmony[int(t//width)]
+                stats['chord'][f'{symbol}:{pc}'] += 1
+                stats['chord_beat'][f'{symbol}:{beat}:{pc}'] += 1
+            if previous is not None:
+                stats['interval'][str(k-previous)] += 1
+                stats['transition'][f'{previous%12}:{k-previous}'] += 1
+            else:
+                stats['opening'][str(pc)] += 1
+            previous, length = k, length+1
+        if previous is not None:
+            stats['ending'][str(previous%12)] += 1
+            stats['length'][str(length)] += 1
     return dict(license=license, version=version, score_sha256=c.digest(score), counts=dict(counts),
-                observations=sum(counts.values()), statistic='pitch_class', smoothing=1)
+                observations=sum(counts.values()), statistic='pitch_class', smoothing=1,
+                conditional={k:dict(v) for k,v in stats.items()}, width=pair(width),
+                harmony=harmony, phrases=[pair(t) for t in sorted(cuts)])
 
 
 @dataclass(frozen=True, eq=False)
@@ -430,6 +464,101 @@ class Plan:
         if type(bpm) != int or bpm <= 0:
             raise ValueError('positive integer bpm required')
         return self._update(bpm=bpm)
+
+    @classmethod
+    def form(cls, *, key, meter, lengths, order, parts, returns, rules=()):
+        seen = Counter()
+        sections, links = [], []
+        for name in order:
+            seen[name] += 1
+            label = name if seen[name] == 1 else f'{name}.{seen[name]}'
+            sections.append((label,lengths[name]))
+            if name != label:
+                links.append((name,label))
+        plan = cls(key=key,meter=meter,sections=sections,parts=parts,rules=rules)
+        for name,label in links:
+            for p in returns:
+                plan = plan.share(p,source=name,target=label,fields=['theme'])
+        return plan
+
+    def phrase(self, part, section, grammar):
+        d = self.data
+        if q(grammar.length) != len(section_bars(d,section))*q(d['width']):
+            raise ValueError('phrase length mismatch')
+        if part in d['lines'] or part in d['rhythms'] or any(x['part']==part and set(section_bars(d,section)) & set(x['bars']) for x in d['grammars']):
+            raise ValueError('phrase needs a free rhythm')
+        entries = [x for x in d.get('phrases',[]) if (x['part'],x['section']) != (part,section)]
+        cfg = dict(vars(grammar),length=pair(grammar.length))
+        return self._update(phrases=entries+[dict(part=self._part(part),section=section,grammar=cfg)])
+
+    def contour(self, part, section, *, peak=None, ending=None):
+        d = self.data
+        bars = section_bars(d,section)
+        if peak is not None and int(q(peak)//q(d['width'])) not in bars or ending is not None and ending not in range(1,8):
+            raise ValueError('invalid climax or ending')
+        item = dict(part=self._part(part),section=section,peak=pair(peak) if peak is not None else None,ending=ending)
+        return self._update(contours=d.get('contours',[])+[item])
+
+    def develop(self, part, beats, *, at, target=None, transpose=0, axis=None, reverse=False, stretch=1):
+        d = self.data
+        a,b = map(q,beats)
+        end = d['bars']*q(d['width'])
+        if not 0 <= a < b <= end or not 0 <= q(at) < q(at)+(b-a)*q(stretch) <= end:
+            raise ValueError('invalid motive window')
+        item = dict(part=self._part(part),target=self._part(target or part),start=pair(a),end=pair(b),at=pair(at),
+                    transpose=transpose,axis=axis,reverse=reverse,stretch=pair(stretch))
+        return self._update(motives=d.get('motives',[])+[item])
+
+    def canon(self, part, target, *, delay, transpose=0):
+        d = self.data
+        if q(delay)<=0:
+            raise ValueError('positive delay required')
+        return self.develop(part,(0,d['bars']*q(d['width'])-q(delay)),at=delay,target=target,transpose=transpose)
+
+    def sequence(self, part, beats, *, step, copies):
+        a,b = map(q,beats)
+        plan = self
+        for i in range(1,copies+1):
+            plan = plan.develop(part,beats,at=a+i*(b-a),transpose=i*step)
+        return plan
+
+    def period(self, part, question, answer, *, motive, transpose=0):
+        from .generator_structure import section_span
+        a,b = section_span(self.data,question)
+        t,u = section_span(self.data,answer)
+        if q(motive)>=min(b-a,u-t):
+            raise ValueError('leave room for contrasting endings')
+        plan = self.develop(part,(a,a+q(motive)),at=t,transpose=transpose)
+        return plan.contour(part,question,ending=5).contour(part,answer,ending=1)
+
+    def polyphony(self):
+        d = self.data
+        n,den = d['meter']
+        if len(d['names']) < 2 or den < 1 or den & (den-1):
+            raise ValueError('polyphony requires two parts and a binary meter denominator')
+        return self._update(polyphony=True)
+
+    def orchestrate(self, desks):
+        from .generator_structure import DESKS
+        if set(desks)!=set(self.data['names']):
+            raise ValueError('one desk per part required')
+        result = {}
+        for p,item in desks.items():
+            desk,technique = (item,'ordinary') if isinstance(item,str) else item
+            techniques = ('flutter',) if desk=='flute' else ('pizzicato','mute','harmonic','sulPonticello')
+            if desk not in DESKS or technique not in ('ordinary',*techniques):
+                raise ValueError('invalid desk or technique')
+            result[p] = dict(desk=desk,technique=technique)
+        return self._update(orchestra=result)
+
+    def texture(self, part, section, role, *, pattern=()):
+        d = self.data
+        section_bars(d,section)
+        if role not in ('melody','bass','accompaniment','silent') or any(n not in range(8) for n in pattern):
+            raise ValueError('invalid role or pattern')
+        entry = dict(part=self._part(part),section=section,role=role,pattern=list(pattern))
+        existing = [x for x in d.get('textures',[]) if (x['part'],x['section'])!=(part,section)]
+        return self._update(textures=existing+[entry])
 
     def mode(self, part, *, degrees, ascending, descending, cycle, landing):
         if q(cycle) <= 0 or landing not in degrees or not set(ascending + descending) <= set(degrees):

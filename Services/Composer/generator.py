@@ -15,6 +15,7 @@ from .generator_check import derivations, midi, role_ok, section_at, shape, veri
 from .generator_plan import Plan, Note, event_data, pair, q, scale, section_bars, spell, triad
 from .generator_rules import accepts, bounds, formal_rules, instances, parallel_rules
 from .generator_harmony import analyze, harmony_constraints, local_key, slot, spelled, tones, track
+from .generator_structure import arrangement, instruments, pattern, phrase_rows, structural
 
 
 def _readonly(value):
@@ -40,8 +41,19 @@ def _bars(data, part):
 
 
 def _options(data, part, bar, material, rng):
+    phrase = next((e for e in data.get('phrases',[]) if e['part']==part and bar in section_bars(data,e['section'])),None)
+    if phrase:
+        if bar != section_bars(data,phrase['section']).start:
+            return [dict(items=[],derivations=[])]
+        rows = phrase_rows(data,phrase)
+        ordered = _weighted(rows,[q(r['probability']) for r in rows],rng)
+        return [dict(items=[dict(event_data(Note(duration=d)),rest=role=='R') for role,d in r['events']],
+                     derivations=[dict(row=r,hard=True,grammar=phrase['grammar'])]) for r in ordered]
+    texture = arrangement(data,part,bar)
     if part in data['lines']:
         choices = [material]
+    elif texture and (texture['pattern'] or texture['role']=='silent') and part not in data['rhythms']:
+        choices = [pattern(data,texture)]
     else:
         choices = data['rhythms'].get(part, [[event_data(Note(duration=data['width']))]])
     decorations = list(derivations(data, part, bar))
@@ -95,7 +107,8 @@ def compile_plan(plan, *, seed=0):
         for p in data['names']:
             key = f'r:{p}:{bar}'
             options = _options(data, p, bar, material[p][bar], rng)
-            if data['edit'] and p not in data['lines']:
+            if data['edit'] and p not in data['lines'] and not any(
+                    x['part']==p and bar in section_bars(data,x['section']) for x in data.get('phrases',[])):
                 w = q(data['width'])
                 old = data['edit']['score']['voices'][data['names'].index(p)]
                 row = [e for a, _, e in c._time_voice(old) if bar * w <= a < (bar + 1) * w]
@@ -258,7 +271,7 @@ class _Network:
                     if var in self.events:
                         raise ValueError('duplicate event identity ' + eid)
                     start, t = t, t + q(item['duration'])
-                    self.events[var] = dict(id=eid, part=p, bar=i, item=item, onset=pair(start), end=pair(t))
+                    self.events[var] = dict(id=eid, part=p, bar=int(start//q(d['width'])), item=item, onset=pair(start), end=pair(t))
                     self.position[var] = (start, vi)
                     row.append(var)
                     self.lines[p].append(var)
@@ -282,6 +295,8 @@ class _Network:
         timelines = {p: [(q(self.events[x]['onset']), q(self.events[x]['end']), x if x in self.domains else None)
                          for x in line] for p,line in self.lines.items()}
         for rule in harmony_constraints(d, timelines):
+            self.add(*rule)
+        for rule in structural(d,timelines):
             self.add(*rule)
         for left, right, link in problem.links:
             if {'theme', 'pitch'} & set(link['fields']):
@@ -333,6 +348,8 @@ class _Network:
             raise ValueError('search and full score formal evidence disagree')
 
     def add(self, kind, names, predicate):
+        if not names:
+            return self.add(kind,['h:0'],lambda _: predicate())
         if len(names) != len(set(names)):
             unique = list(dict.fromkeys(names))
             return self.add(kind, unique, lambda *xs: predicate(*(xs[unique.index(n)] for n in names)))
@@ -421,6 +438,11 @@ class _Network:
         chord = self.chords[h][harmony[0]] if len(harmony) == 1 else []
         pcs = scale(local_key(self.data,t))
         model = self.data['model'] if self.data['enabled'] else None
+        stats = model.get('conditional') if model else None
+        beat = t % q(self.data['width'])
+        previous = domains.get(line[index-1],[]) if index else []
+        start,end = (section_bars(self.data,section_at(self.data,event['bar'])).start,
+                     section_bars(self.data,section_at(self.data,event['bar'])).stop)
 
         def weight(k):
             pc = k % 12
@@ -432,6 +454,20 @@ class _Network:
                 value *= 0.02 if distance == 0 else 1 / (1 + max(0, distance - 2)) ** 1.5
             if model:
                 value *= model['counts'].get(str(pc), 0) + model['smoothing']
+            if stats:
+                value *= 1+stats['beat'].get(f'{beat}:{pc}',0)
+                if len(harmony)==1:
+                    s = harmony[0]
+                    value *= 1+stats['chord'].get(f'{s}:{pc}',0)
+                    value *= (1+stats['chord_beat'].get(f'{s}:{beat}:{pc}',0))**3
+                if t == start*q(self.data['width']) or not previous:
+                    value *= 1+stats['opening'].get(str(pc),0)
+                elif len(previous)==1:
+                    delta = k-previous[0]
+                    value *= 1+stats['transition'].get(f'{previous[0]%12}:{delta}',0)
+                    value *= 1+stats['interval'].get(str(delta),0)
+                if q(event['end']) == end*q(self.data['width']) or index+1<len(line) and line[index+1] not in domains:
+                    value *= 1+stats['ending'].get(str(pc),0)
             return value
 
         if model or len(line) > 1 and 'domain' not in event['item']:
@@ -570,6 +606,8 @@ class Selection:
                       mapping=chosen.mapping, assignment=chosen.assignment, evidence=evidence)
         spec = c.empty_spec(rules=parallel_rules(data) + [dict(id='meter', value=data['meter']), dict(id='tempo', value=data['bpm'])],
                             generator=frozen)
+        if 'orchestra' in data:
+            spec['instruments'] = instruments(data)
         if project is None:
             if data['edit']:
                 raise ValueError('missing parent project')
