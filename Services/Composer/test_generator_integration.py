@@ -76,6 +76,28 @@ class Composition(unittest.TestCase):
         self.assertTrue(result.feasible)
         self.assertEqual({x.evidence['harmony'][0]['bass'] for x in result.candidates},{52})
 
+    def test_upper_passing_tone_and_crossing(self):
+        plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)],
+                    parts={'lead': (47, 64), 'bass': (48, 48)})
+        plan = plan.progression([(2, 'I')]).line('bass', [Note(48, 2)])
+        plan = plan.line('lead', [Note(60, '1/2'), Note([47, 62], '1/2'), Note(64)])
+        fast, slow = [solve(plan, propagate=p, max_solutions=None) for p in (True, False)]
+        self.assertEqual(fingerprints(fast), fingerprints(slow))
+        self.assertEqual(len(fast.candidates), 1)
+        item = fast.candidates[0]
+        self.assertEqual(c._midi_pitch(item.score['voices'][0][1]['pitch']), 62)
+        windows = item.evidence['harmony'][0]['bass_windows']
+        self.assertEqual([w['bass'] for w in windows], [48, 48, 48])
+        proof = generator_certificate(plan, item.score, item.harmony)
+        self.assertIn('= true := by decide', proof['source'].split('theorem span_0_checked')[1])
+        crossed = deepcopy(item.score)
+        crossed['voices'][0][1]['pitch'] = c._pitch_from_midi(47)
+        report = verify_plan(plan, crossed, item.harmony)
+        self.assertEqual([v['kind'] for v in report['violations']], ['actual_inversion'])
+        self.assertEqual(report['harmony'][0]['bass_windows'][1]['bass'], 47)
+        proof = generator_certificate(plan, crossed, item.harmony)
+        self.assertIn('= false := by decide', proof['source'].split('theorem span_0_checked')[1])
+
     def test_joint_support(self):
         plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)],
                     parts={'x': (60, 64), 'y': (48, 55)})

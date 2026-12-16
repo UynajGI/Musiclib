@@ -32,6 +32,8 @@ project = result.select(row).commit()
 
 `progression` 的每项包含四分音符拍数和一个和弦或候选和弦列表，时段连续且覆盖全曲。`harmony_at` 在此模式下按时段编号，旧式 `harmony(['I', 'V'])` 按小节编号。`Chord('V7/V', 1)` 表示属调上的属七和弦第一转位，保存时写作 `V7/V@1`。三和弦可用 0 至 2，七和弦可用 0 至 3。普通模式支持 9、11、13 和弦，`keys={'B': 'G major'}` 只改变指定段的调。换调处要分开和声时段。`functional=False` 可关闭普通模式的功能进行筛选。每个时段起点核对和弦音，每次发声音变化都复核实际最低音与转位并写入 `bass_windows`，换和弦时逐声部检查前一时段末尾的导音和七音。低音织体跟随转位。库外示例在前七个时段分别提供两个和弦候选，末和弦固定为主和弦。
 
+普通模式允许上方声部在和弦内部使用经过音。例如，C 大调原位主和弦上，持续的 C3 低音可以配合上方 C4、D4、E4 进行。若把 D4 降到 B2，实际最低音在这一切片变为 B2，`verify_plan` 会报告 `actual_inversion`，对应的 `span_i_checked` 也会记录失败。
+
 `chorale=True` 采用单调区、三和弦或七和弦、各声部每个时段内持续发声的模型。额外检查拼写、声部排列、重复音、平行进行、超越与外声部同向进入纯音程。`cadence` 可取 `perfectAuthentic`、`imperfectAuthentic`、`half`、`phrygianHalf`、`deceptive`、`plagal`。四声部证书从 `certifiedScore` 调用 `Harmony.cadentialScore` 或 `Harmony.checks`。普通模式的 `span_i_checked` 从谱面检查各时段和弦音和转位，功能进行与解决由 Python 复核。
 
 `phrase(part, section, grammar)` 整段推导，替换同一声部同一段的文法即可重新生成。`A(1)` 可以趋向下一小节的音。`develop(part, (start, end), at=...)` 关联两个完整事件窗口，支持 `transpose`、`axis`、`reverse` 和 `stretch`。`period` 共享句首动机并分别收在第五级、第一级。`sequence` 按指定半音步长模进。`contour` 的 `peak` 指定唯一最高音的绝对起拍，`ending` 指定末音级数。`canon('x', 'y', delay=1, transpose=7)` 逐事件比较延迟一拍的重叠区间，包括休止和时值。直接移调的动机证书同时核对 `Phrase.sameMotive` 的判定结果，该判据要求至少两音、无休止、拼写音程和节奏相同。
