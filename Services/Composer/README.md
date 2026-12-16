@@ -33,6 +33,8 @@ print(result.record['status'], verify(version['score'], version['spec'])['status
 
 `max_solutions` 限制收集的可行解数。遇到 `budget_exhausted` 时，`best_explored` 仅比较已检查的候选，`record['unexplored']` 保存未搜索分支。`generator.json` 的 `scope` 分列直接核对成谱、核对投影、仅经 Python 检查及未覆盖的性质。
 
+`solve(plan, order='segmented')` 先选择各段节奏，再选择和声与音高。两个阶段均按段落顺序搜索，段内优先处理剩余取值最少的变量。所有段落共用约束网络和回溯栈，后段无解时可重选前段取值。`record['section_boundaries']` 记录每次跨段时两侧的事件、和声、待解约束和跨段共享关系。同一边界的多条记录对应不同搜索分支。
+
 ## 在 218 复验
 
 以下命令在同一提交的仓库根目录执行。使用 Python 3.10 或更新版本。依赖包括仓库的谱面交换模块、mido 和 z3-solver。

@@ -170,6 +170,11 @@ class _Network:
                 for x, y in zip(self.rows[left], self.rows[right]):
                     if x in self.domains and y in self.domains:
                         self.add('return', [x, y], lambda a, b, n=link['transpose']: a + n == b)
+        self.sections = {}
+        if record['order'] == 'segmented':
+            sections = _section_map(d)
+            self.sections = {f'h:{bar}': section for bar, section in enumerate(sections)}
+            self.sections.update({var: sections[e['bar']] for var, e in self.events.items()})
         self.transitions = []
         if d['rules']:
             for onset, edges in transitions.items():
@@ -428,8 +433,32 @@ def reopen(plan, *, part, beats, fields):
     return Plan.restore(data)
 
 
-def _choose(domains, position, order):
+def _section_map(data):
+    return [i for i, (_, length) in enumerate(data['sections']) for _ in range(length)]
+
+
+def _boundary(net, domains, section, bar):
+    beat = q(net.data['width']) * bar
+    adjacent = {}
+    for var, event in net.events.items():
+        if q(event['onset']) <= beat <= q(event['end']):
+            adjacent[event['id']] = dict(part=event['part'], onset=event['onset'], end=event['end'],
+                                         pitches=domains.get(var, [None]))
+    pending = []
+    for kind, names, _ in net.rules:
+        if any(net.sections[var] < section for var in names) and any(len(domains[var]) > 1 for var in names):
+            pending.append(dict(rule=kind, domains={var: domains[var] for var in names}))
+    links = [link for link in net.data['shares'] if
+             (section_bars(net.data, link['source']).start < bar) != (section_bars(net.data, link['target']).start < bar)]
+    return dict(node=net.record['nodes'], section=net.data['sections'][section][0], beat=pair(beat),
+                harmony=[domains[f'h:{bar - 1}'], domains[f'h:{bar}']], events=adjacent,
+                pending=pending, shares=links)
+
+
+def _choose(domains, position, order, sections):
     def priority(k):
+        if order == 'segmented':
+            return sections[k], len(domains[k]), position[k]
         if order == 'smallest_domain':
             return len(domains[k]), position[k]
         if order == 'harmony_first':
@@ -460,6 +489,12 @@ def solve(plan, *, seed=0, order='smallest_domain', max_nodes=50000, max_solutio
         answers, seen = [], set()
         position = {f'r:{p}:{i}': (i, vi) for i in range(d['bars']) for vi, p in enumerate(d['names'])}
         rhythm = {k: list(range(len(opts))) for k, opts in problem.rhythm.items()}
+        rhythm_sections = {}
+        if order == 'segmented':
+            bars = _section_map(d)
+            rhythm_sections = {var: bars[bar] for var, (bar, _) in position.items()}
+            starts = [section_bars(d, name).start for name, _ in d['sections']]
+            record['section_boundaries'] = []
         stack = [(None, rhythm, None, {}, None)]
         while stack:
             if record['nodes'] >= max_nodes:
@@ -501,7 +536,13 @@ def solve(plan, *, seed=0, order='smallest_domain', max_nodes=50000, max_solutio
                     continue
                 if propagate and not net.propagate(dom, change):
                     continue
-            var = _choose(dom, net.position if net else position, order)
+            sections = net.sections if net else rhythm_sections
+            var = _choose(dom, net.position if net else position, order, sections)
+            if net and order == 'segmented':
+                previous = sections[change] if change else 0
+                current = sections[var] if var else len(starts) - 1
+                for section in range(previous + 1, current + 1):
+                    record['section_boundaries'].append(_boundary(net, dom, section, starts[section]))
             if var:
                 values = net.ordered_values(var, dom, rng) if net else list(dom[var])
                 if suggest:

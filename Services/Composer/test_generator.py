@@ -328,6 +328,29 @@ class Revisions(unittest.TestCase):
         self.assertEqual(changed.score['voices'][0][1], self.original['score']['voices'][0][1])
         self.assertTrue(changed.evidence['returns'][0]['valid'])
 
+    def test_segmented_order_uses_smallest_domain_in_first_open_section(self):
+        plan = Plan(key='C major', meter=(1, 4), sections=[('A', 2), ('B', 1)], parts={'lead': (60, 63)})
+        plan = plan.line('lead', [Note([60, 61, 62, 63], id='a1'), Note([60, 61, 62], id='a2'),
+                                  Note([60, 61], id='b1')])
+        for order, first in [('left_to_right', 'a1'), ('smallest_domain', 'b1'), ('segmented', 'a2')]:
+            result = solve(plan, order=order, max_solutions=None)
+            self.assertEqual(result.record['branches'][0]['variable'], 'p:' + first)
+            self.assertEqual({keys(row) for row in result.candidates}, set(product(range(60, 64), range(60, 63), range(60, 62))))
+
+    def test_segmented_backtrack_across_parallel_fifth(self):
+        plan = Plan(key='C major', meter=(1, 4), sections=[('A', 1), ('B', 1)],
+                    parts={'lead': (60, 96), 'bass': (48, 76)}, rules=[parallel_perfect_rule('palestrina')])
+        plan = plan.line('lead', [Note([67, 69], id='source'), Note([81, 93], id='target')])
+        plan = plan.line('bass', [Note(60), Note([62, 74])])
+        result = solve(plan, order='segmented', max_solutions=None)
+        boundaries = result.record['section_boundaries']
+        self.assertEqual([x['events']['source']['pitches'] for x in boundaries], [[67], [69]])
+        self.assertEqual(boundaries[0]['pending'][0]['rule'], 'parallel-perfect')
+        self.assertEqual(boundaries[0]['pending'][0]['domains']['p:target'], [81, 93])
+        self.assertTrue(any(x['rule'] == 'parallel-perfect' for x in result.record['deletions']))
+        self.assertEqual({(keys(x), keys(x, 1)) for x in result.candidates},
+                         {((69, hi), (60, lo)) for hi, lo in product([81, 93], [62, 74])})
+
     def test_segmented_long_form(self):
         sections = [(f's{i}', 8) for i in range(8)]
         plan = Plan(key='G major', meter=(4, 4), sections=sections, parts={'lead': (67, 69), 'bass': (43, 43)})
@@ -337,6 +360,9 @@ class Revisions(unittest.TestCase):
         self.assertEqual(row.evidence, verify_plan(plan, row.score, row.harmony))
         self.assertEqual(row.evidence['totals'], [[256, 1], [256, 1]])
         self.assertEqual(keys(row)[:8], keys(row)[-8:])
+        transitions = result.record['section_boundaries']
+        self.assertEqual([x['section'] for x in transitions], [f's{i}' for i in range(1, 8)])
+        self.assertTrue(all(x['shares'] == plan.data['shares'] for x in transitions))
         self.assertEqual([s['start'] for s in row.evidence['form']], [[32 * i, 1] for i in range(8)])
         for s in row.evidence['form'][1:]:
             self.assertEqual([len(ids) for ids in s['connections'].values()], [2, 2])
