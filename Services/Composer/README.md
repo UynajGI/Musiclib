@@ -117,6 +117,8 @@ print(r.candidates[0].evidence['players'])
 
 `ensemble` 接受乐器名或含 `instrument`、`player`、`technique`、`hand` 的分配表，默认每声部一人。内置 `violin`、`viola`、`cello`、`flute`、`clarinet_bb`、`horn_f`、`trumpet_bb`、`piano`、`guitar`、`bass`、`drums`。钢琴须指定 `hand='left'` 或 `'right'`。用 `registry` 传入自定义乐器，模型字段见 [ensemble.py](ensemble.py)。完整模型随计划保存。音高域与 MIDI 使用实音，`written` 等于 `concert` 加 `written_shift` 个半音。求解按持续发声窗口检查演奏者冲突、复音数、同手跨度和连续吹奏秒数，休止后重新累计。内置数值为可替换的实验参数。指法、换乐器耗时与疲劳尚未建模。`orchestrate` 保留原四件乐器的 Lean 证书路径。
 
+`plan.double('x', 'y', octaves=-1)` 令已有声部 y 低八度加倍 x，保留两者原有材料限制。y 为空时，程序从 x 的固定旋律或显式节奏候选复制时值和休止，再约束每个实音的音程。`result, report = assign_players(plan, {'x':['violin'], 'y':['flute','cello']})` 按列表顺序试配，逐项调用求解器，返回首组可行分配及各次搜索的删值规则与停止原因。将锁定分配写成单元素列表。`max_assignments`、`max_nodes` 和 `timeout_ms` 限制整次搜索。无候选时 `result` 为 `None`，`report['status']` 区分预算耗尽与域内无解。
+
 `accompany` 按当前每个和声时段等分时值，生成和弦 `chord`、分解和弦 `broken`、贯穿全曲的首和弦根音持续音 `pedal`、节奏型 `rhythm`、低音 `bass` 或鼓组 `drums`。和弦型用声部名列表，其余用单声部名。`pattern` 中 0 表示休止，其余为从 1 开始的和弦音序号，鼓组直接用 GM 键号。先设定和声时段，再添加伴奏。
 
 `exchange(current(project), fmt)` 返回导出字节和损失报告，`export` 命令输出同一份 JSON 报告。程序重读交换文件，核对每个声部的实音、起音、发声时长和结束时刻。MusicXML 总谱与分谱记录弱起和拍号变化，未拆分的跨小节事件会返回事件编号和错误。MIDI 和 LilyPond 的当前写入器省略变化节拍；MIDI 的微秒/拍量化记入损失报告。记谱移调、演奏者、原生调律与规则信息请从工程读取。带新编制或节拍表的交付包另存 `projection.json`。

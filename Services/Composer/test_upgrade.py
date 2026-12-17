@@ -117,6 +117,29 @@ class Ensemble(unittest.TestCase):
         silent = base.line('x',[Rest(4)]).ensemble({'x':'violin','y':'flute'})
         self.assertFalse(solve(silent).feasible)
 
+    def test_assign_and_double(self):
+        from Services.Composer import assign_players
+        plan = Plan(key='C major',meter=(3,4),sections=[('A',1)],parts={'x':(60,60),'y':(48,60)})
+        plan = plan.line('x',[Note(60),Rest(),Note(60)]).lock('x',['pitch']).double('x','y',octaves=-1)
+        choices = {'x':['violin'],'y':['flute','cello']}
+        missing,record = assign_players(plan,choices,max_assignments=1)
+        self.assertIsNone(missing)
+        self.assertEqual(record['status'],'budget_exhausted')
+        result,record = assign_players(plan,choices)
+        self.assertEqual(record['status'],'feasible')
+        self.assertEqual(len(record['attempts']),2)
+        self.assertIn('player_range:y',record['attempts'][0]['rules'])
+        chosen = result.candidates[0]
+        self.assertEqual([x['concert'] for x in chosen.evidence['players']],[60,60,48,48])
+        self.assertTrue(chosen.evidence['returns'][0]['valid'])
+        self.assertIsNone(chosen.score['voices'][1][1]['pitch'])
+        self.assertIn('return_0_checked',replay_generator(current(result.select(chosen).commit()),None)['expected'])
+        invalid = Plan(key='C major',meter=(1,4),sections=[('A',1)],parts={'x':(60,60),'y':(60,60)})
+        invalid = invalid.line('y',[Note(60)]).double('x','y',octaves=-1)
+        failure,record = assign_players(invalid,choices)
+        self.assertIsNone(failure)
+        self.assertEqual(record['status'],'infeasible_in_domain')
+
     def test_patterns(self):
         base = Plan(key='C major',meter=(2,4),sections=[('A',2)],meter_changes={1:(3,4)},
                     parts={'x':(60,71),'y':(60,71),'z':(60,71),'d':(35,81)})

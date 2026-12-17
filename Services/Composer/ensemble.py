@@ -1,4 +1,6 @@
 from collections import defaultdict
+from itertools import product
+from time import perf_counter
 
 from . import composer as c
 from .generator_harmony import tones, track
@@ -42,6 +44,38 @@ def ensemble(data, assignments, registry):
         if item:
             raise ValueError('unknown assignment fields: ' + str(sorted(item)))
     return rows
+
+
+def assign_players(plan, choices, *, registry=None, seed=0, max_assignments=128, max_nodes=50000, timeout_ms=None):
+    from .generator import solve
+    names = plan.data['names']
+    if set(choices)!=set(names) or any(not isinstance(row,(list,tuple)) or not row for row in choices.values()):
+        raise ValueError('one nonempty list of player assignments per part required')
+    if any(type(n)!=int or n<1 for n in (max_assignments,max_nodes)) or (
+            timeout_ms is not None and (type(timeout_ms)!=int or timeout_ms<1)):
+        raise ValueError('positive assignment and search budgets required')
+    started = perf_counter()
+    report = dict(seed=seed,max_assignments=max_assignments,max_nodes=max_nodes,timeout_ms=timeout_ms,
+                  attempts=[],nodes=0,status='budget_exhausted')
+    for row in product(*(choices[p] for p in names)):
+        remaining = None if timeout_ms is None else timeout_ms-int((perf_counter()-started)*1000)
+        if len(report['attempts'])>=max_assignments or report['nodes']>=max_nodes or remaining is not None and remaining<=0:
+            return None,report
+        assignment = dict(zip(names,row,strict=True))
+        candidate = plan.ensemble(assignment,registry=registry)
+        result = solve(candidate,seed=seed,max_solutions=1,max_nodes=max_nodes-report['nodes'],timeout_ms=remaining)
+        record = result.record
+        report['nodes'] += record['nodes']
+        report['attempts'].append(dict(assignment=assignment,nodes=record['nodes'],stop=record['stop'],
+                                       status='feasible' if result.feasible else record['status'],
+                                       rules=sorted({entry['rule'] for entry in record['deletions']})))
+        if result.feasible:
+            report.update(status='feasible',assignment=assignment)
+            return result,report
+        if record['status']=='budget_exhausted':
+            return None,report
+    report['status'] = 'infeasible_in_domain'
+    return None,report
 
 
 def validate_ensemble(data):

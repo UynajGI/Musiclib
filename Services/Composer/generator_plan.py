@@ -771,6 +771,23 @@ class Plan:
         from .ensemble import ensemble
         return self._update(ensemble=ensemble(self.data, assignments, registry or {}))
 
+    def double(self, part, target, *, octaves=0):
+        data = self.data
+        if self._part(part)==self._part(target) or type(octaves)!=int:
+            raise ValueError('doubling requires distinct parts and integer octaves')
+        plan = self
+        if (target not in data['lines'] and target not in data['rhythms'] and not any(
+                x['part']==target for field in ('phrases','grammars','textures') for x in data.get(field,[]))):
+            def outline(items):
+                return [Rest(q(e['duration'])) if e['rest'] else Note(duration=q(e['duration'])) for e in items]
+            if part in data['lines']:
+                plan = plan.line(target,outline(data['lines'][part]))
+            elif part in data['rhythms']:
+                domains = [[outline(row) for row in rhythm_options(data,part,i)
+                            if sum(q(e['duration']) for e in row)==bar_size(data,i)] for i in range(data['bars'])]
+                plan = plan.rhythm_map(target,domains)
+        return plan.share(part,source=None,target=None,target_part=target,fields=['theme'],transpose=12*octaves)
+
     def accompany(self, voices, style, *, pattern=None):
         from .ensemble import accompany
         return accompany(self, voices, style, pattern)
