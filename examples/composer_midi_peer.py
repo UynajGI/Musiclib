@@ -126,7 +126,10 @@ def music21_read(data):
 def check(rows):
     expected = [[e for e in row if e[0] is not None] for row in rows]
     original_ends = [row[-1][2] for row in rows]
-    original_rests = [[(a, b) for key, a, b in row if key is None] for row in rows]
+    merged_rests = []
+    for notes, end in zip(expected, original_ends, strict=True):
+        boundaries = [0, *(t for _, a, b in notes for t in (a, b)), end]
+        merged_rests.append([(a, b) for a, b in zip(boundaries[::2], boundaries[1::2], strict=True) if a < b])
     exported, report = composer(rows)
     routes = {}
     for name, data in [('composer', exported), ('music21', music21(rows, False)),
@@ -139,7 +142,7 @@ def check(rows):
         if raw != expected or decoded != expected or parsed != expected or composer_ends != ends:
             raise ValueError((name, expected, raw, decoded, parsed, ends, composer_ends))
         if name == 'composer':
-            if ends != original_ends or gaps == original_rests or 'rest_segmentation' not in report['losses']:
+            if ends != original_ends or gaps != merged_rests or 'rest_segmentation' not in report['losses']:
                 raise ValueError(('unexpected MIDI loss', ends, gaps, report))
         routes[name] = dict(ppqn=ppqn, tracks=tracks, composer_ends=composer_ends, composer_rests=gaps,
                             music21_ends=music21_ends, end_matches=ends == original_ends,
@@ -152,7 +155,7 @@ def main():
     parser.add_argument('output', type=Path)
     args = parser.parse_args()
     records = [check(rows) for rows in midi_cases()]
-    summary = dict(music21=m21.VERSION_STR, cases=len(records), time_unit='eighth',
+    summary = dict(music21_version=m21.VERSION_STR, cases=len(records), time_unit='eighth',
                    voices=sum(len(r['input']) for r in records),
                    notes=sum(k is not None for r in records for row in r['input'] for k, _, _ in row))
     for name in records[0]['routes']:
