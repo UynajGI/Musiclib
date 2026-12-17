@@ -460,6 +460,24 @@ class Structure(unittest.TestCase):
         self.assertIn('figure_resolution',[v['kind'] for v in verify_plan(plan,bad,['I'])['violations']])
         self.assertIn('figure_motion', generator_certificate(plan,good.score,['I'])['scope']['python_only'])
 
+    def test_nested_dependencies(self):
+        movements = {'I':{'A':{'a':1}},'II':{'B':{'b':1},'other':{'d':1}},'III':{'C':{'c':1}}}
+        plan = Plan.movements(key='C major',meter=(1,4),movements=movements,parts={'x':(60,62)})
+        plan = plan.rhythm('x',[[Note([60,62])]]).share('x',source='I',target='II/B',fields=['theme'])
+        plan = plan.share('x',source='II/B/b',target='III',fields=['theme'])
+        result = solve(plan,max_solutions=1)
+        parent, = result.candidates
+        edit = result.select(parent).reopen(part='x',beats=(0,1),fields=['pitch'])
+        changed = deepcopy(parent.score)
+        note = changed['voices'][0][0]['pitch']
+        note['letter'] = 'C' if note['letter']=='D' else 'D'
+        delta = recheck(edit,changed,parent.harmony)
+        self.assertEqual(delta['report'],verify_plan(edit,changed,parent.harmony))
+        self.assertIn('return',[v['kind'] for v in delta['report']['violations']])
+        self.assertEqual(delta['dependencies']['affected_sections'],
+                         [['x',s] for s in ('I','I/A','I/A/a','II','II/B','II/B/b','III','III/C','III/C/c')])
+        self.assertEqual([c.score for c in solve(edit,max_solutions=None).candidates],[parent.score])
+
     def test_movements(self):
         plan = Plan.movements(key='C major',meter=(2,4),parts={'x':(60,62)},
                               movements={'I':{'A':{'a':1}},'II':{'B':{'b':1},'A':{'a':1}}})

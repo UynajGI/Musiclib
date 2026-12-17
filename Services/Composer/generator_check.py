@@ -502,16 +502,24 @@ class RevisionChecker:
         slots = [i for i,row in enumerate(track(data)) if harmony[i] != edit['harmony'][i] or any(
             a < q(row['end']) and q(row['start']) < b for _,a,b in spans)]
         areas = [name for name,_ in data['sections']] + [g['path'] for g in data.get('groups', [])]
+        for i,row in enumerate(track(data)):
+            if harmony[i] != edit['harmony'][i]:
+                spans.extend((p,q(row['start']),q(row['end'])) for p in data['names'])
+        links = []
+        for link in data['shares']:
+            source = (link['part'],*section_span(data,link['source']))
+            target = (link['target_part'],*section_span(data,link['target']))
+            links.extend([(source,target),(target,source)])
+        pending = set(spans)
+        reached = set()
+        while pending:
+            part,start,stop = pending.pop()
+            reached.add((part,start,stop))
+            for (name,a,b),target in links:
+                if name==part and a<stop and start<b and target not in reached:
+                    pending.add(target)
         affected = {(p,name) for name in areas for t,u in [section_span(data,name)]
-                    for p,a,b in spans if a < u and t < b}
-        for _ in data['shares']:
-            before = len(affected)
-            for link in data['shares']:
-                ends = {(link['part'],link['source']), (link['target_part'],link['target'])}
-                if ends & affected:
-                    affected.update(ends)
-            if before == len(affected):
-                break
+                    for p,a,b in reached if a < u and t < b}
         dependencies = dict(parent=edit['parent'], changed_events=changed, harmony_slots=slots,
                             affected_sections=[list(x) for x in sorted(affected)],
                             changed_rules=[r['id'] for r in data['rules'] if r not in edit.get('rules', [])],

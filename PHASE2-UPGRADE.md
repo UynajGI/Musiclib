@@ -102,6 +102,10 @@ U5 当前覆盖演奏者占用、基础复音数、键盘同手跨度、管乐�
 
 原始记录位于 218 的 `upgrade.zsmlu3VN/acceptance-ac462ff`。同一脚本依次传入任务名、引擎名、输出路径和 `--start 700`，引擎名为 `musiclib`、`musiclang` 或 `music21`。复验使用 `compare` 代替引擎名并追加 `--reports` 和双方文件，Musiclib 在前。`bbb41fd` 的变速帧提示、循环和段落切换正例与两组反例通过 15 条内核声明，游戏工程完成交付和离线重建。
 
+`e4f2b84` 引入按局部权重抽样的固定时长子文法。`63e4dbc` 的 `examples/composer_grammar.py` 读取 Impro-Visor 的 `chord+approach.grammar`，对 `Seg2`、`Seg4` 各运行 240 个种子。480 组全部在首解上限停止，复生成的角色、音高、时值和休止均相同，独立程序检查了 29 个趋近音。每种长度的首个样本通过 3 条内核声明。`e0e591e` 的 `examples/composer_grammar_peer.py` 将原生 Java 入口限制为相同的两个子文法。按事件数、是否出现趋近音、是否出现休止统计，排除末尾没有解决目标的趋近音。两拍和四拍的总变差距离分别为 0.02565 和 0.03445。Java 各生成 5000 份，分别排除 85、162 份。Composer 分别抽样 5116、5186 次，排除 116、186 份。原生 `Math.random()` 未开放种子控制，本次为两组独立抽样。记录保存在 218 的 `upgrade.zsmlu3VN/grammar-peer-e0e591e` 和 `grammar-e4f2b84`。
+
+`484913d` 的 `examples/composer_series_peer.py` 使用上游 `01-AllIntervalSeries.oz` 的原生约束，在 Mozart 中调用 `Search.base.all`。双方均固定首音 0，穷举 3856 条不同的十二音音列。逐条检查音级和非零有向音程后，两份完整解集相同，排序后 SHA-256 为 `b182c227fbef56113ec2951715a3ec5a9e8be185bfc38c0ca5818987560bc61c`。`upgrade.zsmlu3VN/series-v1.json` 保留双方见证。Oz 进程耗时包含启动和逐音输出，暂不与 Python 函数耗时比较。
+
 ## U1 音乐表示与可组合创作接口
 
 ### 实施内容
