@@ -1885,6 +1885,41 @@ def tempo(version: dict) -> int:
     return next((r['value'] for r in version['spec']['rules'] if r['id'] == 'tempo'), 96)
 
 
+def exchange(version: dict, fmt: str) -> tuple[bytes, dict]:
+    payload = export_version(version, fmt)
+    decoded = decode_score(payload, fmt)
+    plan = version['spec'].get('generator', {}).get('plan', {})
+    losses = ['event_identity', 'source', 'rules', 'structure', 'controls']
+    if fmt == 'midi':
+        losses.extend(['enharmonic_spelling', 'rest_segmentation'])
+    else:
+        losses.extend(['velocity', 'tempo', 'gm_program'])
+    if fmt != 'musicxml':
+        losses.append('meter')
+        if plan.get('pickup'):
+            losses.append('pickup')
+        if 'meters' in plan:
+            losses.append('meter_map')
+    if plan.get('ensemble'):
+        losses.extend(['player_assignment','technique'])
+        if any(p['written_shift'] for p in instruments(version)):
+            losses.append('written_pitch')
+    if plan.get('native') or any(r['id']=='bhupali' for r in version['spec']['rules']):
+        losses.append('native_tuning')
+
+    def projection(score):
+        rows = []
+        for voice in score['voices']:
+            events = _time_voice(voice)
+            rows.append((events[-1][1], [(a,b,_midi_pitch(e['pitch'])) for a,b,e in events if e['pitch']]))
+        return rows
+
+    if projection(decoded) != projection(version['score']):
+        raise ValueError('exchange changed sounding pitches, onsets or durations')
+    return payload, dict(format=fmt, score_sha256=digest(version['score']), losses=losses,
+                         checked=['concert_pitch','onset','duration','voice_order','end_time'])
+
+
 def export_version(version: dict, fmt: str) -> bytes:
     data = export_score(version['score'], fmt, bpm=tempo(version), parts=instruments(version))
     if fmt == 'musicxml':
@@ -1899,12 +1934,23 @@ def export_version(version: dict, fmt: str) -> bytes:
             ET.SubElement(time,'beats').text = str(meter[0])
             ET.SubElement(time,'beat-type').text = str(meter[1])
             measure, index = first, 1
+            plan = version['spec'].get('generator',{}).get('plan',{})
+            if plan.get('pickup'):
+                first.set('implicit','yes')
+            width = 4*rational(meter)
+            ends = [rational(x) for x in plan.get('boundaries',[])[1:]]
+            stop = ends[0] if ends else width
             for (a,b,event),note in zip(_time_voice(version['score']['voices'][vi]),first.findall('note')):
-                width = 4*rational(meter)
-                if a and a % width == 0:
+                if a == stop:
                     index += 1
                     measure = ET.SubElement(part,'measure',number=str(index))
-                if a // width != (b - (b-a)/2) // width or b > (a // width + 1) * width:
+                    stop = ends[index-1] if ends else stop + width
+                    if ends and plan['meters'][index-1] != plan['meters'][index-2]:
+                        n,d = plan['meters'][index-1]
+                        time = ET.SubElement(ET.SubElement(measure,'attributes'),'time')
+                        ET.SubElement(time,'beats').text = str(n)
+                        ET.SubElement(time,'beat-type').text = str(d)
+                if b > stop:
                     raise ValueError('cross-bar note needs an explicit tie split: ' + event['id'])
                 if measure is not first:
                     first.remove(note)

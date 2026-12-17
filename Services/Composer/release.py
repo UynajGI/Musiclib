@@ -76,6 +76,9 @@ def freeze(project, *, program_files=None):
         midi=dict(ppqn=480, pitch='12-TET MIDI key', losses=['enharmonic spelling','frequency ratios']),
         notation=dict(checked=['spelled pitch','duration','voice order'], losses=['frequency ratios','velocity']),
         audio='not included', listening='not performed'))
+    plan = spec.get('generator',{}).get('plan',{})
+    if 'ensemble' in plan or 'meters' in plan:
+        files['projection.json'] = c.canonical({fmt:c.exchange(version,fmt)[1] for fmt in ('musicxml','lilypond','midi')})
     for rule, filename in [('cue-timing','cues'), ('transition-edges','transitions'), ('band','chords-and-lyrics'),
                            ('bhupali','tuning'), ('rhythm-cycle','cycle'), ('row-groups','series'),
                            ('movement-themes','movements'), ('doubling','orchestration')]:
@@ -93,6 +96,8 @@ def freeze(project, *, program_files=None):
         fields = ('meter','tempo','band') if i == 0 else ('meter','tempo')
         part = dict(score=score,spec=dict(instruments=[c.instruments(version)[i]],
                                          rules=[r for r in spec['rules'] if r['id'] in fields]))
+        if 'meters' in plan:
+            part['spec']['generator'] = dict(plan=plan)
         files[f'part-{i+1}.musicxml'] = c.export_version(part,'musicxml')
         files[f'part-{i+1}.ly'] = c.export_score(score,'lilypond')
         files[f'part-{i+1}.mid'] = c.export_score(score,'midi',c.tempo(version),parts=[c.instruments(version)[i]])

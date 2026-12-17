@@ -113,6 +113,8 @@ print(r.candidates[0].evidence['players'])
 
 `accompany` 按当前每个和声时段等分时值，生成和弦 `chord`、分解和弦 `broken`、持续和弦根音 `pedal`、节奏型 `rhythm`、低音 `bass` 或鼓组 `drums`。和弦型用声部名列表，其余用单声部名。`pattern` 中 0 表示休止，其余为从 1 开始的和弦音序号，鼓组直接用 GM 键号。先设定和声时段，再添加伴奏。
 
+`exchange(current(project), fmt)` 返回导出字节和损失报告，`export` 命令输出同一份 JSON 报告。程序重读交换文件，核对每个声部的实音、起音、发声时长和结束时刻。MusicXML 总谱与分谱记录弱起和拍号变化，未拆分的跨小节事件会返回事件编号和错误。MIDI 和 LilyPond 的当前写入器省略变化节拍。记谱移调、演奏者、原生调律与规则信息请从工程读取。带新编制或节拍表的交付包另存 `projection.json`。
+
 ### 组合乐理规则
 
 `Plan(..., rules=[...])` 可组合多个 `music_rule` 和一条全曲 `parallel_perfect_rule`。每条规则使用唯一名称，默认硬约束。`require(rule)` 强制满足，`prefer(rule, weight)` 或 `music_rule(..., weight=[1, 3])` 按每次违反计费。下面的低、中、高声部共 18 种组合，允许两种三和弦配音，优先选 D3、F4、A4。

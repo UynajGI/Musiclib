@@ -167,7 +167,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "export":
             project = c.read_project(args.project); version = c.current(project, args.version)
             Path(args.output).parent.mkdir(parents=True, exist_ok=True)
-            Path(args.output).write_bytes(c.export_version(version, args.format))
+            payload, report = c.exchange(version,args.format)
+            Path(args.output).write_bytes(payload)
+            dump(report)
         elif args.command == "migrate":
             source = json.loads(Path(args.project).read_text(encoding='utf-8'))
             dump(c.migration(source)['project'], args.output)

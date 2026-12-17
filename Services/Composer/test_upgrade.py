@@ -8,6 +8,28 @@ from Services.Composer import (Note, Plan, Rest, chord_tone_on_downbeat, compile
 from Services.Composer.generator_proof import replay_generator
 
 
+class Exchange(unittest.TestCase):
+    def test_projection(self):
+        from xml.etree import ElementTree as ET
+        from Services.Composer import exchange
+        base = Plan(key='C major',meter=(4,4),sections=[('A',3)],parts={'x':(60,60)},
+                    pickup=F(1,2),meter_changes={1:(3,4),2:(5,8)})
+        result = solve(base.ensemble({'x':'clarinet_bb'}))
+        version = current(result.select(result.candidates[0]).commit())
+        raw, report = exchange(version,'musicxml')
+        measures = ET.fromstring(raw).findall('part/measure')
+        self.assertEqual(measures[0].get('implicit'),'yes')
+        self.assertEqual([m.findtext('attributes/time/beats') for m in measures],['4','3','5'])
+        self.assertIn('written_pitch',report['losses'])
+        self.assertNotIn('meter_map',report['losses'])
+        _, midi = exchange(version,'midi')
+        self.assertTrue({'meter_map','pickup','enharmonic_spelling'} <= set(midi['losses']))
+        tied = base.line('x',[Note(60,6)])
+        tied_result = solve(tied)
+        with self.assertRaisesRegex(ValueError,'cross-bar'):
+            exchange(current(tied_result.select(tied_result.candidates[0]).commit()),'musicxml')
+
+
 class Ensemble(unittest.TestCase):
     def test_players(self):
         base = Plan(key='C major', meter=(4,4), sections=[('A',1)], parts={'x':(60,60),'y':(74,74)})
