@@ -6,7 +6,10 @@ import subprocess
 from pathlib import Path
 from xml.etree.ElementTree import ParseError
 
-from . import lilypond, midi, musicxml
+if __package__:
+    from . import lilypond, midi, musicxml
+else:
+    import lilypond, midi, musicxml
 
 ROOT = Path(__file__).resolve().parents[2]
 FORMATS = {'musicxml': musicxml, 'lilypond': lilypond, 'midi': midi}

@@ -20,7 +20,7 @@ python Services/Benchmark/cli.py full-acceptance --tasks DATA/tasks.json --test-
 python Services/Benchmark/cli.py acceptance --tasks DATA/tasks.json --profile DATA/profile.json --candidates RUN/candidates.json --out RUN/acceptance-report.json
 ```
 
-输入数据必须是版本化 JSON。任务字段参见 `schemas/task.schema.json`；Profile 定义主指标、调用预算、复现级别和统计策略；候选数组每项包含 `task_id`、`candidate`、可选 `candidate_id` 与 `format`。普通 Benchmark 只加载 train/dev，不接受 test task；逐题评分可用于开发集诊断，训练奖励和导出只接受有授权的 train 题。隐藏测试输入单独存为无 target 的 JSON，由 `load_frozen_test_executor` 加载；答案另存于隔离文件且不进入请求或评分输入。
+输入数据必须是版本化 JSON。任务字段参见 `schemas/task.schema.json`；Profile 定义主指标、调用预算、复现级别和统计策略；候选数组每项包含 `task_id`、`candidate`、可选 `candidate_id` 与 `format`。普通 Benchmark 只加载 train/dev，不接受 test task。`acceptance` CLI 的 `--tasks` 若包含任何 test task，会拒绝整份报告并以错误退出；需将 test 题另存为冻结输入，通过 `FrozenTestExecutor` 执行。逐题评分可用于开发集诊断，训练奖励和导出只接受有授权的 train 题。隐藏测试输入单独存为无 target 的 JSON，由 `load_frozen_test_executor` 加载；答案另存于隔离文件且不进入请求或评分输入。
 
 ## SDK 与判定
 
@@ -38,9 +38,9 @@ print(result.to_dict())
 
 支持 `constrained_generation`、`continuation` 与 `local_edit` 三类任务；`source_group` 必须先分组再切分，语料审核拒绝来源组跨集合及输入谱近重复。语料须包含至少三个显式领域。每项任务必须含许可证 ID 与 `rights` 记录，逐项声明 `training_allowed`、`redistribution_allowed`、来源 URL 和内容哈希；`make_task` 默认将训练权与再分发权设为拒绝，训练清单、SFT、偏好和奖励导出会再次核验训练授权。材料许可由 `licenses.json` 维护。
 
-`make_sft` 和 `make_preferences` 只接受训练集题目。偏好对使用相同任务的独立 Composer 结果；无差异不产出配对。`batch_reward` 保留候选编号、逐条结果、违规定位及奖励。`Benchmark.run` 归档完整请求、响应、哈希、适配器信息、时间、预算和逐谱证据。测试集在非冻结测试目的下拒绝运行。
+`make_sft` 和 `make_preferences` 只接受训练集题目。偏好对使用相同任务的独立 Composer 结果；无差异不产出配对。`batch_reward` 保留候选编号、逐条结果、违规定位及奖励。`Benchmark.run` 仅接受常规 Benchmark 已加载的 train/dev 题目，归档完整请求、响应、哈希、适配器信息、时间、预算和逐谱证据；任何 test 题均拒绝。隐藏测试只能通过 `FrozenTestExecutor` 执行。`audit_candidate` 同样只接受 train/dev，直接传 test 题会报错。
 
-`CallableAdapter` 提供进程内生成接口，`CommandAdapter` 以 JSON stdin/stdout 调用本地模型进程；两者接收相同请求并记录固定模型、配置摘要和时间预算。`Benchmark.run` 保留每次重试状态和响应哈希。`FrozenTestExecutor` 要求冻结清单含模型权重摘要、推理配置摘要和固定提交上限，并将尝试状态持久化到独立 ledger。执行器只返回总体成功数和比例，逐题原始响应、判定和证书写入隔离审计文件；普通 `Benchmark.run`、直接 `Benchmark.score` 与 `acceptance` CLI 都拒绝访问 test 题。`full-acceptance` 命令生成冻结清单与 dev 比较报告，test 提交仍通过上面的独立 SDK 入口运行。
+`CallableAdapter` 提供进程内生成接口，`CommandAdapter` 以 JSON stdin/stdout 调用本地模型进程；两者接收相同请求并记录固定模型、配置摘要和时间预算。`Benchmark.run` 保留每次重试状态和响应哈希。`FrozenTestExecutor` 要求冻结清单含模型权重摘要、推理配置摘要和固定提交上限，并将尝试状态持久化到独立 ledger。执行器只返回总体成功数和比例，逐题原始响应、判定和证书写入隔离审计文件；`Benchmark.run` 不接受 test 题；`Benchmark.score` 只从 train/dev 题库按 ID 查找评分，未知 test ID 报错。`acceptance` CLI 遇到混入 test 的任务文件时会拒绝整份报告。`full-acceptance` 命令生成冻结清单与 dev 比较报告，test 提交仍通过上面的独立 SDK 入口运行。
 
 以下代码由隔离执行进程运行。`adapter` 由审计方按冻结配置创建，返回内联 JSON 谱面。`full-acceptance` 将冻结清单写到独立题面所在目录。
 

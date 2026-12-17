@@ -74,6 +74,33 @@ class BenchmarkIntegration(unittest.TestCase):
         self.assertEqual([item['track'] for item in result.projection['track_map']], [0, 1])
         self.assertIn('pitch_spelling', result.projection['lost_fields'])
 
+    def test_acceptance_cli_rejects_mixed_test_tasks_as_a_whole(self):
+        from Services.Benchmark.cli import main
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tasks = [copy.deepcopy(self.task), dict(self.task, task_id='hidden', split='test')]
+            for name, value in (('tasks.json', tasks), ('profile.json', {}), ('candidates.json', [])):
+                (root / name).write_text(json.dumps(value), encoding='utf-8')
+            with self.assertRaises(SystemExit) as raised:
+                main(['acceptance', '--tasks', str(root / 'tasks.json'), '--profile', str(root / 'profile.json'),
+                      '--candidates', str(root / 'candidates.json'), '--out', str(root / 'report.json')])
+            self.assertEqual(raised.exception.code, 2)
+            self.assertFalse((root / 'report.json').exists())
+
+    def test_random_baseline_is_valid_scoredata_and_io_schema(self):
+        from Services.Benchmark import random_domain_candidate
+        from Services.IO import score_io
+        candidate = random_domain_candidate(self.task, seed=11)
+        self.assertEqual(candidate['score']['version'], 1)
+        self.assertTrue(all(set(event) == {'id', 'pitch', 'duration'}
+                            for voice in candidate['score']['voices'] for event in voice))
+        normalized = score_io.lean_score('normalize', json.dumps(candidate['score']).encode('utf-8'))
+        self.assertEqual(len(normalized['voices']), len(candidate['score']['voices']))
+        self.assertEqual([[event['duration'] for event in voice] for voice in normalized['voices']],
+                         [[event['duration'] for event in voice] for voice in candidate['score']['voices']])
+        self.assertEqual([[event['pitch'] for event in voice] for voice in normalized['voices']],
+                         [[event['pitch'] for event in voice] for voice in candidate['score']['voices']])
+
     def test_satb_v7_to_i_composer_reference(self):
         plan = Plan(key='C major', meter=(2, 4), sections=[('close', 1)],
                     parts={'s': (60, 79), 'a': (55, 74), 't': (48, 67), 'b': (40, 60)}).progression(
