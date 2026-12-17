@@ -532,6 +532,9 @@ class Plan:
                     or len(data['names']) < 2 or part != data['names'][-1]
                     or c.canonical(data['lines'].get(part)) != c.canonical([expected])):
                 raise ValueError('pedal bass requires the last voice below a non-chorale progression')
+        if 'media' in data:
+            from .generator_structure import validate_media
+            validate_media(data)
         if 'performance' in data:
             from .ensemble import validate_performance
             validate_performance(data)
@@ -688,6 +691,12 @@ class Plan:
         settings = dict(seed=seed,jitter_ms=jitter_ms,cues=[pair(t) for t in cues],
                         tempi=[[pair(t),v] for t,v in tempi],velocity=dict(velocity or {}))
         return self._update(performance=settings)
+
+    def media(self, *, fps, cues=(), edges=(), path=()):
+        marks = [dict(part=part,beat=pair(beat),frame=frame,tolerance=pair(tolerance))
+                 for part,beat,frame,tolerance in cues]
+        media = dict(fps=pair(fps),cues=marks,edges=[[a,b] for a,b in edges],path=list(path))
+        return self._update(media=media,window_proof=1)
 
     def tempo(self, bpm):
         if type(bpm) != int or bpm <= 0:

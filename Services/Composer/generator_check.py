@@ -400,6 +400,38 @@ def _verify(data, score, harmony, performance, cached, dependencies):
                 coverage=dict(program='whole_score', lean='pending', unverified=['listening', 'four_voice_cadence']))
     if 'performance' in data:
         report['cues'] = [dict(beat=t,seconds=pair(times[q(t)])) for t in settings['cues']]
+    if 'media' in data:
+        from .ensemble import performance_times
+        cfg = data['media']
+        times = performance_times(data,lines)
+        marks,edges,route = [],[],[]
+        for cue in cfg['cues']:
+            t = q(cue['beat'])
+            frame = times[t]*q(cfg['fps'])
+            error = abs(frame-cue['frame'])
+            attack = next((e['id'] for a,_,e in lines[cue['part']] if a==t and midi(e) is not None),None)
+            marks.append(dict(cue,actual=pair(frame),error=pair(error),event=attack,
+                              valid=attack is not None and error<=q(cue['tolerance'])))
+        for left,right in cfg['edges']:
+            end,start = section_span(data,left)[1],section_span(data,right)[0]
+            pairs = []
+            for part,line in lines.items():
+                x = next((e for _,b,e in line if b==end),None)
+                y = next((e for a,_,e in line if a==start),None)
+                valid = x is not None and y is not None and midi(x)==midi(y)
+                pairs.append(dict(part=part,left=x and x['id'],right=y and y['id'],valid=valid))
+            edges.append(dict(source=left,target=right,end=pair(end),start=pair(start),voices=pairs,
+                              valid=all(p['valid'] for p in pairs)))
+        cursor_time = q(0)
+        for name in cfg['path']:
+            a,b = section_span(data,name)
+            duration = times[b]-times[a]
+            route.append(dict(section=name,start=pair(cursor_time),duration=pair(duration)))
+            cursor_time += duration
+        report['media'] = dict(cues=marks,edges=edges,path=route,duration=pair(cursor_time))
+        if any(not item['valid'] for item in [*marks,*edges]):
+            report['status'] = 'failed'
+            issues.append(dict(kind='media_boundary'))
     if data.get('priorities'):
         report['objective'] = [pair(sum(q(term['exact_cost']) for term in terms if term['preference_id'] in group))
                                for group in data['priorities']]

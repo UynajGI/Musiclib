@@ -59,7 +59,49 @@ def valid_window(xs, duration):
     return bool(xs) and xs[0][0] == 0 and xs[-1][1] == duration
 
 
+def validate_media(data):
+    cfg = data['media']
+    if data['version']<2 or data.get('window_proof')!=1 or q(cfg['fps'])<=0 or not (cfg['cues'] or cfg['edges']):
+        raise ValueError('expected positive fps and media cues or transitions')
+    for cue in cfg['cues']:
+        if (cue['part'] not in data['names'] or not 0<=q(cue['beat'])<boundary(data,data['bars'])
+                or type(cue['frame'])!=int or cue['frame']<0 or q(cue['tolerance'])<0):
+            raise ValueError('invalid frame cue')
+    edges = set()
+    for left,right in cfg['edges']:
+        if not all(isinstance(name,str) and name for name in (left,right)) or (left,right) in edges:
+            raise ValueError('invalid or duplicate transition')
+        section_span(data,left)
+        section_span(data,right)
+        edges.add((left,right))
+    path = cfg['path']
+    if path and (len(path)<2 or any(edge not in edges for edge in zip(path,path[1:]))):
+        raise ValueError('path uses an undeclared transition')
+
+
+def media_constraints(data, lines):
+    from .ensemble import performance_times
+    cfg = data['media']
+    times = performance_times(data,lines)
+    for i,cue in enumerate(cfg['cues']):
+        beat = q(cue['beat'])
+        attack = any(a==beat and x for a,_,x in lines[cue['part']])
+        ok = attack and abs(times[beat]*q(cfg['fps'])-cue['frame'])<=q(cue['tolerance'])
+        yield f'frame_{i}',[],lambda ok=ok: ok
+    for i,(left,right) in enumerate(cfg['edges']):
+        end,start = section_span(data,left)[1],section_span(data,right)[0]
+        for line in lines.values():
+            before = [x for _,b,x in line if b==end]
+            after = [x for a,_,x in line if a==start]
+            if not before or not after or bool(before[0])!=bool(after[0]):
+                yield f'transition_{i}',[],lambda: False
+            elif before[0] and before[0]!=after[0]:
+                yield f'transition_{i}',[before[0],after[0]],lambda x,y: x==y
+
+
 def structural(data, lines):
+    if 'media' in data:
+        yield from media_constraints(data,lines)
     if 'ensemble' in data:
         from .ensemble import constraints
         yield from constraints(data, lines)

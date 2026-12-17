@@ -122,9 +122,15 @@ def validate_performance(data):
 
 
 def performance_times(data, lines):
-    cfg = data['performance']
-    changes = {q(t):bpm for t,bpm in cfg['tempi']}
-    fixed = {q(0),boundary(data,data['bars']),*changes,*map(q,cfg['cues'])}
+    cfg = data.get('performance',{})
+    changes = {q(t):bpm for t,bpm in cfg.get('tempi',[])}
+    fixed = {q(0),boundary(data,data['bars']),*changes,*map(q,cfg.get('cues',[]))}
+    if 'media' in data:
+        from .generator_structure import section_span
+        fixed.update(q(mark['beat']) for mark in data['media']['cues'])
+        for edge in data['media']['edges']:
+            for section in edge:
+                fixed.update(section_span(data,section))
     points = sorted(fixed | {t for line in lines.values() for a,b,_ in line for t in (a,b)})
     seconds = [q(0)]
     bpm = data['bpm']
@@ -132,7 +138,7 @@ def performance_times(data, lines):
         bpm = changes.get(a,bpm)
         seconds.append(seconds[-1]+(b-a)*60/bpm)
     result = dict(zip(points,seconds))
-    bound = cfg['jitter_ms']
+    bound = cfg.get('jitter_ms',0)
     for i,t in enumerate(points):
         if t in fixed or not bound:
             continue

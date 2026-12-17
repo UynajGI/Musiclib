@@ -36,6 +36,9 @@ def declarations(data):
         return []
     names = [f'grammar_{i}' for i, _ in enumerate(_hard(data))]
     names.extend(f'density_{i}' for i,_ in enumerate(data.get('densities', [])))
+    if 'media' in data:
+        names.extend(f'frame_{i}' for i,_ in enumerate(data['media']['cues']))
+        names.extend(f'transition_{i}' for i,_ in enumerate(data['media']['edges']))
     if data.get('window_proof')==1:
         names.extend(f'layers_{i}' for i,_ in enumerate(data.get('layers',[])))
         if 'ensemble' in data:
@@ -327,6 +330,39 @@ def layersOK (a b : Duration) (lo hi : Nat) (vs : List Voice) : Bool :=
 '''
 
 
+_MEDIA = '''
+def seamOK (finish start : Duration) (v : Voice) : Bool :=
+  let es := timeline v
+  (es.any fun e ↦ decide (e.stop = finish)) && (es.any fun e ↦ decide (e.start = start)) &&
+  ((es.filter fun e ↦ decide (e.stop = finish)).map eventKey ==
+   (es.filter fun e ↦ decide (e.start = start)).map eventKey)
+
+def cueOK (t : Duration) (v : Voice) (frames target tolerance : Duration) : Bool :=
+  (timeline v).any (fun e ↦ decide (e.start = t) && e.pitch.isSome) &&
+  decide (frames ≤ target + tolerance ∧ target ≤ frames + tolerance)
+'''
+
+
+def _media_checks(data,report):
+    cfg = data['media']
+    tempo = [(q(0),data['bpm'])] + [(q(t),bpm) for t,bpm in data.get('performance',{}).get('tempi',[])]
+    for i,cue in enumerate(cfg['cues']):
+        t = q(cue['beat'])
+        chunks = []
+        for (start,bpm),(end,_) in zip(tempo,tempo[1:]+[(t,0)]):
+            if start>=t:
+                break
+            chunks.append(f'{_dur(min(t,end)-start)} * {_dur(q(60)/bpm)}')
+        frames = f'(({" + ".join(chunks) or "0"}) * {_dur(cfg["fps"])})'
+        expr = (f'cueOK {_dur(t)} {_voice(data,cue["part"])} {frames} '
+                f'{_dur(cue["frame"])} {_dur(cue["tolerance"])}')
+        yield f'frame_{i}',expr,report['media']['cues'][i]['valid']
+    for i,(left,right) in enumerate(cfg['edges']):
+        finish,start = section_span(data,left)[1],section_span(data,right)[0]
+        expr = f'certifiedScore.voices.all (seamOK {_dur(finish)} {_dur(start)})'
+        yield f'transition_{i}',expr,report['media']['edges'][i]['valid']
+
+
 def _part_checks(data, score, report):
     for i,entry in enumerate(data.get('layers',[])):
         a,b = section_span(data,entry['section'])
@@ -354,6 +390,11 @@ def emit(lines, data, score, report, analysis, test):
         lines.insert(1, 'import Syntax.RuleSet')
     lines.append(_WINDOWS)
     scope = []
+    if 'media' in data:
+        lines.append(_MEDIA)
+        for name,expr,valid in _media_checks(data,report):
+            test(lines,name,expr,valid)
+            scope.append(name)
     if windows:
         lines.append(_PART_CHECKS)
         for name,expr,valid in _part_checks(data,score,report):

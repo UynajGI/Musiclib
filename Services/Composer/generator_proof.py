@@ -474,6 +474,16 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
             rows.append(dict(rule=rule,instances=tests,count=len(tests),truth=truth if tests else None,
                              violations=int(not truth),cost=[0,1] if tests else None,declaration=declaration,
                              source='generator_timeline._part_checks',generation='hard',expression=expr))
+    if 'media' in data:
+        from .generator_timeline import _media_checks
+        for name,expr,truth in _media_checks(data,report):
+            kind,index = name.split('_')
+            group = 'cues' if kind=='frame' else 'edges'
+            instance = report['media'][group][int(index)]
+            rule = dict(id=name,kind=kind,parameters=data['media'][group][int(index)],severity='hard')
+            rows.append(dict(rule=rule,instances=[instance],count=1,truth=truth,violations=int(not truth),
+                             cost=[0,1],declaration=name+'_checked',source='generator_timeline._media_checks',
+                             generation='hard',expression=expr))
     for row in rows:
         declaration = row['declaration']
         row['audit'] = 'missing' if not declaration else audit_status

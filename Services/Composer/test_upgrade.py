@@ -381,6 +381,48 @@ class Ensemble(unittest.TestCase):
         self.assertEqual([v[0]['pitch']['letter'] for v in candidate.score['voices'][:3]],['C','E','G'])
 
 
+def media_audit_cases():
+    plan = Plan(key='C major',meter=(2,4),sections=[('A',1),('B',1)],parts={'lead':(60,62),'pad':(48,48)})
+    plan = plan.tempo(60).perform(seed=4,jitter_ms=35,tempi=[(2,120)])
+    plan = plan.line('lead',[Note(60),Note([60,62]),Note(60),Note(62)])
+    plan = plan.line('pad',[Rest(2),Rest(2)])
+    plan = plan.media(fps=(24000,1001),cues=[('lead',3,60,(1,10))],edges=[('A','A'),('A','B')],path=['A','A','B'])
+    result = solve(plan,max_solutions=None)
+    candidate, = result.candidates
+    bad = deepcopy(candidate.score)
+    bad['voices'][0][1]['pitch']['letter'] = 'D'
+    late = plan.tempo(55)
+    return {'game':(plan,candidate.score,candidate.harmony),'seam':(plan,bad,candidate.harmony),
+            'late':(late,candidate.score,candidate.harmony)}
+
+
+class Media(unittest.TestCase):
+    def test_frame_and_edges(self):
+        from Services.Composer import evidence_coverage
+        cases = media_audit_cases()
+        plan,score,harmony = cases['game']
+        report = verify_plan(plan,score,harmony)
+        self.assertEqual(report['media']['duration'],[5,1])
+        self.assertEqual(report['media']['cues'][0]['actual'],[60000,1001])
+        self.assertEqual(report['media']['cues'][0]['error'],[60,1001])
+        self.assertEqual(len(evidence_coverage(plan,score,harmony)['rules']),3)
+        self.assertEqual(verify_plan(*cases['seam'])['status'],'failed')
+        self.assertEqual(verify_plan(*cases['late'])['status'],'failed')
+        self.assertFalse(solve(cases['late'][0]).feasible)
+        with self.assertRaisesRegex(ValueError,'undeclared'):
+            plan.media(fps=24,edges=[('A','B')],path=['B','A'])
+        with self.assertRaisesRegex(ValueError,'frame cue'):
+            plan.media(fps=24,cues=[('lead',4,96,0)])
+        changed = plan.media(fps=24,cues=[('pad',0,0,0)])
+        self.assertFalse(solve(changed).feasible)
+        data = plan.data
+        data['lines']['pad'][0]['duration'] = [3,1]
+        data['lines']['pad'][1]['duration'] = [1,1]
+        self.assertFalse(solve(Plan.restore(data)).feasible)
+        for args in cases.values():
+            self.assertIn('transition_1_checked',generator_certificate(*args)['expected'])
+
+
 class Structure(unittest.TestCase):
     def test_bar_domains_and_layers(self):
         plan = Plan(key='C major',meter=(2,4),sections=[('intro',1),('A',1),('B',1)],
