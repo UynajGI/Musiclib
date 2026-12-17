@@ -10,6 +10,7 @@ import random
 import sys
 import subprocess
 import time
+import uuid
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
 from fractions import Fraction
@@ -215,7 +216,7 @@ def audit_candidate(task: dict, candidate: Any, *, input_format: str = 'json') -
             if window and parent is not None and not _outside_window_changes(parent, score, window):
                 complete = False
                 counterexamples.append({'kind': 'outside_writable_window'})
-    accepted = complete and bool(rule_results) and all(x['valid'] for x in rule_results)
+    accepted = complete and all(x['valid'] for x in rule_results)
     soft_terms = copy.deepcopy(report.get('terms', [])) if plan is not None and task.get('harmony') else []
     exact_cost = report.get('exact_cost', [0, 1]) if plan is not None and task.get('harmony') else [0, 1]
     soft_cost = float(Fraction(*exact_cost))
@@ -246,8 +247,8 @@ def _outside_window_changes(parent: dict, score: dict, window: dict) -> bool:
         old, new = before.get(event_id), after.get(event_id)
         if old == new:
             continue
-        position = (new or old)[1]
-        if float(position) < start or float(position) >= end:
+        position, finish = (new or old)[1:3]
+        if position < Fraction(str(start)) or finish > Fraction(str(end)):
             return False
     return True
 
@@ -280,7 +281,8 @@ class Benchmark:
                 break
             except Exception as error:
                 attempts.append({'attempt': attempt + 1, 'status': 'adapter_error', 'error': str(error)})
-        record = {'schema': 'musiclib.benchmark.run', 'version': 1, 'task_id': task_id,
+        record = {'schema': 'musiclib.benchmark.run', 'version': 1, 'run_id': str(uuid.uuid4()),
+                  'task_id': task_id,
                   'task_version': task['version'], 'split': task['split'], 'request': request,
                   'response': response, 'response_hash': digest(response) if response is not None else None,
                   'attempts': attempts, 'adapter': adapter.metadata(), 'budget': budget,
@@ -447,12 +449,18 @@ def make_preferences(task: dict, left: dict, right: dict, *, soft_preferences: d
     if task['split'] != 'train':
         raise BenchmarkError('preference export accepts train tasks only')
     a, b = audit_candidate(task, left), audit_candidate(task, right)
-    if a.status == b.status and a.reward == b.reward:
+    if a.reward == b.reward == 0:
         return None
-    chosen, rejected = (left, right) if a.reward > b.reward else (right, left)
+    if a.reward == b.reward and a.soft_cost == b.soft_cost:
+        return None
+    choose_left = a.reward > b.reward or (a.reward == b.reward == 1 and a.soft_cost < b.soft_cost)
+    chosen, rejected = (left, right) if choose_left else (right, left)
+    losing = b if choose_left else a
     return {'task_id': task['task_id'], 'chosen': chosen, 'rejected': rejected,
-            'difference_rules': [x['rule_id'] for x in (a.rule_results if a.reward < b.reward else b.rule_results) if not x['valid']],
-            'soft_preferences': soft_preferences or {}, 'rule_version': task['version']}
+            'difference_rules': [x['rule_id'] for x in losing.rule_results if not x['valid']],
+            'soft_preferences': soft_preferences or {},
+            'soft_cost': {'chosen': min(a.soft_cost, b.soft_cost), 'rejected': max(a.soft_cost, b.soft_cost)},
+            'rule_version': task['version']}
 
 
 def batch_reward(benchmark: Benchmark, rows: list[dict]) -> list[dict]:
@@ -484,7 +492,7 @@ class SymbolicMarkovModel:
         transitions: dict[tuple[int, int], Counter] = defaultdict(Counter)
         starts: Counter = Counter()
         for seq in sequences:
-            starts[seq[0] % 12][seq[0]] += 1
+            starts[seq[0]] += 1
             for previous, current in zip(seq, seq[1:]):
                 transitions[(previous % 12, (current - previous) % 12)][current] += 1
         self.transitions, self.starts = dict(transitions), starts
@@ -502,9 +510,6 @@ class SymbolicMarkovModel:
         for _ in range(length - 1):
             pitch = result[-1]
             distribution = Counter()
-            for (_, _), counts in self.transitions.items():
-                if _ == _:  # tuple fields are intentionally enumerated below
-                    pass
             for (pc, interval), counts in self.transitions.items():
                 if pc == pitch % 12:
                     for note, count in counts.items():
@@ -520,7 +525,7 @@ class SymbolicMarkovModel:
     def save(self, path: str | Path) -> None:
         payload = {'schema': 'musiclib.benchmark.symbolic-markov', 'version': 1,
                    'seed': self.seed, 'training_hash': self.training_hash, 'examples': self.examples,
-                   'starts': {str(k): dict(v) for k, v in self.starts.items()},
+                   'starts': {str(k): v for k, v in self.starts.items()},
                    'transitions': {f'{k[0]}:{k[1]}': dict(v) for k, v in self.transitions.items()}}
         Path(path).write_text(json.dumps(payload, indent=2) + '\n', encoding='utf-8')
 
@@ -531,7 +536,7 @@ class SymbolicMarkovModel:
             raise BenchmarkError('unsupported model checkpoint')
         model = cls(payload['seed'])
         model.training_hash, model.examples = payload['training_hash'], payload['examples']
-        model.starts = Counter({int(k): Counter({int(a): int(b) for a, b in v.items()}) for k, v in payload['starts'].items()})
+        model.starts = Counter({int(k): int(v) for k, v in payload['starts'].items()})
         model.transitions = {tuple(map(int, k.split(':'))): Counter({int(a): int(b) for a, b in v.items()}) for k, v in payload['transitions'].items()}
         return model
 
@@ -570,7 +575,7 @@ def score_distribution(sequences: list[list[int]], reference: list[list[int]],
     from scipy.linalg import sqrtm
 
     def muspy_music(sequence):
-        notes = [muspy.Note(start=index * 100, end=(index + 1) * 100, pitch=int(pitch), velocity=64)
+        notes = [muspy.Note(time=index * 100, pitch=int(pitch), duration=100, velocity=64)
                  for index, pitch in enumerate(sequence)]
         return muspy.Music(resolution=100, tracks=[muspy.Track(notes=notes)])
 

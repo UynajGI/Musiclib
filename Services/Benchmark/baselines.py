@@ -31,7 +31,7 @@ def random_domain_candidate(task: dict, *, seed: int = 0) -> dict:
     for pitches in domain:
         if not isinstance(pitches, list) or not pitches:
             raise BenchmarkError('each voice needs a nonempty pitch domain')
-        voices.append([rng.choice(pitches) for _ in durations])
+        voices.append([{'pitch': rng.choice(pitches), 'duration': duration} for duration in durations])
     return {'score': build_score(voices), 'seed': seed}
 
 

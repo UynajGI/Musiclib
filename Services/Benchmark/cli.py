@@ -5,7 +5,8 @@ import json
 import sys
 from pathlib import Path
 
-from benchmark import Benchmark, BenchmarkError, SymbolicMarkovModel, audit_candidate, score_distribution, validate_corpus
+from benchmark import (Benchmark, BenchmarkError, SymbolicMarkovModel, audit_candidate,
+                       evaluate_pair, score_distribution, validate_corpus)
 
 
 def _read(path):
@@ -37,6 +38,11 @@ def main(argv=None):
     run.add_argument('--length', type=int, default=16)
     run.add_argument('--start-pitch', type=int, default=60)
     run.add_argument('--seed', type=int, default=0)
+    compare = commands.add_parser('compare-checkpoints')
+    compare.add_argument('initial')
+    compare.add_argument('updated')
+    compare.add_argument('groups')
+    compare.add_argument('--output')
     metrics = commands.add_parser('metrics')
     metrics.add_argument('generated')
     metrics.add_argument('reference')
@@ -69,6 +75,11 @@ def main(argv=None):
                       'model_training_hash': model.training_hash}
             _write(args.output, output)
             print(args.output)
+        elif args.command == 'compare-checkpoints':
+            result = evaluate_pair(_read(args.initial), _read(args.updated), groups=_read(args.groups))
+            if args.output:
+                _write(args.output, result)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
         elif args.command == 'metrics':
             result = score_distribution(_read(args.generated), _read(args.reference), _read(args.train))
             if args.output:

@@ -13,7 +13,7 @@
     "split": {"enum": ["train", "dev", "test"]},
     "request": {"type": "object"},
     "response": {},
-    "response_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "response_hash": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
     "adapter": {"type": "object"},
     "budget": {"type": "object"},
     "elapsed_seconds": {"type": "number", "minimum": 0},

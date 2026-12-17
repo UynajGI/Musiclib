@@ -50,6 +50,17 @@ class BenchmarkIntegration(unittest.TestCase):
         missing = {'version': 1, 'voices': [[{'pitch': None, 'duration': [1, 1]}]]}
         self.assertFalse(audit_candidate(self.task, missing).parseable)
 
+    def test_external_musicxml_is_reparsed_for_scoring(self):
+        from benchmark import ROOT
+        plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)],
+                    parts={'upper': (0, 127), 'lower': (0, 127)})
+        task = make_task('external-xml', 'constrained_generation', plan,
+                         source_group='fixture-example', split='train', rules=['range'], harmony=['I'])
+        xml_path = ROOT / 'Services' / 'IO' / 'fixtures' / 'duet-two-parts.musicxml'
+        result = audit_candidate(task, xml_path, input_format='musicxml')
+        self.assertTrue(result.parseable)
+        self.assertEqual(result.projection['lost_fields'], [])
+
     def test_satb_v7_to_i_composer_reference(self):
         plan = Plan(key='C major', meter=(2, 4), sections=[('close', 1)],
                     parts={'s': (60, 79), 'a': (55, 74), 't': (48, 67), 'b': (40, 60)}).progression(
