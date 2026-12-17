@@ -23,9 +23,9 @@ def problems(source):
         yield body, list(map(int, lengths.split())), list(map(int, repetitions.split()))
 
 
-def oz_search(body, lengths, repetitions, build, engine, modules, budget_ms):
+def oz_prefix(body, lengths, repetitions):
     inputs = f'{lengths} {repetitions}'.replace(',', '')
-    program = '''functor
+    return '''functor
 import FD FS Search System Application Property
 Score at 'x-ozlib://anders/strasheela/source/ScoreCore.ozf'
 LUtils at 'x-ozlib://anders/strasheela/source/ListUtils.ozf'
@@ -33,7 +33,32 @@ Pattern at 'x-ozlib://anders/strasheela/Pattern/Pattern.ozf'
 SDistro at 'x-ozlib://anders/strasheela/source/ScoreDistribution.ozf'
 define
 ''' + body + '''
-Script = {SDistro.makeSearchScript {RhythmicalPatterns ''' + inputs + '''} unit(order:size value:min)}
+Problem = {RhythmicalPatterns ''' + inputs + '''}
+'''
+
+
+def oz_recheck(prefix, witness, build, engine, modules):
+    voices = str(witness['voices']).replace(',', '')
+    program = prefix + '''
+proc {Check N}
+   S = {Problem}
+in
+   {Map {S getItems($)} fun {$ V} {Map {V collect($ test:isNote)} GetDuration} end} = ''' + voices + '''
+   {HowManyDistinctStartTimes S N}
+end
+{ForAll {Search.base.one Check} System.show}
+{Application.exit 0}
+end
+'''
+    values, elapsed = run_oz(program, build, engine, 30, modules)
+    if values != [sum(map(len, witness['voices'])) - witness['cost']]:
+        raise ValueError('native constraints rejected the Musiclib witness')
+    return dict(distinct=values[0], process_seconds=elapsed)
+
+
+def oz_search(prefix, lengths, repetitions, build, engine, modules, budget_ms):
+    program = prefix + '''
+Script = {SDistro.makeSearchScript Problem unit(order:size value:min)}
 Budget = ''' + str(budget_ms) + '''
 Started = {Property.get 'time.total'}
 fun {Elapsed} {Property.get 'time.total'} - Started end
@@ -77,7 +102,8 @@ end
             starts.append(row[i:end:2])
             voices.append(row[i+1:end:2])
             i = end
-        steps.append(dict(seconds=row[1]/1000, cost=total-row[2], starts=starts, voices=voices))
+        if row[1] <= budget_ms:
+            steps.append(dict(seconds=row[1]/1000, cost=total-row[2], starts=starts, voices=voices))
     complete = data[-2] == 2
     return dict(complete=complete, stop='exhausted' if complete else 'timeout',
                 seconds=data[-1]/1000, process_seconds=elapsed, improvements=steps)
@@ -128,13 +154,16 @@ def main():
     args = parser.parse_args()
     if args.budget_ms <= 0:
         parser.error('positive budget required')
+    paths = args.build.resolve(), args.engine.resolve(), args.modules.resolve()
     cases = []
     for body, lengths, repetitions in problems(args.source.read_bytes()):
-        native = oz_search(body, lengths, repetitions, args.build.resolve(), args.engine.resolve(),
-                           args.modules.resolve(), args.budget_ms)
+        prefix = oz_prefix(body, lengths, repetitions)
+        native = oz_search(prefix, lengths, repetitions, *paths, args.budget_ms)
         local = optimize_rhythm(lengths, repetitions, timeout_ms=args.budget_ms)
         oz = summarize(lengths, repetitions, native)
         musiclib = summarize(lengths, repetitions, local)
+        if local['improvements']:
+            musiclib['oz_recheck'] = oz_recheck(prefix, local['improvements'][-1], *paths)
         lower = len(lengths)-1
         optimum = lower if any(x['best'] and x['best']['cost'] == lower for x in (oz, musiclib)) else None
         summary = dict(lengths=lengths, repetitions=repetitions, lower_bound=lower, proven_optimum=optimum,

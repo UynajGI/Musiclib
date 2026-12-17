@@ -69,7 +69,11 @@ def optimize_rhythm(lengths, repetitions, *, max_duration=11, max_distance=8,
                 continue
             patterns[i] = pattern
             if len(domains) == 1:
-                improvements.append(dict(cost=new_cost, seconds=perf_counter()-started, nodes=nodes,
+                found = perf_counter()
+                if deadline is not None and found > deadline:
+                    stop = 'timeout'
+                    return
+                improvements.append(dict(cost=new_cost, seconds=found-started, nodes=nodes,
                                          voices=[list(p)*n for p, n in zip(patterns, repetitions)]))
                 if new_cost == lower_bound:
                     stop = 'lower_bound'
