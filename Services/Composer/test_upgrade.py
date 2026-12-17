@@ -460,6 +460,38 @@ class Structure(unittest.TestCase):
         self.assertIn('figure_resolution',[v['kind'] for v in verify_plan(plan,bad,['I'])['violations']])
         self.assertIn('figure_motion', generator_certificate(plan,good.score,['I'])['scope']['python_only'])
 
+    def test_restore_groups(self):
+        plan = Plan.movements(key='C major',meter=(1,4),parts={'x':(60,62)},
+                              movements={'I':{'A':{'a':1,'b':2}},'II':{'B':{'a':2}}})
+        self.assertEqual(Plan.restore(plan.data).span('II'),(3,5))
+        for field,value in [('end',3),('start',False),('path','II')]:
+            data = plan.data
+            data['groups'][0][field] = value
+            with self.assertRaisesRegex(ValueError,'movement groups'):
+                Plan.restore(data)
+        data = plan.data
+        data['sections'][0][1] += 1
+        with self.assertRaisesRegex(ValueError,'section lengths'):
+            Plan.restore(data)
+
+    def test_development_dependencies(self):
+        plan = Plan(key='C major',meter=(2,4),sections=[(p,1) for p in 'ABCD'],parts={'x':(60,62)})
+        plan = plan.rhythm_map('x',[[[1,1]],[[2]],[[2]],[[2]]])
+        plan = plan.develop('x',(1,2),at=4,stretch=2).media(fps=24,edges=[('C','D')])
+        result = solve(plan,max_solutions=1)
+        chosen, = result.candidates
+        for index,beat in [(1,1),(4,6)]:
+            edit = result.select(chosen).reopen(part='x',beats=(beat,beat+1),fields=['pitch'])
+            bad = deepcopy(chosen.score)
+            note = bad['voices'][0][index]['pitch']
+            note.update(letter='D' if note['letter']=='C' else 'C',alter=0)
+            delta = recheck(edit,bad,chosen.harmony)
+            self.assertEqual(delta['report'],verify_plan(edit,bad,chosen.harmony))
+            self.assertEqual(delta['report']['status'],'failed')
+            self.assertEqual(delta['dependencies']['affected_sections'],[['x',s] for s in 'ACD'])
+            with self.assertRaisesRegex(ValueError,'harmony count'):
+                recheck(edit,bad,chosen.harmony[:-1])
+
     def test_nested_dependencies(self):
         movements = {'I':{'A':{'a':1}},'II':{'B':{'b':1},'other':{'d':1}},'III':{'C':{'c':1}}}
         plan = Plan.movements(key='C major',meter=(1,4),movements=movements,parts={'x':(60,62)})

@@ -496,6 +496,8 @@ class RevisionChecker:
         begin = perf_counter()
         data = self.data
         edit = data['edit']
+        if len(harmony)!=len(track(data)) or len(score['voices'])!=len(data['names']):
+            raise ValueError('part or harmony count mismatch')
         current = self._index(score)
         changed = sorted(k for k in current.keys() | self.events.keys() if current.get(k) != self.events.get(k))
         spans = [index[k][:3] for index in (self.events,current) for k in changed if k in index]
@@ -510,6 +512,18 @@ class RevisionChecker:
             source = (link['part'],*section_span(data,link['source']))
             target = (link['target_part'],*section_span(data,link['target']))
             links.extend([(source,target),(target,source)])
+        for link in data.get('motives',[]):
+            a,b,t = map(q,(link['start'],link['end'],link['at']))
+            source = (link['part'],a,b)
+            target = (link['target'],t,t+(b-a)*q(link['stretch']))
+            links.extend([(source,target),(target,source)])
+        for left,right in data.get('media',{}).get('edges',[]):
+            end,start = section_span(data,left)[1],section_span(data,right)[0]
+            for index in (self.events,current):
+                before = {p:(p,a,b) for p,a,b,_ in index.values() if a<end<=b}
+                after = {p:(p,a,b) for p,a,b,_ in index.values() if a<=start<b}
+                for p in before.keys() & after.keys():
+                    links.extend([(before[p],after[p]),(after[p],before[p])])
         pending = set(spans)
         reached = set()
         while pending:

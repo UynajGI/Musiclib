@@ -598,6 +598,28 @@ class Plan:
                 raise ValueError('inconsistent bar boundaries')
         elif {'boundaries', 'meters', 'pickup'} & data.keys():
             raise ValueError('meter map requires version 3')
+        sections = data['sections']
+        if (not sections or any(type(n)!=int or n<=0 for _,n in sections)
+                or len({name for name,_ in sections})!=len(sections)
+                or type(data['bars'])!=int or sum(n for _,n in sections)!=data['bars']):
+            raise ValueError('inconsistent section lengths')
+        if 'groups' in data:
+            spans = {}
+            for i,(name,_) in enumerate(sections):
+                path = name.split('/')
+                if len(path)!=3 or not all(path):
+                    raise ValueError('invalid movement path')
+                for parent in (path[0],'/'.join(path[:2])):
+                    start,end = spans.get(parent,(i,i))
+                    if end!=i:
+                        raise ValueError('noncontiguous movement group')
+                    spans[parent] = (start,i+1)
+            groups = data['groups']
+            if (not isinstance(groups,list) or len(groups)!=len(spans)
+                    or any(not isinstance(g,dict) or not isinstance(g.get('path'),str)
+                           or type(g.get('start'))!=int or type(g.get('end'))!=int for g in groups)
+                    or {g['path']:(g['start'],g['end']) for g in groups}!=spans):
+                raise ValueError('inconsistent movement groups')
         if data['version'] >= 2:
             _validate_rhythm_sources(data)
         for part, binding in data.get('bindings',{}).items():
