@@ -15,12 +15,12 @@ class PackageImportIntegration(unittest.TestCase):
 from Services.Benchmark import audit_candidate, make_task
 from Services.Composer.composer import build_score
 from Services.Composer.generator_plan import Plan
-plan = Plan(key='C major', meter=(1, 4), sections=[('A', 1)],
-            parts={'melody': (60, 72)}).progression([(1, 'I')])
+plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)],
+            parts={'lead': (60, 72), 'bass': (48, 60)}).progression([(2, 'I')])
 task = make_task('import-run', 'constrained_generation', plan,
                  source_group='import-run', split='train', rules=['range'], harmony=['I'],
                  training_allowed=True)
-score = build_score([[64]])
+score = build_score([[64, 67], [48, 48]])
 result = audit_candidate(task, score)
 assert result.parseable and result.reward == 1.0, result.to_dict()
 """
