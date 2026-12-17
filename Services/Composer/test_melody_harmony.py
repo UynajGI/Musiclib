@@ -1,7 +1,6 @@
 import unittest
 
-from Services.Composer import Note, Plan
-from Services.Composer.melody_harmony import harmonise
+from Services.Composer import Note, Plan, harmonise, music_rule
 
 
 def plan(notes, choices):
@@ -33,6 +32,15 @@ class MelodyHarmony(unittest.TestCase):
         self.assertEqual(list(harmonise(disjoint)), [])
         different_roots = plan([(60, 4), (60, 4)], ['I', 'IV'])
         self.assertEqual(list(harmonise(different_roots)), [])
+
+    def test_reject_unsupported_constraints(self):
+        melody = plan([(60, 4)], ['I'])
+        restricted = melody.require(music_rule('fixed', 'pitch', 'line', allowed=[64]))
+        for source in (restricted, melody.progression([(4, 'I')])):
+            with self.assertRaisesRegex(ValueError, 'additional constraints'):
+                list(harmonise(source))
+        with self.assertRaisesRegex(ValueError, 'part range'):
+            list(harmonise(plan([(36, 4)], ['I'])))
 
     def test_reject_out_of_domain(self):
         with self.assertRaisesRegex(ValueError, 'diatonic'):

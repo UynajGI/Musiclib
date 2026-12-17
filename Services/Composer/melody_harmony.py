@@ -16,11 +16,20 @@ def _domains(data):
     key = data['key']
     if not key.endswith(' major') or len(data['names']) != 1 or 'track' not in data:
         raise ValueError('expected a major-key melody and a harmonic track')
-    line = data['lines'].get(data['names'][0])
+    fields = {'version', 'key', 'meter', 'width', 'sections', 'bars', 'names', 'parts', 'chords', 'lines',
+              'bpm', 'track', 'meters', 'pickup', 'boundaries'}
+    if any(data[k] for k in data.keys() - fields):
+        raise ValueError('expected functional=False and no additional constraints')
+    name = data['names'][0]
+    line = data['lines'].get(name)
     if not line or any(not isinstance(e.get('pitch'), dict) for e in line):
         raise ValueError('expected fixed pitches throughout the melody')
     pitches = [_midi_pitch(e['pitch']) for e in line]
-    if any(p % 12 not in scale(key) for p in pitches):
+    low, high = data['parts'][name]
+    if any(not low <= p <= high for p in pitches):
+        raise ValueError('melody outside part range')
+    pcs = scale(key)
+    if any(p % 12 not in pcs for p in pitches):
         raise ValueError('expected a diatonic melody')
     ornaments = [_ornament(pitches, i) for i in range(len(line))]
     offset = index = 0

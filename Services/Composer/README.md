@@ -137,6 +137,40 @@ assert rhythm['complete'] and rhythm['improvements'][-1]['cost'] == rhythm['lowe
 
 `max_nodes` 同时计入节奏型枚举和组合搜索，`timeout_ms` 限制运行时间。预算用尽时 `complete` 为 `False`。`improvements` 按发现顺序保存逐次改进的解，列表为空表示尚未找到可行解。只有搜索完成且列表为空时才能判定无解。
 
+### 固定旋律、微分音和动机配和声
+
+`harmonise` 枚举大调单声部旋律的和弦标记。各时段在音符边界处划分，可选 I、ii、iii、IV、V、V7、vi。经过音和辅助音可以离开和弦，两个非和弦音不能相邻。相邻和弦须有共同音，V7 改换和弦时根音上行纯四度，首尾根音相同。使用 `functional=False`，其他规则须交给通用求解器。
+
+```python
+from Services.Composer import Note, Plan, harmonise
+
+melody = Plan(key='C major', meter=(4, 4), sections=[('A', 4)], parts={'lead': (48, 84)})
+melody = melody.line('lead', [Note(p, d) for p, d in [(60,3),(62,1),(64,2),(62,1),(60,1),(59,3),(62,1),(60,4)]])
+choices = ['I', 'ii', 'iii', 'IV', 'V', 'V7', 'vi']
+progressions = list(harmonise(melody.progression([(4, choices)] * 4, functional=False)))
+assert set(progressions) == {('I','I','V','I'), ('I','I','V7','I')}
+```
+
+`partch_progression` 在 72 平均律中使用 Partch 七限和弦表，返回从高到低的四声部音高和频率。A4 对应第 414 级和 440 Hz。`min_steps` 按每个上声部的相邻衔接统计，级进距离至多 12 级。无解时返回空列表。
+
+```python
+from Services.Composer import partch_progression
+
+chords = partch_progression(count=10, min_root_positions=6, min_steps=7)
+assert len(chords) == 10 and all(len(row['hz']) == 4 for row in chords)
+```
+
+`parallel_rewrite` 对每一代的全部符号同时应用替换规则，返回含初始材料在内的各代。`harmonize_motifs` 按动机的起始标记划分七和弦时段，返回和弦与音符，音符按 MIDI 音高、起点、时值排列。无解时返回 `None`。以上三个专用求解器各自输出音乐材料，未生成通用 `solve` 的工程和 Lean 证书。
+
+```python
+from Services.Composer import Motif, harmonize_motifs, parallel_rewrite
+
+motifs = [Motif('repeat', 2, True), Motif('run', 5, False), Motif('up', 3, True)]
+generations = parallel_rewrite(['A'], {'A': motifs}.__getitem__, 1)
+material = harmonize_motifs(generations[-1], tonic=2, pitch_range=(52, 76))
+assert len(material['notes']) == 16 and len(material['chords']) == 2
+```
+
 ### 固定外声部的配音
 
 `optimize_voicing` 在固定和声时段内枚举符合音域、和弦及转位的严格有序配音，按相邻时段的解决规则连接，用动态规划最小化所有内声部移动的半音数之和。每个声部每个时段一个音，首尾声部给定，其余声部可使用音域或离散音高域。`VoicingResult` 保存可行性、各部音高、代价、成谱、独立复核和搜索统计。额外规则、休止和节奏选择请用通用 `solve`。
