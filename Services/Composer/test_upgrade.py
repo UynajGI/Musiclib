@@ -57,7 +57,7 @@ class Benchmark(unittest.TestCase):
         self.assertNotEqual(first.raw,changed.raw)
         self.assertEqual(len({build_case(2,2,s).raw for s in range(10)}),10)
         report = run(sizes=((2,2),),repeats=2,seed=9,max_nodes=1000,timeout_ms=10000,cells=2)
-        self.assertEqual(report['profile'],'composer-scale-v2')
+        self.assertEqual(report['profile'],'composer-scale-v3')
         self.assertEqual([row['seed'] for row in report['cases'][0]['runs']],[9,10])
         self.assertEqual(report['cases'][0]['events'],4)
         self.assertEqual(len({row['plan_sha256'] for row in report['cases'][0]['runs']}),2)
@@ -84,6 +84,38 @@ class Benchmark(unittest.TestCase):
                 row['result']['witness']['score']['voices'][0][0]['pitch'] = None
                 with self.assertRaisesRegex(ValueError,'witness'):
                     verify_witness(row)
+
+    def test_boundaries_and_rewrite_positions(self):
+        from Services.Composer.benchmark import run, verify_report, verify_witness
+        for bar in (2,-1):
+            report = run(sizes=((5,2),),repeats=1,cells=4,tasks=('fixed','joint','linked'),
+                         rewrite_bar=bar,rewrite_voice=-1)
+            self.assertEqual(verify_report(json.loads(json.dumps(report))),3)
+            for case in report['cases']:
+                row = case['runs'][0]
+                edit = row['result']['rewrite']
+                self.assertEqual((edit['bar'],edit['voice']),(bar%5,1))
+                self.assertEqual(edit['whole']['dependencies']['changed_events'],[f"{bar%5}:{edit['event']}"])
+                del edit['whole']
+                with self.assertRaisesRegex(ValueError,'rewrite'):
+                    verify_witness(row)
+            linked = report['cases'][-1]['runs'][0]['result']
+            self.assertEqual(len(linked['segments'][1]['incoming']),2)
+            for line in linked['witness']['score']['voices']:
+                self.assertTrue(all(a['pitch']['letter']!=b['pitch']['letter'] for a,b in zip(line,line[1:])))
+
+    def test_missing_measurements(self):
+        from Services.Composer.benchmark import run, verify_report
+        report = run(sizes=((2,2),),repeats=1,tasks=('linked',),cells=2)
+        case = report['cases'][0]
+        case['runs'][0]['result']['segments'][1]['incoming'][0] += 1
+        with self.assertRaisesRegex(ValueError,'boundary'):
+            verify_report(report)
+        case['runs'].clear()
+        with self.assertRaisesRegex(ValueError,'runs'):
+            verify_report(report)
+        with self.assertRaisesRegex(ValueError,'location'):
+            run(sizes=((2,2),),rewrite_bar=2)
 
     def test_budget(self):
         from Services.Composer.benchmark import run

@@ -211,7 +211,7 @@ python -I examples/verify_holdout.py held.json held-results.json
 
 ### 可复算规模测试
 
-`composer-scale-v2` 包含固定节奏音高分配 `fixed` 和联合求解 `joint`，默认对 8×2、32×4、128×16、512×32 四档各生成 10 个不同输入。固定节奏每小节一个二选一音高。联合求解每小节有两种节奏、一组四音音域和 I、V 两种和弦，强拍限用和弦内音。两组都采用每声部一条音高硬规则。各小节无跨段依赖，按时间顺序求解，每段覆盖全部声部，段长为 `max(1, cells // voices)` 小节，`--cells` 默认为 64。得到首个可行解后冻结该段，拼接所有段，再对整曲执行 `verify_plan`。
+`composer-scale-v3` 默认包含固定节奏音高分配 `fixed` 和联合求解 `joint`，对 8×2、32×4、128×16、512×32 四档各生成 10 个不同输入。固定节奏每小节一个二选一音高。联合求解每小节有两种节奏、一组四音音域和 I、V 两种和弦，强拍限用和弦内音。两组都采用每声部一条音高硬规则。各小节无跨段依赖，按时间顺序求解，每段覆盖全部声部，段长为 `max(1, cells // voices)` 小节，`--cells` 默认为 64。得到首个可行解后冻结该段，拼接所有段，再对整曲执行 `verify_plan`。
 
 ```sh
 python -m Services.Composer.benchmark --output composer-benchmark.json
@@ -221,7 +221,14 @@ musiclib-composer benchmark --sizes 8x2 32x4 --repeats 10 --seed 20 --output com
 
 `python -m Services.Composer.benchmark --verify composer-smoke.json` 重读已保存的输入、谱面和和声，核对摘要并复验所有可行见证。报告包含 Python、CPU、平台、依赖版本、Git 提交、各段种子与搜索停止原因。`--max-nodes` 与 `--timeout-ms` 累计约束单题各段的搜索，改写另计预算。达到首解数量上限的搜索保留停止原因，`budget_ratio` 只统计未获得候选的预算耗尽。
 
-`p95_first_feasible_s` 按最近秩统计通过全曲复验的首解耗时。`p95_segment_rewrite_s` 统计成功的首段改写，开放第一个声部首音的音高，冻结其他属性。`p95_rewrite_s` 包含首段求解和将修改应用到全曲后执行增量复核的时间。`rewrite.whole` 单独记录全谱复验时间、增量复核时间、变更事件、依赖关系和谱面摘要。两种检查的完整报告须一致。`p95_elapsed_s` 覆盖所有尝试，包含题面构造、改写与复验。`peak_bytes` 为 Python 跟踪内存峰值。Linux 与 macOS 的 `process_peak_bytes` 记录进程启动以来的常驻内存峰值，逐样本测量时每个样本单独启动进程。通过 Git 归档运行时用环境变量 `MUSICLIB_ARCHIVE_REVISION` 指定归档的完整提交哈希。上游软件比较和跨段依赖仍待测量。
+可选题面 `linked` 让每个声部每小节在两个相距全音的音级及其高八度之间选择。相邻音的有向音程模 12 限于 2 或 10。前段的每个末音限制次段首音。`--rewrite-bar` 和 `--rewrite-voice` 从 0 开始，默认均为 0，负数从末尾计数。以下命令修改第 17 小节末声部的首音，冻结其他属性。复验时按原配置重建题面和段间条件。版本 2 的旧报告按原有证据复验。
+
+```sh
+musiclib-composer benchmark --tasks linked --sizes 32x4 --rewrite-bar 16 --rewrite-voice -1 --repeats 1 --output linked.json
+musiclib-composer benchmark --verify linked.json
+```
+
+`p95_first_feasible_s` 按最近秩统计通过全曲复验的首解耗时。`p95_segment_rewrite_s` 统计选定段内改写的耗时。`p95_rewrite_s` 包含该段求解和将修改应用到全曲后执行增量复核的时间。`rewrite.whole` 单独记录全谱复验时间、增量复核时间、变更事件、依赖关系和谱面摘要。两种检查的完整报告须一致。`p95_elapsed_s` 覆盖所有尝试，包含题面构造、改写与复验。`peak_bytes` 为 Python 跟踪内存峰值。Linux 与 macOS 的 `process_peak_bytes` 记录进程启动以来的常驻内存峰值，逐样本测量时每个样本单独启动进程。通过 Git 归档运行时用环境变量 `MUSICLIB_ARCHIVE_REVISION` 指定归档的完整提交哈希。上游软件比较和跨段依赖仍待测量。
 
 ## 独立证书审计
 
