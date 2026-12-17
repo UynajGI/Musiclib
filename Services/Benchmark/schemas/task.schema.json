@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://musiclib.local/benchmark/task.schema.json",
+  "title": "Musiclib Benchmark Task",
+  "type": "object",
+  "required": ["schema", "version", "task_id", "task_type", "source_group", "split", "domain", "input", "rules", "locked_event_ids", "seed", "license_id"],
+  "properties": {
+    "schema": {"const": "musiclib.benchmark.task"},
+    "version": {"type": "integer", "minimum": 1},
+    "task_id": {"type": "string", "minLength": 1},
+    "task_type": {"enum": ["constrained_generation", "continuation", "local_edit"]},
+    "source_group": {"type": "string", "minLength": 1},
+    "split": {"enum": ["train", "dev", "test"]},
+    "domain": {"type": "string", "minLength": 1},
+    "input": {"type": "object", "required": ["plan"], "properties": {"plan": {"type": "object"}, "score": {"type": ["object", "null"]}}},
+    "target": {},
+    "rules": {"type": "array", "items": {"type": "string"}},
+    "locked_event_ids": {"type": "array", "items": {"type": "string"}},
+    "writable_window": {"type": ["object", "null"]},
+    "seed": {"type": "integer"},
+    "license_id": {"type": "string", "minLength": 1},
+    "harmony": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": false
+}
