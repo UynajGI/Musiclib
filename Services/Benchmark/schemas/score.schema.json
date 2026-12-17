@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://musiclib.local/benchmark/score.schema.json",
+  "title": "Musiclib Benchmark ScoreData v1",
+  "type": "object", "required": ["version", "voices"], "additionalProperties": false,
+  "properties": {
+    "version": {"const": 1},
+    "voices": {"type": "array", "minItems": 1, "items": {
+      "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/event"}
+    }}
+  },
+  "$defs": {
+    "event": {
+      "type": "object", "required": ["id", "pitch", "duration"], "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "minLength": 1, "description": "Unique within the score, preserved for locked material"},
+        "pitch": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/pitch"}]},
+        "duration": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 1}, "description": "Quarter notes as numerator and denominator"},
+        "source": {"description": "Optional provenance in the source representation"},
+        "tie": {}, "velocity": {}, "articulation": {}
+      }
+    },
+    "pitch": {
+      "type": "object", "required": ["letter", "alter", "octave"], "additionalProperties": false,
+      "properties": {
+        "letter": {"enum": ["C", "D", "E", "F", "G", "A", "B"]},
+        "alter": {"type": "integer"}, "octave": {"type": "integer"}
+      }
+    }
+  }
+}
