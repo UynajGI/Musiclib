@@ -99,7 +99,10 @@ def read_event(note, divisions):
     duration = Fraction(ticks, divisions)
     p = None
     if tags[0] == 'rest':
-        shape(note.find('rest'))
+        rest = note.find('rest')
+        shape(rest, attrs=('measure',))
+        if rest.get('measure', 'no') not in ('yes', 'no'):
+            raise ValueError('invalid MusicXML measure rest')
     else:
         pitch = note.find('pitch')
         shape(pitch, 'step', 'alter', 'octave')
@@ -113,11 +116,17 @@ def read_event(note, divisions):
 
 
 def read_measure(measure, divisions, start, voices, shift):
-    shape(measure, 'print', 'attributes', 'harmony', 'note', 'backup', attrs=('number', 'width', 'implicit'))
+    shape(measure, 'print', 'attributes', 'harmony', 'note', 'backup', 'barline',
+          attrs=('number', 'width', 'implicit'))
     cursor = start
     end = start
     for item in measure:
         if item.tag == 'print':
+            continue
+        if item.tag == 'barline':
+            shape(item, 'bar-style', attrs=('location',))
+            if item.get('location', 'right') != 'right' or len(item) != 1 or text(item[0]) != 'light-heavy':
+                raise ValueError('unsupported MusicXML barline')
             continue
         if item.tag == 'harmony':
             shape(item, 'root', 'kind')

@@ -140,6 +140,39 @@ class Interchange(unittest.TestCase):
                          [['1', '1'], ['1', '1']])
         self.assert_import_matches_lean_duet(fixture)
 
+    def test_tied_unison_in_shared_part(self):
+        source = '''<score-partwise version="4.0"><part-list>
+          <score-part id="P"><part-name>Duet</part-name></score-part></part-list><part id="P">
+          <measure number="1"><attributes><divisions>1</divisions></attributes>
+          <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration>
+            <tie type="start"/><voice>0</voice><notations><tied type="start"/></notations></note>
+          <backup><duration>4</duration></backup>
+          <note><rest measure="yes"/><duration>4</duration><voice>1</voice></note></measure>
+          <measure number="2">
+          <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration>
+            <tie type="stop"/><voice>0</voice><notations><tied type="stop"/></notations></note>
+          <note><pitch><step>C</step><octave>4</octave></pitch><duration>3</duration><voice>0</voice></note>
+          <backup><duration>4</duration></backup>
+          <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><voice>1</voice></note>
+          <barline location="right"><bar-style>light-heavy</bar-style></barline>
+          </measure></part></score-partwise>'''
+        path = self.dir / 'tied.xml'
+        path.write_text(source, encoding='utf-8')
+        self.cli('import', 'musicxml', 'tied.xml', 'score.json')
+        self.assertEqual(self.load('score.json')['voices'], [
+            [event('C', duration=(5, 1)), event('C', duration=(3, 1))],
+            [event(duration=(4, 1)), event('C', duration=(4, 1))],
+        ])
+        for before, after, reason in [
+            ('measure="yes"', 'measure="maybe"', 'measure rest'),
+            ('</barline>', '<repeat direction="backward"/></barline>', '<barline>'),
+            ('<tied type="stop"/>', '<tied type="start"/>', 'inconsistent tie'),
+            ('<tie type="stop"/><voice>0', '<tie type="stop"/><voice>2', 'tie'),
+        ]:
+            with self.subTest(change=after):
+                path.write_text(source.replace(before, after), encoding='utf-8')
+                self.cli('import', 'musicxml', 'tied.xml', 'invalid.json', reject=reason)
+
     def test_reject_musicxml_performance_instructions(self):
         fixture = CLI.parent / 'fixtures' / 'duet-shared-part.musicxml'
         for name, parent, fragment, reason in [
