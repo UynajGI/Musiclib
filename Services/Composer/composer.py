@@ -1924,6 +1924,11 @@ def exchange(version: dict, fmt: str) -> tuple[bytes, dict]:
 
     if projection(decoded) != projection(version['score']):
         raise ValueError('exchange changed sounding pitches, onsets or durations')
+    if fmt == 'musicxml':
+        def rests(score):
+            return [[(a,b) for a,b,e in _time_voice(voice) if e['pitch'] is None] for voice in score['voices']]
+        if rests(decoded) != rests(version['score']):
+            losses.append('rest_segmentation')
     return payload, dict(format=fmt, score_sha256=digest(version['score']), losses=losses,
                          checked=['concert_pitch','onset','duration','voice_order','end_time'])
 

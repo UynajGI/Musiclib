@@ -351,6 +351,17 @@ class Exchange(unittest.TestCase):
         self.assertNotIn(9,channels[:-1])
         self.assertEqual(len(decode_midi_score(raw)['voices']),32)
 
+    def test_xml_rest_segmentation(self):
+        from Services.Composer import exchange
+        from Services.Composer.composer import decode_score
+        base = Plan(key='C major',meter=(4,4),sections=[('A',3)],parts={'x':(60,70)})
+        for rests in ([Rest(5)], [Rest(4),Rest(1)]):
+            result = solve(base.line('x',[*rests,Note(61,5),Note(68,2)]),max_solutions=1)
+            raw,report = exchange(current(result.select(result.candidates[0]).commit()),'musicxml')
+            voice, = decode_score(raw,'musicxml')['voices']
+            self.assertEqual([e['duration'] for e in voice],[[4,1],[1,1],[5,1],[2,1]])
+            self.assertEqual('rest_segmentation' in report['losses'],len(rests)==1)
+
     def test_projection(self):
         from xml.etree import ElementTree as ET
         from Services.Composer import exchange
