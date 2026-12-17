@@ -1909,7 +1909,7 @@ def exchange(version: dict, fmt: str) -> tuple[bytes, dict]:
             losses.append('performance_velocity')
     if plan.get('ensemble'):
         losses.extend(['player_assignment','technique'])
-        if any(p['written_shift'] for p in instruments(version)):
+        if fmt != 'musicxml' and any(p['written_shift'] for p in instruments(version)):
             losses.append('written_pitch')
     if plan.get('native') or any(r['id']=='bhupali' for r in version['spec']['rules']):
         losses.append('native_tuning')
@@ -1947,24 +1947,58 @@ def export_version(version: dict, fmt: str) -> bytes:
             width = 4*rational(meter)
             ends = [rational(x) for x in plan.get('boundaries',[])[1:]]
             stop = ends[0] if ends else width
-            for (a,b,event),note in zip(_time_voice(version['score']['voices'][vi]),first.findall('note')):
-                if a == stop:
-                    index += 1
-                    measure = ET.SubElement(part,'measure',number=str(index))
-                    stop = ends[index-1] if ends else stop + width
-                    if ends and plan['meters'][index-1] != plan['meters'][index-2]:
-                        n,d = plan['meters'][index-1]
-                        time = ET.SubElement(ET.SubElement(measure,'attributes'),'time')
-                        ET.SubElement(time,'beats').text = str(n)
-                        ET.SubElement(time,'beat-type').text = str(d)
-                if b > stop:
-                    raise ValueError('cross-bar note needs an explicit tie split: ' + event['id'])
-                if measure is not first:
-                    first.remove(note)
+            if stop <= 0:
+                raise ValueError('positive measure duration required')
+            attributes = first.find('attributes')
+            divisions = math.lcm(int(attributes.findtext('divisions')), width.denominator,
+                                 *(x.denominator for x in ends))
+            attributes.find('divisions').text = str(divisions)
+            shift = instruments(version)[vi].get('written_shift',0)
+            if shift:
+                octaves, semitones = divmod(abs(shift),12)
+                sign = 1 if shift > 0 else -1
+                steps = (0,1,1,2,2,3,4,4,5,5,6,6)[semitones]
+                transpose = ET.SubElement(attributes,'transpose')
+                ET.SubElement(transpose,'diatonic').text = str(-sign*steps)
+                ET.SubElement(transpose,'chromatic').text = str(-sign*semitones)
+                if octaves:
+                    ET.SubElement(transpose,'octave-change').text = str(-sign*octaves)
+            originals = first.findall('note')
+            for note in originals:
+                first.remove(note)
+            for (a,b,event),original in zip(_time_voice(version['score']['voices'][vi]), originals, strict=True):
+                if shift and event['pitch']:
+                    written = _io_module('musicxml').transpose_pitch(event['pitch'],sign*(7*octaves+steps),shift)
+                    for tag,field in [('step','letter'),('alter','alter'),('octave','octave')]:
+                        original.find('pitch/'+tag).text = str(written[field])
+                cursor = a
+                while cursor < b:
+                    if cursor == stop:
+                        index += 1
+                        measure = ET.SubElement(part,'measure',number=str(index))
+                        stop = ends[index-1] if ends else stop + width
+                        if ends and plan['meters'][index-1] != plan['meters'][index-2]:
+                            n,d = plan['meters'][index-1]
+                            time = ET.SubElement(ET.SubElement(measure,'attributes'),'time')
+                            ET.SubElement(time,'beats').text = str(n)
+                            ET.SubElement(time,'beat-type').text = str(d)
+                    end = min(b,stop)
+                    if end <= cursor:
+                        raise ValueError('invalid measure boundaries')
+                    note = copy.deepcopy(original)
+                    note.find('duration').text = str((end-cursor)*divisions)
                     measure.append(note)
-                source = event.get('source')
-                if isinstance(source,dict) and 'syllable' in source:
-                    ET.SubElement(ET.SubElement(note,'lyric'),'text').text = source['syllable']
+                    if event['pitch'] and (cursor > a or end < b):
+                        ties = (['stop'] if cursor > a else []) + (['start'] if end < b else [])
+                        for kind in ties:
+                            ET.SubElement(note,'tie',type=kind)
+                        notations = ET.SubElement(note,'notations')
+                        for kind in ties:
+                            ET.SubElement(notations,'tied',type=kind)
+                    source = event.get('source')
+                    if cursor == a and isinstance(source,dict) and 'syllable' in source:
+                        ET.SubElement(ET.SubElement(note,'lyric'),'text').text = source['syllable']
+                    cursor = end
             if vi == 0 and chords is not None:
                 for measure, pc in zip(part.findall('measure'),chords,strict=True):
                     harmony = ET.Element('harmony')
@@ -1979,7 +2013,9 @@ def export_version(version: dict, fmt: str) -> bytes:
         data = ET.tostring(root,encoding='utf-8',xml_declaration=True)
     if fmt in ('musicxml', 'lilypond'):
         decoded = decode_score(data,fmt)
-        project_events = lambda score: [[(e['pitch'],rational(e['duration'])) for e in line] for line in score['voices']]
+        def project_events(score):
+            return [(line[-1][1], [(a,b,e['pitch']) for a,b,e in line if e['pitch']])
+                    for line in map(_time_voice,score['voices'])]
         if project_events(decoded) != project_events(version['score']):
             raise ValueError('exchange round trip mismatch')
     return data

@@ -224,14 +224,25 @@ class Exchange(unittest.TestCase):
         measures = ET.fromstring(raw).findall('part/measure')
         self.assertEqual(measures[0].get('implicit'),'yes')
         self.assertEqual([m.findtext('attributes/time/beats') for m in measures],['4','3','5'])
-        self.assertIn('written_pitch',report['losses'])
+        self.assertNotIn('written_pitch',report['losses'])
+        self.assertEqual(measures[0].findtext('attributes/transpose/chromatic'),'-2')
+        self.assertEqual(measures[0].findtext('note/pitch/step'),'D')
         self.assertNotIn('meter_map',report['losses'])
         _, midi = exchange(version,'midi')
         self.assertTrue({'meter_map','pickup','enharmonic_spelling'} <= set(midi['losses']))
         tied = base.line('x',[Note(60,6)])
         tied_result = solve(tied)
-        with self.assertRaisesRegex(ValueError,'cross-bar'):
-            exchange(current(tied_result.select(tied_result.candidates[0]).commit()),'musicxml')
+        raw, _ = exchange(current(tied_result.select(tied_result.candidates[0]).commit()),'musicxml')
+        root = ET.fromstring(raw)
+        notes = root.findall('part/measure/note')
+        self.assertEqual([n.findtext('duration') for n in notes],['1','6','5'])
+        self.assertEqual([[t.get('type') for t in n.findall('tie')] for n in notes],
+                         [['start'],['stop','start'],['stop']])
+        from Services.Composer.composer import decode_score
+        self.assertEqual(decode_score(raw,'musicxml')['voices'][0][0]['duration'],[6,1])
+        notes[-1].find('pitch/step').text = 'D'
+        with self.assertRaisesRegex(ValueError,'tie'):
+            decode_score(ET.tostring(root),'musicxml')
 
 
 class Ensemble(unittest.TestCase):

@@ -60,9 +60,30 @@ def integer(node):
     return int(value)
 
 
+def transpose_pitch(pitch, steps, semitones):
+    letters = 'CDEFGAB'
+    natural = (0,2,4,5,7,9,11)
+    i = letters.index(pitch['letter'])
+    octaves, j = divmod(i + steps, 7)
+    octave = pitch['octave'] + octaves
+    if not 0 <= octave <= 9:
+        raise ValueError('transposed MusicXML octave outside 0..9')
+    alter = pitch['alter'] + semitones + natural[i] - natural[j] - 12*octaves
+    return dict(letter=letters[j], alter=alter, octave=octave)
+
+
 def read_event(note, divisions):
-    shape(note, 'pitch', 'rest', 'duration', 'voice', 'type', 'dot', 'stem', 'lyric',
+    shape(note, 'pitch', 'rest', 'duration', 'voice', 'type', 'dot', 'stem', 'lyric', 'tie', 'notations',
           'beam', 'accidental', 'staff', attrs=('default-x', 'default-y', 'relative-x', 'relative-y'))
+    ties = [x.get('type') for x in note.findall('tie')]
+    if ties not in ([], ['start'], ['stop'], ['stop','start']) or ties and note.find('rest') is not None:
+        raise ValueError('unsupported children in <note>: invalid tie')
+    for node in note.findall('notations'):
+        shape(node, 'tied')
+        if [x.get('type') for x in node] != ties:
+            raise ValueError('inconsistent tie notations in <note>')
+    for tie in note.findall('tie') + note.findall('notations/tied'):
+        shape(tie, attrs=('type',))
     tags = [n.tag for n in note if n.tag in ('pitch', 'rest', 'duration', 'voice')]
     voice_node = note.find('voice')
     voice = text(voice_node) if voice_node is not None else '1'
@@ -86,10 +107,10 @@ def read_event(note, divisions):
         if step not in tuple('CDEFGAB') or not 0 <= octave <= 9:
             raise ValueError('invalid MusicXML step or octave')
         p = dict(letter=step, alter=integer(pitch[1]) if len(pitch) == 3 else 0, octave=octave)
-    return voice, p, duration
+    return voice, p, duration, ties
 
 
-def read_measure(measure, divisions, start, voices):
+def read_measure(measure, divisions, start, voices, shift):
     shape(measure, 'print', 'attributes', 'harmony', 'note', 'backup', attrs=('number', 'width', 'implicit'))
     cursor = start
     end = start
@@ -110,7 +131,16 @@ def read_measure(measure, divisions, start, voices):
         if item.tag == 'attributes':
             if end != start:
                 raise ValueError('mid-measure attributes are unsupported')
-            shape(item, 'divisions', 'key', 'time', 'clef', 'staff-details', 'staves')
+            shape(item, 'divisions', 'key', 'time', 'clef', 'staff-details', 'staves', 'transpose')
+            transposes = item.findall('transpose')
+            if transposes:
+                trans = transposes[0]
+                shape(trans, 'diatonic', 'chromatic', 'octave-change')
+                if len(transposes) != 1 or [x.tag for x in trans] not in (
+                        ['diatonic','chromatic'], ['diatonic','chromatic','octave-change']):
+                    raise ValueError('expected diatonic and chromatic transposition in <attributes>')
+                octaves = integer(trans[2]) if len(trans) == 3 else 0
+                shift = integer(trans[0]) + 7*octaves, integer(trans[1]) + 12*octaves
             for details in item.findall('staff-details'):
                 shape(details, attrs=('number', 'print-object'))  # reject retunings
             ds = item.findall('divisions')
@@ -128,24 +158,34 @@ def read_measure(measure, divisions, start, voices):
             if cursor < start:
                 raise ValueError('backup before measure start')
         else:
-            voice, pitch, duration = read_event(item, divisions)
-            voices.setdefault(voice, []).append((cursor, pitch, duration))
+            voice, pitch, duration, ties = read_event(item, divisions)
+            if pitch and shift != (0,0):
+                pitch = transpose_pitch(pitch, *shift)
+            voices.setdefault(voice, []).append((cursor, pitch, duration, ties))
             cursor += duration
             end = max(end, cursor)
-    return divisions, end
+    return divisions, end, shift
 
 
 def sequential_events(timeline):
     events = []
     end = Fraction(0)
-    for start, pitch, duration in sorted(timeline, key=lambda e: e[0]):
+    pending = None
+    for start, pitch, duration, ties in sorted(timeline, key=lambda e: e[0]):
         if start < end:
             raise ValueError('overlapping notes or rests within one MusicXML voice')
+        if (pending is not None) != ('stop' in ties) or pending and (pitch != pending or start != end):
+            raise ValueError('unmatched or discontinuous MusicXML tie')
         if start > end:
             gap = start - end
             events.append(dict(pitch=None, duration=[gap.numerator, gap.denominator]))
-        events.append(dict(pitch=pitch, duration=[duration.numerator, duration.denominator]))
         end = start + duration
+        if pending:
+            duration += Fraction(*events.pop()['duration'])
+        events.append(dict(pitch=pitch, duration=[duration.numerator, duration.denominator]))
+        pending = pitch if 'start' in ties else None
+    if pending:
+        raise ValueError('unterminated MusicXML tie')
     return events
 
 
@@ -177,12 +217,13 @@ def read(data):
         if [m.get('number') for m in part] != numbers:
             raise ValueError('measure numbering must match across parts')
     divisions = [None] * len(parts)
+    shifts = [(0,0)] * len(parts)
     voices = [{} for _ in parts]
     start = Fraction(0)
     for measures in zip(*parts):
         ends = []
         for i, measure in enumerate(measures):
-            divisions[i], end = read_measure(measure, divisions[i], start, voices[i])
+            divisions[i], end, shifts[i] = read_measure(measure, divisions[i], start, voices[i], shifts[i])
             ends.append(end)
         next_start = max(ends)
         if next_start == start and len(numbers) > 1:
