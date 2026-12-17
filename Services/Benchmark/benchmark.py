@@ -78,6 +78,15 @@ def make_task(task_id: str, task_type: str, plan: dict, *, source_group: str,
     return task
 
 
+def add_composer_rule(plan: Plan, rule_id: str, kind: str, *parts: str,
+                      allowed: list | None = None, modulo_octave: bool = False,
+                      section: str | None = None, weight: list[int] | int | None = None) -> Plan:
+    """Attach a Composer formal rule through its canonical music_rule constructor."""
+    rule = music_rule(rule_id, kind, *parts, allowed=allowed,
+                      modulo_octave=modulo_octave, section=section, weight=weight)
+    return plan.prefer(rule, weight) if weight is not None else plan.require(rule)
+
+
 @dataclass
 class ScoreResult:
     task_id: str
