@@ -2,7 +2,7 @@ from itertools import accumulate, permutations, product
 import unittest
 
 from examples.composer_rhythm_peer import checked, problems, summarize
-from Services.Composer.rhythm_optimization import optimize_rhythm
+from Services.Composer import optimize_rhythm
 
 
 def minimum(lengths, repetitions, limit, distance):

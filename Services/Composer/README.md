@@ -124,6 +124,19 @@ rows = all_interval_rows([0, 1] + [None]*10, max_solutions=2)
 project = generate('serial', material={'row': rows['rows'][0]}, count=1)
 ```
 
+### 多声部节奏型优化
+
+`optimize_rhythm` 为每个声部选择一组互不相同的整数时值，按指定次数重复。每个声部从 0 起音，末音结束时间的极差不超过 `max_distance`。目标为音符总数减去不同起音时刻数。该函数独立求解节奏，返回的 `voices` 按声部列出展开后的时值。
+
+```python
+from Services.Composer import optimize_rhythm
+
+rhythm = optimize_rhythm([2, 4, 3], [4, 2, 3], max_duration=11, max_distance=8, max_nodes=20000)
+assert rhythm['complete'] and rhythm['improvements'][-1]['cost'] == rhythm['lower_bound'] == 2
+```
+
+`max_nodes` 同时计入节奏型枚举和组合搜索，`timeout_ms` 限制运行时间。预算用尽时 `complete` 为 `False`。`improvements` 按发现顺序保存逐次改进的解，列表为空表示尚未找到可行解。只有搜索完成且列表为空时才能判定无解。
+
 ### 固定外声部的配音
 
 `optimize_voicing` 在固定和声时段内枚举符合音域、和弦及转位的严格有序配音，按相邻时段的解决规则连接，用动态规划最小化所有内声部移动的半音数之和。每个声部每个时段一个音，首尾声部给定，其余声部可使用音域或离散音高域。`VoicingResult` 保存可行性、各部音高、代价、成谱、独立复核和搜索统计。额外规则、休止和节奏选择请用通用 `solve`。
