@@ -17,52 +17,103 @@ def optimize_rhythm(lengths, repetitions, *, max_duration=11, max_distance=8,
     started = perf_counter()
     deadline = started + timeout_ms / 1000 if timeout_ms else None
     count = len(lengths)
-    order = sorted(range(count), key=lambda i: lengths[i])
     lower_bound = count - 1
     patterns = [None] * count
     nodes = 0
     improvements = []
     stop = None
+    catalogs = {}
+    voices = list(zip(lengths, repetitions))
 
-    def search(depth, earliest, latest, occupied, cost):
+    def visit():
         nonlocal nodes, stop
-        i = order[depth]
-        for pattern in permutations(range(max_duration, 0, -1), lengths[i]):
-            if max_nodes is not None and nodes >= max_nodes:
-                stop = 'max_nodes'
-                return
-            if deadline is not None and perf_counter() >= deadline:
-                stop = 'timeout'
-                return
+        if max_nodes is not None and nodes >= max_nodes:
+            stop = 'max_nodes'
+        elif deadline is not None and perf_counter() >= deadline:
+            stop = 'timeout'
+        else:
             nodes += 1
-            end = sum(pattern) * repetitions[i]
-            low, high = (min(earliest, end), max(latest, end)) if depth else (end, end)
-            if high - low > max_distance:
-                continue
-            mask = time = 0
-            for _ in range(repetitions[i]):
+        return not stop
+
+    def catalog(n, repeats):
+        rows, by_end, by_onset = [], {}, {}
+        for pattern in permutations(range(max_duration, 0, -1), n):
+            if not visit():
+                return
+            bit = 1 << len(rows)
+            starts = []
+            t = 0
+            for _ in range(repeats):
                 for duration in pattern:
-                    mask |= 1 << time
-                    time += duration
-            new_cost = cost + (occupied & mask).bit_count()
-            remaining = count - depth - 1
-            # Every unassigned voice shares the first onset with the partial score.
-            if improvements and new_cost + remaining >= improvements[-1]['cost']:
+                    if t:
+                        starts.append(t)
+                        by_onset[t] = by_onset.get(t, 0) | bit
+                    t += duration
+            by_end[t] = by_end.get(t, 0) | bit
+            rows.append((pattern, t, starts))
+        catalogs[n, repeats] = rows, by_end, by_onset
+
+    def search(domains, occupied, cost, target):
+        nonlocal stop
+        i = min(domains, key=lambda j: domains[j].bit_count())
+        choices = domains[i]
+        rows = catalogs[voices[i]][0]
+        while choices:
+            if not visit():
+                return
+            bit = choices & -choices
+            choices ^= bit
+            pattern, end, starts = rows[bit.bit_length()-1]
+            new_cost = cost + sum(t in occupied for t in starts)
+            if new_cost > target:
                 continue
             patterns[i] = pattern
-            if remaining:
-                search(depth + 1, low, high, occupied | mask, new_cost)
-            else:
-                elapsed = perf_counter() - started
-                improvements.append(dict(cost=new_cost, seconds=elapsed, nodes=nodes,
-                                         voices=[list(p) * n for p, n in zip(patterns, repetitions)]))
+            if len(domains) == 1:
+                improvements.append(dict(cost=new_cost, seconds=perf_counter()-started, nodes=nodes,
+                                         voices=[list(p)*n for p, n in zip(patterns, repetitions)]))
                 if new_cost == lower_bound:
                     stop = 'lower_bound'
+                return
+            next_domains = {}
+            for j, domain in domains.items():
+                if i == j:
+                    continue
+                _, by_end, by_onset = catalogs[voices[j]]
+                compatible = 0
+                for finish, mask in by_end.items():
+                    if abs(finish-end) <= max_distance:
+                        compatible |= mask
+                domain &= compatible
+                if target == lower_bound:
+                    for t in starts:
+                        domain &= ~by_onset.get(t, 0)
+                if not domain:
+                    break
+                next_domains[j] = domain
+            else:
+                before = len(improvements)
+                search(next_domains, occupied.union(starts), new_cost, target)
+                if stop or len(improvements) > before:
+                    return
+
+    def solve():
+        if max(lengths) > max_duration:
+            return
+        for n, r in dict.fromkeys(voices):
+            catalog(n, r)
             if stop:
                 return
+        domains = {i: (1 << len(catalogs[v][0])) - 1 for i, v in enumerate(voices)}
+        # Establish feasibility first, then prove the smallest attainable collision count.
+        search(domains, set(), lower_bound, sum(n*r for n, r in voices))
+        if stop or not improvements:
+            return
+        for target in range(lower_bound, improvements[0]['cost']):
+            search(domains, set(), lower_bound, target)
+            if stop or len(improvements) > 1:
+                return
 
-    if max(lengths) <= max_duration:
-        search(0, 0, 0, 0, 0)
+    solve()
     return dict(nodes=nodes, seconds=perf_counter()-started, stop=stop or 'exhausted',
                 complete=stop in (None, 'lower_bound'), lower_bound=lower_bound,
                 improvements=improvements)
