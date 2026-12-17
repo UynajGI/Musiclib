@@ -3,13 +3,13 @@
 import argparse
 import json
 import sys
-import time
 from pathlib import Path
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from Services.Benchmark import composer_candidate, markov_adapter, random_domain_candidate, violating_candidate
+from Services.Benchmark.reporting import authorized_sequences, paired_records, replay_dev, system_summary
 from Services.Benchmark.benchmark import (Benchmark, BenchmarkError, SymbolicMarkovModel,
     _test_inputs, audit_candidate, digest, evaluate_pair, make_preferences, make_sft,
     replay_test_audit, score_distribution, training_manifest, validate_corpus)
@@ -25,23 +25,31 @@ def _write(path, value):
     target.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
 
+def _training_input(args, path):
+    tasks = _read(args.tasks)
+    if any(task['split'] == 'test' for task in tasks):
+        raise BenchmarkError('training input must exclude test')
+    training_manifest(tasks)
+    by_id = {task['task_id']: task for task in tasks}
+    sft = [row for item in _read(args.candidates)
+           for row in make_sft(by_id[item['task_id']], [item['candidate']])]
+    return authorized_sequences(_read(path), sft)
+
+
 def _dev_rows(task, systems, profile, seed):
-    request = {'task_id': task['task_id'], 'task_version': task['version'], 'input': task['input'],
-               'budget': profile['budgets']}
+    from Services.Benchmark.benchmark import CallableAdapter, _generate, _generation_failure, task_request
+    request = task_request(task, profile['budgets'])
     rows = {}
 
     def record(name, generate, metadata):
-        started = time.monotonic()
-        try:
-            response = generate()
-        except (BenchmarkError, ValueError, TimeoutError) as error:
-            response = {'error': str(error)}
-        elapsed = time.monotonic() - started
+        adapter = CallableAdapter(lambda _: generate(), name=name, model_version='1',
+                                  model_hash=digest(metadata), configuration=profile['decoding'])
+        response, calls = _generate(adapter, request)
         result = audit_candidate(task, response).to_dict()
-        if elapsed > profile['budgets']['max_seconds_per_task']:
-            result.update(status='timeout', reward=0.0)
+        result.update(_generation_failure(response, calls, request['budget']) or {})
         rows[name] = {'request': request, 'response': response, 'response_hash': digest(response),
-                      'score': result, 'elapsed_seconds': elapsed, 'adapter': metadata}
+                      'score': result, 'calls': calls, 'elapsed_seconds': calls[-1]['elapsed_seconds'],
+                      'adapter': metadata}
 
     for name, adapter in systems.items():
         record(name, lambda: adapter.generate(request), adapter.metadata())
@@ -94,6 +102,12 @@ def main(argv=None):
     metrics.add_argument('reference')
     metrics.add_argument('--train', required=True, help='training-only sequences used to freeze the embedding protocol')
     metrics.add_argument('--output')
+    for subcommand in (train, metrics):
+        subcommand.add_argument('--tasks', required=True)
+        subcommand.add_argument('--candidates', required=True)
+    dev_replay = commands.add_parser('replay-dev')
+    dev_replay.add_argument('report')
+    dev_replay.add_argument('tasks')
     replay = commands.add_parser('replay-test-audit')
     replay.add_argument('audit')
     replay.add_argument('test_inputs')
@@ -153,11 +167,10 @@ def main(argv=None):
                         preference_rows.append(preference)
             _write(output / 'preferences.json', preference_rows)
             sequence_rows = _read(args.train_sequences)
-            if not isinstance(sequence_rows, list) or len(sequence_rows) < 2 or any(
-                    not isinstance(row, dict) or row.get('task_id') not in manifest['task_ids']
-                    or not isinstance(row.get('pitches'), list) for row in sequence_rows):
-                raise BenchmarkError('provide at least two pitch sequences linked to authorized train tasks')
-            sequences = [row['pitches'] for row in sequence_rows]
+            sequences = authorized_sequences(sequence_rows, training_rows)
+            _write(output / 'training-data.json', {'schema': 'musiclib.benchmark.training-data', 'version': 1,
+                   'manifest_hash': digest(manifest), 'sft_hash': digest(training_rows),
+                   'preferences_hash': digest(preference_rows), 'sequence_hash': digest(sequence_rows)})
             midpoint = len(sequences) // 2
             _write(output / 'initial-sequences.json', sequence_rows[:midpoint])
             _write(output / 'updated-sequences.json', sequence_rows)
@@ -173,8 +186,7 @@ def main(argv=None):
             report_rows = [_dev_rows(task, systems, profile, args.seed + task['seed']) for task in split['dev']]
             scores = {name: [row['systems'][name]['score']['reward'] for row in report_rows]
                       for name in report_rows[0]['systems']}
-            rates = {name: {'n': len(values), 'successes': sum(values), 'success_rate': sum(values) / len(values)}
-                     for name, values in scores.items()}
+            rates = {name: system_summary(report_rows, name, profile) for name in scores}
             selected = 'updated' if sum(scores['updated']) > sum(scores['initial']) else 'initial'
             _write(output / 'dev-report.json', {'profile': profile, 'corpus': corpus_audit,
                     'checkpoint_training_hashes': [initial.training_hash, updated.training_hash],
@@ -185,6 +197,7 @@ def main(argv=None):
                 comparison[key] = [row['task_id'] for row, before, after in zip(report_rows, scores['initial'], scores['updated'])
                                    if after - before == direction]
             _write(output / 'checkpoint-comparison.json', comparison)
+            _write(output / 'dev-replay.json', replay_dev(_read(output / 'dev-report.json'), tasks))
             model_hash = systems[selected].metadata()['model_hash']
             frozen_manifest = {'model_hash': model_hash,
                                'configuration_hash': digest(configuration),
@@ -220,7 +233,7 @@ def main(argv=None):
             _write(args.output, result)
             print(json.dumps({'manifest': args.output, 'task_count': result['task_count']}))
         elif args.command == 'train':
-            model = SymbolicMarkovModel().fit(_read(args.sequences))
+            model = SymbolicMarkovModel().fit(_training_input(args, args.sequences))
             model.save(args.checkpoint)
             print(json.dumps({'checkpoint': args.checkpoint, 'training_hash': model.training_hash,
                               'examples': model.examples}, ensure_ascii=False))
@@ -232,20 +245,25 @@ def main(argv=None):
             _write(args.output, output)
             print(args.output)
         elif args.command == 'compare-checkpoints':
-            result = evaluate_pair(_read(args.initial), _read(args.updated), groups=_read(args.groups))
+            result = paired_records(_read(args.initial), _read(args.updated), _read(args.groups))
             if args.output:
                 _write(args.output, result)
             print(json.dumps(result, ensure_ascii=False, indent=2))
         elif args.command == 'metrics':
-            result = score_distribution(_read(args.generated), _read(args.reference), _read(args.train))
+            result = score_distribution(_read(args.generated), _read(args.reference), _training_input(args, args.train))
             if args.output:
                 _write(args.output, result)
             print(json.dumps(result, ensure_ascii=False, indent=2))
+        elif args.command == 'replay-dev':
+            print(json.dumps(replay_dev(_read(args.report), _read(args.tasks))))
         else:
             tasks, profile, candidates = _read(args.tasks), _read(args.profile), _read(args.candidates)
             if any(task.get('split') == 'test' for task in tasks):
                 raise BenchmarkError('acceptance CLI exposes per-task reports; hidden test must use FrozenTestExecutor')
             corpus = Benchmark(tasks, profile)
+            if (not tasks or len(tasks) != len(candidates)
+                    or {item['task_id'] for item in candidates} != set(corpus.by_id)):
+                raise BenchmarkError('acceptance requires exactly one response per assigned task')
             rows = []
             for item in candidates:
                 row = corpus.score(item['task_id'], item['candidate'], item.get('format', 'json')).to_dict()

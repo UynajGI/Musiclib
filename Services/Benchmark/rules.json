@@ -1,0 +1,19 @@
+{
+  "schema": "musiclib.benchmark.rules",
+  "version": 1,
+  "profile": "symbolic-music-v1",
+  "representation": "score.schema.json",
+  "checker": "Services.Composer.generator_check.verify_plan",
+  "namespace": "ComposerProof",
+  "applicability": "Require at least one checked instance. A missing pitch field is invalid. A rest has pitch=null.",
+  "defaults": {"version": 1, "severity": "hard"},
+  "entries": [
+    {"id": "range", "category": "pitch", "predicate": "part.low <= midi(event) <= part.high", "requires": "sounding event in the named part", "excluded": "rests", "declaration": "allocation_checked", "scope": "projected", "violation": "raise 72 to 73 with upper bound 72"},
+    {"id": "steps", "category": "melodic", "predicate": "successive MIDI differences in {-2,-1,0,1,2}", "requires": "a pair in the same melody", "excluded": "isolated note", "declaration": "rule_{index}_checked", "scope": "score", "violation": "60 to 63"},
+    {"id": "pentatonic", "category": "pitch", "predicate": "midi(event) mod 12 in {0,2,4,7,9}", "requires": "sounding melody on the C pentatonic collection", "excluded": "other modal systems", "declaration": "rule_{index}_checked", "scope": "score", "violation": "65"},
+    {"id": "space", "category": "vertical", "predicate": "upper - lower in {12,16,19} semitones", "requires": "overlapping sounding events in both named parts", "excluded": "unvoiced windows", "declaration": "rule_{index}_checked", "scope": "score", "violation": "68 over 48"},
+    {"id": "resolution", "category": "SATB", "predicate": "Composer strict V7 to I leading-tone and seventh resolution", "requires": "four spelled parts and an applicable dominant seventh to tonic transition", "excluded": "MIDI spelling loss or no applicable transition", "declaration": "chorale_checked", "scope": "combined chorale predicate", "violation": "alto F4 to G4 instead of E4"}
+  ],
+  "other_conditions": ["form length", "task plan", "immutable prefix", "locked events", "writable window"],
+  "outside_profile": ["general stylistic judgments", "motivic identity", "orchestration quality", "listening preference"]
+}
