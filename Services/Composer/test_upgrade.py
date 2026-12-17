@@ -25,6 +25,24 @@ class Search(unittest.TestCase):
                           for a in [x.assignment for x in result.candidates]}
                 self.assertEqual(actual, expected)
 
+    def test_dependency_reuse(self):
+        plan = Plan(key='C major', meter=(1,4), sections=[('A',1),('B',1),('C',1)], parts={'x':(60,64)})
+        plan = plan.share('x',source='A',target='C',fields=['pitch'])
+        plan = plan.require(music_rule('all','pitch','x',allowed=[60,62]))
+        plan = plan.require(music_rule('middle','pitch','x',allowed=[60]),section='B')
+        result = solve(plan)
+        parent = result.select(result.candidates[0])
+        edit = parent.reopen(part='x',beats=(0,1),fields=['pitch'])
+        bad = deepcopy(parent.candidate.score)
+        bad['voices'][0][0]['pitch']['letter'] = 'E'
+        delta = recheck(edit,bad,parent.candidate.harmony)
+        self.assertEqual(delta['report'], verify_plan(edit,bad,parent.candidate.harmony))
+        self.assertIn('return',[v['kind'] for v in delta['report']['violations']])
+        self.assertEqual(delta['dependencies']['affected_sections'], [['x','A'],['x','C']])
+        self.assertEqual(delta['dependencies']['reused_rules'], ['middle'])
+        self.assertEqual(delta['dependencies']['recomputed_instances'], 1)
+        self.assertEqual(delta['dependencies']['reused_instances'], 3)
+
     def test_resume(self):
         for order in ('melody_first','harmony_first','segmented'):
             options = dict(seed=7, order=order, max_solutions=None)

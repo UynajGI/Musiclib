@@ -177,7 +177,14 @@ def edit_errors(data, score, harmony):
 
 
 def verify_plan(plan, score, harmony, *, performance=None):
-    data = plan.data
+    return _verify(plan.data, score, harmony, performance, {}, {})
+
+
+def _instance_key(onset, notes):
+    return onset, tuple((e['id'], e['pitch']['letter'], e['pitch']['alter'], e['pitch']['octave']) for e in notes)
+
+
+def _verify(data, score, harmony, performance, cached, dependencies):
     c.validate_score(score)
     if any(not e.get('id') for line in score['voices'] for e in line):
         raise ValueError('missing event id')
@@ -186,7 +193,12 @@ def verify_plan(plan, score, harmony, *, performance=None):
     if len(score['voices']) != len(data['names']) or len(harmony) != len(spans):
         raise ValueError('part or harmony count mismatch')
     spec = c.empty_spec(rules=parallel_rules(data))
-    base = c._verify_base(score, spec, None, False, {}, {})
+    old, fresh = cached.get('windows', {}), {}
+    base = c._verify_base(score, spec, None, False, old, fresh)
+    reused = len(old.keys() & fresh.keys())
+    dependencies.update(reused_windows=reused, recomputed_windows=len(fresh)-reused,
+                        invalidated_windows=len(old)-reused, rechecked_rules=[], reused_rules=[],
+                        reused_instances=0, recomputed_instances=0)
     issues = list(base['violations']) + edit_errors(data, score, harmony)
     chords = [tones(data,i,h) for i,h in enumerate(harmony)]
     lines = {p: c._time_voice(v) for p, v in zip(data['names'], score['voices'])}
@@ -333,9 +345,20 @@ def verify_plan(plan, score, harmony, *, performance=None):
         timeline = {p: [(a, b, e if e['pitch'] is not None else None) for a, b, e in lines[p]]
                     for p in rule['parts']}
         checks = []
+        previous = cached.get('instances', {}).get(rule['id'], {})
+        reused = 0
         for onset, notes in instances(data, rule, timeline):
-            checks.append(dict(start=pair(onset), events=[e['id'] for e in notes],
-                               valid=accepts(rule, [e['pitch'] for e in notes])))
+            key = _instance_key(onset, notes)
+            if key in previous:
+                reused += 1
+                valid = previous[key]
+            else:
+                valid = accepts(rule, [e['pitch'] for e in notes])
+            checks.append(dict(start=pair(onset), events=[e['id'] for e in notes], valid=valid))
+        unchanged = reused == len(checks) == len(previous) and rule['id'] in cached.get('instances', {})
+        dependencies['reused_rules' if unchanged else 'rechecked_rules'].append(rule['id'])
+        dependencies['reused_instances'] += reused
+        dependencies['recomputed_instances'] += len(checks) - reused
         hits = [row for row in checks if not row['valid']]
         cost = pair(q(rule.get('weight', 0)) * len(hits))
         results.append(dict(rule=rule, checks=checks, hits=len(hits), exact_cost=cost))
@@ -365,17 +388,54 @@ def verify_plan(plan, score, harmony, *, performance=None):
     return report
 
 
+class RevisionChecker:
+    def __init__(self, plan):
+        self.data = data = plan.data
+        edit = data['edit']
+        if not edit:
+            raise ValueError('select a parent before incremental verification')
+        self.cached = dict(windows={}, instances={})
+        c._verify_base(edit['score'], c.empty_spec(rules=parallel_rules(data)), None, False, {}, self.cached['windows'])
+        timeline = {p: [(a,b,e if e['pitch'] is not None else None) for a,b,e in c._time_voice(line)]
+                    for p,line in zip(data['names'], edit['score']['voices'], strict=True)}
+        for rule in formal_rules(data):
+            if rule not in edit.get('rules', []):
+                continue
+            self.cached['instances'][rule['id']] = {
+                _instance_key(onset, notes): accepts(rule, [e['pitch'] for e in notes])
+                for onset,notes in instances(data,rule,timeline)}
+        self.events = self._index(edit['score'])
+
+    def _index(self, score):
+        return {e['id']: (p,a,b,e) for p,line in zip(self.data['names'],score['voices'],strict=True)
+                for a,b,e in c._time_voice(line)}
+
+    def check(self, score, harmony):
+        begin = perf_counter()
+        data = self.data
+        edit = data['edit']
+        current = self._index(score)
+        changed = sorted(k for k in current.keys() | self.events.keys() if current.get(k) != self.events.get(k))
+        spans = [index[k][:3] for index in (self.events,current) for k in changed if k in index]
+        slots = [i for i,row in enumerate(track(data)) if harmony[i] != edit['harmony'][i] or any(
+            a < q(row['end']) and q(row['start']) < b for _,a,b in spans)]
+        affected = {(p,name) for name,_ in data['sections'] for t,u in [section_span(data,name)]
+                    for p,a,b in spans if a < u and t < b}
+        for _ in data['shares']:
+            before = len(affected)
+            for link in data['shares']:
+                ends = {(link['part'],link['source']), (link['target_part'],link['target'])}
+                if ends & affected:
+                    affected.update(ends)
+            if before == len(affected):
+                break
+        dependencies = dict(parent=edit['parent'], changed_events=changed, harmony_slots=slots,
+                            affected_sections=[list(x) for x in sorted(affected)],
+                            changed_rules=[r['id'] for r in data['rules'] if r not in edit.get('rules', [])],
+                            recomputed='structure, controls, harmony, transitions and global preferences')
+        report = _verify(data, score, harmony, None, self.cached, dependencies)
+        return dict(report=report, dependencies=dependencies, elapsed=perf_counter()-begin)
+
+
 def recheck(plan, score, harmony):
-    begin = perf_counter()
-    data = plan.data
-    edit = data['edit']
-    spec = c.empty_spec(rules=parallel_rules(data))
-    parent = dict(score=edit['score'], spec=spec, score_sha256=c.digest(edit['score']),
-                  spec_sha256=c.digest(spec), version_id=edit['parent'])
-    delta = c.verify_incremental(parent, score, spec)
-    if delta['report'] != c.verify(score, spec):
-        raise ValueError('incremental verification differs from full verification')
-    report = verify_plan(plan, score, harmony)
-    if 'formal_rules' in report:
-        delta['dependencies']['rechecked_rules'] = [x['rule']['id'] for x in report['formal_rules']]
-    return dict(report=report, dependencies=delta['dependencies'], elapsed=perf_counter() - begin)
+    return RevisionChecker(plan).check(score, harmony)

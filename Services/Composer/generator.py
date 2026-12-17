@@ -12,7 +12,7 @@ from types import MappingProxyType
 import tracemalloc
 
 from . import composer as c
-from .generator_check import derivations, edit_fields, midi, role_ok, section_at, shape, verify_plan, recheck
+from .generator_check import RevisionChecker, derivations, edit_fields, midi, role_ok, section_at, shape, verify_plan
 from .generator_plan import (Plan, Note, bar_at, bar_size, beat_at, boundary, event_data, pair,
                              q, scale, section_bars, spell, triad)
 from .generator_rules import accepts, bounds, formal_rules, instances, parallel_rules
@@ -706,7 +706,7 @@ class Selection:
     def reopen(self, *, part, beats, fields):
         plan = self.result.plan
         parent = self.candidate
-        edit = dict(score=parent.score, harmony=parent.harmony,
+        edit = dict(score=parent.score, harmony=parent.harmony, rules=plan.data['rules'],
                     parent=getattr(parent, '_identity', c.digest([parent.score, parent.harmony])),
                     version_id=getattr(parent, '_version', None), windows=[])
         return reopen(plan._update(edit=edit), part=part, beats=beats, fields=fields)
@@ -856,6 +856,7 @@ def solve(plan, *, seed=0, order='smallest_domain', max_nodes=50000, max_solutio
                       max_solutions=max_solutions, timeout_ms=timeout_ms, propagation=propagate,
                       plan_sha256=c.digest(d), rules=_rules(d), rhythm=problem.rhythm, harmony=problem.harmony,
                       branches=[], deletions=[], complete=[], unexplored=[], responses=[], nodes=0, stop=None)
+        revision = RevisionChecker(plan) if d['edit'] else None
         metrics = dict(first_feasible_s=None, local_check_s=0)
         answers, seen = [], set()
         position = {f'r:{p}:{i}': (i, vi) for i in range(d['bars']) for vi, p in enumerate(d['names'])}
@@ -975,8 +976,8 @@ def solve(plan, *, seed=0, order='smallest_domain', max_nodes=50000, max_solutio
                     stack.append((net, dom, var, choices, (var, v)))
                 continue
             score, harmony, predicted = net.realize(dom)
-            if d['edit']:
-                check = recheck(plan, score, harmony)
+            if revision:
+                check = revision.check(score, harmony)
                 metrics['local_check_s'] += check['elapsed']
                 evidence = check['report']
                 record['dependencies'] = check['dependencies']
