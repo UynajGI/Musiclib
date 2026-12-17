@@ -18,7 +18,7 @@ def optimize_rhythm(lengths, repetitions, *, max_duration=11, max_distance=8,
     deadline = started + timeout_ms / 1000 if timeout_ms else None
     count = len(lengths)
     lower_bound = count - 1
-    patterns = [None] * count
+    patterns: list[tuple[int, ...]] = [()] * count
     nodes = 0
     improvements = []
     stop = None
@@ -36,7 +36,9 @@ def optimize_rhythm(lengths, repetitions, *, max_duration=11, max_distance=8,
         return not stop
 
     def catalog(n, repeats):
-        rows, by_end, by_onset = [], {}, {}
+        rows: list[tuple[tuple[int, ...], int, list[int]]] = []
+        by_end: dict[int, int] = {}
+        by_onset: dict[int, int] = {}
         for pattern in permutations(range(max_duration, 0, -1), n):
             if not visit():
                 return
