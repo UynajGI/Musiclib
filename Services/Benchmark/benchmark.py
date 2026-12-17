@@ -17,7 +17,7 @@ from typing import Any, Iterable
 
 ROOT = Path(__file__).resolve().parents[2]
 
-from Services.Composer.composer import build_score, validate_score, score_events
+from Services.Composer.composer import _midi_pitch, build_score, validate_score, score_events
 from Services.Composer.generator_check import verify_plan
 from Services.Composer.generator_harmony import track
 from Services.Composer.generator_proof import generator_certificate, audit_generator
@@ -728,19 +728,14 @@ def replay_test_audit(audit_path: str | Path, task_input_path: str | Path, *, le
 def validate_corpus(tasks: list[dict]) -> dict:
     groups: dict[str, set[str]] = defaultdict(set)
     domains, ids = set(), set()
-    normalized: dict[str, list[tuple[str, str, dict]]] = defaultdict(list)
+    items, sources = [], {}
     for task in tasks:
         _required(task, ('task_id', 'source_group', 'split', 'domain', 'rules', 'input', 'license_id', 'rights'), 'task')
-        if not task['license_id'] or not isinstance(task['rights'], dict):
-            raise BenchmarkError('task requires an explicit license ID and rights record')
-        if type(task['rights'].get('training_allowed')) is not bool or type(task['rights'].get('redistribution_allowed')) is not bool:
-            raise BenchmarkError('training and redistribution rights must be explicit booleans')
-        content_hash = task['rights'].get('content_sha256')
-        if content_hash is not None and (not isinstance(content_hash, str) or len(content_hash) != 64
-                                         or any(char not in '0123456789abcdef' for char in content_hash)):
-            raise BenchmarkError('content_sha256 must be a lowercase 64-character SHA-256')
-        if task['rights'].get('source_uri') is not None and not isinstance(task['rights']['source_uri'], str):
-            raise BenchmarkError('source_uri must be a string or null')
+        _check_rights(task)
+        for key in ('source_uri', 'content_sha256'):
+            value = task['rights'][key]
+            if value and sources.setdefault((key, value), task['split']) != task['split']:
+                raise BenchmarkError(f'{key} crosses splits')
         if task['split'] not in SPLITS:
             raise BenchmarkError(f"invalid split: {task['split']}")
         if task['task_id'] in ids:
@@ -748,16 +743,18 @@ def validate_corpus(tasks: list[dict]) -> dict:
         ids.add(task['task_id'])
         groups[task['source_group']].add(task['split'])
         domains.add(task['domain'])
-        score = task['input'].get('score')
-        if score:
-            normalized[digest(score)].append((task['task_id'], task['split'], score))
+        for value in (task['input'].get('score'), task.get('target')):
+            if not isinstance(value, dict):
+                continue
+            score = value.get('score', value)
+            if isinstance(score, dict) and 'voices' in score:
+                items.append((task['task_id'], task['split'], _fingerprint(score)))
     leakage = {group: sorted(splits) for group, splits in groups.items() if len(splits) > 1}
     if leakage:
         raise BenchmarkError(f'source group crosses splits: {leakage}')
     if len(domains) < 3:
         raise BenchmarkError('corpus must cover at least three declared domains')
     near_duplicates = []
-    items = [(task_id, split, score) for values in normalized.values() for task_id, split, score in values]
     for index, (left_id, left_split, left) in enumerate(items):
         for right_id, right_split, right in items[index + 1:]:
             if left_split != right_split and _similarity(left, right) >= 0.9:
@@ -769,20 +766,55 @@ def validate_corpus(tasks: list[dict]) -> dict:
             'source_groups': len(groups), 'near_duplicate_pairs': near_duplicates}
 
 
-def _similarity(left: dict, right: dict) -> float:
-    def events(score):
-        return [[(canonical(event.get('pitch')), canonical(event.get('duration')))
-                 for event in voice] for voice in score.get('voices', [])]
-    a, b = events(left), events(right)
-    if not a or not b:
-        return float(a == b)
-    width = max(sum(map(len, a)), sum(map(len, b)))
-    matches = sum(x == y for left_voice, right_voice in zip(a, b)
-                  for x, y in zip(left_voice, right_voice))
-    return matches / max(1, width)
+def _fingerprint(score):
+    normalized = _normalize_score(copy.deepcopy(score))
+    return [[(None if e['pitch'] is None else _midi_pitch(e['pitch']), _beat(e['duration']))
+             for e in voice] for voice in normalized['voices']]
+
+
+def _similarity(left, right):
+    width = max(sum(map(len, left)), sum(map(len, right)))
+    aligned = [(x, y) for a, b in zip(left, right) for x, y in zip(a, b)]
+    best = sum(x == y for x, y in aligned) / width
+    if best >= 0.9:
+        return best
+    for a in left:
+        for b in right:
+            short, long = sorted((a, b), key=len)
+            if len(short) < 4:
+                continue
+            for start in range(len(long) - len(short) + 1):
+                shifts = Counter(x - y for (x, dx), (y, dy) in zip(short, long[start:])
+                                 if dx == dy and x is not None and y is not None)
+                rests = sum(x == y and x[0] is None for x, y in zip(short, long[start:]))
+                if shifts:
+                    best = max(best, (max(shifts.values()) + rests) / len(short))
+                if best >= 0.9:
+                    return best
+    return best
+
+
+def _check_rights(task):
+    license_id, rights = task.get('license_id'), task.get('rights')
+    if not isinstance(license_id, str) or not license_id.strip() or not isinstance(rights, dict):
+        raise BenchmarkError('task requires an explicit license ID and rights record')
+    if not isinstance(task.get('source_group'), str) or not task['source_group'].strip():
+        raise BenchmarkError('task requires a source group')
+    _required(rights, ('training_allowed', 'redistribution_allowed', 'source_uri', 'content_sha256'), 'rights')
+    if any(type(rights[k]) is not bool for k in ('training_allowed', 'redistribution_allowed')):
+        raise BenchmarkError('training and redistribution rights must be explicit booleans')
+    uri, content_hash = rights['source_uri'], rights['content_sha256']
+    if license_id != 'project-generated' and (not uri or not content_hash):
+        raise BenchmarkError('external sources require source_uri and content_sha256')
+    if uri is not None and (not isinstance(uri, str) or not uri.strip()):
+        raise BenchmarkError('source_uri must be a nonempty string or null')
+    if content_hash is not None and (not isinstance(content_hash, str) or len(content_hash) != 64
+                                     or any(char not in '0123456789abcdef' for char in content_hash)):
+        raise BenchmarkError('content_sha256 must be a lowercase 64-character SHA-256')
 
 
 def _require_training_rights(task: dict) -> None:
+    _check_rights(task)
     if task['split'] != 'train':
         raise BenchmarkError('training export accepts train tasks only')
     if not task.get('rights', {}).get('training_allowed'):
