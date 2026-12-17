@@ -44,10 +44,6 @@ def check_coverage(plan, source):
     return expected
 
 
-def _test(lines, name, expr, result):
-    lines.extend([f'theorem {name}_checked :', f'    ({expr}) = {str(result).lower()} := by decide +kernel'])
-
-
 def _ints(items):
     return '([' + ', '.join(str(x) for x in items) + '] : List Int)'
 
@@ -152,7 +148,7 @@ def related (base shift : Int) (invert : Bool) (factor : Duration) (x y : Event)
 '''
 
 
-def _motive(lines, data, score, item, i):
+def _motive(lines, data, score, item, i, _test):
     a,b,t,factor = (q(item[k]) for k in ('start','end','at','stretch'))
     dur = b-a
     def window(name,p,start,end):
@@ -189,7 +185,7 @@ def _motive(lines, data, score, item, i):
     _test(lines,f'motive_{i}',_all(tests),ok)
 
 
-def _library(lines,data,score,report):
+def _library(lines,data,score,report,_test):
     scope = []
     if data.get('chorale'):
         lines.insert(1,'import Syntax.Harmony.Score')
@@ -237,7 +233,7 @@ def checkSpan (t u : Duration) (bass : Int) (tones : List Int) : Bool :=
         lines.insert(1,'import Syntax.Phrase.Motive')
         lines.append(_MOTIVE_DEFS)
         for i,item in enumerate(data['motives']):
-            _motive(lines,data,score,item,i)
+            _motive(lines,data,score,item,i,_test)
             scope.append(f'motive:{i}')
     if 'orchestra' in data:
         lines.insert(1,'import Syntax.Instruments.Orchestration')
@@ -318,8 +314,16 @@ def _rule_declarations(data, score, results):
 
 
 def generator_certificate(plan, score, harmony):
+    return _certificate(plan, score, harmony, verify_plan(plan, score, harmony), None)
+
+
+def _certificate(plan, score, harmony, report, facts):
+    def _test(lines, name, expr, result):
+        if facts is not None:
+            facts[name] = (expr, result)
+        lines.extend([f'theorem {name}_checked :', f'    ({expr}) = {str(result).lower()} := by decide +kernel'])
+
     data = plan.data
-    report = verify_plan(plan, score, harmony)
     lines = ['import Services.Validation.Check', 'open Musiclib.Core Musiclib.Syntax Musiclib.Syntax.Counterpoint',
              'namespace ComposerProof', 'set_option maxRecDepth 16384', 'set_option maxHeartbeats 20000000',
              f'def certifiedScore : Score := {c.lean_score_literal(score)}']
@@ -371,7 +375,7 @@ def generator_certificate(plan, score, harmony):
     if data['version'] >= 2:
         from .generator_timeline import emit
         library.extend(emit(lines, data, score, report, _analysis, _test))
-    library.extend(_library(lines,data,score,report))
+    library.extend(_library(lines,data,score,report,_test))
     lines.append('end ComposerProof')
     source = '\n'.join(lines) + '\n'
     expected = check_coverage(plan, source)
@@ -429,7 +433,8 @@ def check_axioms(axioms, names):
 def evidence_coverage(plan, score, harmony, *, audit=None):
     data = plan.data
     report = verify_plan(plan,score,harmony)
-    cert = generator_certificate(plan,score,harmony)
+    facts = {}
+    cert = _certificate(plan,score,harmony,report,facts)
     audit_status = 'pending'
     if audit is not None:
         if (not isinstance(audit, dict) or audit.get('status') != 'kernel_and_axioms_checked'
@@ -484,6 +489,46 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
             rows.append(dict(rule=rule,instances=[instance],count=1,truth=truth,violations=int(not truth),
                              cost=[0,1],declaration=name+'_checked',source='generator_timeline._media_checks',
                              generation='hard',expression=expr))
+    def relation(name, kind, parameters, instance, source):
+        expr,truth = facts[name]
+        rule = dict(id=name,kind=kind,parameters=parameters,severity='hard')
+        rows.append(dict(rule=rule,instances=[instance],count=1,truth=truth,violations=int(not truth),
+                         cost=[0,1],declaration=name+'_checked',source=source,generation='hard',expression=expr))
+
+    for i,item in enumerate(report['returns']):
+        relation(f'return_{i}','return',item['link'],item,'generator_check.verify_plan')
+    for i,item in enumerate(report.get('densities',[])):
+        relation(f'density_{i}','attack_count',data['densities'][i],item,'generator_structure.structural')
+    for i,item in enumerate(data.get('motives',[])):
+        a,b,t,factor = (q(item[k]) for k in ('start','end','at','stretch'))
+        events = {}
+        for label,part,start,end in [('source',item['part'],a,b),('target',item['target'],t,t+(b-a)*factor)]:
+            line = score['voices'][data['names'].index(part)]
+            events[label] = [e for _,_,e in fragment(c._time_voice(line),start,end)]
+        relation(f'motive_{i}','motive',item,events,'generator_structure.structural')
+    if 'track' in data and not data['chorale']:
+        for i,item in enumerate(report['harmony']):
+            relation(f'span_{i}','sonority_and_inversion',data['track'][i],item,'generator_harmony.harmony_constraints')
+        if 'pedal_bass' in data:
+            checks = [r for r in report['part_writing'] if r['kind'].startswith('pedal_')]
+            relation('pedal_bass','pedal_bass',dict(part=data['pedal_bass']),
+                     dict(events=score['voices'][-1],checks=checks),'generator_harmony.harmony_constraints')
+        if data['version'] >= 2:
+            for i in range(1,len(harmony)):
+                boundary_data = dict(beat=data['track'][i]['start'],left=harmony[i-1],right=harmony[i])
+                if data['functional']:
+                    relation(f'function_{i}','function',boundary_data,report['harmony'][i-1:i+1],
+                             'generator_harmony.connects')
+                for j,part in enumerate(data['names']):
+                    if part==data.get('pedal_bass'):
+                        continue
+                    t = q(boundary_data['beat'])
+                    notes = [e for a,b,e in c._time_voice(score['voices'][j]) if a<=t<=b]
+                    relation(f'resolution_{i}_{j}','resolution',dict(boundary_data,part=part),
+                             dict(events=notes),'generator_harmony.resolution')
+                if data['cadence'] and i==len(harmony)-1:
+                    relation('cadence','cadence',dict(boundary_data,form=data['cadence']),
+                             report['harmony'][i-1:i+1],'generator_harmony.cadence_ok')
     for row in rows:
         declaration = row['declaration']
         row['audit'] = 'missing' if not declaration else audit_status

@@ -320,8 +320,14 @@ class Ensemble(unittest.TestCase):
             Plan.restore(data)
         for name,rule in [('root','pedal_root'),('register','pedal_register'),('inversion','actual_inversion')]:
             self.assertIn(rule,[v['kind'] for v in verify_plan(*cases[name])['violations']])
-        for args in cases.values():
-            self.assertIn('pedal_bass_checked',generator_certificate(*args)['expected'])
+        from Services.Composer import evidence_coverage
+        for name,args in cases.items():
+            coverage = evidence_coverage(*args)
+            rows = {row['declaration']:row for row in coverage['rules']}
+            self.assertEqual(set(rows),set(coverage['declarations'])-{'form_checked','allocation_checked'})
+            self.assertEqual(rows['pedal_bass_checked']['truth'],name not in ('root','register'))
+            self.assertEqual(rows['span_1_checked']['truth'],name!='inversion')
+            self.assertEqual(coverage['compliance'],'passed' if name=='pedal' else 'failed')
 
     def test_players(self):
         base = Plan(key='C major', meter=(4,4), sections=[('A',1)], parts={'x':(60,60),'y':(74,74)})
