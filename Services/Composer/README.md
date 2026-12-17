@@ -4,6 +4,30 @@ Composer 用 Python 创建版本化作品工程。`generate` 读取文字规格�
 
 [程序化音乐生成器设计方案](GENERATOR.md)说明从空谱作曲、固定主题配声和局部改写的验收条件。[八小节示例](generator_example.py)使用公开 SDK 依次生成两条旋律、固定其中一条重新配低音，再开放第 16 至 24 拍的低音音高。
 
+## 安装和库外运行
+
+Python 3.10 及以上版本可从仓库根目录安装。`python -m pip install .` 安装纯 Python 生成器。`midi` 安装 MIDI 交换依赖，`solver` 安装可选 Z3 后端，`render` 安装渲染所需的 Python 依赖。音频渲染另需 LilyPond、FluidSynth 和音色库。Lean 审计使用与仓库 `lean-toolchain` 匹配的已构建项目。
+
+```sh
+python -m pip install '.[midi]'
+cd "$(mktemp -d)"
+python - <<'PY'
+from pathlib import Path
+from Services.Composer import Plan, chord_tone_on_downbeat
+p = Plan(key='C major', meter=(2,4), sections=[('A',2)], parts={'x':(60,67)})
+p = p.rhythm('x', [[1,1],[2]]).harmony(['I','V']).require(chord_tone_on_downbeat('x'))
+Path('plan.json').write_bytes(p.raw)
+PY
+musiclib-composer solve plan.json work.json --seed 11 --order harmony_first --checkpoint state.json
+musiclib-composer verify work.json
+musiclib-composer export work.json musicxml work.musicxml
+musiclib-composer import musicxml work.musicxml imported.json
+musiclib-composer package work.json delivery
+musiclib-composer replay-package delivery
+```
+
+`solve` 在保存结果前复核选中方案。未找到可行解时返回 3，输出中的 `stop` 区分穷尽、超时和预算中止。断点文件为 `null` 表示已穷尽。恢复使用 `--resume state.json`，保持种子和顺序，增大累计预算 `--nodes` 和 `--solutions`。修改已有工程时将 `Selection.reopen(...)` 的计划写入 JSON，使用 `--parent work.json` 指定对应父版本。Python 的 `save_state=True` 和 `resume=...` 使用同一格式，外部建议函数不支持序列化。
+
 ## 程序化生成器
 
 库外程序 [composer_sections.py](../../examples/composer_sections.py) 只导入公开 SDK。`run(seed)` 展开 A、B、A 回归和尾声四段，在 B 段转到 G 大调，在尾声回到 C 大调并要求完全正格终止。三个声部分别由小提琴、中提琴和大提琴演奏。文法给出时值与音的功能，求解器选择具体音高。程序提交第一版后，仅重开小提琴第 `[6,7)` 拍的音高，返回含两版的工程。以下命令在仓库根目录执行。

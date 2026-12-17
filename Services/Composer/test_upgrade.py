@@ -4,7 +4,7 @@ import json
 import unittest
 
 from Services.Composer import (Note, Plan, Rest, chord_tone_on_downbeat, compile_plan, current,
-                               generator_certificate, music_rule, recheck, solve, verify_plan)
+                               generator_certificate, music_rule, recheck, solve, verify, verify_plan)
 from Services.Composer.generator_proof import replay_generator
 
 
@@ -128,6 +128,7 @@ class MeterMap(unittest.TestCase):
         self.assertEqual(len(result.candidates), 2)
         parent = result.select(next(x for x in result.candidates if x.score['voices'][0][-1]['pitch']['letter']=='C'))
         project = parent.commit()
+        self.assertEqual(verify(current(project)['score'], current(project)['spec'])['status'], 'passed')
         self.assertIn('held', parent.candidate.evidence['form'][2]['connections']['x'])
         with self.assertRaises(ValueError):
             parent.reopen(part='x', beats=(5,7), fields=['pitch'])

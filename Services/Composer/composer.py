@@ -795,12 +795,19 @@ def _verify_rules(score: dict, spec: dict) -> tuple[list[dict], dict]:
         elif kind == 'meter':
             numerator, denominator = rule['value']
             measure_beats = Fraction(numerator * 4, denominator)
+            plan = spec.get('generator', {}).get('plan', {})
+            boundaries = plan.get('boundaries')
+            if boundaries and rule['value'] != plan['meter']:
+                errors.append({'kind':'meter_signature_mismatch','rule_id':kind})
             bad = []
             for vi, voice in enumerate(score['voices']):
                 length = sum((rational(e['duration']) for e in voice), Fraction(0))
-                if length % measure_beats: bad.append({'voice': vi, 'duration': str(length)})
+                mismatch = length != rational(boundaries[-1]) if boundaries else length % measure_beats
+                if mismatch:
+                    bad.append({'voice': vi, 'duration': str(length)})
             if bad: errors.append({'kind': 'meter_duration_mismatch', 'rule_id': kind, 'voices': bad})
-            evidence[kind] = {'quarter_beats_per_bar': [measure_beats.numerator, measure_beats.denominator]}
+            evidence[kind] = ({'boundaries':boundaries, 'meters':plan['meters'], 'pickup':plan['pickup']} if boundaries else
+                              {'quarter_beats_per_bar': [measure_beats.numerator, measure_beats.denominator]})
         elif kind == 'motif-return':
             source_id = rule['source_material']
             source = next((m for m in spec.get('source_materials', []) if m.get('id') == source_id), None)

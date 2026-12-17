@@ -66,9 +66,32 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument('--inputs'); p.add_argument('--program')
     p = sub.add_parser('replay-package'); p.add_argument('package'); p.add_argument('--rebuild')
     p = sub.add_parser('rerun-package'); p.add_argument('package'); p.add_argument('--trusted-program')
+    p = sub.add_parser('solve')
+    p.add_argument('plan')
+    p.add_argument('output')
+    p.add_argument('--seed', type=int, default=0)
+    p.add_argument('--order', default='smallest_domain')
+    p.add_argument('--nodes', type=int, default=50000)
+    p.add_argument('--solutions', type=int, default=4)
+    p.add_argument('--checkpoint')
+    p.add_argument('--resume')
+    p.add_argument('--parent')
     args = parser.parse_args(argv)
     try:
-        if args.command == "sample": c.write_project(c.make_sample(args.name), args.output)
+        if args.command == 'solve':
+            from Services.Composer import Plan, solve
+            plan = Plan.restore(json.loads(Path(args.plan).read_bytes()))
+            saved = json.loads(Path(args.resume).read_bytes()) if args.resume else None
+            result = solve(plan, order=args.order, seed=args.seed, max_nodes=args.nodes,
+                           max_solutions=args.solutions, resume=saved, save_state=bool(args.checkpoint))
+            if args.checkpoint:
+                dump(result.checkpoint, args.checkpoint)
+            dump(dict(stop=result.record['stop'], status=result.record['status'], metrics=result.metrics))
+            if not result.feasible:
+                return 3
+            parent = c.read_project(args.parent) if args.parent else None
+            c.write_project(result.select(result.best_explored[0]).commit(parent), args.output)
+        elif args.command == "sample": c.write_project(c.make_sample(args.name), args.output)
         elif args.command == 'revise':
             project = c.read_project(args.project)
             c.revise(project, args.control)
