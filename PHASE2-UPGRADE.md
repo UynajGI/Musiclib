@@ -74,7 +74,7 @@ U0 冻结各项目的源码提交、文档版本、依赖、许可证和可执�
 
 完成条件为基线、上游复现、功能矩阵和任务清单齐全，每个缺口具有后续任务编号。U0 结束后立即实施确定的缺口，不等待其他已冻结案例的异步验收。
 
-截至 2026-12-17，本轮已合入 worktree 的实现批次：8af2416（演奏者和乐器族/伴奏），6851fd7（交换损失与 MusicXML 节拍表），ebc8a3c（证据覆盖/空检查）。abd2e62 提交首个规模测试入口，8f4b7d5 保留历史配器源码清单。`composer-scale-v2` 增加两组分段求解、整曲见证重读和第一段改写复核，命令见 [Composer 手册](Services/Composer/README.md#可复算规模测试)。四档正式测量、跨段依赖、12 类任务和四个上游工具的同题复现仍待验收。218 集成测试使用 `PYTHONPATH=.:Services/Composer python -m unittest Services.Composer.test_upgrade Services.Composer.test_release Services.Composer.test_generator_rules`。
+截至 2026-12-17，本轮已合入 worktree 的实现批次：8af2416（演奏者和乐器族/伴奏），6851fd7（交换损失与 MusicXML 节拍表），ebc8a3c（证据覆盖/空检查）。abd2e62 提交首个规模测试入口，8f4b7d5 保留历史配器源码清单。`composer-scale-v2` 增加两组分段求解、整曲见证重读和第一段改写复核，命令见 [Composer 手册](Services/Composer/README.md#可复算规模测试)。`Services.Composer.comparison` 建立了 12 类公开合成任务，默认每类 24 个变体、每题 10 个种子，保存题面与有限域枚举结果。四档正式测量、跨段依赖、独立保留题和四个上游工具的同题复现仍待验收。218 集成测试使用 `PYTHONPATH=.:Services/Composer python -m unittest Services.Composer.test_upgrade Services.Composer.test_release Services.Composer.test_generator_rules`。
 
 U1–U4 的本轮增量包括 13597cb 的材料长度适配与来源复算，07684e9 的词典序目标，以及逐小节节奏域与分段同时发声声部数约束。`test_upgrade.Binding`、`test_upgrade.Objectives` 和 `test_upgrade.Structure` 覆盖工程重读和谱面复验。材料绑定、逐小节节奏与词典序目标由 Python 检查，分段声部数量新增从谱面计算的 Lean 声明。
 

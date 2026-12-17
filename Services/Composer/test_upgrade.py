@@ -8,6 +8,26 @@ from Services.Composer import (Note, Plan, Rest, chord_tone_on_downbeat, compile
 from Services.Composer.generator_proof import replay_generator
 
 
+class Comparison(unittest.TestCase):
+    def test_task_collection(self):
+        from Services.Composer.comparison import FAMILIES, freeze, run
+        bundle = freeze(variants=1,seeds=2)
+        self.assertEqual(len(bundle['problems']),12)
+        self.assertEqual(bundle['sha256'],freeze(variants=1,seeds=2)['sha256'])
+        report = run(json.loads(json.dumps(bundle)))
+        self.assertEqual({p['family'] for p in report['problems']},set(FAMILIES))
+        for p in report['problems']:
+            first,second = p['runs']
+            self.assertEqual(first['status'],'optimal_in_domain',p)
+            self.assertGreater(first['solutions'],0)
+            self.assertEqual(first['solutions'],second['solutions'])
+            self.assertEqual({json.dumps(w,sort_keys=True) for w in first['witnesses']},
+                             {json.dumps(w,sort_keys=True) for w in second['witnesses']})
+        bundle['problems'][0]['plan']['bpm'] += 1
+        with self.assertRaisesRegex(ValueError,'frozen task'):
+            run(bundle)
+
+
 class Benchmark(unittest.TestCase):
     def test_replayable_profiles(self):
         from Services.Composer.benchmark import build_case, run

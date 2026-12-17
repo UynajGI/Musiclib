@@ -19,13 +19,13 @@ class Delivery(unittest.TestCase):
         runtime = json.loads(program['runtime.json'])
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)/'package.zip'
-            for removed in ('benchmark.py','generator_harmony.py'):
+            for removed in ('comparison.py','benchmark.py','generator_harmony.py'):
                 del program[removed], runtime['source_sha256'][removed]
                 program['runtime.json'] = c.canonical(runtime)
                 with zipfile.ZipFile(path,'w') as archive:
                     for name,data in release.freeze(project,program_files=program).items():
                         archive.writestr(name,data)
-                if removed == 'benchmark.py':
+                if removed in ('comparison.py','benchmark.py'):
                     self.assertEqual(release.replay(path,None)['status'],'package-integrity-passed')
                 else:
                     with self.assertRaisesRegex(ValueError,'source manifest'):

@@ -177,6 +177,15 @@ python Services/Composer/portfolio.py _out/portfolio-probability --backend proba
 
 [公理设计与验收](DESIGN.md) 记录了实验的样本范围、对照矩阵和测量方法。`experiments.py` 输出本次测量，发布时将其与 Git 提交号一同保存。`test_workflows.py` 检查 CLI 和 SDK 的四重奏流程。`test_repertoire.py` 检查材料替换、同题改写、越界及证据失效。`test_release.py` 检查离线重建、排名和包内文件。`test_composer.py` 检查项目和格式的兼容性。
 
+### 固定输入的小规模任务集
+
+```sh
+python -m Services.Composer.comparison --output tasks.json
+python -m Services.Composer.comparison --input tasks.json --output musiclib-results.json
+```
+
+第一条命令保存 12 类合成问题，每类默认 24 个调性或材料变体和 10 个固定种子。`--variants 1 --seeds 2` 用于小规模复验。任务包括旋律生成、联合求解、配和声、对位、续写、局部改写、变换、乐器分配、伴奏、变化节拍、自然调式与格式交换。第二条命令按冻结输入枚举有限域，独立复验每个候选，记录首解、已探索最优解、可行见证、停止原因和资源。`failed` 统计未完成全域枚举或无解的次数。每个变体的输入摘要和种子保存在文件内。当前题面公开，供开发与回归使用。独立保留题和上游原生程序由后续对标实验另行冻结。
+
 ### 可复算规模测试
 
 `composer-scale-v2` 包含固定节奏音高分配 `fixed` 和联合求解 `joint`，默认对 8×2、32×4、128×16、512×32 四档各生成 10 个不同输入。固定节奏每小节一个二选一音高。联合求解每小节有两种节奏、一组四音音域和 I、V 两种和弦，强拍限用和弦内音。两组都采用每声部一条音高硬规则。各小节无跨段依赖，按时间顺序求解，每段覆盖全部声部，段长为 `max(1, cells // voices)` 小节，`--cells` 默认为 64。得到首个可行解后冻结该段，拼接所有段，再对整曲执行 `verify_plan`。
