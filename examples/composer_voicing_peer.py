@@ -17,8 +17,14 @@ RANGES = ((72, 83), (55, 75), (47, 67), (36, 47))
 SCALE = (0, 2, 4, 5, 7, 9, 11)
 CONFIG = {
     'musiclib': dict(order='left_to_right', max_solutions=1, max_nodes=50000),
+    'musiclib-dp': dict(algorithm='dynamic_programming', fixed_outer=['s', 'b']),
     'musiclang': dict(method='voices', max_iter=100, max_norm=3, change_octave_fixed=False,
                       fixed_voices=['piano__0', 'piano__3']),
+}
+OBJECTIVES = {
+    'musiclib': 'first_feasible',
+    'musiclib-dp': 'minimum_sum_absolute_inner_semitone_motion',
+    'musiclang': 'musiclang_voice_leading_mean_all_voice_motion_with_soft_crossing',
 }
 
 
@@ -65,27 +71,34 @@ def musiclang_renderer():
     return render
 
 
-def musiclib_renderer():
+def musiclib_renderer(engine='musiclib'):
     from Services.Composer import Note, Plan, melodic_motion, music_rule, solve
+    if engine == 'musiclib-dp':
+        from Services.Composer.voicing import solve as optimize_voicing
 
     def render(case):
         slots = case['slots']
         rules = [music_rule(high + low, 'vertical', high, low, allowed=range(1, 49))
-                 for high, low in zip(PARTS, PARTS[1:])]
+                 for high, low in zip(PARTS, PARTS[1:])] if engine == 'musiclib' else []
         plan = Plan(key=case['key'], meter=(4, 4), sections=[('A', 2)],
                     parts=dict(zip(PARTS, RANGES)), rules=rules)
         plan = plan.progression([(1, slot['chord']) for slot in slots], functional=False)
         for part, field in [('s', 'soprano'), ('b', 'bass')]:
             plan = plan.line(part, [Note(slot[field], 1) for slot in slots])
-        for part in ('a', 't'):
-            plan = plan.rhythm(part, [[1] * 4]).prefer(melodic_motion(part), weight=1)
-        result = solve(plan, seed=case['seed'], **CONFIG['musiclib'])
-        search = dict(stop=result.record['stop'], nodes=result.record['nodes'], status=result.record['status'])
-        if not result.feasible:
+        if engine == 'musiclib-dp':
+            result = optimize_voicing(plan, fixed_outer=tuple(CONFIG[engine]['fixed_outer']))
+            search = dict(result.metrics, stop=result.metrics['status'], cost=result.cost)
+            score = result.score
+        else:
+            for part in ('a', 't'):
+                plan = plan.rhythm(part, [[1] * 4]).prefer(melodic_motion(part), weight=1)
+            result = solve(plan, seed=case['seed'], **CONFIG[engine])
+            search = dict(stop=result.record['stop'], nodes=result.record['nodes'], status=result.record['status'])
+            score = result.best_explored[0].score if result.feasible else None
+        if score is None:
             return None, search
-        chosen = result.best_explored[0]
         lines = []
-        for voice in chosen.score['voices']:
+        for voice in score['voices']:
             line, start = [], Fraction(0)
             for event in voice:
                 end = start + Fraction(*event['duration'])
@@ -144,8 +157,9 @@ def evaluate(case, output):
 
 
 def metadata(engine, start, count):
-    return dict(task='voicing', engine=engine, config=CONFIG[engine], start=start, count=count,
-                parts=list(PARTS), ranges=list(map(list, RANGES)), unit='quarter', cost_unit='semitone')
+    return dict(task='voicing', engine=engine, objective=OBJECTIVES[engine], config=CONFIG[engine],
+                start=start, count=count, parts=list(PARTS), ranges=list(map(list, RANGES)),
+                unit='quarter', cost_unit='semitone')
 
 
 def run(engine, start, count):
@@ -159,7 +173,7 @@ def run(engine, start, count):
         import tomllib
         project = Path(__file__).resolve().parents[1] / 'pyproject.toml'
         release = tomllib.loads(project.read_text(encoding='utf-8'))['project']['version']
-        render = musiclib_renderer()
+        render = musiclib_renderer(engine)
     rows = []
     for seed in range(start, start + count):
         case = inputs(seed)
@@ -178,7 +192,7 @@ def summarize(report):
     rows = report['rows']
     ns = sorted(row['elapsed_ns'] for row in rows)
     passed = [row['check'] for row in rows if row['check']['passed']]
-    return dict(engine=report['engine'], count=len(rows), passed=len(passed),
+    return dict(engine=report['engine'], objective=report['objective'], count=len(rows), passed=len(passed),
                 violations=Counter(v for row in rows for v in row['check']['violations']),
                 stops=Counter(row['search']['stop'] for row in rows),
                 complete_triads=sum(c['complete_triads'] for c in passed),
@@ -196,30 +210,36 @@ def paired_mean(deltas):
 
 
 def compare(reports, start, count):
-    for engine, report in zip(CONFIG, reports, strict=True):
-        if any(report[k] != value for k, value in metadata(engine, start, count).items()):
+    engines = tuple(report.get('engine') for report in reports)
+    if engines not in (('musiclib', 'musiclang'), ('musiclib-dp', 'musiclang'), ('musiclib-dp', 'musiclib')):
+        raise ValueError('expected Musiclib versus MusicLang, or optimized versus first feasible')
+    for engine, report in zip(engines, reports, strict=True):
+        if any(report.get(key) != value for key, value in metadata(engine, start, count).items()):
             raise ValueError('mismatched peer run')
-        if engine == 'musiclang' and report['version'] != '0.26.0':
+        if engine == 'musiclang' and report.get('version') != '0.26.0':
             raise ValueError('wrong MusicLang release')
         for seed, row in zip(range(start, start + count), report['rows'], strict=True):
             case = inputs(seed)
             if (digest(case) != digest(row['case']) or digest(row['check']) != digest(evaluate(case, row['output']))
+                    or engine == 'musiclib-dp' and row['check']['passed'] and row['search']['cost'] != row['check']['inner_cost']
                     or type(row['elapsed_ns']) is not int or row['elapsed_ns'] < 0):
                 raise ValueError(f'invalid peer witness at {seed}')
+    left_name, right_name = engines
     pairs = []
     for left, right in zip(*(report['rows'] for report in reports), strict=True):
         a, b = left['check'], right['check']
         both = a['passed'] and b['passed']
-        pairs.append(dict(seed=left['case']['seed'], musiclib=a, musiclang=b, both=both,
+        pairs.append(dict(seed=left['case']['seed'], **{left_name: a, right_name: b}, both=both,
                           delta_inner=a['inner_cost'] - b['inner_cost'] if both else None,
                           delta_ns=left['elapsed_ns'] - right['elapsed_ns']))
     both = [p for p in pairs if p['both']]
     deltas = [p['delta_inner'] for p in both]
-    paired = dict(both=len(both), direction='musiclib - musiclang',
-                  feasibility=paired_mean([p['musiclib']['passed'] - p['musiclang']['passed'] for p in pairs]),
+    paired = dict(both=len(both), direction=f'{left_name} - {right_name}',
+                  objectives={e: OBJECTIVES[e] for e in engines},
+                  feasibility=paired_mean([p[left_name]['passed'] - p[right_name]['passed'] for p in pairs]),
                   inner_cost=paired_mean(deltas), lower=sum(d < 0 for d in deltas), equal=deltas.count(0),
                   higher=sum(d > 0 for d in deltas),
-                  mean_inner={e: statistics.fmean(p[e]['inner_cost'] for p in both) if both else None for e in CONFIG})
+                  mean_inner={e: statistics.fmean(p[e]['inner_cost'] for p in both) if both else None for e in engines})
     return dict(task='voicing', hashes=list(map(digest, reports)), summary=list(map(summarize, reports)),
                 paired=paired, pairs=pairs)
 
@@ -228,7 +248,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('engine', choices=(*CONFIG, 'compare'))
     parser.add_argument('output', type=Path)
-    parser.add_argument('--reports', type=Path, nargs=2, metavar=('MUSICLIB', 'MUSICLANG'))
+    parser.add_argument('--reports', type=Path, nargs=2, metavar=('LEFT', 'RIGHT'))
     parser.add_argument('--start', type=int, default=0)
     parser.add_argument('--count', type=int, default=240)
     args = parser.parse_args()

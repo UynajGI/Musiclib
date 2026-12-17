@@ -1,0 +1,110 @@
+from fractions import Fraction
+from itertools import pairwise
+import unittest
+
+from Services.Composer import Note, Plan, music_rule, solve as composer_solve, verify_plan
+from Services.Composer.generator_check import midi
+from Services.Composer.voicing import solve
+
+
+def cadence(tenor_target):
+    plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)],
+                parts={'s': (72, 79), 'a': (64, 71), 't': (55, 62), 'b': (43, 48)})
+    plan = plan.progression([(1, 'V'), (1, 'I')], functional=False)
+    plan = plan.line('s', [Note(74), Note(72)])
+    plan = plan.line('a', [Note([67, 71]), Note([64, 67])])
+    plan = plan.line('t', [Note([59]), Note([tenor_target])])
+    return plan.line('b', [Note(43), Note(48)])
+
+
+def motion(score):
+    return sum(abs(midi(a) - midi(b)) for voice in score['voices'][1:-1] for a, b in pairwise(voice))
+
+
+class FixedOuterVoicing(unittest.TestCase):
+    def check_exhaustive(self, plan):
+        data = plan.data
+        data['rules'] = [music_rule(high + low, 'vertical', high, low, allowed=range(1, 128))
+                         for high, low in pairwise(data['names'])]
+        exhaustive = composer_solve(Plan.restore(data), order='left_to_right', max_solutions=None)
+        self.assertEqual(exhaustive.record['stop'], 'exhausted')
+        result = solve(plan, fixed_outer=('s', 'b'))
+        self.assertEqual(result.feasible, exhaustive.feasible)
+        if not result.feasible:
+            self.assertIsNone(result.cost)
+            self.assertIsNone(result.score)
+            return result
+        self.assertEqual(result.cost, min(motion(candidate.score) for candidate in exhaustive.candidates))
+        self.assertEqual(result.cost, motion(result.score))
+        self.assertEqual(result.evidence['status'], 'passed')
+        self.assertEqual(verify_plan(plan, result.score, list(result.harmony))['status'], 'passed')
+        for row in zip(*result.pitches, strict=True):
+            self.assertTrue(all(high > low for high, low in pairwise(row)))
+        return result
+
+    def test_leading_tone(self):
+        result = self.check_exhaustive(cadence(60))
+        self.assertEqual(result.cost, 1)
+        self.assertEqual(result.pitches, ((74, 72), (67, 67), (59, 60), (43, 48)))
+        failed = self.check_exhaustive(cadence(55))
+        self.assertEqual(failed.metrics['reason'], 'no_resolved_path')
+
+    def test_seventh_resolution_and_variable_duration(self):
+        plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)],
+                    parts={'s': (72, 79), 'a': (60, 69), 'b': (43, 48)})
+        half = Fraction(1, 2)
+        plan = plan.progression([(half, 'I'), (half, 'V7'), (1, 'I')])
+        plan = plan.line('s', [Note(72, half), Note(74, half), Note(72)])
+        plan = plan.line('b', [Note(48, half), Note(43, half), Note(48)])
+        for target in ([60, 64, 67], [67]):
+            with self.subTest(target=target):
+                candidate = plan.line('a', [Note([60, 67], half), Note(65, half), Note(target)])
+                result = self.check_exhaustive(candidate)
+                self.assertEqual(result.feasible, 64 in target)
+                if result.feasible:
+                    self.assertEqual(result.pitches[1], (67, 65, 64))
+                    self.assertEqual(result.cost, 3)
+
+    def test_implicit_inner_domain_and_ties(self):
+        plan = Plan(key='C major', meter=(1, 4), sections=[('A', 1)],
+                    parts={'s': (72, 72), 'a': (16, 23), 'b': (12, 12)})
+        plan = plan.progression([(1, 'I')]).line('s', [Note(72, id='top')]).line('b', [Note(12)])
+        result = solve(plan, fixed_outer=('s', 'b'))
+        self.assertEqual(result.pitches, ((72,), (16,), (12,)))
+        self.assertEqual(result.cost, 0)
+        self.assertEqual(result.score['voices'][0][0]['id'], 'top')
+        self.assertNotIn('a', plan.data['lines'])
+        self.assertEqual(result.pitches, self.check_exhaustive(plan.line('a', [Note()])).pitches)
+
+    def test_rejects_crossing_unison_and_wrong_bass(self):
+        plan = Plan(key='C major', meter=(1, 4), sections=[('A', 1)],
+                    parts={'s': (67, 72), 'a': (60, 72), 'b': (48, 52)}).progression([(1, 'I')])
+        plan = plan.line('s', [Note(67)])
+        for alto, bass in ((72, 48), (67, 48), (64, 52)):
+            with self.subTest(alto=alto, bass=bass):
+                failed = self.check_exhaustive(plan.line('a', [Note(alto)]).line('b', [Note(bass)]))
+                self.assertEqual(failed.metrics['reason'], 'empty_harmonic_domain')
+
+    def test_minimum_motion_can_require_a_larger_first_step(self):
+        plan = Plan(key='C major', meter=(3, 4), sections=[('A', 1)],
+                    parts={'s': (72, 72), 'a': (60, 67), 'b': (48, 48)})
+        plan = plan.progression([(1, 'I')] * 3, functional=False)
+        plan = plan.line('s', [Note(72)] * 3).line('b', [Note(48)] * 3)
+        plan = plan.line('a', [Note(64), Note([60, 67]), Note(60)])
+        result = self.check_exhaustive(plan)
+        self.assertEqual(result.pitches[1], (64, 60, 60))
+        self.assertEqual(result.cost, 4)
+
+    def test_rejects_unsupported_inputs(self):
+        plan = cadence(60)
+        with self.assertRaisesRegex(ValueError, 'plain fixed-outer-voice plan'):
+            solve(plan, fixed_outer=('a', 'b'))
+        data = plan.data
+        del data['lines']['s']
+        ambiguous = Plan.restore(data).line('s', [Note([74, 79]), Note(72)])
+        with self.assertRaisesRegex(ValueError, 'fixed to one pitch'):
+            solve(ambiguous, fixed_outer=('s', 'b'))
+        with self.assertRaisesRegex(ValueError, 'one fixed chord'):
+            solve(plan.progression([(1, ['V', 'V7']), (1, 'I')]), fixed_outer=('s', 'b'))
+        with self.assertRaisesRegex(ValueError, 'additional constraints'):
+            solve(plan.progression([(1, 'V'), (1, 'I')], chorale=True), fixed_outer=('s', 'b'))
