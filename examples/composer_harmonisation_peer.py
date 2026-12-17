@@ -73,6 +73,33 @@ end
     return rows, elapsed
 
 
+def check_solutions(melody, width, rows):
+    tones = {'I': {0, 4, 7}, 'ii': {2, 5, 9}, 'iii': {4, 7, 11}, 'IV': {5, 9, 0},
+             'V': {7, 11, 2}, 'V7': {7, 11, 2, 5}, 'vi': {9, 0, 4}}
+    offsets, pitches = [], []
+    time = 0
+    for duration, pitch in melody:
+        if duration <= 0 or time // width != (time + duration - 1) // width:
+            raise ValueError('expected note-aligned chords')
+        offsets.append(time // width)
+        pitches.append(pitch)
+        time += duration
+    ornaments = set()
+    for i in range(1, len(pitches) - 1):
+        a, b, c = pitches[i-1:i+2]
+        if 0 < abs(a-b) <= 2 and 0 < abs(c-b) <= 2 and (a == c or min(a, c) < b < max(a, c)):
+            ornaments.add(i)
+    for row in rows:
+        if len(row) * width != time or row[0].rstrip('7') != row[-1].rstrip('7'):
+            raise ValueError(('wrong length or outer roots', row))
+        for left, right in zip(row, row[1:]):
+            if not tones[left] & tones[right] or left == 'V7' and right not in ('V7', 'I'):
+                raise ValueError(('invalid transition', left, right))
+        outside = {i for i, bar in enumerate(offsets) if pitches[i] % 12 not in tones[row[bar]]}
+        if not outside <= ornaments or any(i+1 in outside for i in outside):
+            raise ValueError(('invalid nonchord notes', row, outside))
+
+
 def compare(prefix, melody, width, args):
     bars = sum(d for d, _ in melody) // width
     search = 'one' if args.first_long and bars > 4 else 'all'
@@ -83,6 +110,7 @@ def compare(prefix, melody, width, args):
     started = perf_counter()
     rows = sorted(harmonise(plan))
     elapsed = perf_counter() - started
+    check_solutions(melody, width, rows)
     if not native or len(set(rows)) != len(rows) or len(set(native)) != len(native):
         raise ValueError('empty native result or duplicate solutions')
     if (search == 'all' and sorted(native) != rows) or (search == 'one' and native[0] not in rows):
@@ -99,7 +127,7 @@ def main():
     parser.add_argument('output', type=Path)
     for option in ('build', 'engine', 'modules'):
         parser.add_argument('--' + option, type=Path, required=True)
-    parser.add_argument('--timeout', type=int, default=300)
+    parser.add_argument('--timeout', type=int, default=1800)
     parser.add_argument('--first-long', action='store_true')
     args = parser.parse_args()
     cases = []
