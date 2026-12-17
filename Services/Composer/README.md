@@ -124,6 +124,21 @@ rows = all_interval_rows([0, 1] + [None]*10, max_solutions=2)
 project = generate('serial', material={'row': rows['rows'][0]}, count=1)
 ```
 
+### 固定外声部的配音
+
+`optimize_voicing` 在固定和声时段内枚举符合音域、和弦及转位的严格有序配音，按相邻时段的解决规则连接，用动态规划最小化所有内声部移动的半音数之和。每个声部每个时段一个音，首尾声部给定，其余声部可使用音域或离散音高域。`VoicingResult` 保存可行性、各部音高、代价、成谱、独立复核和搜索统计。额外规则、休止和节奏选择请用通用 `solve`。
+
+```python
+from Services.Composer import Note, Plan, optimize_voicing
+
+plan = Plan(key='C major', meter=(2,4), sections=[('A',1)],
+            parts={'s':(72,74),'a':(64,71),'t':(55,62),'b':(43,48)})
+plan = plan.progression([(1,'V'),(1,'I')], functional=False)
+plan = plan.line('s',[Note(74),Note(72)]).line('b',[Note(43),Note(48)])
+result = optimize_voicing(plan, fixed_outer=('s','b'))
+assert result.feasible and result.evidence['status'] == 'passed'
+```
+
 ### 带权文法的导入和抽样
 
 `Grammar.from_improvisor` 从文本中读取指定起始符可达的固定长度子文法。每条 `rule` 单独占一行。右部可以包含非终结符和 C、S、A、R、L、X 角色，时值支持附点和连音。每个非终结符独立归一化权重。`start='P'` 支持 `(base (P 0) () 1)` 与 `(rule (P Y) (Seg2 (P (- Y 240))) 1)` 形式的单参数尾递归。每四分音符占 120 个时间单位。递减量须为正整数。`limit` 限制编译的剩余时长状态数及推导步数，`depth` 限制递归深度。递归入口允许在目标时长处结束，跨越终点的音符整音舍弃。时长未填满或末尾趋近音未解决时，`sample` 重新抽样并记录拒绝次数。上游演奏参数不参与转换。

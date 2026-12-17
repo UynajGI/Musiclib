@@ -34,7 +34,7 @@ jobs:
       - name: Install Composer and run documented workflows outside the repository
         run: python scripts/composer_e2e.py
       - name: Check Composer upgrades
-        run: python -m unittest Services.Composer.test_upgrade Services.Composer.test_weighted_accompaniment
+        run: python -m unittest Services.Composer.test_upgrade Services.Composer.test_weighted_accompaniment Services.Composer.test_voicing
       - name: Check Composer imports and public delivery workflows
         if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.12'
         run: |

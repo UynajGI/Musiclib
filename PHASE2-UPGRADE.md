@@ -94,7 +94,7 @@ U5 当前覆盖演奏者占用、基础复音数、键盘同手跨度、管乐�
 | L2 | MusicLang `write/melody.py`、`write/score.py` | U1 `seq`、`sim`、`transform` | `multitrack` 双方各通过 240 题，按声部复算有理时值和休止 |
 | L3 | MusicLang `transform/composing/pattern.py`、`patternator.py` | U3、U5 `texture`、`accompany` | 已测单方伴奏，待比较跨和弦复用及重配器 |
 | L4 | MusicLang `transform/composing/voice_leading.py` | U3 `progression` | 首解基线 240/240 通过，原生 232/240 通过。共同通过题的内声部移动均高于原生 |
-| I1 | Impro-Visor `lickgen/Grammar.java` 与 `grammars/chord+approach.grammar` | U3 `Grammar.from_improvisor`、`sample` | `composer_grammar_peer.py` 已比较固定长度子文法分布。参数化递归入口待实现 |
+| I1 | Impro-Visor `lickgen/Grammar.java` 与 `grammars/chord+approach.grammar` | U3 `Grammar.from_improvisor`、`sample` | `composer_grammar_peer.py` 已比较固定子文法和原生单参数递归入口，时长截断单列 |
 | I2 | Impro-Visor `lickgen/LickGen.java`、`NoteChooser.java` | U3 `phrase`、`propose` | 两组和声下三种方法共 768 份实谱通过，包围音待比较 |
 | I3 | Impro-Visor `style/Style.java` | U3、U5 `accompany`、`weighted_accompaniment` | 已提取原生 swing 三轨，按小节比较固定与带权伴奏型 |
 | S1 | Strasheela `01-AllIntervalSeries.oz` | U3 `all_interval_rows` | `composer_series_peer.py` 已核对固定首音的完整解集，运行成本待统一 |
@@ -152,6 +152,14 @@ L4 的 `e3c6115`（集成提交 `53b11e0`）在 12 个大调中固定八个三�
 S2 的 `3865347` 在上游十一音定旋律上独立穷举。Composer 使用 777 个节点，两端各 151 个不同解。排序后 SHA-256 为 `e87b05d6858dba3f9bccf900d626999a105dffdd494c6d34603dbdfa993af2b2`。单次 Python 函数耗时 5.572 秒，Oz 进程耗时 0.800 秒。`fux-3865347.4AcwfaxB` 另存 S1 重跑结果，3856 条解的摘要保持一致。`1644aba` 的合规谱与 `3865347` 的首音篡改谱各 9 条声明通过内核和公理检查，后者检出首尾音程、同向进行和移动总量违规。`732b36a` 补测两条内置硬规则的十种工程篡改。
 
 ### 爵士旋律与伴奏实验
+
+I1 的 `3951d59` 通过 `examples/composer_grammar_peer.py --recursive` 直接运行 `chord+approach.grammar` 的起始符 `P`。每拍 120 个时间单位，单参数尾递归按剩余时长展开。两端都排除时长不足和末尾没有解决目标的趋近音。按事件数、趋近音及休止是否出现比较保留样本。原生独立抽样，Composer 按种子重复抽样至取得 5000 份。原始样本和逐项计数位于 `grammar-3951d59.1qkOC0tq/results`。
+
+| 拍数 | 原生抽样数 | 原生时长不足 / 趋近音未解决 | Composer 抽样数 | Composer 长度或事件数越界 / 趋近音未解决 | 总变差距离 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 3 | 5000 | 804 / 139 | 6185 | 1020 / 165 | 0.01753 |
+| 4 | 5000 | 10 / 164 | 5174 | 19 / 155 | 0.03623 |
+| 8 | 5000 | 27 / 134 | 5167 | 28 / 139 | 0.03333 |
 
 I2 的 `e7df5ed`（集成提交 `9ab6e3e`）调用原生 `LickGen.fillPartOfMelody`，与 `phrase`、硬约束 `propose` 比较 `C4 R8 A8 C4 A8 C8`。两组和声 C–C、C–Dm，每种方法各 128 次，共 768 份实谱和 1536 次半音解决通过。换和弦时的上行与下行次数，原生为 114 和 14，Composer 两种方法均为 64 和 64。Composer 按种子交替指定方向。范围限 `slope -6 6` 分支。记录位于 `lick.8rk6mZEj/test-e7df5ed.AZEFdkfL/results`。
 

@@ -4,7 +4,7 @@ import unittest
 
 from Services.Composer import Note, Plan, music_rule, solve as composer_solve, verify_plan
 from Services.Composer.generator_check import midi
-from Services.Composer.voicing import solve
+from Services.Composer import optimize_voicing as solve
 
 
 def cadence(tenor_target):

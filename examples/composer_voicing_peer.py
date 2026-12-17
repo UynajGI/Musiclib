@@ -74,7 +74,7 @@ def musiclang_renderer():
 def musiclib_renderer(engine='musiclib'):
     from Services.Composer import Note, Plan, melodic_motion, music_rule, solve
     if engine == 'musiclib-dp':
-        from Services.Composer.voicing import solve as optimize_voicing
+        from Services.Composer import optimize_voicing
 
     def render(case):
         slots = case['slots']
