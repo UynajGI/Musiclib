@@ -129,6 +129,19 @@ class FixedOuterVoicing(unittest.TestCase):
         self.assertNotIn('a', plan.data['lines'])
         self.assertEqual(result.pitches, self.check_exhaustive(plan.line('a', [Note()])).pitches)
 
+    def test_score_matches_general_solver_across_barlines(self):
+        plan = Plan(key='C major', meter=(2, 4), sections=[('A', 2)],
+                    parts={'s': (72, 72), 'a': (64, 64), 'b': (48, 48)})
+        lengths = [1, 2, 1]
+        plan = plan.progression([(n, 'I') for n in lengths], functional=False)
+        plan = plan.line('s', [Note(dict(letter='B', alter=1, octave=4), n) for n in lengths])
+        plan = plan.line('b', [Note(48, n, id=f'bass-{i}') for i, n in enumerate(lengths)])
+        result = solve(plan, fixed_outer=('s', 'b'))
+        explicit = plan.line('a', [Note([64], n) for n in lengths])
+        expected = composer_solve(explicit, max_solutions=1).candidates[0].score
+        self.assertEqual(result.score, expected)
+        self.assertEqual([e['id'] for e in result.score['voices'][1]], ['g:a:0:0', 'g:a:0:1', 'g:a:1:0'])
+
     def test_rejects_crossing_unison_and_wrong_bass(self):
         plan = Plan(key='C major', meter=(1, 4), sections=[('A', 1)],
                     parts={'s': (67, 72), 'a': (60, 72), 'b': (48, 52)}).progression([(1, 'I')])

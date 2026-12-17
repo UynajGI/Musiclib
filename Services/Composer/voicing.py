@@ -2,11 +2,10 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 from . import composer as c
-from .generator import solve as composer_solve
+from .generator import _bars
 from .generator_check import verify_plan
-from .generator_harmony import analyze, connects, resolution
+from .generator_harmony import analyze, connects, resolution, spelled
 from .generator_plan import Note, Plan, event_data, q
-from .generator_rules import music_rule
 
 
 @dataclass(frozen=True)
@@ -106,22 +105,20 @@ def _shortest_path(data, chords, candidates, metrics, omission_cost):
     return cost, tuple(zip(*reversed(path), strict=True))
 
 
-def _realize(data, pitches):
-    names = data['names']
-    for name, line in zip(names, pitches, strict=True):
-        for event, pitch in zip(data['lines'][name], line, strict=True):
-            if 'pitch' not in event:
-                event['domain'] = [pitch]
-    data['rules'] = [music_rule(f'order-{i}', 'vertical', high, low, allowed=range(1, 128))
-                     for i, (high, low) in enumerate(zip(names, names[1:]))]
-    search = composer_solve(Plan.restore(data), seed=0, order='left_to_right', max_solutions=1)
-    if not search.feasible:
-        raise RuntimeError('Composer rejected the optimal voicing: ' + search.record['stop'])
-    score = search.candidates[0].score
-    actual = tuple(tuple(c._midi_pitch(event['pitch']) for event in voice) for voice in score['voices'])
-    if actual != pitches:
-        raise RuntimeError('Composer changed an optimized pitch')
-    return score, search.record['nodes']
+def _realize(data, pitches, chords):
+    voices = []
+    for name, line in zip(data['names'], pitches, strict=True):
+        items = ((i, j, item) for i, bar in enumerate(_bars(data, name)) for j, item in enumerate(bar))
+        voice = []
+        for (i, j, item), key, chord in zip(items, line, chords, strict=True):
+            pitch = item['pitch'] if 'pitch' in item else spelled(chord, key)
+            event = dict(id=item['id'] or f'g:{name}:{i}:{j}', pitch=pitch, duration=item['duration'])
+            voice.append(item.get('fixed', event))
+        voices.append(voice)
+    actual = tuple(tuple(c._midi_pitch(event['pitch']) for event in voice) for voice in voices)
+    if actual != pitches or any(a <= b for row in zip(*actual, strict=True) for a, b in zip(row, row[1:])):
+        raise RuntimeError('inconsistent realized voicing')
+    return dict(version=1, voices=voices)
 
 
 def solve(plan: Plan, *, fixed_outer: tuple[str, str], require_complete: bool = False,
@@ -148,7 +145,7 @@ def solve(plan: Plan, *, fixed_outer: tuple[str, str], require_complete: bool = 
         return VoicingResult(False, (), spans, labels, None, None, None,
                              dict(metrics, status='infeasible', reason=reason))
     cost, pitches = solution
-    score, nodes = _realize(data, pitches)
+    score = _realize(data, pitches, chords)
     evidence = verify_plan(plan, score, list(labels))
     if evidence['status'] != 'passed':
         raise RuntimeError('verify_plan rejected the optimal voicing')
@@ -159,5 +156,5 @@ def solve(plan: Plan, *, fixed_outer: tuple[str, str], require_complete: bool = 
     if cost != movement + omission_cost * omitted:
         raise RuntimeError('inconsistent realized voicing cost')
     return VoicingResult(True, pitches, spans, labels, cost, score, evidence,
-                         dict(metrics, status='optimal', composer_search_nodes=nodes,
+                         dict(metrics, status='optimal', composer_search_nodes=0,
                               inner_motion=movement, omitted_tones=omitted))
