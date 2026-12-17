@@ -7,6 +7,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from Services.Composer import Plan, solve, verify_plan
+from Services.Composer.weighted_accompaniment import weighted_accompaniment
 
 
 PPQ = 480
@@ -38,14 +39,35 @@ def native(args):
     return samples
 
 
-def accompaniment():
-    voices = ['root', 'third', 'fifth', 'seventh']
-    parts = {'bass': (31, 47), **{name: (45, 69) for name in voices}, 'drums': (35, 81)}
+VOICES = ['root', 'third', 'fifth', 'seventh']
+ALTERNATIVES = {
+    'bass': [(3, [1, 1, 1, 1]), (1, [(1, 3), (1, 3), (1, 3), (1, 2), 1])],
+    'chord': [(5, [1, 0, 0, 0]), (1, [0, 1, 0, 0]), (3, [1, 0, 1, 0]), (1, [1, 1, 1, 0])],
+    'drums': [(1, [(0, 2), 51, (42, 3), (51, 3), (42, 2), 51]),
+              (2, [(0, 2), 51, (42, 2), 51, (51, 3), (42, 2), 51])],
+}
+
+
+def base_plan():
+    parts = {'bass': (31, 47), **{name: (45, 69) for name in VOICES}, 'drums': (35, 81)}
     plan = Plan(key='C major', meter=(4, 4), sections=[('A', len(CHORDS))], parts=parts)
-    plan = plan.progression([(4, s) for s in SYMBOLS], functional=False)
-    plan = plan.accompany('bass', 'bass', pattern=PATTERNS['bass'])
-    plan = plan.accompany(voices, 'chord', pattern=PATTERNS['chords'])
+    return plan.progression([(4, s) for s in SYMBOLS], functional=False)
+
+
+def accompaniment():
+    plan = base_plan().accompany('bass', 'bass', pattern=PATTERNS['bass'])
+    plan = plan.accompany(VOICES, 'chord', pattern=PATTERNS['chords'])
     return plan.accompany('drums', 'drums', pattern=PATTERNS['drums'])
+
+
+def sampled(seed):
+    plan = base_plan()
+    draws = {}
+    for i, (style, alternatives) in enumerate(ALTERNATIVES.items()):
+        voices = VOICES if style == 'chord' else style
+        plan, draws[style] = weighted_accompaniment(plan, voices, style, alternatives,
+                                                   seed=seed * len(ALTERNATIVES) + i)
+    return dict(compose(plan, seed), draws=draws, plan=plan.data)
 
 
 def compose(plan, seed):
@@ -123,14 +145,18 @@ def main():
     plan = accompaniment()
     records = [compose(plan, i) for i in range(args.count)]
     (args.output / 'musiclib.json').write_text(json.dumps(dict(plan=plan.data, records=records)), encoding='utf-8')
+    weighted = [sampled(i) for i in range(args.count)]
+    (args.output / 'weighted.json').write_text(json.dumps(weighted), encoding='utf-8')
     summary = dict(samples_per_engine=args.count, chords=CHORDS, symbols=SYMBOLS, pitch_classes=TONES,
                    ppq=PPQ, beats_per_bar=4, patterns=PATTERNS, native=measure(foreign),
-                   musiclib=measure([r['events'] for r in records]),
-                   scope=['原生 My.voc 的 swing 随机选择伴奏型。Composer 使用固定 accompany 音型，鼓轨首拍休止以避开和声起点的音高约束。',
+                   musiclib=measure([r['events'] for r in records]), alternatives=ALTERNATIVES,
+                   weighted=measure([r['events'] for r in weighted]),
+                   scope=['原生 My.voc 的 swing 随机选择伴奏型。Composer 保留固定 accompany 基线，另按小节抽取人工设定权重的音型。',
+                          '两种 Composer 配置均让鼓轨在小节起点休止以避开和声音高约束，低音使用和弦根音。',
                           '按每轨同一时刻合并音头。原生读取正力度 MIDI Note On，Composer 从验证后的乐谱换算时刻。',
                           '和弦归属按发音时刻的七和弦四音统计，未比较延伸音的功能、演奏时长、力度或音色。'])
     (args.output / 'summary.json').write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding='utf-8')
-    print(json.dumps({k: summary[k] for k in ('native', 'musiclib')}))
+    print(json.dumps({k: summary[k] for k in ('native', 'musiclib', 'weighted')}))
 
 
 if __name__ == '__main__':
