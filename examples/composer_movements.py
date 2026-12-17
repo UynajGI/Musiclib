@@ -119,10 +119,12 @@ def run(seed, path):
     final.select(candidate).commit(project)
     rewritten = perf_counter()
     failures = negative_checks(rhythm, candidate)
+    if current(project, parent['version_id']) != parent:
+        raise ValueError('changed parent')
     write_project(project, path)
     saved = read_project(path)
-    if len(saved['versions']) != 3 or current(saved, parent['version_id']) != parent:
-        raise ValueError('changed parent')
+    if len(saved['versions']) != 3 or saved != json.loads(json.dumps(project)):
+        raise ValueError('project round trip failed')
     for version in saved['versions']:
         if verify(version['score'], version['spec'])['status'] != 'passed':
             raise ValueError('saved version failed verification')
