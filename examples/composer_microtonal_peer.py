@@ -77,100 +77,32 @@ def verify(rows, intervals):
                 max_error_cents=max_error, non_semitones=sum(p % 6 != 0 for row in rows for p in row['pitches']))
 
 
-def native_program(text, intervals, sets):
+def native_program(text, aux):
     source = re.sub(r'/\*.*?\*/|%[^\n]*', '', text, flags=re.S)
-    defaults = source[source.index('Default = unit('):source.index('As = {Adjoin')]
-    checks = source[source.index('{DistinctSimPitchClasses MyScore}'):source.index('proc {DistinctSimPitchClasses')]
-    checks = checks[:checks.index('end')].replace('HS.rules.pairwiseDistinct', 'Unique')
-    rules = source[source.index('proc {DistinctSimPitchClasses'):source.index('fun {MkInfoCheck Info}')]
-    rules = re.sub(r'\s+', ' ', rules)
-    access = {
-        '{{MyScore findItem($ {MkInfoCheck voice(1)})} forAllItems(MyRule)}': '{ForAll MyScore.1 MyRule}',
-        '{{MyScore getItems($)}.1 forAllItems(MyRule)}': '{ForAll MyScore.1 MyRule}',
-        '{MyScore findItem($ {MkInfoCheck voice(VoiceNo)})}': '{List.last MyScore}',
-        '{MyNote getSimultaneousItems($ test:isNote)}': 'MyNote.others',
-        '{HighestNote getSimultaneousItems($ test:isNote)}': 'HighestNote.others',
-        '{BassNote getSimultaneousItems($ test:HS.score.isChord)}.1': 'BassNote.chord',
-        '{BassVoice getItems($)}': 'BassVoice', '{ChordSeq getItems($)}': 'ChordSeq',
-        '{LUtils.butLast {MyScore getItems($)}}': 'MyScore',
-        '{MyVoice mapItems($ getPitch)}': '{Map MyVoice fun {$ N} N.pitch end}',
-        '{HS.db.getInternalIntervalDB}': 'Intervals',
-        '{Select.fd IntervalDB Index IntervalVal}': '{FD.element Index IntervalDB IntervalVal}',
-        '{Select.fd FeatDB MyInterval.index}': '{Pick MyInterval.index FeatDB}',
-        '{HS.score.transposePC Root1 PartchInterval.value Root2}': '{Transpose Root1 PartchInterval.value Root2}',
-    }
-    for old, new in access.items():
-        if old not in rules:
-            raise ValueError(f'unknown source method {old}')
-        rules = rules.replace(old, new)
-    rules = re.sub(r'\{(\w+) get(\w+)\(\$\)\}', lambda m: m[1] + '.' + m[2][0].lower() + m[2][1:], rules)
-    ratios = ' '.join(f'{n}#{d}' for n, d, _, _ in intervals)
-    degrees = ' '.join(str(x[2]) for x in intervals)
-    limits = ' '.join(str(x[3]) for x in intervals)
-    return f'''functor
+    body = source[source.index('PitchesPer100Cent ='):source.index('fun {PC2RatioVS PC}')]
+    creators = aux[aux.index('fun {MakeNote NoteRecord}'):aux.index('seq:Score.sequential)', aux.index('MyCreators =')) + len('seq:Score.sequential)')]
+    return '''functor
 import FD FS Search System Application
+Score at 'x-ozlib://anders/strasheela/source/ScoreCore.ozf'
 LUtils at 'x-ozlib://anders/strasheela/source/ListUtils.ozf'
 MUtils at 'x-ozlib://anders/strasheela/source/MusicUtils.ozf'
 Pattern at 'x-ozlib://anders/strasheela/Pattern/Pattern.ozf'
+HS at 'x-ozlib://anders/strasheela/HarmonisedScore/HarmonisedScore.ozf'
+Select at 'x-ozlib://duchier/cp/Select.ozf'
 define
-PitchesPer100Cent = 6
-fun {{RatioToKeynum R}} {{FloatToInt {{MUtils.ratioToKeynumInterval R 72.0}}}} end
-Intervals = unit(interval:{{Map [{ratios}] RatioToKeynum}} dissonanceDegree:[{degrees}] limit:[{limits}])
-Shapes = [{{Map [{sets[0]}] RatioToKeynum}} {{Map [{sets[1]}] RatioToKeynum}}]
-{defaults}
-{rules}
-''' + '''
-proc {Unique Chords}
-   {FD.distinctD {Map Chords fun {$ C} X = {FD.decl} in X =: 72*C.index + C.root X end}}
-end
-proc {Pick I Items X}
-   X = {FD.int 0#71}
-   {FD.element I Items X}
-end
-proc {Transpose A B C}
-   X = {FD.int 0#142}
-in
-   C = {FD.int 0#71}
-   X =: A+B
-   {FD.modI X 72 C}
-end
-fun {MakeChord}
-   I = {FD.int 1#2}
-   Root = {FD.int 0#71}
-   Base = {Pick I [0 30]}
-   T = {Transpose Root {Pick I [0 42]}}
-   Original = {FS.var.upperBound 0#71}
-   PCs = {Map [1 2 3 4] fun {$ J}
-      Offset = {Pick I {Map Shapes fun {$ Shape} {Nth Shape J} end}}
-   in
-      {FS.include Offset Original}
-      {Transpose T Offset}
-   end}
-   NS = {Map [59 57 55 48] fun {$ Lo}
-      Pitch = {FD.int Lo*6#(Lo*6+72)}
-      PC = {FD.int 0#71}
-   in
-      {FD.modI Pitch 72 PC}
-      {FD.sum {Map PCs fun {$ P} (P =: PC) end} '=:' 1}
-      note(pitch:Pitch pitchClass:PC chord:_ others:_)
-   end}
-   C = chord(index:I root:Root untransposedRoot:Base
-             untransposedPitchClasses:Original notes:NS)
-in
-   {FS.card Original 4}
-   NS.1.others = NS.2
-   {List.last NS}.chord = C
-   C
-end
+''' + creators + '''
+Aux = unit(myCreators:MyCreators)
+''' + body + '''
 proc {Solve Rows}
-   As = Default
-   Chords = {LUtils.collectN As.chordNo MakeChord}
-   ChordSeq = Chords
-   MyScore = {Map [1 2 3 4] fun {$ I} {Map Chords fun {$ C} {Nth C.notes I} end} end}
+   S Voices Chords
 in
-''' + checks + '''
-   Rows = {Map Chords fun {$ C} C.root|C.index|{Map C.notes fun {$ N} N.pitch end} end}
-   {FD.distribute naive {Flatten {Map Chords fun {$ C} [C.root C.index] end}}}
+   {{MakeScript unit} S}
+   Voices = {LUtils.butLast {S getItems($)}}
+   Chords = {{List.last {S getItems($)}} getItems($)}
+   Rows = {List.mapInd Chords fun {$ I C}
+      {C getRoot($)}|{C getIndex($)}|{Map Voices fun {$ V} {{Nth {V getItems($)} I} getPitch($)} end}
+   end}
+   {FD.distribute naive {Flatten {Map Rows fun {$ Row} [Row.1 Row.2.1] end}}}
    {FD.distribute ff {Flatten Rows}}
 end
 for Rows in {Search.base.one Solve} do
@@ -195,14 +127,16 @@ def main():
     args = parser.parse_args()
     text = read_source(args.source, SOURCE)
     db = args.source.parents[1] / 'contributions/anders/HarmonisedScore/source/databases/Partch.oz'
-    intervals, sets = database(read_source(db, PARTCH))
-    base = native_program(text, intervals, sets)
+    intervals, _ = database(read_source(db, PARTCH))
+    aux = read_source(args.source.parent / 'AuxDefs/AuxDefs.oz',
+                      '09e6ac736009e8aa926c83ef9eead978e5d0c5688319b66a15807d5c338f8bd5')
+    base = native_program(text, aux)
     cases = {}
     for name, minimum in [('default', 2), ('max_two_skips', 7)]:
         start = perf_counter()
         musiclib = partch_progression(min_steps=minimum)
         elapsed = perf_counter() - start
-        program = base if minimum == 2 else base.replace('As = Default', 'As = {AdjoinAt Default maxMelodicSkipsPerVoice 7}')
+        program = base if minimum == 2 else base.replace('{MakeScript unit}', '{MakeScript unit(maxMelodicSkipsPerVoice:7)}')
         with args.output.with_suffix(f'.{name}.oz').open('x', encoding='utf-8') as output:
             output.write(program)
         data, seconds = run_oz(program, args.build, args.engine, 90, args.modules)
