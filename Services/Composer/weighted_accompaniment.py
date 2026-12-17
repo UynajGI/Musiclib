@@ -53,7 +53,7 @@ def weighted_accompaniment(plan, voices, style, alternatives, *, seed, sampling_
         raise ValueError('nonempty alternatives required')
     limits = list(accumulate(weights))
     rng = Random(seed)
-    lines = {v: [] for v in voices}
+    lines: dict[str, list[Note | Rest]] = {v: [] for v in voices}
     choices = []
     if sampling_unit == 'bar':
         spans = [(boundary(data, i), boundary(data, i + 1)) for i in range(data['bars'])]

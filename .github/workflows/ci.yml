@@ -34,13 +34,13 @@ jobs:
       - name: Install Composer and run documented workflows outside the repository
         run: python scripts/composer_e2e.py
       - name: Check Composer upgrades
-        run: python -m unittest Services.Composer.test_upgrade
+        run: python -m unittest Services.Composer.test_upgrade Services.Composer.test_weighted_accompaniment
       - name: Check Composer imports and public delivery workflows
         if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.12'
         run: |
           python -m pip install ruff==0.11.13 mypy==1.16.1
           python -m ruff check --select F,E9 Services/Composer Services/IO scripts/composer_e2e.py examples
-          python -m mypy --explicit-package-bases --check-untyped-defs --follow-imports=silent Services/Composer/{__init__,release,comparison,benchmark}.py scripts/composer_e2e.py examples/{composer_holdout,verify_holdout,composer_movements}.py
+          python -m mypy --explicit-package-bases --check-untyped-defs --follow-imports=silent Services/Composer/{__init__,release,comparison,benchmark,weighted_accompaniment}.py scripts/composer_e2e.py examples/{composer_holdout,verify_holdout,composer_movements}.py
 
   build:
     runs-on: ubuntu-24.04
