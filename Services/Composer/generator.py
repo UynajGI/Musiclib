@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict, deque
 from copy import deepcopy
 from dataclasses import dataclass
@@ -194,12 +194,15 @@ def _rules(data):
         for x in data['controls']]
 
 
-def _joint(problem, d, dom, record, harmony_domains, melody):
+def _compile_joint(problem, d, dom, melody):
     downbeats = [boundary(d, i) for i in range(int(bool(d.get('pickup'))), d['bars'])]
     spans = track(d)
+    starts = [q(span['start']) for span in spans]
+    ends = [q(span['end']) for span in spans]
     chords = {f'h:{i}': {s:tones(d,i,s) for s in row['choices']} for i,row in enumerate(spans)}
-    harmony = harmony_domains.copy()
+    vertical = [(r, bounds(d,r)) for r in formal_rules(d) if r['kind']=='vertical' and r['severity']=='hard']
     constraints = defaultdict(list)
+    overlaps = defaultdict(set)
     events, pitches, parts = {}, {}, defaultdict(list)
     for part in d['names']:
         cursor = Fraction(0)
@@ -221,15 +224,11 @@ def _joint(problem, d, dom, record, harmony_domains, melody):
                     else:
                         values = [midi(item)] if 'pitch' in item else item.get('domain', range(lo,hi+1))
                         pitches[var] = [k for k in values if lo <= k <= hi]
-                    if j == 0 and key in melody:
-                        pitches[var] = [v for v in pitches[var] if v in melody[key]]
                     rel = item.get('relative',{})
                     roles = [x['row']['events'][j][0] for x in row['derivations'] if x['hard']]
                     pcs = scale(local_key(d,start))
-                    for i,span in enumerate(spans):
-                        a,b = q(span['start']),q(span['end'])
-                        if start >= b or t <= a:
-                            continue
+                    for i in range(bisect_right(ends,start), bisect_left(starts,t)):
+                        a,b = starts[i],ends[i]
                         h = f'h:{i}'
                         beat = max(start, a)
                         index = bisect_left(downbeats, beat)
@@ -251,9 +250,30 @@ def _joint(problem, d, dom, record, harmony_domains, melody):
                                 choices = pcs if r['reference'] == 'degree' else chord
                                 return r['value'] <= len(choices) and k%12 == choices[r['value']-1]
                             return True
-                        constraints[key,opt,h].append((var,fits))
+                        valid = {s:frozenset(k for k in pitches[var] if fits(k,s)) for s in chords[h]}
+                        constraints[key,opt,h].append((var,valid))
+                        overlaps[key].add(i)
             if dom[key]:
                 cursor = t
+    active = {}
+    for key,indices in overlaps.items():
+        slots = [f'h:{i}' for i in sorted(indices)]
+        if not vertical and key not in melody and len(slots) == 1 and all(
+                pitches[v] and all(keys.issuperset(pitches[v]) for keys in valid.values())
+                for opt in dom[key] for v,valid in constraints[key,opt,slots[0]]):
+            continue
+        active[key] = slots
+    return events, pitches, parts, constraints, active, vertical
+
+
+def _joint(compiled, dom, record, harmony_domains, melody):
+    events, initial, parts, constraints, active, vertical = compiled
+    pitches = initial.copy()
+    harmony = harmony_domains.copy()
+    for key,values in melody.items():
+        for opt in dom[key]:
+            var = key,opt,0
+            pitches[var] = [v for v in initial[var] if v in values]
 
     def narrow(mapping,key,keep,**why):
         removed = [k for k in mapping[key] if k not in keep]
@@ -268,21 +288,21 @@ def _joint(problem, d, dom, record, harmony_domains, melody):
     while changed and all(dom.values()) and all(harmony.values()):
         changed = False
         for key,opts in dom.items():
-            for h,values in harmony.items():
+            for h in active.get(key, ()):
+                values = harmony[h]
                 support = set()
                 for opt in opts:
                     checks = constraints[key,opt,h]
-                    allowed = [s for s in values if all(any(test(k,s) for k in pitches[v]) for v,test in checks)]
+                    allowed = [s for s in values if all(not valid[s].isdisjoint(pitches[v]) for v,valid in checks)]
                     support.update(allowed)
-                    for var,test in checks:
+                    for var,valid in checks:
+                        keep = frozenset().union(*(valid[s] for s in allowed))
+                        if keep.issuperset(pitches[var]):
+                            continue
                         start,stop,_ = events[key,opt][var[-1]]
-                        keep = [k for k in pitches[var] if any(test(k,s) for s in allowed)]
                         changed |= narrow(pitches,var,keep,harmony=h,start=pair(start),end=pair(stop),support=allowed)
                 changed |= narrow(harmony,h,support,rhythm=key)
-        for rule in formal_rules(d):
-            if rule['kind'] != 'vertical' or rule['severity'] != 'hard':
-                continue
-            a,b = bounds(d,rule)
+        for rule,(a,b) in vertical:
             for j,p in enumerate(rule['parts']):
                 for key in parts[p]:
                     for opt in dom[key]:
@@ -867,6 +887,7 @@ def solve(plan, *, seed=0, order='smallest_domain', max_nodes=50000, max_solutio
         position = {f'r:{p}:{i}': (i, vi) for i in range(d['bars']) for vi, p in enumerate(d['names'])}
         rhythm = {k: list(range(len(opts))) for k, opts in problem.rhythm.items()}
         joint = propagate and any(len(v)>1 for v in rhythm.values())
+        compiled_joint = None
         rhythm_sections = {}
         if order == 'segmented':
             bars = _section_map(d)
@@ -917,7 +938,9 @@ def solve(plan, *, seed=0, order='smallest_domain', max_nodes=50000, max_solutio
                 supported = {k: dom.get(k, v) for k, v in problem.harmony.items()}
                 rows = {k: dom[k] for k in rhythm}
                 if joint:
-                    supported, pitches = _joint(problem, d, rows, record, supported, melody)
+                    if compiled_joint is None:
+                        compiled_joint = _compile_joint(problem, d, rhythm, melody)
+                    supported, pitches = _joint(compiled_joint, rows, record, supported, melody)
                     if not all(supported.values()):
                         continue
                     dom.update(rows)
