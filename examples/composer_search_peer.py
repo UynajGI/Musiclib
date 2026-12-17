@@ -3,6 +3,8 @@ from functools import partial
 import hashlib
 import json
 from pathlib import Path
+from shlex import quote
+from tempfile import TemporaryDirectory
 
 from examples.composer_series_peer import run_oz
 from Services.Composer.budget_search import interval_series, run_partitioned, search_sequence
@@ -25,7 +27,7 @@ MOTIF = sample(4, 60, 64, 60)
 
 
 def programs(source):
-    series, examples = [] , []
+    series, examples = [], []
     for (name, digest), lines in zip(SOURCES.items(), (series, examples), strict=True):
         data = (source/name).read_bytes()
         if hashlib.sha256(data).hexdigest() != digest:
@@ -87,10 +89,28 @@ end
 '''
 
 
+def seed_logger(engine, directory):
+    wrapper = Path(directory)/'engine.sh'
+    wrapper.write_text('''#!/bin/bash
+set -o pipefail
+''' + quote(str(engine)) + r''' "$@" 2>&1 | while IFS= read -r line; do
+    case "$line" in
+        'Initialise random seed: '|'> od -An -N2 -i /dev/random') continue ;;
+        *) printf '%s\n' "$line" ;;
+    esac
+done
+''', encoding='utf-8')
+    wrapper.chmod(0o700)
+    return wrapper
+
+
 def native(program, paths, branch, budget):
     build, engine, modules = paths
     program += f'Limit = {budget}\nPartition = {branch}\n'+DRIVER
-    (nodes, code, *row), seconds = run_oz(program, build, engine, 180, modules)
+    with TemporaryDirectory() as directory:
+        if 'setRandomGeneratorSeed' in program:
+            engine = seed_logger(engine, directory)
+        (nodes, code, *row), seconds = run_oz(program, build, engine, 180, modules)
     if not 0 <= nodes <= budget or (code == 2) != bool(row) or code not in (0,1,2):
         raise ValueError('invalid Mozart report')
     return dict(branch=branch, budget=budget, nodes=nodes, seconds=seconds, witness=row or None,
@@ -152,16 +172,31 @@ def melody(case, budget, guided):
                            preference=partial(preference, case) if guided else None)
 
 
+def replay(case, program, paths, witness):
+    values = str(witness).replace(',', '')
+    if case:
+        point = program.index('unit}', program.index('MyScore = {Score.make'))+5
+        program = program[:point]+'\n{Pitches MyScore} = '+values+'\n'+program[point:]
+    else:
+        program = program.replace('{AllIntervalSeries 24', 'Xs = '+values+' {AllIntervalSeries 24')
+    result = native(program, paths, 0, 1)
+    if result['witness'] != witness:
+        raise ValueError('Mozart rejected witness')
+    return result['seconds']
+
+
 def compare(case, program, paths, budget, workers):
     results = dict(strasheela=run_partitioned(partial(native, program, paths), max_nodes=budget, workers=workers))
     if case:
         results.update(musiclib=melody(case, budget, True), ascending=melody(case, budget, False))
     else:
         results['musiclib'] = interval_series(24, max_nodes=budget, workers=workers)
-    for result in results.values():
+    for name, result in results.items():
         for part in result['partitions']:
             if part['witness'] is not None:
                 part['score'] = check(case, part['witness'])
+                if name != 'strasheela':
+                    part['oz_replay_seconds'] = replay(case, program, paths, part['witness'])
     print(case, budget, workers, {k:(r['status'],r['nodes'], round(r['wall_seconds'],5),
                                      r['partitions'][0].get('score')) for k,r in results.items()}, flush=True)
     return dict(case=case, workers=workers, budget=budget, **results)
@@ -180,7 +215,7 @@ def main():
         if case:
             cases.append(compare(case, program, paths, 32, 1))
         else:
-            for budget in (16, 100000):
+            for budget in (16, 100000, 200000):
                 for workers in (1, 2):
                     cases.append(compare(case, program, paths, budget, workers))
     with args.output.open('x', encoding='utf-8') as out:
