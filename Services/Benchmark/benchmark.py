@@ -629,8 +629,18 @@ def _contains_answer_key(value: Any) -> bool:
     forbidden = {'target', 'answer', 'standardanswer', 'referencesolution', 'reference',
                  'solution', 'gold', 'goldanswer', 'groundtruth', 'targetscore', 'referencescore'}
     if isinstance(value, dict):
-        return any(str(key).casefold().replace('_', '').replace('-', '') in forbidden or _contains_answer_key(child)
-                   for key, child in value.items())
+        for key, child in value.items():
+            if key == 'plan' and isinstance(child, dict) and child.get('shares'):
+                child = copy.deepcopy(child)
+                sections = [row[0] for row in child.get('sections', []) if isinstance(row, list) and len(row) == 2]
+                for link in child['shares']:
+                    if (isinstance(link, dict) and isinstance(link.get('target'), str)
+                            and link['target'] in sections and link.get('source') in sections
+                            and set(link) == {'part', 'target_part', 'source', 'target', 'fields', 'transpose'}):
+                        del link['target']
+            if str(key).casefold().replace('_', '').replace('-', '') in forbidden or _contains_answer_key(child):
+                return True
+        return False
     if isinstance(value, list):
         return any(_contains_answer_key(item) for item in value)
     return False

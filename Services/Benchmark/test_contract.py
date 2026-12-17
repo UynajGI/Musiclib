@@ -144,6 +144,17 @@ class BenchmarkContract(unittest.TestCase):
         with self.assertRaisesRegex(BenchmarkError, 'booleans'):
             make_sft(dict(train, rights=dict(train['rights'], training_allowed=1)), [self.score])
 
+    def test_composer_section_target_cannot_carry_an_answer(self):
+        plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1), ('B', 1)],
+                    parts={'lead': (60, 72)}).share('lead', source='A', target='B', fields=['rhythm'])
+        task = make_task('form', 'constrained_generation', plan, source_group='form', split='dev',
+                         harmony=['I', 'I'], rules=['range'])
+        self.assertEqual(audit_candidate(task, self.score).reward, 1.0)
+        self.assertEqual(task_request(task, {})['input']['plan']['shares'][0]['target'], 'B')
+        task['input']['plan']['shares'][0]['target'] = self.score
+        with self.assertRaises(BenchmarkError):
+            task_request(task, {})
+
     def test_concurrent_limit_and_timeout_replay(self):
         hidden = make_task('hidden', 'constrained_generation', self.plan, source_group='hidden',
                            split='test', rules=['range'], harmony=['I'])
