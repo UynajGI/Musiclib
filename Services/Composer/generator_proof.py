@@ -396,7 +396,7 @@ def generator_certificate(plan, score, harmony):
         python_only.extend(['production_expansion', 'selected_derivation'])
     if data.get('figured'):
         python_only.extend(['figure_resolution','figure_motion','figure_spacing','figure_distribution'])
-    if 'layers' in data:
+    if 'layers' in data and not (data['version']>=2 and data.get('window_proof')==1):
         python_only.append('sounding_parts')
     if any(isinstance(domain,dict) for domain in data['rhythms'].values()):
         python_only.append('rhythm_map')
@@ -476,7 +476,8 @@ def replay_generator(version, parent):
     record = frozen['record']
     if record['plan_sha256'] != c.digest(plan.data) or not any(
             row['assignment'] == frozen['assignment'] and row['score_sha256'] == c.digest(score)
-            and row['cost'] == evidence['exact_cost'] and not row['violations'] for row in record['complete']):
+            and row['cost'] == evidence['exact_cost'] and row.get('objective') == evidence.get('objective')
+            and not row['violations'] for row in record['complete']):
         raise ValueError('inconsistent generator decision')
     if plan.data['version'] >= 2 or any(key in plan.data for key in (
             'track','orchestra','motives','polyphony','phrases','textures','contours')):

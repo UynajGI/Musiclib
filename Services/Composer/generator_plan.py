@@ -581,7 +581,7 @@ class Plan:
         if type(minimum)!=int or type(maximum)!=int or not 0<=minimum<=maximum<=len(data['names']):
             raise ValueError('expected simultaneous part count within ensemble size')
         entry = dict(section=section,minimum=minimum,maximum=maximum)
-        return self._update(layers=data.get('layers',[])+[entry])
+        return self._update(layers=data.get('layers',[])+[entry],window_proof=1)
 
     def _line(self, part, events):
         data = self.data
@@ -777,7 +777,7 @@ class Plan:
 
     def ensemble(self, assignments, *, registry=None):
         from .ensemble import ensemble
-        return self._update(ensemble=ensemble(self.data, assignments, registry or {}))
+        return self._update(ensemble=ensemble(self.data, assignments, registry or {}),window_proof=1)
 
     def double(self, part, target, *, octaves=0):
         data = self.data

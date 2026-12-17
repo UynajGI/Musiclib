@@ -125,6 +125,8 @@ print(r.candidates[0].evidence['players'])
 
 `exchange(current(project), fmt)` 返回导出字节和损失报告，`export` 命令输出同一份 JSON 报告。程序重读交换文件，核对每个声部的实音、起音、发声时长和结束时刻。MusicXML 总谱与分谱记录弱起和拍号变化，未拆分的跨小节事件会返回事件编号和错误。MIDI 和 LilyPond 的当前写入器省略变化节拍；MIDI 的微秒/拍量化记入损失报告。记谱移调、演奏者、原生调律与规则信息请从工程读取。带新编制或节拍表的交付包另存 `projection.json`。
 
+带 `window_proof=1` 的新版计划为每个乐器声部生成 `player_i_checked` 声明，核对声部包含实音且全部实音在该乐器音域内。`layers_i_checked` 在段首和每个事件起止点按左闭右开区间核对同时发声数量。`Services.Composer.test_upgrade.window_audit_cases()` 提供可传给 `audit_generator` 的正例和音域越界、声部减少、声部全休止三个反例。演奏者冲突、同手跨度、换气和演奏时钟由 Python 检查。
+
 ### 组合乐理规则
 
 `Plan(..., rules=[...])` 可组合多个 `music_rule` 和一条全曲 `parallel_perfect_rule`。每条规则使用唯一名称，默认硬约束。`require(rule)` 强制满足，`prefer(rule, weight)` 或 `music_rule(..., weight=[1, 3])` 按每次违反计费。下面的低、中、高声部共 18 种组合，允许两种三和弦配音，优先选 D3、F4、A4。

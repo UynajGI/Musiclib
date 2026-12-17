@@ -36,6 +36,10 @@ def declarations(data):
         return []
     names = [f'grammar_{i}' for i, _ in enumerate(_hard(data))]
     names.extend(f'density_{i}' for i,_ in enumerate(data.get('densities', [])))
+    if data.get('window_proof')==1:
+        names.extend(f'layers_{i}' for i,_ in enumerate(data.get('layers',[])))
+        if 'ensemble' in data:
+            names.extend(f'player_{i}' for i,_ in enumerate(data['names']))
     for label in ('phrase', 'contour', 'texture'):
         names.extend(f'{label}_{i}' for i, _ in enumerate(data.get(label + 's', [])))
     names.extend(f'pattern_{i}' for i, e in enumerate(data.get('textures', [])) if e['pattern'])
@@ -294,16 +298,54 @@ def _harmony(data, score, report):
                 yield 'cadence', expr, right is not None and cadence_ok(data['cadence'], a, b, right)
 
 
+_PART_CHECKS = '''
+def playerOK (lo hi : Int) (v : Voice) : Bool :=
+  let keys := (timeline v).filterMap eventKey
+  !keys.isEmpty && keys.all fun k ↦ decide (lo ≤ k ∧ k ≤ hi)
+
+def layersOK (a b : Duration) (lo hi : Nat) (vs : List Voice) : Bool :=
+  let changes := vs.flatMap fun v ↦ (timeline v).flatMap fun e ↦ [e.start,e.stop]
+  (a :: changes).all fun t ↦
+    if a ≤ t ∧ t < b then
+      let active := vs.filter fun v ↦ (timeline v).any fun e ↦
+        e.pitch.isSome && decide (e.start ≤ t ∧ t < e.stop)
+      decide (lo ≤ active.length ∧ active.length ≤ hi)
+    else true
+'''
+
+
+def _part_checks(data, score, report):
+    for i,entry in enumerate(data.get('layers',[])):
+        a,b = section_span(data,entry['section'])
+        lo,hi = entry['minimum'],entry['maximum']
+        voices = ','.join(_voice(data,p) for p in data['names'])
+        expr = f'layersOK {_dur(a)} {_dur(b)} {lo} {hi} [{voices}]'
+        valid = all(lo<=len(w['active'])<=hi for w in report['windows'] if q(w['start'])<b and a<q(w['end']))
+        yield f'layers_{i}',expr,valid
+    if 'ensemble' in data:
+        for i,part in enumerate(data['names']):
+            lo,hi = data['ensemble'][part]['model']['range']
+            keys = [midi(e) for e in score['voices'][i] if e['pitch'] is not None]
+            expr = f'playerOK {lo} {hi} {_voice(data,part)}'
+            yield f'player_{i}',expr,bool(keys) and all(lo<=k<=hi for k in keys)
+
+
 def emit(lines, data, score, report, analysis, test):
     structure = (data.get('phrases') or data.get('textures') or data.get('contours') or
                  any(g['hard'] for g in data['grammars']))
     ordinary = 'track' in data and not data['chorale']
-    if not structure and not data['shares'] and not ordinary and not data.get('densities'):
+    windows = data.get('window_proof')==1
+    if not structure and not data['shares'] and not ordinary and not data.get('densities') and not windows:
         return []
     if 'import Syntax.RuleSet' not in lines:
         lines.insert(1, 'import Syntax.RuleSet')
     lines.append(_WINDOWS)
     scope = []
+    if windows:
+        lines.append(_PART_CHECKS)
+        for name,expr,valid in _part_checks(data,score,report):
+            test(lines,name,expr,valid)
+            scope.append(name)
     for i,row in enumerate(report.get('densities', [])):
         w = _window(data, row['part'], row['section'])
         count = f'((onsets {w}).filterMap eventKey).length'

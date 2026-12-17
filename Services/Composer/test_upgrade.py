@@ -47,7 +47,29 @@ class Benchmark(unittest.TestCase):
             self.assertIsNone(case['p95_first_feasible_s'])
 
 
+def window_audit_cases():
+    from Services.Composer import build_score
+    plan = Plan(key='C major',meter=(2,4),sections=[('A',1)],parts={'x':(48,72),'y':(48,72)})
+    plan = plan.ensemble({'x':'flute','y':'violin'}).layers('A',minimum=2,maximum=2)
+    return {name:(plan,build_score(voices),['I']) for name,voices in {
+        'players':[[60,62],[55,55]],'range_bad':[[59,62],[55,55]],
+        'layers_bad':[[60,62],[55,None]],'inactive_bad':[[None,None],[55,55]]}.items()}
+
+
 class Coverage(unittest.TestCase):
+    def test_window_declarations(self):
+        from Services.Composer import check_coverage
+        for name,args in window_audit_cases().items():
+            cert = generator_certificate(*args)
+            self.assertEqual(cert['program'],'failed' if name.endswith('_bad') else 'passed')
+            self.assertTrue({'player_0_checked','player_1_checked','layers_0_checked'}<=set(cert['expected']))
+            with self.assertRaisesRegex(ValueError,'declaration coverage'):
+                check_coverage(args[0],cert['source'].replace('theorem layers_0_checked','theorem unrelated'))
+        data = args[0].data
+        del data['window_proof']
+        legacy = generator_certificate(Plan.restore(data),*args[1:])
+        self.assertNotIn('layers_0_checked',legacy['expected'])
+
     def test_empty_and_false(self):
         from Services.Composer import evidence_coverage
         base = Plan(key='C major',meter=(2,4),sections=[('A',1)],parts={'x':(60,64)})
@@ -200,7 +222,9 @@ class Structure(unittest.TestCase):
         report = verify_plan(plan,bad,chosen.harmony)
         self.assertIn('sounding_parts',[v['kind'] for v in report['violations']])
         proof = replay_generator(current(result.select(chosen).commit()),None)
-        self.assertTrue({'sounding_parts','rhythm_map'} <= set(proof['scope']['python_only']))
+        self.assertIn('rhythm_map',proof['scope']['python_only'])
+        self.assertIn('layers_0_checked',proof['expected'])
+        self.assertIn('layers_1_checked',proof['expected'])
         with self.assertRaisesRegex(ValueError,'bar 0'):
             plan.rhythm_map('y',[[[1]],[[1,1]],[[2]]])
 
