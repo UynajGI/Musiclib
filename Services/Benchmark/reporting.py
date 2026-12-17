@@ -16,7 +16,7 @@ def authorized_sequences(rows, sft):
         raise BenchmarkError('provide at least two training sequences')
     sequences = []
     for row in rows:
-        if (not isinstance(row, dict) or not isinstance(row.get('pitches'), list)
+        if (not isinstance(row, dict) or set(row) != {'task_id', 'pitches'} or not isinstance(row['pitches'], list)
                 or (row.get('task_id'), tuple(row['pitches'])) not in sources):
             raise BenchmarkError('each training sequence must match an authorized accepted voice')
         sequences.append(row['pitches'])

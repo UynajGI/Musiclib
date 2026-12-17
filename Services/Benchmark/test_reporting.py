@@ -15,6 +15,19 @@ class ReportingIntegration(unittest.TestCase):
             with self.assertRaises(BenchmarkError):
                 authorized_sequences([rows[0], {**rows[1], **change}], approved)
 
+    def test_missing_hard_instance_and_empty_rule_list(self):
+        from Services.Benchmark.audit_reference import fixtures
+        from Services.Benchmark.benchmark import audit_candidate, make_task
+        _, plan, harmony, _, _ = list(fixtures())[1]
+        task = make_task('single', 'constrained_generation', plan, source_group='a', split='dev',
+                         rules=['steps'], harmony=harmony)
+        single = build_score([[{'pitch': 60, 'duration': [3, 1]}]])
+        result = audit_candidate(task, single)
+        self.assertEqual(result.coverage['not_applicable'], ['steps'])
+        self.assertEqual(result.reward, 0)
+        with self.assertRaises(BenchmarkError):
+            audit_candidate(dict(task, rules=[]), single)
+
     def test_pair_by_id_and_require_equal_budgets(self):
         records = [{'task_id': k, 'request': {'task_id': k, 'budget': {'max_retries': 0}},
                     'score': {'reward': i}, 'task_hash': k} for i, k in enumerate(['a', 'b'])]

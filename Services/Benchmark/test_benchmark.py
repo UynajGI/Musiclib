@@ -94,7 +94,11 @@ class BenchmarkIntegration(unittest.TestCase):
         self.assertEqual(candidate['score']['version'], 1)
         self.assertTrue(all(set(event) == {'id', 'pitch', 'duration'}
                             for voice in candidate['score']['voices'] for event in voice))
-        normalized = score_io.lean_score('normalize', json.dumps(candidate['score']).encode('utf-8'))
+        from Services.Composer.composer import score_without_ids
+        ids = [[event['id'] for event in voice] for voice in candidate['score']['voices']]
+        projected = score_without_ids(candidate['score'])
+        normalized = score_io.lean_score('normalize', json.dumps(projected).encode('utf-8'))
+        self.assertEqual(ids, [[event['id'] for event in voice] for voice in candidate['score']['voices']])
         self.assertEqual(len(normalized['voices']), len(candidate['score']['voices']))
         self.assertEqual([[event['duration'] for event in voice] for voice in normalized['voices']],
                          [[event['duration'] for event in voice] for voice in candidate['score']['voices']])
@@ -136,6 +140,7 @@ class BenchmarkIntegration(unittest.TestCase):
         parent = copy.deepcopy(self.score)
         self.task['task_type'] = 'local_edit'
         self.task['input']['score'] = parent
+        self.task['writable_window'] = {'start': 0, 'end': 2}
         self.task['locked_event_ids'] = [parent['voices'][0][0]['id']]
         changed = copy.deepcopy(parent)
         changed['voices'][0][0]['pitch'] = {'letter': 'D', 'alter': 0, 'octave': 4}

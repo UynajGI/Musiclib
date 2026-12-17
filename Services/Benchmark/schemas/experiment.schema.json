@@ -3,7 +3,7 @@
   "$id": "https://musiclib.local/benchmark/experiment.schema.json",
   "title": "Musiclib Benchmark Experiment Record",
   "type": "object",
-  "required": ["schema", "version", "run_id", "task_id", "task_version", "split", "request", "response", "response_hash", "adapter", "budget", "elapsed_seconds", "score"],
+  "required": ["schema", "version", "run_id", "task_id", "task_version", "task_hash", "split", "attempts", "request", "response", "response_hash", "adapter", "budget", "elapsed_seconds", "score"],
   "properties": {
     "schema": {"const": "musiclib.benchmark.run"},
     "version": {"type": "integer", "minimum": 1},

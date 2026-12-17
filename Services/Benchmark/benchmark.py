@@ -268,7 +268,8 @@ def _audit_candidate_impl(task: dict, candidate: Any, *, input_format: str = 'js
     complete = not any(v['kind'] in ('silence', 'form_length') for v in counterexamples)
     unavailable = [x['rule_id'] for x in rule_results if x['layer'] == 'uncheckable']
     hard_unavailable = unavailable_rules - {r['id'] for r in data['rules'] if r.get('severity') == 'soft'}
-    accepted = not counterexamples and not hard_unavailable
+    accepted = (not counterexamples and not hard_unavailable
+                and all(item['valid'] is True for item in rule_results if item['severity'] == 'hard'))
     soft_terms = [t for t in report['terms'] if t['preference_id'] not in unavailable_rules]
     soft_cost = float(sum(Fraction(*t['exact_cost']) for t in soft_terms))
     return ScoreResult(task['task_id'], True, complete, 'passed' if accepted else 'failed',
@@ -322,8 +323,10 @@ def _task_context(task):
         if data.get('chorale'):
             known.update(_CHORALE | {'satb', 'chorale'})
         rules = task['rules']
-        if not isinstance(rules, list) or len(set(rules)) != len(rules) or set(rules) - known:
-            raise BenchmarkError('unknown or duplicate task rules')
+        if not rules or not isinstance(rules, list) or len(set(rules)) != len(rules) or set(rules) - known:
+            raise BenchmarkError('empty, unknown or duplicate task rules')
+        if task['task_type'] == 'local_edit' and task.get('writable_window') is None:
+            raise BenchmarkError('local edit requires a writable window')
         parent = copy.deepcopy(task['input'].get('score'))
         locks = task.get('locked_event_ids', [])
         window = task.get('writable_window')
@@ -460,14 +463,14 @@ class Benchmark:
         request = task_request(task, budget)
         response, attempts = _generate(adapter, request)
         record = {'schema': 'musiclib.benchmark.run', 'version': 1, 'run_id': str(uuid.uuid4()),
-                  'task_id': task_id,
+                  'task_id': task_id, 'task_hash': digest(task),
                   'task_version': task['version'], 'split': task['split'], 'request': request,
-                  'response': response, 'response_hash': digest(response) if response is not None else None,
+                  'response': response, 'response_hash': digest(response),
                   'attempts': attempts, 'adapter': adapter.metadata(), 'budget': budget,
                   'elapsed_seconds': attempts[-1]['elapsed_seconds']}
         record['score'] = (_generation_failure(response, attempts, budget) or
                            self.score(task_id, response, budget.get('format', 'json')).to_dict())
-        destination = Path(output_dir) / f'{task_id}-{(record["response_hash"] or "failure")[:12]}.json'
+        destination = Path(output_dir) / f'{record["run_id"]}.json'
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(json.dumps(record, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         return record
@@ -767,8 +770,8 @@ def validate_corpus(tasks: list[dict]) -> dict:
     leakage = {group: sorted(splits) for group, splits in groups.items() if len(splits) > 1}
     if leakage:
         raise BenchmarkError(f'source group crosses splits: {leakage}')
-    if len(domains) < 3:
-        raise BenchmarkError('corpus must cover at least three declared domains')
+    if not tasks:
+        raise BenchmarkError('corpus must contain at least one task')
     near_duplicates = []
     for index, (left_id, left_split, left) in enumerate(items):
         for right_id, right_split, right in items[index + 1:]:

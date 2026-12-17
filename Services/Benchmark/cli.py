@@ -42,7 +42,7 @@ def _dev_rows(task, systems, profile, seed):
     rows = {}
 
     def record(name, generate, metadata):
-        adapter = CallableAdapter(lambda _: generate(), name=name, model_version='1',
+        adapter = CallableAdapter(generate, name=name, model_version='1',
                                   model_hash=digest(metadata), configuration=profile['decoding'])
         response, calls = _generate(adapter, request)
         result = audit_candidate(task, response).to_dict()
@@ -52,16 +52,16 @@ def _dev_rows(task, systems, profile, seed):
                       'adapter': metadata}
 
     for name, adapter in systems.items():
-        record(name, lambda: adapter.generate(request), adapter.metadata())
-    record('composer', lambda: composer_candidate(task), {'max_solutions': 1})
-    record('negative', lambda: violating_candidate(task, rows['composer']['response']),
+        record(name, adapter.generate, adapter.metadata())
+    record('composer', composer_candidate, {'max_solutions': 1})
+    record('negative', lambda req: violating_candidate(req, rows['composer']['response']),
            {'source': 'composer', 'mutation': 'out_of_range'})
-    record('random', lambda: random_domain_candidate(task, seed=seed), {'seed': seed})
+    record('random', lambda req: random_domain_candidate(req, seed=seed), {'seed': seed})
     attempts = [rows['random']]
     for offset in range(1, profile['random_filter_limit']):
         if attempts[-1]['score']['reward'] == 1:
             break
-        record('attempt', lambda: random_domain_candidate(task, seed=seed + offset), {'seed': seed + offset})
+        record('attempt', lambda req: random_domain_candidate(req, seed=seed + offset), {'seed': seed + offset})
         attempts.append(rows.pop('attempt'))
     rows['random_filtered'] = {'attempts': attempts, 'selected': len(attempts) - 1
                                if attempts[-1]['score']['reward'] else None,
@@ -155,6 +155,10 @@ def main(argv=None):
                 if task is None:
                     raise BenchmarkError('SFT candidate references a non-train task')
                 training_rows.extend(make_sft(task, [item['candidate']]))
+            by_id = {task['task_id']: task for task in split['train']}
+            for row in training_rows:
+                source = by_id[row['task_id']]
+                validate_corpus([dict(source, target=row['target']), *split['dev'], *split['test']])
             with (output / 'sft.jsonl').open('w', encoding='utf-8') as stream:
                 for row in training_rows:
                     stream.write(json.dumps(row, ensure_ascii=False) + '\n')

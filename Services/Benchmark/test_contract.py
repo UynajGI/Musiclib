@@ -94,7 +94,8 @@ class BenchmarkContract(unittest.TestCase):
                     parts={'first': (60, 72), 'second': (60, 72)})
         parent = build_score([[60], [60]])
         switched = make_task('switch', 'local_edit', plan, source_group='switch', split='dev',
-                             input_score=parent, locked_event_ids=['input-v0-e0'], rules=['range'], harmony=['I'])
+                             input_score=parent, locked_event_ids=['input-v0-e0'], rules=['range'], harmony=['I'],
+                             writable_window={'start': 0, 'end': 1})
         parent['voices'].reverse()
         self.assertEqual(audit_candidate(switched, parent).counterexamples[0]['kind'], 'locked_event_modified')
 
@@ -133,6 +134,12 @@ class BenchmarkContract(unittest.TestCase):
         adapter = markov_adapter(self.checkpoint, {'seed': 3})
         record = benchmark.run('train', adapter, output_dir=self.root, budget={})
         self.assertEqual(record['request'], task_request(train, {}))
+        repeated = benchmark.run('train', adapter, output_dir=self.root, budget={})
+        self.assertEqual(record['task_hash'], digest(train))
+        self.assertNotEqual(record['run_id'], repeated['run_id'])
+        for run in (record, repeated):
+            path = self.root / (run['run_id'] + '.json')
+            self.assertEqual(json.loads(path.read_text(encoding='utf-8'))['response_hash'], run['response_hash'])
         self.assertFalse({'target', 'rights', 'license_id', 'split'} & record['request'].keys())
         for field in ('task_type', 'rules', 'harmony', 'writable_window', 'locked_event_ids', 'input'):
             self.assertEqual(record['request'][field], train[field])

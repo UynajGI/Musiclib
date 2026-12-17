@@ -147,6 +147,10 @@ def run(root):
     output = root / 'reports'
     private = root / 'private'
     profile = _read(PROFILE)
+    counts = {key: sum(task['split'] == key for task in tasks) for key in ('train', 'dev')}
+    counts['test'] = len(_read(private / 'inputs.json'))
+    if counts != profile['pilot_counts']:
+        raise BenchmarkError('pilot denominators differ from registered counts')
     main(['full-acceptance', '--tasks', str(root / 'tasks.json'), '--test-inputs', str(private / 'inputs.json'),
           '--profile', str(PROFILE), '--train-sequences', str(root / 'sequences.json'),
           '--candidates', str(root / 'candidates.json'), '--out-dir', str(output)])
