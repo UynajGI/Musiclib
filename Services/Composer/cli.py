@@ -66,6 +66,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument('--inputs'); p.add_argument('--program')
     p = sub.add_parser('replay-package'); p.add_argument('package'); p.add_argument('--rebuild')
     p = sub.add_parser('rerun-package'); p.add_argument('package'); p.add_argument('--trusted-program')
+    p = sub.add_parser('benchmark'); p.add_argument('--output', required=True); p.add_argument('--repeats',type=int,default=10); p.add_argument('--seed',type=int,default=0); p.add_argument('--max-nodes',type=int,default=50000); p.add_argument('--timeout-ms',type=int,default=120000); p.add_argument('--sizes',nargs='*')
     p = sub.add_parser('solve')
     p.add_argument('plan')
     p.add_argument('output')
@@ -78,6 +79,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument('--parent')
     args = parser.parse_args(argv)
     try:
+        if args.command == 'benchmark':
+            from Services.Composer.benchmark import main as benchmark_main
+            options=['--output',args.output,'--repeats',str(args.repeats),'--seed',str(args.seed),
+                     '--max-nodes',str(args.max_nodes),'--timeout-ms',str(args.timeout_ms)]
+            if args.sizes:
+                options.extend(['--sizes',*args.sizes])
+            return benchmark_main(options)
         if args.command == 'solve':
             from Services.Composer import Plan, solve
             plan = Plan.restore(json.loads(Path(args.plan).read_bytes()))

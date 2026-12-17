@@ -31,7 +31,7 @@ GENERATOR_V1_SOURCES = LEGACY_SOURCES + ('generator.py', 'generator_plan.py', 'g
 GENERATOR_V2_SOURCES = GENERATOR_V1_SOURCES + ('generator_rules.py',)
 GENERATOR_V3_SOURCES = GENERATOR_V2_SOURCES + ('generator_harmony.py','generator_structure.py')
 GENERATOR_V4_SOURCES = GENERATOR_V3_SOURCES + ('generator_timeline.py',)
-PROGRAM_SOURCES = GENERATOR_V4_SOURCES + ('ensemble.py',)
+PROGRAM_SOURCES = GENERATOR_V4_SOURCES + ('ensemble.py', 'benchmark.py')
 
 
 def _program_files(inputs, program):

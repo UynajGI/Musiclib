@@ -8,6 +8,24 @@ from Services.Composer import (Note, Plan, Rest, chord_tone_on_downbeat, compile
 from Services.Composer.generator_proof import replay_generator
 
 
+class Benchmark(unittest.TestCase):
+    def test_replayable_profiles(self):
+        from Services.Composer.benchmark import build_case, run
+        first = build_case(2,2,7)
+        second = build_case(2,2,7)
+        changed = build_case(2,2,8)
+        self.assertEqual(first.raw,second.raw)
+        self.assertNotEqual(first.raw,changed.raw)
+        report = run(sizes=((2,2),),repeats=2,seed=9,max_nodes=1000,timeout_ms=10000)
+        self.assertEqual(report['profile'],'composer-scale-v1')
+        self.assertEqual([row['seed'] for row in report['cases'][0]['runs']],[9,10])
+        self.assertEqual(report['cases'][0]['events'],4)
+        self.assertEqual(len({row['plan_sha256'] for row in report['cases'][0]['runs']}),2)
+        self.assertTrue(all(row['result']['status']=='feasible' and row['result']['evidence']=='passed'
+                            for row in report['cases'][0]['runs']))
+        self.assertTrue(all(row['result']['stop']=='max_solutions' for row in report['cases'][0]['runs']))
+
+
 class Coverage(unittest.TestCase):
     def test_empty_and_false(self):
         from Services.Composer import evidence_coverage

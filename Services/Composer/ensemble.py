@@ -1,8 +1,8 @@
 from collections import defaultdict
 
 from . import composer as c
-from .generator_harmony import track
-from .generator_plan import Note, Relative, Rest, pair, q
+from .generator_harmony import tones, track
+from .generator_plan import Note, Relative, Rest, boundary, pair, q
 
 
 def _model(family, program, low, high, shift, capacity, span, breath, techniques):
@@ -131,12 +131,19 @@ def accompany(plan, voices, style, pattern):
     if style not in presets or not voices or len(set(voices)) != len(voices):
         raise ValueError('invalid accompaniment style or voices')
     order = presets[style] if pattern is None else list(pattern)
-    if not order or any(type(i)!=int or (i and not (35<=i<=81 if style=='drums' else 1<=i<=7)) for i in order):
+    if style == 'pedal' and pattern is None:
+        order = [1]
+    chord_width = min(len(tones(data,i,s)) for i,row in enumerate(track(data)) for s in row['choices'])
+    if not order or any(type(i)!=int or (i and not (35<=i<=81 if style=='drums' else 1<=i<=chord_width)) for i in order):
         raise ValueError('invalid accompaniment pattern')
     if style != 'chord' and len(voices)!=1:
         raise ValueError('one voice per pattern required')
     for i,part in enumerate(voices):
         events = []
+        if style == 'pedal':
+            events = [Note(Relative('chord',1),boundary(data,data['bars']))]
+            plan = plan.line(part,events)
+            continue
         for span in track(data):
             duration = (q(span['end']) - q(span['start'])) / len(order)
             for n in order:

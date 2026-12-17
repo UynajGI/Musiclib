@@ -111,9 +111,9 @@ print(r.candidates[0].evidence['players'])
 
 `ensemble` 接受乐器名或含 `instrument`、`player`、`technique`、`hand` 的分配表，默认每声部一人。内置 `violin`、`viola`、`cello`、`flute`、`clarinet_bb`、`horn_f`、`trumpet_bb`、`piano`、`guitar`、`bass`、`drums`。钢琴须指定 `hand='left'` 或 `'right'`。用 `registry` 传入自定义乐器，模型字段见 [ensemble.py](ensemble.py)。完整模型随计划保存。音高域与 MIDI 使用实音，`written` 等于 `concert` 加 `written_shift` 个半音。求解按持续发声窗口检查演奏者冲突、复音数、同手跨度和连续吹奏秒数，休止后重新累计。内置数值为可替换的实验参数。指法、换乐器耗时与疲劳尚未建模。`orchestrate` 保留原四件乐器的 Lean 证书路径。
 
-`accompany` 按当前每个和声时段等分时值，生成和弦 `chord`、分解和弦 `broken`、持续和弦根音 `pedal`、节奏型 `rhythm`、低音 `bass` 或鼓组 `drums`。和弦型用声部名列表，其余用单声部名。`pattern` 中 0 表示休止，其余为从 1 开始的和弦音序号，鼓组直接用 GM 键号。先设定和声时段，再添加伴奏。
+`accompany` 按当前每个和声时段等分时值，生成和弦 `chord`、分解和弦 `broken`、贯穿全曲的首和弦根音持续音 `pedal`、节奏型 `rhythm`、低音 `bass` 或鼓组 `drums`。和弦型用声部名列表，其余用单声部名。`pattern` 中 0 表示休止，其余为从 1 开始的和弦音序号，鼓组直接用 GM 键号。先设定和声时段，再添加伴奏。
 
-`exchange(current(project), fmt)` 返回导出字节和损失报告，`export` 命令输出同一份 JSON 报告。程序重读交换文件，核对每个声部的实音、起音、发声时长和结束时刻。MusicXML 总谱与分谱记录弱起和拍号变化，未拆分的跨小节事件会返回事件编号和错误。MIDI 和 LilyPond 的当前写入器省略变化节拍。记谱移调、演奏者、原生调律与规则信息请从工程读取。带新编制或节拍表的交付包另存 `projection.json`。
+`exchange(current(project), fmt)` 返回导出字节和损失报告，`export` 命令输出同一份 JSON 报告。程序重读交换文件，核对每个声部的实音、起音、发声时长和结束时刻。MusicXML 总谱与分谱记录弱起和拍号变化，未拆分的跨小节事件会返回事件编号和错误。MIDI 和 LilyPond 的当前写入器省略变化节拍；MIDI 的微秒/拍量化记入损失报告。记谱移调、演奏者、原生调律与规则信息请从工程读取。带新编制或节拍表的交付包另存 `projection.json`。
 
 ### 组合乐理规则
 
@@ -164,6 +164,18 @@ python Services/Composer/portfolio.py _out/portfolio-probability --backend proba
 `portfolio.py` 每次使用新目录，依次运行四重奏、长篇、歌曲、旋法、序列、影视、游戏七类作品的原材料与替换材料。每个后端共 14 项。`summary.json` 汇总每项的生成、修订、全曲复验时间和 Python 内存峰值。各项另存 `negative.json`、初版与修订版交付包、重放结果和证书源码。任一失败时脚本返回非零状态。
 
 [公理设计与验收](DESIGN.md) 记录了实验的样本范围、对照矩阵和测量方法。`experiments.py` 输出本次测量，发布时将其与 Git 提交号一同保存。`test_workflows.py` 检查 CLI 和 SDK 的四重奏流程。`test_repertoire.py` 检查材料替换、同题改写、越界及证据失效。`test_release.py` 检查离线重建、排名和包内文件。`test_composer.py` 检查项目和格式的兼容性。
+
+### 可复算规模测试
+
+测试通过 Composer 真实 SDK 构建输入并调用有限域求解器，报告固定配置下每次的输入摘要、随机种子、可行状态、停止原因、节点数、用时、首解耗时和 Python 跟踪内存峰值。默认包含 8×2、32×4、128×16、512×32 四档，各 10 个不同输入。它测量有限域音高分配，不替代完整改写性能、Lean 审计、上游工具同题对比或音乐质量评测。
+
+```sh
+python -m Services.Composer.benchmark --output composer-benchmark.json
+python -m Services.Composer.benchmark --sizes 8x2 32x4 --repeats 10 --seed 20 --output composer-smoke.json
+musiclib-composer benchmark --sizes 8x2 32x4 --repeats 10 --seed 20 --output composer-smoke.json
+```
+
+执行环境报告 Python、CPU、平台、可取得的依赖版本及 Git 提交。每次以 `plan_sha256` 和种子复算问题。`p95_elapsed_s` 使用最近秩法；未能运行的规模和失败尝试仍保留。负责人在 218 上运行正式四档并归档 JSON；参考软件版本、适配器和共同任务尚未纳入此首版运行器。
 
 ## 独立证书审计
 

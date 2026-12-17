@@ -1891,7 +1891,7 @@ def exchange(version: dict, fmt: str) -> tuple[bytes, dict]:
     plan = version['spec'].get('generator', {}).get('plan', {})
     losses = ['event_identity', 'source', 'rules', 'structure', 'controls']
     if fmt == 'midi':
-        losses.extend(['enharmonic_spelling', 'rest_segmentation'])
+        losses.extend(['enharmonic_spelling', 'rest_segmentation', 'tempo_quantization'])
     else:
         losses.extend(['velocity', 'tempo', 'gm_program'])
     if fmt != 'musicxml':
