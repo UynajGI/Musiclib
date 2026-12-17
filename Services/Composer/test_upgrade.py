@@ -363,6 +363,44 @@ class Structure(unittest.TestCase):
         self.assertIn('attack_count',[v['kind'] for v in verify_plan(plan,bad,chosen.harmony)['violations']])
 
 
+class Materials(unittest.TestCase):
+    def test_all_interval_rows(self):
+        from Services.Composer import all_interval_rows, generate
+        first = all_interval_rows()['rows'][0]
+        self.assertEqual(first[0], 0)
+        self.assertEqual(sorted(first), list(range(12)))
+        self.assertEqual(sorted((b-a)%12 for a,b in zip(first, first[1:])), list(range(1,12)))
+        version = current(generate('serial',material=dict(row=first),count=1))
+        self.assertEqual(verify(version['score'],version['spec'])['status'],'passed')
+        pattern = first[:3]+[None]*8+[first[-1]]
+        rows = all_interval_rows(pattern,max_solutions=2)['rows']
+        self.assertEqual(len(rows),2)
+        self.assertTrue(all(r[:3]==first[:3] and r[-1]==first[-1] for r in rows))
+        impossible = all_interval_rows([0,1,2]+[None]*9)
+        self.assertTrue(impossible['complete'])
+        self.assertEqual(impossible['rows'],[])
+        paused = all_interval_rows(max_nodes=1)
+        self.assertEqual(paused['stop'],'max_nodes')
+        self.assertFalse(paused['complete'])
+
+    def test_resolve_pattern(self):
+        from Services.Composer import Chord, Relative, resolve_pattern
+        from Services.Composer.composer import _midi_pitch
+        line = [Note(Relative('degree',3),F(1,2)),Rest(F(1,2)),Note(Relative('chord',4)),
+                Note(Relative('previous',-1))]
+        settings = dict(key='C major', harmony=['I',Chord('V7'),'I'], width=1, low=60)
+        resolved = resolve_pattern(line,**settings)
+        self.assertEqual([_midi_pitch(e.pitch) for e in resolved if isinstance(e,Note)],[64,65,64])
+        self.assertEqual(resolved[2].origin[-1]['slot'],1)
+        self.assertEqual(resolved[1],line[1])
+        with self.assertRaisesRegex(ValueError,'previous'):
+            resolve_pattern(line[-1:],**settings)
+        with self.assertRaisesRegex(ValueError,'chord position'):
+            resolve_pattern(line[2:3],**settings)
+        with self.assertRaisesRegex(ValueError,'harmonic span'):
+            resolve_pattern(line+[Rest(1)],**settings)
+
+
 class Objectives(unittest.TestCase):
     def test_priority_overrides_sum(self):
         plan = Plan(key='C major',meter=(1,4),sections=[('A',1)],parts={'x':(60,61)})

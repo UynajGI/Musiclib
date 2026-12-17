@@ -168,6 +168,50 @@ def event_data(e):
     return item
 
 
+def resolve_pattern(line, *, key, harmony, width, low):
+    from .generator_harmony import Chord, analyze
+    width = q(width)
+    if width <= 0 or type(low) is not int or not 0 <= low <= 116 or not harmony:
+        raise ValueError('expected positive chord duration, nonempty harmony and a MIDI octave')
+    pcs = scale(key)
+    symbols = [h.label if isinstance(h,Chord) else h for h in harmony]
+    chords = [analyze(key,h)['tones'] for h in symbols]
+    result = []
+    previous = None
+    cursor = Fraction(0)
+    for event in seq(line):
+        slot = cursor // width
+        duration = q(event.duration)
+        cursor += duration
+        if duration <= 0 or cursor > len(chords)*width:
+            raise ValueError('pattern outside harmonic span')
+        if isinstance(event, Rest):
+            result.append(event)
+            continue
+        pitch = event.pitch
+        if isinstance(pitch, Relative):
+            if pitch.reference == 'previous':
+                if previous is None:
+                    raise ValueError('missing previous pitched event')
+                value = previous + pitch.value
+            else:
+                choices = pcs if pitch.reference == 'degree' else chords[slot]
+                if pitch.value > len(choices):
+                    raise ValueError('chord position outside chord')
+                value = low + (choices[pitch.value-1]-low)%12
+            source = dict(reference=pitch.reference, value=pitch.value, key=key, chord=symbols[slot], slot=slot)
+            event = replace(event, pitch=spell(key,value), origin=(*event.origin,source))
+        elif type(pitch) is int or isinstance(pitch,dict):
+            value = c._midi_pitch(pitch) if isinstance(pitch,dict) else pitch
+        else:
+            raise ValueError('pattern requires a determined pitch')
+        if not 0 <= value <= 127:
+            raise ValueError('resolved pitch outside MIDI range')
+        previous = value
+        result.append(event)
+    return tuple(result)
+
+
 def extract_pattern(score, *, key, harmony, width, voice=0):
     c.validate_score(score)
     result = []

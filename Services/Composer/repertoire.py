@@ -168,6 +168,42 @@ def mode(material, seed, note):
     return lines, [part('Flute',73,60,96), part('Drone',104,36,84)], rules
 
 
+def all_interval_rows(pattern=None, *, max_nodes=50000, max_solutions=1):
+    pattern = list(pattern) if pattern is not None else [0] + [None]*11
+    if len(pattern) != 12 or any(x is not None and (type(x) is not int or not 0 <= x < 12) for x in pattern):
+        raise ValueError('expected twelve pitch classes or None')
+    if type(max_nodes) is not int or max_nodes < 0 or (max_solutions is not None and
+            (type(max_solutions) is not int or max_solutions < 1)):
+        raise ValueError('invalid search budget')
+    nodes = 0
+    rows = []
+    stack = [([],0,0)]
+    while stack:
+        if max_solutions is not None and len(rows) >= max_solutions:
+            stop = 'max_solutions'
+            break
+        if nodes >= max_nodes:
+            stop = 'max_nodes'
+            break
+        row, pitches, intervals = stack.pop()
+        nodes += 1
+        if len(row) == 12:
+            rows.append(row)
+            continue
+        fixed = pattern[len(row)]
+        # The sum of the eleven directed intervals fixes the final pitch class.
+        last = (row[0]+6)%12 if row else None
+        for pitch in ([fixed] if fixed is not None else range(11,-1,-1)):
+            if pitches & (1 << pitch) or row and (pitch == last) != (len(row) == 11):
+                continue
+            delta = 1 << ((pitch-row[-1])%12) if row else 0
+            if not intervals & delta:
+                stack.append((row+[pitch], pitches | (1 << pitch), intervals | delta))
+    else:
+        stop = 'exhausted'
+    return dict(rows=rows, nodes=nodes, stop=stop, complete=not stack)
+
+
 def row_form(row, transform):
     values = [(2 * row[0] - n) % 12 for n in row] if 'I' in transform else row[:]
     return values[::-1] if 'R' in transform else values
