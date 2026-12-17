@@ -353,6 +353,7 @@ class Ensemble(unittest.TestCase):
         from Services.Composer import assign_players
         base = Plan(key='C major',meter=(4,4),sections=[('A',1)],parts={'x':(60,60),'y':(62,62)})
         base = base.tempo(60).perform(seed=3,tempi=[(2,120)])
+        base = base.require(music_rule('tonic','pitch','x',allowed=[60]))
         base = base.line('x',[Note(60),Rest(3)]).line('y',[Rest(3),Note(62)])
         x = dict(player='W',instrument='flute',change_ms=1500)
         y = dict(player='W',instrument='clarinet_bb')
@@ -369,6 +370,12 @@ class Ensemble(unittest.TestCase):
         report = verify_plan(short,chosen.score,chosen.harmony)
         self.assertIn('instrument_change:W',[v['kind'] for v in report['violations']])
         self.assertFalse(report['instrument_changes'][0]['valid'])
+        from Services.Composer import evidence_coverage
+        for p,valid in [(plan,True),(short,False)]:
+            summary = evidence_coverage(p,chosen.score,chosen.harmony)
+            switch, = [r for r in summary['rules'] if r['declaration']=='switch_0_1_checked']
+            self.assertEqual(switch['truth'],valid)
+            self.assertIn('performance_clock',summary['scope']['projected'])
         fallback,record = assign_players(base,{'x':[slow],'y':[y,dict(y,player='Z')]})
         self.assertTrue(fallback.feasible)
         self.assertEqual(len(record['attempts']),2)

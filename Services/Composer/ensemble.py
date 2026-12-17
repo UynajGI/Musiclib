@@ -96,7 +96,8 @@ def validate_ensemble(data):
             raise ValueError('invalid player, hand, instrument or technique')
         if 'change_ms' in entry:
             delay = entry['change_ms']
-            if type(delay)!=int or delay<0 or delays.setdefault(entry['player'],delay)!=delay:
+            if (data['version']<2 or data.get('window_proof')!=1 or type(delay)!=int or delay<0
+                    or delays.setdefault(entry['player'],delay)!=delay):
                 raise ValueError('expected one nonnegative change_ms per player')
         lo, hi = m['range']
         v, w = m['dynamics']

@@ -31,6 +31,22 @@ def _hard(data):
                     yield part, bar, entry, rows
 
 
+def _change_pairs(data):
+    players = data.get('ensemble',{})
+    delays = {row['player']:row['change_ms'] for row in players.values() if 'change_ms' in row}
+    if not delays:
+        return
+    for i,p in enumerate(data['names']):
+        left = players[p]
+        player = left['player']
+        if player not in delays:
+            continue
+        for j in range(i+1,len(data['names'])):
+            right = players[data['names'][j]]
+            if right['player']==player and left['instrument']!=right['instrument']:
+                yield f'switch_{i}_{j}',i,j,delays[player]
+
+
 def declarations(data):
     if data['version'] < 2:
         return []
@@ -43,6 +59,7 @@ def declarations(data):
         names.extend(f'layers_{i}' for i,_ in enumerate(data.get('layers',[])))
         if 'ensemble' in data:
             names.extend(f'player_{i}' for i,_ in enumerate(data['names']))
+            names.extend(name for name,_,_,_ in _change_pairs(data))
     for label in ('phrase', 'contour', 'texture'):
         names.extend(f'{label}_{i}' for i, _ in enumerate(data.get(label + 's', [])))
     names.extend(f'pattern_{i}' for i, e in enumerate(data.get('textures', [])) if e['pattern'])
@@ -330,6 +347,38 @@ def layersOK (a b : Duration) (lo hi : Nat) (vs : List Voice) : Bool :=
 '''
 
 
+_CHANGES = '''
+def switchOK (clock : List (Duration × Duration)) (gap : Duration) (x y : Voice) : Bool :=
+  let atTime := fun t : Duration ↦ (clock.find? (fun p ↦ decide (p.1 = t))).map Prod.snd
+  let before := fun a b : Duration ↦
+    (atTime a).any fun u ↦ (atTime b).any fun v ↦ decide (u + gap ≤ v)
+  (timeline x).all fun a ↦ (timeline y).all fun b ↦
+    a.pitch.isNone || b.pitch.isNone || before a.stop b.start || before b.stop a.start
+'''
+
+
+def _change_checks(data,score,report):
+    pairs = list(_change_pairs(data))
+    if not pairs:
+        return
+    lines = [c._time_voice(v) for v in score['voices']]
+    performed = {e['id']:e for e in report['performance']}
+    clock = {}
+    for line in lines:
+        for a,b,e in line:
+            event = performed[e['id']]
+            clock[a],clock[b] = q(event['start']),q(event['stop'])
+    for name,i,j,ms in pairs:
+        active = [[(a,b) for a,b,e in lines[k] if e['pitch'] is not None] for k in (i,j)]
+        gap = q(ms)/1000
+        ok = all(clock[b]+gap<=clock[t] or clock[u]+gap<=clock[a]
+                 for a,b in active[0] for t,u in active[1])
+        points = sorted({t for line in active for event in line for t in event})
+        mapping = ', '.join(f'({_dur(t)}, {_dur(clock[t])})' for t in points)
+        expr = f'switchOK [{mapping}] {_dur(gap)} certifiedScore.voices[{i}] certifiedScore.voices[{j}]'
+        yield name,expr,ok
+
+
 _MEDIA = '''
 def seamOK (finish start : Duration) (v : Voice) : Bool :=
   let es := timeline v
@@ -397,6 +446,11 @@ def emit(lines, data, score, report, analysis, test):
             scope.append(name)
     if windows:
         lines.append(_PART_CHECKS)
+        if 'instrument_changes' in report:
+            lines.append(_CHANGES)
+            for name,expr,valid in _change_checks(data,score,report):
+                test(lines,name,expr,valid)
+                scope.append(name)
         for name,expr,valid in _part_checks(data,score,report):
             test(lines,name,expr,valid)
             scope.append(name)

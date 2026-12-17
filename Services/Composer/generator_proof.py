@@ -384,6 +384,8 @@ def _certificate(plan, score, harmony, report, facts):
         projected.append('transformed_events')
     if 'bass_checked' in expected:
         projected.append('actual_bass')
+    if any(name.startswith('switch_') for name in expected):
+        projected.append('performance_clock')
     if 'mode_checked' in expected:
         projected.append('native_path_and_cycle')
     direct = ['form_length']
@@ -495,6 +497,15 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
         rows.append(dict(rule=rule,instances=[instance],count=1,truth=truth,violations=int(not truth),
                          cost=[0,1],declaration=name+'_checked',source=source,generation='hard',expression=expr))
 
+    if 'instrument_changes' in report:
+        from .generator_timeline import _change_pairs
+        for name,i,j,ms in _change_pairs(data):
+            parts = [data['names'][i],data['names'][j]]
+            player = data['ensemble'][parts[0]]['player']
+            instance = dict(events=[e for e in report['players'] if e['part'] in parts],
+                            changes=[e for e in report['instrument_changes'] if {e['from_part'],e['to_part']}==set(parts)])
+            relation(name,'instrument_change',dict(player=player,parts=parts,change_ms=ms),instance,
+                     'ensemble.instrument_changes')
     for i,item in enumerate(report['returns']):
         relation(f'return_{i}','return',item['link'],item,'generator_check.verify_plan')
     for i,item in enumerate(report.get('densities',[])):

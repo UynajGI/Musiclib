@@ -363,12 +363,12 @@ def _verify(data, score, harmony, performance, cached, dependencies):
     terms = list(base['preference_costs'])
     results = []
     for rule in formal_rules(data):
-        timeline = {p: [(a, b, e if e['pitch'] is not None else None) for a, b, e in lines[p]]
-                    for p in rule['parts']}
+        rule_lines = {p: [(a, b, e if e['pitch'] is not None else None) for a, b, e in lines[p]]
+                      for p in rule['parts']}
         checks = []
         previous = cached.get('instances', {}).get(rule['id'], {})
         reused = 0
-        for onset, notes in instances(data, rule, timeline):
+        for onset, notes in instances(data, rule, rule_lines):
             key = _instance_key(onset, notes)
             if key in previous:
                 reused += 1
