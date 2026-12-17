@@ -120,6 +120,25 @@ rows = all_interval_rows([0, 1] + [None]*10, max_solutions=2)
 project = generate('serial', material={'row': rows['rows'][0]}, count=1)
 ```
 
+### 带权文法的导入和抽样
+
+`Grammar.from_improvisor` 从文本中读取指定起始符可达的固定长度子文法。每条 `rule` 单独占一行。右部可以包含非终结符和 C、S、A、R、L、X 角色，时值支持附点和连音。每个非终结符独立归一化权重。带参数的产生式和 `base` 入口须先选取其固定长度子文法。上游演奏参数不参与转换。
+
+`expand()` 枚举可行推导并对保留结果归一化。`sample()` 先按上下文逐步抽样，在时长、事件数、递归深度或趋近音条件不满足时重新抽样，默认最多 64 次。每次推导受 `limit` 限制。返回的 `branch_probability` 是成功分支在拒绝筛选前的精确概率。将选定结果传给 `propose` 后，求解器仍会检查实际音高与和声。冻结工程包含选定的文法，保留原始权重和推导树时需同时保存原文与 `record`。
+
+```python
+from Services.Composer import Grammar, Plan, solve
+
+source = '''(rule (line) (beat C4) 1)
+(rule (beat) (C8/3 C8/3 A8/3) 3)
+(rule (beat) (R8 C8) 1)'''
+grammar = Grammar.from_improvisor(source, start='line', length=2, version='local-1')
+selected, record = grammar.sample(seed=17)
+plan = Plan(key='D major', meter=(2,4), sections=[('A',1)], parts={'x':(58,72)})
+result = solve(plan.harmony(['I']).propose('x',selected,hard=True),max_solutions=1)
+assert result.feasible and record['events']
+```
+
 ### 帧提示与段落切换
 
 `Plan.media` 接收精确帧率 `fps`。每个提示点按声部、四分音符拍数、目标帧序号、允许帧误差传入。该声部须在指定位置发音。提示点和切换段界不加随机时间偏移。切换边 `edges` 指定源段和目标段，可以回到同一段。源段终点和目标段起点均须为事件边界，逐声部比较实音半音值或同时休止。`path` 只允许沿已声明的边行进。`evidence['media']` 中的 `duration` 以秒计，按路径累计每段在原谱速度表下的时长。帧提示以原谱开始为零点。此处检查符号谱接缝，渲染尾音另测。
