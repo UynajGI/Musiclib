@@ -189,6 +189,8 @@ Musiclib 规则检查 ─── Lean 证书生成/内核审计
 
 2026-12-17 在 218 上按 `15cd720c7034627f5bea8b31b35e11e37f1812ec` 验收 `symbolic-music-v1`。五组独立命令均以 0 退出。Benchmark 35 项通过，IO 9 项通过，Composer 115 项通过，`test_chat_delivery` 因未配置聊天端点跳过。运行环境为 Python 3.12.3、Lean 4.34.0 和 CPU。复现命令、输入协议与文件说明见 [Benchmark 手册](Services/Benchmark/README.md)。
 
+2026-12-17 在 218 上复验 `cd7b76e`。Benchmark 共 40 项通过，11 份证书的 33 个声明通过内核与公理审计。新增用例检查题面音高集合与时值、前缀和锁定音、SFT 谱面摘要、非法 JSON 的调用次数及基础设施异常的提交状态。`replay-dev` 重新读取权重与训练序列，逐题重放两个检查点的响应，并复算配对比较。`15cd720` 和 `cd7b76e` 两套归档均复算一致。新试运行的六组开发集通过数与下表一致，独立测试提交一次，通过 3/3，台账复算无差异。
+
 | 里程碑 | 本次证据 |
 | --- | --- |
 | P3.0 | 规则、谱面、任务、实验、许可及 Profile 已登记。`reference/composer-example.json` 关联 Composer 八小节作品、最终谱面与证书摘要。 |
