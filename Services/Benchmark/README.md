@@ -1,80 +1,72 @@
 # Musiclib Benchmark
 
-首版 SDK 为符号音乐生成模型提供版本化任务、独立谱面复核、训练数据导出、模型运行归档、训练检查点和分项分布指标。每份记录同时保存任务、原始响应摘要、适配器信息、预算和逐项证据。Composer 的 `Plan`、`verify_plan`、`generator_certificate` 与 `audit_generator` 是规则判定来源；任何响应中的自评分字段均不读取。
+首版 `symbolic-music-v1` 对受约束生成、续写和局部修改进行逐谱复核。输入采用 Composer `Plan` 与带事件 ID 的规范谱面。训练侧提供监督微调样本、偏好对和批量奖励。评测侧保存原始响应、程序检查、证书和投影损失，按开发集结果选择检查点，再独立执行隐藏测试。验收数据见 [第三阶段记录](../../PHASE3.md#实施记录)。
 
-## 安装与验收入口
+## 复现试运行
 
-在仓库根目录、已安装 Lean 工具链的 Python 环境执行：
+在仓库根目录执行。验收使用 Python 3.12、仓库指定的 Lean 工具链和已构建的 Musiclib。新环境先执行 `lake build`。`pilot` 和 `reference` 须使用新目录。
 
 ```sh
 python -m pip install -r Services/IO/requirements.txt -r Services/Composer/requirements.txt -r Services/Benchmark/requirements.txt
-python -m unittest discover -s Services/Benchmark -p 'test_*.py' -v
-python Services/Benchmark/cli.py full-acceptance --tasks DATA/tasks.json --test-inputs private/test-inputs.json --profile Services/Benchmark/profile.json --train-sequences DATA/train-sequences.json --candidates RUN/train-candidates.json --out-dir RUN/full-acceptance
+python -m unittest discover -s Services/Benchmark -v
+python -m Services.Benchmark.pilot run pilot
+python Services/Benchmark/cli.py replay-dev pilot/reports/dev-report.json pilot/tasks.json
+python Services/Benchmark/cli.py replay-test-audit pilot/private/audit/hidden-test-1.json pilot/private/inputs.json --ledger pilot/private/ledger.json
 ```
 
-`--train-sequences` 接收至少两行的 JSON 数组，每行形如 `{"task_id":"train-1","pitches":[64,67]}`，题号须在授权训练清单中。初始检查点使用前半训练序列，更新检查点使用全部序列。两者在相同 dev 题面和预算下各生成一次，按通过数选模，平局保留初始检查点。`dev-report.json` 同时保存 Composer、随机域采样、越界负例及两个检查点的请求、响应和复核结果。`random_filtered` 单列至多 32 次采样的全部尝试。`checkpoint-comparison.json` 记录按来源组配对的区间与新增通过、退化题号。
+`pilot` 在本地 CPU 拟合音级和音程转移计数模型。初始检查点采用前 3 条授权序列，更新检查点采用全 6 条。两组权重在相同的 7 道开发题上各生成一次，按成功数选择，平局保留初始模型。预检用 Composer 构造可行解。脚本在独立进程中运行选定检查点，隐藏题仅允许提交一次。每次新建试验都会重新抽取测试节奏、前缀和编辑材料。重现某次测试应保留该次 `private` 目录并运行审计复算命令。
 
-单次报告入口为：
+| 文件 | 内容 |
+| --- | --- |
+| `pilot/tasks.json`、`candidates.json`、`sequences.json` | 公开训练和开发题、带偏好对的训练候选、获准训练的有声声部序列 |
+| `pilot/reports/training-manifest.json`、`training-data.json` | 训练题号、来源组、许可 ID、题目与导出内容摘要 |
+| `sft.jsonl`、`preferences.json`、`batch.json`、`batch-metrics.json` | `reports` 下的训练数据、12 个候选的反馈、耗时和吞吐量 |
+| `initial.json`、`updated.json`、`configuration.json` | 两个检查点及选模时使用的推理配置 |
+| `dev-report.json`、`checkpoint-comparison.json`、`dev-replay.json` | 逐题归档与分层统计、配对差值及退化题、程序复算结果 |
+| `sensitivity.json`、`distributions.json`、`pilot.json` | 敏感性对照、各系统分布指标、开发集与独立测试汇总 |
+| `pilot/private/` | 无答案测试输入、冻结清单、提交台账和逐题审计文件，仅审计方可读 |
+
+## 规则和证据
+
+[规则目录](rules.json) 登记音域、旋律级进、C 五声音集、纵向音程和严格四声部解决音。节奏、总长度、声部及其他硬条件由题面中的计划定义。`verify_plan` 复查最终谱面，忽略模型自报分数与证书。`generator_certificate` 生成声明摘要。`audit_generator` 运行 Lean 内核与公理检查。`kernel_and_axioms_checked` 描述证明检查状态，命题真值见规则结果。严格四声部的 `chorale_checked` 验证组合判据。普通批量评分使用程序检查，未运行内核的记录保留 `pending_external_kernel_audit`。
 
 ```sh
-python Services/Benchmark/cli.py acceptance --tasks DATA/tasks.json --profile DATA/profile.json --candidates RUN/candidates.json --out RUN/acceptance-report.json
+python -m Services.Benchmark.audit_reference reference --mgeval-core /path/to/mgeval/core.py
 ```
 
-输入数据必须是版本化 JSON。任务字段参见 `schemas/task.schema.json`；Profile 定义主指标、调用预算、复现级别和统计策略；候选数组每项包含 `task_id`、`candidate`、可选 `candidate_id` 与 `format`。普通 Benchmark 只加载 train/dev，不接受 test task。`acceptance` CLI 的 `--tasks` 若包含任何 test task，会拒绝整份报告并以错误退出；需将 test 题另存为冻结输入，通过 `FrozenTestExecutor` 执行。逐题评分可用于开发集诊断，训练奖励和导出只接受有授权的 train 题。隐藏测试输入单独存为无 target 的 JSON，由 `load_frozen_test_executor` 加载；答案另存于隔离文件且不进入请求或评分输入。
+使用 [mgeval](https://github.com/RichardYang40148/mgeval) 提交 `1059c5a4c4128a15812376e2f62dce650e55cd96` 的 `mgeval/core.py`。脚本先核对 [台账](licenses.json) 中的 SHA-256，再从语法树提取 `pitch_range` 和 `total_used_pitch`。省略该参数时只做 Lean 审计。`reference/kernel.json` 汇总五组正反例及已有八小节 Composer 作品。各例在同一目录保留任务、谱面、Lean 文件、日志和证据。`metrics.json` 保存五个真实 PrettyMIDI 样例和一维 Fréchet 解析对照。
 
-## SDK 与判定
+## 自定义任务和模型
+
+[任务](schemas/task.schema.json)、[谱面](schemas/score.schema.json)、[运行记录](schemas/experiment.schema.json) 及 [Profile](profile.json) 定义首版交换格式。`make_task` 接受 `Plan` 或其数据。硬规则至少要有一个适用实例。无适用实例记 `not_applicable`，信息丢失记 `uncheckable`。软偏好按预设权重单独计费。续写保留每个前缀事件，局部修改使用四分音符为单位的半开窗口，检查修改前后的起止位置及锁定 ID。
 
 ```python
-from Services.Benchmark import Benchmark, audit_candidate, make_task
+from Services.Benchmark import Benchmark, audit_candidate, batch_reward
+
 result = audit_candidate(task, candidate)
-print(result.to_dict())
+corpus = Benchmark(tasks, profile)
+rewards = batch_reward(corpus, [{'task_id': task['task_id'], 'candidate_id': 'a', 'output': candidate}])
 ```
 
-任务可传 Composer `Plan` 或其 `Plan.data`。计划字段和最终候选谱面分别留存，规则在候选最终状态上重新运行。结果区分解析/完成状态、规则判定层、覆盖、来源格式损失、反例、证书与审计回放。缺少可执行 Plan/声部身份或规则未产生适用检查时标记不可检查，不按通过处理。MIDI 投影固定 480 PPQN，保留轨号、通道、轨尾、声部顺序、音符和休止时值；轨内重叠时拒绝投影。音名拼写、和弦和段落结构无法从 MIDI 恢复，并列入损失报告。空谱、缺字段、静音、截断、锁定事件变化与范围外编辑均按失败处理。
+`audit_candidate` 和普通 `Benchmark` 仅接受 train/dev。`make_sft`、`make_preferences`、`batch_reward` 只接受获准训练的 train 题。空谱、截断及违反锁定条件记 0。MIDI 拼写丢失导致必需规则不可判时，批量接口返回 `update_allowed=false` 与 `reward=null`，原始复核结果留在 `evidence`。检查器异常或错误题面中止该次评分。偏好对排除不可解析、不可判和无差异的候选。
 
-当前直接映射的形式化检查项包括 Composer formal rule ID、`range` 和 `parallel_perfect`。其他任务规则必须由 Composer 报告产生对应证据；未映射规则会作为不可检查暴露，不能获得成功奖励。二值奖励只在谱面完整且每项硬条件已检查并通过时为 1。
-
-## 任务、训练和运行
-
-支持 `constrained_generation`、`continuation` 与 `local_edit` 三类任务；`source_group` 必须先分组再切分，语料审核拒绝来源组跨集合及输入谱近重复。语料须包含至少三个显式领域。每项任务必须含许可证 ID 与 `rights` 记录，逐项声明 `training_allowed`、`redistribution_allowed`、来源 URL 和内容哈希；`make_task` 默认将训练权与再分发权设为拒绝，训练清单、SFT、偏好和奖励导出会再次核验训练授权。材料许可由 `licenses.json` 维护。
-
-`make_sft` 和 `make_preferences` 只接受训练集题目。偏好对使用相同任务的独立 Composer 结果；无差异不产出配对。`batch_reward` 保留候选编号、逐条结果、违规定位及奖励。`Benchmark.run` 仅接受常规 Benchmark 已加载的 train/dev 题目，归档完整请求、响应、哈希、适配器信息、时间、预算和逐谱证据；任何 test 题均拒绝。隐藏测试只能通过 `FrozenTestExecutor` 执行。`audit_candidate` 同样只接受 train/dev，直接传 test 题会报错。
-
-`CallableAdapter` 提供进程内生成接口，`CommandAdapter` 以 JSON stdin/stdout 调用本地模型进程；两者接收相同请求并记录固定模型、配置摘要和时间预算。`Benchmark.run` 保留每次重试状态和响应哈希。`FrozenTestExecutor` 要求冻结清单含模型权重摘要、推理配置摘要和固定提交上限，并将尝试状态持久化到独立 ledger。执行器只返回总体成功数和比例，逐题原始响应、判定和证书写入隔离审计文件；`Benchmark.run` 不接受 test 题；`Benchmark.score` 只从 train/dev 题库按 ID 查找评分，未知 test ID 报错。`acceptance` CLI 遇到混入 test 的任务文件时会拒绝整份报告。`full-acceptance` 命令生成冻结清单与 dev 比较报告，test 提交仍通过上面的独立 SDK 入口运行。
-
-以下代码由隔离执行进程运行。`adapter` 由审计方按冻结配置创建，返回内联 JSON 谱面。`full-acceptance` 将冻结清单写到独立题面所在目录。
-
-```python
-import json
-from pathlib import Path
-from Services.Benchmark import load_frozen_test_executor, markov_adapter
-
-manifest = json.loads(Path('private/frozen-test-manifest.json').read_text(encoding='utf-8'))
-run = json.loads(Path('RUN/full-acceptance/summary.json').read_text(encoding='utf-8'))
-adapter = markov_adapter(run['selected_checkpoint'], manifest['configuration'])
-executor = load_frozen_test_executor('private/test-inputs.json', frozen_manifest=manifest,
-    adapter=adapter, ledger_path='private/test-submissions.json', audit_root='private/test-audit')
-summary = executor.run()
-```
-
-审计方按台账记录的文件名核对归档摘要，复算逐题判定、成功数、分母与通过率：
+按作品及派生关系填写 `source_group`。语料检查拒绝来源组、来源 URI 或内容摘要跨集合，并比较带时值的声部片段。近重复阈值为 90%，滑动移调匹配从 4 个事件开始。训练和再分发授权分列，默认均拒绝。外部材料必须提供来源与内容摘要。完整验收检查全部领域是否与 Profile 一致，单域 SDK 可独立运行。
 
 ```sh
-python Services/Benchmark/cli.py replay-test-audit private/test-audit/hidden-test-1.json private/test-inputs.json --ledger private/test-submissions.json
+python Services/Benchmark/cli.py train pilot/sequences.json rebuilt.json --tasks pilot/tasks.json --candidates pilot/candidates.json
+python Services/Benchmark/cli.py generate rebuilt.json generated.json --length 8 --seed 17
+python Services/Benchmark/cli.py acceptance --tasks DATA/tasks.json --profile Services/Benchmark/profile.json --candidates DATA/responses.json --out RUN/acceptance.json
+python Services/Benchmark/cli.py full-acceptance --tasks DATA/tasks.json --test-inputs private/inputs.json --profile Services/Benchmark/profile.json --train-sequences DATA/sequences.json --candidates DATA/candidates.json --out-dir RUN/reports
 ```
 
-`SymbolicMarkovModel` 是可重建的 CPU 符号音程序列模型，按训练材料拟合音程/音级条件的转移计数，权重以 JSON 检查点保存；生成过程不调用 Composer、不读取目标答案。`train` 与 `generate` 命令可用于基线以及真实材料训练流水线。它是可解释的轻量生成基线，不等同大型预训练模型。检查点比较采用任务配对、来源组为抽样单位的 bootstrap 区间。
+`acceptance` 的候选数组每项含 `task_id`、`candidate` 和可选的 `candidate_id`、`format`，每道题须有且仅有一份响应。`full-acceptance` 只接收训练候选，另用 `--tasks` 指定 train/dev 任务。序列数组每行形如 `{"task_id":"train-1","pitches":[64,67]}`，须与该题通过复核的有声声部逐音一致。初始模型用前半序列，更新模型用全部序列。命令写出开发集报告和冻结清单，独立提交由审计方执行。
 
-## 格式和指标
+`CallableAdapter` 在进程内调用，`CommandAdapter` 使用标准输入输出交换 JSON。两者接收相同的题面、规则、锁定条件和预算，返回内联谱面。`Benchmark.run` 按运行 ID 归档每次调用、重试、耗时、模型版本、配置和评分。每题预算 120 秒，适配器异常至多重试一次。进程内调用按返回后的累计耗时判定超时。提供 `usage.completion_tokens` 或 `usage.output_tokens` 时核验 4096 个令牌的上限。符号采样器直接输出事件。`compare-checkpoints` 接收两组运行记录及题号到来源组的映射，按题号、题目摘要和请求预算配对。
 
-MusicXML、MIDI 与 LilyPond 读取复用 `Services/IO/score_io.py` 解析器，规范谱保留声部顺序、拼写音高、有理时值和事件 ID；MIDI 原格式约束与损失报告见 [IO 手册](../IO/README.md#可交换的子集)。可选依赖按锁定版本安装。MusPy 描述统计、mgeval `pitch_range` 与 `total_used_pitch` 统计分别列出；后两者按上游定义由本仓库独立实现，第一乐器 100 Hz piano-roll 约定可由命令复算，并由负责人在固定提交 `1059c5a4c4128a15812376e2f62dce650e55cd96` 上交叉验证。任何一个指标都不替代 Composer 形式规则结论。
+## 隔离与统计
 
-嵌入距离先用明确提供的训练序列拟合 PCA，再将生成与参考序列投影到同一个冻结空间后计算 Fréchet 距离；检查点哈希、训练样本数与降维器参数摘要写入报告。命令需显式传 `--train TRAIN_SEQUENCES.json`，输入应从 train 清单读取。编码器不载入外部 FMD/CLaMP 权重，避免未核实权重授权。`licenses.json` 明确登记本仓库实现、固定依赖、mgeval 验证边界和材料默认授权策略。
+`full-acceptance` 由可信审计方运行。测试输入与报告分目录存放，执行器核对模型、配置、测试题摘要和提交上限，台账按提交加锁。`load_frozen_test_executor` 的调用示例见 [pilot.py](pilot.py) 中的 `submit` 分支。执行器只返回提交编号、样本数、成功数和比例。试运行使用独立子进程和私有目录。面向外部提交者部署时，题库、审计和台账须由独立账户管理，仅对外开放提交接口。
 
-## 生成基线和统计
+主指标的分母为全部预分配可行题。随机筛选轨道保存至多 32 次尝试，首个通过的候选入选，耗尽预算仍失败的题保留在分母中。区间按来源组做 2000 次配对 bootstrap，种子 0。主要比较为更新检查点减初始检查点，其他系统只作描述性对照。
 
-`baselines.py` 提供 Composer 解、任务声明音高域采样、越界音负基线和同一评分器过滤选择；符号 Markov 检查点提供独立生成基线。随机域采样只保证来自声明域，是否满足全部约束由 Composer 复核决定。运行列表应使用同一任务、解码次数与预算，保留全部原始响应，不混合 best-of-N 与单次结果。`evaluate_pair` 输出题目配对差值、重采样种子、95% percentile 区间。正式报告按任务、规则和领域分层，保存失败样本，不合并成总分。
-
-## 当前实现边界
-
-SDK、格式入口、策略接口、训练和报告结构已经落地。真实模型 API 连接器由适配器实现 `generate(request)` 与 `metadata()`；具体数据集内容、模型权重、外部运行预算与 218 验收产物由运行方提供。隐藏测试只返回提交编号、样本数、成功数和通过率。审计文件包含原始响应和可重算分数；`replay_test_audit(audit_path, test_inputs_path, ledger_path=ledger_path)` 从分开的无答案题面复算逐题分数并校验报告一致性。目标答案由数据管线存入独立目标库，不进入 test input、冻结请求或运行审计文件。运行方须用独立进程和文件权限隔离题库、台账与审计目录，向提交方只开放 `run()` 对应的服务接口。
+分布统计使用可解析输出第一声部的有声音高，参考集为六条训练旋律。筛选轨道仅纳入选中输出，样本数记录在 `embedding.n_generated`。MusPy 和独立实现的 mgeval 统计分别报告音域及不同音高数量。符号 Fréchet 距离使用 12 维音程直方图和训练集拟合的 PCA，权重与摘要随结果保存。`metrics` 需要生成和参考序列数组，以及 `--train`、`--tasks`、`--candidates` 三项训练来源参数。格式约定见 [IO 手册](../IO/README.md)。
