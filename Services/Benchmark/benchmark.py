@@ -6,7 +6,6 @@ import copy
 import hashlib
 import json
 import random
-import sys
 import subprocess
 import time
 import uuid
@@ -17,18 +16,13 @@ from pathlib import Path
 from typing import Any, Iterable
 
 ROOT = Path(__file__).resolve().parents[2]
-COMPOSER = ROOT / 'Services' / 'Composer'
-IO = ROOT / 'Services' / 'IO'
-for path in (str(ROOT), str(COMPOSER), str(IO)):
-    if path not in sys.path:
-        sys.path.insert(0, path)
 
 from Services.Composer.composer import build_score, validate_score, score_events
 from Services.Composer.generator_check import verify_plan
 from Services.Composer.generator_proof import generator_certificate, audit_generator
 from Services.Composer.generator_plan import Plan
 from Services.Composer.generator_rules import music_rule
-import score_io
+from Services.IO import score_io
 
 SCHEMA = 'musiclib.benchmark'
 VERSION = 1
