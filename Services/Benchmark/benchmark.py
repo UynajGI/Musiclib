@@ -228,7 +228,7 @@ def _audit_candidate_impl(task: dict, candidate: Any, *, input_format: str = 'js
     unavailable_rules = {r['id'] for r in data['rules'] if missing_spelling and
                          (r.get('kind') == 'leap-recovery' or r['id'] == 'parallel-perfect')}
     if missing_spelling and data.get('chorale'):
-        unavailable_rules.update({'spelling', 'chorale', 'satb'})
+        unavailable_rules.update({'spelling', 'resolution', 'chorale', 'satb'})
     try:
         report = verify_plan(plan, score, task['harmony'])
         certificate = generator_certificate(plan, score, task['harmony'])
