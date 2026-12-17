@@ -407,6 +407,35 @@ def generator_certificate(plan, score, harmony):
                 python_only=python_only, uncovered=uncovered))
 
 
+def evidence_coverage(plan, score, harmony, *, audit=None):
+    data = plan.data
+    report = verify_plan(plan,score,harmony)
+    cert = generator_certificate(plan,score,harmony)
+    if audit is not None:
+        if (audit.get('status') != 'kernel_and_axioms_checked'
+                or any(audit.get(k) != v for k,v in cert.items() if k != 'status')
+                or set(audit.get('axioms',{})) != {'ComposerProof.'+x for x in cert['expected']}):
+            raise ValueError('audit does not match plan, score, harmony or declarations')
+    rows = []
+    missing = []
+    for i,item in enumerate(report.get('formal_rules',[])):
+        rule = item['rule']
+        tests = item['checks']
+        if not tests:
+            missing.append(dict(rule=rule['id'], reason='no_applicable_events', parts=rule['parts'],
+                                section=rule['section']))
+        rows.append(dict(rule=rule, instances=tests, count=len(tests), violations=item['hits'],
+                         truth=not item['hits'] if tests else None,
+                         cost=item['exact_cost'] if tests else None, declaration=f'rule_{i}_checked',
+                         source='generator_rules.instances', generation=rule['severity']))
+    if not rows:
+        missing.append(dict(reason='no_formal_rules'))
+    return dict(version=1, plan_sha256=c.digest(data), score_sha256=c.digest(score), rules=rows,
+                missing=missing, violations=report['violations'], scope=cert['scope'], declarations=cert['expected'],
+                compliance='failed' if report['violations'] else 'incomplete' if missing else 'passed',
+                audit='pending' if audit is None else audit['status'])
+
+
 def audit_generator(plan, score, harmony, target, lean_root):
     from .acceptance import audit
     cert = generator_certificate(plan, score, harmony)

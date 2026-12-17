@@ -33,7 +33,7 @@ from .generator_harmony import Chord
 from .generator_rules import music_rule
 from .generator import Problem, Result, Realization, compile_plan, solve, reopen, candidate_function
 from .generator_check import verify_plan, recheck, performance_clock, windows
-from .generator_proof import generator_certificate, audit_generator, check_coverage
+from .generator_proof import generator_certificate, audit_generator, check_coverage, evidence_coverage
 
 __all__ = [
     'Plan', 'Note', 'Rest', 'Relative', 'Grammar', 'seq', 'sim', 'repeat', 'transform',
@@ -41,7 +41,7 @@ __all__ = [
     'chord_tone_on_downbeat', 'melodic_motion', 'learn_style', 'Problem', 'Result',
     'Realization', 'compile_plan', 'solve', 'reopen', 'candidate_function', 'verify_plan',
     'recheck', 'performance_clock', 'windows', 'generator_certificate', 'audit_generator',
-    'check_coverage', 'music_rule', 'Chord',
+    'check_coverage', 'evidence_coverage', 'music_rule', 'Chord',
     "arrange",
     "build_score",
     "compare",

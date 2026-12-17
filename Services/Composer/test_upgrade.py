@@ -8,6 +8,33 @@ from Services.Composer import (Note, Plan, Rest, chord_tone_on_downbeat, compile
 from Services.Composer.generator_proof import replay_generator
 
 
+class Coverage(unittest.TestCase):
+    def test_empty_and_false(self):
+        from Services.Composer import evidence_coverage
+        base = Plan(key='C major',meter=(2,4),sections=[('A',1)],parts={'x':(60,64)})
+        candidate = solve(base).candidates[0]
+        self.assertEqual(evidence_coverage(base,candidate.score,['I'])['compliance'],'incomplete')
+        plan = base.require(music_rule('step','melodic','x',allowed=[2]))
+        empty = evidence_coverage(plan,candidate.score,['I'])
+        self.assertEqual(empty['missing'][0]['reason'],'no_applicable_events')
+        self.assertIsNone(empty['rules'][0]['truth'])
+        score = solve(base.line('x',[Note(60),Note(62)])).candidates[0].score
+        good = evidence_coverage(plan,score,['I'])
+        self.assertEqual((good['compliance'],good['audit']),('passed','pending'))
+        self.assertTrue(good['rules'][0]['truth'])
+        score['voices'][0][1]['pitch']['letter'] = 'E'
+        bad = evidence_coverage(plan,score,['I'])
+        self.assertEqual(bad['compliance'],'failed')
+        self.assertFalse(bad['rules'][0]['truth'])
+        soft = base.prefer(music_rule('step','melodic','x',allowed=[2]),F(2,3))
+        report = evidence_coverage(soft,score,['I'])
+        self.assertEqual(report['rules'][0]['cost'],[2,3])
+        self.assertFalse(report['rules'][0]['truth'])
+        self.assertEqual(report['compliance'],'passed')
+        with self.assertRaisesRegex(ValueError,'audit'):
+            evidence_coverage(plan,score,['I'],audit=generator_certificate(plan,score,['I']))
+
+
 class Exchange(unittest.TestCase):
     def test_projection(self):
         from xml.etree import ElementTree as ET
