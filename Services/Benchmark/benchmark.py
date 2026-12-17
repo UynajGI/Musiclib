@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 from Services.Composer.composer import build_score, validate_score, score_events
 from Services.Composer.generator_check import verify_plan
+from Services.Composer.generator_harmony import track
 from Services.Composer.generator_proof import generator_certificate, audit_generator
 from Services.Composer.generator_plan import Plan
 from Services.Composer.generator_rules import music_rule
@@ -133,11 +134,26 @@ def _load_score(candidate: Any, input_format: str) -> tuple[dict, dict]:
                 loss = {'source_format': input_format, 'lost_fields': [], 'notes': []}
     else:
         raise BenchmarkError('candidate must be ScoreData or an input file path')
-    if any('pitch' not in event for voice in score.get('voices', []) for event in voice):
-        raise BenchmarkError('ScoreData event is missing pitch')
+    if input_format == 'json' and isinstance(score, dict) and 'score' in score:
+        score = score['score']
+    return _normalize_score(score), loss
+
+
+def _normalize_score(score):
     validate_score(score)
+    seen = {e['id'] for voice in score['voices'] for e in voice if 'id' in e}
+    for vi, voice in enumerate(score['voices']):
+        for ei, event in enumerate(voice):
+            if 'pitch' not in event:
+                raise BenchmarkError('ScoreData event is missing pitch')
+            if 'id' not in event:
+                eid = f'input-v{vi}-e{ei}'
+                while eid in seen:
+                    eid += '-'
+                event['id'] = eid
+                seen.add(eid)
     score_events(score)
-    return score, loss
+    return score
 
 
 def _midi_projection(raw: dict) -> tuple[dict, dict]:
@@ -192,43 +208,30 @@ def audit_candidate(task: dict, candidate: Any, *, input_format: str = 'json') -
 def _audit_candidate_impl(task: dict, candidate: Any, *, input_format: str = 'json') -> ScoreResult:
     """Recompute a final candidate against the task's declared Composer checks."""
     _required(task, ('task_id', 'task_type', 'rules', 'input'), 'task')
-    raw = candidate.get('score') if isinstance(candidate, dict) and 'score' in candidate else candidate
+    plan, parent = _task_context(task)
+    if input_format != 'json' and input_format not in score_io.FORMATS:
+        raise BenchmarkError(f'unknown input format: {input_format}')
     try:
-        score, projection = _load_score(raw, input_format)
-    except Exception as error:
+        score, projection = _load_score(candidate, input_format)
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError, UnicodeError) as error:
         return ScoreResult(task['task_id'], False, False, 'parse_error', 0.0, [], 0.0, [],
                            {'declared': len(task['rules']), 'checked': 0, 'uncheckable': list(task['rules'])},
                            {'source_format': input_format, 'lost_fields': [], 'error': str(error)},
                            [], None, None, None)
-    # Input/target lengths are explicit; a valid one-event placeholder cannot satisfy a truncated response.
-    empty = all(event['pitch'] is None for voice in score['voices'] for event in voice)
-    complete = bool(not empty and len(score['voices']) > 0 and all(score['voices']))
-    plan_data = task['input'].get('plan')
+    data = plan.data
+    if len(score['voices']) != len(data['names']):
+        return ScoreResult(task['task_id'], True, False, 'task_mismatch', 0.0, [], 0.0, [],
+                           {'declared': len(task['rules']), 'checked': 0, 'uncheckable': list(task['rules'])},
+                           projection, [{'kind': 'task_mismatch', 'expected_voices': len(data['names']),
+                                         'actual_voices': len(score['voices'])}], None, None, digest(score))
+    missing_spelling = 'pitch_spelling' in projection.get('lost_fields', [])
+    unavailable_rules = {r['id'] for r in data['rules'] if missing_spelling and
+                         (r.get('kind') == 'leap-recovery' or r['id'] == 'parallel-perfect')}
+    if missing_spelling and data.get('chorale'):
+        unavailable_rules.update({'spelling', 'chorale', 'satb'})
     try:
-        plan = plan_data if isinstance(plan_data, Plan) else Plan.restore(plan_data) if isinstance(plan_data, dict) else None
-    except (KeyError, TypeError, ValueError):
-        plan = None
-    rule_results, counterexamples, certificate, audit = [], [], None, None
-    if plan is not None and task.get('harmony'):
-        try:
-            report = verify_plan(plan, score, task['harmony'])
-            certificate = generator_certificate(plan, score, task['harmony'])
-        except (KeyError, TypeError, ValueError) as error:
-            return ScoreResult(task['task_id'], True, False, 'task_mismatch', 0.0,
-                               [{'rule_id': rule, 'valid': False, 'layer': 'uncheckable',
-                                 'applicable': False, 'coverage': 0,
-                                 'reason': 'candidate and task are incompatible'} for rule in task['rules']],
-                               0.0, [],
-                               {'declared': len(task['rules']), 'checked': 0,
-                                'uncheckable': list(task['rules'])},
-                               {**projection, 'error': str(error)},
-                               [{'kind': 'task_mismatch', 'error': str(error)}],
-                               None, {'status': 'not_run', 'reason': 'task_mismatch'}, digest(score))
-        missing_spelling = 'pitch_spelling' in projection.get('lost_fields', [])
-        unavailable_rules = {rule['id'] for rule in plan.data['rules']
-                             if missing_spelling and rule.get('kind') == 'leap-recovery'}
-        if missing_spelling and plan.data.get('chorale'):
-            unavailable_rules.add('spelling')
+        report = verify_plan(plan, score, task['harmony'])
+        certificate = generator_certificate(plan, score, task['harmony'])
         if missing_spelling:
             certificate['status'] = 'projection_only'
             certificate['projection'] = {'source_format': 'midi', 'lost_fields': projection['lost_fields']}
@@ -242,95 +245,142 @@ def _audit_candidate_impl(task: dict, candidate: Any, *, input_format: str = 'js
         else:
             audit = {'status': 'pending_external_kernel_audit', 'program': certificate['program'],
                      'scope': certificate['scope'], 'source_sha256': certificate['source_sha256']}
-        complete = complete and report.get('status') == 'passed'
-        visible_violations = [v for v in report.get('violations', [])
-                              if not (missing_spelling and
-                                      (v.get('kind') == 'spelling' or
-                                       v.get('kind') == 'formal_rule' and v.get('rule') in unavailable_rules))]
-        if unavailable_rules:
-            complete = False
-        counterexamples.extend(copy.deepcopy(visible_violations))
-        for rule in task['rules']:
-            violations = [v for v in visible_violations if v.get('rule') == rule or v.get('kind') == rule]
-            if rule in unavailable_rules:
-                checked = []
-                valid = False
-            else:
-                formal = [x for x in report.get('formal_rules', []) if x['rule'].get('id') == rule]
-            if rule not in unavailable_rules and formal:
-                checked = [check for item in formal for check in item['checks']]
-                violations.extend({'kind': 'formal_rule', 'rule': rule, **check} for check in checked if not check['valid'])
-                valid = bool(checked) and all(check['valid'] for check in checked)
-            elif rule == 'range':
-                checked = report.get('allocation', [])
-                valid = bool(checked) and not violations
-            elif rule == 'parallel_perfect':
-                checked = report.get('parallels', [])
-                valid = bool(checked) and not violations
-            else:
-                checked = []
-                valid = False
-            rule_results.append({'rule_id': rule, 'valid': valid, 'layer': 'program' if checked else 'uncheckable',
-                                 'applicable': bool(checked), 'coverage': len(checked),
-                                 'violations': violations,
-                                 'reason': None if checked else 'no rule-specific check was emitted by Composer'})
-            counterexamples.extend(violations)
-    else:
-        for rule in task['rules']:
-            rule_results.append({'rule_id': rule, 'valid': False, 'layer': 'uncheckable',
-                                 'applicable': False, 'coverage': 0,
-                                 'reason': 'task must provide a Composer Plan for executable verification'})
-    if task['task_type'] == 'local_edit':
-        parent = task['input'].get('score')
-        if parent is None:
-            complete = False
-        else:
-            before = {e['id']: e for voice in parent.get('voices', []) for e in voice}
-            after = {e['id']: e for voice in score['voices'] for e in voice}
-            locked = set(task.get('locked_event_ids', []))
-            changed = [eid for eid in locked if eid not in after or before.get(eid) != after.get(eid)]
-            if changed:
-                complete = False
-                counterexamples.append({'kind': 'locked_event_modified', 'event_ids': sorted(changed)})
-            window = task.get('writable_window') or {}
-            if window and parent is not None and not _outside_window_changes(parent, score, window):
-                complete = False
-                counterexamples.append({'kind': 'outside_writable_window'})
-    accepted = complete and all(x['valid'] for x in rule_results)
-    soft_terms = copy.deepcopy(report.get('terms', [])) if plan is not None and task.get('harmony') else []
-    exact_cost = report.get('exact_cost', [0, 1]) if plan is not None and task.get('harmony') else [0, 1]
-    soft_cost = float(Fraction(*exact_cost))
+    except Exception as error:
+        raise BenchmarkError(f"checker error for {task['task_id']}: {error}") from error
+    counterexamples = [v for v in report['violations'] if v.get('rule', v['kind']) not in unavailable_rules]
+    rule_results = [_rule_result(rule, data, report, unavailable_rules) for rule in task['rules']]
+    if parent:
+        before, after = _locate(parent), _locate(score)
+        changed = {eid for eid in before.keys() | after.keys() if before.get(eid) != after.get(eid)}
+        locked = changed.intersection(task.get('locked_event_ids', []))
+        if locked:
+            counterexamples.append({'kind': 'locked_event_modified', 'event_ids': sorted(locked)})
+        if task['task_type'] == 'continuation' and changed.intersection(before):
+            counterexamples.append({'kind': 'prefix_modified', 'event_ids': sorted(changed.intersection(before))})
+        window = task.get('writable_window')
+        if window is not None:
+            outside = [eid for eid in changed if any(not _inside_window(row[1], row[2], window)
+                                                      for row in (before.get(eid), after.get(eid)) if row)]
+            if outside:
+                counterexamples.append({'kind': 'outside_writable_window', 'event_ids': sorted(outside)})
+    if all(event['pitch'] is None for voice in score['voices'] for event in voice):
+        counterexamples.append({'kind': 'silence'})
+    complete = not any(v['kind'] in ('silence', 'form_length') for v in counterexamples)
+    unavailable = [x['rule_id'] for x in rule_results if x['layer'] == 'uncheckable']
+    hard_unavailable = unavailable_rules - {r['id'] for r in data['rules'] if r.get('severity') == 'soft'}
+    accepted = not counterexamples and not hard_unavailable
+    soft_terms = [t for t in report['terms'] if t['preference_id'] not in unavailable_rules]
+    soft_cost = float(sum(Fraction(*t['exact_cost']) for t in soft_terms))
     return ScoreResult(task['task_id'], True, complete, 'passed' if accepted else 'failed',
-                       1.0 if accepted else 0.0, rule_results, soft_cost, soft_terms,
-                       {'declared': len(task['rules']), 'checked': sum(x['layer'] == 'program' and x['applicable'] for x in rule_results),
-                        'uncheckable': [x['rule_id'] for x in rule_results if x['layer'] == 'uncheckable']},
+                       float(accepted), rule_results, soft_cost, soft_terms,
+                       {'declared': len(task['rules']), 'checked': sum(x['applicable'] for x in rule_results),
+                        'uncheckable': unavailable,
+                        'not_applicable': [x['rule_id'] for x in rule_results if x['layer'] == 'not_applicable']},
                        projection, counterexamples, certificate, audit, digest(score))
 
 
-def _outside_window_changes(parent: dict, score: dict, window: dict) -> bool:
-    start, end = window.get('start'), window.get('end')
-    if not isinstance(start, (int, float)) or not isinstance(end, (int, float)) or start > end:
-        return False
+def _locate(score):
+    events = {}
+    for vi, voice in enumerate(score['voices']):
+        cursor = Fraction(0)
+        for event in voice:
+            finish = cursor + Fraction(*event['duration'])
+            events[event['id']] = (vi, cursor, finish, event)
+            cursor = finish
+    return events
 
-    def locate(value):
-        events = {}
-        for voice_index, voice in enumerate(value['voices']):
-            cursor = Fraction(0)
-            for event in voice:
-                finish = cursor + Fraction(*event['duration'])
-                events[event['id']] = (voice_index, cursor, finish, event)
-                cursor = finish
-        return events
 
-    before, after = locate(parent), locate(score)
-    for event_id in before.keys() | after.keys():
-        old, new = before.get(event_id), after.get(event_id)
-        if old == new:
-            continue
-        position, finish = (new or old)[1:3]
-        if position < Fraction(str(start)) or finish > Fraction(str(end)):
-            return False
-    return True
+def _beat(value):
+    return Fraction(*value) if isinstance(value, (list, tuple)) else Fraction(str(value))
+
+
+def _inside_window(start, end, window):
+    return window is None or _beat(window['start']) <= start < end <= _beat(window['end'])
+
+
+_CHORALE = {'spelling', 'chorale_duration', 'actual_inversion', 'chord_tone', 'register', 'spacing',
+            'inversion', 'distribution', 'function', 'cadence', 'resolution', 'leap', 'voice_leading', 'overlap'}
+
+
+def _task_context(task):
+    try:
+        source = task['input']['plan']
+        plan = source if isinstance(source, Plan) else Plan.restore(source)
+        data = plan.data
+        spans = track(data)
+        harmony = task.get('harmony')
+        if not isinstance(harmony, list) or len(harmony) != len(spans) or any(
+                symbol not in span['choices'] for symbol, span in zip(harmony, spans)):
+            raise BenchmarkError('task harmony must match the Composer plan')
+        if task['task_type'] not in TASK_TYPES:
+            raise BenchmarkError('unsupported task type')
+        known = {'range', 'form_length'} | {r['id'] for r in data['rules']}
+        if 'parallel-perfect' in known:
+            known.add('parallel_perfect')
+        if 'track' in data:
+            known.update({'actual_inversion', 'chord_tone', 'function', 'resolution', 'cadence'})
+        if data.get('chorale'):
+            known.update(_CHORALE | {'satb', 'chorale'})
+        rules = task['rules']
+        if not isinstance(rules, list) or len(set(rules)) != len(rules) or set(rules) - known:
+            raise BenchmarkError('unknown or duplicate task rules')
+        parent = copy.deepcopy(task['input'].get('score'))
+        locks = task.get('locked_event_ids', [])
+        window = task.get('writable_window')
+        if parent is None:
+            if task['task_type'] != 'constrained_generation' or locks or window is not None:
+                raise BenchmarkError('task requires an input score')
+            return plan, None
+        _normalize_score(parent)
+        if len(parent['voices']) != len(data['names']) or set(locks) - _locate(parent).keys():
+            raise BenchmarkError('input parts or locked event IDs do not match the task')
+        end = _beat(data['width']) * data['bars']
+        lengths = [sum(_beat(e['duration']) for e in voice) for voice in parent['voices']]
+        if task['task_type'] == 'continuation' and any(length >= end for length in lengths):
+            raise BenchmarkError('continuation prefix must leave room for new events')
+        if task['task_type'] == 'local_edit' and any(length != end for length in lengths):
+            raise BenchmarkError('edit input must cover the plan')
+        if window is not None and not 0 <= _beat(window['start']) < _beat(window['end']) <= end:
+            raise BenchmarkError('invalid writable window')
+        return plan, parent
+    except (KeyError, TypeError, ValueError, IndexError, AttributeError, ZeroDivisionError) as error:
+        raise BenchmarkError(f'invalid task: {error}') from error
+
+
+def _rule_result(rule, data, report, unavailable):
+    key = 'parallel-perfect' if rule == 'parallel_perfect' else rule
+    config = next((r for r in data['rules'] if r['id'] == key), {})
+    severity = config.get('severity', 'hard')
+    failures = [v for v in report['violations'] if v.get('rule', v['kind']) == key]
+    if key in unavailable:
+        checks, failures = [], []
+    elif key == 'range':
+        checks = [x for x in report['allocation'] if x['key'] is not None]
+    elif key == 'form_length':
+        checks = report['totals']
+    elif key == 'parallel-perfect':
+        windows = report['windows']
+        checks = [{'start': b['start'], 'voices': pair} for a, b in zip(windows, windows[1:])
+                  for pair in b['pairs'] if pair in a['pairs']]
+        failures = report['parallels']
+    elif config:
+        formal = next(item for item in report['formal_rules'] if item['rule']['id'] == key)
+        checks = formal['checks']
+        if severity == 'soft':
+            failures = [dict(kind='formal_rule', rule=key, **row) for row in checks if not row['valid']]
+    elif key == 'spelling':
+        checks = [x for x in report['allocation'] if x['key'] is not None]
+    elif key in ('satb', 'chorale'):
+        checks = [x for x in report['part_writing'] if x['kind'] in _CHORALE]
+        failures = [x for x in report['violations'] if x['kind'] in _CHORALE]
+    elif key == 'chorale_duration':
+        checks = report['harmony']
+    else:
+        checks = [x for x in report['part_writing'] if x['kind'] == key]
+    layer = 'program' if checks else 'uncheckable' if key in unavailable else 'not_applicable'
+    return {'rule_id': rule, 'severity': severity, 'layer': layer, 'applicable': bool(checks),
+            'valid': not failures if checks else None, 'coverage': len(checks), 'checks': checks,
+            'violations': failures, 'reason': None if checks else layer}
 
 
 def task_request(task: dict, budget: dict) -> dict:
@@ -784,9 +834,10 @@ def make_preferences(task: dict, left: dict, right: dict, *, soft_preferences: d
     soft_differences = sorted({key[0] for key in left_soft.keys() | right_soft.keys()
                                if left_soft.get(key) != right_soft.get(key)})
     return {'task_id': task['task_id'], 'chosen': chosen, 'rejected': rejected,
-            'difference_rules': sorted({x['rule_id'] for x in losing.rule_results if not x['valid']} | set(soft_differences)),
+            'difference_rules': sorted({x['rule_id'] for x in losing.rule_results
+                                        if x['valid'] is False and x['severity'] == 'hard'} | set(soft_differences)),
             'soft_preferences': soft_preferences or {},
-            'soft_cost': {'chosen': min(a.soft_cost, b.soft_cost), 'rejected': max(a.soft_cost, b.soft_cost)},
+            'soft_cost': {'chosen': (a if choose_left else b).soft_cost, 'rejected': losing.soft_cost},
             'rule_version': task['version']}
 
 
