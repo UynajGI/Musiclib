@@ -415,18 +415,27 @@ def generator_certificate(plan, score, harmony):
                 python_only=python_only, uncovered=uncovered))
 
 
+def check_axioms(axioms, names):
+    if not isinstance(axioms, dict) or set(axioms) != set(names):
+        raise ValueError('audit declaration set mismatch')
+    for name, used in axioms.items():
+        if (not isinstance(used, list)
+                or any(type(v) is not str or v not in ('propext','Classical.choice','Quot.sound') for v in used)
+                or len(set(used)) != len(used)):
+            raise ValueError(f'unexpected axioms in audit for {name}: {used}')
+
+
 def evidence_coverage(plan, score, harmony, *, audit=None):
     data = plan.data
     report = verify_plan(plan,score,harmony)
     cert = generator_certificate(plan,score,harmony)
+    audit_status = 'pending'
     if audit is not None:
-        if (audit.get('status') != 'kernel_and_axioms_checked'
-                or any(audit.get(k) != v for k,v in cert.items() if k != 'status')
-                or not isinstance(audit.get('axioms'),dict)
-                or set(audit['axioms']) != {'ComposerProof.'+x for x in cert['expected']}
-                or any(not isinstance(values,list) or any(v not in ('propext','Classical.choice','Quot.sound')
-                                                              for v in values) for values in audit['axioms'].values())):
+        if (not isinstance(audit, dict) or audit.get('status') != 'kernel_and_axioms_checked'
+                or any(audit.get(k) != v for k,v in cert.items() if k != 'status')):
             raise ValueError('audit does not match plan, score, harmony or declarations')
+        check_axioms(audit.get('axioms'), ('ComposerProof.'+x for x in cert['expected']))
+        audit_status = 'external_report_checked'
     rows = []
     missing = []
     for i,item in enumerate(report.get('formal_rules',[])):
@@ -466,7 +475,7 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
                              source='generator_timeline._part_checks',generation='hard',expression=expr))
     for row in rows:
         declaration = row['declaration']
-        row['audit'] = 'missing' if not declaration else 'pending' if audit is None else audit['status']
+        row['audit'] = 'missing' if not declaration else audit_status
         if audit is not None and declaration:
             row['axioms'] = audit['axioms']['ComposerProof.'+declaration]
     if not rows:
@@ -474,7 +483,7 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
     return dict(version=2, plan_sha256=c.digest(data), score_sha256=c.digest(score), rules=rows,
                 missing=missing, violations=report['violations'], scope=cert['scope'], declarations=cert['expected'],
                 compliance='failed' if report['violations'] else 'incomplete' if missing else 'passed',
-                audit='pending' if audit is None else audit['status'])
+                audit=audit_status)
 
 
 def audit_generator(plan, score, harmony, target, lean_root):

@@ -117,10 +117,9 @@ def audit(source, target, lean_root, expected=None):
         match = re.search(r"'"+re.escape(name)+r"' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",result.stdout)
         if not match:
             raise ValueError('missing axiom report: '+name)
-        used = (match[1] or '').replace(',',' ').split()
-        if set(used)-{'propext','Classical.choice','Quot.sound'}:
-            raise ValueError(f'unexpected axioms in {name}: {used}')
-        axioms[name] = used
+        axioms[name] = (match[1] or '').replace(',',' ').split()
+    from .generator_proof import check_axioms
+    check_axioms(axioms, names)
     return axioms
 
 

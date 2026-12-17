@@ -99,6 +99,24 @@ def window_audit_cases():
 
 
 class Coverage(unittest.TestCase):
+    def test_external_report_validation(self):
+        from Services.Composer import evidence_coverage
+        args = window_audit_cases()['players']
+        cert = generator_certificate(*args)
+        names = ['ComposerProof.' + name for name in cert['expected']]
+        axioms = {name: [] for name in names}
+        report = dict(cert, status='kernel_and_axioms_checked', axioms=axioms)
+        coverage = evidence_coverage(*args, audit=json.loads(json.dumps(report)))
+        self.assertEqual(coverage['audit'], 'external_report_checked')
+        self.assertTrue(all(r['audit'] == coverage['audit'] for r in coverage['rules']))
+        for invalid in ([], False, {}, dict(report, axioms=[]), dict(report, axioms={}),
+                        dict(report, axioms=dict(axioms, extra=[])), dict(report, source='')):
+            with self.assertRaisesRegex(ValueError, 'audit'):
+                evidence_coverage(*args, audit=invalid)
+        for value in (None, 'propext', [1], [[]], ['unexpected'], ['propext','propext']):
+            with self.assertRaisesRegex(ValueError, 'audit'):
+                evidence_coverage(*args, audit=dict(report, axioms={**axioms, names[0]:value}))
+
     def test_window_declarations(self):
         from Services.Composer import check_coverage, evidence_coverage
         for name,args in window_audit_cases().items():
