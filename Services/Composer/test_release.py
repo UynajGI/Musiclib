@@ -19,8 +19,8 @@ class Delivery(unittest.TestCase):
         runtime = json.loads(program['runtime.json'])
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)/'package.zip'
-            upgrade = set(release.PROGRAM_SOURCES) - set(release.GENERATOR_V7_SOURCES)
-            for removed, valid in [({'lsystem.py'}, False), (upgrade - {'lsystem.py'}, True),
+            upgrade = set(release.GENERATOR_V8_SOURCES) - set(release.GENERATOR_V7_SOURCES)
+            for removed, valid in [({'canon.py'}, True), ({'lsystem.py'}, False), (upgrade - {'lsystem.py'}, True),
                                    ({'comparison.py'}, True), ({'benchmark.py'}, True), ({'generator_harmony.py'}, False)]:
                 for name in removed:
                     del program[name], runtime['source_sha256'][name]

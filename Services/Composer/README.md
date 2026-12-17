@@ -137,6 +137,18 @@ assert rhythm['complete'] and rhythm['improvements'][-1]['cost'] == rhythm['lowe
 
 `max_nodes` 同时计入节奏型枚举和组合搜索，`timeout_ms` 限制运行时间。预算用尽时 `complete` 为 `False`。`improvements` 按发现顺序保存逐次改进的解，列表为空表示尚未找到可行解。只有搜索完成且列表为空时才能判定无解。
 
+### 二声部卡农
+
+`solve_canon` 在 C 大调内搜索两条旋律的节奏和音高。四分音符等于 4 个时间单位，`delay` 是答句进入前的休止长度，`imitate` 指定模仿音符数，`transpose` 以半音计。节点预算计入可行的时值选择和尝试的音高。`status` 区分 `solved`、`infeasible` 和 `node_limit`。`evidence` 复核生成计划中的时值、音域和模仿关系，经过音及对位窗口另由 `examples/composer_canon_peer.py` 检查。
+
+```python
+from Services.Composer import Canon, solve_canon
+
+canon = solve_canon(Canon(counts=(5, 3), delay=12, imitate=2), max_nodes=1000000)
+assert canon.status == 'solved' and canon.rhythms > 1
+assert canon.evidence['status'] == 'passed' and len(canon.score['voices']) == 2
+```
+
 ### 固定旋律、微分音和动机配和声
 
 `harmonise` 枚举大调单声部旋律的和弦标记。各时段在音符边界处划分，可选 I、ii、iii、IV、V、V7、vi。经过音和辅助音可以离开和弦，两个非和弦音不能相邻。相邻和弦须有共同音，V7 改换和弦时根音上行纯四度，首尾根音相同。使用 `functional=False`，其他规则须交给通用求解器。

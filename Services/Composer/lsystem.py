@@ -10,7 +10,7 @@ def parallel_rewrite(axiom, rules, rounds, *, max_symbols=100000):
     if len(rows[0]) > max_symbols:
         raise ValueError('axiom exceeds symbol limit')
     for _ in range(rounds):
-        children = []
+        children: list[object] = []
         for symbol in rows[-1]:
             for child in rules(symbol):
                 if len(children) >= max_symbols:
@@ -119,7 +119,8 @@ def harmonize_motifs(motifs, *, tonic=0, pitch_range=(48, 72)):
     solution = search(0, None, None)
     if not solution:
         return None
-    harmony, notes = [], []
+    harmony: list[list[int]] = []
+    notes: list[list[int]] = []
     for i, (chord, pitches) in enumerate(solution):
         motif = motifs[i]
         if motif.start_chord:

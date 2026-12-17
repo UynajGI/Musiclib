@@ -3,7 +3,7 @@ from dataclasses import replace
 from itertools import product
 import unittest
 
-from .canon import Canon, solve
+from Services.Composer import Canon, solve_canon as solve
 from examples.composer_canon_peer import CASES, _windows, check, extract
 
 

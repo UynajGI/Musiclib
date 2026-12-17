@@ -108,7 +108,7 @@ def _domains(spec):
 def _pitches(spec, rhythm, domains, visit):
     times = [tuple(accumulate(row, initial=delay)) for row, delay in zip(rhythm, (0, spec.delay), strict=True)]
     order = sorted((t, v, i) for v, line in enumerate(times) for i, t in enumerate(line[:-1]))
-    notes = [[], []]
+    notes: list[list[int]] = [[], []]
 
     def search(index, pending):
         if index == len(order):

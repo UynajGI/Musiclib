@@ -22,7 +22,7 @@ def partch_progression(*, count: int = 10, min_root_positions: int = 6, min_step
         raise ValueError('invalid progression size or constraints')
     choices = {(root, index): sorted(_voicings(root, shape), key=lambda p: p[-1] % 72 != root)
                for root in _ROOTS for index, shape in enumerate(_CHORDS, 1)}
-    path = []
+    path: list[tuple[int, int, tuple[int, ...]]] = []
     used = set()
 
     def search(positions, steps):
