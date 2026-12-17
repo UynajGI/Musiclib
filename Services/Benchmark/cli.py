@@ -2,13 +2,17 @@
 
 import argparse
 import json
-import hashlib
+import sys
+import time
 from pathlib import Path
 
-from benchmark import (Benchmark, BenchmarkError, SymbolicMarkovModel,
-                       _test_inputs, audit_candidate,
-                       evaluate_pair, replay_test_audit, score_distribution,
-                       training_manifest, validate_corpus)
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from Services.Benchmark import composer_candidate, markov_adapter, random_domain_candidate, violating_candidate
+from Services.Benchmark.benchmark import (Benchmark, BenchmarkError, SymbolicMarkovModel,
+    _test_inputs, audit_candidate, digest, evaluate_pair, make_preferences, make_sft,
+    replay_test_audit, score_distribution, training_manifest, validate_corpus)
 
 
 def _read(path):
@@ -19,6 +23,43 @@ def _write(path, value):
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+
+
+def _dev_rows(task, systems, profile, seed):
+    request = {'task_id': task['task_id'], 'task_version': task['version'], 'input': task['input'],
+               'budget': profile['budgets']}
+    rows = {}
+
+    def record(name, generate, metadata):
+        started = time.monotonic()
+        try:
+            response = generate()
+        except (BenchmarkError, ValueError, TimeoutError) as error:
+            response = {'error': str(error)}
+        elapsed = time.monotonic() - started
+        result = audit_candidate(task, response).to_dict()
+        if elapsed > profile['budgets']['max_seconds_per_task']:
+            result.update(status='timeout', reward=0.0)
+        rows[name] = {'request': request, 'response': response, 'response_hash': digest(response),
+                      'score': result, 'elapsed_seconds': elapsed, 'adapter': metadata}
+
+    for name, adapter in systems.items():
+        record(name, lambda: adapter.generate(request), adapter.metadata())
+    record('composer', lambda: composer_candidate(task), {'max_solutions': 1})
+    record('negative', lambda: violating_candidate(task, rows['composer']['response']),
+           {'source': 'composer', 'mutation': 'out_of_range'})
+    record('random', lambda: random_domain_candidate(task, seed=seed), {'seed': seed})
+    attempts = [rows['random']]
+    for offset in range(1, profile['random_filter_limit']):
+        if attempts[-1]['score']['reward'] == 1:
+            break
+        record('attempt', lambda: random_domain_candidate(task, seed=seed + offset), {'seed': seed + offset})
+        attempts.append(rows.pop('attempt'))
+    rows['random_filtered'] = {'attempts': attempts, 'selected': len(attempts) - 1
+                               if attempts[-1]['score']['reward'] else None,
+                               'score': attempts[-1]['score']}
+    return {'task_id': task['task_id'], 'source_group': task['source_group'], 'domain': task['domain'],
+            'task_type': task['task_type'], 'task_hash': digest(task), 'systems': rows}
 
 
 def main(argv=None):
@@ -68,7 +109,6 @@ def main(argv=None):
     full.add_argument('--profile', required=True)
     full.add_argument('--train-sequences', required=True)
     full.add_argument('--candidates', required=True)
-    full.add_argument('--updated-candidates', required=True)
     full.add_argument('--out-dir', required=True)
     full.add_argument('--seed', type=int, default=0)
     args = parser.parse_args(argv)
@@ -77,7 +117,8 @@ def main(argv=None):
             tasks = _read(args.tasks)
             profile = _read(args.profile)
             candidates = _read(args.candidates)
-            updated_candidates = _read(args.updated_candidates)
+            if profile['selection_rule'] != 'dev_successes_tie_initial' or profile['decoding']['attempts_per_task'] != 1:
+                raise BenchmarkError('unsupported selection rule or attempt count')
             output = Path(args.out_dir)
             output.mkdir(parents=True, exist_ok=True)
             private = Path(args.test_inputs).resolve().parent
@@ -97,63 +138,66 @@ def main(argv=None):
                 task = next((value for value in split['train'] if value['task_id'] == item['task_id']), None)
                 if task is None:
                     raise BenchmarkError('SFT candidate references a non-train task')
-                training_rows.extend(__import__('benchmark').make_sft(task, [item['candidate']]))
-            _write(output / 'sft.jsonl', '\n'.join(json.dumps(row, ensure_ascii=False) for row in training_rows) + '\n')
+                training_rows.extend(make_sft(task, [item['candidate']]))
+            with (output / 'sft.jsonl').open('w', encoding='utf-8') as stream:
+                for row in training_rows:
+                    stream.write(json.dumps(row, ensure_ascii=False) + '\n')
             preference_rows = []
             for item in candidates:
                 task = next((value for value in split['train'] if value['task_id'] == item['task_id']), None)
                 if task is None:
                     continue
                 for pair in item.get('preference_pairs', []):
-                    preference = __import__('benchmark').make_preferences(task, pair['left'], pair['right'])
+                    preference = make_preferences(task, pair['left'], pair['right'])
                     if preference is not None:
                         preference_rows.append(preference)
             _write(output / 'preferences.json', preference_rows)
-            _write(output / 'initial-sequences.json', _read(args.train_sequences))
-            sequences = _read(args.train_sequences)
-            if len(sequences) < 2:
-                raise BenchmarkError('real checkpoint training needs at least two train sequences')
-            initial = SymbolicMarkovModel(args.seed).fit(sequences[:max(1, len(sequences)//2)])
-            updated = SymbolicMarkovModel(args.seed + 1).fit(sequences)
+            sequence_rows = _read(args.train_sequences)
+            if not isinstance(sequence_rows, list) or len(sequence_rows) < 2 or any(
+                    not isinstance(row, dict) or row.get('task_id') not in manifest['task_ids']
+                    or not isinstance(row.get('pitches'), list) for row in sequence_rows):
+                raise BenchmarkError('provide at least two pitch sequences linked to authorized train tasks')
+            sequences = [row['pitches'] for row in sequence_rows]
+            midpoint = len(sequences) // 2
+            _write(output / 'initial-sequences.json', sequence_rows[:midpoint])
+            _write(output / 'updated-sequences.json', sequence_rows)
+            initial = SymbolicMarkovModel(args.seed).fit(sequences[:midpoint])
+            updated = SymbolicMarkovModel(args.seed).fit(sequences)
             initial_path, updated_path = output / 'initial.json', output / 'updated.json'
             initial.save(initial_path)
             updated.save(updated_path)
-            report_rows = []
-            by_id = {task['task_id']: task for task in split['dev']}
-            for item in updated_candidates:
-                if item['task_id'] not in by_id:
-                    raise BenchmarkError('updated candidate references a non-dev task')
-                report_rows.append(audit_candidate(by_id[item['task_id']], item['candidate'],
-                                                   input_format=item.get('format', 'json')).to_dict())
-            _write(output / 'dev-report.json', {'profile': profile, 'corpus': corpus_audit,
-                                                 'checkpoint_training_hashes': [initial.training_hash, updated.training_hash],
-                                                 'results': report_rows})
-            initial_scores = []
-            updated_scores = []
-            for task in split['dev']:
-                initial_item = next((x for x in candidates if x.get('task_id') == task['task_id']), None)
-                updated_item = next((x for x in updated_candidates if x.get('task_id') == task['task_id']), None)
-                initial_scores.append(float(audit_candidate(task, initial_item['candidate'],
-                                                            input_format=initial_item.get('format', 'json')).reward) if initial_item else 0.0)
-                updated_scores.append(float(audit_candidate(task, updated_item['candidate'],
-                                                            input_format=updated_item.get('format', 'json')).reward) if updated_item else 0.0)
-            group_names = [task['source_group'] for task in split['dev']]
-            _write(output / 'checkpoint-comparison.json', evaluate_pair(initial_scores, updated_scores,
-                    seed=args.seed, repetitions=int(profile['interval']['resamples']), groups=group_names))
-            model_hash = hashlib.sha256(updated_path.read_bytes()).hexdigest()
             configuration = {'profile_id': profile['profile_id'], 'seed': args.seed,
                              'decoding': profile['decoding'], 'budgets': profile['budgets']}
+            systems = {'initial': markov_adapter(initial_path, configuration),
+                       'updated': markov_adapter(updated_path, configuration)}
+            report_rows = [_dev_rows(task, systems, profile, args.seed + task['seed']) for task in split['dev']]
+            scores = {name: [row['systems'][name]['score']['reward'] for row in report_rows]
+                      for name in report_rows[0]['systems']}
+            rates = {name: {'n': len(values), 'successes': sum(values), 'success_rate': sum(values) / len(values)}
+                     for name, values in scores.items()}
+            selected = 'updated' if sum(scores['updated']) > sum(scores['initial']) else 'initial'
+            _write(output / 'dev-report.json', {'profile': profile, 'corpus': corpus_audit,
+                    'checkpoint_training_hashes': [initial.training_hash, updated.training_hash],
+                    'results': report_rows, 'summary': rates, 'selected': selected})
+            comparison = evaluate_pair(scores['initial'], scores['updated'], seed=profile['interval']['seed'],
+                    repetitions=int(profile['interval']['resamples']), groups=[row['source_group'] for row in report_rows])
+            for key, direction in [('gained', 1), ('lost', -1)]:
+                comparison[key] = [row['task_id'] for row, before, after in zip(report_rows, scores['initial'], scores['updated'])
+                                   if after - before == direction]
+            _write(output / 'checkpoint-comparison.json', comparison)
+            model_hash = systems[selected].metadata()['model_hash']
             frozen_manifest = {'model_hash': model_hash,
-                               'configuration_hash': __import__('benchmark').digest(configuration),
+                               'configuration_hash': digest(configuration),
                                'configuration': configuration,
                                'submission_limit': profile['hidden_test']['submission_limit'],
-                               'test_task_hashes': {task['task_id']: __import__('benchmark').digest(task)
+                               'test_task_hashes': {task['task_id']: digest(task)
                                                     for task in split['test']}}
             _write(private / 'frozen-test-manifest.json', frozen_manifest)
             summary = {'schema': 'musiclib.benchmark.full-acceptance', 'version': 1,
                        'corpus': corpus_audit, 'training_manifest': str(output / 'training-manifest.json'),
                        'sft_rows': len(training_rows), 'initial_checkpoint': str(initial_path),
                        'updated_checkpoint': str(updated_path), 'dev_report': str(output / 'dev-report.json'),
+                       'selected_checkpoint': str(output / f'{selected}.json'),
                        'test_status': 'test inputs validated and frozen; submission pending'}
             _write(output / 'summary.json', summary)
             print(json.dumps({'summary': str(output / 'summary.json'), 'dev_tasks': len(report_rows),

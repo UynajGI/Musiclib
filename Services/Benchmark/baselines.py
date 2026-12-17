@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import random
-from Services.Benchmark.benchmark import BenchmarkError, audit_candidate
-from Services.Composer.composer import build_score, solve
+from fractions import Fraction
+from pathlib import Path
+
+from .benchmark import BenchmarkError, CallableAdapter, SymbolicMarkovModel, audit_candidate
+from Services.Composer.composer import build_score
+from Services.Composer.generator import solve
 from Services.Composer.generator_plan import Plan
 from Services.Composer.generator_proof import generator_certificate
 
@@ -20,12 +25,44 @@ def composer_candidate(task: dict) -> dict:
             'generator_certificate': generator_certificate(plan, chosen.score, chosen.harmony)}
 
 
+def _layout(inputs):
+    plan = inputs['plan']
+    domain = inputs.get('allowed_pitches')
+    if domain is None:
+        domain = [list(range(plan['parts'][name][0], plan['parts'][name][1] + 1)) for name in plan['names']]
+    durations = inputs.get('durations')
+    if durations is None:
+        beats = Fraction(*plan['width']) * plan['bars']
+        durations = [[1, 1] for _ in range(int(beats))]
+        tail = beats % 1
+        if tail:
+            durations.append([tail.numerator, tail.denominator])
+    if not domain or not durations or len(domain) != len(plan['names']) or not all(domain):
+        raise BenchmarkError('invalid voice domains or rhythm')
+    return domain, durations
+
+
+def markov_adapter(checkpoint: str | Path, configuration: dict) -> CallableAdapter:
+    model = SymbolicMarkovModel.load(checkpoint)
+    if model.seed != configuration['seed']:
+        raise BenchmarkError('checkpoint seed differs from frozen configuration')
+
+    def generate(request):
+        domain, durations = _layout(request['input'])
+        voices = []
+        for pitches in domain:
+            start = max(sorted(pitches), key=lambda pitch: model.starts[pitch])
+            notes = model.generate(len(durations), start_pitch=start, allowed=pitches)
+            voices.append([{'pitch': pitch, 'duration': duration} for pitch, duration in zip(notes, durations)])
+        return {'score': build_score(voices)}
+
+    return CallableAdapter(generate, name='symbolic-markov', model_version='1',
+                           model_hash=hashlib.sha256(Path(checkpoint).read_bytes()).hexdigest(),
+                           configuration=configuration)
+
+
 def random_domain_candidate(task: dict, *, seed: int = 0) -> dict:
-    """Sample pitches from task-declared domains; never reads target material."""
-    domain = task['input'].get('allowed_pitches')
-    durations = task['input'].get('durations')
-    if not isinstance(domain, list) or not domain or not isinstance(durations, list) or not durations:
-        raise BenchmarkError('task input must declare allowed_pitches and durations for random baseline')
+    domain, durations = _layout(task['input'])
     rng, voices = random.Random(seed), []
     for pitches in domain:
         if not isinstance(pitches, list) or not pitches:

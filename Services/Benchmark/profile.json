@@ -2,6 +2,8 @@
   "schema": "musiclib.benchmark.profile",
   "version": 1,
   "profile_id": "symbolic-music-v1",
+  "random_filter_limit": 32,
+  "selection_rule": "dev_successes_tie_initial",
   "primary_metric": "hard_constraint_success_rate",
   "denominator": "all_preassigned_feasible_generation_tasks",
   "failed_outputs_count": true,

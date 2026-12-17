@@ -9,10 +9,10 @@
 ```sh
 python -m pip install -r Services/IO/requirements.txt -r Services/Composer/requirements.txt -r Services/Benchmark/requirements.txt
 python -m unittest discover -s Services/Benchmark -p 'test_*.py' -v
-python Services/Benchmark/cli.py full-acceptance --tasks DATA/tasks.json --test-inputs private/test-inputs.json --profile Services/Benchmark/profile.json --train-sequences DATA/train-sequences.json --candidates RUN/train-candidates.json --updated-candidates RUN/dev-updated-candidates.json --out-dir RUN/full-acceptance
+python Services/Benchmark/cli.py full-acceptance --tasks DATA/tasks.json --test-inputs private/test-inputs.json --profile Services/Benchmark/profile.json --train-sequences DATA/train-sequences.json --candidates RUN/train-candidates.json --out-dir RUN/full-acceptance
 ```
 
-`full-acceptance` 会生成许可校验的训练清单、SFT/偏好数据、初始和更新检查点、dev 逐题报告、来源组配对区间和冻结 test 清单。冻结后，执行器由调用方按前述 SDK 示例通过只返回汇总的隔离路径发起。
+`--train-sequences` 接收至少两行的 JSON 数组，每行形如 `{"task_id":"train-1","pitches":[64,67]}`，题号须在授权训练清单中。初始检查点使用前半训练序列，更新检查点使用全部序列。两者在相同 dev 题面和预算下各生成一次，按通过数选模，平局保留初始检查点。`dev-report.json` 同时保存 Composer、随机域采样、越界负例及两个检查点的请求、响应和复核结果。`random_filtered` 单列至多 32 次采样的全部尝试。`checkpoint-comparison.json` 记录按来源组配对的区间与新增通过、退化题号。
 
 单次报告入口为：
 
@@ -47,9 +47,11 @@ print(result.to_dict())
 ```python
 import json
 from pathlib import Path
-from Services.Benchmark import load_frozen_test_executor
+from Services.Benchmark import load_frozen_test_executor, markov_adapter
 
 manifest = json.loads(Path('private/frozen-test-manifest.json').read_text(encoding='utf-8'))
+run = json.loads(Path('RUN/full-acceptance/summary.json').read_text(encoding='utf-8'))
+adapter = markov_adapter(run['selected_checkpoint'], manifest['configuration'])
 executor = load_frozen_test_executor('private/test-inputs.json', frozen_manifest=manifest,
     adapter=adapter, ledger_path='private/test-submissions.json', audit_root='private/test-audit')
 summary = executor.run()
