@@ -13,7 +13,8 @@ from time import perf_counter_ns
 
 KEYS = 'C Db D Eb E F F# G Ab A Bb B'.split()
 ROMAN = 'I II III IV V VI VII'.split()
-ENGINES = {'transform':('musiclib','music21'),'pattern':('musiclib','musiclang')}
+ENGINES = {'transform':('musiclib','music21'),'pattern':('musiclib','musiclang'),
+           'nested':('musiclib','music21'),'multitrack':('musiclib','musiclang')}
 
 
 def digest(data):
@@ -22,6 +23,13 @@ def digest(data):
 
 def inputs(task,seed):
     rng = random.Random(seed)
+    if task in ('nested','multitrack'):
+        shapes = [['1/3','2/3','1','2'],['3/2','1/2','2'],['1','3'],['4']]
+        bars = []
+        for i in range(8):
+            voices = [[[rng.choice([0,1,2,None]),d] for d in shapes[(i+j)%4]] for j in range(3)]
+            bars.append(dict(shift=(seed+5*i)%12,voices=voices))
+        return dict(seed=seed,bars=bars)
     if task=='transform':
         durations = ['1/3','2/3','1/2','3/2','1','2']
         return dict(seed=seed,shift=seed%25-12,stretch=['1/2','2','3/2'][seed%3],
@@ -34,6 +42,17 @@ def inputs(task,seed):
 
 
 def expected(task,case):
+    if task in ('nested','multitrack'):
+        result = [[] for _ in range(3)]
+        for index,bar in enumerate(case['bars']):
+            for voice,line in enumerate(bar['voices']):
+                t = Fraction(4*index)
+                for degree,duration in line:
+                    key = None if degree is None else 60+bar['shift']+(0,4,7)[degree]
+                    end = t+Fraction(duration)
+                    result[voice].append([str(t),str(end),key])
+                    t = end
+        return result
     if task=='transform':
         return [[None if key is None else key+case['shift'],str(Fraction(d)*Fraction(case['stretch']))]
                 for key,d in case['events']]
@@ -46,7 +65,72 @@ def expected(task,case):
     return result
 
 
+def multitrack_renderer(engine):
+    if engine=='music21':
+        from music21 import note, stream
+        def nested(case):
+            score = stream.Score()
+            for i in range(3):
+                part = stream.Part()
+                for bar in case['bars']:
+                    measure = stream.Measure()
+                    for degree,duration in bar['voices'][i]:
+                        event = note.Rest() if degree is None else note.Note((60,64,67)[degree])
+                        event.duration.quarterLength = Fraction(duration)
+                        measure.append(event)
+                    measure.transpose(bar['shift'],inPlace=True)
+                    part.append(measure)
+                score.insert(0,part)
+            return [[[str(Fraction(e.offset)),str(Fraction(e.offset)+Fraction(e.quarterLength)),
+                      None if e.isRest else e.pitch.midi] for e in part.flatten().notesAndRests] for part in score.parts]
+        return nested
+    if engine=='musiclang':
+        from musiclang import Tonality
+        from musiclang.library import I, b0, b1, b2, r
+        def multitrack(case):
+            score = None
+            for bar in case['bars']:
+                chord = I % Tonality(bar['shift'],'M')
+                voices = {}
+                for i,line in enumerate(bar['voices']):
+                    events = [(r if k is None else (b0,b1,b2)[k]).set_duration(Fraction(d)) for k,d in line]
+                    melody = events[0]
+                    for e in events[1:]:
+                        melody += e
+                    voices[f'piano__{i}'] = melody
+                segment = chord(**voices)
+                score = segment if score is None else score+segment
+            result = [[] for _ in range(3)]
+            for e in score.to_sequence().itertuples():
+                voice = int(e.instrument.split('__')[1])
+                result[voice].append([str(e.start),str(e.end),None if e.silence else 60+int(e.pitch)])
+            return result
+        return multitrack
+    from Services.Composer import Note, Rest, seq, sim, transform
+    def combined(case):
+        bars = []
+        for bar in case['bars']:
+            voices = []
+            for line in bar['voices']:
+                material = [Rest(Fraction(d)) if k is None else Note((60,64,67)[k],Fraction(d)) for k,d in line]
+                voices.append(transform(material,transpose=bar['shift']))
+            bars.append(sim(*voices))
+        score = sim(*(seq(*line) for line in zip(*bars,strict=True)))
+        result = []
+        for voice in score:
+            t = Fraction(0)
+            row = []
+            for e in voice:
+                row.append([str(t),str(t+e.duration),None if isinstance(e,Rest) else e.pitch])
+                t += e.duration
+            result.append(row)
+        return result
+    return combined
+
+
 def renderer(engine,task):
+    if task in ('nested','multitrack'):
+        return multitrack_renderer(engine)
     if engine=='music21':
         from music21 import note, stream
         def transpose(case):
