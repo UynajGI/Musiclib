@@ -6,6 +6,7 @@ import random
 import secrets
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from Services.Composer.composer import build_score
@@ -157,7 +158,12 @@ def run(root):
     corpus = Benchmark(tasks, profile)
     batch = [{'task_id': item['task_id'], 'candidate_id': side, 'output': item['preference_pairs'][0][side]}
              for item in candidates for side in ('left', 'right')]
+    started = time.perf_counter()
     rewards = batch_reward(corpus, batch)
+    elapsed = time.perf_counter() - started
+    _write(output / 'batch-metrics.json', {'n': len(batch), 'seconds': elapsed,
+           'candidates_per_second': len(batch) / elapsed, 'checker': 'Composer.verify_plan',
+           'rules_hash': digest(_read(PROFILE.with_name('rules.json')))})
     if (len(rewards) != len(batch) or len(_read(output / 'preferences.json')) != len(candidates)
             or any(row['reward'] != (item['candidate_id'] == 'left') or row['evidence'] !=
                    corpus.score(item['task_id'], item['output']).to_dict() for item, row in zip(batch, rewards))):

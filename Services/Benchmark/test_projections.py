@@ -74,3 +74,13 @@ class ProjectionIntegration(unittest.TestCase):
             result = audit_candidate(self.tasks['resolution'], path, input_format='midi')
             self.assertEqual(result.reward, 0)
             self.assertEqual(result.rule_results[0]['layer'], 'uncheckable')
+            from Services.Benchmark import Benchmark, batch_reward
+            task = dict(self.tasks['resolution'], split='train')
+            task['rights'] = dict(task['rights'], training_allowed=True)
+            corpus = Benchmark([task], {})
+            rows = batch_reward(corpus, [{'task_id': 'resolution', 'output': path, 'format': 'midi'},
+                                         {'task_id': 'resolution', 'output': {'version': 1, 'voices': []}}])
+            self.assertIsNone(rows[0]['reward'])
+            self.assertFalse(rows[0]['update_allowed'])
+            self.assertTrue(rows[1]['update_allowed'])
+            self.assertEqual(rows[1]['reward'], 0)

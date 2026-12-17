@@ -151,6 +151,7 @@ class BenchmarkIntegration(unittest.TestCase):
     def test_train_only_exports_and_split_leakage_rejected(self):
         self.assertEqual(len(make_sft(self.task, [{'score': self.score}])), 1)
         self.assertIsNone(make_preferences(self.task, {'score': self.score}, {'score': self.score}))
+        self.assertIsNone(make_preferences(self.task, self.score, {'version': 1, 'voices': []}))
         unlicensed = copy.deepcopy(self.task)
         unlicensed['rights']['training_allowed'] = False
         with self.assertRaises(BenchmarkError):

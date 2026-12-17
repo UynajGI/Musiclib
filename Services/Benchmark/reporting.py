@@ -84,7 +84,10 @@ def system_summary(rows, name, profile):
 
 def replay_dev(report, tasks):
     from .benchmark import task_request
-    dev = {t['task_id']: t for t in tasks if t['split'] == 'dev'}
+    assigned = [t for t in tasks if t['split'] == 'dev']
+    dev = {t['task_id']: t for t in assigned}
+    if len(dev) != len(assigned):
+        raise BenchmarkError('repeated dev task ID')
     rows, profile = report['results'], report['profile']
     if not dev or len(rows) != len(dev) or set(dev) != {r['task_id'] for r in rows}:
         raise BenchmarkError('dev denominator changed')
@@ -106,12 +109,17 @@ def replay_dev(report, tasks):
         for run in [r for name, r in systems.items() if name != 'random_filtered'] + attempts[1:]:
             if run['request'] != expected or digest(run['response']) != run['response_hash']:
                 raise BenchmarkError('dev request or response changed')
-            score = audit_candidate(task, run['response']).to_dict()
+            response = run['response']
+            score = audit_candidate(task, response if isinstance(response, dict) else None).to_dict()
             from .benchmark import _generation_failure
             calls = run['calls']
             if (not 1 <= len(calls) <= expected['budget']['max_retries'] + 1
                     or calls[-1]['response_hash'] != run['response_hash']
-                    or calls[-1]['elapsed_seconds'] != run['elapsed_seconds']):
+                    or calls[-1]['elapsed_seconds'] != run['elapsed_seconds']
+                    or any(call['status'] != 'adapter_error' for call in calls[:-1])
+                    or calls[-1]['status'] not in ('returned', 'timeout', 'adapter_error')
+                    or any(call['attempt'] != i or call['elapsed_seconds'] < 0 for i, call in enumerate(calls, 1))
+                    or any(a['elapsed_seconds'] > b['elapsed_seconds'] for a, b in zip(calls, calls[1:]))):
                 raise BenchmarkError('generation history changed')
             score.update(_generation_failure(run['response'], calls, expected['budget']) or {})
             if digest(score) != digest(run['score']):

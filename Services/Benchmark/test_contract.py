@@ -151,6 +151,18 @@ class BenchmarkContract(unittest.TestCase):
         with self.assertRaisesRegex(BenchmarkError, 'booleans'):
             make_sft(dict(train, rights=dict(train['rights'], training_allowed=1)), [self.score])
 
+    def test_command_response_is_data_not_a_local_path(self):
+        import sys
+        from Services.Benchmark import CommandAdapter
+        path = self.root / 'score.json'
+        path.write_text(json.dumps(self.score), encoding='utf-8')
+        adapter = CommandAdapter([sys.executable, '-c', 'import json,sys; print(json.dumps(sys.argv[1]))', str(path)],
+                                 name='string', model_version='1', model_hash='string', configuration={}, timeout_seconds=10)
+        run = Benchmark([self.task], {}).run('train', adapter, output_dir=self.root, budget={})
+        self.assertEqual(run['response'], str(path))
+        self.assertEqual(run['score']['status'], 'parse_error')
+        self.assertEqual(run['score']['reward'], 0)
+
     def test_composer_section_target_cannot_carry_an_answer(self):
         plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1), ('B', 1)],
                     parts={'lead': (60, 72)}).share('lead', source='A', target='B', fields=['rhythm'])

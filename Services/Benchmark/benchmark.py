@@ -469,7 +469,8 @@ class Benchmark:
                   'attempts': attempts, 'adapter': adapter.metadata(), 'budget': budget,
                   'elapsed_seconds': attempts[-1]['elapsed_seconds']}
         record['score'] = (_generation_failure(response, attempts, budget) or
-                           self.score(task_id, response, budget.get('format', 'json')).to_dict())
+                           self.score(task_id, response if isinstance(response, dict) else None,
+                                      budget.get('format', 'json')).to_dict())
         destination = Path(output_dir) / f'{record["run_id"]}.json'
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(json.dumps(record, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
@@ -870,6 +871,8 @@ def make_sft(task: dict, candidates: list[dict]) -> list[dict]:
 def make_preferences(task: dict, left: dict, right: dict, *, soft_preferences: dict | None = None) -> dict | None:
     _require_training_rights(task)
     a, b = audit_candidate(task, left), audit_candidate(task, right)
+    if any(not item.parseable or item.coverage['uncheckable'] for item in (a, b)):
+        return None
     if a.reward == b.reward == 0:
         return None
     if a.reward == b.reward and a.soft_cost == b.soft_cost:
@@ -899,10 +902,12 @@ def batch_reward(benchmark: Benchmark, rows: list[dict]) -> list[dict]:
             raise BenchmarkError('batch reward accepts train task IDs only')
         _require_training_rights(task)
         score = benchmark.score(task['task_id'], row.get('output'), row.get('format', 'json'))
+        update_allowed = not (score.projection.get('lost_fields') and score.coverage['uncheckable'])
         rewards.append({'task_id': task['task_id'], 'candidate_id': row.get('candidate_id'),
                         'parseable': score.parseable, 'complete': score.complete,
                         'rule_results': score.rule_results, 'violations': score.counterexamples,
-                        'soft_cost': score.soft_cost, 'reward': score.reward, 'evidence': score.to_dict()})
+                        'soft_cost': score.soft_cost, 'update_allowed': update_allowed,
+                        'reward': score.reward if update_allowed else None, 'evidence': score.to_dict()})
     return rewards
 
 

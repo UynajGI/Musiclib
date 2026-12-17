@@ -45,7 +45,7 @@ def _dev_rows(task, systems, profile, seed):
         adapter = CallableAdapter(generate, name=name, model_version='1',
                                   model_hash=digest(metadata), configuration=profile['decoding'])
         response, calls = _generate(adapter, request)
-        result = audit_candidate(task, response).to_dict()
+        result = audit_candidate(task, response if isinstance(response, dict) else None).to_dict()
         result.update(_generation_failure(response, calls, request['budget']) or {})
         rows[name] = {'request': request, 'response': response, 'response_hash': digest(response),
                       'score': result, 'calls': calls, 'elapsed_seconds': calls[-1]['elapsed_seconds'],
