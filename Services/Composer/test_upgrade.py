@@ -8,6 +8,41 @@ from Services.Composer import (Note, Plan, Rest, chord_tone_on_downbeat, compile
 from Services.Composer.generator_proof import replay_generator
 
 
+class FirstSpecies(unittest.TestCase):
+    def test_motion_and_direct_intervals(self):
+        from Services.Composer import evidence_coverage
+        from Services.Composer.generator_check import midi
+        base = Plan(key='C major',meter=(3,4),sections=[('a',1)],parts={'cp':(65,76),'cf':(60,62)})
+        base = base.line('cf',[Note(60),Note(62),Note(60)])
+        p = base.line('cp',[Note([67,72]),Note([69,71]),Note(72)])
+        p = p.first_species('cp',cantus='cf',max_perfect=2,motion=(2,2))
+        for propagate in (True,False):
+            r = solve(Plan.restore(p.data),propagate=propagate,max_solutions=None)
+            self.assertEqual(r.record['stop'],'exhausted')
+            self.assertEqual([list(map(midi,c.score['voices'][0])) for c in r.candidates],[[72,71,72]])
+        c = r.candidates[0]
+        coverage = evidence_coverage(p,c.score,c.harmony)
+        self.assertEqual(coverage['compliance'],'passed')
+        self.assertIn('first_species_checked',coverage['declarations'])
+        for pitches,kind in [([67,69,72],'species_direct'),([72,69,72],'species_perfect'),
+                             ([72,69,72],'species_motion'),([69,71,72],'species_boundary')]:
+            score = deepcopy(c.score)
+            from Services.Composer import build_score
+            for event,note in zip(score['voices'][0],build_score([pitches])['voices'][0]):
+                event['pitch'] = note['pitch']
+            report = verify_plan(p,score,c.harmony)
+            self.assertIn(kind,[x['kind'] for x in report['violations']])
+            self.assertIn('first_species_checked',generator_certificate(p,score,c.harmony)['expected'])
+        for line in ([Note(72),Rest(),Note(72)],[Note(72,2),Note(71)]):
+            invalid = base.line('cp',line).first_species('cp',cantus='cf',max_perfect=3,motion=(0,10))
+            self.assertFalse(solve(invalid).feasible)
+        for change in (dict(max_perfect=-1),dict(motion=[3,2]),dict(cantus='cp')):
+            data = p.data
+            data['first_species'].update(change)
+            with self.assertRaises(ValueError):
+                Plan.restore(data)
+
+
 class Comparison(unittest.TestCase):
     def test_paired_verification(self):
         from Services.Composer.comparison import freeze, run, pair_results

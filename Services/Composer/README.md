@@ -68,6 +68,8 @@ project = result.select(row).commit()
 
 如果源声部已用 `line` 绑定，或 `rhythm` 只有一种节奏，`canon` 会为尚未编排的目标声部自动生成起始休止和后续时值。延迟窗口须在源声部事件边界结束。目标声部已有材料或源节奏仍有多种选择时，`canon` 对现有两个声部施加窗口约束。
 
+`plan.first_species('cp', cantus='cf', motion=(15,30), max_perfect=4)` 采用 Strasheela 第一类对位示例的音程规则。两声部至少各有两个音，起止时间逐音相同，全程无休止。`motion` 限定对位声部相邻音高差绝对值的总和，单位为半音，包含上下限。`max_perfect` 限定完全协和音程的个数。首尾音程、同向进入完全协和音程、旋律音程和纵向协和均从实谱复核。音阶及终止前变化音由调用方通过 `music_rule` 指定，完整实例见 `examples/composer_fux_peer.py`。
+
 `polyphony()` 检查共同发声时段的平行纯音程和不协和音，支持经过音、辅助音、倚音、延留音、先现音和逸音。证书逐对调用 `Polyphony.inspectPair` 和 `parallelTimes`。`texture` 按段指定 `melody`、`bass`、`accompaniment` 或 `silent`，伴奏型以从 1 开始的和弦音序号表示，0 为休止。`orchestrate` 为每个声部指定 `violin`、`viola`、`cello`、`flute` 之一，可用 `('viola','pizzicato')` 选择奏法。`Instruments.Chair.valid` 按声部检查实际谱面。MIDI 导出使用对应的 GM 音色编号 40、41、42、73。
 
 `learn_style(score, license='CC0', version='1', harmony=['I','V'], width=2, phrases=[2])` 按每小节两拍统计和声、拍位、相邻音程、句首、句尾和句长。`phrases` 指定分句起拍，休止也触发分句。求解器按整段乐句或小节节奏候选中连续实音的长度，取训练频数的平均值降序排列，同分时保留原顺序。`plan.style(model, enabled=False)` 关闭模型排序。比较可行集合时使用 `max_solutions=None` 并确认两次搜索都耗尽有限域。`record['deletions']` 中 `phase='rhythm'` 的记录给出节奏定值前的时段支持剪枝，可与 `propagate=False` 对照。证书源码生成与 Lean 内核审计分别记录，包复验从版本工程重新生成源码与声明清单。

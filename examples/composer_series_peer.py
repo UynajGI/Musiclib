@@ -17,6 +17,7 @@ def run_oz(program,build,engine,timeout,modules=None):
     load = ':'.join(f'prefix=x-oz://{name}/={path}/' for name,path in links)
     env = dict(os.environ,BUILDTOP=str(build),SRCDIR=str(engine.parent),OZPLATFORM='unknown-unknown',
                OZPATH='.:'+str(lib),OZINIT=str(lib/'Init.ozf'),OZ_LOAD='root=.:prefix=/=/:prefix=./=./:'+load+':=')
+    env.setdefault('OZEMULATOR',str(build/'platform/emulator/emulator.exe'))
     if modules:
         env['OZ_LOAD'] = f'prefix=x-ozlib://anders/strasheela/={modules}/:'+env['OZ_LOAD']
     with TemporaryDirectory() as folder:
@@ -32,6 +33,8 @@ def run_oz(program,build,engine,timeout,modules=None):
         started = perf_counter()
         output = invoke(binary)
         elapsed = perf_counter()-started
+    if modules:
+        output = output.removeprefix('> od -An -N2 -i /dev/random\n')
     return [int(x) for x in output.split()],elapsed
 
 
