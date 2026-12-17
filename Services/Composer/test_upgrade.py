@@ -99,6 +99,10 @@ class Ensemble(unittest.TestCase):
     def test_patterns(self):
         base = Plan(key='C major',meter=(2,4),sections=[('A',2)],meter_changes={1:(3,4)},
                     parts={'x':(60,71),'y':(60,71),'z':(60,71),'d':(35,81)})
+        with self.assertRaisesRegex(ValueError,'chord width'):
+            base.accompany(['x','y','z'],'chord',pattern=[1,2])
+        with self.assertRaisesRegex(ValueError,'pedal'):
+            base.accompany('x','pedal',pattern=[1,3])
         base = base.accompany(['x','y','z'],'chord').accompany('d','drums')
         plan = base.ensemble({'x':'violin','y':'viola','z':'cello','d':'drums'})
         candidate = solve(plan).candidates[0]

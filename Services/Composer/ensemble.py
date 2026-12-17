@@ -131,13 +131,15 @@ def accompany(plan, voices, style, pattern):
     if style not in presets or not voices or len(set(voices)) != len(voices):
         raise ValueError('invalid accompaniment style or voices')
     order = presets[style] if pattern is None else list(pattern)
-    if style == 'pedal' and pattern is None:
-        order = [1]
+    if style == 'pedal' and order != [1]:
+        raise ValueError('pedal sustains the first root')
     chord_width = min(len(tones(data,i,s)) for i,row in enumerate(track(data)) for s in row['choices'])
     if not order or any(type(i)!=int or (i and not (35<=i<=81 if style=='drums' else 1<=i<=chord_width)) for i in order):
         raise ValueError('invalid accompaniment pattern')
     if style != 'chord' and len(voices)!=1:
         raise ValueError('one voice per pattern required')
+    if style == 'chord' and any(n and n+len(voices)-1 > chord_width for n in order):
+        raise ValueError('accompaniment exceeds available chord width')
     for i,part in enumerate(voices):
         events = []
         if style == 'pedal':
