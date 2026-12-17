@@ -5,7 +5,7 @@ from itertools import combinations
 from time import perf_counter
 
 from . import composer as c
-from .generator_plan import Grammar, boundary, pair, q, scale, section_bars, triad
+from .generator_plan import Grammar, boundary, pair, q, rhythm_options, scale, section_bars, triad
 from .generator_rules import accepts, formal_rules, instances, parallel_rules
 from .generator_harmony import analyze, harmony_constraints, local_key, slot, spelled, tones, track
 from .generator_structure import arrangement, counterpoint, instruments, pattern, phrase_rows, section_events, section_span, structural
@@ -300,7 +300,7 @@ def _verify(data, score, harmony, performance, cached, dependencies):
                 if data['version'] == 1:
                     previous = None
                 if (data['version'] >= 3 and (not segment or segment[0][0] != start or segment[-1][1] != stop)
-                        or not any(_material(row, segment, chords, data, previous) for row in data['rhythms'][part])):
+                        or not any(_material(row, segment, chords, data, previous) for row in rhythm_options(data,part,bar))):
                     issues.append(dict(kind='rhythm', part=part, bar=bar))
             texture = arrangement(data,part,bar)
             exact_bar = bool(segment) and segment[0][0] == start and segment[-1][1] == stop
@@ -386,6 +386,14 @@ def _verify(data, score, harmony, performance, cached, dependencies):
     if data.get('groups'):
         report['groups'] = [dict(path=g['path'], span=list(map(pair, section_span(data,g['path']))))
                             for g in data['groups']]
+    if data.get('layers'):
+        report['layers'] = []
+        for entry in data['layers']:
+            a,b = section_span(data,entry['section'])
+            for frame in frames:
+                start,stop = max(a,q(frame['start'])),min(b,q(frame['end']))
+                if start < stop:
+                    report['layers'].append(dict(entry,start=pair(start),end=pair(stop),count=len(frame['active'])))
     if data.get('densities'):
         report['densities'] = [dict(entry, attacks=sum(1 for a,_,e in lines[entry['part']]
                                                        if e['pitch'] is not None and start<=a<stop))

@@ -64,6 +64,20 @@ def structural(data, lines):
     if 'ensemble' in data:
         from .ensemble import constraints
         yield from constraints(data, lines)
+    for entry in data.get('layers', []):
+        start,stop = section_span(data,entry['section'])
+        changes = {start:0,stop:0}
+        for line in lines.values():
+            for a,b,x in line:
+                if not x or b<=start or stop<=a:
+                    continue
+                a,b = max(a,start),min(b,stop)
+                changes[a] = changes.get(a,0)+1
+                changes[b] = changes.get(b,0)-1
+        count = 0
+        for time in sorted(changes)[:-1]:
+            count += changes[time]
+            yield 'sounding_parts', [], lambda d=entry,n=count: d['minimum']<=n<=d['maximum']
     for entry in data.get('densities', []):
         a,b = section_span(data,entry['section'])
         count = sum(1 for t,_,x in lines[entry['part']] if x and a<=t<b)

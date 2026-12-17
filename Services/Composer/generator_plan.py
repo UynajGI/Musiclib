@@ -384,7 +384,21 @@ def _bound_material(part, score, fit, target):
                        target_length=pair(target),events=mapping)
 
 
+def rhythm_options(data,part,bar):
+    source = data['rhythms'][part]
+    return source['by_bar'][bar] if isinstance(source,dict) else source
+
+
 def _validate_rhythm_sources(data):
+    for part,source in data['rhythms'].items():
+        if not isinstance(source,dict):
+            continue
+        if (set(source)!={'by_bar'} or part not in data['names'] or part in data['lines']
+                or len(source['by_bar'])!=data['bars']):
+            raise ValueError('expected one rhythm domain per bar')
+        for bar,options in enumerate(source['by_bar']):
+            if not options or any(sum(q(e['duration']) for e in row)!=bar_size(data,bar) for row in options):
+                raise ValueError(f'rhythm length mismatch in bar {bar}')
     for entry in data.get('phrases', []):
         part = entry['part']
         bars = set(section_bars(data, entry['section']))
@@ -550,6 +564,22 @@ class Plan:
             raise ValueError('bar length mismatch')
         return self._update(rhythms={**data['rhythms'], self._part(part): options})
 
+    def rhythm_map(self, part, domains):
+        data = self.data
+        if data['version'] < 2:
+            raise ValueError('rhythm map requires plan version 2 or later')
+        options = [[[event_data(e if isinstance(e,(Rest,Note)) else Note(duration=e)) for e in row]
+                    for row in choices] for choices in domains]
+        return self._update(rhythms={**data['rhythms'],self._part(part):dict(by_bar=options)})
+
+    def layers(self, section, *, minimum, maximum):
+        self.span(section)
+        data = self.data
+        if type(minimum)!=int or type(maximum)!=int or not 0<=minimum<=maximum<=len(data['names']):
+            raise ValueError('expected simultaneous part count within ensemble size')
+        entry = dict(section=section,minimum=minimum,maximum=maximum)
+        return self._update(layers=data.get('layers',[])+[entry])
+
     def _line(self, part, events):
         data = self.data
         length = sum(q(e['duration']) for e in events)
@@ -696,7 +726,10 @@ class Plan:
             return plan
         source = d['lines'].get(part)
         options = d['rhythms'].get(part, [])
-        if not source and len(options) == 1:
+        if isinstance(options,dict):
+            if all(len(rows)==1 for rows in options['by_bar']):
+                source = [e for rows in options['by_bar'] for e in rows[0]]
+        elif not source and len(options) == 1:
             source = options[0] * d['bars']
         if not source:
             return plan

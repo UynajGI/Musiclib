@@ -133,6 +133,25 @@ class Ensemble(unittest.TestCase):
 
 
 class Structure(unittest.TestCase):
+    def test_bar_domains_and_layers(self):
+        plan = Plan(key='C major',meter=(2,4),sections=[('intro',1),('A',1),('B',1)],
+                    pickup=F(1,2),parts={'x':(60,60),'y':(67,67)})
+        plan = plan.line('x',[Note(60,F(9,2))])
+        plan = plan.rhythm_map('y',[[[Rest(F(1,2))]],[[Rest(2)],[1,1]],[[2],[Rest(2)]]])
+        plan = plan.layers('A',minimum=2,maximum=2).layers('B',minimum=1,maximum=1)
+        result = solve(plan,max_solutions=None)
+        chosen, = result.candidates
+        self.assertEqual([e['duration'] for e in chosen.score['voices'][1]],[[1,2],[1,1],[1,1],[2,1]])
+        self.assertEqual([w['count'] for w in chosen.evidence['layers']],[2,2,1])
+        bad = deepcopy(chosen.score)
+        bad['voices'][1][-1]['pitch'] = bad['voices'][1][1]['pitch']
+        report = verify_plan(plan,bad,chosen.harmony)
+        self.assertIn('sounding_parts',[v['kind'] for v in report['violations']])
+        proof = replay_generator(current(result.select(chosen).commit()),None)
+        self.assertTrue({'sounding_parts','rhythm_map'} <= set(proof['scope']['python_only']))
+        with self.assertRaisesRegex(ValueError,'bar 0'):
+            plan.rhythm_map('y',[[[1]],[[1,1]],[[2]]])
+
     def test_figured(self):
         base = Plan(key='C major', meter=(3,4), sections=[('A',1)], parts={p:(40,79) for p in 'satb'})
         base = base.line('s',[Note(72),Note([74,78]),Note(72)])

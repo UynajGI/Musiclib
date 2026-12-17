@@ -14,7 +14,7 @@ import tracemalloc
 from . import composer as c
 from .generator_check import RevisionChecker, derivations, edit_fields, midi, role_ok, section_at, shape, verify_plan
 from .generator_plan import (Plan, Note, bar_at, bar_size, beat_at, boundary, event_data, pair,
-                             q, scale, section_bars, spell, triad)
+                             q, rhythm_options, scale, section_bars, spell, triad)
 from .generator_rules import accepts, bounds, formal_rules, instances, parallel_rules
 from .generator_harmony import analyze, harmony_constraints, local_key, slot, spelled, tones, track
 from .generator_structure import arrangement, counterpoint, instruments, pattern, phrase_rows, section_events, structural
@@ -61,7 +61,8 @@ def _options(data, part, bar, material, rng):
                     for x in data['track'] if start<=q(x['start'])<end]]
     else:
         duration = bar_size(data, bar)
-        choices = data['rhythms'].get(part, [[event_data(Note(duration=duration))]])
+        choices = (rhythm_options(data,part,bar) if part in data['rhythms']
+                   else [[event_data(Note(duration=duration))]])
         if data['version'] >= 3:
             choices = [row for row in choices if sum(q(e['duration']) for e in row) == duration]
     decorations = list(derivations(data, part, bar))

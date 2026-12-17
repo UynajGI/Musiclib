@@ -70,6 +70,8 @@ project = result.select(row).commit()
 
 `learn_style(score, license='CC0', version='1', harmony=['I','V'], width=2, phrases=[2])` 按每小节两拍统计和声、拍位、相邻音程、句首、句尾和句长。`phrases` 指定分句起拍，休止也触发分句。求解器按整段乐句或小节节奏候选中连续实音的长度，取训练频数的平均值降序排列，同分时保留原顺序。`plan.style(model, enabled=False)` 关闭模型排序。比较可行集合时使用 `max_solutions=None` 并确认两次搜索都耗尽有限域。`record['deletions']` 中 `phase='rhythm'` 的记录给出节奏定值前的时段支持剪枝，可与 `propagate=False` 对照。证书源码生成与 Lean 内核审计分别记录，包复验从版本工程重新生成源码与声明清单。
 
+`plan.rhythm_map('line', [[[1, 1], [2]], [[2]]])` 为两个 2/4 小节分别指定候选，第一小节可用两个四分音符或一个二分音符，第二小节只用一个二分音符。每组候选须填满对应小节的实际时长，可以混用 `Note` 和 `Rest`。`plan.layers('A', minimum=1, maximum=2)` 限制 A 段任一共同发声时间窗内有一至两个声部发声，包含从前段延续的音。`candidate.evidence['layers']` 记录每个窗口的起止拍和实际声部数。
+
 对已登记的软规则，`plan.prioritize('cadence', ['range', 'motion'])` 先最小化 `cadence` 的有理数代价，再最小化 `range` 与各声部 `motion` 的加权和。每个软规则标识必须出现一次。`candidate.objective` 返回按优先级排列的元组，`candidate.cost` 仍给出全部加权代价之和。`result.best_explored` 对已探索候选按元组排序，未指定优先级时按总和排序。确认有限域最优需要 `result.record['status'] == 'optimal_in_domain'`。
 
 `plan.bind('lead', score=build_score([[60, 62, None]]), fit='loop')` 将单声部材料按全曲实际长度循环，末次循环在曲尾截断。`fit='crop'` 只裁切较长材料，`fit='pad'` 在较短材料后追加一段休止。材料含延音标记时，先将相连的时值合并再裁切或循环。默认 `fit='exact'` 保留原事件标识并要求总时值相等。其余三种模式给每次出现分配独立标识，原谱保存在 `plan.data['bindings']`，`candidate.evidence['bindings']` 记录源谱摘要、来源事件、循环轮次、实际时值和末音裁切量。重读工程时 Python 根据原谱重算绑定关系。

@@ -396,6 +396,10 @@ def generator_certificate(plan, score, harmony):
         python_only.extend(['production_expansion', 'selected_derivation'])
     if data.get('figured'):
         python_only.extend(['figure_resolution','figure_motion','figure_spacing','figure_distribution'])
+    if 'layers' in data:
+        python_only.append('sounding_parts')
+    if any(isinstance(domain,dict) for domain in data['rhythms'].values()):
+        python_only.append('rhythm_map')
     if data.get('priorities'):
         python_only.append('lexicographic_objective')
     if data.get('bindings'):
