@@ -200,7 +200,7 @@ musiclib-composer benchmark --sizes 8x2 32x4 --repeats 10 --seed 20 --output com
 
 `python -m Services.Composer.benchmark --verify composer-smoke.json` 重读已保存的输入、谱面和和声，核对摘要并复验所有可行见证。报告包含 Python、CPU、平台、依赖版本、Git 提交、各段种子与搜索停止原因。`--max-nodes` 与 `--timeout-ms` 累计约束单题各段的搜索，改写另计预算。达到首解数量上限的搜索保留停止原因，`budget_ratio` 只统计未获得候选的预算耗尽。
 
-`p95_first_feasible_s` 按最近秩统计通过全曲复验的首解耗时。`p95_segment_rewrite_s` 只统计成功的首段改写，开放第一个声部首音的音高，冻结其他属性，比较增量复核与整段复核。`p95_elapsed_s` 覆盖所有尝试，包含题面构造、改写与复验。`peak_bytes` 为 Python 跟踪内存峰值。上游软件比较、跨段依赖与整曲增量改写仍待测量。
+`p95_first_feasible_s` 按最近秩统计通过全曲复验的首解耗时。`p95_segment_rewrite_s` 统计成功的首段改写，开放第一个声部首音的音高，冻结其他属性。`p95_rewrite_s` 包含首段求解和将修改应用到全曲后执行增量复核的时间。`rewrite.whole` 单独记录全谱复验时间、增量复核时间、变更事件、依赖关系和谱面摘要。两种检查的完整报告须一致。`p95_elapsed_s` 覆盖所有尝试，包含题面构造、改写与复验。`peak_bytes` 为 Python 跟踪内存峰值。上游软件比较和跨段依赖仍待测量。
 
 ## 独立证书审计
 

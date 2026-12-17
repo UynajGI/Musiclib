@@ -73,6 +73,9 @@ class Benchmark(unittest.TestCase):
                 edit = row['result']['rewrite']
                 self.assertNotEqual(edit['before'],edit['after'])
                 self.assertEqual(edit['dependencies']['changed_events'],[edit['event']])
+                self.assertEqual(edit['whole']['checked_bars'],2)
+                self.assertEqual(edit['whole']['dependencies']['changed_events'],['0:'+edit['event']])
+                self.assertGreater(edit['whole']['dependencies']['reused_instances'],0)
                 row['result']['witness']['score']['voices'][0][0]['pitch'] = None
                 with self.assertRaisesRegex(ValueError,'witness'):
                     verify_witness(row)

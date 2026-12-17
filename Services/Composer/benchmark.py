@@ -75,10 +75,37 @@ def verify_witness(row):
     report = verify_plan(plan,witness['score'],witness['harmony'])
     if report['status'] != 'passed':
         raise ValueError('invalid benchmark witness')
+    rewrite = result.get('rewrite',{})
+    if rewrite.get('whole'):
+        whole = _whole_rewrite(plan,witness,rewrite['whole']['pitch'])
+        if whole['score_sha256']!=rewrite['whole']['score_sha256']:
+            raise ValueError('changed benchmark rewrite')
     return report['status']
 
 
-def _rewrite(first, seed, max_nodes, timeout_ms):
+def _whole_rewrite(plan,witness,pitch):
+    from .generator import reopen
+    started = perf_counter()
+    score,harmony = witness['score'],witness['harmony']
+    event = score['voices'][0][0]
+    voices = list(score['voices'])
+    voices[0] = [dict(event,pitch=pitch),*voices[0][1:]]
+    modified = dict(score,voices=voices)
+    edit = dict(score=score,harmony=harmony,rules=plan.data['rules'],parent=c.digest([score,harmony]),
+                version_id=None,windows=[])
+    updated = reopen(plan._update(edit=edit),part='v00',beats=(0,event['duration']),fields=['pitch'])
+    delta = recheck(updated,modified,harmony)
+    elapsed = perf_counter()-started
+    full_start = perf_counter()
+    full = verify_plan(updated,modified,harmony)
+    full_s = perf_counter()-full_start
+    if (delta['report']!=full or full['status']!='passed' or delta['dependencies']['changed_events']!=[event['id']]):
+        raise ValueError('whole-score incremental rewrite differs from full check')
+    return dict(checked_bars=plan.data['bars'],pitch=pitch,score_sha256=full['score_sha256'],
+                incremental_s=elapsed,full_s=full_s,dependencies=delta['dependencies'])
+
+
+def _rewrite(first, seed, max_nodes, timeout_ms, plan, witness):
     started = perf_counter()
     parent = first.select(first.candidates[0])
     event = parent.candidate.score['voices'][0][0]
@@ -101,6 +128,7 @@ def _rewrite(first, seed, max_nodes, timeout_ms):
         raise ValueError('local rewrite differs from independent verification or changed the wrong events')
     row.update(status='passed',before=previous,after=c._midi_pitch(candidate.score['voices'][0][0]['pitch']),
                incremental_s=delta['elapsed'],full_s=perf_counter()-check_start,dependencies=delta['dependencies'])
+    row['whole'] = _whole_rewrite(plan,witness,candidate.score['voices'][0][0]['pitch'])
     return row
 
 
@@ -140,7 +168,7 @@ def _measure(plan, task, seed, max_nodes, timeout_ms, cells, row):
         raise ValueError('assembled witness failed verification')
     row.update(status='feasible',first_feasible_s=perf_counter()-started,evidence=evidence,
                witness=witness,witness_sha256=c.digest(witness),events_per_voice=list(map(len,score['voices'])))
-    row['rewrite'] = _rewrite(first,seed,max_nodes,timeout_ms)
+    row['rewrite'] = _rewrite(first,seed,max_nodes,timeout_ms,plan,witness)
 
 
 def _sample(bars,voices,task,seed,max_nodes,timeout_ms,cells):
@@ -190,6 +218,7 @@ def run(*,sizes=SIZES,repeats=10,seed=0,max_nodes=50000,timeout_ms=600000,tasks=
                                                for r in results)/repeats,peak_bytes=max(r['peak_bytes'] for r in results),
                               p95_elapsed_s=_p95(r['elapsed_s'] for r in results),
                               p95_first_feasible_s=_p95(r['first_feasible_s'] for r in solved),
+                              p95_rewrite_s=_p95(r['elapsed_s']+r['whole']['incremental_s'] for r in changed),
                               p95_segment_rewrite_s=_p95(r['elapsed_s'] for r in changed),runs=rows))
     return dict(schema='musiclib-composer-benchmark-v2',profile=PROFILE,
                 recorded_at=datetime.now(timezone.utc).isoformat(),revision=_revision(),
