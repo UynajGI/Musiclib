@@ -120,6 +120,23 @@ rows = all_interval_rows([0, 1] + [None]*10, max_solutions=2)
 project = generate('serial', material={'row': rows['rows'][0]}, count=1)
 ```
 
+### 帧提示与段落切换
+
+`Plan.media` 接收精确帧率 `fps`。每个提示点按声部、四分音符拍数、目标帧序号、允许帧误差传入。该声部须在指定位置发音。提示点和切换段界不加随机时间偏移。切换边 `edges` 指定源段和目标段，可以回到同一段。源段终点和目标段起点均须为事件边界，逐声部比较实音半音值或同时休止。`path` 只允许沿已声明的边行进。`evidence['media']` 中的 `duration` 以秒计，按路径累计每段在原谱速度表下的时长。帧提示以原谱开始为零点。此处检查符号谱接缝，渲染尾音另测。
+
+```python
+from Services.Composer import Note, Plan, solve
+
+plan = Plan(key='C major', meter=(2,4), sections=[('A',1),('B',1)], parts={'x':(60,64)})
+plan = plan.line('x',[Note(60),Note([60,62]),Note(60),Note(64)])
+plan = plan.tempo(60).perform(seed=4, jitter_ms=35, tempi=[(2,120)])
+plan = plan.media(fps=(24000,1001), cues=[('x',3,60,(1,10))],
+                  edges=[('A','A'),('A','B')], path=['A','A','B'])
+result = solve(plan).candidates[0].evidence['media']
+assert result['duration'] == [5,1]
+assert result['cues'][0]['error'] == [60,1001]
+```
+
 ### 演奏者与伴奏
 
 ```python
