@@ -73,6 +73,28 @@ class FixedOuterVoicing(unittest.TestCase):
         with self.assertRaises(ValueError):
             solve(simple, fixed_outer=('s', 'b'), require_complete=1)
 
+    def test_omission_cost_against_exhaustive(self):
+        plan = Plan(key='C major', meter=(3, 4), sections=[('A', 1)],
+                    parts={'s': (72, 72), 'a': (60, 67), 't': (55, 59), 'b': (48, 48)})
+        plan = plan.progression([(1, 'I')] * 3, functional=False)
+        plan = plan.line('s', [Note(72)] * 3).line('b', [Note(48)] * 3)
+        plan = plan.line('t', [Note(55)] * 3).line('a', [Note([60, 64]), Note(60), Note([60, 64])])
+        exhaustive = composer_solve(plan, max_solutions=None)
+        self.assertEqual(exhaustive.record['stop'], 'exhausted')
+        self.assertEqual(len(exhaustive.candidates), 4)
+        for weight in (0, 2, 4, 5):
+            result = solve(plan, fixed_outer=('s', 'b'), omission_cost=weight)
+            costs = []
+            for candidate in exhaustive.candidates:
+                missing = sum(midi(e) != 64 for e in candidate.score['voices'][1])
+                costs.append(motion(candidate.score) + weight * missing)
+            self.assertEqual(result.cost, min(costs))
+            self.assertEqual(result.metrics['inner_motion'], motion(result.score))
+            self.assertEqual(result.metrics['omitted_tones'], 1 if weight > 4 else 3)
+        for invalid in (-1, True, 0.5):
+            with self.assertRaises(ValueError):
+                solve(plan, fixed_outer=('s', 'b'), omission_cost=invalid)
+
     def test_leading_tone(self):
         result = self.check_exhaustive(cadence(60))
         self.assertEqual(result.cost, 1)

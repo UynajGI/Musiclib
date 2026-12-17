@@ -19,6 +19,7 @@ CONFIG = {
     'musiclib': dict(order='left_to_right', max_solutions=1, max_nodes=50000),
     'musiclib-dp': dict(algorithm='dynamic_programming', fixed_outer=['s', 'b']),
     'musiclib-complete': dict(algorithm='dynamic_programming', fixed_outer=['s', 'b'], require_complete=True),
+    'musiclib-weighted': dict(algorithm='dynamic_programming', fixed_outer=['s', 'b'], omission_cost=2),
     'musiclang': dict(method='voices', max_iter=100, max_norm=3, change_octave_fixed=False,
                       fixed_voices=['piano__0', 'piano__3']),
 }
@@ -26,6 +27,7 @@ OBJECTIVES = {
     'musiclib': 'first_feasible',
     'musiclib-dp': 'minimum_sum_absolute_inner_semitone_motion',
     'musiclib-complete': 'minimum_inner_motion_with_complete_chords',
+    'musiclib-weighted': 'minimum_inner_motion_plus_omitted_tone_penalties',
     'musiclang': 'musiclang_voice_leading_mean_all_voice_motion_with_soft_crossing',
 }
 
@@ -85,9 +87,10 @@ def musiclib_renderer(engine='musiclib'):
         plan = plan.progression([(1, slot['chord']) for slot in slots], functional=False)
         for part, field in [('s', 'soprano'), ('b', 'bass')]:
             plan = plan.line(part, [Note(slot[field], 1) for slot in slots])
-        if engine in ('musiclib-dp', 'musiclib-complete'):
+        if CONFIG[engine].get('algorithm') == 'dynamic_programming':
             result = optimize_voicing(plan, fixed_outer=tuple(CONFIG[engine]['fixed_outer']),
-                                      require_complete=CONFIG[engine].get('require_complete', False))
+                                      require_complete=CONFIG[engine].get('require_complete', False),
+                                      omission_cost=CONFIG[engine].get('omission_cost', 0))
             search = dict(result.metrics, stop=result.metrics['status'], cost=result.cost)
             score = result.score
         else:
@@ -212,7 +215,7 @@ def paired_mean(deltas):
 
 def compare(reports, start, count):
     engines = tuple(report.get('engine') for report in reports)
-    order = ('musiclib-complete', 'musiclib-dp', 'musiclib', 'musiclang')
+    order = ('musiclib-weighted', 'musiclib-complete', 'musiclib-dp', 'musiclib', 'musiclang')
     if len(engines) != 2 or any(e not in order for e in engines) or order.index(engines[0]) >= order.index(engines[1]):
         raise ValueError('expected two distinct engines in this order: ' + ', '.join(order))
     for engine, report in zip(engines, reports, strict=True):
@@ -223,9 +226,12 @@ def compare(reports, start, count):
         for seed, row in zip(range(start, start + count), report['rows'], strict=True):
             case = inputs(seed)
             check = evaluate(case, row['output'])
-            if check['passed'] and engine in ('musiclib-dp', 'musiclib-complete'):
-                if (row['search']['stop'] != 'optimal' or row['search'].get('cost') != check['inner_cost']
-                        or check['unresolved'] or engine == 'musiclib-complete' and check['complete_triads'] != len(case['slots'])):
+            if check['passed'] and CONFIG[engine].get('algorithm') == 'dynamic_programming':
+                omitted = sum(len(set(slot['pcs']) - {event[2] % 12 for event in events})
+                              for slot, events in zip(case['slots'], zip(*row['output'], strict=True), strict=True))
+                cost = check['inner_cost'] + CONFIG[engine].get('omission_cost', 0) * omitted
+                if (row['search']['stop'] != 'optimal' or row['search'].get('cost') != cost
+                        or check['unresolved'] or CONFIG[engine].get('require_complete') and omitted):
                     raise ValueError(f'invalid optimized voicing at {seed}')
             if (digest(case) != digest(row['case']) or digest(row['check']) != digest(check)
                     or type(row['elapsed_ns']) is not int or row['elapsed_ns'] < 0):

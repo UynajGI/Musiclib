@@ -152,7 +152,7 @@ result = optimize_voicing(plan, fixed_outer=('s','b'))
 assert result.feasible and result.evidence['status'] == 'passed'
 ```
 
-默认允许省略和弦音。`require_complete=True` 要求每个时段实际发声的音级集合覆盖全部和弦音。此时仍须满足声部顺序和解决规则。无解时 `result.feasible` 为 `False`，`result.metrics['reason']` 区分单个时段缺少候选和时段之间无法连接。
+默认允许省略和弦音。`omission_cost` 为非负整数，默认为 0。每个时段每缺少一个和弦音级就计入一次该值。`result.cost` 为内声部移动半音数与累计省略代价之和，`result.metrics` 分别记录 `inner_motion` 与 `omitted_tones`。`require_complete=True` 要求每个时段实际发声的音级集合覆盖全部和弦音。此时仍须满足声部顺序和解决规则。无解时 `result.feasible` 为 `False`，`result.metrics['reason']` 区分单个时段缺少候选和时段之间无法连接。
 
 `enharmonic` 将拼写改为相邻音名，保持十二平均律实音不变。`direction=1` 沿 C 到 D 的方向移动，`direction=-1` 反向移动，跨 B 与 C 时同步调整八度。
 

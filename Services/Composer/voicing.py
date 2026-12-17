@@ -74,8 +74,11 @@ def _prepare(data, fixed_outer):
     return spans, labels, chords, candidates
 
 
-def _shortest_path(data, chords, candidates, metrics):
-    costs = dict.fromkeys(candidates[0], 0)
+def _shortest_path(data, chords, candidates, metrics, omission_cost):
+    def penalty(chord, row):
+        return omission_cost * len(set(chord['tones']).difference(p % 12 for p in row))
+
+    costs = {row: penalty(chords[0], row) for row in candidates[0]}
     parents = []
     for index, rows in enumerate(candidates[1:], 1):
         before, now = chords[index - 1], chords[index]
@@ -95,7 +98,7 @@ def _shortest_path(data, chords, candidates, metrics):
         if not best:
             return None
         parents.append({row: previous for row, (_, previous) in best.items()})
-        costs = {row: cost for row, (cost, _) in best.items()}
+        costs = {row: cost + penalty(now, row) for row, (cost, _) in best.items()}
     cost, last = min((value, row) for row, value in costs.items())
     path = [last]
     for layer in reversed(parents):
@@ -121,21 +124,25 @@ def _realize(data, pitches):
     return score, search.record['nodes']
 
 
-def solve(plan: Plan, *, fixed_outer: tuple[str, str], require_complete: bool = False) -> VoicingResult:
-    """Minimize inner semitone motion with one ordered voicing per fixed harmony span."""
+def solve(plan: Plan, *, fixed_outer: tuple[str, str], require_complete: bool = False,
+          omission_cost: int = 0) -> VoicingResult:
+    """Minimize inner semitone motion plus penalties for omitted chord tones."""
     if not isinstance(plan, Plan):
         raise TypeError('expected a Composer Plan')
     if type(require_complete) is not bool:
         raise ValueError('require_complete must be a boolean')
+    if type(omission_cost) is not int or omission_cost < 0:
+        raise ValueError('omission_cost must be a nonnegative integer')
     data = plan.data
     spans, labels, chords, candidates = _prepare(data, fixed_outer)
     if require_complete:
         for i, chord in enumerate(chords):
             required = set(chord['tones'])
             candidates[i] = [row for row in candidates[i] if {k % 12 for k in row} == required]
-    metrics = dict(candidate_counts=list(map(len, candidates)), transition_checks=0, require_complete=require_complete)
+    metrics = dict(candidate_counts=list(map(len, candidates)), transition_checks=0,
+                   require_complete=require_complete, omission_cost=omission_cost)
     empty = any(not row for row in candidates)
-    solution = None if empty else _shortest_path(data, chords, candidates, metrics)
+    solution = None if empty else _shortest_path(data, chords, candidates, metrics, omission_cost)
     if solution is None:
         reason = 'empty_harmonic_domain' if empty else 'no_resolved_path'
         return VoicingResult(False, (), spans, labels, None, None, None,
@@ -145,7 +152,12 @@ def solve(plan: Plan, *, fixed_outer: tuple[str, str], require_complete: bool = 
     evidence = verify_plan(plan, score, list(labels))
     if evidence['status'] != 'passed':
         raise RuntimeError('verify_plan rejected the optimal voicing')
-    if require_complete and any({p % 12 for p in row['actual']} != set(row['chord']) for row in evidence['harmony']):
+    omitted = sum(len(set(row['chord']) - {p % 12 for p in row['actual']}) for row in evidence['harmony'])
+    movement = sum(abs(a - b) for line in pitches[1:-1] for a, b in zip(line, line[1:]))
+    if require_complete and omitted:
         raise RuntimeError('incomplete realized chord')
+    if cost != movement + omission_cost * omitted:
+        raise RuntimeError('inconsistent realized voicing cost')
     return VoicingResult(True, pitches, spans, labels, cost, score, evidence,
-                         dict(metrics, status='optimal', composer_search_nodes=nodes))
+                         dict(metrics, status='optimal', composer_search_nodes=nodes,
+                              inner_motion=movement, omitted_tones=omitted))
