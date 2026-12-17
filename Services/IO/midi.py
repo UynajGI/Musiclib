@@ -12,12 +12,16 @@ MAX_DELTA = 0x0fffffff
 
 def write(score):
     voices = score['voices']
-    if not 1 <= len(voices) <= len(CHANNELS):
-        raise ValueError('MIDI subset requires 1..15 pitched voices')
+    if not 1 <= len(voices) <= 128 * len(CHANNELS):
+        raise ValueError('MIDI requires 1..1920 pitched voices across 128 ports')
     midi = MidiFile(type=1, ticks_per_beat=PPQN)
-    for channel, events in zip(CHANNELS, voices):
+    for index, events in enumerate(voices):
+        port, slot = divmod(index, len(CHANNELS))
+        channel = CHANNELS[slot]
         track = MidiTrack()
         midi.tracks.append(track)
+        if len(voices) > len(CHANNELS):
+            track.append(MetaMessage('midi_port', port=port, time=0))
         silence = 0
         for event in events:
             n, d = event['duration']
@@ -49,7 +53,7 @@ def read(data):
     midi = MidiFile(file=source)
     if midi.type not in (0, 1) or midi.ticks_per_beat != PPQN:
         raise ValueError('expected synchronous MIDI with PPQN 480')
-    if not 1 <= len(midi.tracks) <= len(CHANNELS) or (midi.type == 0 and len(midi.tracks) != 1):
+    if not 1 <= len(midi.tracks) <= 128 * len(CHANNELS) or (midi.type == 0 and len(midi.tracks) != 1):
         raise ValueError('unsupported MIDI track count')
     if source.tell() != len(data):
         raise ValueError('trailing bytes after MIDI tracks')
@@ -60,6 +64,7 @@ def read(data):
     for track_index, track in enumerate(midi.tracks):
         active = None
         channel = None
+        port = None
         tick = 0
         if not track or track[-1].type != 'end_of_track':
             raise ValueError('expected a final end_of_track')
@@ -74,15 +79,25 @@ def read(data):
                     raise ValueError('tempo change is only supported once at tick zero in the first track')
                 tempo_seen = True
                 continue
-            if message.type not in ('note_on', 'note_off') or message.channel == 9:
-                raise ValueError(f'unsupported MIDI message or percussion channel: {message.type}')
+            if message.type == 'midi_port':
+                if tick or port is not None or channel is not None:
+                    raise ValueError('expected one MIDI port before all channel messages')
+                port = message.port
+                continue
+            if message.type not in ('note_on', 'note_off', 'program_change'):
+                raise ValueError(f'unsupported MIDI message: {message.type}')
             if channel is None:
                 channel = message.channel
-                if channel in channels:
-                    raise ValueError('expected a distinct MIDI channel per sounding track')
-                channels.add(channel)
+                route = port or 0, channel
+                if route in channels:
+                    raise ValueError('expected a distinct MIDI port and channel per sounding track')
+                channels.add(route)
             if message.channel != channel:
                 raise ValueError('channel change within track')
+            if message.type == 'program_change':
+                if tick or active is not None:
+                    raise ValueError('expected program change before notes')
+                continue
             if message.type == 'note_on' and message.velocity > 0:
                 if active is not None:
                     raise ValueError('overlapping notes within a MIDI track')
@@ -96,5 +111,7 @@ def read(data):
         if active is not None:
             raise ValueError('unterminated MIDI note')
         tracks.append(dict(track=track_index, channel=channel, end_tick=tick))
+        if port is not None:
+            tracks[-1]['port'] = port
     notes.sort(key=lambda n: (n['start'], n['key'], n['end'], n['track']))
     return dict(ppqn=PPQN, tracks=tracks, notes=notes)

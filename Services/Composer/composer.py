@@ -1843,7 +1843,7 @@ def decode_midi_score(data: bytes) -> dict:
                     if absolute<=start: raise ValueError('zero-duration MIDI note')
                     notes.append((start,absolute,message.note))
         if active: raise ValueError('unterminated MIDI note')
-        if not notes and (not absolute or not any(m.type=='program_change' for m in track)):
+        if not notes and (not absolute or not any(m.type in ('program_change','midi_port') for m in track)):
             continue
         notes.sort()
         events=[]; cursor=0
@@ -1996,9 +1996,20 @@ def export_score(score: dict, fmt: str, bpm: int | None = None, *, parts: list[d
         midi_file = mido.MidiFile(file=BytesIO(data))
         if parts is not None and len(parts) != len(midi_file.tracks):
             raise ValueError('one instrument per voice required')
+        routes = []
+        drums = 0
         for vi, track in enumerate(midi_file.tracks):
             part = parts[vi] if parts else None
-            channel = 9 if part and part.get('drums') else module.CHANNELS[vi]
+            port, slot = divmod(vi, len(module.CHANNELS))
+            channel = module.CHANNELS[slot]
+            if part and part.get('drums'):
+                port, channel = drums, 9
+                drums += 1
+                if port >= 128:
+                    raise ValueError('too many independent MIDI drum tracks')
+            if track[0].type == 'midi_port':
+                track.pop(0)
+            routes.append((port,channel))
             notes = iter(e for e in score['voices'][vi] if e['pitch'])
             for msg in track:
                 if msg.is_meta:
@@ -2008,6 +2019,8 @@ def export_score(score: dict, fmt: str, bpm: int | None = None, *, parts: list[d
                     msg.velocity = next(notes).get('velocity', 64)
             if part and channel != 9:
                 track.insert(0, mido.Message('program_change', channel=channel, program=part['program'], time=0))
+            if len(midi_file.tracks) > len(module.CHANNELS) or port or track[0].type == 'end_of_track':
+                track.insert(0, mido.MetaMessage('midi_port', port=port, time=0))
         if bpm is not None:
             if bpm <= 0: raise ValueError('tempo must be positive quarter notes per minute')
             midi_file.tracks[0].insert(0, mido.MetaMessage('set_tempo', tempo=round(60_000_000 / bpm), time=0))
@@ -2020,7 +2033,10 @@ def export_score(score: dict, fmt: str, bpm: int | None = None, *, parts: list[d
             raise ValueError('MIDI tempo mismatch')
         for vi,track in enumerate(decoded.tracks):
             part = parts[vi] if parts else None
-            channel = 9 if part and part.get('drums') else module.CHANNELS[vi]
+            port, channel = routes[vi]
+            ports = [m.port for m in track if m.type == 'midi_port']
+            if (ports or [0]) != [port]:
+                raise ValueError(f'MIDI port mismatch at voice {vi}')
             programs = [(m.channel,m.program) for m in track if m.type == 'program_change']
             if programs != ([(channel,part['program'])] if part and channel != 9 else []):
                 raise ValueError(f'MIDI program mismatch at voice {vi}')

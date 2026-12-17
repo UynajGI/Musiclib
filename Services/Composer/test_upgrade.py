@@ -196,6 +196,23 @@ class Performance(unittest.TestCase):
 
 
 class Exchange(unittest.TestCase):
+    def test_multiport_and_drums(self):
+        from io import BytesIO
+        import mido
+        from Services.Composer import build_score, exchange
+        from Services.Composer.composer import decode_midi_score
+        score = build_score([[60+i, None] for i in range(30)] + [[36,42],[None,None]])
+        parts = [dict(program=i, drums=i>=30) for i in range(32)]
+        raw, _ = exchange(dict(score=score,spec=dict(rules=[],instruments=parts)),'midi')
+        tracks = mido.MidiFile(file=BytesIO(raw)).tracks
+        ports = [next(m.port for m in t if m.type=='midi_port') for t in tracks]
+        channels = [next(m.channel for m in t if m.type=='note_on') for t in tracks[:-1]]
+        self.assertEqual(len(set(zip(ports,channels))),31)
+        self.assertEqual(ports[-2:],[0,1])
+        self.assertEqual(channels[-1],9)
+        self.assertNotIn(9,channels[:-1])
+        self.assertEqual(len(decode_midi_score(raw)['voices']),32)
+
     def test_projection(self):
         from xml.etree import ElementTree as ET
         from Services.Composer import exchange
