@@ -504,6 +504,35 @@ class Structure(unittest.TestCase):
         self.assertIn('figure_resolution',[v['kind'] for v in verify_plan(plan,bad,['I'])['violations']])
         self.assertIn('figure_motion', generator_certificate(plan,good.score,['I'])['scope']['python_only'])
 
+    def test_long_return_backtrack(self):
+        from Services.Composer import parallel_perfect_rule
+        form = {'I':{'opening':{'head':1,'continuation':63}},'II':{'finale':{'bridge':62,'return':1,'end':1}}}
+        plan = Plan.movements(key='C major',meter=(1,4),movements=form,parts={'x':(60,96),'y':(48,76)},
+                              rules=[parallel_perfect_rule('palestrina')])
+        middle = [Note(64+(i%4)) for i in range(125)]
+        plan = plan.line('x',[Note([67,69],id='head'),*middle,Note([67,69],id='return'),Note([81,93])])
+        plan = plan.line('y',[Note(60),Note(60,125),Note(60),Note([62,74])])
+        plan = plan.share('x',source='I/opening/head',target='II/finale/return',fields=['theme'])
+        options = dict(order='segmented',max_solutions=None)
+        full = solve(plan,**options)
+        boundaries = [b for b in full.record['section_boundaries'] if b['section']=='II/finale/end']
+        self.assertEqual([b['events']['return']['pitches'] for b in boundaries],[[67],[69]])
+        self.assertTrue(any(d['rule']=='parallel-perfect' for d in full.record['deletions']))
+        self.assertEqual(len(full.candidates),4)
+        for candidate in full.candidates:
+            self.assertEqual(candidate.assignment['p:head'],69)
+            self.assertEqual(candidate.assignment['p:return'],69)
+            self.assertEqual(candidate.evidence,verify_plan(plan,candidate.score,candidate.harmony))
+        paused = solve(plan,**options,max_nodes=boundaries[0]['node'],save_state=True)
+        self.assertEqual(paused.record['stop'],'max_nodes')
+        resumed = solve(plan,**options,resume=json.loads(json.dumps(paused.checkpoint)))
+        self.assertEqual(resumed.record['stop'],'exhausted')
+        self.assertEqual(resumed.record['branches'],full.record['branches'])
+        self.assertEqual(resumed.record['section_boundaries'],full.record['section_boundaries'])
+        self.assertEqual([c.score for c in resumed.candidates],[c.score for c in full.candidates])
+        plain = solve(plan,**options,propagate=False)
+        self.assertEqual([c.score for c in plain.candidates],[c.score for c in full.candidates])
+
     def test_restore_groups(self):
         plan = Plan.movements(key='C major',meter=(1,4),parts={'x':(60,62)},
                               movements={'I':{'A':{'a':1,'b':2}},'II':{'B':{'a':2}}})
