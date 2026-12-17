@@ -193,11 +193,11 @@ def _rules(data):
         for x in data['controls']]
 
 
-def _joint(problem, d, dom, record):
+def _joint(problem, d, dom, record, harmony_domains, melody):
     downbeats = [boundary(d, i) for i in range(int(bool(d.get('pickup'))), d['bars'])]
     spans = track(d)
     chords = {f'h:{i}': {s:tones(d,i,s) for s in row['choices']} for i,row in enumerate(spans)}
-    harmony = problem.harmony.copy()
+    harmony = harmony_domains.copy()
     constraints = defaultdict(list)
     events, pitches, parts = {}, {}, defaultdict(list)
     for part in d['names']:
@@ -220,6 +220,8 @@ def _joint(problem, d, dom, record):
                     else:
                         values = [midi(item)] if 'pitch' in item else item.get('domain', range(lo,hi+1))
                         pitches[var] = [k for k in values if lo <= k <= hi]
+                    if j == 0 and key in melody:
+                        pitches[var] = [v for v in pitches[var] if v in melody[key]]
                     rel = item.get('relative',{})
                     roles = [x['row']['events'][j][0] for x in row['derivations'] if x['hard']]
                     pcs = scale(local_key(d,start))
@@ -679,6 +681,7 @@ class Result:
     candidates: list
     record: dict
     metrics: dict
+    checkpoint: dict | None = None
 
     @property
     def feasible(self):
@@ -791,13 +794,53 @@ def _choose(domains, position, order, sections):
             return len(domains[k]), position[k]
         if order == 'harmony_first':
             return not k.startswith('h:'), position[k]
+        if order == 'melody_first':
+            return not k.startswith(('p:', 'm:')), position[k]
         return position[k], len(domains[k])
     return min((k for k, v in domains.items() if len(v) > 1), key=priority, default=None)
 
 
+def _checkpoint(problem, record, stack, answers, rng):
+    frames = [dict(network=net is not None, domains=list(dom.items()), change=change, choices=choices,
+                   branch=branch) for net, dom, change, choices, branch in stack]
+    state = dict(version=1, record=record, stack=frames, candidates=[vars(x) for x in answers],
+                 links=problem.links, random=rng.getstate())
+    return deepcopy(dict(state, checksum=c.digest(state)))
+
+
+def _restore_search(checkpoint, problem, record, rng):
+    state = deepcopy(checkpoint)
+    checksum = state.pop('checksum', None)
+    if state.get('version') != 1 or checksum != c.digest(state) or not state.get('stack'):
+        raise ValueError('invalid checkpoint')
+    saved = state['record']
+    keys = ('algorithm', 'seed', 'order', 'propagation', 'plan_sha256', 'rhythm', 'harmony', 'rules')
+    if (any(c.digest(saved[k]) != c.digest(record[k]) for k in keys)
+            or c.digest(problem.links) != c.digest(state['links'])):
+        raise ValueError('checkpoint problem or strategy mismatch')
+    budget = {k: record[k] for k in ('max_nodes', 'max_solutions', 'timeout_ms')}
+    record.update(saved)
+    record.update(budget, stop=None, unexplored=[])
+    version, random_state, gaussian = state['random']
+    rng.setstate((version, tuple(random_state), gaussian))
+    stack = []
+    for frame in state['stack']:
+        choices = frame['choices']
+        net = _Network(problem, choices, record) if frame['network'] else None
+        stack.append((net, dict(frame['domains']), frame['change'], choices, frame['branch']))
+    answers = [Realization(**row) for row in state['candidates']]
+    for row in answers:
+        check_assignment(problem.plan, record, row.assignment, row.mapping, row.score, row.harmony)
+        if row.evidence != verify_plan(problem.plan, row.score, row.harmony) or row.evidence['status'] != 'passed':
+            raise ValueError('stale checkpoint candidate')
+    return stack, answers
+
+
 def solve(plan, *, seed=0, order='smallest_domain', max_nodes=50000, max_solutions=4, suggest=None,
-          timeout_ms=None, propagate=True):
-    if order not in ('smallest_domain', 'left_to_right', 'harmony_first', 'segmented'):
+          timeout_ms=None, propagate=True, resume=None, save_state=False, cancel=None):
+    if suggest is not None and (save_state or resume is not None):
+        raise ValueError('checkpoint requires a deterministic built-in strategy')
+    if order not in ('smallest_domain', 'left_to_right', 'harmony_first', 'segmented', 'melody_first'):
         raise ValueError('invalid variable order')
     if max_nodes < 0 or max_solutions is not None and max_solutions < 1:
         raise ValueError('invalid budget')
@@ -824,8 +867,30 @@ def solve(plan, *, seed=0, order='smallest_domain', max_nodes=50000, max_solutio
             rhythm_sections = {var: bars[bar] for var, (bar, _) in position.items()}
             starts = [section_bars(d, name).start for name, _ in d['sections']]
             record['section_boundaries'] = []
-        stack = [(None, rhythm, None, {}, None)]
+        initial = rhythm.copy()
+        if order == 'harmony_first':
+            initial.update(problem.harmony)
+            position.update({f'h:{i}': (q(span['start']), -1) for i, span in enumerate(track(d))})
+        if order == 'melody_first':
+            for key, options in problem.rhythm.items():
+                bar, vi = position[key]
+                lo, hi = d['parts'][d['names'][vi]]
+                if not options or any(not row['items'] or row['items'][0]['rest'] for row in options):
+                    continue
+                pitches = set()
+                for row in options:
+                    item = row['items'][0]
+                    pitches.update([midi(item)] if 'pitch' in item else item.get('domain', range(lo, hi+1)))
+                initial['m:' + key] = sorted(pitches)
+                position['m:' + key] = bar, vi
+        stack = [(None, initial, None, {}, None)]
+        if resume is not None:
+            stack, answers = _restore_search(resume, problem, record, rng)
+            seen = {c.digest([x.score, x.harmony]) for x in answers}
         while stack:
+            if cancel is not None and cancel():
+                record['stop'] = 'cancelled'
+                break
             if record['nodes'] >= max_nodes:
                 record['stop'] = 'max_nodes'
                 break
@@ -842,10 +907,19 @@ def solve(plan, *, seed=0, order='smallest_domain', max_nodes=50000, max_solutio
                 dom = {**dom, key: [value]}
                 record['branches'].append(dict(node=record['nodes'], variable=key, value=value))
             if net is None:
+                melody = {k[2:]: v for k, v in dom.items() if k.startswith('m:')}
+                supported = {k: dom.get(k, v) for k, v in problem.harmony.items()}
+                rows = {k: dom[k] for k in rhythm}
                 if joint:
-                    supported, pitches = _joint(problem,d,dom,record)
+                    supported, pitches = _joint(problem, d, rows, record, supported, melody)
                     if not all(supported.values()):
                         continue
+                    dom.update(rows)
+                    if order == 'harmony_first':
+                        dom.update(supported)
+                    for key in melody:
+                        allowed = {k for o in rows[key] for k in pitches[key,o,0]}
+                        dom['m:' + key] = [k for k in melody[key] if k in allowed]
                 for left, right, link in problem.links:
                     if not propagate or not {'rhythm', 'theme'} & set(link['fields']):
                         continue
@@ -858,16 +932,18 @@ def solve(plan, *, seed=0, order='smallest_domain', max_nodes=50000, max_solutio
                 if not all(dom.values()):
                     record['deletions'].append(dict(rule='empty_rhythm', variable=next(k for k in dom if not dom[k]), removed=[]))
                     continue
-                if all(len(v) == 1 for v in dom.values()):
-                    choices = dom
+                if all(len(dom[k]) == 1 for k in rhythm):
+                    choices = {k: dom[k] for k in rhythm}
                     net = _Network(problem, choices, record)
-                    dom = net.domains.copy()
+                    dom = {**net.domains, **supported}
                     if joint:
-                        dom.update(supported)
                         for key,row in net.rows.items():
                             for j,var in enumerate(row):
                                 if var in dom:
                                     dom[var] = pitches[key,choices[key][0],j]
+                    for key, values in melody.items():
+                        first = net.rows[key][0]
+                        dom[first] = [k for k in dom[first] if k in values]
                     change = None
             if net:
                 if not all(dom.values()):
@@ -934,7 +1010,8 @@ def solve(plan, *, seed=0, order='smallest_domain', max_nodes=50000, max_solutio
         metrics.update(elapsed_s=perf_counter() - begin, nodes=record['nodes'], deleted=dict(counts),
                        complete=len(record['complete']), peak_bytes=tracemalloc.get_traced_memory()[1],
                        budget_exhaustions=int(bool(stack)))
-        return Result(plan, answers, record, metrics)
+        checkpoint = _checkpoint(problem, record, stack, answers, rng) if stack and save_state else None
+        return Result(plan, answers, record, metrics, checkpoint)
     finally:
         if owned:
             tracemalloc.stop()

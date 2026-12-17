@@ -8,6 +8,44 @@ from Services.Composer import (Note, Plan, Rest, chord_tone_on_downbeat, compile
 from Services.Composer.generator_proof import replay_generator
 
 
+class Search(unittest.TestCase):
+    def setUp(self):
+        base = Plan(key='C major', meter=(2,4), sections=[('A',1)], parts={'x':(60,64)})
+        self.plan = base.rhythm('x', [[Note([60,62],2)], [Note([60,62]),Note([61,63])]])
+        self.plan = self.plan.harmony(['I','V']).require(chord_tone_on_downbeat('x'))
+
+    def test_joint_domains(self):
+        expected = {(n, pitch, chord, end) for pitch, chord in [(60,'I'),(62,'V')]
+                    for n, end in [(0,None),(1,61),(1,63)]}
+        for order, prefix in [('left_to_right','r:'), ('harmony_first','h:'), ('melody_first','m:')]:
+            for propagation in (True,False):
+                result = solve(self.plan, order=order, max_solutions=None, propagate=propagation)
+                self.assertTrue(result.record['branches'][0]['variable'].startswith(prefix))
+                actual = {(a['r:x:0'],a['p:g:x:0:0'],a['h:0'],a.get('p:g:x:0:1'))
+                          for a in [x.assignment for x in result.candidates]}
+                self.assertEqual(actual, expected)
+
+    def test_resume(self):
+        for order in ('melody_first','harmony_first','segmented'):
+            options = dict(seed=7, order=order, max_solutions=None)
+            full = solve(self.plan, **options)
+            paused = solve(self.plan, **options, max_nodes=4, save_state=True)
+            state = json.loads(json.dumps(paused.checkpoint, sort_keys=True))
+            resumed = solve(self.plan, **options, resume=state)
+            self.assertEqual(resumed.record, full.record)
+            self.assertEqual(resumed.candidates, full.candidates)
+            with self.assertRaisesRegex(ValueError,'checkpoint'):
+                solve(self.plan.tempo(80), **options, resume=state)
+            with self.assertRaisesRegex(ValueError,'checkpoint'):
+                solve(self.plan, **dict(options,seed=8), resume=state)
+            state['random'][1][1] += 1
+            with self.assertRaisesRegex(ValueError,'checkpoint'):
+                solve(self.plan, **options, resume=state)
+        stopped = solve(self.plan, cancel=lambda: True, save_state=True)
+        self.assertEqual(stopped.record['stop'], 'cancelled')
+        self.assertEqual(solve(self.plan, resume=stopped.checkpoint).record, solve(self.plan).record)
+
+
 class MeterMap(unittest.TestCase):
     def setUp(self):
         self.base = Plan(key='C major', meter=(4,4), sections=[('intro',1), ('A',1), ('B',1)],
