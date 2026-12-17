@@ -35,6 +35,7 @@ from .repertoire import all_interval_rows
 from .ensemble import assign_players
 from .weighted_accompaniment import weighted_accompaniment
 from .voicing import VoicingResult, solve as optimize_voicing
+from .spelling import enharmonic
 from .generator_rules import music_rule
 from .generator import Problem, Result, Realization, compile_plan, solve, reopen, candidate_function
 from .generator_check import verify_plan, recheck, performance_clock, windows
@@ -47,7 +48,7 @@ __all__ = [
     'Realization', 'compile_plan', 'solve', 'reopen', 'candidate_function', 'verify_plan',
     'recheck', 'performance_clock', 'windows', 'generator_certificate', 'audit_generator',
     'check_coverage', 'evidence_coverage', 'music_rule', 'Chord', 'assign_players', 'weighted_accompaniment',
-    'VoicingResult', 'optimize_voicing',
+    'VoicingResult', 'optimize_voicing', 'enharmonic',
     "arrange",
     "build_score",
     "compare",

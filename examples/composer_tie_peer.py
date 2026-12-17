@@ -125,6 +125,7 @@ def main():
     summary = dict(music21=m21.VERSION_STR, cases=len(records),
                    rest_splits=sum(r['rest_split'] for r in records),
                    missing_rest_loss=sum(r['missing_rest_loss'] for r in records),
+                   false_rest_loss=sum(not r['rest_split'] and 'rest_segmentation' in r['losses'] for r in records),
                    strip_matches={name: sum(r['routes'][name]['strip_matches'] for r in records)
                                   for name in ('composer', 'music21')})
     args.output.write_text(json.dumps(dict(summary=summary, records=records), default=str) + '\n', encoding='utf-8')

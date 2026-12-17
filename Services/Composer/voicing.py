@@ -49,7 +49,7 @@ def _voicings(chord, domains):
     top, bottom = domains[0][0], domains[-1][0]
     if top % 12 not in chord['tones'] or bottom % 12 != chord['bass']:
         return []
-    rows = [(top,)]
+    rows: list[tuple[int, ...]] = [(top,)]
     for domain in domains[1:-1]:
         tones = [p for p in domain if p > bottom and p % 12 in chord['tones']]
         rows = [(*row, p) for row in rows for p in tones if row[-1] > p]
@@ -81,7 +81,7 @@ def _shortest_path(data, chords, candidates, metrics):
         before, now = chords[index - 1], chords[index]
         if data['functional'] and not connects(before, now):
             return None
-        best = {}
+        best: dict[tuple[int, ...], tuple[int, tuple[int, ...]]] = {}
         for current in rows:
             for previous, cost in costs.items():
                 metrics['transition_checks'] += 1

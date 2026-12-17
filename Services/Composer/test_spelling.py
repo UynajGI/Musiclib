@@ -1,7 +1,7 @@
 import unittest
 from importlib.util import find_spec
 
-from Services.Composer.spelling import enharmonic
+from Services.Composer import enharmonic
 from examples.composer_spelling_peer import compare, expected, inputs, musiclib_renderer, run
 
 
