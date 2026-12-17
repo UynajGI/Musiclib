@@ -333,6 +333,56 @@ def _outside_window_changes(parent: dict, score: dict, window: dict) -> bool:
     return True
 
 
+def task_request(task: dict, budget: dict) -> dict:
+    for field in ('max_retries', 'max_tokens'):
+        if field in budget and (type(budget[field]) is not int or budget[field] < 0):
+            raise BenchmarkError(f'invalid budget field: {field}')
+    seconds = budget.get('max_seconds_per_task', 0)
+    if type(seconds) not in (int, float) or not 0 <= seconds < float('inf'):
+        raise BenchmarkError('invalid time budget')
+    request = {'task_id': task['task_id'], 'task_version': task['version'],
+               'task_type': task['task_type'], 'rules': task['rules'], 'harmony': task.get('harmony'),
+               'locked_event_ids': task.get('locked_event_ids', []),
+               'writable_window': task.get('writable_window'), 'input': task['input'], 'budget': budget}
+    if _contains_answer_key(request):
+        raise BenchmarkError('model requests must be target-free')
+    return copy.deepcopy(request)
+
+
+def _generate(adapter, request):
+    budget = request['budget']
+    attempts = []
+    started = time.monotonic()
+    for index in range(budget.get('max_retries', 0) + 1):
+        try:
+            response = json.loads(canonical(adapter.generate(copy.deepcopy(request))))
+        except Exception as error:
+            status = 'timeout' if isinstance(error, (TimeoutError, subprocess.TimeoutExpired)) else 'adapter_error'
+            response = {'error': str(error)}
+        else:
+            status = 'returned'
+        elapsed = time.monotonic() - started
+        attempts.append({'attempt': index + 1, 'status': status, 'elapsed_seconds': elapsed,
+                         'response_hash': digest(response), **(response if status != 'returned' else {})})
+        if status != 'adapter_error' or elapsed > budget.get('max_seconds_per_task', float('inf')):
+            break
+    return response, attempts
+
+
+def _generation_failure(response, attempts, budget):
+    last = attempts[-1]
+    if last['elapsed_seconds'] > budget.get('max_seconds_per_task', float('inf')):
+        return {'status': 'timeout', 'reward': 0.0}
+    if last['status'] != 'returned':
+        return {'status': last['status'], 'reward': 0.0}
+    usage = response.get('usage') if isinstance(response, dict) else None
+    if 'max_tokens' in budget and isinstance(usage, dict):
+        tokens = usage.get('completion_tokens', usage.get('output_tokens'))
+        if tokens is not None and (type(tokens) is not int or not 0 <= tokens <= budget['max_tokens']):
+            return {'status': 'token_budget_exceeded', 'reward': 0.0}
+    return None
+
+
 class Benchmark:
     def __init__(self, tasks: list[dict], profile: dict):
         self.profile = copy.deepcopy(profile)
@@ -357,24 +407,16 @@ class Benchmark:
         task = self.by_id[task_id]
         if task['split'] == 'test':
             raise BenchmarkError('test tasks are only accessible through FrozenTestExecutor')
-        started = time.time()
-        request = {'task_id': task_id, 'task_version': task['version'], 'input': task['input'], 'budget': budget}
-        attempts, response = [], None
-        for attempt in range(max(1, int(budget.get('max_retries', 0)) + 1)):
-            try:
-                response = adapter.generate(request)
-                attempts.append({'attempt': attempt + 1, 'status': 'returned', 'response_hash': digest(response)})
-                break
-            except Exception as error:
-                attempts.append({'attempt': attempt + 1, 'status': 'adapter_error', 'error': str(error)})
+        request = task_request(task, budget)
+        response, attempts = _generate(adapter, request)
         record = {'schema': 'musiclib.benchmark.run', 'version': 1, 'run_id': str(uuid.uuid4()),
                   'task_id': task_id,
                   'task_version': task['version'], 'split': task['split'], 'request': request,
                   'response': response, 'response_hash': digest(response) if response is not None else None,
                   'attempts': attempts, 'adapter': adapter.metadata(), 'budget': budget,
-                  'elapsed_seconds': time.time() - started}
-        if response is not None:
-            record['score'] = self.score(task_id, response, budget.get('format', 'json')).to_dict()
+                  'elapsed_seconds': attempts[-1]['elapsed_seconds']}
+        record['score'] = (_generation_failure(response, attempts, budget) or
+                           self.score(task_id, response, budget.get('format', 'json')).to_dict())
         destination = Path(output_dir) / f'{task_id}-{(record["response_hash"] or "failure")[:12]}.json'
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(json.dumps(record, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
@@ -503,19 +545,13 @@ class _FrozenSubmission:
         self._write_ledger(ledger)
         results, audit_records = [], []
         for task_id, task in task_store.items():
-            request = {'task_id': task_id, 'task_version': task['version'], 'input': task['input'],
-                       'budget': {**budget, 'purpose': 'frozen_test'}}
-            started = time.time()
-            try:
-                response = json.loads(canonical(adapter.generate(copy.deepcopy(request))))
-            except Exception as error:
-                response = {'error': str(error)}
-                score_data = {'status': 'adapter_error', 'reward': 0.0}
-            else:
-                score_data = _score_frozen_response(task, response, budget)
+            request = task_request(task, {**budget, 'purpose': 'frozen_test'})
+            response, attempts = _generate(adapter, request)
+            score_data = (_generation_failure(response, attempts, budget) or
+                          _score_frozen_response(task, response, budget))
             record = {'task_id': task_id, 'request': request, 'response': response,
-                      'response_hash': digest(response), 'score': score_data,
-                      'elapsed_seconds': time.time() - started}
+                      'response_hash': digest(response), 'score': score_data, 'attempts': attempts,
+                      'elapsed_seconds': attempts[-1]['elapsed_seconds']}
             audit_records.append(record)
             results.append(float(score_data.get('reward', 0.0)))
         audit_path = self._audit_root / f'hidden-test-{submission_id}.json'
@@ -616,15 +652,18 @@ def replay_test_audit(audit_path: str | Path, task_input_path: str | Path, *, le
         task = task_map[task_id]
         if digest(record.get('response')) != record.get('response_hash'):
             differences.append({'task_id': task_id, 'reason': 'response hash does not match archived response'})
-        if record['request'] != {'task_id': task_id, 'task_version': task['version'], 'input': task['input'],
-                                 'budget': {**budget, 'purpose': 'frozen_test'}}:
+        if record['request'] != task_request(task, {**budget, 'purpose': 'frozen_test'}):
             raise BenchmarkError(f'audit request differs from frozen task {task_id}')
-        if record['score'].get('status') == 'adapter_error':
-            if not isinstance(record['response'], dict) or 'error' not in record['response']:
-                differences.append({'task_id': task_id, 'reason': 'adapter error record is malformed'})
-            recalculated = {'status': 'adapter_error', 'reward': 0.0}
-        else:
-            recalculated = _score_frozen_response(task, record['response'], budget)
+        attempts = record['attempts']
+        if (not 1 <= len(attempts) <= budget.get('max_retries', 0) + 1
+                or attempts[-1]['elapsed_seconds'] != record['elapsed_seconds']
+                or attempts[-1]['response_hash'] != record['response_hash']
+                or any(a['status'] != 'adapter_error' for a in attempts[:-1])
+                or attempts[-1]['status'] not in ('adapter_error', 'timeout', 'returned')
+                or attempts[-1]['status'] != 'returned' and record['response'] != {'error': attempts[-1]['error']}):
+            raise BenchmarkError(f'audit attempts differ from generation record for {task_id}')
+        recalculated = (_generation_failure(record['response'], attempts, budget) or
+                        _score_frozen_response(task, record['response'], budget))
         successes += int(recalculated['reward'] == 1)
         if recalculated != record['score']:
             differences.append({'task_id': task_id, 'stored': record['score'], 'recalculated': recalculated})
