@@ -80,6 +80,34 @@ U1–U4 的本轮增量包括 13597cb 的材料长度适配与来源复算，076
 
 U5 当前覆盖演奏者占用、基础复音数、键盘同手跨度、管乐时间预算、默认移调和和弦或鼓组伴奏。ad85767 增加演奏者候选试配和八度加倍。演奏层已实现按拍变速、声部力度、提示点和种子控制的同步偏移，交换格式的导出报告列出相应损失。`c053da8` 增加按演奏者设定的最短换乐器间隔。`bfb422f` 在变速、音高规则和换乐器条件下复核了 1500 毫秒边界及 1501 毫秒反例，两组共 12 条声明通过内核与公理检查。证书从谱面提取发声区间，使用 Python 计算的演奏时钟。记录位于 `upgrade.zsmlu3VN/change-bfb422f.bJkWDNkY`。用户注册表的音域限制已测，指法和疲劳尚未建模。U6 报告覆盖既有五类程序规则、乐器活动与音域、同时发声数量。新版计划新增乐器活动、实音音域和同时发声数的 Lean 证书生成，`test_upgrade.window_audit_cases()` 提供一组正例与三组反例。d53d61f 在 218 对四组窗口案例的 20 条声明通过内核与公理审计。0f32458 的合规与违规旋律各通过一次真实审计，22 项篡改记录均被拒绝。adaf32f 通过 141 项 Composer 测试，跳过 1 项，96 份历史包全部重放。ab9d11e 的 9 项 ScoreIO 和 2 项 Composer 交换测试通过。
 
+### 共同任务矩阵
+
+按作曲任务编号关联上游入口和验收记录。music21 和 MusicLang 路径相对发行包，Impro-Visor 的 Java 路径相对 `src/imp/`，Strasheela 路径相对 `strasheela/examples/`。同题复算仅覆盖表内指定的输入和输出。未实测的入口保留上游文件名与待执行的判据。
+
+| 编号 | 上游入口 | Musiclib 入口 | 当前结果和后续验收 |
+| --- | --- | --- | --- |
+| M1 | music21 `note.py`、`duration.py`、`stream` | U1 `Note`、`Rest`、`transform` | `composer_peers.py transform` 已同题检查移调、休止和有理伸缩 |
+| M2 | music21 `stream` 的多级容器 | U1 `Plan.movements`、`span` | 双乐章已实测。待比较嵌套偏移、不同声部节奏、抽取及逆行 |
+| M3 | music21 `pitch.py`、`instrument.py` | U1、U5 `ensemble`、`exchange` | 已独立还原 32 个实音。待比较等音异名、自定义调律和移调拼写 |
+| M4 | music21 `tie.py`、`musicxml/m21ToXml.py`、`midi/translate.py` | U1、U7 `exchange` | 弱起和变拍已回读。待比较跨界延音、复音轨和损失报告 |
+| L1 | MusicLang `write/tonality.py`、`write/chord.py`、`write/note.py` | U1 `Relative`、`resolve_pattern` | `composer_peers.py pattern` 已同题复算四个调区的三和弦位置 |
+| L2 | MusicLang `write/melody.py`、`write/score.py` | U1 `seq`、`sim`、`transform` | 待在同一对象内比较多轨顺接、休止和变换后的起止时间 |
+| L3 | MusicLang `transform/composing/pattern.py`、`patternator.py` | U3、U5 `texture`、`accompany` | 已测单方伴奏，待比较跨和弦复用及重配器 |
+| L4 | MusicLang `transform/composing/voice_leading.py` | U3 `progression` | 待固定旋律和和声比较配音可行率与相邻音程代价 |
+| I1 | Impro-Visor `lickgen/Grammar.java` 与 `grammars/chord+approach.grammar` | U3 `Grammar.from_improvisor`、`sample` | `composer_grammar_peer.py` 已比较固定长度子文法分布。参数化递归入口待实现 |
+| I2 | Impro-Visor `lickgen/LickGen.java`、`NoteChooser.java` | U3 `phrase`、`propose` | 已检查 Musiclib 的趋近音，待比较上下文中的音高选择和包围音 |
+| I3 | Impro-Visor `style/Style.java` | U3、U5 `style`、`accompany` | 待比较同一爵士和声的低音、打击乐及伴奏型分布 |
+| S1 | Strasheela `01-AllIntervalSeries.oz` | U3 `all_interval_rows` | `composer_series_peer.py` 已核对固定首音的完整解集，运行成本待统一 |
+| S2 | Strasheela `02-Fuxian-firstSpecies-Counterpoint.oz` | U2、U3 `music_rule`、`parallel_perfect_rule` | 待固定定旋律比较首尾协和、调内音和声部进行的可行集 |
+| S3 | Strasheela `03-FloridCounterpoint-Canon.oz` | U2、U3 `rhythm_map`、`canon` | 待比较未知节奏、多声部模仿和休止窗口 |
+| S4 | Strasheela `04-AutomaticMelodyHarmonsation.oz` | U3 `progression`、`line` | 待固定旋律和和声时段比较和弦选择与声部解决 |
+| S5 | Strasheela `05-MicrotonalChordProgression.oz` | U1、U3 原生调律与和声 | 待接入共同微分音和声域并核对原生音高 |
+| S6 | Strasheela `06-RhythmicalPatterns-BestSolutionSearch.oz` | U2 `prioritize`、`solve` | 待比较未知节奏的最优代价、首次可行时间和搜索预算 |
+| S7 | Strasheela `07-Harmonised-L-system.oz` | U3、U4 `Grammar`、`develop` | 待实现并行重写与和声联合求解，核对每轮材料和变换关系 |
+| S8 | Strasheela `Parallel-Search.oz`、`Heuristic-Constraints.oz` | U2 `solve`、`suggest` | 已测顺序替换与恢复。待比较相同节点预算下的搜索策略和并行调度 |
+
+音频输入分析、训练式编曲模型、交互式编辑器和实时演出调度不纳入本轮离线符号生成的共同任务。各上游发行版本和许可证见下表。
+
 ### 同行复现实测范围
 
 | 对象 | 运行版本与许可证 | 复现结果 | 待验收 |
