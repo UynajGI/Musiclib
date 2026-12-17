@@ -190,7 +190,7 @@ assert verify_plan(plan,candidate.score,candidate.harmony)['status'] == 'passed'
 
 `exchange(current(project), fmt)` 返回导出字节和损失报告，`export` 命令输出同一份 JSON 报告。程序重读交换文件，核对每个声部的实音、起音、发声时长和结束时刻。MusicXML 总谱与分谱记录弱起、拍号变化及移调乐器的记谱音。跨小节音按小节线拆分，回读时按同声部、连续时间和同音高合并延音线。跨小节休止按小节拆分。MIDI 超过 15 个声部时使用多个端口，鼓组使用各端口的第 10 通道。播放端需要支持 MIDI 端口路由。MIDI 和 LilyPond 省略变化节拍，MIDI 的微秒/拍量化记入损失报告。演奏者、原生调律与规则信息请从工程读取。带新编制或节拍表的交付包另存 `projection.json`。
 
-带 `window_proof=1` 的新版计划为每个乐器声部生成 `player_i_checked` 声明，核对声部包含实音且全部实音在该乐器音域内。`layers_i_checked` 在段首和每个事件起止点按左闭右开区间核对同时发声数量。`Services.Composer.test_upgrade.window_audit_cases()` 提供可传给 `audit_generator` 的正例和音域越界、声部减少、声部全休止三个反例。演奏者冲突、同手跨度、换气和演奏时钟由 Python 检查。
+带 `window_proof=1` 的新版计划为每个乐器声部生成 `player_i_checked` 声明，核对声部包含实音且全部实音在该乐器音域内。`layers_i_checked` 在段首和每个事件起止点按左闭右开区间核对同时发声数量。`Services.Composer.test_upgrade.window_audit_cases()` 提供可传给 `audit_generator` 的正例和音域越界、声部减少、声部全休止三个反例。指定 `change_ms` 后，`switch_i_j_checked` 检查同一演奏者使用不同乐器的两声部，按实谱发声事件逐对核对间隔。`scope.projected` 中的 `performance_clock` 指明证书采用 Python 提供的拍位与秒数映射。演奏者冲突、同手跨度、换气和时钟生成由 Python 检查。
 
 ### 组合乐理规则
 
