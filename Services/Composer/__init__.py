@@ -33,6 +33,7 @@ from .generator_harmony import Chord
 from .generator_plan import resolve_pattern
 from .repertoire import all_interval_rows
 from .ensemble import assign_players
+from .weighted_accompaniment import weighted_accompaniment
 from .generator_rules import music_rule
 from .generator import Problem, Result, Realization, compile_plan, solve, reopen, candidate_function
 from .generator_check import verify_plan, recheck, performance_clock, windows
@@ -44,7 +45,7 @@ __all__ = [
     'chord_tone_on_downbeat', 'melodic_motion', 'learn_style', 'Problem', 'Result',
     'Realization', 'compile_plan', 'solve', 'reopen', 'candidate_function', 'verify_plan',
     'recheck', 'performance_clock', 'windows', 'generator_certificate', 'audit_generator',
-    'check_coverage', 'evidence_coverage', 'music_rule', 'Chord', 'assign_players',
+    'check_coverage', 'evidence_coverage', 'music_rule', 'Chord', 'assign_players', 'weighted_accompaniment',
     "arrange",
     "build_score",
     "compare",

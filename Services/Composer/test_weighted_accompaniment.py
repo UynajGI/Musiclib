@@ -1,8 +1,7 @@
 from fractions import Fraction
 import unittest
 
-from Services.Composer import Plan, solve, verify_plan
-from Services.Composer.weighted_accompaniment import weighted_accompaniment
+from Services.Composer import Plan, solve, verify_plan, weighted_accompaniment
 
 
 class WeightedAccompanimentTests(unittest.TestCase):
@@ -12,6 +11,14 @@ class WeightedAccompanimentTests(unittest.TestCase):
         candidate = result.candidates[0]
         self.assertEqual(verify_plan(plan, candidate.score, candidate.harmony)['status'], 'passed')
         return candidate.score['voices']
+
+    def test_drum_downbeats_with_harmony(self):
+        plan = Plan(key='C major', meter=(4, 4), sections=[('A', 2)], parts={'kit': (35, 81), 'bass': (43, 48)})
+        plan = plan.progression([(4, 'V'), (4, 'I')]).accompany('bass', 'bass', pattern=[1])
+        plan, _ = weighted_accompaniment(plan, 'kit', 'drums', [(1, [(51, 2), 42, 38])], seed=17)
+        kit, bass = self.realize(Plan.restore(plan.data))
+        self.assertEqual([e['duration'] for e in kit], [[2, 1], [1, 1], [1, 1]] * 2)
+        self.assertEqual([e['pitch']['letter'] for e in bass], ['G', 'C'])
 
     def test_meter_and_seed(self):
         base = Plan(key='C major', meter=(2, 4), sections=[('A', 3)], meter_changes={1: (3, 4), 2: (4, 4)},

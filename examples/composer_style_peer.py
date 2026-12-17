@@ -6,8 +6,7 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
-from Services.Composer import Plan, solve, verify_plan
-from Services.Composer.weighted_accompaniment import weighted_accompaniment
+from Services.Composer import Plan, solve, verify_plan, weighted_accompaniment
 
 
 PPQ = 480
@@ -43,8 +42,8 @@ VOICES = ['root', 'third', 'fifth', 'seventh']
 ALTERNATIVES = {
     'bass': [(3, [1, 1, 1, 1]), (1, [(1, 3), (1, 3), (1, 3), (1, 2), 1])],
     'chord': [(5, [1, 0, 0, 0]), (1, [0, 1, 0, 0]), (3, [1, 0, 1, 0]), (1, [1, 1, 1, 0])],
-    'drums': [(1, [(0, 2), 51, (42, 3), (51, 3), (42, 2), 51]),
-              (2, [(0, 2), 51, (42, 2), 51, (51, 3), (42, 2), 51])],
+    'drums': [(1, [(51, 2), 51, (42, 3), (51, 3), (42, 3)]),
+              (2, [(51, 3), (42, 2), 51, (51, 3), (42, 2), 51])],
 }
 
 
@@ -152,9 +151,20 @@ def main():
                    musiclib=measure([r['events'] for r in records]), alternatives=ALTERNATIVES,
                    weighted=measure([r['events'] for r in weighted]),
                    scope=['原生 My.voc 的 swing 随机选择伴奏型。Composer 保留固定 accompany 基线，另按小节抽取人工设定权重的音型。',
-                          '两种 Composer 配置均让鼓轨在小节起点休止以避开和声音高约束，低音使用和弦根音。',
+                          '固定组保留首拍休止，加权组的鼓轨在首拍发音。两组低音均使用和弦根音。',
                           '按每轨同一时刻合并音头。原生读取正力度 MIDI Note On，Composer 从验证后的乐谱换算时刻。',
                           '和弦归属按发音时刻的七和弦四音统计，未比较延伸音的功能、演奏时长、力度或音色。'])
+    distances = {}
+    for group in ('musiclib', 'weighted'):
+        distances[group] = {}
+        for part in PATTERNS:
+            distances[group][part] = {}
+            for metric in ('onsets_per_bar', 'onset_ticks_in_bar'):
+                a, b = summary['native'][part][metric], summary[group][part][metric]
+                na, nb = sum(a.values()), sum(b.values())
+                distance = sum(abs(a[k] / na - b[k] / nb) for k in a.keys() | b.keys()) / 2
+                distances[group][part][metric] = distance
+    summary['total_variation'] = distances
     (args.output / 'summary.json').write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding='utf-8')
     print(json.dumps({k: summary[k] for k in ('native', 'musiclib', 'weighted')}))
 

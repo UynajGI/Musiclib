@@ -68,5 +68,5 @@ def weighted_accompaniment(plan, voices, style, alternatives, *, seed):
                 pitch = value if style == 'drums' else Relative('chord', value + i)
                 line.append(Note(pitch, duration))
     for name, line in lines.items():
-        plan = plan.line(name, line)
+        plan = plan.drum_line(name, line) if style == 'drums' else plan.line(name, line)
     return plan, dict(style=style, voices=list(voices), seed=seed, weights=weights, patterns=patterns, choices=choices)
