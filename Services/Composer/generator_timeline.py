@@ -1,6 +1,6 @@
 from . import composer as c
 from .generator_check import derivations, midi
-from .generator_harmony import cadence_ok, connects, resolution, track
+from .generator_harmony import cadence_ok, connects, harmony_parts, resolution, track
 from .generator_plan import boundary, q, scale, section_bars
 from .generator_structure import phrase_rows, section_span, structural
 
@@ -16,6 +16,12 @@ def _bool(x):
 
 def _voice(data, name):
     return f'certifiedScore.voices[{data["names"].index(name)}]'
+
+
+def harmonic_voices(data):
+    if 'drum_parts' not in data:
+        return 'certifiedScore.voices.dropLast' if 'pedal_bass' in data else 'certifiedScore.voices'
+    return '[' + ', '.join(_voice(data,p) for p in harmony_parts(data)) + ']'
 
 
 def _window(data, name, section):
@@ -66,14 +72,13 @@ def declarations(data):
         names.extend(f'{label}_{i}' for i, _ in enumerate(data.get(label + 's', [])))
     names.extend(f'pattern_{i}' for i, e in enumerate(data.get('textures', [])) if e['pattern'])
     if 'track' in data and not data['chorale']:
-        count = len(data['names'])
+        indices = [data['names'].index(p) for p in harmony_parts(data)]
         if 'pedal_bass' in data:
             names.append('pedal_bass')
-            count -= 1
         for i in range(1, len(data['track'])):
             if data['functional']:
                 names.append(f'function_{i}')
-            names.extend(f'resolution_{i}_{j}' for j in range(count))
+            names.extend(f'resolution_{i}_{j}' for j in indices)
         if data['cadence']:
             names.append('cadence')
     return names
@@ -304,14 +309,15 @@ def _structure(data, score, report):
 
 def _harmony(data, score, report):
     analyses = [r['analysis'] for r in report['harmony']]
-    lines = [c._time_voice(v) for v in score['voices']]
+    indices = [data['names'].index(p) for p in harmony_parts(data)]
+    lines = {j:c._time_voice(score['voices'][j]) for j in indices}
     if 'pedal_bass' in data:
-        pedal = lines.pop()
+        pedal = c._time_voice(score['voices'][-1])
         key = midi(pedal[0][2]) if len(pedal)==1 else None
         last = len(analyses)-1
         ok = (key is not None and pedal[0][1]==boundary(data,data['bars'])
               and key%12 == report['harmony'][0]['chord'][0] and key%12 in report['harmony'][last]['chord']
-              and all(midi(e) is None or key<=midi(e) for line in lines for _,_,e in line))
+              and all(midi(e) is None or key<=midi(e) for line in lines.values() for _,_,e in line))
         yield 'pedal_bass', (f'pedalOK {_voice(data,data["pedal_bass"])} analysis0 '
                              f'(fullChord analysis{last} {len(report["harmony"][last]["chord"])})'), ok
     for i, (a,b) in enumerate(zip(analyses, analyses[1:]), 1):
@@ -322,14 +328,14 @@ def _harmony(data, score, report):
             anchors = all(r['bass'] is not None and r['bass'] % 12 == r['analysis']['bass']
                           for r in report['harmony'][i-1:i+1])
             yield f'function_{i}', f'progressionOK {pair} {s} {_dur(t)}', anchors and connects(a,b)
-        for j, line in enumerate(lines):
+        for j, line in lines.items():
             left = next((midi(e) for l,r,e in line if l < t <= r), None)
             right = next((midi(e) for l,r,e in line if l <= t < r), None)
             ok = left is None or resolution(a, b, left, right, data['version'])
             expr = f'boundaryOK {pair} {_dur(t)} certifiedScore.voices[{j}]'
             yield f'resolution_{i}_{j}', expr, ok
-            if j == 0 and data['cadence'] and i == len(analyses)-1:
-                expr = f'cadenceOK .{data["cadence"]} {pair} {_dur(t)} certifiedScore.voices[0]'
+            if j == indices[0] and data['cadence'] and i == len(analyses)-1:
+                expr = f'cadenceOK .{data["cadence"]} {pair} {_dur(t)} certifiedScore.voices[{j}]'
                 yield 'cadence', expr, right is not None and cadence_ok(data['cadence'], a, b, right)
 
 
@@ -506,26 +512,28 @@ def emit(lines, data, score, report, analysis, test):
             spans.append(f'⟨{_dur(span["start"])}, {_dur(span["end"])}, {row["chord"]}, '
                          f'{scale(span["key"])}, {bass}⟩')
         lines.append(f'def contexts : List ContextSpan := [{", ".join(spans)}]')
-        lines.append(_STRUCTURE)
+        pitched = 'certifiedScore.voices'
+        if 'drum_parts' in data:
+            pitched = '[' + ', '.join(_voice(data,p) for p in data['names'] if p not in data['drum_parts']) + ']'
+        lines.append(_STRUCTURE.replace('certifiedScore.voices.all',pitched+'.all'))
         for name, expr, ok in _structure(data, score, report):
             test(lines, name, expr, ok)
             scope.append(name)
     if 'track' in data and not data['chorale']:
         lines.insert(1, 'import Syntax.Harmony.PartWriting')
+        voices = harmonic_voices(data)
+        lines.append(_HARMONY.replace('certifiedScore.voices.filterMap',voices+'.filterMap'))
         if 'pedal_bass' in data:
-            lines.append(_HARMONY.replace('certifiedScore.voices.filterMap','certifiedScore.voices.dropLast.filterMap'))
-            lines.append('''
+            lines.append(f'''
 def pedalOK (v : Voice) (first : Harmony.Analysis) (last : List Int) : Bool :=
   match timeline v with
   | [e] => e.pitch.any fun p ↦
     decide (e.stop = expectedBeats) &&
     (first.kind.tones first.key).head?.any (fun root ↦ pc p == pc root) &&
-    last.contains (pc p) && certifiedScore.voices.dropLast.all fun other ↦
+    last.contains (pc p) && {voices}.all fun other ↦
       (timeline other).all fun note ↦ note.pitch.all fun k ↦ decide (p.chromatic ≤ k.chromatic)
   | _ => false
 ''')
-        else:
-            lines.append(_HARMONY)
         for i, row in enumerate(report['harmony']):
             lines.append(f'def analysis{i} : Harmony.Analysis := {analysis(row["analysis"])}')
         for name, expr, ok in _harmony(data, score, report):

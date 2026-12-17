@@ -244,13 +244,17 @@ def _figures(lines, t, stop, points, h, table):
         previous = current
 
 
+def harmony_parts(data):
+    return [p for p in data['names'] if p not in data.get('drum_parts',()) and p != data.get('pedal_bass')]
+
+
 def harmony_constraints(data, lines):
     if 'track' not in data:
         return
     satb = data['chorale']
+    harmonic = {p:lines[p] for p in harmony_parts(data)}
     if 'pedal_bass' in data:
-        lines = lines.copy()
-        pedal = lines.pop(data['pedal_bass'])
+        pedal = lines[data['pedal_bass']]
         if len(pedal)!=1 or pedal[0][0]!=0 or pedal[0][1]!=boundary(data,data['bars']) or not pedal[0][2]:
             yield 'pedal_duration', [], lambda: False
         else:
@@ -258,10 +262,11 @@ def harmony_constraints(data, lines):
             final_slot = len(data['track'])-1
             yield 'pedal_root', ['h:0',x], lambda s,k: k%12 == tones(data,0,s)[0]
             yield 'pedal_return', [f'h:{final_slot}',x], lambda s,k: k%12 in tones(data,final_slot,s)
-            for line in lines.values():
+            for line in harmonic.values():
                 for _,_,y in line:
                     if y:
                         yield 'pedal_register', [x,y], lambda low,high: low <= high
+    lines = harmonic
     before = None
     for i, row in enumerate(data['track']):
         t, stop = q(row['start']), q(row['end'])

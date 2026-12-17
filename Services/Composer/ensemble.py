@@ -263,5 +263,5 @@ def accompany(plan, voices, style, pattern):
                     events.append(Note(n,duration))
                 else:
                     events.append(Note(Relative('chord',n+i),duration))
-        plan = plan.line(part,events)
+        plan = plan.drum_line(part,events) if style == 'drums' else plan.line(part,events)
     return plan

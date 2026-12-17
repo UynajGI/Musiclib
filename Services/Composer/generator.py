@@ -17,7 +17,7 @@ from .generator_check import RevisionChecker, derivations, edit_fields, midi, ro
 from .generator_plan import (Plan, Note, bar_at, bar_size, beat_at, boundary, event_data, pair,
                              q, rhythm_options, scale, section_bars, spell)
 from .generator_rules import accepts, bounds, formal_rules, instances, parallel_rules
-from .generator_harmony import analyze, harmony_constraints, local_key, slot, spelled, tones, track
+from .generator_harmony import analyze, harmony_constraints, harmony_parts, local_key, slot, spelled, tones, track
 from .generator_structure import arrangement, counterpoint, instruments, pattern, phrase_rows, section_events, structural
 
 
@@ -198,6 +198,7 @@ def _rules(data):
 def _compile_joint(problem, d, dom, melody):
     downbeats = [boundary(d, i) for i in range(int(bool(d.get('pickup'))), d['bars'])]
     spans = track(d)
+    harmonic = set(harmony_parts(d))
     starts = [q(span['start']) for span in spans]
     ends = [q(span['end']) for span in spans]
     chords = {f'h:{i}': {s:tones(d,i,s) for s in row['choices']} for i,row in enumerate(spans)}
@@ -237,7 +238,7 @@ def _compile_joint(problem, d, dom, melody):
                         down = 'downbeat' in controls and first
                         onset = a <= start < b
                         root = 'root' in controls and (onset or first)
-                        anchor = 'track' in d and start <= a and part != d.get('pedal_bass')
+                        anchor = 'track' in d and start <= a and part in harmonic
                         need = down or anchor or onset and 'C' in roles
                         def fits(k,s,m=chords[h],root=root,need=need,onset=onset,r=rel,pcs=pcs,
                                  scale_only='scale' in controls or 'S' in roles, down=down, first=first):

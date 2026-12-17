@@ -8,6 +8,53 @@ from Services.Composer import (Note, Plan, Rest, chord_tone_on_downbeat, compile
 from Services.Composer.generator_proof import replay_generator
 
 
+def drum_audit_cases():
+    from Services.Composer import build_score
+    plan = Plan(key='C major',meter=(4,4),sections=[('A',2)],
+                parts={'kit':(35,81),'top':(60,76),'ride':(35,81),'low':(43,50)})
+    plan = plan.progression([(4,'V'),(4,'I')],cadence='perfectAuthentic')
+    plan = plan.line('top',[Note(71,4),Note(72,4)]).line('low',[Note(43,4),Note(48,4)])
+    plan = plan.accompany('kit','drums',pattern=[36,42,38,47])
+    plan = plan.drum_line('ride',[Note(81,4),Rest(2),Note(51,2)]).texture('low','A','bass')
+    plan = Plan.restore(json.loads(json.dumps(plan.data)))
+    c = solve(plan,max_solutions=1).candidates[0]
+    yield plan,c.score,c.harmony
+    wrong = deepcopy(c.score)
+    wrong['voices'][3][0]['pitch'] = build_score([[45]])['voices'][0][0]['pitch']
+    yield plan,wrong,c.harmony
+
+
+class DrumLines(unittest.TestCase):
+    def test_harmony_uses_only_pitched_parts(self):
+        from Services.Composer import evidence_coverage
+        (p,score,h),(p2,wrong,h2) = drum_audit_cases()
+        report = verify_plan(p,score,h)
+        self.assertEqual(report['status'],'passed')
+        self.assertEqual([r['actual'] for r in report['harmony']],[[71,43],[72,48]])
+        coverage = evidence_coverage(p,score,h)
+        self.assertEqual(coverage['compliance'],'passed')
+        self.assertEqual({k for k in coverage['declarations'] if k.startswith('resolution_')},
+                         {'resolution_1_1_checked','resolution_1_3_checked'})
+        self.assertIn('actual_inversion',{r['kind'] for r in verify_plan(p2,wrong,h2)['violations']})
+        bad = deepcopy(score)
+        bad['voices'][0][0]['pitch'] = score['voices'][0][1]['pitch']
+        self.assertIn('material',{r['kind'] for r in verify_plan(p,bad,h)['violations']})
+        data = p.data
+        del data['drum_parts']
+        self.assertFalse(solve(Plan.restore(data)).feasible)
+        for drums in (['kit','kit'],['unknown'],['kit','ride','top','low']):
+            with self.assertRaisesRegex(ValueError,'drum parts'):
+                Plan.restore(dict(p.data,drum_parts=drums))
+
+    def test_fixed_drum_domain(self):
+        plan = Plan(key='C major',meter=(1,4),sections=[('A',1)],parts={'kit':(0,127)})
+        for key in (34,82,None,[36,38]):
+            with self.assertRaisesRegex(ValueError,'drum key'):
+                plan.drum_line('kit',[Note(key)])
+        with self.assertRaisesRegex(ValueError,'percussion'):
+            plan.drum_line('kit',[Note(60)]).ensemble({'kit':'violin'})
+
+
 class FirstSpecies(unittest.TestCase):
     def test_restore_requires_both_hard_rules(self):
         p = Plan(key='C major',meter=(3,4),sections=[('a',1)],parts={'cp':(65,76),'cf':(60,62)})

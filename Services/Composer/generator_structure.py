@@ -164,7 +164,7 @@ def structural(data, lines):
                 continue
             if role in ('melody','bass'):
                 for other,line in lines.items():
-                    if other == p:
+                    if other == p or other in data.get('drum_parts',()):
                         continue
                     for r,s,y in line:
                         if y and max(a,r,t)<min(b,s,u):

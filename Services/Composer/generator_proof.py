@@ -6,6 +6,7 @@ import re
 
 from . import composer as c, parallel_proof
 from .generator_check import midi, verify_plan
+from .generator_harmony import harmony_parts
 from .generator_plan import Plan, boundary, q
 from .generator_rules import bounds, formal_rules, parallel_rules
 from .generator_structure import fragment, valid_window
@@ -201,7 +202,8 @@ def _library(lines,data,score,report,_test):
     elif 'track' in data:
         if 'import Syntax.RuleSet' not in lines:
             lines.insert(1,'import Syntax.RuleSet')
-        voices = 'certifiedScore.voices.dropLast' if 'pedal_bass' in data else 'certifiedScore.voices'
+        from .generator_timeline import harmonic_voices
+        voices = harmonic_voices(data)
         lines.append(f'''
 def sounding (t : Duration) (v : Voice) : Option Int := do
   let e ← (timeline v).find? fun e ↦ decide (e.start ≤ t ∧ t < e.stop)
@@ -537,9 +539,8 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
                 if data['functional']:
                     relation(f'function_{i}','function',boundary_data,report['harmony'][i-1:i+1],
                              'generator_harmony.connects')
-                for j,part in enumerate(data['names']):
-                    if part==data.get('pedal_bass'):
-                        continue
+                for part in harmony_parts(data):
+                    j = data['names'].index(part)
                     t = q(boundary_data['beat'])
                     notes = [e for a,b,e in c._time_voice(score['voices'][j]) if a<=t<=b]
                     relation(f'resolution_{i}_{j}','resolution',dict(boundary_data,part=part),

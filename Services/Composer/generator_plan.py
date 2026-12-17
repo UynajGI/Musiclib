@@ -632,6 +632,20 @@ class Plan:
             items, record = _bound_material(part,binding['source'],binding['fit'],target)
             if record != binding or items != data['lines'][part]:
                 raise ValueError('inconsistent material binding')
+        if 'drum_parts' in data:
+            drums = data['drum_parts']
+            if (data['version'] < 2 or not isinstance(drums,list) or not drums
+                    or any(not isinstance(p,str) or p not in data['names'] or not data['lines'].get(p) for p in drums)
+                    or len(set(drums)) != len(drums) or data.get('chorale') or data.get('figured')
+                    or data.get('pedal_bass') in drums or 'orchestra' in data
+                    or data.get('track') and not set(data['names']).difference(drums,[data.get('pedal_bass')])):
+                raise ValueError('invalid drum parts')
+            for part in drums:
+                if 'ensemble' in data and data['ensemble'][part]['model']['family'] != 'percussion':
+                    raise ValueError('drum line requires percussion')
+                for event in data['lines'][part]:
+                    if not event['rest'] and ('pitch' not in event or not 35 <= c._midi_pitch(event['pitch']) <= 81):
+                        raise ValueError('expected fixed GM drum key 35..81')
         if 'pedal_bass' in data:
             part = data['pedal_bass']
             expected = event_data(Note(Relative('chord',1),boundary(data,data['bars'])))
@@ -766,6 +780,10 @@ class Plan:
 
     def line(self, part, notes):
         return self._line(part, [event_data(e) for e in seq(notes)])
+
+    def drum_line(self, part, notes):
+        plan = self.line(part,notes)
+        return plan._update(drum_parts=[*self.data.get('drum_parts',()),part])
 
     def bind(self, part, *, score, fit='exact'):
         data = self.data
