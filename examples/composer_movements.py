@@ -5,8 +5,8 @@ import json
 from pathlib import Path
 from time import perf_counter
 
-from Services.Composer import (Note, Plan, current, read_project, recheck, reopen, solve,
-                               verify, verify_plan, write_project)
+from Services.Composer import (Note, Plan, build_score, current, learn_style, read_project,
+                               recheck, reopen, solve, verify, verify_plan, write_project)
 
 
 SECTIONS = [
@@ -39,7 +39,9 @@ def composition(seed):
     plan = Plan.movements(key='C major', meter=(4, 4), movements=movements,
                           parts={'lead': (60, 79), 'bass': (43, 54)})
     plan = plan.progression(slots, keys=keys, cadence='perfectAuthentic').rhythm_map('lead', bars)
-    plan = plan.share('lead', source='I/theme', target='II/return', fields=['theme'])
+    sample = build_score([[60, 64, 62, 67, 65, 64, 62, 60, 67, 69, 71, 74, 72, 69, 67, 72]])
+    model = learn_style(sample, license='CC0', version='movements-1', phrases=[8], harmony=['I', 'IV', 'V', 'I'])
+    plan = plan.style(model).share('lead', source='I/theme', target='II/return', fields=['theme'])
     plan = plan.develop('lead', (0, 8), at=128, transpose=5, stretch=Fraction(1, 2))
     plan = plan.density('lead', 'I/development', minimum=57, maximum=57)
     plan = plan.tempo(96).perform(seed=seed, tempi=[(256, 120)])

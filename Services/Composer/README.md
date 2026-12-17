@@ -37,6 +37,8 @@ PYTHONPATH="$PWD" python examples/composer_sections.py 17 /tmp/sections.json
 python -m unittest Services.Composer.test_generator_integration Services.Composer.test_generator_timeline
 ```
 
+安装后运行 `python examples/composer_movements.py 17 movements.json`。双乐章工程含 128 小节、8 个段落、16 个乐句。第一乐章开头两小节在 F 大调发展段上移五个半音、时值减半，第二乐章再现完整的 16 小节主题。第二版同步改写三处音高，第三版调整第 86 小节的节奏。程序检查未开放的事件、和声、低音、保存前的父版本及重读后的全部版本，并对回归、动机、转位、接缝、时长和帧提示分别注入错误。
+
 下例直接从和声时段生成四声部终止，声部顺序为女高音、女低音、男高音、男低音。未指定节奏的声部随和弦换音。
 
 ```python
