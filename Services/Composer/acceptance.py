@@ -94,7 +94,7 @@ def package_sources(project, files):
         if frozen['source_sha256'] != c.digest(source) or frozen['expected'] != names:
             raise ValueError('generator certificate mismatch')
         parent = c.current(project,version['parent']) if version['parent'] else None
-        rebuilt = replay_generator(version,parent)
+        rebuilt = replay_generator(version, parent, archived_source=files['generator.lean'])
         if rebuilt.pop('source') != source or c.canonical(rebuilt) != c.canonical(frozen):
             raise ValueError('generator certificate reconstruction mismatch')
         outputs['generator_proof'] = (source, names)

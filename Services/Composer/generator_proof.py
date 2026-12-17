@@ -271,8 +271,21 @@ def checkSpan (t u : Duration) (bass : Int) (tones : List Int) : Bool :=
     return scope
 
 
-def _rule_declarations(data, score, results):
-    lines = [_RULE_DEFS]
+_DYAD_V1 = '''def ruleVertical (a b : Duration) (ok : Int → Bool) (xs ys : List RuleNote) : List RuleRow :=
+  xs.flatMap fun x ↦ ys.filterMap fun y ↦
+    let t := max a (max x.start y.start)
+    if t < min b (min x.stop y.stop) then
+      some (t, [x.idx, y.idx], ok (x.pitch.chromatic - y.pitch.chromatic))
+    else none
+
+'''
+
+
+def _rule_declarations(data, score, results, *, dyad_v1):
+    definitions = _RULE_DEFS
+    if dyad_v1:
+        definitions = definitions[:definitions.index('def ruleTogether')] + _DYAD_V1 + definitions[definitions.index('def ruleMelody'):]
+    lines = [definitions]
     indices = {e['id']: j for voice in score['voices'] for j, e in enumerate(voice)}
     for i, result in enumerate(results):
         rule = result['rule']
@@ -289,7 +302,9 @@ def _rule_declarations(data, score, results):
         else:
             value = '(v % 12)' if rule['modulo_octave'] else 'v'
             test = f'(fun v ↦ {_ints(rule["allowed"])}.contains {value})'
-            if kind == 'vertical':
+            if kind == 'vertical' and dyad_v1:
+                expr = f'ruleVertical {scope} {test} {voices[0]} {voices[1]}'
+            elif kind == 'vertical':
                 dyad = f'(fun vs ↦ match vs with | [x,y] => {test} (x-y) | _ => false)'
                 expr = f'ruleVertical {scope} {dyad} [{", ".join(voices)}]'
             elif kind == 'melodic':
@@ -319,7 +334,7 @@ def generator_certificate(plan, score, harmony):
     return _certificate(plan, score, harmony, verify_plan(plan, score, harmony), None)
 
 
-def _certificate(plan, score, harmony, report, facts):
+def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False):
     def _test(lines, name, expr, result):
         if facts is not None:
             facts[name] = (expr, result)
@@ -344,7 +359,7 @@ def _certificate(plan, score, harmony, report, facts):
         lines.extend(parallel_proof.declarations(score, report['parallels'], weight))
     if 'formal_rules' in report:
         lines.insert(1, 'import Syntax.Phrase.Melody')
-        lines.extend(_rule_declarations(data, score, report['formal_rules']))
+        lines.extend(_rule_declarations(data, score, report['formal_rules'], dyad_v1=dyad_v1))
     if 'bass_checked' in _expected(data):
         checks = []
         for row in report['harmony']:
@@ -571,7 +586,7 @@ def audit_generator(plan, score, harmony, target, lean_root):
     return dict(cert, status='kernel_and_axioms_checked', axioms=axioms)
 
 
-def replay_generator(version, parent):
+def replay_generator(version, parent, *, archived_source: bytes | None = None):
     frozen = version['spec']['generator']
     if frozen['version'] != 1 or frozen['identity'] != c.digest([version['version_id'], {k: v for k, v in frozen.items() if k != 'identity'}]):
         raise ValueError('generator version mismatch')
@@ -600,4 +615,12 @@ def replay_generator(version, parent):
             'track','orchestra','motives','polyphony','phrases','textures','contours')):
         from .generator import check_assignment
         check_assignment(plan, record, frozen['assignment'], frozen['mapping'], score, harmony)
-    return generator_certificate(plan, score, harmony)
+    proof = _certificate(plan, score, harmony, evidence, None)
+    if archived_source is None or archived_source == proof['source'].encode():
+        return proof
+    rules = evidence.get('formal_rules', [])
+    if frozen['plan']['version'] == 1 and rules and all(row['rule']['kind'] != 'sonority' for row in rules):
+        legacy = _certificate(plan, score, harmony, evidence, None, dyad_v1=True)
+        if archived_source == legacy['source'].encode():
+            return legacy
+    raise ValueError('generator certificate reconstruction mismatch')

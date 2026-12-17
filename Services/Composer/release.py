@@ -50,6 +50,10 @@ def _program_files(inputs, program):
 
 
 def freeze(project: dict, *, program_files: dict[str, bytes] | None = None) -> dict[str, bytes]:
+    return _freeze(project, program_files, None)
+
+
+def _freeze(project: dict, program_files: dict[str, bytes] | None, archived_source: bytes | None) -> dict[str, bytes]:
     version = c.current(project)
     cert = c.certificate_bundle(project)
     files = {'project.json': c.canonical(project), 'certificate.json': c.canonical(cert),
@@ -65,9 +69,11 @@ def freeze(project: dict, *, program_files: dict[str, bytes] | None = None) -> d
         known: dict[str, dict] = {}
         for row in project['versions']:
             checked = c.current(project, row['version_id'])
-            proof = replay_generator(checked, known.get(row['parent']))
+            selected = row['version_id'] == version['version_id']
+            proof = replay_generator(checked, known.get(row['parent']),
+                                     archived_source=archived_source if selected else None)
             known[row['version_id']] = checked
-            if row['version_id'] == version['version_id']:
+            if selected:
                 files['generator.lean'] = proof.pop('source').encode()
                 files['generator.json'] = c.canonical(proof)
     rules = {r['id']:r for r in spec['rules']}
@@ -186,7 +192,7 @@ def replay(path: str | Path, rebuild: str | Path | None) -> dict:
         for name, expected_hash in source_hashes.items():
             if hashlib.sha256(program[name]).hexdigest() != expected_hash:
                 raise ValueError('program source digest mismatch: ' + name)
-    expected = freeze(project, program_files=program)
+    expected = _freeze(project, program, files.get('generator.lean'))
     if expected.keys() != files.keys():
         raise ValueError('unexpected or missing delivery outputs')
     for name, data in expected.items():

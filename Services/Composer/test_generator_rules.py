@@ -3,12 +3,13 @@ from fractions import Fraction
 from pathlib import Path
 import tempfile
 import unittest
+import zipfile
 
 from Services.Composer import (
     Note, Plan, Rest, check_coverage, current, generator_certificate, music_rule,
     parallel_perfect_rule, recheck, release, solve, verify, verify_plan,
 )
-from Services.Composer import composer as c
+from Services.Composer import acceptance, composer as c, generator_proof
 
 
 def mixed_plan():
@@ -69,6 +70,41 @@ class FormalRules(unittest.TestCase):
             path = Path(tmp) / 'piece.zip'
             release.package(project, path)
             self.assertEqual(release.replay(path, None)['status'], 'package-integrity-passed')
+
+    def test_archived_dyad_requires_exact_v1_reconstruction(self):
+        for version, sonority in ((1, False), (2, False), (1, True)):
+            data = mixed_plan().data
+            data['version'] = version
+            plan = Plan.restore(data)
+            if sonority:
+                plan = plan.require(music_rule('pair', 'sonority', 'hi', 'lo', allowed=[(60, 48), (67, 48), (65, 48)]))
+            result = solve(plan)
+            candidate = result.candidates[0]
+            project = result.select(candidate).commit()
+            files = release.freeze(project)
+            self.assertIn(b'def ruleTogether', files['generator.lean'])
+            proof = generator_proof._certificate(plan, candidate.score, candidate.harmony,
+                                                 candidate.evidence, None, dyad_v1=True)
+            legacy = proof.pop('source')
+            self.assertNotIn('def ruleTogether', legacy)
+            for source in (legacy, legacy.replace('x.pitch.chromatic - y.pitch.chromatic', '0')):
+                with self.subTest(version=version, sonority=sonority, changed=source != legacy), tempfile.TemporaryDirectory() as tmp:
+                    files['generator.lean'] = source.encode()
+                    files['generator.json'] = c.canonical(dict(proof, source_sha256=c.digest(source)))
+                    del files['manifest.json']
+                    files['manifest.json'] = c.canonical(c.package_manifest(project, files))
+                    path = Path(tmp) / 'piece.zip'
+                    with zipfile.ZipFile(path, 'w') as archive:
+                        for name, content in files.items():
+                            archive.writestr(name, content)
+                    if version == 1 and not sonority and source == legacy:
+                        self.assertEqual(release.replay(path, None)['status'], 'package-integrity-passed')
+                        self.assertEqual(acceptance.package_sources(project, files)['generator_proof'][0], source)
+                    else:
+                        with self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
+                            release.replay(path, None)
+                        with self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
+                            acceptance.package_sources(project, files)
 
     def test_preference_order_and_exact_sum(self):
         p = Plan(key='C major', meter=(1, 4), sections=[('A', 1)], parts={'x': (60, 64)})
