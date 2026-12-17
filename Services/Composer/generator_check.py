@@ -377,6 +377,9 @@ def _verify(data, score, harmony, performance, cached, dependencies):
                 windows=frames, parallels=c._parallel_perfect(score), harmony=harmony_rows, returns=shared,
                 grammar=derivation, allocation=allocation, native=path, performance=clock,
                 coverage=dict(program='whole_score', lean='pending', unverified=['listening', 'four_voice_cadence']))
+    if data.get('bindings'):
+        report['bindings'] = {part:{k:v for k,v in entry.items() if k!='source'}
+                              for part,entry in data['bindings'].items()}
     if data.get('groups'):
         report['groups'] = [dict(path=g['path'], span=list(map(pair, section_span(data,g['path']))))
                             for g in data['groups']]

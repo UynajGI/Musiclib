@@ -221,6 +221,40 @@ class Search(unittest.TestCase):
         self.assertEqual(solve(self.plan, resume=stopped.checkpoint).record, solve(self.plan).record)
 
 
+class Binding(unittest.TestCase):
+    def test_adapt_and_replay(self):
+        from Services.Composer import build_score
+        base = Plan(key='C major',meter=(2,4),sections=[('A',2)],parts={'x':(60,65),'y':(60,65)},
+                    pickup=F(1,2),meter_changes={1:(3,4)})
+        source = build_score([[dict(pitch=60,duration=[1,1],velocity=67),None]])
+        before = deepcopy(source)
+        with self.assertRaisesRegex(ValueError,'exact fit'):
+            base.bind('x',score=source)
+        with self.assertRaisesRegex(ValueError,'crop'):
+            base.bind('x',score=source,fit='crop')
+        plan = base.bind('x',score=source,fit='loop').bind('y',score=source,fit='pad')
+        result = solve(Plan.restore(json.loads(plan.raw)))
+        candidate = result.candidates[0]
+        self.assertEqual(source,before)
+        a,b = candidate.score['voices']
+        self.assertEqual(len(set(e['id'] for e in a+b)),7)
+        self.assertEqual(a[2]['velocity'],67)
+        self.assertEqual(a[-1]['duration'],[1,2])
+        self.assertEqual(b[-1]['duration'],[3,2])
+        self.assertIsNone(b[-1]['pitch'])
+        events = candidate.evidence['bindings']['x']['events']
+        self.assertEqual([e['cycle'] for e in events],[0,0,1,1])
+        self.assertEqual(events[-1]['trimmed'],[1,2])
+        proof = replay_generator(current(result.select(candidate).commit()),None)
+        self.assertIn('material_binding',proof['scope']['python_only'])
+        bad = plan.data
+        bad['bindings']['x']['events'][0]['source'] = 'changed'
+        with self.assertRaisesRegex(ValueError,'material binding'):
+            Plan.restore(bad)
+        cropped = base.bind('x',score=build_score([[60,61,62,63,64]]),fit='crop')
+        self.assertEqual(solve(cropped).candidates[0].score['voices'][0][-1]['duration'],[1,2])
+
+
 class MeterMap(unittest.TestCase):
     def setUp(self):
         self.base = Plan(key='C major', meter=(4,4), sections=[('intro',1), ('A',1), ('B',1)],

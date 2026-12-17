@@ -396,6 +396,8 @@ def generator_certificate(plan, score, harmony):
         python_only.extend(['production_expansion', 'selected_derivation'])
     if data.get('figured'):
         python_only.extend(['figure_resolution','figure_motion','figure_spacing','figure_distribution'])
+    if data.get('bindings'):
+        python_only.append('material_binding')
     if 'ensemble' in data:
         python_only.extend(['player_assignment','playability','written_pitch'])
     uncovered = ['domain_optimality','listening']

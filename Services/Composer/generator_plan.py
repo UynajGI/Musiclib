@@ -352,6 +352,38 @@ def section_bars(data, section):
     raise ValueError('unknown section: ' + section)
 
 
+def _bound_material(part, score, fit, target):
+    c.validate_score(score)
+    if len(score['voices']) != 1 or fit not in ('exact','crop','loop','pad'):
+        raise ValueError('single voice and exact, crop, loop or pad fit required')
+    source = score['voices'][0]
+    if any('id' not in e or 'pitch' not in e for e in source):
+        raise ValueError('source events require unique ids and explicit pitches or rests')
+    c.score_events(score)
+    length = sum(q(e['duration']) for e in source)
+    if (fit == 'crop' and length < target or fit in ('pad','loop') and length > target):
+        raise ValueError(f'{fit} fit: expected {target}, got {length}')
+    if fit == 'exact' and length != target:
+        raise ValueError(f'exact fit: expected {target}, got {length}, difference {length-target}')
+    if target != length and fit in ('crop','loop') and any(e.get('tie') for e in source):
+        raise ValueError('resolve source ties before cropping or looping')
+    remaining = target
+    items, mapping = [], []
+    while remaining:
+        cycle, index = divmod(len(items),len(source))
+        padding = fit == 'pad' and cycle > 0
+        e = dict(id=None,pitch=None,duration=pair(remaining)) if padding else source[index]
+        duration = min(q(e['duration']),remaining)
+        fixed = e if fit == 'exact' else dict(e,id=f'bind:{part}:{len(items)}',duration=pair(duration))
+        items.append(dict(id=fixed['id'],duration=fixed['duration'],pitch=fixed['pitch'],
+                          rest=fixed['pitch'] is None,fixed=fixed))
+        mapping.append(dict(id=fixed['id'],source=e['id'],cycle=None if padding else cycle,
+                            duration=pair(duration),trimmed=pair(q(e['duration'])-duration)))
+        remaining -= duration
+    return items, dict(fit=fit,source=score,source_sha256=c.digest(score),source_length=pair(length),
+                       target_length=pair(target),events=mapping)
+
+
 def _validate_rhythm_sources(data):
     for entry in data.get('phrases', []):
         part = entry['part']
@@ -425,6 +457,16 @@ class Plan:
             raise ValueError('meter map requires version 3')
         if data['version'] >= 2:
             _validate_rhythm_sources(data)
+        for part, binding in data.get('bindings',{}).items():
+            target = boundary(data,data['bars'])
+            if part not in data['names'] or part not in data['lines'] or target <= 0:
+                raise ValueError('invalid bound part')
+            if binding['fit']=='loop' and target > len(data['lines'][part])*sum(
+                    q(e['duration']) for e in binding['source']['voices'][0]):
+                raise ValueError('incomplete loop binding')
+            items, record = _bound_material(part,binding['source'],binding['fit'],target)
+            if record != binding or items != data['lines'][part]:
+                raise ValueError('inconsistent material binding')
         if 'ensemble' in data:
             from .ensemble import validate_ensemble
             validate_ensemble(data)
@@ -518,11 +560,12 @@ class Plan:
         return self._line(part, [event_data(e) for e in seq(notes)])
 
     def bind(self, part, *, score, fit='exact'):
-        c.validate_score(score)
-        if fit != 'exact' or len(score['voices']) != 1:
-            raise ValueError('exact single voice required')
-        return self._line(part, [dict(id=e['id'], duration=e['duration'], pitch=e['pitch'], rest=e['pitch'] is None,
-                                      fixed=e) for e in score['voices'][0]])
+        data = self.data
+        items, record = _bound_material(self._part(part),score,fit,boundary(data,data['bars']))
+        plan = self._line(part,items)
+        if fit == 'exact':
+            return plan
+        return plan._update(bindings={**data.get('bindings',{}),part:record})
 
     def lock(self, part, fields):
         data = self.data
