@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections import Counter, defaultdict, deque
 from copy import deepcopy
 from dataclasses import dataclass
@@ -12,7 +13,8 @@ import tracemalloc
 
 from . import composer as c
 from .generator_check import derivations, edit_fields, midi, role_ok, section_at, shape, verify_plan, recheck
-from .generator_plan import Plan, Note, event_data, pair, q, scale, section_bars, spell, triad
+from .generator_plan import (Plan, Note, bar_at, bar_size, beat_at, boundary, event_data, pair,
+                             q, scale, section_bars, spell, triad)
 from .generator_rules import accepts, bounds, formal_rules, instances, parallel_rules
 from .generator_harmony import analyze, harmony_constraints, local_key, slot, spelled, tones, track
 from .generator_structure import arrangement, counterpoint, instruments, pattern, phrase_rows, section_events, structural
@@ -31,11 +33,10 @@ def _weighted(values, weights, rng):
 
 
 def _bars(data, part):
-    width = q(data['width'])
     rows = [[] for _ in range(data['bars'])]
     cursor = Fraction(0)
     for item in data['lines'].get(part, []):
-        rows[int(cursor // width)].append(item)
+        rows[bar_at(data, cursor)].append(item)
         cursor += q(item['duration'])
     return rows
 
@@ -53,14 +54,16 @@ def _options(data, part, bar, material, rng):
     if part in data['lines']:
         choices = [material]
     elif texture and (texture['pattern'] or texture['role']=='silent') and part not in data['rhythms']:
-        choices = [pattern(data,texture)]
+        choices = [pattern(data, texture, bar)]
     elif 'track' in data and part not in data['rhythms']:
-        start = bar*q(data['width'])
-        end = start+q(data['width'])
+        start, end = boundary(data, bar), boundary(data, bar + 1)
         choices = [[event_data(Note(duration=q(x['end'])-q(x['start'])))
                     for x in data['track'] if start<=q(x['start'])<end]]
     else:
-        choices = data['rhythms'].get(part, [[event_data(Note(duration=data['width']))]])
+        duration = bar_size(data, bar)
+        choices = data['rhythms'].get(part, [[event_data(Note(duration=duration))]])
+        if data['version'] >= 3:
+            choices = [row for row in choices if sum(q(e['duration']) for e in row) == duration]
     decorations = list(derivations(data, part, bar))
     if part not in data['lines'] and part not in data['rhythms']:
         hard = next((rows for entry, rows in decorations if entry['hard']), None)
@@ -110,8 +113,7 @@ _ALGORITHM = 'finite-domain-v2'
 
 
 def _edit_options(data, part, bar, options, algorithm):
-    width = q(data['width'])
-    start, end = bar * width, (bar + 1) * width
+    start, end = boundary(data, bar), boundary(data, bar + 1)
     old = data['edit']['score']['voices'][data['names'].index(part)]
     row = [(a, b, e) for a, b, e in c._time_voice(old) if start <= a < end]
     original = shape(e for _, _, e in row)
@@ -169,7 +171,7 @@ def _compile_plan(plan, seed, algorithm):
             rhythm[key] = options
     for link in data['shares']:
         if data['version'] >= 2 and any(
-                sum(q(item['duration']) for item in opt['items']) != q(data['width'])
+                sum(q(item['duration']) for item in opt['items']) != bar_size(data, j)
                 for p in (link['part'], link['target_part']) for j in range(data['bars'])
                 for opt in rhythm[f'r:{p}:{j}']):
             continue
@@ -192,7 +194,7 @@ def _rules(data):
 
 
 def _joint(problem, d, dom, record):
-    width = q(d['width'])
+    downbeats = [boundary(d, i) for i in range(int(bool(d.get('pickup'))), d['bars'])]
     spans = track(d)
     chords = {f'h:{i}': {s:tones(d,i,s) for s in row['choices']} for i,row in enumerate(spans)}
     harmony = problem.harmony.copy()
@@ -227,7 +229,8 @@ def _joint(problem, d, dom, record):
                             continue
                         h = f'h:{i}'
                         beat = max(start, a)
-                        first = -(-beat // width) * width < min(t, b)
+                        index = bisect_left(downbeats, beat)
+                        first = index < len(downbeats) and downbeats[index] < min(t, b)
                         down = 'downbeat' in controls and first
                         onset = a <= start < b
                         root = 'root' in controls and (onset or first)
@@ -332,7 +335,7 @@ class _Network:
                     if var in self.events:
                         raise ValueError('duplicate event identity ' + eid)
                     start, t = t, t + q(item['duration'])
-                    self.events[var] = dict(id=eid, part=p, bar=int(start//q(d['width'])), item=item, onset=pair(start), end=pair(t))
+                    self.events[var] = dict(id=eid, part=p, bar=bar_at(d, start), item=item, onset=pair(start), end=pair(t))
                     self.position[var] = (start, vi)
                     row.append(var)
                     self.lines[p].append(var)
@@ -376,7 +379,7 @@ class _Network:
         self.sections = {}
         if record['order'] == 'segmented':
             sections = _section_map(d)
-            self.sections = {f'h:{i}': sections[int(q(x['start'])//q(d['width']))] for i,x in enumerate(track(d))}
+            self.sections = {f'h:{i}': sections[bar_at(d, q(x['start']))] for i,x in enumerate(track(d))}
             self.sections.update({var: sections[e['bar']] for var, e in self.events.items()})
         self.transitions = []
         self.formal, self.soft, self.locations = [], defaultdict(list), {}
@@ -451,7 +454,6 @@ class _Network:
 
     def constraints(self, p):
         data = self.data
-        width = q(data['width'])
         notes = [var for var in self.lines[p] if var in self.domains]
         previous = None
         for var in notes:
@@ -481,7 +483,7 @@ class _Network:
                     self.add(kind, [var], lambda k,n=rule['degree'],a=pcs: k % 12 == a[n-1])
                 if kind == 'root':
                     self.add(kind, [var,h], lambda k,s,m=self.chords[h]: k%12 == m[s][0])
-                if kind == 'downbeat' and q(e['onset']) % width == 0:
+                if kind == 'downbeat' and beat_at(data, q(e['onset'])) == 0:
                     self.add(kind, [var,h], lambda k,s,m=self.chords[h]: k%12 in m[s])
 
     def roles(self, option, row):
@@ -525,7 +527,7 @@ class _Network:
         pcs = scale(local_key(self.data,t))
         model = self.data['model'] if self.data['enabled'] else None
         stats = model.get('conditional') if model else None
-        beat = t % q(self.data['width'])
+        beat = beat_at(self.data, t)
         previous = domains.get(line[index-1],[]) if index else []
         start,end = (section_bars(self.data,section_at(self.data,event['bar'])).start,
                      section_bars(self.data,section_at(self.data,event['bar'])).stop)
@@ -533,7 +535,7 @@ class _Network:
         def weight(k):
             pc = k % 12
             value = 2 if pc in pcs else 1
-            if pc in chord and q(event['onset']) % q(self.data['width']) == 0:
+            if pc in chord and beat == 0:
                 value *= 2
             for other in neighbors:
                 distance = abs(k - other)
@@ -546,13 +548,13 @@ class _Network:
                     s = harmony[0]
                     value *= 1+stats['chord'].get(f'{s}:{pc}',0)
                     value *= (1+stats['chord_beat'].get(f'{s}:{beat}:{pc}',0))**3
-                if t == start*q(self.data['width']) or not previous:
+                if t == boundary(self.data, start) or not previous:
                     value *= 1+stats['opening'].get(str(pc),0)
                 elif len(previous)==1:
                     delta = k-previous[0]
                     value *= 1+stats['transition'].get(f'{previous[0]%12}:{delta}',0)
                     value *= 1+stats['interval'].get(str(delta),0)
-                if q(event['end']) == end*q(self.data['width']) or index+1<len(line) and line[index+1] not in domains:
+                if q(event['end']) == boundary(self.data, end) or index+1<len(line) and line[index+1] not in domains:
                     value *= 1+stats['ending'].get(str(pc),0)
             return value
 
@@ -748,7 +750,7 @@ def reopen(plan, *, part, beats, fields):
         raise ValueError('select a parent before reopening')
     plan._part(part)
     a, b = map(q, beats)
-    if not 0 <= a < b <= data['bars'] * q(data['width']):
+    if not 0 <= a < b <= boundary(data, data['bars']):
         raise ValueError('invalid writable range')
     fields = set(fields)
     if 'rhythm' in fields:
@@ -764,7 +766,7 @@ def _section_map(data):
 
 
 def _boundary(net, domains, section, bar):
-    beat = q(net.data['width']) * bar
+    beat = boundary(net.data, bar)
     adjacent = {}
     for var, event in net.events.items():
         if q(event['onset']) <= beat <= q(event['end']):

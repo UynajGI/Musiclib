@@ -2,7 +2,8 @@ from fractions import Fraction
 from itertools import combinations
 
 from .generator_harmony import bass_pc, local_key, slot, track
-from .generator_plan import Grammar, Note, Relative, Rest, event_data, pair, q, scale, section_bars
+from .generator_plan import (Grammar, Note, Relative, Rest, bar_at, bar_size, beat_at, boundary,
+                             event_data, pair, q, scale, section_bars)
 
 
 DESKS = {'violin': (40,55,96), 'viola': (41,48,84), 'cello': (42,36,76), 'flute': (73,60,93)}
@@ -15,13 +16,13 @@ def instruments(data):
 
 def section_span(data, section):
     bars = section_bars(data,section)
-    return q(data['width'])*bars.start, q(data['width'])*bars.stop
+    return boundary(data, bars.start), boundary(data, bars.stop)
 
 
 def phrase_rows(data, entry):
     part, section = entry['part'], entry['section']
     bar = section_bars(data,section).start
-    key = local_key(data,bar*q(data['width']))
+    key = local_key(data, boundary(data, bar))
     return Grammar(**entry['grammar']).expand(context=dict(part=part,section=section,bar=bar,key=key))
 
 
@@ -31,11 +32,12 @@ def arrangement(data, part, bar):
             return entry
 
 
-def pattern(data, entry):
+def pattern(data, entry, bar):
+    length = bar_size(data, bar)
     if entry['role'] == 'silent':
-        return [event_data(Rest(data['width']))]
+        return [event_data(Rest(length))]
     order = entry['pattern']
-    duration = q(data['width'])/len(order)
+    duration = length / len(order)
     return [event_data(Note(Relative('chord',n),duration) if n else Rest(duration)) for n in order]
 
 
@@ -126,8 +128,8 @@ def structural(data, lines):
 
 
 def strength(data,t):
-    n,d = data['meter']
-    beat = t % q(data['width']) * d / 4
+    n,d = data['meters'][bar_at(data,t)] if 'meters' in data else data['meter']
+    beat = beat_at(data, t) * d / 4
     if beat == 0:
         return 4
     if n==4 and beat==2:

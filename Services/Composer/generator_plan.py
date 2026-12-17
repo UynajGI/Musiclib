@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from bisect import bisect_right
 import re
 from collections import Counter
 from dataclasses import dataclass, replace
@@ -22,6 +23,41 @@ def q(x):
 def pair(x):
     x = q(x)
     return [x.numerator, x.denominator]
+
+
+def _grid(meters, pickup, bars):
+    if len(meters) != bars or any(len(m) != 2 or any(type(v) != int or v <= 0 for v in m) for m in meters):
+        raise ValueError('one positive time signature per bar required')
+    lengths = [4 * q(m) for m in meters]
+    if pickup is not None:
+        if not 0 < q(pickup) < lengths[0]:
+            raise ValueError('pickup must be shorter than the first bar')
+        lengths[0] = q(pickup)
+    ticks = [Fraction(0)]
+    for length in lengths:
+        ticks.append(ticks[-1] + length)
+    return list(map(pair, ticks))
+
+
+def boundary(data, bar):
+    return q(data['boundaries'][bar]) if 'boundaries' in data else bar * q(data['width'])
+
+
+def bar_at(data, t):
+    if 'boundaries' not in data:
+        return int(t // q(data['width']))
+    return bisect_right(data['boundaries'], t, key=q) - 1
+
+
+def bar_size(data, bar):
+    return boundary(data, bar + 1) - boundary(data, bar)
+
+
+def beat_at(data, t):
+    bar = bar_at(data, t)
+    if bar == 0 and data.get('pickup'):
+        return t + q(data['width']) - q(data['pickup'])
+    return t - boundary(data, bar)
 
 
 def scale(key):
@@ -337,7 +373,7 @@ def _validate_rhythm_sources(data):
 class Plan:
     raw: bytes
 
-    def __init__(self, *, key, meter, sections, parts, rules=()):
+    def __init__(self, *, key, meter, sections, parts, rules=(), meter_changes=None, pickup=None):
         scale(key)
         width = 4 * q(meter)
         bars = sum(n for _, n in sections)
@@ -349,8 +385,23 @@ class Plan:
                     names=list(parts), parts=parts, rules=list(rules), chords=['I'], controls=[], preferences=[],
                     lines={}, rhythms={}, shares=[], grammars=[], locks={}, model=None, enabled=False,
                     edit=None, bpm=96, native=None)
+        if meter_changes or pickup is not None:
+            changes = meter_changes or {}
+            if any(type(i) != int or not 0 < i < bars for i in changes):
+                raise ValueError('meter changes require a noninitial bar index')
+            meters = []
+            for i in range(bars):
+                meter = changes.get(i, meter)
+                meters.append(meter)
+            data.update(version=3, meters=meters, pickup=None if pickup is None else pair(pickup),
+                        boundaries=_grid(meters, pickup, bars))
         validate_rules(data)
         object.__setattr__(self, 'raw', c.canonical(data))
+
+    @property
+    def boundaries(self):
+        data = self.data
+        return tuple(boundary(data, i) for i in range(data['bars'] + 1))
 
     @property
     def data(self):
@@ -358,9 +409,17 @@ class Plan:
 
     @classmethod
     def restore(cls, data):
-        if data['version'] not in (1, 2):
+        if data['version'] not in (1, 2, 3):
             raise ValueError('unsupported plan version')
-        if data['version'] == 2:
+        if data['version'] == 3:
+            bars = sum(size for _, size in data['sections'])
+            if (bars != data['bars'] or not bars or data['meter'] != data['meters'][0]
+                    or q(data['width']) != 4 * q(data['meter'])
+                    or data['boundaries'] != _grid(data['meters'], data['pickup'], bars)):
+                raise ValueError('inconsistent bar boundaries')
+        elif {'boundaries', 'meters', 'pickup'} & data.keys():
+            raise ValueError('meter map requires version 3')
+        if data['version'] >= 2:
             _validate_rhythm_sources(data)
         validate_rules(data)
         obj = object.__new__(cls)
@@ -394,7 +453,8 @@ class Plan:
         if unit != 'bar' or not choices:
             raise ValueError('nonempty bar harmony required')
         if 'track' in self.data or any(not isinstance(s, str) or not s.isalpha() for s in choices):
-            return self.progression([(self.data['width'], choices)] * self.data['bars'])
+            data = self.data
+            return self.progression([(bar_size(data, i), choices) for i in range(data['bars'])])
         for symbol in choices:
             triad(self.data['key'], symbol)
         return self._update(chords=list(dict.fromkeys(choices)))
@@ -432,14 +492,15 @@ class Plan:
         if not bars or part in data['lines']:
             raise ValueError('rhythm requires an unbound part and alternatives')
         options = [[event_data(d if isinstance(d, (Rest, Note)) else Note(duration=d)) for d in row] for row in bars]
-        if any(sum(q(e['duration']) for e in row) != q(data['width']) for row in options):
+        if {sum(q(e['duration']) for e in row) for row in options} != {
+                bar_size(data, i) for i in range(data['bars'])}:
             raise ValueError('bar length mismatch')
         return self._update(rhythms={**data['rhythms'], self._part(part): options})
 
     def _line(self, part, events):
         data = self.data
         length = sum(q(e['duration']) for e in events)
-        expected = q(data['width']) * data['bars']
+        expected = boundary(data, data['bars'])
         if length != expected:
             raise ValueError(f'exact fit: expected {expected}, got {length}, difference {length - expected}')
         if part in data['lines'] or part in data['rhythms']:
@@ -474,7 +535,7 @@ class Plan:
 
     def propose(self, part, grammar, *, section=None, hard=False):
         data = self.data
-        if q(grammar.length) != q(data['width']):
+        if any(q(grammar.length) != bar_size(data, i) for i in section_bars(data, section)):
             raise ValueError('grammar length mismatch')
         settings = dict(vars(grammar), length=pair(grammar.length))
         entry = dict(part=self._part(part), bars=list(section_bars(data, section)), grammar=settings, hard=hard)
@@ -508,7 +569,8 @@ class Plan:
 
     def phrase(self, part, section, grammar):
         d = self.data
-        if q(grammar.length) != len(section_bars(d,section))*q(d['width']):
+        bars = section_bars(d, section)
+        if q(grammar.length) != boundary(d, bars.stop) - boundary(d, bars.start):
             raise ValueError('phrase length mismatch')
         if part in d['lines'] or part in d['rhythms'] or any(x['part']==part and set(section_bars(d,section)) & set(x['bars']) for x in d['grammars']):
             raise ValueError('phrase needs a free rhythm')
@@ -519,7 +581,7 @@ class Plan:
     def contour(self, part, section, *, peak=None, ending=None):
         d = self.data
         bars = section_bars(d,section)
-        if peak is not None and int(q(peak)//q(d['width'])) not in bars or ending is not None and ending not in range(1,8):
+        if peak is not None and bar_at(d, q(peak)) not in bars or ending is not None and ending not in range(1,8):
             raise ValueError('invalid climax or ending')
         item = dict(part=self._part(part),section=section,peak=pair(peak) if peak is not None else None,ending=ending)
         return self._update(contours=d.get('contours',[])+[item])
@@ -527,7 +589,7 @@ class Plan:
     def develop(self, part, beats, *, at, target=None, transpose=0, axis=None, reverse=False, stretch=1):
         d = self.data
         a,b = map(q,beats)
-        end = d['bars']*q(d['width'])
+        end = boundary(d, d['bars'])
         if not 0 <= a < b <= end or not 0 <= q(at) < q(at)+(b-a)*q(stretch) <= end:
             raise ValueError('invalid motive window')
         item = dict(part=self._part(part),target=self._part(target or part),start=pair(a),end=pair(b),at=pair(at),
@@ -539,7 +601,7 @@ class Plan:
         delay = q(delay)
         if delay <= 0:
             raise ValueError('positive delay required')
-        stop = d['bars'] * q(d['width']) - delay
+        stop = boundary(d, d['bars']) - delay
         plan = self.develop(part, (0, stop), at=delay, target=target, transpose=transpose)
         if target in d['lines'] or target in d['rhythms'] or any(
                 x['part'] == target for field in ('phrases','grammars','textures') for x in d.get(field, [])):
@@ -580,8 +642,7 @@ class Plan:
 
     def polyphony(self):
         d = self.data
-        n,den = d['meter']
-        if len(d['names']) < 2 or den < 1 or den & (den-1):
+        if len(d['names']) < 2 or any(den < 1 or den & (den - 1) for _, den in d.get('meters', [d['meter']])):
             raise ValueError('polyphony requires two parts and a binary meter denominator')
         return self._update(polyphony=True)
 

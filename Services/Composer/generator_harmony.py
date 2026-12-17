@@ -5,7 +5,7 @@ from fractions import Fraction
 from itertools import combinations
 import re
 
-from .generator_plan import pair, q, scale, section_bars, spell, triad
+from .generator_plan import bar_at, boundary, pair, q, scale, section_bars, spell, triad
 
 
 DEGREES = 'I II III IV V VI VII'.split()
@@ -54,7 +54,7 @@ def analyze(key, symbol):
 
 
 def progression(data, slots, keys, cadence, chorale, functional):
-    width = q(data['width'])
+    end = boundary(data, data['bars'])
     if cadence and (cadence not in CADENCES or len(slots) < 2):
         raise ValueError('invalid final cadence')
     if chorale and len(data['names']) != 4:
@@ -63,10 +63,10 @@ def progression(data, slots, keys, cadence, chorale, functional):
     rows, t = [], Fraction(0)
     for dur, choices in slots:
         stop = t + q(dur)
-        if stop <= t or stop > data['bars'] * width or not choices:
+        if stop <= t or stop > end or not choices:
             raise ValueError('invalid harmonic span')
-        key = regions.get(int(t // width), data['key'])
-        if any(t < b * width < stop and regions.get(b, data['key']) != key for b in range(data['bars'])):
+        key = regions.get(bar_at(data, t), data['key'])
+        if any(t < boundary(data, b) < stop and regions.get(b, data['key']) != key for b in range(data['bars'])):
             raise ValueError('split chord at key change')
         if isinstance(choices, (str, Chord)):
             choices = [choices]
@@ -77,7 +77,7 @@ def progression(data, slots, keys, cadence, chorale, functional):
                 raise ValueError('chorale requires triads or sevenths in one key')
         rows.append(dict(start=pair(t), end=pair(stop), choices=values, key=key))
         t = stop
-    if t != width * data['bars']:
+    if t != end:
         raise ValueError('harmony must cover the form')
     return dict(track=rows, chords=list(dict.fromkeys(s for r in rows for s in r['choices'])),
                 cadence=cadence, chorale=chorale, functional=chorale or functional)
@@ -86,14 +86,13 @@ def progression(data, slots, keys, cadence, chorale, functional):
 def track(data):
     if 'track' in data:
         return data['track']
-    width = q(data['width'])
-    return [dict(start=pair(i * width), end=pair((i+1) * width), key=data['key'], choices=data['chords'])
+    return [dict(start=pair(boundary(data, i)), end=pair(boundary(data, i+1)), key=data['key'], choices=data['chords'])
             for i in range(data['bars'])]
 
 
 def slot(data, t):
     if 'track' not in data:
-        return int(t // q(data['width']))
+        return bar_at(data, t)
     return next((i for i, x in enumerate(data['track']) if q(x['start']) <= t < q(x['end'])), len(data['track'])-1)
 
 

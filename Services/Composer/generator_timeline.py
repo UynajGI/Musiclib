@@ -1,7 +1,7 @@
 from . import composer as c
 from .generator_check import derivations, midi
 from .generator_harmony import cadence_ok, connects, resolution, track
-from .generator_plan import q, scale
+from .generator_plan import boundary, q, scale, section_bars
 from .generator_structure import phrase_rows, section_span, structural
 
 
@@ -226,13 +226,12 @@ def _grammar_expr(window, cfg, rows):
 
 
 def _structure(data, score, report):
-    width = q(data['width'])
     records = iter(row for row in report['grammar'] if row['hard'] and 'bar' in row)
     indexed = {(p, bar): [] for p in data['names'] for bar in range(data['bars'])}
     for row in records:
         indexed[row['part'], row['bar']].append(bool(row['matches']))
     for i, (part, bar, entry, rows) in enumerate(_hard(data)):
-        w = f'{_dur(width*bar)} {_dur(width*(bar+1))} {_voice(data, part)}'
+        w = f'{_dur(boundary(data, bar))} {_dur(boundary(data, bar+1))} {_voice(data, part)}'
         matches = indexed[part, bar]
         yield f'grammar_{i}', _grammar_expr(w, entry['grammar'], rows), bool(matches) and matches.pop(0)
     for i, entry in enumerate(data.get('phrases', [])):
@@ -261,14 +260,14 @@ def _structure(data, score, report):
         order = entry['pattern']
         if not order:
             continue
-        start, stop = section_span(data, section)
+        bars = section_bars(data, section)
         exprs = []
-        while start < stop:
-            exprs.append(f'patternOK {_dur(start)} {_dur(start+width)} {_voice(data,p)} '
-                         f'{_dur(width/len(order))} {order}')
-            start += width
+        for bar in bars:
+            start, stop = boundary(data, bar), boundary(data, bar+1)
+            exprs.append(f'patternOK {_dur(start)} {_dur(stop)} {_voice(data,p)} '
+                         f'{_dur((stop-start)/len(order))} {order}')
         ok = not any(v['kind'] == 'pattern' and v['part'] == p and
-                     section_span(data, section)[0] <= width*v['bar'] < stop for v in report['violations'])
+                     v['bar'] in bars for v in report['violations'])
         yield f'pattern_{i}', ' && '.join(exprs), ok
 
 

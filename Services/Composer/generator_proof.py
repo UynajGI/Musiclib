@@ -6,7 +6,7 @@ import re
 
 from . import composer as c, parallel_proof
 from .generator_check import midi, verify_plan
-from .generator_plan import Plan, q
+from .generator_plan import Plan, boundary, q
 from .generator_rules import bounds, formal_rules, parallel_rules
 from .generator_structure import fragment, valid_window
 
@@ -249,9 +249,19 @@ def checkSpan (t u : Duration) (bass : Int) (tones : List Int) : Bool :=
             scope.append('Instruments.Chair.valid:'+p)
     if data.get('polyphony'):
         lines.insert(1,'import Syntax.Polyphony.Free')
-        n,den = data['meter']
-        lines.append(f'def meterPlan : Musiclib.Meter.Plan := ⟨List.replicate {data["bars"]} '
-                     f'(Musiclib.Meter.full ⟨{den.bit_length()-1}, List.replicate {n} 1⟩)⟩')
+        if 'meters' in data:
+            bars = []
+            for i, (n, den) in enumerate(data['meters']):
+                signature = f'⟨{den.bit_length()-1}, List.replicate {n} 1⟩'
+                if i == 0 and data['pickup']:
+                    bars.append(f'Musiclib.Meter.pickup {signature} {_duration(q(data["pickup"]))}')
+                else:
+                    bars.append(f'Musiclib.Meter.full {signature}')
+            lines.append(f'def meterPlan : Musiclib.Meter.Plan := ⟨[{", ".join(bars)}]⟩')
+        else:
+            n,den = data['meter']
+            lines.append(f'def meterPlan : Musiclib.Meter.Plan := ⟨List.replicate {data["bars"]} '
+                         f'(Musiclib.Meter.full ⟨{den.bit_length()-1}, List.replicate {n} 1⟩)⟩')
         lines.append('def frames := Polyphony.frames meterPlan certifiedScore')
         for i,j in combinations(range(len(data['names'])),2):
             valid = not any(v['kind']==f'poly_{i}_{j}' for v in report['violations'])
@@ -312,7 +322,7 @@ def generator_certificate(plan, score, harmony):
     lines = ['import Services.Validation.Check', 'open Musiclib.Core Musiclib.Syntax Musiclib.Syntax.Counterpoint',
              'namespace ComposerProof', 'set_option maxRecDepth 16384', 'set_option maxHeartbeats 20000000',
              f'def certifiedScore : Score := {c.lean_score_literal(score)}']
-    beats = q(data['width']) * data['bars']
+    beats = boundary(data, data['bars'])
     lines.append(f'def expectedBeats : Duration := NNRat.divNat {beats.numerator} {beats.denominator}')
     _test(lines, 'form', 'certifiedScore.voices.all (fun v ↦ decide (Voice.elapsed v.events = expectedBeats))',
           all(q(x) == beats for x in report['totals']))

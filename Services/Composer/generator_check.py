@@ -5,7 +5,7 @@ from itertools import combinations
 from time import perf_counter
 
 from . import composer as c
-from .generator_plan import Grammar, pair, q, scale, section_bars, triad
+from .generator_plan import Grammar, boundary, pair, q, scale, section_bars, triad
 from .generator_rules import accepts, formal_rules, instances, parallel_rules
 from .generator_harmony import analyze, harmony_constraints, local_key, slot, spelled, tones, track
 from .generator_structure import arrangement, counterpoint, instruments, pattern, phrase_rows, section_events, section_span, structural
@@ -49,7 +49,7 @@ def derivations(data, part, bar):
     for entry in data['grammars']:
         if entry['part'] == part and bar in entry['bars']:
             g = Grammar(**entry['grammar'])
-            context = dict(key=local_key(data, bar*q(data['width'])), part=part, bar=bar, section=section_at(data, bar))
+            context = dict(key=local_key(data, boundary(data, bar)), part=part, bar=bar, section=section_at(data, bar))
             yield entry, g.expand(context=context, optional=not entry['hard'])
 
 
@@ -188,19 +188,18 @@ def verify_plan(plan, score, harmony, *, performance=None):
     spec = c.empty_spec(rules=parallel_rules(data))
     base = c._verify_base(score, spec, None, False, {}, {})
     issues = list(base['violations']) + edit_errors(data, score, harmony)
-    width = q(data['width'])
     chords = [tones(data,i,h) for i,h in enumerate(harmony)]
     lines = {p: c._time_voice(v) for p, v in zip(data['names'], score['voices'])}
     frames = windows(score)
     totals = [pair(line[-1][1]) for line in lines.values()]
-    expected = width * data['bars']
+    expected = boundary(data, data['bars'])
     if any(q(x) != expected for x in totals):
         issues.append(dict(kind='form_length', expected=pair(expected), actual=totals))
     boundaries = []
     for name, _ in data['sections']:
         bars = section_bars(data, name)
-        pos = bars.start * width
-        boundaries.append(dict(section=name, start=pair(pos), end=pair(bars.stop * width),
+        pos = boundary(data, bars.start)
+        boundaries.append(dict(section=name, start=pair(pos), end=pair(boundary(data, bars.stop)),
                                connections={p: [e['id'] for a, b, e in line if a <= pos <= b] for p, line in lines.items()}))
     allocation, derivation, harmony_rows, shared = [], [], [], []
     root_parts = [x['part'] for x in data['controls'] if x['kind'] == 'root']
@@ -274,24 +273,27 @@ def verify_plan(plan, score, harmony, *, performance=None):
             if kind == 'root' and any(midi(e) % 12 != chords[slot(data,a)][0] for a, e in sounding):
                 issues.append(dict(kind=kind, part=part))
         for bar in range(data['bars']):
-            start = width * bar
+            start, stop = boundary(data, bar), boundary(data, bar + 1)
             chord = chords[slot(data,start)]
-            segment = [(a, b, e) for a, b, e in line if start <= a < start + width]
+            segment = [(a, b, e) for a, b, e in line if start <= a < stop]
             events = [e for _, _, e in segment]
             down = next((midi(e) for a, b, e in line if a <= start < b), None)
             for rule in controls:
+                if bar == 0 and data.get('pickup') and rule['kind'] == 'downbeat':
+                    continue
                 if rule['kind'] in ('root', 'downbeat') and (down is None or down % 12 not in (chord[:1] if rule['kind'] == 'root' else chord)):
                     issues.append(dict(kind=rule['kind'], part=part, bar=bar))
             if part in data['rhythms']:
                 previous = next((midi(e) for a, e in reversed(sounding) if a < start), None)
                 if data['version'] == 1:
                     previous = None
-                if not any(_material(row, segment, chords, data, previous) for row in data['rhythms'][part]):
+                if (data['version'] >= 3 and (not segment or segment[0][0] != start or segment[-1][1] != stop)
+                        or not any(_material(row, segment, chords, data, previous) for row in data['rhythms'][part])):
                     issues.append(dict(kind='rhythm', part=part, bar=bar))
             texture = arrangement(data,part,bar)
-            exact_bar = bool(segment) and segment[0][0] == start and segment[-1][1] == start + width
+            exact_bar = bool(segment) and segment[0][0] == start and segment[-1][1] == stop
             if texture and texture['pattern'] and (data['version'] >= 2 and not exact_bar or
-                                                   not _material(pattern(data,texture),segment,chords,data)):
+                                                   not _material(pattern(data,texture,bar),segment,chords,data)):
                 issues.append(dict(kind='pattern',part=part,bar=bar))
             for entry, options in derivations(data, part, bar):
                 matches = [r for r in options if _matches(r, segment, chords, data, entry['grammar'])]

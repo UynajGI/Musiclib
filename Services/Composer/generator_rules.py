@@ -78,15 +78,8 @@ def validate_rules(data):
 
 
 def bounds(data, rule):
-    width = c.rational(data['width'])
-    if rule['section'] is None:
-        return Fraction(0), data['bars'] * width
-    bar = 0
-    for name, size in data['sections']:
-        if name == rule['section']:
-            return bar * width, (bar + size) * width
-        bar += size
-    raise ValueError('unknown section')
+    from .generator_structure import section_span
+    return section_span(data, rule['section'])
 
 
 def instances(data, rule, lines):
