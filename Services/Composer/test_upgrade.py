@@ -9,8 +9,28 @@ from Services.Composer.generator_proof import replay_generator
 
 
 class FirstSpecies(unittest.TestCase):
+    def test_restore_requires_both_hard_rules(self):
+        p = Plan(key='C major',meter=(3,4),sections=[('a',1)],parts={'cp':(65,76),'cf':(60,62)})
+        p = p.line('cf',[Note(60),Note(62),Note(60)]).line('cp',[Note(72),Note(71),Note(72)])
+        p = p.first_species('cp',cantus='cf',max_perfect=2,motion=(2,2))
+        p = p.require(music_rule('custom','pitch','cp',allowed=[71,72]))
+        data = json.loads(json.dumps(p.data))
+        data['rules'].reverse()
+        self.assertTrue(solve(Plan.restore(data)).feasible)
+        for index,parts in enumerate((['cf','cp'],['cf'])):
+            for change in (None,dict(severity='soft',weight=[1,1]),dict(section='a'),
+                           dict(parts=parts),dict(allowed=[*p.data['rules'][index]['allowed'],6])):
+                with self.subTest(index=index,change=change):
+                    data = p.data
+                    if change is None:
+                        del data['rules'][index]
+                    else:
+                        data['rules'][index].update(change)
+                    with self.assertRaisesRegex(ValueError,'first species rule'):
+                        Plan.restore(data)
+
     def test_motion_and_direct_intervals(self):
-        from Services.Composer import evidence_coverage
+        from Services.Composer import build_score, evidence_coverage
         from Services.Composer.generator_check import midi
         base = Plan(key='C major',meter=(3,4),sections=[('a',1)],parts={'cp':(65,76),'cf':(60,62)})
         base = base.line('cf',[Note(60),Note(62),Note(60)])
@@ -27,7 +47,6 @@ class FirstSpecies(unittest.TestCase):
         for pitches,kind in [([67,69,72],'species_direct'),([72,69,72],'species_perfect'),
                              ([72,69,72],'species_motion'),([69,71,72],'species_boundary')]:
             score = deepcopy(c.score)
-            from Services.Composer import build_score
             for event,note in zip(score['voices'][0],build_score([pitches])['voices'][0]):
                 event['pitch'] = note['pitch']
             report = verify_plan(p,score,c.harmony)

@@ -9,7 +9,7 @@ from fractions import Fraction
 from itertools import chain
 
 from . import composer as c
-from .generator_rules import validate_rules, weighted
+from .generator_rules import species_rules, validate_rules, weighted
 
 
 def q(x):
@@ -647,6 +647,8 @@ class Plan:
                     or not isinstance(cfg['motion'],list) or len(cfg['motion'])!=2
                     or any(type(n)!=int for n in cfg['motion']) or not 0<=cfg['motion'][0]<=cfg['motion'][1]):
                 raise ValueError('invalid first species configuration')
+            if any(rule not in data['rules'] for rule in species_rules(cfg['part'],cfg['cantus'])):
+                raise ValueError('missing or altered first species rule')
         if 'media' in data:
             from .generator_structure import validate_media
             validate_media(data)
@@ -945,14 +947,10 @@ class Plan:
         return plan.contour(part,question,ending=5).contour(part,answer,ending=1)
 
     def first_species(self, part, *, cantus, max_perfect, motion):
-        from .generator_rules import music_rule
         data = self.data
         if 'first_species' in data:
             raise ValueError('first species pair already defined')
-        vertical = [s*i for i in (3,4,7,8,9,12,15,16) for s in (-1,1)]
-        melodic = [s*i for i in (1,2,3,4,5,7,12) for s in (-1,1)]
-        rules = data['rules'] + [music_rule('species_consonance','vertical',part,cantus,allowed=vertical),
-                                 music_rule('species_interval','melodic',part,allowed=melodic)]
+        rules = data['rules'] + species_rules(part,cantus)
         return self._update(rules=rules,first_species=dict(part=part,cantus=cantus,
                             max_perfect=max_perfect,motion=list(motion)))
 

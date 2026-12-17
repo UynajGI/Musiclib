@@ -17,6 +17,13 @@ def music_rule(name, kind, *parts, allowed=None, modulo_octave=False, section=No
     return rule
 
 
+def species_rules(part, cantus):
+    vertical = [s*i for i in (3,4,7,8,9,12,15,16) for s in (-1,1)]
+    melodic = [s*i for i in (1,2,3,4,5,7,12) for s in (-1,1)]
+    return [music_rule('species_consonance','vertical',part,cantus,allowed=vertical),
+            music_rule('species_interval','melodic',part,allowed=melodic)]
+
+
 def weighted(rule, weight):
     value = weight if isinstance(weight, Fraction) else c._weight(weight)
     if value < 0:
