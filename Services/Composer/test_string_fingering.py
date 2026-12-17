@@ -94,6 +94,15 @@ class StringFingering(unittest.TestCase):
         wrong['input-v0-e0'] = dict(string=1, position=1, finger=2)
         self.assertEqual(string_fingering(plan, score, assignment=wrong, **cfg)['conflict']['kind'], 'string_busy')
 
+    def test_user_defined_finger_count(self):
+        plan = plan_for('cello', 'x')
+        score = build_score([[54, None, None, None]])
+        cfg = dict(VIOLIN, tuning=(36, 43, 50, 57), positions=(7,), finger_offsets=(0, 1, 2, 3, 4))
+        result = string_fingering(plan, score, **cfg)
+        self.assertEqual(result['assignment']['input-v0-e0'], dict(string=2, position=7, finger=5))
+        restricted = dict(cfg, finger_offsets=(0, 1, 2, 3))
+        self.assertEqual(string_fingering(plan, score, **restricted)['status'], 'infeasible_in_domain')
+
     def test_invalid_inputs(self):
         plan = plan_for('violin', 'x')
         score = build_score([[55]*4])

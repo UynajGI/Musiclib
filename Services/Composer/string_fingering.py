@@ -81,7 +81,7 @@ def string_fingering(plan, score, *, player, tuning, positions, finger_offsets, 
                 or any(type(n) is not int or not 0 <= n <= 127 for n in values)):
             raise ValueError('expected nonempty integer string and hand parameters')
     if (0 in positions or len(set(positions)) != len(positions) or finger_offsets[0] != 0
-            or sorted(set(finger_offsets)) != list(finger_offsets) or len(finger_offsets) > 4
+            or sorted(set(finger_offsets)) != list(finger_offsets)
             or type(max_stopped) is not int or not 0 <= max_stopped <= len(finger_offsets)
             or type(shift_ms) is not int or shift_ms < 0 or type(max_nodes) is not int or max_nodes < 1):
         raise ValueError('invalid position, finger offsets, stopping limit, shift time or search budget')
