@@ -304,7 +304,14 @@ class Ensemble(unittest.TestCase):
         self.assertEqual(score['voices'][1][0]['duration'],[12,1])
         self.assertEqual(verify_plan(plan,score,harmony)['harmony'][1]['bass'],67)
         self.assertEqual(len(score['voices'][1]),1)
-        self.assertTrue(solve(plan,propagate=False).feasible)
+        small = Plan(key='C major',meter=(4,4),sections=[('A',3)],parts={'chords':(60,71),'pedal':(48,50)})
+        small = small.progression([(4,'I'),(4,'V'),(4,'I')]).line('chords',[Note(k,4) for k in (60,67,60)])
+        small = small.accompany('pedal','pedal_bass')
+        for propagate in (True,False):
+            result = solve(small,propagate=propagate,max_solutions=None)
+            self.assertEqual(result.record['stop'],'exhausted')
+            self.assertEqual(len(result.candidates),1)
+            self.assertEqual(result.candidates[0].score['voices'][1],score['voices'][1])
         data = plan.data
         del data['pedal_bass']
         self.assertFalse(solve(Plan.restore(data)).feasible)
