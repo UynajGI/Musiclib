@@ -240,6 +240,7 @@ class Grammar:
     colours: tuple = ()
     distance: tuple = (1, 2)
     limit: int = 4096
+    truncate: bool = False
 
     @classmethod
     def bar(cls, length, alternatives, **settings):
@@ -251,9 +252,24 @@ class Grammar:
             raise ValueError('grammar version required')
         rules = {}
         unsupported = set()
+        recursive = []
+        base = False
+        symbol = re.escape(start)
+        tail = re.compile(rf'\(rule\s+\({symbol}\s+(\w+)\)\s+\((\w+)\s+'
+                          rf'\({symbol}\s+\(-\s+\1\s+([1-9]\d*)\)\)\)\s+([^()\s]+)\)')
         for line in text.splitlines():
             line = line.partition(';')[0].strip()
             if not line.startswith(('(rule','(base')):
+                continue
+            zero = re.fullmatch(rf'\(base\s+\({symbol}\s+0\)\s+\(\)\s+([^()\s]+)\)',line)
+            if zero:
+                if base or q(zero[1]) <= 0:
+                    raise ValueError('invalid base production')
+                base = True
+                continue
+            step = tail.fullmatch(line)
+            if step:
+                recursive.append((step[2],int(step[3]),step[4]))
                 continue
             match = re.fullmatch(r'\(rule\s+\((\w+)\)\s+\(([^()]*)\)\s+([^()\s]+)\)',line)
             if not match:
@@ -263,6 +279,31 @@ class Grammar:
                 unsupported.add(name[1])
                 continue
             rules.setdefault(match[1],[]).append((match[3],match[2].split()))
+        if base or recursive:
+            if not base or not recursive or start in rules or start in unsupported:
+                raise ValueError('unsupported or incomplete recursive production: '+start)
+            slots = q(length)*120
+            if slots <= 0 or slots.denominator != 1:
+                raise ValueError('expected positive integral Impro-Visor slots')
+            remaining = [int(slots)]
+            seen = set()
+            while remaining:
+                left = remaining.pop()
+                if left in seen:
+                    continue
+                if len(seen) >= settings.get('limit',cls.limit):
+                    raise ValueError('recursive production budget exceeded')
+                seen.add(left)
+                branches = []
+                for segment,decrement,weight in recursive:
+                    body = [segment]
+                    if left > decrement:
+                        remaining.append(left-decrement)
+                        body.append(f'{start}@{left-decrement}')
+                    branches.append((weight,body))
+                rules[f'{start}@{left}'] = branches
+            start = f'{start}@{slots}'
+            settings['truncate'] = True
         productions = {}
         pending = [start]
         while pending:
@@ -335,11 +376,12 @@ class Grammar:
             if steps > self.limit:
                 raise ValueError('grammar expansion budget exceeded')
             tokens, events, tree, weight, levels = pending.pop()
-            if len(events) > self.max_events or sum(q(d) for _, d in events) > q(self.length):
+            elapsed = sum(q(d) for _, d in events)
+            if len(events) > self.max_events or elapsed > q(self.length):
                 cuts['length_or_events'] += 1
                 continue
-            if not tokens:
-                if sum(q(d) for _, d in events) != q(self.length):
+            if not tokens or self.truncate and elapsed == q(self.length):
+                if elapsed != q(self.length):
                     cuts['length'] += 1
                     continue
                 roles = ''.join(r for r, _ in events)

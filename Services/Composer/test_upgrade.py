@@ -721,6 +721,34 @@ class LocalGrammar(unittest.TestCase):
         result = solve(plan.propose('x',frozen,hard=True),max_solutions=1)
         self.assertTrue(result.feasible)
 
+    def test_recursive_slots(self):
+        from Services.Composer import Grammar
+        source = '''(base (P 0) () 1)
+(rule (P Y) (one (P (- Y 120))) 1)
+(rule (P Y) (two (P (- Y 240))) 3)
+(rule (one) (C4) 1)
+(rule (two) (C8 R8 C4) 1)'''
+        g = Grammar.from_improvisor(source,start='P',length=2,version='slot-v1')
+        rows = g.expand()
+        self.assertEqual([r['probability'] for r in rows],[[1,16],[3,16],[3,4]])
+        self.assertEqual([len(r['events']) for r in rows],[2,3,3])
+        self.assertEqual(rows[1]['events'][-1],['R',[1,2]])
+        selected,trace = g.sample(seed=5)
+        self.assertEqual(g.sample(seed=5)[1],trace)
+        base = Plan(key='C major',meter=(2,4),sections=[('A',1)],parts={'x':(59,64)})
+        plan = Plan.restore(base.harmony(['I']).propose('x',selected,hard=True).data)
+        c, = solve(plan,max_solutions=1).candidates
+        self.assertEqual(verify_plan(plan,c.score,c.harmony)['status'],'passed')
+        for bad in (source.replace('Y 120','Y 0'),source.replace('(- Y','(- X'),
+                    source.replace('(base (P 0) () 1)',''),source.replace('Y 240','Y -1')):
+            with self.assertRaises(ValueError):
+                Grammar.from_improvisor(bad,start='P',length=2,version='bad')
+        for length in (0,F(1,7)):
+            with self.assertRaises(ValueError):
+                Grammar.from_improvisor(source,start='P',length=length,version='bad')
+        with self.assertRaisesRegex(ValueError,'budget'):
+            Grammar.from_improvisor(source,start='P',length=1000,limit=10,version='bad')
+
     def test_import_and_solve(self):
         from Services.Composer import Grammar
         source = '''(rule (line) (sub C4) 0.5)
