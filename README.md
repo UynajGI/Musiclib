@@ -4,7 +4,7 @@ Musiclib 是用 Lean 4 编写的音乐理论库。你可以用带拼写的音高
 
 [理论范围与模型条件](THEORY.md) · [阶段 54 验收](PHASE1.md#验收记录) · [蓝图导读](Blueprint/README.md) · [在线蓝图](https://uynajgi.github.io/Musiclib/) · [服务手册](Services/README.md)
 
-[Musiclib Composer](Services/Composer/README.md) 提供 Python SDK 和命令行工具，可从主题生成乐谱、改写指定段落、查询音符来源并导出 Lean 证书。参阅[总体规划](COMPOSER.md)和[公理设计说明](Services/Composer/DESIGN.md)。
+[Musiclib Composer](Services/Composer/README.md) 提供 Python SDK 和命令行工具，可从主题生成乐谱、改写指定段落、查询音符来源并导出 Lean 证书。参阅[第二阶段总体规划](PHASE2.md)和[公理设计说明](Services/Composer/DESIGN.md)。
 
 ## 快速开始
 
@@ -97,3 +97,4 @@ open Musiclib.Syntax.Harmony Musiclib.Syntax.Harmony.Examples
 | 谱例处理 | [交换与刻谱](Services/IO/README.md) · [对位检查](Services/Validation/README.md) · [有限域配写](Services/Synthesis/README.md) |
 | 测量与复核 | [音频](Services/Audio/README.md) · [演奏视频](Services/Media/README.md) · [固定语料](Services/Corpus/README.md) · [论文命题](Services/Formalization/README.md) |
 | [第一阶段研究与验收记录](PHASE1.md) | [阶段 0–5](PHASE1.md#v1) · [6–11](PHASE1.md#v2) · [12–22](PHASE1.md#v3) · [23–52](PHASE1.md#v4) · [53](PHASE1.md#v5) · [54](PHASE1.md#v6) |
+| 阶段计划 | [第一阶段乐理形式化](PHASE1.md) · [第二阶段程序化作曲](PHASE2.md) · [第三阶段音乐生成 AI 训练与测评](PHASE3.md) |
