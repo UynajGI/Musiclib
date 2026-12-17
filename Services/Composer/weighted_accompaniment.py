@@ -3,7 +3,7 @@ from itertools import accumulate
 from random import Random
 
 from .generator_harmony import tones, track
-from .generator_plan import Note, Relative, Rest, bar_size, pair
+from .generator_plan import Note, Relative, Rest, boundary, pair, q
 
 
 def _pattern(cells, style, width, size):
@@ -16,20 +16,22 @@ def _pattern(cells, style, width, size):
         if not isinstance(cell, (list, tuple)) or len(cell) != 2:
             raise ValueError('expected (value, duration units)')
         value, units = cell
-        if type(units) is not int or units <= 0:
-            raise ValueError('positive integer duration units required')
+        if type(units) is bool or q(units) <= 0:
+            raise ValueError('positive rational duration units required')
         if type(value) is not int:
             raise ValueError('integer pattern value required')
         if value and style == 'drums' and not 35 <= value <= 81:
             raise ValueError('invalid GM percussion key')
         if value and style != 'drums' and not 1 <= value <= width - size + 1:
             raise ValueError('pattern exceeds chord width')
-        result.append([value, units])
+        result.append([value, pair(units)])
     return result
 
 
-def weighted_accompaniment(plan, voices, style, alternatives, *, seed):
+def weighted_accompaniment(plan, voices, style, alternatives, *, seed, sampling_unit='bar'):
     data = plan.data
+    if sampling_unit not in ('bar', 'harmony'):
+        raise ValueError('expected bar or harmony sampling unit')
     if type(seed) is not int:
         raise ValueError('integer seed required')
     if isinstance(voices, str):
@@ -53,14 +55,20 @@ def weighted_accompaniment(plan, voices, style, alternatives, *, seed):
     rng = Random(seed)
     lines = {v: [] for v in voices}
     choices = []
-    for bar in range(data['bars']):
+    if sampling_unit == 'bar':
+        spans = [(boundary(data, i), boundary(data, i + 1)) for i in range(data['bars'])]
+    else:
+        spans = [(q(span['start']), q(span['end'])) for span in track(data)]
+    for number, (start, end) in enumerate(spans):
         draw = rng.randrange(limits[-1])
         index = bisect_right(limits, draw)
         pattern = patterns[index]
-        step = bar_size(data, bar) / sum(units for _, units in pattern)
-        choices.append(dict(bar=bar, index=index, draw=draw, unit=pair(step)))
+        step = (end - start) / sum(q(units) for _, units in pattern)
+        choice = dict(start=pair(start), end=pair(end), index=index, draw=draw, unit=pair(step))
+        choice['bar' if sampling_unit == 'bar' else 'slot'] = number
+        choices.append(choice)
         for value, units in pattern:
-            duration = step * units
+            duration = step * q(units)
             for i, line in enumerate(lines.values()):
                 if not value:
                     line.append(Rest(duration))
@@ -69,4 +77,5 @@ def weighted_accompaniment(plan, voices, style, alternatives, *, seed):
                 line.append(Note(pitch, duration))
     for name, line in lines.items():
         plan = plan.drum_line(name, line) if style == 'drums' else plan.line(name, line)
-    return plan, dict(style=style, voices=list(voices), seed=seed, weights=weights, patterns=patterns, choices=choices)
+    return plan, dict(style=style, voices=list(voices), seed=seed, sampling_unit=sampling_unit,
+                      weights=weights, patterns=patterns, choices=choices)

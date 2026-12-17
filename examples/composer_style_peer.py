@@ -59,13 +59,13 @@ def accompaniment():
     return plan.accompany('drums', 'drums', pattern=PATTERNS['drums'])
 
 
-def sampled(seed):
+def sampled(seed, sampling_unit):
     plan = base_plan()
     draws = {}
     for i, (style, alternatives) in enumerate(ALTERNATIVES.items()):
         voices = VOICES if style == 'chord' else style
         plan, draws[style] = weighted_accompaniment(plan, voices, style, alternatives,
-                                                   seed=seed * len(ALTERNATIVES) + i)
+                                                   seed=seed * len(ALTERNATIVES) + i, sampling_unit=sampling_unit)
     return dict(compose(plan, seed), draws=draws, plan=plan.data)
 
 
@@ -135,6 +135,7 @@ def main():
     parser.add_argument('--java', required=True)
     parser.add_argument('--classpath', required=True)
     parser.add_argument('--count', type=int, default=32)
+    parser.add_argument('--sampling-unit', choices=('bar', 'harmony'), default='bar')
     args = parser.parse_args()
     if args.count < 1:
         parser.error('positive sample count required')
@@ -144,13 +145,13 @@ def main():
     plan = accompaniment()
     records = [compose(plan, i) for i in range(args.count)]
     (args.output / 'musiclib.json').write_text(json.dumps(dict(plan=plan.data, records=records)), encoding='utf-8')
-    weighted = [sampled(i) for i in range(args.count)]
+    weighted = [sampled(i, args.sampling_unit) for i in range(args.count)]
     (args.output / 'weighted.json').write_text(json.dumps(weighted), encoding='utf-8')
     summary = dict(samples_per_engine=args.count, chords=CHORDS, symbols=SYMBOLS, pitch_classes=TONES,
                    ppq=PPQ, beats_per_bar=4, patterns=PATTERNS, native=measure(foreign),
                    musiclib=measure([r['events'] for r in records]), alternatives=ALTERNATIVES,
-                   weighted=measure([r['events'] for r in weighted]),
-                   scope=['原生 My.voc 的 swing 随机选择伴奏型。Composer 保留固定 accompany 基线，另按小节抽取人工设定权重的音型。',
+                   weighted=measure([r['events'] for r in weighted]), sampling_unit=args.sampling_unit,
+                   scope=['原生 My.voc 的 swing 随机选择伴奏型。Composer 保留固定 accompany 基线，另按人工设定的权重抽取音型。',
                           '固定组保留首拍休止，加权组的鼓轨在首拍发音。两组低音均使用和弦根音。',
                           '按每轨同一时刻合并音头。原生读取正力度 MIDI Note On，Composer 从验证后的乐谱换算时刻。',
                           '和弦归属按发音时刻的七和弦四音统计，未比较延伸音的功能、演奏时长、力度或音色。'])

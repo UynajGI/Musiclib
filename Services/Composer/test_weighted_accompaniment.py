@@ -1,4 +1,5 @@
 from fractions import Fraction
+import json
 import unittest
 
 from Services.Composer import Plan, solve, verify_plan, weighted_accompaniment
@@ -19,6 +20,41 @@ class WeightedAccompanimentTests(unittest.TestCase):
         kit, bass = self.realize(Plan.restore(plan.data))
         self.assertEqual([e['duration'] for e in kit], [[2, 1], [1, 1], [1, 1]] * 2)
         self.assertEqual([e['pitch']['letter'] for e in bass], ['G', 'C'])
+
+    def test_harmonic_spans_and_replay(self):
+        plan = Plan(key='C major', meter=(4, 4), sections=[('A', 2)],
+                    parts={'bass': (36, 47), 'a': (60, 71), 'b': (60, 71), 'kit': (35, 81)})
+        plan = plan.progression([(1, 'I'), (5, 'IV'), (2, 'V')], functional=False)
+        for voices, style, key in [('bass', 'bass', 1), (['a', 'b'], 'chord', 1), ('kit', 'drums', 51)]:
+            options = [(3, [(key, Fraction(2, 3)), (key, [1, 3])]), (1, [key, key])]
+            updated, record = weighted_accompaniment(plan, voices, style, options, seed=7, sampling_unit='harmony')
+            saved = json.loads(json.dumps(record))
+            replay, repeated = weighted_accompaniment(plan, saved['voices'], saved['style'],
+                                                     zip(saved['weights'], saved['patterns'], strict=True),
+                                                     seed=saved['seed'], sampling_unit=saved['sampling_unit'])
+            self.assertEqual(repeated, saved)
+            self.assertEqual(replay.data, updated.data)
+            self.assertEqual([c['index'] for c in saved['choices']], [0, 0, 1])
+            self.assertEqual([c['start'] for c in saved['choices']], [[0, 1], [1, 1], [6, 1]])
+            plan = updated
+        for voice, letters in zip(self.realize(plan), ('CCFFGG', 'CCFFGG', 'EEAABB', 'DDDDDD'), strict=True):
+            self.assertEqual([Fraction(*e['duration']) for e in voice],
+                             [Fraction(n, 3) for n in (2, 1, 10, 5, 3, 3)])
+            self.assertEqual(''.join(e['pitch']['letter'] for e in voice), letters)
+
+    def test_uniform_pattern_matches_accompany(self):
+        base = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'kit': (35, 81), 'low': (36, 48)})
+        base = base.progression([(1, 'I'), (3, 'IV')], functional=False)
+        pattern = [0, 42, 51]
+        expected = base.accompany('kit', 'drums', pattern=pattern)
+        actual, record = weighted_accompaniment(base, 'kit', 'drums', [(1, pattern)], seed=57, sampling_unit='harmony')
+        self.assertEqual(actual.data, expected.data)
+        self.assertEqual(len(record['choices']), 2)
+        with self.assertRaises(ValueError):
+            weighted_accompaniment(base, 'kit', 'drums', [(1, pattern)], seed=1, sampling_unit='unknown')
+        for units in ([1, 0], -1, 0.5, True):
+            with self.subTest(units=units), self.assertRaises(ValueError):
+                weighted_accompaniment(base, 'kit', 'drums', [(1, [(42, units)])], seed=1)
 
     def test_meter_and_seed(self):
         base = Plan(key='C major', meter=(2, 4), sections=[('A', 3)], meter_changes={1: (3, 4), 2: (4, 4)},
