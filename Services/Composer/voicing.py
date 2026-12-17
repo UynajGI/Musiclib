@@ -121,13 +121,19 @@ def _realize(data, pitches):
     return score, search.record['nodes']
 
 
-def solve(plan: Plan, *, fixed_outer: tuple[str, str]) -> VoicingResult:
+def solve(plan: Plan, *, fixed_outer: tuple[str, str], require_complete: bool = False) -> VoicingResult:
     """Minimize inner semitone motion with one ordered voicing per fixed harmony span."""
     if not isinstance(plan, Plan):
         raise TypeError('expected a Composer Plan')
+    if type(require_complete) is not bool:
+        raise ValueError('require_complete must be a boolean')
     data = plan.data
     spans, labels, chords, candidates = _prepare(data, fixed_outer)
-    metrics = dict(candidate_counts=list(map(len, candidates)), transition_checks=0)
+    if require_complete:
+        for i, chord in enumerate(chords):
+            required = set(chord['tones'])
+            candidates[i] = [row for row in candidates[i] if {k % 12 for k in row} == required]
+    metrics = dict(candidate_counts=list(map(len, candidates)), transition_checks=0, require_complete=require_complete)
     empty = any(not row for row in candidates)
     solution = None if empty else _shortest_path(data, chords, candidates, metrics)
     if solution is None:
@@ -139,5 +145,7 @@ def solve(plan: Plan, *, fixed_outer: tuple[str, str]) -> VoicingResult:
     evidence = verify_plan(plan, score, list(labels))
     if evidence['status'] != 'passed':
         raise RuntimeError('verify_plan rejected the optimal voicing')
+    if require_complete and any({p % 12 for p in row['actual']} != set(row['chord']) for row in evidence['harmony']):
+        raise RuntimeError('incomplete realized chord')
     return VoicingResult(True, pitches, spans, labels, cost, score, evidence,
                          dict(metrics, status='optimal', composer_search_nodes=nodes))

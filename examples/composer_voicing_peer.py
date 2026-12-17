@@ -18,12 +18,14 @@ SCALE = (0, 2, 4, 5, 7, 9, 11)
 CONFIG = {
     'musiclib': dict(order='left_to_right', max_solutions=1, max_nodes=50000),
     'musiclib-dp': dict(algorithm='dynamic_programming', fixed_outer=['s', 'b']),
+    'musiclib-complete': dict(algorithm='dynamic_programming', fixed_outer=['s', 'b'], require_complete=True),
     'musiclang': dict(method='voices', max_iter=100, max_norm=3, change_octave_fixed=False,
                       fixed_voices=['piano__0', 'piano__3']),
 }
 OBJECTIVES = {
     'musiclib': 'first_feasible',
     'musiclib-dp': 'minimum_sum_absolute_inner_semitone_motion',
+    'musiclib-complete': 'minimum_inner_motion_with_complete_chords',
     'musiclang': 'musiclang_voice_leading_mean_all_voice_motion_with_soft_crossing',
 }
 
@@ -72,9 +74,7 @@ def musiclang_renderer():
 
 
 def musiclib_renderer(engine='musiclib'):
-    from Services.Composer import Note, Plan, melodic_motion, music_rule, solve
-    if engine == 'musiclib-dp':
-        from Services.Composer import optimize_voicing
+    from Services.Composer import Note, Plan, melodic_motion, music_rule, optimize_voicing, solve
 
     def render(case):
         slots = case['slots']
@@ -85,8 +85,9 @@ def musiclib_renderer(engine='musiclib'):
         plan = plan.progression([(1, slot['chord']) for slot in slots], functional=False)
         for part, field in [('s', 'soprano'), ('b', 'bass')]:
             plan = plan.line(part, [Note(slot[field], 1) for slot in slots])
-        if engine == 'musiclib-dp':
-            result = optimize_voicing(plan, fixed_outer=tuple(CONFIG[engine]['fixed_outer']))
+        if engine in ('musiclib-dp', 'musiclib-complete'):
+            result = optimize_voicing(plan, fixed_outer=tuple(CONFIG[engine]['fixed_outer']),
+                                      require_complete=CONFIG[engine].get('require_complete', False))
             search = dict(result.metrics, stop=result.metrics['status'], cost=result.cost)
             score = result.score
         else:
@@ -211,8 +212,9 @@ def paired_mean(deltas):
 
 def compare(reports, start, count):
     engines = tuple(report.get('engine') for report in reports)
-    if engines not in (('musiclib', 'musiclang'), ('musiclib-dp', 'musiclang'), ('musiclib-dp', 'musiclib')):
-        raise ValueError('expected Musiclib versus MusicLang, or optimized versus first feasible')
+    order = ('musiclib-complete', 'musiclib-dp', 'musiclib', 'musiclang')
+    if len(engines) != 2 or any(e not in order for e in engines) or order.index(engines[0]) >= order.index(engines[1]):
+        raise ValueError('expected two distinct engines in this order: ' + ', '.join(order))
     for engine, report in zip(engines, reports, strict=True):
         if any(report.get(key) != value for key, value in metadata(engine, start, count).items()):
             raise ValueError('mismatched peer run')
@@ -220,8 +222,12 @@ def compare(reports, start, count):
             raise ValueError('wrong MusicLang release')
         for seed, row in zip(range(start, start + count), report['rows'], strict=True):
             case = inputs(seed)
-            if (digest(case) != digest(row['case']) or digest(row['check']) != digest(evaluate(case, row['output']))
-                    or engine == 'musiclib-dp' and row['check']['passed'] and row['search']['cost'] != row['check']['inner_cost']
+            check = evaluate(case, row['output'])
+            if check['passed'] and engine in ('musiclib-dp', 'musiclib-complete'):
+                if (row['search']['stop'] != 'optimal' or row['search'].get('cost') != check['inner_cost']
+                        or check['unresolved'] or engine == 'musiclib-complete' and check['complete_triads'] != len(case['slots'])):
+                    raise ValueError(f'invalid optimized voicing at {seed}')
+            if (digest(case) != digest(row['case']) or digest(row['check']) != digest(check)
                     or type(row['elapsed_ns']) is not int or row['elapsed_ns'] < 0):
                 raise ValueError(f'invalid peer witness at {seed}')
     left_name, right_name = engines

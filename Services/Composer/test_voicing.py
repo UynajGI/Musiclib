@@ -42,6 +42,37 @@ class FixedOuterVoicing(unittest.TestCase):
             self.assertTrue(all(high > low for high, low in pairwise(row)))
         return result
 
+    def test_complete_chords_against_exhaustive(self):
+        plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)],
+                    parts={'s': (74, 79), 'a': (64, 71), 't': (53, 62), 'b': (43, 48)})
+        plan = plan.progression([(1, 'V7'), (1, 'I')], functional=False)
+        plan = plan.line('s', [Note(74), Note(79)]).line('b', [Note(43), Note(48)])
+        plan = plan.line('a', [Note([65, 71]), Note([64, 67])])
+        plan = plan.line('t', [Note([53, 59]), Note([55, 60])])
+        exhaustive = composer_solve(plan, max_solutions=None)
+        self.assertEqual(exhaustive.record['stop'], 'exhausted')
+        costs = []
+        for candidate in exhaustive.candidates:
+            rows = list(zip(*candidate.score['voices'], strict=True))
+            if any(midi(high) <= midi(low) for row in rows for high, low in pairwise(row)):
+                continue
+            if all({midi(e) % 12 for e in row} == pcs for row, pcs in zip(rows, ({7, 11, 2, 5}, {0, 4, 7}), strict=True)):
+                costs.append(motion(candidate.score))
+        complete = solve(plan, fixed_outer=('s', 'b'), require_complete=True)
+        self.assertTrue(costs)
+        self.assertTrue(complete.feasible)
+        self.assertEqual(complete.cost, min(costs))
+        simple = Plan(key='C major', meter=(1, 4), sections=[('A', 1)],
+                      parts={'s': (72, 72), 'a': (60, 67), 't': (55, 64), 'b': (48, 48)})
+        simple = simple.progression([(1, 'I')]).line('s', [Note(72)]).line('b', [Note(48)])
+        result = solve(simple, fixed_outer=('s', 'b'), require_complete=True)
+        self.assertEqual({row[0] % 12 for row in result.pitches}, {0, 4, 7})
+        missing = simple.line('a', [Note(60)])
+        self.assertTrue(solve(missing, fixed_outer=('s', 'b')).feasible)
+        self.assertFalse(solve(missing, fixed_outer=('s', 'b'), require_complete=True).feasible)
+        with self.assertRaises(ValueError):
+            solve(simple, fixed_outer=('s', 'b'), require_complete=1)
+
     def test_leading_tone(self):
         result = self.check_exhaustive(cadence(60))
         self.assertEqual(result.cost, 1)
