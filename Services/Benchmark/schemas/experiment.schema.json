@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://musiclib.local/benchmark/experiment.schema.json",
+  "title": "Musiclib Benchmark Experiment Record",
+  "type": "object",
+  "required": ["schema", "version", "run_id", "task_id", "task_version", "split", "request", "response", "response_hash", "adapter", "budget", "elapsed_seconds", "score"],
+  "properties": {
+    "schema": {"const": "musiclib.benchmark.run"},
+    "version": {"type": "integer", "minimum": 1},
+    "run_id": {"type": "string"},
+    "task_id": {"type": "string"},
+    "task_version": {"type": "integer"},
+    "split": {"enum": ["train", "dev", "test"]},
+    "request": {"type": "object"},
+    "response": {},
+    "response_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "adapter": {"type": "object"},
+    "budget": {"type": "object"},
+    "elapsed_seconds": {"type": "number", "minimum": 0},
+    "score": {"type": "object"}
+  },
+  "additionalProperties": true
+}

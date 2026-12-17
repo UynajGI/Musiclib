@@ -19,15 +19,15 @@ from typing import Any, Iterable
 ROOT = Path(__file__).resolve().parents[2]
 COMPOSER = ROOT / 'Services' / 'Composer'
 IO = ROOT / 'Services' / 'IO'
-for path in (str(COMPOSER), str(IO)):
+for path in (str(ROOT), str(COMPOSER), str(IO)):
     if path not in sys.path:
         sys.path.insert(0, path)
 
-from composer import build_score, validate_score, score_events
-from generator_check import verify_plan
-from generator_proof import generator_certificate, audit_generator
-from generator_plan import Plan
-from generator_rules import music_rule
+from Services.Composer.composer import build_score, validate_score, score_events
+from Services.Composer.generator_check import verify_plan
+from Services.Composer.generator_proof import generator_certificate, audit_generator
+from Services.Composer.generator_plan import Plan
+from Services.Composer.generator_rules import music_rule
 import score_io
 
 SCHEMA = 'musiclib.benchmark'
@@ -165,7 +165,12 @@ def audit_candidate(task: dict, candidate: Any, *, input_format: str = 'json') -
     if plan is not None and task.get('harmony'):
         report = verify_plan(plan, score, task['harmony'])
         certificate = generator_certificate(plan, score, task['harmony'])
-        audit = audit_generator(plan, score, task['harmony'])
+        audit_config = task.get('lean_audit')
+        if isinstance(audit_config, dict) and {'target', 'lean_root'} <= audit_config.keys():
+            audit = audit_generator(plan, score, task['harmony'], audit_config['target'], audit_config['lean_root'])
+        else:
+            audit = {'status': 'pending_external_kernel_audit', 'program': certificate['program'],
+                     'scope': certificate['scope'], 'source_sha256': certificate['source_sha256']}
         complete = complete and report.get('status') == 'passed'
         counterexamples.extend(copy.deepcopy(report.get('violations', [])))
         for rule in task['rules']:

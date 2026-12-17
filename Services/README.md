@@ -32,6 +32,7 @@
 | [Audio](Audio/README.md) | `Spectrum` 与时间曲线经 Swing、Rubato 后渲染为单声道 PCM WAV。另读乐器方向响应、房间测量和听者实验。 | Lean 排除频谱和时钟误配。WAV 测试检查起音、分音与增益。采样率为 8000–192000 Hz，所有分音须低于采样率的一半。实测数据分别留出方向或听者。 |
 | [Media](Media/README.md) | 从演奏视频提取音频峰值与主题，记录 Firefox 实播回调。 | 核对主题回归、帧偏差、频峰和双阈值切换。独立标注按事件、指涉和解释规则逐项比较。 |
 | [Validation](Validation/README.md) | 从谱中选择两个声部和一套规则，输出违规位置、软罚分及判定。 | `accepted_iff`、`certify_iff` 关联报告与 `ValidCounterpoint`。R003 的同一处平行五度在两套规则下分别触发软、硬违规。 |
+| [Benchmark](Benchmark/README.md) | 建立版本化生成任务、独立评分、训练反馈、检查点对照和隐藏测试记录。 | 复用 Composer 最终谱复核和证书审计；按来源组切分并保留原始响应、许可与格式损失。 |
 | [Synthesis](Synthesis/README.md) | 用 Z3 为第一类对位、两声部赋格呈示、爵士 ii–V–I 和 Tihai 找可行解，导出谱与 Lean 证书。 | `ScoreTemplates` 在整张谱上复算后三种规则。另有 `FiniteSynthesis` 在可枚举模板域中证明最优罚分或全域无解。 |
 | [Corpus](Corpus/README.md) | 从 music21 导入巴赫 371 个编号，按版本读取爵士、东亚和其他传统的谱本、乐句时间戳与听者实验记录。 | 核对逐音定位、终止筛查和全曲归约。[世界语料](Corpus/audit/world/README.md)保留原文、谱面和录音标注各自的依据。听者预测按人、曲目和实验分组。 |
 | [Formalization](Formalization/README.md) | 用 `workflow.py` 将文献出处、固定命题和候选步骤绑定，`replay.py` 重放七个子命题。 | 内核检查证明和传递公理。`reviews.py` 单独导出和回读独立意见，保留分歧与版本变更。七份 `review.json` 均为 `pending`。 |

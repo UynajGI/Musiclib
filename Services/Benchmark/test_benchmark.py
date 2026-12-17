@@ -8,8 +8,8 @@ from pathlib import Path
 
 from benchmark import (Benchmark, BenchmarkError, SymbolicMarkovModel, audit_candidate,
                        evaluate_pair, make_preferences, make_sft, make_task, validate_corpus)
-from generator_plan import Plan
-from composer import build_score
+from Services.Composer.generator_plan import Plan
+from Services.Composer.composer import build_score
 
 
 class BenchmarkIntegration(unittest.TestCase):
@@ -22,6 +22,19 @@ class BenchmarkIntegration(unittest.TestCase):
                               target=None)
         self.task['input']['plan'] = self.plan
         self.task['harmony'] = ['I']
+
+    def test_melodic_range_positive_negative_boundary_and_missing_input(self):
+        plan = Plan(key='C major', meter=(1, 4), sections=[('A', 1)], parts={'melody': (60, 72)})
+        task = make_task('melody-range', 'constrained_generation', plan,
+                         source_group='range-family', split='train', rules=['range'], harmony=['I'])
+        boundary = build_score([[{'pitch': 60, 'duration': [1, 2]},
+                                 {'pitch': 72, 'duration': [1, 2]}]])
+        self.assertEqual(audit_candidate(task, boundary).reward, 1.0)
+        outside = build_score([[{'pitch': 59, 'duration': [1, 1]}]])
+        self.assertEqual(audit_candidate(task, outside).reward, 0.0)
+        self.assertIn('range', {item.get('kind') for item in audit_candidate(task, outside).counterexamples})
+        missing = {'version': 1, 'voices': [[{'duration': [1, 1]}]]}
+        self.assertFalse(audit_candidate(task, missing).parseable)
 
     def test_real_composer_audit_and_ignores_self_score(self):
         positive = audit_candidate(self.task, {'score': self.score, 'model_score': 1e9})
@@ -42,7 +55,7 @@ class BenchmarkIntegration(unittest.TestCase):
                     parts={'s': (60, 79), 'a': (55, 74), 't': (48, 67), 'b': (40, 60)}).progression(
                         [(1, 'V7'), (1, 'I')], cadence='perfectAuthentic', chorale=True)
         score = build_score([[71, 72], [65, 64], [62, 60], [43, 48]])
-        from generator_check import verify_plan
+        from Services.Composer.generator_check import verify_plan
         report = verify_plan(plan, score, ['V7', 'I'])
         self.assertEqual(report['status'], 'passed')
         changed = copy.deepcopy(score)

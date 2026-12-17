@@ -1,0 +1,103 @@
+"""Musiclib Benchmark command line."""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from benchmark import Benchmark, BenchmarkError, SymbolicMarkovModel, audit_candidate, score_distribution, validate_corpus
+
+
+def _read(path):
+    return json.loads(Path(path).read_text(encoding='utf-8'))
+
+
+def _write(path, value):
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest='command', required=True)
+    check = commands.add_parser('score')
+    check.add_argument('task')
+    check.add_argument('candidate')
+    check.add_argument('--format', choices=['json', 'musicxml', 'midi', 'lilypond'], default='json')
+    check.add_argument('--output')
+    audit = commands.add_parser('audit-corpus')
+    audit.add_argument('tasks')
+    train = commands.add_parser('train')
+    train.add_argument('sequences')
+    train.add_argument('checkpoint')
+    run = commands.add_parser('generate')
+    run.add_argument('checkpoint')
+    run.add_argument('output')
+    run.add_argument('--length', type=int, default=16)
+    run.add_argument('--start-pitch', type=int, default=60)
+    run.add_argument('--seed', type=int, default=0)
+    metrics = commands.add_parser('metrics')
+    metrics.add_argument('generated')
+    metrics.add_argument('reference')
+    metrics.add_argument('--train', required=True, help='training-only sequences used to freeze the embedding protocol')
+    metrics.add_argument('--output')
+    acceptance = commands.add_parser('acceptance')
+    acceptance.add_argument('--tasks', required=True)
+    acceptance.add_argument('--profile', required=True)
+    acceptance.add_argument('--candidates', required=True)
+    acceptance.add_argument('--out', required=True)
+    args = parser.parse_args(argv)
+    try:
+        if args.command == 'score':
+            result = audit_candidate(_read(args.task), args.candidate, input_format=args.format).to_dict()
+            if args.output:
+                _write(args.output, result)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        elif args.command == 'audit-corpus':
+            result = validate_corpus(_read(args.tasks))
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        elif args.command == 'train':
+            model = SymbolicMarkovModel().fit(_read(args.sequences))
+            model.save(args.checkpoint)
+            print(json.dumps({'checkpoint': args.checkpoint, 'training_hash': model.training_hash,
+                              'examples': model.examples}, ensure_ascii=False))
+        elif args.command == 'generate':
+            model = SymbolicMarkovModel.load(args.checkpoint)
+            output = {'score': {'version': 1, 'voices': [[{'pitch': _spelling(p), 'duration': [1, 1], 'id': f'gen-{i}'}
+                                                            for i, p in enumerate(model.generate(args.length, start_pitch=args.start_pitch))]]},
+                      'model_training_hash': model.training_hash}
+            _write(args.output, output)
+            print(args.output)
+        elif args.command == 'metrics':
+            result = score_distribution(_read(args.generated), _read(args.reference), _read(args.train))
+            if args.output:
+                _write(args.output, result)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            tasks, profile, candidates = _read(args.tasks), _read(args.profile), _read(args.candidates)
+            if any(task.get('split') == 'test' for task in tasks):
+                raise BenchmarkError('acceptance CLI exposes per-task reports; hidden test must use FrozenTestExecutor')
+            corpus = Benchmark(tasks, profile)
+            rows = []
+            for item in candidates:
+                row = corpus.score(item['task_id'], item['candidate'], item.get('format', 'json')).to_dict()
+                row['candidate_id'] = item.get('candidate_id')
+                rows.append(row)
+            result = {'schema': 'musiclib.benchmark.acceptance', 'version': 1,
+                      'profile': profile, 'corpus': validate_corpus(tasks), 'results': rows}
+            _write(args.out, result)
+            print(json.dumps({'report': args.out, 'tasks': len(tasks), 'candidates': len(rows)}))
+    except (BenchmarkError, OSError, ValueError, KeyError, TypeError) as error:
+        parser.exit(2, f'benchmark: {error}\n')
+
+
+def _spelling(midi):
+    pc = midi % 12
+    names = [('C',0),('C',1),('D',0),('E',-1),('E',0),('F',0),('F',1),('G',0),('A',-1),('A',0),('B',-1),('B',0)]
+    letter, alter = names[pc]
+    return {'letter': letter, 'alter': alter, 'octave': midi // 12 - 1}
+
+
+if __name__ == '__main__':
+    main()
