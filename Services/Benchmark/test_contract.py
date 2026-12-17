@@ -165,6 +165,13 @@ class BenchmarkContract(unittest.TestCase):
         frozen = {'model_hash': adapter.metadata()['model_hash'], 'configuration': config,
                   'configuration_hash': digest(config), 'test_task_hashes': {'hidden': digest(hidden)},
                   'submission_limit': 1}
+        malformed = dict(hidden, rules=['unknown'])
+        inputs.write_text(json.dumps([malformed]), encoding='utf-8')
+        with self.assertRaisesRegex(BenchmarkError, 'invalid task'):
+            load_frozen_test_executor(inputs, adapter=adapter, ledger_path=ledger, audit_root=self.root,
+                                      frozen_manifest=dict(frozen, test_task_hashes={'hidden': digest(malformed)}))
+        self.assertFalse(ledger.exists())
+        inputs.write_text(json.dumps([hidden]), encoding='utf-8')
         executors = [load_frozen_test_executor(inputs, frozen_manifest=frozen, adapter=adapter,
                                                ledger_path=ledger, audit_root=self.root) for _ in range(2)]
         with ThreadPoolExecutor(max_workers=2) as pool:

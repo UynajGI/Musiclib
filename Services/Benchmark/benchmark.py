@@ -542,7 +542,12 @@ class _FrozenSubmission:
         hashes = {key: digest(task) for key, task in tasks.items()}
         if hashes != self._manifest.get('test_task_hashes'):
             raise BenchmarkError('test input differs from frozen task hashes')
+        for task in tasks.values():
+            _check_rights(task)
+            _task_context(task)
+            task_request(task, self._manifest['configuration']['budgets'])
         return tasks
+
     def _read_ledger(self) -> dict:
         if not self._ledger_path.exists():
             return {'schema': 'musiclib.benchmark.test-ledger', 'version': 1,
