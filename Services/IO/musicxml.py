@@ -79,6 +79,8 @@ def read_event(note, divisions):
     if ties not in ([], ['start'], ['stop'], ['stop','start']) or ties and note.find('rest') is not None:
         raise ValueError('unsupported children in <note>: invalid tie')
     for node in note.findall('notations'):
+        if not ties or any(x.tag != 'tied' for x in node):
+            raise ValueError('unsupported notations in <note>')
         shape(node, 'tied')
         if [x.get('type') for x in node] != ties:
             raise ValueError('inconsistent tie notations in <note>')
