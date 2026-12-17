@@ -82,6 +82,11 @@ def make_task(task_id: str, task_type: str, plan: dict, *, source_group: str,
                    'source_uri': source_uri, 'content_sha256': content_sha256},
         'lean_audit': copy.deepcopy(lean_audit),
     }
+    if split == 'test':
+        if target is not None:
+            raise BenchmarkError('store test answers outside task inputs')
+        del task['target']
+        _test_inputs([task])
     _required(task, ('task_id', 'source_group', 'input', 'rules', 'seed'), 'task')
     return task
 
@@ -180,7 +185,16 @@ def _midi_projection(raw: dict) -> tuple[dict, dict]:
 
 
 def audit_candidate(task: dict, candidate: Any, *, input_format: str = 'json') -> ScoreResult:
-    """Independently check a final candidate against its task; model self-ratings are ignored."""
+    """Score train/dev tasks; hidden test scoring is restricted to the frozen executor."""
+    if task.get('split') not in ('train', 'dev'):
+        raise BenchmarkError('direct scoring requires a train or dev task')
+    if task['split'] == 'dev' and (task.get('target') is not None or _contains_answer_key(task.get('input'))):
+        raise BenchmarkError('dev answers must be withheld from ordinary task records')
+    return _audit_candidate_impl(task, candidate, input_format=input_format)
+
+
+def _audit_candidate_impl(task: dict, candidate: Any, *, input_format: str = 'json') -> ScoreResult:
+    """Recompute a final candidate against the task's declared Composer checks."""
     _required(task, ('task_id', 'task_type', 'rules', 'input'), 'task')
     raw = candidate.get('score') if isinstance(candidate, dict) and 'score' in candidate else candidate
     try:
@@ -313,23 +327,22 @@ def _outside_window_changes(parent: dict, score: dict, window: dict) -> bool:
 
 class Benchmark:
     def __init__(self, tasks: list[dict], profile: dict):
-        self.tasks = copy.deepcopy(tasks)
         self.profile = copy.deepcopy(profile)
+        validate_corpus(tasks)
+        all_tasks = copy.deepcopy(tasks)
+        if any(task['split'] == 'test' for task in all_tasks):
+            raise BenchmarkError('test task inputs must be loaded by FrozenTestExecutor from a separate file')
+        if any(task['split'] == 'dev' and (task.get('target') is not None or _contains_answer_key(task['input']))
+               for task in all_tasks):
+            raise BenchmarkError('dev answers must be withheld from ordinary task records')
+        self.tasks = all_tasks
         self.by_id = {task['task_id']: task for task in self.tasks}
         if len(self.by_id) != len(self.tasks):
             raise BenchmarkError('duplicate task_id')
-        validate_corpus(self.tasks)
 
     def score(self, task_id: str, candidate: Any, input_format: str = 'json') -> ScoreResult:
         if task_id not in self.by_id:
-            raise BenchmarkError(f'unknown task_id: {task_id}')
-        if self.by_id[task_id]['split'] == 'test':
-            raise BenchmarkError('direct test scoring is disabled; use FrozenTestExecutor')
-        return audit_candidate(self.by_id[task_id], candidate, input_format=input_format)
-
-    def _score_test(self, task_id: str, candidate: Any, input_format: str = 'json') -> ScoreResult:
-        if task_id not in self.by_id or self.by_id[task_id]['split'] != 'test':
-            raise BenchmarkError('frozen executor can score test tasks only')
+            raise BenchmarkError(f'unknown task_id or split: {task_id}')
         return audit_candidate(self.by_id[task_id], candidate, input_format=input_format)
 
     def run(self, task_id: str, adapter, *, output_dir: str | Path, budget: dict) -> dict:
@@ -406,26 +419,36 @@ class CommandAdapter:
         return copy.deepcopy(self._metadata)
 
 
-class FrozenTestExecutor:
-    """Runs frozen test submissions and returns aggregate scores only."""
-    def __init__(self, benchmark: Benchmark, *, frozen_manifest: dict, ledger_path: str | Path):
+class _FrozenSubmission:
+    def __init__(self, task_input_path: Path, *, frozen_manifest: dict, adapter,
+                 ledger_path: str | Path, audit_root: str | Path):
         if not frozen_manifest.get('model_hash') or not frozen_manifest.get('configuration_hash'):
             raise BenchmarkError('frozen test requires model and inference configuration hashes')
         if type(frozen_manifest.get('submission_limit')) is not int or frozen_manifest['submission_limit'] < 1:
             raise BenchmarkError('frozen test manifest requires a positive submission_limit')
-        self.benchmark = benchmark
-        self.manifest = copy.deepcopy(frozen_manifest)
-        self.manifest_hash = digest(self.manifest)
-        self.ledger_path = Path(ledger_path)
-        self.task_ids = tuple(task['task_id'] for task in benchmark.tasks if task['split'] == 'test')
-        if not self.task_ids:
-            raise BenchmarkError('frozen test set is empty')
+        config = frozen_manifest.get('configuration')
+        if not isinstance(config, dict) or not isinstance(config.get('budgets'), dict) or digest(config) != frozen_manifest['configuration_hash']:
+            raise BenchmarkError('frozen test requires the original configuration and budget')
+        self._input_path = task_input_path.resolve()
+        self._adapter = adapter
+        self._manifest = copy.deepcopy(frozen_manifest)
+        self._manifest_hash = digest(self._manifest)
+        self._ledger_path = Path(ledger_path).resolve()
+        self._audit_root = Path(audit_root).resolve()
+        self._load_tasks()
+
+    def _load_tasks(self):
+        tasks = _test_inputs(json.loads(self._input_path.read_text(encoding='utf-8')))
+        hashes = {key: digest(task) for key, task in tasks.items()}
+        if hashes != self._manifest.get('test_task_hashes'):
+            raise BenchmarkError('test input differs from frozen task hashes')
+        return tasks
     def _read_ledger(self) -> dict:
-        if not self.ledger_path.exists():
+        if not self._ledger_path.exists():
             return {'schema': 'musiclib.benchmark.test-ledger', 'version': 1,
-                    'manifest_hash': self.manifest_hash, 'submissions': []}
+                    'manifest_hash': self._manifest_hash, 'submissions': []}
         try:
-            ledger = json.loads(self.ledger_path.read_text(encoding='utf-8'))
+            ledger = json.loads(self._ledger_path.read_text(encoding='utf-8'))
         except (OSError, json.JSONDecodeError) as error:
             raise BenchmarkError(f'test submission ledger is unreadable: {error}') from error
         if ledger.get('schema') != 'musiclib.benchmark.test-ledger' or ledger.get('version') != 1:
@@ -433,22 +456,37 @@ class FrozenTestExecutor:
         return ledger
 
     def _write_ledger(self, ledger: dict) -> None:
-        self.ledger_path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = self.ledger_path.with_suffix(self.ledger_path.suffix + '.tmp')
+        self._ledger_path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = self._ledger_path.with_suffix(self._ledger_path.suffix + '.tmp')
         temporary.write_text(json.dumps(ledger, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-        temporary.replace(self.ledger_path)
+        temporary.replace(self._ledger_path)
 
-    def run(self, adapter, *, output_dir: str | Path, budget: dict) -> dict:
+    def run(self) -> dict:
+        self._ledger_path.parent.mkdir(parents=True, exist_ok=True)
+        lock = self._ledger_path.with_suffix(self._ledger_path.suffix + '.lock')
+        try:
+            lock.touch(exist_ok=False)
+        except FileExistsError as error:
+            raise BenchmarkError('submission ledger is locked') from error
+        try:
+            return self._submit()
+        finally:
+            lock.unlink()
+
+    def _submit(self) -> dict:
+        adapter = self._adapter
+        budget = self._manifest['configuration']['budgets']
+        task_store = self._load_tasks()
         ledger = self._read_ledger()
-        if ledger.get('manifest_hash') != self.manifest_hash:
+        if ledger.get('manifest_hash') != self._manifest_hash:
             raise BenchmarkError('test ledger belongs to a different frozen manifest')
         submissions = ledger['submissions']
-        if len(submissions) >= self.manifest['submission_limit']:
+        if len(submissions) >= self._manifest['submission_limit']:
             raise BenchmarkError('hidden test submission limit reached')
         metadata = adapter.metadata()
-        if metadata.get('configuration_hash') != self.manifest['configuration_hash']:
+        if metadata.get('configuration_hash') != self._manifest['configuration_hash']:
             raise BenchmarkError('adapter configuration differs from the frozen manifest')
-        if metadata.get('model_hash') != self.manifest['model_hash']:
+        if metadata.get('model_hash') != self._manifest['model_hash']:
             raise BenchmarkError('adapter weights differ from the frozen manifest')
         submission_id = len(submissions) + 1
         ledger['submissions'].append({'submission': submission_id, 'state': 'running',
@@ -456,33 +494,138 @@ class FrozenTestExecutor:
                                       'configuration_hash': metadata['configuration_hash']})
         self._write_ledger(ledger)
         results, audit_records = [], []
-        for task_id in self.task_ids:
-            task = self.benchmark.by_id[task_id]
+        for task_id, task in task_store.items():
             request = {'task_id': task_id, 'task_version': task['version'], 'input': task['input'],
                        'budget': {**budget, 'purpose': 'frozen_test'}}
             started = time.time()
             try:
-                response = adapter.generate(request)
-                result = self.benchmark._score_test(task_id, response, budget.get('format', 'json'))
-                score_data = result.to_dict()
+                response = json.loads(canonical(adapter.generate(copy.deepcopy(request))))
             except Exception as error:
                 response = {'error': str(error)}
                 score_data = {'status': 'adapter_error', 'reward': 0.0}
+            else:
+                score_data = _score_frozen_response(task, response, budget)
             record = {'task_id': task_id, 'request': request, 'response': response,
                       'response_hash': digest(response), 'score': score_data,
                       'elapsed_seconds': time.time() - started}
             audit_records.append(record)
             results.append(float(score_data.get('reward', 0.0)))
-        audit_path = Path(output_dir) / f'hidden-test-{submission_id}.json'
-        audit_path.parent.mkdir(parents=True, exist_ok=True)
-        audit_path.write_text(json.dumps({'manifest': self.manifest, 'adapter': adapter.metadata(),
-                                          'records': audit_records}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        audit_path = self._audit_root / f'hidden-test-{submission_id}.json'
+        audit_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        summary = {'submission': submission_id, 'n': len(results),
+                   'successes': sum(value == 1 for value in results),
+                   'success_rate': sum(results) / len(results)}
+        with audit_path.open('x', encoding='utf-8') as stream:
+            json.dump({'manifest': self._manifest, 'adapter': metadata, 'summary': summary,
+                       'records': audit_records}, stream, ensure_ascii=False, indent=2)
         ledger['submissions'][-1].update({'state': 'completed', 'audit_file': str(audit_path),
                                           'audit_sha256': hashlib.sha256(audit_path.read_bytes()).hexdigest()})
         self._write_ledger(ledger)
-        return {'submission': submission_id, 'n': len(results),
-                'successes': sum(value == 1 for value in results),
-                'success_rate': sum(results) / len(results), 'audit_file': str(audit_path)}
+        return summary
+
+
+def _score_frozen_response(task: dict, response: Any, budget: dict) -> dict:
+    raw = response.get('score', response) if isinstance(response, dict) else response
+    candidate = response if isinstance(raw, dict) else None
+    result = _audit_candidate_impl(task, candidate, input_format=budget.get('format', 'json'))
+    return json.loads(canonical(result.to_dict()))
+
+
+def _contains_answer_key(value: Any) -> bool:
+    forbidden = {'target', 'answer', 'standardanswer', 'referencesolution', 'reference',
+                 'solution', 'gold', 'goldanswer', 'groundtruth', 'targetscore', 'referencescore'}
+    if isinstance(value, dict):
+        return any(str(key).casefold().replace('_', '').replace('-', '') in forbidden or _contains_answer_key(child)
+                   for key, child in value.items())
+    if isinstance(value, list):
+        return any(_contains_answer_key(item) for item in value)
+    return False
+
+
+def _test_inputs(payload: Any) -> dict[str, dict]:
+    tasks = payload.get('tasks') if isinstance(payload, dict) and set(payload) == {'tasks'} else payload
+    if not isinstance(tasks, list) or not tasks:
+        raise BenchmarkError('frozen test input file must contain a nonempty task list')
+    result = {}
+    for task in tasks:
+        if not isinstance(task, dict) or task.get('split') != 'test' or _contains_answer_key(task):
+            raise BenchmarkError('frozen test requires target-free test inputs')
+        _required(task, ('task_id', 'version', 'task_type', 'rules', 'input'), 'test task')
+        if not isinstance(task['input'], dict) or not isinstance(task['task_id'], str) or not task['task_id']:
+            raise BenchmarkError('invalid test task input or ID')
+        if task['task_id'] in result:
+            raise BenchmarkError('duplicate test task ID')
+        result[task['task_id']] = task
+    return result
+
+
+class FrozenTestExecutor:
+    __slots__ = ('__submit',)
+
+    def __init__(self, submit):
+        self.__submit = submit
+
+    def run(self) -> dict:
+        return self.__submit()
+
+
+def load_frozen_test_executor(task_input_path: str | Path, *, frozen_manifest: dict, adapter,
+                              ledger_path: str | Path, audit_root: str | Path):
+    backend = _FrozenSubmission(Path(task_input_path), frozen_manifest=frozen_manifest, adapter=adapter,
+                                ledger_path=ledger_path, audit_root=audit_root)
+    return FrozenTestExecutor(backend.run)
+
+
+def replay_test_audit(audit_path: str | Path, task_input_path: str | Path, *, ledger_path: str | Path) -> dict:
+    """Recompute every stored final score from the audit file and separate target-free task inputs."""
+    audit_file = Path(audit_path)
+    task_file = Path(task_input_path)
+    try:
+        raw = audit_file.read_bytes()
+        audit = json.loads(raw)
+        ledger = json.loads(Path(ledger_path).read_text(encoding='utf-8'))
+        payload = json.loads(task_file.read_text(encoding='utf-8'))
+    except (OSError, json.JSONDecodeError) as error:
+        raise BenchmarkError(f'audit replay input is unreadable: {error}') from error
+    task_map = _test_inputs(payload)
+    audit_hash = hashlib.sha256(raw).hexdigest()
+    submission = audit['summary']['submission']
+    manifest = audit['manifest']
+    if ledger.get('manifest_hash') != digest(manifest) or not any(
+            row.get('submission') == submission and row.get('state') == 'completed'
+            and row.get('audit_sha256') == audit_hash for row in ledger['submissions']):
+        raise BenchmarkError('audit file does not match the completed submission ledger')
+    if manifest.get('test_task_hashes') != {key: digest(task) for key, task in task_map.items()}:
+        raise BenchmarkError('audit test task hashes differ from the frozen manifest')
+    budget = manifest['configuration']['budgets']
+    records = audit['records']
+    record_ids = [record.get('task_id') for record in records]
+    if len(record_ids) != len(set(record_ids)) or set(record_ids) != set(task_map):
+        raise BenchmarkError('audit records do not match the frozen test task IDs')
+    differences, successes = [], 0
+    for record in records:
+        task_id = record['task_id']
+        task = task_map[task_id]
+        if digest(record.get('response')) != record.get('response_hash'):
+            differences.append({'task_id': task_id, 'reason': 'response hash does not match archived response'})
+        if record['request'] != {'task_id': task_id, 'task_version': task['version'], 'input': task['input'],
+                                 'budget': {**budget, 'purpose': 'frozen_test'}}:
+            raise BenchmarkError(f'audit request differs from frozen task {task_id}')
+        if record['score'].get('status') == 'adapter_error':
+            if not isinstance(record['response'], dict) or 'error' not in record['response']:
+                differences.append({'task_id': task_id, 'reason': 'adapter error record is malformed'})
+            recalculated = {'status': 'adapter_error', 'reward': 0.0}
+        else:
+            recalculated = _score_frozen_response(task, record['response'], budget)
+        successes += int(recalculated['reward'] == 1)
+        if recalculated != record['score']:
+            differences.append({'task_id': task_id, 'stored': record['score'], 'recalculated': recalculated})
+    summary = {'submission': submission, 'n': len(records), 'successes': successes,
+               'success_rate': successes / len(records)}
+    if summary != audit['summary']:
+        differences.append({'stored': audit['summary'], 'recalculated': summary})
+    return {'audit_sha256': audit_hash, 'summary': summary, 'records': len(records),
+            'matches': not differences, 'differences': differences}
 
 
 def validate_corpus(tasks: list[dict]) -> dict:

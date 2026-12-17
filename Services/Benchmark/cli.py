@@ -3,12 +3,12 @@
 import argparse
 import json
 import hashlib
-import sys
 from pathlib import Path
 
-from benchmark import (Benchmark, BenchmarkError, CallableAdapter, CommandAdapter,
-                       FrozenTestExecutor, SymbolicMarkovModel, audit_candidate,
-                       evaluate_pair, score_distribution, training_manifest, validate_corpus)
+from benchmark import (Benchmark, BenchmarkError, SymbolicMarkovModel,
+                       _test_inputs, audit_candidate,
+                       evaluate_pair, replay_test_audit, score_distribution,
+                       training_manifest, validate_corpus)
 
 
 def _read(path):
@@ -53,6 +53,10 @@ def main(argv=None):
     metrics.add_argument('reference')
     metrics.add_argument('--train', required=True, help='training-only sequences used to freeze the embedding protocol')
     metrics.add_argument('--output')
+    replay = commands.add_parser('replay-test-audit')
+    replay.add_argument('audit')
+    replay.add_argument('test_inputs')
+    replay.add_argument('--ledger', required=True)
     acceptance = commands.add_parser('acceptance')
     acceptance.add_argument('--tasks', required=True)
     acceptance.add_argument('--profile', required=True)
@@ -60,6 +64,7 @@ def main(argv=None):
     acceptance.add_argument('--out', required=True)
     full = commands.add_parser('full-acceptance')
     full.add_argument('--tasks', required=True)
+    full.add_argument('--test-inputs', required=True)
     full.add_argument('--profile', required=True)
     full.add_argument('--train-sequences', required=True)
     full.add_argument('--candidates', required=True)
@@ -75,12 +80,17 @@ def main(argv=None):
             updated_candidates = _read(args.updated_candidates)
             output = Path(args.out_dir)
             output.mkdir(parents=True, exist_ok=True)
-            split = {name: [task for task in tasks if task['split'] == name]
-                     for name in ('train', 'dev', 'test')}
-            if not all(split[name] for name in split):
+            private = Path(args.test_inputs).resolve().parent
+            if output.resolve() in (private, *private.parents):
+                raise BenchmarkError('store hidden inputs outside the report directory')
+            if any(task.get('split') not in ('train', 'dev') for task in tasks):
+                raise BenchmarkError('--tasks must contain only train and dev tasks')
+            split = {name: [task for task in tasks if task['split'] == name] for name in ('train', 'dev')}
+            split['test'] = list(_test_inputs(_read(args.test_inputs)).values())
+            if not all(split.values()):
                 raise BenchmarkError('full acceptance requires nonempty train, dev and test splits')
-            corpus_audit = validate_corpus(tasks)
-            manifest = training_manifest(tasks)
+            corpus_audit = validate_corpus(tasks + split['test'])
+            manifest = training_manifest(tasks + split['test'])
             _write(output / 'training-manifest.json', manifest)
             training_rows = []
             for item in candidates:
@@ -108,13 +118,13 @@ def main(argv=None):
             initial_path, updated_path = output / 'initial.json', output / 'updated.json'
             initial.save(initial_path)
             updated.save(updated_path)
-            benchmark = Benchmark(split['dev'], profile)
             report_rows = []
             by_id = {task['task_id']: task for task in split['dev']}
             for item in updated_candidates:
                 if item['task_id'] not in by_id:
                     raise BenchmarkError('updated candidate references a non-dev task')
-                report_rows.append(benchmark.score(item['task_id'], item['candidate'], item.get('format', 'json')).to_dict())
+                report_rows.append(audit_candidate(by_id[item['task_id']], item['candidate'],
+                                                   input_format=item.get('format', 'json')).to_dict())
             _write(output / 'dev-report.json', {'profile': profile, 'corpus': corpus_audit,
                                                  'checkpoint_training_hashes': [initial.training_hash, updated.training_hash],
                                                  'results': report_rows})
@@ -123,10 +133,10 @@ def main(argv=None):
             for task in split['dev']:
                 initial_item = next((x for x in candidates if x.get('task_id') == task['task_id']), None)
                 updated_item = next((x for x in updated_candidates if x.get('task_id') == task['task_id']), None)
-                initial_scores.append(float(benchmark.score(task['task_id'], initial_item['candidate'],
-                                                            initial_item.get('format', 'json')).reward) if initial_item else 0.0)
-                updated_scores.append(float(benchmark.score(task['task_id'], updated_item['candidate'],
-                                                            updated_item.get('format', 'json')).reward) if updated_item else 0.0)
+                initial_scores.append(float(audit_candidate(task, initial_item['candidate'],
+                                                            input_format=initial_item.get('format', 'json')).reward) if initial_item else 0.0)
+                updated_scores.append(float(audit_candidate(task, updated_item['candidate'],
+                                                            input_format=updated_item.get('format', 'json')).reward) if updated_item else 0.0)
             group_names = [task['source_group'] for task in split['dev']]
             _write(output / 'checkpoint-comparison.json', evaluate_pair(initial_scores, updated_scores,
                     seed=args.seed, repetitions=int(profile['interval']['resamples']), groups=group_names))
@@ -139,12 +149,12 @@ def main(argv=None):
                                'submission_limit': profile['hidden_test']['submission_limit'],
                                'test_task_hashes': {task['task_id']: __import__('benchmark').digest(task)
                                                     for task in split['test']}}
-            _write(output / 'frozen-test-manifest.json', frozen_manifest)
+            _write(private / 'frozen-test-manifest.json', frozen_manifest)
             summary = {'schema': 'musiclib.benchmark.full-acceptance', 'version': 1,
                        'corpus': corpus_audit, 'training_manifest': str(output / 'training-manifest.json'),
                        'sft_rows': len(training_rows), 'initial_checkpoint': str(initial_path),
                        'updated_checkpoint': str(updated_path), 'dev_report': str(output / 'dev-report.json'),
-                       'test_status': 'frozen executor required; no test item was read or scored'}
+                       'test_status': 'test inputs validated and frozen; submission pending'}
             _write(output / 'summary.json', summary)
             print(json.dumps({'summary': str(output / 'summary.json'), 'dev_tasks': len(report_rows),
                               'sft_rows': len(training_rows)}))
@@ -156,6 +166,11 @@ def main(argv=None):
         elif args.command == 'audit-corpus':
             result = validate_corpus(_read(args.tasks))
             print(json.dumps(result, ensure_ascii=False, indent=2))
+        elif args.command == 'replay-test-audit':
+            result = replay_test_audit(args.audit, args.test_inputs, ledger_path=args.ledger)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            if not result['matches']:
+                parser.exit(1, 'benchmark: audit replay differs from archived scores\n')
         elif args.command == 'training-manifest':
             result = training_manifest(_read(args.tasks))
             _write(args.output, result)

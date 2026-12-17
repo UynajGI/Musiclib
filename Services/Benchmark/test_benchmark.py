@@ -6,9 +6,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from benchmark import (Benchmark, BenchmarkError, SymbolicMarkovModel, audit_candidate,
-                       evaluate_pair, make_preferences, make_sft, make_task, score_distribution,
-                       training_manifest, validate_corpus)
+from benchmark import (Benchmark, BenchmarkError, CallableAdapter, SymbolicMarkovModel,
+                       audit_candidate, batch_reward, digest, evaluate_pair, load_frozen_test_executor,
+                       make_preferences, make_sft, make_task, replay_test_audit,
+                       score_distribution, training_manifest, validate_corpus)
 from Services.Composer.generator_plan import Plan
 from Services.Composer.composer import build_score
 
@@ -114,9 +115,14 @@ class BenchmarkIntegration(unittest.TestCase):
         unlicensed['rights']['training_allowed'] = False
         with self.assertRaises(BenchmarkError):
             make_sft(unlicensed, [{'score': self.score}])
-        self.task['split'] = 'test'
+        unlicensed = copy.deepcopy(self.task)
+        unlicensed['split'] = 'dev'
         with self.assertRaises(BenchmarkError):
-            make_sft(self.task, [{'score': self.score}])
+            make_sft(unlicensed, [{'score': self.score}])
+        unlicensed = copy.deepcopy(self.task)
+        unlicensed['split'] = 'test'
+        with self.assertRaises(BenchmarkError):
+            make_sft(unlicensed, [{'score': self.score}])
         tasks = [dict(self.task, task_id=f'x-{i}', domain=f'd{i}', split=split)
                  for i, split in enumerate(('train', 'dev', 'test'))]
         tasks[1]['source_group'] = tasks[0]['source_group']
@@ -132,9 +138,83 @@ class BenchmarkIntegration(unittest.TestCase):
         manifest = training_manifest(tasks)
         self.assertEqual(manifest['task_ids'], ['train-1'])
         self.assertNotIn('test-task', json.dumps(manifest))
-        benchmark = Benchmark(tasks, {'profile_id': 'integration'})
         with self.assertRaises(BenchmarkError):
-            benchmark.score('test-task', self.score)
+            Benchmark(tasks, {'profile_id': 'integration'})
+        with self.assertRaises(BenchmarkError):
+            audit_candidate(tasks[2], self.score)
+        third = dict(tasks[2], task_id='train-2', split='train')
+        corpus = Benchmark([*tasks[:2], third], {'profile_id': 'integration'})
+        self.assertEqual(corpus.score('dev-task', self.score).reward, 1.0)
+        with self.assertRaises(BenchmarkError):
+            corpus.score('test-task', self.score)
+        for task in tasks[1:]:
+            with self.assertRaises(BenchmarkError):
+                batch_reward(corpus, [{'task_id': task['task_id'], 'output': self.score}])
+            with self.assertRaises(BenchmarkError):
+                make_preferences(task, self.score, self.score)
+            with self.assertRaises(BenchmarkError):
+                make_sft(task, [self.score])
+        with self.assertRaises(BenchmarkError):
+            Benchmark([tasks[0], dict(tasks[1], target=self.score), third], {})
+        config = {'budgets': {'format': 'json'}}
+        with tempfile.TemporaryDirectory() as tmp:
+            test_inputs = Path(tmp) / 'test-inputs.json'
+            for key in ('target', 'reference_solution', 'standardAnswer', 'gold'):
+                hidden = copy.deepcopy(tasks[2])
+                hidden.pop('target', None)
+                if key == 'target':
+                    hidden[key] = self.score
+                else:
+                    hidden['input']['nested'] = [{key: self.score}]
+                test_inputs.write_text(json.dumps([hidden]), encoding='utf-8')
+                with self.assertRaisesRegex(BenchmarkError, 'target-free'):
+                    load_frozen_test_executor(test_inputs, adapter=None, frozen_manifest={
+                        'model_hash': 'model', 'configuration': config, 'configuration_hash': digest(config),
+                        'test_task_hashes': {'test-task': digest(hidden)}, 'submission_limit': 1},
+                        ledger_path=Path(tmp) / 'ledger.json', audit_root=Path(tmp) / 'audit')
+
+    def test_frozen_test_api_hides_tasks_and_replays_audit_path(self):
+        test_task = make_task('test-1', 'constrained_generation', self.plan,
+                              source_group='hidden-group', split='test', rules=['range'],
+                              harmony=['I'], training_allowed=False)
+        self.assertNotIn('target', test_task)
+        config = {'temperature': 0, 'budgets': {'format': 'json'}}
+        model_hash = 'weights-sha256'
+        adapter = CallableAdapter(lambda request: {'score': self.score}, name='integration-model',
+                                  model_version='1', model_hash=model_hash, configuration=config)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            inputs = root / 'test-inputs.json'
+            inputs.write_text(json.dumps([test_task]), encoding='utf-8')
+            frozen = {'model_hash': model_hash, 'configuration_hash': digest(config), 'configuration': config,
+                      'test_task_hashes': {'test-1': digest(test_task)}, 'submission_limit': 1}
+            ledger_path = root / 'ledger.json'
+            executor = load_frozen_test_executor(inputs, adapter=adapter, frozen_manifest=frozen,
+                                                 ledger_path=ledger_path, audit_root=root / 'audit')
+            with self.assertRaises(TypeError):
+                executor.run(adapter, budget={'format': 'json'})
+            inputs.write_text(json.dumps([dict(test_task, seed=11)]), encoding='utf-8')
+            with self.assertRaisesRegex(BenchmarkError, 'hashes'):
+                executor.run()
+            inputs.write_text(json.dumps([test_task]), encoding='utf-8')
+            summary = executor.run()
+            self.assertEqual(summary, {'submission': 1, 'n': 1, 'successes': 1, 'success_rate': 1.0})
+            with self.assertRaisesRegex(BenchmarkError, 'limit'):
+                executor.run()
+            for name in ('benchmark', 'tasks', '_tasks', 'score', 'adapter', 'audit_file', 'by_id'):
+                self.assertFalse(hasattr(executor, name))
+            ledger = json.loads(ledger_path.read_text(encoding='utf-8'))
+            audit = Path(ledger['submissions'][0]['audit_file'])
+            self.assertEqual(audit.parent.resolve(), (root / 'audit').resolve())
+            replay = replay_test_audit(audit, inputs, ledger_path=ledger_path)
+            self.assertTrue(replay['matches'])
+            self.assertEqual(replay['summary'], summary)
+            self.assertEqual(ledger['submissions'][0]['audit_sha256'], replay['audit_sha256'])
+            altered = json.loads(audit.read_text(encoding='utf-8'))
+            altered['records'][0]['score']['reward'] = 0.0
+            audit.write_text(json.dumps(altered), encoding='utf-8')
+            with self.assertRaisesRegex(BenchmarkError, 'ledger'):
+                replay_test_audit(audit, inputs, ledger_path=ledger_path)
 
     def test_muspy_mgeval_and_train_only_frechet_crosscheck(self):
         sequences = [[60, 64], [60, 64]]

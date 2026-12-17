@@ -9,7 +9,7 @@
 ```sh
 python -m pip install -r Services/IO/requirements.txt -r Services/Composer/requirements.txt -r Services/Benchmark/requirements.txt
 python -m unittest discover -s Services/Benchmark -p 'test_*.py' -v
-python Services/Benchmark/cli.py full-acceptance --tasks DATA/tasks.json --profile Services/Benchmark/profile.json --train-sequences DATA/train-sequences.json --candidates RUN/train-candidates.json --updated-candidates RUN/dev-updated-candidates.json --out-dir RUN/full-acceptance
+python Services/Benchmark/cli.py full-acceptance --tasks DATA/tasks.json --test-inputs private/test-inputs.json --profile Services/Benchmark/profile.json --train-sequences DATA/train-sequences.json --candidates RUN/train-candidates.json --updated-candidates RUN/dev-updated-candidates.json --out-dir RUN/full-acceptance
 ```
 
 `full-acceptance` 会生成许可校验的训练清单、SFT/偏好数据、初始和更新检查点、dev 逐题报告、来源组配对区间和冻结 test 清单。冻结后，执行器由调用方按前述 SDK 示例通过只返回汇总的隔离路径发起。
@@ -20,7 +20,7 @@ python Services/Benchmark/cli.py full-acceptance --tasks DATA/tasks.json --profi
 python Services/Benchmark/cli.py acceptance --tasks DATA/tasks.json --profile DATA/profile.json --candidates RUN/candidates.json --out RUN/acceptance-report.json
 ```
 
-输入数据必须是版本化 JSON。任务字段参见 `schemas/task.schema.json`；Profile 定义主指标、调用预算、复现级别和统计策略；候选数组每项包含 `task_id`、`candidate`、可选 `candidate_id` 与 `format`。训练任务批量评分仅接受 `train` ID。`dev` 仅可用于检查点比较；`test` 运行必须由 `Benchmark.run` 传入 `purpose=frozen_test` 的独立执行环境。
+输入数据必须是版本化 JSON。任务字段参见 `schemas/task.schema.json`；Profile 定义主指标、调用预算、复现级别和统计策略；候选数组每项包含 `task_id`、`candidate`、可选 `candidate_id` 与 `format`。普通 Benchmark 只加载 train/dev，不接受 test task；逐题评分可用于开发集诊断，训练奖励和导出只接受有授权的 train 题。隐藏测试输入单独存为无 target 的 JSON，由 `load_frozen_test_executor` 加载；答案另存于隔离文件且不进入请求或评分输入。
 
 ## SDK 与判定
 
@@ -42,14 +42,23 @@ print(result.to_dict())
 
 `CallableAdapter` 提供进程内生成接口，`CommandAdapter` 以 JSON stdin/stdout 调用本地模型进程；两者接收相同请求并记录固定模型、配置摘要和时间预算。`Benchmark.run` 保留每次重试状态和响应哈希。`FrozenTestExecutor` 要求冻结清单含模型权重摘要、推理配置摘要和固定提交上限，并将尝试状态持久化到独立 ledger。执行器只返回总体成功数和比例，逐题原始响应、判定和证书写入隔离审计文件；普通 `Benchmark.run`、直接 `Benchmark.score` 与 `acceptance` CLI 都拒绝访问 test 题。`full-acceptance` 命令生成冻结清单与 dev 比较报告，test 提交仍通过上面的独立 SDK 入口运行。
 
+以下代码由隔离执行进程运行。`adapter` 由审计方按冻结配置创建，返回内联 JSON 谱面。`full-acceptance` 将冻结清单写到独立题面所在目录。
+
 ```python
-from Services.Benchmark import FrozenTestExecutor
-executor = FrozenTestExecutor(benchmark, frozen_manifest={
-    'model_hash': model_hash,
-    'configuration_hash': configuration_hash,
-    'submission_limit': 1,
-}, ledger_path='private/test-submissions.json')
-summary = executor.run(adapter, output_dir='private/test-audit', budget=profile['budgets'])
+import json
+from pathlib import Path
+from Services.Benchmark import load_frozen_test_executor
+
+manifest = json.loads(Path('private/frozen-test-manifest.json').read_text(encoding='utf-8'))
+executor = load_frozen_test_executor('private/test-inputs.json', frozen_manifest=manifest,
+    adapter=adapter, ledger_path='private/test-submissions.json', audit_root='private/test-audit')
+summary = executor.run()
+```
+
+审计方按台账记录的文件名核对归档摘要，复算逐题判定、成功数、分母与通过率：
+
+```sh
+python Services/Benchmark/cli.py replay-test-audit private/test-audit/hidden-test-1.json private/test-inputs.json --ledger private/test-submissions.json
 ```
 
 `SymbolicMarkovModel` 是可重建的 CPU 符号音程序列模型，按训练材料拟合音程/音级条件的转移计数，权重以 JSON 检查点保存；生成过程不调用 Composer、不读取目标答案。`train` 与 `generate` 命令可用于基线以及真实材料训练流水线。它是可解释的轻量生成基线，不等同大型预训练模型。检查点比较采用任务配对、来源组为抽样单位的 bootstrap 区间。
@@ -66,4 +75,4 @@ MusicXML、MIDI 与 LilyPond 读取复用 `Services/IO/score_io.py` 解析器，
 
 ## 当前实现边界
 
-SDK、格式入口、策略接口、训练和报告结构已经落地。真实模型 API 连接器由适配器实现 `generate(request)` 与 `metadata()`；具体数据集内容、模型权重、外部运行预算与 218 验收产物由运行方提供。隐藏测试执行器不包含训练评分导出接口；需要在独立进程/凭证和冻结清单上部署后执行外部验收。
+SDK、格式入口、策略接口、训练和报告结构已经落地。真实模型 API 连接器由适配器实现 `generate(request)` 与 `metadata()`；具体数据集内容、模型权重、外部运行预算与 218 验收产物由运行方提供。隐藏测试只返回提交编号、样本数、成功数和通过率。审计文件包含原始响应和可重算分数；`replay_test_audit(audit_path, test_inputs_path, ledger_path=ledger_path)` 从分开的无答案题面复算逐题分数并校验报告一致性。目标答案由数据管线存入独立目标库，不进入 test input、冻结请求或运行审计文件。运行方须用独立进程和文件权限隔离题库、台账与审计目录，向提交方只开放 `run()` 对应的服务接口。
