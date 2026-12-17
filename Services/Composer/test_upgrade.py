@@ -74,6 +74,11 @@ class Benchmark(unittest.TestCase):
                 self.assertNotEqual(edit['before'],edit['after'])
                 self.assertEqual(edit['dependencies']['changed_events'],[edit['event']])
                 self.assertEqual(edit['whole']['checked_bars'],2)
+                self.assertIn('process_peak_bytes',row['result'])
+                invalid = deepcopy(row)
+                invalid['result']['rewrite']['after'] = edit['before']
+                with self.assertRaisesRegex(ValueError,'rewrite'):
+                    verify_witness(invalid)
                 self.assertEqual(edit['whole']['dependencies']['changed_events'],['0:'+edit['event']])
                 self.assertGreater(edit['whole']['dependencies']['reused_instances'],0)
                 row['result']['witness']['score']['voices'][0][0]['pitch'] = None

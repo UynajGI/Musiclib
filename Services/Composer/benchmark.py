@@ -47,11 +47,21 @@ def build_case(bars, voices, seed, task='fixed'):
 
 
 def _revision():
-    try:
-        root = Path(__file__).resolve().parents[2]
+    root = Path(__file__).resolve().parents[2]
+    if (root / '.git').exists():
         return subprocess.run(['git','-C',str(root),'rev-parse','HEAD'],capture_output=True,text=True,check=True).stdout.strip()
-    except (OSError,subprocess.CalledProcessError):
+    revision = os.environ.get('MUSICLIB_ARCHIVE_REVISION')
+    if revision and (len(revision) != 40 or any(c not in '0123456789abcdef' for c in revision)):
+        raise ValueError('MUSICLIB_ARCHIVE_REVISION requires a full Git SHA-1')
+    return revision
+
+
+def _process_peak_bytes():
+    if sys.platform not in ('linux','darwin'):
         return None
+    import resource
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return peak if sys.platform == 'darwin' else 1024*peak
 
 
 def _dependencies():
@@ -78,7 +88,11 @@ def verify_witness(row):
     rewrite = result.get('rewrite',{})
     if rewrite.get('whole'):
         whole = _whole_rewrite(plan,witness,rewrite['whole']['pitch'])
-        if whole['score_sha256']!=rewrite['whole']['score_sha256']:
+        first = witness['score']['voices'][0][0]
+        if (rewrite.get('status') != 'passed' or rewrite.get('before') != c._midi_pitch(first['pitch'])
+                or rewrite.get('after') != c._midi_pitch(whole['pitch']) or rewrite['before'] == rewrite['after']
+                or first['id'] != '0:' + str(rewrite.get('event'))
+                or any(whole[k] != rewrite['whole'].get(k) for k in ('score_sha256','checked_bars','dependencies'))):
             raise ValueError('changed benchmark rewrite')
     return report['status']
 
@@ -185,7 +199,8 @@ def _sample(bars,voices,task,seed,max_nodes,timeout_ms,cells):
     except Exception as error:
         result.update(status='error',stop=type(error).__name__,error=str(error))
     finally:
-        result.update(peak_bytes=tracemalloc.get_traced_memory()[1],elapsed_s=perf_counter()-started)
+        result.update(peak_bytes=tracemalloc.get_traced_memory()[1],elapsed_s=perf_counter()-started,
+                      process_peak_bytes=_process_peak_bytes())
         if owned:
             tracemalloc.stop()
     return row
