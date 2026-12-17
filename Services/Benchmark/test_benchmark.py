@@ -48,8 +48,11 @@ class BenchmarkIntegration(unittest.TestCase):
 
     def test_empty_and_missing_fields_fail_separately(self):
         self.assertFalse(audit_candidate(self.task, {'version': 1, 'voices': []}).parseable)
-        missing = {'version': 1, 'voices': [[{'pitch': None, 'duration': [1, 1]}]]}
-        self.assertFalse(audit_candidate(self.task, missing).parseable)
+        incompatible = {'version': 1, 'voices': [[{'pitch': None, 'duration': [1, 1]}]]}
+        result = audit_candidate(self.task, incompatible)
+        self.assertTrue(result.parseable)
+        self.assertEqual(result.status, 'task_mismatch')
+        self.assertEqual(result.reward, 0.0)
 
     def test_external_musicxml_is_reparsed_for_scoring(self):
         from benchmark import ROOT

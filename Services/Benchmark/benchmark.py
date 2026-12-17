@@ -139,6 +139,8 @@ def _load_score(candidate: Any, input_format: str) -> tuple[dict, dict]:
                 loss = {'source_format': input_format, 'lost_fields': [], 'notes': []}
     else:
         raise BenchmarkError('candidate must be ScoreData or an input file path')
+    if any('pitch' not in event for voice in score.get('voices', []) for event in voice):
+        raise BenchmarkError('ScoreData event is missing pitch')
     validate_score(score)
     score_events(score)
     return score, loss
@@ -214,8 +216,20 @@ def _audit_candidate_impl(task: dict, candidate: Any, *, input_format: str = 'js
         plan = None
     rule_results, counterexamples, certificate, audit = [], [], None, None
     if plan is not None and task.get('harmony'):
-        report = verify_plan(plan, score, task['harmony'])
-        certificate = generator_certificate(plan, score, task['harmony'])
+        try:
+            report = verify_plan(plan, score, task['harmony'])
+            certificate = generator_certificate(plan, score, task['harmony'])
+        except (KeyError, TypeError, ValueError) as error:
+            return ScoreResult(task['task_id'], True, False, 'task_mismatch', 0.0,
+                               [{'rule_id': rule, 'valid': False, 'layer': 'uncheckable',
+                                 'applicable': False, 'coverage': 0,
+                                 'reason': 'candidate and task are incompatible'} for rule in task['rules']],
+                               0.0, [],
+                               {'declared': len(task['rules']), 'checked': 0,
+                                'uncheckable': list(task['rules'])},
+                               {**projection, 'error': str(error)},
+                               [{'kind': 'task_mismatch', 'error': str(error)}],
+                               None, {'status': 'not_run', 'reason': 'task_mismatch'}, digest(score))
         missing_spelling = 'pitch_spelling' in projection.get('lost_fields', [])
         unavailable_rules = {rule['id'] for rule in plan.data['rules']
                              if missing_spelling and rule.get('kind') == 'leap-recovery'}
