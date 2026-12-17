@@ -477,6 +477,32 @@ class Structure(unittest.TestCase):
         self.assertIn('attack_count',[v['kind'] for v in verify_plan(plan,bad,chosen.harmony)['violations']])
 
 
+class LocalGrammar(unittest.TestCase):
+    def test_import_and_solve(self):
+        from Services.Composer import Grammar
+        source = '''(rule (line) (sub C4) 0.5)
+(rule (line) (C4. R8) 0.5)
+(rule (sub) (C8/3 C8/3 A8/3) 3)
+(rule (sub) (C4) 1)
+(rule (other Y) (sub (other (- Y 120))) 1.0)'''
+        g = Grammar.from_improvisor(source,start='line',length=2,version='local-1')
+        rows = g.expand()
+        self.assertEqual([r['probability'] for r in rows],[[3,8],[1,8],[1,2]])
+        self.assertEqual(rows[0]['events'][-2],['A',[1,3]])
+        self.assertEqual(rows[-1]['events'],[['C',[3,2]],['R',[1,2]]])
+        base = Plan(key='C major',meter=(2,4),sections=[('A',1)],parts={'x':(59,64)})
+        plan = base.harmony(['I']).propose('x',g,hard=True)
+        result = solve(Plan.restore(plan.data),seed=8,max_solutions=1)
+        candidate, = result.candidates
+        self.assertEqual(verify_plan(plan,candidate.score,candidate.harmony)['status'],'passed')
+        self.assertIn('grammar_0_checked',generator_certificate(plan,candidate.score,candidate.harmony)['expected'])
+        for name in ('other','undefined'):
+            with self.assertRaisesRegex(ValueError,'production'):
+                Grammar.from_improvisor(source,start=name,length=2,version='local-1')
+        with self.assertRaisesRegex(ValueError,'weight'):
+            Grammar.from_improvisor('(rule (line) (X2) 0)',start='line',length=2,version='local-1')
+
+
 class Materials(unittest.TestCase):
     def test_all_interval_rows(self):
         from Services.Composer import all_interval_rows, generate

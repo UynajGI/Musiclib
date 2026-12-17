@@ -245,6 +245,57 @@ class Grammar:
     def bar(cls, length, alternatives, **settings):
         return cls(length, {'bar': alternatives}, **settings)
 
+    @classmethod
+    def from_improvisor(cls, text: str, *, start: str, length, version: str, **settings) -> Grammar:
+        if not version.strip():
+            raise ValueError('grammar version required')
+        rules = {}
+        unsupported = set()
+        for line in text.splitlines():
+            line = line.partition(';')[0].strip()
+            if not line.startswith(('(rule','(base')):
+                continue
+            match = re.fullmatch(r'\(rule\s+\((\w+)\)\s+\(([^()]*)\)\s+([^()\s]+)\)',line)
+            if not match:
+                name = re.match(r'\((?:rule|base)\s+\((\w+)',line)
+                if name is None:
+                    raise ValueError('invalid grammar production')
+                unsupported.add(name[1])
+                continue
+            rules.setdefault(match[1],[]).append((match[3],match[2].split()))
+        productions = {}
+        pending = [start]
+        while pending:
+            name = pending.pop()
+            if name in productions:
+                continue
+            if name in unsupported or name not in rules:
+                raise ValueError('unsupported or missing production: '+name)
+            options = []
+            for raw,body in rules[name]:
+                weight = q(raw)
+                if weight<=0:
+                    raise ValueError('positive production weight required')
+                tokens = []
+                for token in body:
+                    leaf = re.fullmatch(r'([CSARLX])([1-9]\d*)(?:/([1-9]\d*))?(\.*)',token)
+                    if not leaf:
+                        pending.append(token)
+                        tokens.append(token)
+                        continue
+                    duration = Fraction(4,int(leaf[2]))
+                    if leaf[3]:
+                        count = int(leaf[3])
+                        if count<2:
+                            raise ValueError('invalid tuplet')
+                        duration *= Fraction(count-1,count)
+                    duration *= 2-Fraction(1,2**len(leaf[4]))
+                    tokens.append(f'{leaf[1]}({duration})')
+                options.append((weight,' '.join(tokens)))
+            total = sum(w for w,_ in options)
+            productions[name] = [[pair(w/total),body] for w,body in options]
+        return cls(length,productions,start=start,version=version,**settings)
+
     def expand(self, *, context=None, optional=False):
         context = context or {}
         if self.direction not in (-1, 1) or min(self.depth, self.max_events, self.limit) <= 0:
