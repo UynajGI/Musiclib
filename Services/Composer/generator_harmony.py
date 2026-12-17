@@ -255,9 +255,9 @@ def harmony_constraints(data, lines):
             yield 'pedal_duration', [], lambda: False
         else:
             x = pedal[0][2]
-            last = len(data['track'])-1
+            final_slot = len(data['track'])-1
             yield 'pedal_root', ['h:0',x], lambda s,k: k%12 == tones(data,0,s)[0]
-            yield 'pedal_return', [f'h:{last}',x], lambda s,k: k%12 in tones(data,last,s)
+            yield 'pedal_return', [f'h:{final_slot}',x], lambda s,k: k%12 in tones(data,final_slot,s)
             for line in lines.values():
                 for _,_,y in line:
                     if y:
