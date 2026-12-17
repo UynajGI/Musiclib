@@ -198,11 +198,11 @@ def accompany(plan, voices, style, pattern):
     data = plan.data
     if isinstance(voices,str):
         voices = [voices]
-    presets = dict(chord=[1], broken=[1,3,2,3], pedal=[1], rhythm=[1,0,1,1], bass=[1,3], drums=[36,42,38,42])
+    presets = dict(chord=[1], broken=[1,3,2,3], pedal=[1], pedal_bass=[1], rhythm=[1,0,1,1], bass=[1,3], drums=[36,42,38,42])
     if style not in presets or not voices or len(set(voices)) != len(voices):
         raise ValueError('invalid accompaniment style or voices')
     order = presets[style] if pattern is None else list(pattern)
-    if style == 'pedal' and order != [1]:
+    if style in ('pedal','pedal_bass') and order != [1]:
         raise ValueError('pedal sustains the first root')
     chord_width = min(len(tones(data,i,s)) for i,row in enumerate(track(data)) for s in row['choices'])
     if not order or any(type(i)!=int or (i and not (35<=i<=81 if style=='drums' else 1<=i<=chord_width)) for i in order):
@@ -213,10 +213,9 @@ def accompany(plan, voices, style, pattern):
         raise ValueError('accompaniment exceeds available chord width')
     for i,part in enumerate(voices):
         events = []
-        if style == 'pedal':
-            events = [Note(Relative('chord',1),boundary(data,data['bars']))]
-            plan = plan.line(part,events)
-            continue
+        if style in ('pedal','pedal_bass'):
+            plan = plan.line(part,[Note(Relative('chord',1),boundary(data,data['bars']))])
+            return plan._update(pedal_bass=part) if style == 'pedal_bass' else plan
         for span in track(data):
             duration = (q(span['end']) - q(span['start'])) / len(order)
             for n in order:

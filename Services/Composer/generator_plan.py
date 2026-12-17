@@ -525,6 +525,12 @@ class Plan:
             items, record = _bound_material(part,binding['source'],binding['fit'],target)
             if record != binding or items != data['lines'][part]:
                 raise ValueError('inconsistent material binding')
+        if 'pedal_bass' in data:
+            part = data['pedal_bass']
+            expected = event_data(Note(Relative('chord',1),boundary(data,data['bars'])))
+            if (data['version'] < 2 or not data.get('track') or data.get('chorale') or data.get('figured')
+                    or len(data['names']) < 2 or part != data['names'][-1] or data['lines'].get(part) != [expected]):
+                raise ValueError('pedal bass requires the last voice below a non-chorale progression')
         if 'performance' in data:
             from .ensemble import validate_performance
             validate_performance(data)

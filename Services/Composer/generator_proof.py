@@ -205,19 +205,20 @@ def _library(lines,data,score,report):
     elif 'track' in data:
         if 'import Syntax.RuleSet' not in lines:
             lines.insert(1,'import Syntax.RuleSet')
-        lines.append('''
+        voices = 'certifiedScore.voices.dropLast' if 'pedal_bass' in data else 'certifiedScore.voices'
+        lines.append(f'''
 def sounding (t : Duration) (v : Voice) : Option Int := do
   let e ← (timeline v).find? fun e ↦ decide (e.start ≤ t ∧ t < e.stop)
   return (← e.pitch).chromatic
 
 def bassAt (t : Duration) (bass : Int) : Bool :=
-  let ks := certifiedScore.voices.filterMap (sounding t)
+  let ks := {voices}.filterMap (sounding t)
   ks.any (fun k ↦ k % 12 == bass && ks.all (fun j ↦ decide (k ≤ j)))
 
 def checkSpan (t u : Duration) (bass : Int) (tones : List Int) : Bool :=
-  let ks := certifiedScore.voices.filterMap (sounding t)
+  let ks := {voices}.filterMap (sounding t)
   ks.all (fun k ↦ tones.contains (k % 12)) && bassAt t bass &&
-    certifiedScore.voices.all (fun v ↦ (timeline v).all (fun e ↦
+    {voices}.all (fun v ↦ (timeline v).all (fun e ↦
       if t < e.start ∧ e.start < u then bassAt e.start bass else true))
 ''')
         for i,row in enumerate(report['harmony']):

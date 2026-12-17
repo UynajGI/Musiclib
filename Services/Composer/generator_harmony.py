@@ -248,6 +248,20 @@ def harmony_constraints(data, lines):
     if 'track' not in data:
         return
     satb = data['chorale']
+    if 'pedal_bass' in data:
+        lines = lines.copy()
+        pedal = lines.pop(data['pedal_bass'])
+        if len(pedal)!=1 or pedal[0][0]!=0 or pedal[0][1]!=boundary(data,data['bars']) or not pedal[0][2]:
+            yield 'pedal_duration', [], lambda: False
+        else:
+            x = pedal[0][2]
+            last = len(data['track'])-1
+            yield 'pedal_root', ['h:0',x], lambda s,k: k%12 == tones(data,0,s)[0]
+            yield 'pedal_return', [f'h:{last}',x], lambda s,k: k%12 in tones(data,last,s)
+            for line in lines.values():
+                for _,_,y in line:
+                    if y:
+                        yield 'pedal_register', [x,y], lambda low,high: low <= high
     before = None
     for i, row in enumerate(data['track']):
         t, stop = q(row['start']), q(row['end'])

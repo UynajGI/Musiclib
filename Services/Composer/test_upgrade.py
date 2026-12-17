@@ -282,7 +282,40 @@ class Exchange(unittest.TestCase):
             decode_score(ET.tostring(root),'musicxml')
 
 
+def pedal_audit_cases():
+    base = Plan(key='C major',meter=(4,4),sections=[('A',3)],parts={'chords':(60,71),'pedal':(48,72)})
+    base = base.progression([(4,'I'),(4,'V'),(4,'I')]).accompany('chords','chord')
+    plan = base.accompany('pedal','pedal_bass')
+    candidate = solve(plan,max_solutions=1).candidates[0]
+    score,harmony = candidate.score,candidate.harmony
+    cases = {'pedal':(plan,score,harmony)}
+    for name,voice,index,letter,octave in [('root',1,0,'E',3),('register',1,0,'C',5),('inversion',0,1,'B',4)]:
+        changed = deepcopy(score)
+        changed['voices'][voice][index]['pitch'] = dict(letter=letter,octave=octave,alter=0)
+        cases[name] = plan,changed,harmony
+    return cases
+
+
 class Ensemble(unittest.TestCase):
+    def test_independent_pedal(self):
+        cases = pedal_audit_cases()
+        plan,score,harmony = cases['pedal']
+        self.assertEqual(verify_plan(plan,score,harmony)['status'],'passed')
+        self.assertEqual(score['voices'][1][0]['duration'],[12,1])
+        self.assertEqual(verify_plan(plan,score,harmony)['harmony'][1]['bass'],67)
+        self.assertEqual(len(score['voices'][1]),1)
+        self.assertTrue(solve(plan,propagate=False).feasible)
+        data = plan.data
+        del data['pedal_bass']
+        self.assertFalse(solve(Plan.restore(data)).feasible)
+        data['pedal_bass'] = 'chords'
+        with self.assertRaisesRegex(ValueError,'pedal bass'):
+            Plan.restore(data)
+        for name,rule in [('root','pedal_root'),('register','pedal_register'),('inversion','actual_inversion')]:
+            self.assertIn(rule,[v['kind'] for v in verify_plan(*cases[name])['violations']])
+        for args in cases.values():
+            self.assertIn('pedal_bass_checked',generator_certificate(*args)['expected'])
+
     def test_players(self):
         base = Plan(key='C major', meter=(4,4), sections=[('A',1)], parts={'x':(60,60),'y':(74,74)})
         right = dict(instrument='piano',player='P',hand='right')

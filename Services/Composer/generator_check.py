@@ -224,7 +224,8 @@ def _verify(data, score, harmony, performance, cached, dependencies):
             issues.append(dict(kind='harmony_at', bar=i))
         while cursor<len(frames) and q(frames[cursor]['end'])<=pos:
             cursor += 1
-        sounds = [note['key'] for note in frames[cursor]['active']] if cursor<len(frames) else []
+        sounds = [note['key'] for note in frames[cursor]['active']
+                  if data['names'][note['voice']] != data.get('pedal_bass')] if cursor<len(frames) else []
         low = min(sounds, default=None)
         harmony_rows.append(dict(bar=i, symbol=symbol, expected=required, chord=chords[i], actual=sounds, bass=low,
                                  outside=[k for k in sounds if k % 12 not in chords[i]]))
@@ -238,7 +239,7 @@ def _verify(data, score, harmony, performance, cached, dependencies):
                 start,stop = max(pos,q(frame['start'])),min(q(spans[i]['end']),q(frame['end']))
                 if start>=stop:
                     continue
-                low = min((e['key'] for e in frame['active']),default=None)
+                low = min((e['key'] for e in frame['active'] if data['names'][e['voice']] != data.get('pedal_bass')),default=None)
                 bass_windows.append(dict(start=pair(start),end=pair(stop),bass=low,expected=expected_bass,
                                          valid=low is not None and low%12==expected_bass))
             harmony_rows[-1]['bass_windows'] = bass_windows

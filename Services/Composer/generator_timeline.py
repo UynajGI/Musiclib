@@ -44,10 +44,14 @@ def declarations(data):
         names.extend(f'{label}_{i}' for i, _ in enumerate(data.get(label + 's', [])))
     names.extend(f'pattern_{i}' for i, e in enumerate(data.get('textures', [])) if e['pattern'])
     if 'track' in data and not data['chorale']:
+        count = len(data['names'])
+        if 'pedal_bass' in data:
+            names.append('pedal_bass')
+            count -= 1
         for i in range(1, len(data['track'])):
             if data['functional']:
                 names.append(f'function_{i}')
-            names.extend(f'resolution_{i}_{j}' for j in range(len(data['names'])))
+            names.extend(f'resolution_{i}_{j}' for j in range(count))
         if data['cadence']:
             names.append('cadence')
     return names
@@ -279,6 +283,15 @@ def _structure(data, score, report):
 def _harmony(data, score, report):
     analyses = [r['analysis'] for r in report['harmony']]
     lines = [c._time_voice(v) for v in score['voices']]
+    if 'pedal_bass' in data:
+        pedal = lines.pop()
+        key = midi(pedal[0][2]) if len(pedal)==1 else None
+        last = len(analyses)-1
+        ok = (key is not None and pedal[0][1]==boundary(data,data['bars'])
+              and key%12 == report['harmony'][0]['chord'][0] and key%12 in report['harmony'][last]['chord']
+              and all(midi(e) is None or key<=midi(e) for line in lines for _,_,e in line))
+        yield 'pedal_bass', (f'pedalOK {_voice(data,data["pedal_bass"])} analysis0 '
+                             f'(fullChord analysis{last} {len(report["harmony"][last]["chord"])})'), ok
     for i, (a,b) in enumerate(zip(analyses, analyses[1:]), 1):
         t = q(data['track'][i]['start'])
         pair = f'analysis{i-1} analysis{i}'
@@ -375,7 +388,20 @@ def emit(lines, data, score, report, analysis, test):
             scope.append(name)
     if 'track' in data and not data['chorale']:
         lines.insert(1, 'import Syntax.Harmony.PartWriting')
-        lines.append(_HARMONY)
+        if 'pedal_bass' in data:
+            lines.append(_HARMONY.replace('certifiedScore.voices.filterMap','certifiedScore.voices.dropLast.filterMap'))
+            lines.append('''
+def pedalOK (v : Voice) (first : Harmony.Analysis) (last : List Int) : Bool :=
+  match timeline v with
+  | [e] => e.pitch.any fun p ↦
+    decide (e.stop = expectedBeats) &&
+    (first.kind.tones first.key).head?.any (fun root ↦ pc p == pc root) &&
+    last.contains (pc p) && certifiedScore.voices.dropLast.all fun other ↦
+      (timeline other).all fun note ↦ note.pitch.all fun k ↦ decide (p.chromatic ≤ k.chromatic)
+  | _ => false
+''')
+        else:
+            lines.append(_HARMONY)
         for i, row in enumerate(report['harmony']):
             lines.append(f'def analysis{i} : Harmony.Analysis := {analysis(row["analysis"])}')
         for name, expr, ok in _harmony(data, score, report):

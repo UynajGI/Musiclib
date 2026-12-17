@@ -237,7 +237,8 @@ def _compile_joint(problem, d, dom, melody):
                         down = 'downbeat' in controls and first
                         onset = a <= start < b
                         root = 'root' in controls and (onset or first)
-                        need = down or 'track' in d and start <= a or onset and 'C' in roles
+                        anchor = 'track' in d and start <= a and part != d.get('pedal_bass')
+                        need = down or anchor or onset and 'C' in roles
                         def fits(k,s,m=chords[h],root=root,need=need,onset=onset,r=rel,pcs=pcs,
                                  scale_only='scale' in controls or 'S' in roles, down=down, first=first):
                             if k is None:
