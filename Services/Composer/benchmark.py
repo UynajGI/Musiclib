@@ -24,7 +24,7 @@ TASKS = ('fixed','joint')
 DEPENDENCIES = ('mido','z3-solver','pytest')
 
 
-def build_case(bars, voices, seed, task='fixed'):
+def build_case(bars: int, voices: int, seed: int, task: str = 'fixed') -> Plan:
     if any(type(x) is not int or x < 1 for x in (bars,voices)) or type(seed) is not int or task not in TASKS:
         raise ValueError('positive bars, voices, integer seed and known task required')
     domains = {}
@@ -64,8 +64,8 @@ def _process_peak_bytes():
     return peak if sys.platform == 'darwin' else 1024*peak
 
 
-def _dependencies():
-    result = {}
+def _dependencies() -> dict[str, str | None]:
+    result: dict[str, str | None] = {}
     for name in DEPENDENCIES:
         try:
             result[name] = version(name)
@@ -150,7 +150,8 @@ def _measure(plan, task, seed, max_nodes, timeout_ms, cells, row):
     data = plan.data
     voices, bars = len(data['names']),data['bars']
     size = max(1,cells//voices)
-    score = dict(version=1,voices=[[] for _ in range(voices)])
+    lines: list[list[dict]] = [[] for _ in range(voices)]
+    score = dict(version=1,voices=lines)
     harmony = []
     first = None
     started = perf_counter()
@@ -173,7 +174,7 @@ def _measure(plan, task, seed, max_nodes, timeout_ms, cells, row):
         if first is None:
             first = result
         candidate = result.candidates[0]
-        for dst,src in zip(score['voices'],candidate.score['voices'],strict=True):
+        for dst,src in zip(lines,candidate.score['voices'],strict=True):
             dst.extend(dict(e,id=f"{start}:{e['id']}") for e in src)
         harmony.extend(candidate.harmony)
     witness = dict(score=score,harmony=harmony)
@@ -181,7 +182,7 @@ def _measure(plan, task, seed, max_nodes, timeout_ms, cells, row):
     if evidence!='passed':
         raise ValueError('assembled witness failed verification')
     row.update(status='feasible',first_feasible_s=perf_counter()-started,evidence=evidence,
-               witness=witness,witness_sha256=c.digest(witness),events_per_voice=list(map(len,score['voices'])))
+               witness=witness,witness_sha256=c.digest(witness),events_per_voice=list(map(len,lines)))
     row['rewrite'] = _rewrite(first,seed,max_nodes,timeout_ms,plan,witness)
 
 

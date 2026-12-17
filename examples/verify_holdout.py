@@ -52,7 +52,7 @@ def check(bundle, report):
     tasks = bundle['problems']
     if digest(tasks) != bundle['sha256'] or bundle['sha256'] != report['input_sha256']:
         raise ValueError('task collection digest mismatch')
-    groups = {i:{} for i in range(24)}
+    groups: dict[int, dict[str, dict]] = {i:{} for i in range(24)}
     for task in tasks:
         if digest(task['plan']) != task['plan_sha256']:
             raise ValueError('plan digest mismatch')

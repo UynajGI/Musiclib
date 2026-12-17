@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from fractions import Fraction
 from itertools import combinations
 from time import perf_counter
 
 from . import composer as c
-from .generator_plan import Grammar, boundary, pair, q, rhythm_options, scale, section_bars, triad
+from .generator_plan import Grammar, boundary, pair, q, rhythm_options, scale, section_bars
 from .generator_rules import accepts, formal_rules, instances, parallel_rules
 from .generator_harmony import analyze, harmony_constraints, local_key, slot, spelled, tones, track
 from .generator_structure import arrangement, counterpoint, instruments, pattern, phrase_rows, section_events, section_span, structural

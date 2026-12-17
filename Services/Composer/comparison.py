@@ -188,7 +188,8 @@ def pair_results(bundle,left,right):
     if any(left[k]!=right[k] for k in ('max_nodes','timeout_ms')):
         raise ValueError('different solver budgets')
     a,b = _indexed_runs(bundle,left),_indexed_runs(bundle,right)
-    pairs,summary = [],{}
+    pairs = []
+    summary: dict[str, dict[str, int]] = {}
     for task in bundle['problems']:
         plan = Plan.restore(task['plan'])
         if c.digest(plan.data)!=task['plan_sha256']:

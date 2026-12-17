@@ -9,7 +9,7 @@ import wave
 
 from Services.Composer import (
     Grammar, Note, Plan, Rest, acceptance, bass_on_root, build_score, candidate_function,
-    check_coverage, chord_tone_on_downbeat, current, empty_spec, extract_pattern, final_degree,
+    check_coverage, current, empty_spec, extract_pattern,
     generator_certificate, generator_example, harmony_at, in_scale, learn_style, native_audio,
     new_project, parallel_perfect_rule, recheck, release, reopen, search_domain, seq, sim,
     solve, transform, verify, verify_plan, windows,

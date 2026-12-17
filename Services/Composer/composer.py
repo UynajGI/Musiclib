@@ -1510,7 +1510,8 @@ def rewrite(project: dict, score: dict, *, writable: list[dict], spec: dict | No
     parent = current(project)
     validate_score(score)
     before = parent["score"]
-    old = score_events(before); new = score_events(score)
+    score_events(before)
+    score_events(score)
     def positions(piece):
         return {e['id']: (vi, start, end, e) for vi, voice in enumerate(piece['voices'])
                 for start, end, e in _time_voice(voice)}

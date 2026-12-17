@@ -1,9 +1,8 @@
-from fractions import Fraction
 from itertools import combinations
 
 from .generator_harmony import bass_pc, local_key, slot, track
 from .generator_plan import (Grammar, Note, Relative, Rest, bar_at, bar_size, beat_at, boundary,
-                             event_data, pair, q, scale, section_bars)
+                             event_data, q, scale, section_bars)
 
 
 DESKS = {'violin': (40,55,96), 'viola': (41,48,84), 'cello': (42,36,76), 'flute': (73,60,93)}

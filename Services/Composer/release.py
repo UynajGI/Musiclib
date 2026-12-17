@@ -6,9 +6,10 @@ import platform
 import subprocess
 import sys
 import tempfile
+from typing import TYPE_CHECKING
 import zipfile
 
-if __package__:
+if TYPE_CHECKING or __package__:
     from . import composer as c, work_program
 else:
     import composer as c
@@ -16,7 +17,7 @@ else:
 
 
 def _environment():
-    dependencies = {}
+    dependencies: dict[str, str | None] = {}
     for package in ('mido', 'z3-solver', 'packaging'):
         try:
             dependencies[package] = dependency_version(package)
@@ -48,7 +49,7 @@ def _program_files(inputs, program):
             'runtime.json': c.canonical(runtime)}
 
 
-def freeze(project, *, program_files=None):
+def freeze(project: dict, *, program_files: dict[str, bytes] | None = None) -> dict[str, bytes]:
     version = c.current(project)
     cert = c.certificate_bundle(project)
     files = {'project.json': c.canonical(project), 'certificate.json': c.canonical(cert),
@@ -61,7 +62,7 @@ def freeze(project, *, program_files=None):
     spec = version['spec']
     if 'generator' in spec:
         from Services.Composer.generator_proof import replay_generator
-        known = {}
+        known: dict[str, dict] = {}
         for row in project['versions']:
             checked = c.current(project, row['version_id'])
             proof = replay_generator(checked, known.get(row['parent']))
@@ -96,7 +97,7 @@ def freeze(project, *, program_files=None):
     for i, line in enumerate(version['score']['voices']):
         score = dict(version=1,voices=[line])
         fields = ('meter','tempo','band') if i == 0 else ('meter','tempo')
-        part = dict(score=score,spec=dict(instruments=[c.instruments(version)[i]],
+        part: dict = dict(score=score,spec=dict(instruments=[c.instruments(version)[i]],
                                          rules=[r for r in spec['rules'] if r['id'] in fields]))
         if 'meters' in plan:
             part['spec']['generator'] = dict(plan=plan)
@@ -109,7 +110,7 @@ def freeze(project, *, program_files=None):
     return files
 
 
-def package(project, target, *, inputs=None, program=None):
+def package(project: dict, target: str | Path, *, inputs: dict | None = None, program: str | Path | None = None) -> None:
     if program is not None and inputs is None:
         raise ValueError('caller program requires inputs')
     files = freeze(project, program_files=_program_files(inputs, program) if inputs is not None else None)
@@ -128,7 +129,7 @@ def _read_delivery(path):
         return {r.filename: archive.read(r) for r in records}
 
 
-def rerun(path, *, trusted_program=None):
+def rerun(path: str | Path, *, trusted_program: str | Path | None = None) -> dict:
     files = _read_delivery(path)
     c.replay_delivery(files)
     if 'inputs.json' not in files:
@@ -159,7 +160,7 @@ def rerun(path, *, trusted_program=None):
                 score_sha256=c.current(fresh)['score_sha256'])
 
 
-def replay(path, rebuild):
+def replay(path: str | Path, rebuild: str | Path | None) -> dict:
     files = _read_delivery(path)
     result = c.replay_delivery(files)
     project = json.loads(files['project.json'])
@@ -192,7 +193,7 @@ def replay(path, rebuild):
         if files[name] != data:
             raise ValueError('output reconstruction mismatch: ' + name)
     versions = project['versions']
-    known = {}
+    known: dict[str, dict] = {}
     for v in versions:
         parent = v['parent']
         if v['version_id'] in known or (known and parent not in known) or (not known and parent is not None):

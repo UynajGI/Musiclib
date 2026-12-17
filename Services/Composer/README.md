@@ -58,7 +58,7 @@ project = result.select(row).commit()
 
 普通模式允许上方声部在和弦内部使用经过音。例如，C 大调原位主和弦上，持续的 C3 低音可以配合上方 C4、D4、E4 进行。若把 D4 降到 B2，实际最低音在这一切片变为 B2，`verify_plan` 会报告 `actual_inversion`，对应的 `span_i_checked` 也会记录失败。
 
-`chorale=True` 采用单调区、三和弦或七和弦、各声部每个时段内持续发声的模型。额外检查拼写、声部排列、重复音、平行进行、超越与外声部同向进入纯音程。`cadence` 可取 `perfectAuthentic`、`imperfectAuthentic`、`half`、`phrygianHalf`、`deceptive`、`plagal`。四声部证书从 `certifiedScore` 调用 `Harmony.cadentialScore` 或 `Harmony.checks`。新版 `Plan` 使用版本 2，版本 1 保留原证书和重放规则。普通模式的 `span_i_checked` 从实谱检查和弦音和转位，`function_i_checked` 检查启用的功能进行，`resolution_i_j_checked` 读取边界两侧第 j 声部的音，`cadence_checked` 在指定终止时读取末和弦起点的首声部。边界前为休止时无待解决音，须解决的音接休止时判为失败。
+`chorale=True` 采用单调区、三和弦或七和弦、各声部每个时段内持续发声的模型。额外检查拼写、声部排列、重复音、平行进行、超越与外声部同向进入纯音程。`cadence` 可取 `perfectAuthentic`、`imperfectAuthentic`、`half`、`phrygianHalf`、`deceptive`、`plagal`。四声部证书从 `certifiedScore` 调用 `Harmony.cadentialScore` 或 `Harmony.checks`。固定拍号的完整小节使用 `Plan` 版本 2，弱起或变拍使用版本 3，版本 1 保留原证书和重放规则。普通模式的 `span_i_checked` 从实谱检查和弦音和转位，`function_i_checked` 检查启用的功能进行，`resolution_i_j_checked` 读取边界两侧第 j 声部的音，`cadence_checked` 在指定终止时读取末和弦起点的首声部。边界前为休止时无待解决音，须解决的音接休止时判为失败。
 
 新版证书从 `certifiedScore` 读取事件。Python 先按原产生式和上下文展开候选，Lean 逐叶检查硬文法和乐句的时值、和弦音 C、音阶音 S、趋近音 A、休止 R、指定音级集合 L 和任意实音 X。轮廓、织体、伴奏型和回归各有独立声明。回归把跨段持续音按段界裁切。`phrase` 与同一时段的逐小节文法或织体节奏冲突时会拒绝输入，硬文法与织体节奏也须分开。`test_generator_timeline.audit_cases()` 返回可传给 `audit_generator` 的正反例，`audit_tampering` 只替换正例的谱面再交由内核检查。
 
@@ -235,7 +235,7 @@ python -m Services.Composer.acceptance _out/audit --lean-root "$PWD" --jobs 4 _o
 
 ## 库外作曲程序
 
-将仓库根目录加入 `PYTHONPATH`。在库外保存 `piece.py`，每次调用 `run(**inputs)` 返回完整的工程字典。以下例子只写主题和曲式。引擎选择各时刻的和弦及其余声部。
+按本页安装命令安装 SDK 后，在库外保存 `piece.py`，每次调用 `run(**inputs)` 返回完整的工程字典。以下例子只写主题和曲式。引擎选择各时刻的和弦及其余声部。
 
 ```python
 from Services.Composer import build_score, generate, layout, parallel_perfect_rule

@@ -3,7 +3,6 @@ import importlib.util
 import json
 import tempfile
 import unittest
-import zipfile
 from pathlib import Path
 
 import composer

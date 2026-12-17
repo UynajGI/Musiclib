@@ -21,4 +21,4 @@ musiclib-composer = "Services.Composer.cli:main"
 packages = ["Services.Composer", "Services.IO"]
 
 [tool.setuptools.package-data]
-"Services.Composer" = ["materials.json"]
+"Services.Composer" = ["materials.json", "py.typed"]

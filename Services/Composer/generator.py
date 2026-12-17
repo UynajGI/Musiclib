@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict, deque
+from collections.abc import Callable, Iterable, Mapping
 from copy import deepcopy
 from dataclasses import dataclass
 from fractions import Fraction
@@ -14,7 +15,7 @@ import tracemalloc
 from . import composer as c
 from .generator_check import RevisionChecker, derivations, edit_fields, midi, role_ok, section_at, shape, verify_plan
 from .generator_plan import (Plan, Note, bar_at, bar_size, beat_at, boundary, event_data, pair,
-                             q, rhythm_options, scale, section_bars, spell, triad)
+                             q, rhythm_options, scale, section_bars, spell)
 from .generator_rules import accepts, bounds, formal_rules, instances, parallel_rules
 from .generator_harmony import analyze, harmony_constraints, local_key, slot, spelled, tones, track
 from .generator_structure import arrangement, counterpoint, instruments, pattern, phrase_rows, section_events, structural
@@ -703,21 +704,21 @@ class Realization:
 @dataclass
 class Result:
     plan: Plan
-    candidates: list
+    candidates: list[Realization]
     record: dict
     metrics: dict
     checkpoint: dict | None = None
 
     @property
-    def feasible(self):
+    def feasible(self) -> bool:
         return bool(self.candidates)
 
     @property
-    def best_explored(self):
+    def best_explored(self) -> list[Realization]:
         best = min((r.objective for r in self.candidates), default=None)
         return [r for r in self.candidates if r.objective == best]
 
-    def select(self, candidate):
+    def select(self, candidate: Realization) -> Selection:
         if candidate not in self.candidates:
             raise ValueError('unknown candidate')
         return Selection(self, candidate)
@@ -861,8 +862,10 @@ def _restore_search(checkpoint, problem, record, rng):
     return stack, answers
 
 
-def solve(plan, *, seed=0, order='smallest_domain', max_nodes=50000, max_solutions=4, suggest=None,
-          timeout_ms=None, propagate=True, resume=None, save_state=False, cancel=None):
+def solve(plan: Plan, *, seed: int = 0, order: str = 'smallest_domain', max_nodes: int = 50000,
+          max_solutions: int | None = 4, suggest: Callable[[Mapping, str], Iterable] | None = None,
+          timeout_ms: int | None = None, propagate: bool = True, resume: dict | None = None,
+          save_state: bool = False, cancel: Callable[[], bool] | None = None) -> Result:
     if suggest is not None and (save_state or resume is not None):
         raise ValueError('checkpoint requires a deterministic built-in strategy')
     if order not in ('smallest_domain', 'left_to_right', 'harmony_first', 'segmented', 'melody_first'):
