@@ -10,6 +10,9 @@ DESKS = {'violin': (40,55,96), 'viola': (41,48,84), 'cello': (42,36,76), 'flute'
 
 
 def instruments(data):
+    if 'ensemble' in data:
+        from .ensemble import parts
+        return parts(data)
     return [dict(name=d['desk'],program=DESKS[d['desk']][0],range=list(DESKS[d['desk']][1:]))
             for p in data['names'] for d in [data['orchestra'][p]]]
 
@@ -58,6 +61,9 @@ def valid_window(xs, duration):
 
 
 def structural(data, lines):
+    if 'ensemble' in data:
+        from .ensemble import constraints
+        yield from constraints(data, lines)
     for entry in data.get('densities', []):
         a,b = section_span(data,entry['section'])
         count = sum(1 for t,_,x in lines[entry['part']] if x and a<=t<b)

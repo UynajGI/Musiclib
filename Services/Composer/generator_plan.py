@@ -425,6 +425,9 @@ class Plan:
             raise ValueError('meter map requires version 3')
         if data['version'] >= 2:
             _validate_rhythm_sources(data)
+        if 'ensemble' in data:
+            from .ensemble import validate_ensemble
+            validate_ensemble(data)
         validate_rules(data)
         obj = object.__new__(cls)
         object.__setattr__(obj, 'raw', c.canonical(data))
@@ -683,6 +686,14 @@ class Plan:
         if len(d['names']) < 2 or any(den < 1 or den & (den - 1) for _, den in d.get('meters', [d['meter']])):
             raise ValueError('polyphony requires two parts and a binary meter denominator')
         return self._update(polyphony=True)
+
+    def ensemble(self, assignments, *, registry=None):
+        from .ensemble import ensemble
+        return self._update(ensemble=ensemble(self.data, assignments, registry or {}))
+
+    def accompany(self, voices, style, *, pattern=None):
+        from .ensemble import accompany
+        return accompany(self, voices, style, pattern)
 
     def orchestrate(self, desks):
         from .generator_structure import DESKS

@@ -396,6 +396,8 @@ def generator_certificate(plan, score, harmony):
         python_only.extend(['production_expansion', 'selected_derivation'])
     if data.get('figured'):
         python_only.extend(['figure_resolution','figure_motion','figure_spacing','figure_distribution'])
+    if 'ensemble' in data:
+        python_only.extend(['player_assignment','playability','written_pitch'])
     uncovered = ['domain_optimality','listening']
     if (data['version'] == 1 and not data.get('chorale')) or not data.get('cadence'):
         uncovered.insert(0,'full_cadence')
@@ -420,7 +422,7 @@ def replay_generator(version, parent):
     if frozen['version'] != 1 or frozen['identity'] != c.digest([version['version_id'], {k: v for k, v in frozen.items() if k != 'identity'}]):
         raise ValueError('generator version mismatch')
     plan = Plan.restore(frozen['plan'])
-    if 'orchestra' in plan.data:
+    if 'orchestra' in plan.data or 'ensemble' in plan.data:
         from .generator_structure import instruments
         if version['spec'].get('instruments') != instruments(plan.data):
             raise ValueError('stale generator instruments')

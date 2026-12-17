@@ -388,8 +388,12 @@ def _verify(data, score, harmony, performance, cached, dependencies):
         report['formal_rules'] = results
     if 'track' in data or checked:
         report['part_writing'] = checked
-    if 'orchestra' in data:
+    if 'orchestra' in data or 'ensemble' in data:
         report['instruments'] = instruments(data)
+    if 'ensemble' in data:
+        from .ensemble import written_notes
+        report['players'] = written_notes(data, lines, issues)
+        report['status'] = 'failed' if issues else 'passed'
     if data.get('chorale'):
         report['coverage']['unverified'].remove('four_voice_cadence')
     if data.get('figured'):

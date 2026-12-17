@@ -8,6 +8,38 @@ from Services.Composer import (Note, Plan, Rest, chord_tone_on_downbeat, compile
 from Services.Composer.generator_proof import replay_generator
 
 
+class Ensemble(unittest.TestCase):
+    def test_players(self):
+        base = Plan(key='C major', meter=(4,4), sections=[('A',1)], parts={'x':(60,60),'y':(74,74)})
+        right = dict(instrument='piano',player='P',hand='right')
+        self.assertFalse(solve(base.ensemble({'x':right,'y':right})).feasible)
+        self.assertTrue(solve(base.ensemble({'x':dict(right,hand='left'),'y':right})).feasible)
+        winds = dict(instrument='clarinet_bb',player='W')
+        self.assertFalse(solve(base.ensemble({'x':winds,'y':dict(winds,instrument='flute')})).feasible)
+        plan = base.ensemble({'x':winds,'y':'flute'})
+        self.assertFalse(solve(plan.tempo(10)).feasible)
+        result = solve(plan.tempo(20))
+        good = result.candidates[0]
+        self.assertEqual([(e['concert'],e['written']) for e in good.evidence['players']], [(60,62),(74,74)])
+        project = result.select(good).commit()
+        proof = replay_generator(current(project),None)
+        self.assertIn('player_assignment',proof['scope']['python_only'])
+        custom = dict(plan.data['ensemble']['x']['model'],range=[61,89])
+        self.assertFalse(solve(base.ensemble({'x':'custom','y':'flute'},registry={'custom':custom})).feasible)
+        silent = base.line('x',[Rest(4)]).ensemble({'x':'violin','y':'flute'})
+        self.assertFalse(solve(silent).feasible)
+
+    def test_patterns(self):
+        base = Plan(key='C major',meter=(2,4),sections=[('A',2)],meter_changes={1:(3,4)},
+                    parts={'x':(60,71),'y':(60,71),'z':(60,71),'d':(35,81)})
+        base = base.accompany(['x','y','z'],'chord').accompany('d','drums')
+        plan = base.ensemble({'x':'violin','y':'viola','z':'cello','d':'drums'})
+        candidate = solve(plan).candidates[0]
+        self.assertEqual(candidate.evidence['totals'],[[5,1]]*4)
+        self.assertEqual([e['concert'] for e in candidate.evidence['players'] if e['part']=='d'],[36,42,38,42]*2)
+        self.assertEqual([v[0]['pitch']['letter'] for v in candidate.score['voices'][:3]],['C','E','G'])
+
+
 class Structure(unittest.TestCase):
     def test_figured(self):
         base = Plan(key='C major', meter=(3,4), sections=[('A',1)], parts={p:(40,79) for p in 'satb'})

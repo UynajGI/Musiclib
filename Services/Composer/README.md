@@ -99,6 +99,20 @@ print(result.record['status'], verify(version['score'], version['spec'])['status
 
 `solve(plan, order='segmented')` 先选择各段节奏，再选择和声与音高。两个阶段均按段落顺序搜索，段内优先处理剩余取值最少的变量。所有段落共用约束网络和回溯栈，后段无解时可重选前段取值。`record['section_boundaries']` 记录每次跨段时两侧的事件、和声、待解约束和跨段共享关系。同一边界的多条记录对应不同搜索分支。
 
+### 演奏者与伴奏
+
+```python
+from Services.Composer import Plan, solve
+p = Plan(key='C major', meter=(3,4), sections=[('A',2)], parts={'x':(60,71),'y':(48,59)})
+p = p.harmony(['I','V']).accompany('y','broken').ensemble({'x':'clarinet_bb','y':'guitar'})
+r = solve(p)
+print(r.candidates[0].evidence['players'])
+```
+
+`ensemble` 接受乐器名或含 `instrument`、`player`、`technique`、`hand` 的分配表，默认每声部一人。内置 `violin`、`viola`、`cello`、`flute`、`clarinet_bb`、`horn_f`、`trumpet_bb`、`piano`、`guitar`、`bass`、`drums`。钢琴须指定 `hand='left'` 或 `'right'`。用 `registry` 传入自定义乐器，模型字段见 [ensemble.py](ensemble.py)。完整模型随计划保存。音高域与 MIDI 使用实音，`written` 等于 `concert` 加 `written_shift` 个半音。求解按持续发声窗口检查演奏者冲突、复音数、同手跨度和连续吹奏秒数，休止后重新累计。内置数值为可替换的实验参数。指法、换乐器耗时与疲劳尚未建模。`orchestrate` 保留原四件乐器的 Lean 证书路径。
+
+`accompany` 按当前每个和声时段等分时值，生成和弦 `chord`、分解和弦 `broken`、持续和弦根音 `pedal`、节奏型 `rhythm`、低音 `bass` 或鼓组 `drums`。和弦型用声部名列表，其余用单声部名。`pattern` 中 0 表示休止，其余为从 1 开始的和弦音序号，鼓组直接用 GM 键号。先设定和声时段，再添加伴奏。
+
 ### 组合乐理规则
 
 `Plan(..., rules=[...])` 可组合多个 `music_rule` 和一条全曲 `parallel_perfect_rule`。每条规则使用唯一名称，默认硬约束。`require(rule)` 强制满足，`prefer(rule, weight)` 或 `music_rule(..., weight=[1, 3])` 按每次违反计费。下面的低、中、高声部共 18 种组合，允许两种三和弦配音，优先选 D3、F4、A4。

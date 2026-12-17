@@ -722,7 +722,7 @@ class Selection:
                       mapping=chosen.mapping, assignment=chosen.assignment, evidence=evidence)
         spec = c.empty_spec(rules=parallel_rules(data) + [dict(id='meter', value=data['meter']), dict(id='tempo', value=data['bpm'])],
                             generator=frozen)
-        if 'orchestra' in data:
+        if 'orchestra' in data or 'ensemble' in data:
             spec['instruments'] = instruments(data)
         if project is None:
             if data['edit']:

@@ -1,0 +1,150 @@
+from collections import defaultdict
+
+from . import composer as c
+from .generator_harmony import track
+from .generator_plan import Note, Relative, Rest, pair, q
+
+
+def _model(family, program, low, high, shift, capacity, span, breath, techniques):
+    return dict(family=family, program=program, range=[low, high], written_shift=shift,
+                polyphony=capacity, hand_span=span, breath_seconds=breath,
+                techniques=['ordinary', *techniques], dynamics=[1,127],
+                unmodeled=['fingering', 'instrument_change_time', 'fatigue'])
+
+
+_MODELS = {
+    'violin': _model('strings',40,55,96,0,1,None,None,['pizzicato','mute']),
+    'viola': _model('strings',41,48,84,0,1,None,None,['pizzicato','mute']),
+    'cello': _model('strings',42,36,76,0,1,None,None,['pizzicato','mute']),
+    'flute': _model('woodwind',73,60,93,0,1,None,12,['flutter']),
+    'clarinet_bb': _model('woodwind',71,50,89,2,1,None,12,[]),
+    'horn_f': _model('brass',60,34,77,7,1,None,10,['mute']),
+    'trumpet_bb': _model('brass',56,52,82,2,1,None,10,['mute']),
+    'piano': _model('keyboard',0,21,108,0,10,12,None,['pedal']),
+    'guitar': _model('guitar',24,40,83,12,6,None,None,['mute']),
+    'bass': _model('bass',33,28,67,12,1,None,None,['mute']),
+    'drums': _model('percussion',0,35,81,0,4,None,None,[]),
+}
+
+
+def ensemble(data, assignments, registry):
+    if set(assignments) != set(data['names']) or 'orchestra' in data:
+        raise ValueError('one assignment per part required, incompatible with orchestrate')
+    models = {**_MODELS, **registry}
+    rows = {}
+    for part, entry in assignments.items():
+        item = dict(instrument=entry) if isinstance(entry, str) else dict(entry)
+        name = item.pop('instrument')
+        if name not in models:
+            raise ValueError('unknown instrument: ' + name)
+        rows[part] = dict(instrument=name, model=models[name], player=item.pop('player',part),
+                          hand=item.pop('hand',None), technique=item.pop('technique','ordinary'))
+        if item:
+            raise ValueError('unknown assignment fields: ' + str(sorted(item)))
+    return rows
+
+
+def validate_ensemble(data):
+    rows = data['ensemble']
+    if set(rows) != set(data['names']) or 'orchestra' in data:
+        raise ValueError('inconsistent ensemble')
+    models = {}
+    for entry in rows.values():
+        m, name, hand = entry['model'], entry['instrument'], entry['hand']
+        if (set(m) != set(_MODELS['violin']) or not isinstance(name,str) or not name
+                or models.setdefault(name,m) != m or not isinstance(entry['player'],str) or not entry['player']
+                or not isinstance(m['family'],str) or not m['family'] or not isinstance(m['unmodeled'],list)
+                or not isinstance(m['techniques'],list) or entry['technique'] not in m['techniques']
+                or (hand not in ('left','right') if m['hand_span'] is not None else hand is not None)):
+            raise ValueError('invalid player, hand, instrument or technique')
+        lo, hi = m['range']
+        v, w = m['dynamics']
+        shift = m['written_shift']
+        if (any(type(x) != int for x in (lo,hi,v,w,shift,m['polyphony'],m['program']))
+                or not 0 <= lo <= hi <= 127 or not 0 <= lo+shift <= hi+shift <= 127
+                or not 1 <= v <= w <= 127 or m['polyphony'] < 1 or not 0 <= m['program'] <= 127
+                or any(x is not None and (type(x) != int or x < 1) for x in (m['hand_span'],m['breath_seconds']))):
+            raise ValueError('invalid instrument limits')
+
+
+def parts(data):
+    return [dict(name=entry['instrument'], player=entry['player'], hand=entry['hand'],
+                 technique=entry['technique'], drums=entry['model']['family']=='percussion', **entry['model'])
+            for p in data['names'] for entry in [data['ensemble'][p]]]
+
+
+def constraints(data, lines):
+    grouped = defaultdict(list)
+    for part, cfg in data['ensemble'].items():
+        model = cfg['model']
+        lo, hi = model['range']
+        active = [(a,b,x) for a,b,x in lines[part] if x]
+        yield 'player_active:'+part, [], lambda ok=bool(active): ok
+        for a,b,x in active:
+            yield 'player_range:'+part, [x], lambda k,l=lo,h=hi: l <= k <= h
+            grouped[cfg['player']].append((a,b,x,cfg))
+    for player, row in grouped.items():
+        held = []
+        start = previous_end = previous_name = None
+        for a,b,x,cfg in sorted(row, key=lambda e: e[:3]):
+            held = [e for e in held if e[0] > a]
+            model, name, hand = cfg['model'], cfg['instrument'], cfg['hand']
+            if any(e[2]['instrument'] != name for e in held):
+                yield 'player_conflict:'+player, [], lambda: False
+            held.append((b,x,cfg))
+            yield 'polyphony:'+player, [], lambda ok=len(held)<=model['polyphony']: ok
+            if model['hand_span'] is not None:
+                same = [y for _,y,c in held if c['hand']==hand]
+                yield 'hand_capacity:'+player, [], lambda ok=len(same)<=5: ok
+                for y in same[:-1]:
+                    yield 'hand_span:'+player, [y,x], lambda u,v,s=model['hand_span']: abs(u-v)<=s
+            if name != previous_name or a > previous_end:
+                start = a
+            previous_end, previous_name = b, name
+            if model['breath_seconds'] is not None:
+                ok = (b-start)*60 <= model['breath_seconds']*data['bpm']
+                yield 'breath:'+player, [], lambda valid=ok: valid
+
+
+def written_notes(data, lines, issues):
+    notes = []
+    for part, cfg in data['ensemble'].items():
+        m = cfg['model']
+        lo, hi = m['dynamics']
+        for a,b,e in lines[part]:
+            if e['pitch'] is None:
+                continue
+            k = c._midi_pitch(e['pitch'])
+            velocity = e.get('velocity',64)
+            if not lo <= velocity <= hi:
+                issues.append(dict(kind='dynamic_range', part=part, event=e['id'], velocity=velocity))
+            notes.append(dict(part=part, player=cfg['player'], event=e['id'], start=pair(a), end=pair(b),
+                              concert=k, written=k+m['written_shift'], velocity=velocity))
+    return notes
+
+
+def accompany(plan, voices, style, pattern):
+    data = plan.data
+    if isinstance(voices,str):
+        voices = [voices]
+    presets = dict(chord=[1], broken=[1,3,2,3], pedal=[1], rhythm=[1,0,1,1], bass=[1,3], drums=[36,42,38,42])
+    if style not in presets or not voices or len(set(voices)) != len(voices):
+        raise ValueError('invalid accompaniment style or voices')
+    order = presets[style] if pattern is None else list(pattern)
+    if not order or any(type(i)!=int or (i and not (35<=i<=81 if style=='drums' else 1<=i<=7)) for i in order):
+        raise ValueError('invalid accompaniment pattern')
+    if style != 'chord' and len(voices)!=1:
+        raise ValueError('one voice per pattern required')
+    for i,part in enumerate(voices):
+        events = []
+        for span in track(data):
+            duration = (q(span['end']) - q(span['start'])) / len(order)
+            for n in order:
+                if not n:
+                    events.append(Rest(duration))
+                elif style == 'drums':
+                    events.append(Note(n,duration))
+                else:
+                    events.append(Note(Relative('chord',n+i),duration))
+        plan = plan.line(part,events)
+    return plan
