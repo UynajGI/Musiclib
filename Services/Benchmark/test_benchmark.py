@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from benchmark import (Benchmark, BenchmarkError, CallableAdapter, SymbolicMarkovModel,
+from Services.Benchmark.benchmark import (Benchmark, BenchmarkError, CallableAdapter, SymbolicMarkovModel,
                        audit_candidate, batch_reward, digest, evaluate_pair, load_frozen_test_executor,
                        make_preferences, make_sft, make_task, replay_test_audit,
                        score_distribution, training_manifest, validate_corpus)
@@ -55,7 +55,7 @@ class BenchmarkIntegration(unittest.TestCase):
         self.assertEqual(result.reward, 0.0)
 
     def test_external_musicxml_is_reparsed_for_scoring(self):
-        from benchmark import ROOT
+        from Services.Benchmark.benchmark import ROOT
         plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)],
                     parts={'upper': (0, 127), 'lower': (0, 127)})
         task = make_task('external-xml', 'constrained_generation', plan,
@@ -66,7 +66,7 @@ class BenchmarkIntegration(unittest.TestCase):
         self.assertEqual(result.projection['lost_fields'], [])
 
     def test_midi_projection_preserves_tracks_and_marks_spelling_loss(self):
-        from benchmark import score_io
+        from Services.Benchmark.benchmark import score_io
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'candidate.mid'
             path.write_bytes(score_io.FORMATS['midi'].write(self.score))
@@ -106,12 +106,17 @@ class BenchmarkIntegration(unittest.TestCase):
                     parts={'s': (60, 79), 'a': (55, 74), 't': (48, 67), 'b': (40, 60)}).progression(
                         [(1, 'V7'), (1, 'I')], cadence='perfectAuthentic', chorale=True)
         score = build_score([[71, 72], [65, 64], [62, 60], [43, 48]])
-        from Services.Composer.generator_check import verify_plan
-        report = verify_plan(plan, score, ['V7', 'I'])
-        self.assertEqual(report['status'], 'passed')
+        task = make_task('satb', 'constrained_generation', plan, source_group='satb', split='dev',
+                         rules=['chorale', 'resolution', 'cadence', 'spelling'], harmony=['V7', 'I'])
+        report = audit_candidate(task, score)
+        self.assertEqual(report.status, 'passed')
+        self.assertTrue(all(r['valid'] and r['coverage'] for r in report.rule_results))
         changed = copy.deepcopy(score)
         changed['voices'][1][1]['pitch'] = {'letter': 'G', 'alter': 0, 'octave': 4}
-        self.assertEqual(verify_plan(plan, changed, ['V7', 'I'])['status'], 'failed')
+        bad = audit_candidate(task, changed)
+        self.assertEqual(bad.status, 'failed')
+        self.assertFalse(bad.rule_results[0]['valid'])
+        self.assertFalse(bad.rule_results[1]['valid'])
 
     def test_silence_truncation_and_writable_window_fail(self):
         silent = build_score([[None, None], [None, None]])
