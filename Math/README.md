@@ -41,7 +41,7 @@ import Math.Meter.Grid
 
 紧群证明从 [CompactTriple](SetTheory/CompactTriple.lean) 的相关核与傅里叶矩阵开始。[CompactMoments](SetTheory/CompactMoments.lean) 和 [CompactPairing](SetTheory/CompactPairing.lean) 提取积分、内积和三阶矩；[CompactTests](SetTheory/CompactTests.lean) 限制到有限维右平移不变空间构成的测试代数。[CompactSpectrum](SetTheory/CompactSpectrum.lean) 与 [CompactBijection](SetTheory/CompactBijection.lean) 给出卷积算子的双射性。[CompactTransport](SetTheory/CompactTransport.lean) 比较两个算子，利用 [CompactSeparation](SetTheory/CompactSeparation.lean) 和 [CompactUniqueness](SetTheory/CompactUniqueness.lean) 从共同取值点恢复平移量。
 
-**来源与条件。** [第 26、29 章文献对照](../PLAN4-Chapters23-29.md)列出 Kakarala 的重构问题及 Kolountzakis 与 Matolcsi 的铺砌判据。紧群结论要求群为紧 Hausdorff 群、两函数均可积、第一函数在每个不可约酉表示处的傅里叶矩阵可逆。集合编号取决于库内次序；与某一印刷目录比较时还须固定版本。
+**来源与条件。** [第 26、29 章文献对照](../PHASE1.md#v4-23-29)列出 Kakarala 的重构问题及 Kolountzakis 与 Matolcsi 的铺砌判据。紧群结论要求群为紧 Hausdorff 群、两函数均可积、第一函数在每个不可约酉表示处的傅里叶矩阵可逆。集合编号取决于库内次序；与某一印刷目录比较时还须固定版本。
 
 ### Musiclib.Math.NeoRiemannian
 
@@ -49,7 +49,7 @@ import Math.Meter.Grid
 
 [Math.NeoRiemannian.Lattice](NeoRiemannian/Lattice.lean) 依赖 [Realization](NeoRiemannian/Realization.lean) 与 [Tonnetz](NeoRiemannian/Tonnetz.lean)。`faceCounts` 统计三角面，`lattice_kernel` 给出音级标记的周期格，`flipFace_projects` 把格上的翻面投到音网。
 
-**来源与条件。** [第 27 章](../PLAN4-Chapters23-29.md)对照新里曼理论。中央化子和 24 个三角面的结论取十二音级上的 12 个大三和弦与 12 个小三和弦，距离按所选生成元的步数计。
+**来源与条件。** [第 27 章](../PHASE1.md#v4-23-29)对照新里曼理论。中央化子和 24 个三角面的结论取十二音级上的 12 个大三和弦与 12 个小三和弦，距离按所选生成元的步数计。
 
 ### Musiclib.Transformational
 
@@ -57,7 +57,7 @@ import Math.Meter.Grid
 
 [Math.Transformational.Messiaen](Transformational/Messiaen.lean) 对具有非零移调周期的音集按移调取商，`nontrivial_count` 在去掉空集与全集后得 15 类，`historical_distinct` 区分其中的七种调式。保留次序时，[Serialism](Transformational/Serialism.lean) 从六音组合性模块引入音列，[AllIntervals](Transformational/AllIntervals.lean) 检查相邻音程是否齐全，[TotalSerialism](Transformational/TotalSerialism.lean) 将位置置换分配给独立参数。
 
-**来源与条件。** [变换网络文献](../PLAN4-Chapters23-29.md)与[序列及相位模型](Modern/Sources.md)分别说明群作用方向和行变换。网络可解性取决于所有边的标签；音集分类会遗忘音列的次序。
+**来源与条件。** [变换网络文献](../PHASE1.md#v4-23-29)与[序列及相位模型](Modern/Sources.md)分别说明群作用方向和行变换。网络可解性取决于所有边的标签；音集分类会遗忘音列的次序。
 
 ## 律制与音阶
 
@@ -71,7 +71,7 @@ import Math.Meter.Grid
 | [Math.Tuning.IntervalWord](Tuning/IntervalWord.lean) | [CyclicEmbedding](Tuning/CyclicEmbedding.lean) 的 `spectrum_eq` 联系循环距离和整数跨度。[GeneratorSpectrum](Tuning/GeneratorSpectrum.lean) 的 `wellFormed_iff_uniform_or_myhill` 证明良构等价于各相邻步长相等或满足 Myhill 性质。`SameWord` 比较对齐起点后步长间的大小和相等关系。 |
 | [Math.Tuning.Modes](Tuning/Modes.lean) · [TwelveTone](Tuning/TwelveTone.lean) | 前者依赖 [Comparison](Tuning/Comparison.lean)、节奏周期及有限移位，区分调式旋转与移调。后者给出十二音级中七音和五音最大均匀集合各自唯一的移调类。 |
 
-**来源与条件。** [第 24、25 章](../PLAN4-Chapters23-29.md)对照调律与音阶定义。生成链判据要求音数 `k ≥ 2`。对周期 `N` 的最大均匀音阶，`Scale.myhill_iff_coprime` 在 `k ≥ 2` 时给出 Myhill 性质与 `k`、`N` 互素的等价；[Myhill](Tuning/Myhill.lean) 的 `noncoprime_myhill` 给出放宽最大均匀条件后的反例。比较等分律误差时须指定权重和参加比较的阶数。
+**来源与条件。** [第 24、25 章](../PHASE1.md#v4-23-29)对照调律与音阶定义。生成链判据要求音数 `k ≥ 2`。对周期 `N` 的最大均匀音阶，`Scale.myhill_iff_coprime` 在 `k ≥ 2` 时给出 Myhill 性质与 `k`、`N` 互素的等价；[Myhill](Tuning/Myhill.lean) 的 `noncoprime_myhill` 给出放宽最大均匀条件后的反例。比较等分律误差时须指定权重和参加比较的阶数。
 
 ## 各地律制
 
@@ -95,7 +95,7 @@ import Math.Meter.Grid
 | [Math.Rhythm.Classification](Rhythm/Classification.lean) 的 `exists_vuza_iff_not_goodShape` 给出存在判据 | [GoodOrders](Rhythm/GoodOrders.lean) 定义六类阶数；[Dilation](Rhythm/Dilation.lean)、[Rank](Rhythm/Rank.lean)、[PrimeFactor](Rhythm/PrimeFactor.lean)、[Slices](Rhythm/Slices.lean)、[StandardPeriods](Rhythm/StandardPeriods.lean)、[Uniform](Rhythm/Uniform.lean)、[FourFactors](Rhythm/FourFactors.lean)、[Mixed](Rhythm/Mixed.lean) 分析周期因子。 |
 | [Math.Rhythm.DeBruijn](Rhythm/DeBruijn.lean) 的 `exists_vuza_of_not_goodShape` 构造其余阶数的实例 | [CompositeBlocks](Rhythm/CompositeBlocks.lean) 分块，[Switching](Rhythm/Switching.lean) 与 [CosetSwitch](Rhythm/CosetSwitch.lean) 交换行列及陪集，[CyclicLayers](Rhythm/CyclicLayers.lean) 实现循环群坐标。 |
 
-**来源与条件。** [第 29 章](../PLAN4-Chapters23-29.md)列出循环铺砌文献。分类针对 `n > 1` 的有限循环群。六类阶数中的每个精确铺砌至少有一个周期因子；小阶排除还可按[脚本说明](../scripts/README.md)复核证书。
+**来源与条件。** [第 29 章](../PHASE1.md#v4-23-29)列出循环铺砌文献。分类针对 `n > 1` 的有限循环群。六类阶数中的每个精确铺砌至少有一个周期因子；小阶排除还可按[脚本说明](../scripts/README.md)复核证书。
 
 ### Musiclib.Meter
 
@@ -114,7 +114,7 @@ import Math.Meter.Grid
 | [Math.Geometry.Atlas](Geometry/Atlas.lean) · [Dyad](Geometry/Dyad.lean) | [Stabilizer](Geometry/Stabilizer.lean) 描述重合音的稳定子，`chord_atlas` 给出局部商坐标。`unison_iff_boundary` 刻画两音空间的同音边界。 |
 | [Math.Geometry.Symmetries](Geometry/Symmetries.lean) | [Shapes](Geometry/Shapes.lean) 选择允许的变换，[OrbitDistance](Geometry/OrbitDistance.lean) 在轨道上优化，`extra_symmetry` 检查附加对称。 |
 
-**来源与条件。** [第 28 章](../PLAN4-Chapters23-29.md)列出和弦空间及度量的文献。交换两个声部保留音级多重集；若声部身份固定，允许的配对会减少。比较距离前还要确定按总移动量或最大单声部移动量计费。
+**来源与条件。** [第 28 章](../PHASE1.md#v4-23-29)列出和弦空间及度量的文献。交换两个声部保留音级多重集；若声部身份固定，允许的配对会减少。比较距离前还要确定按总移动量或最大单声部移动量计费。
 
 ## 声学与听觉
 
@@ -129,13 +129,13 @@ import Math.Meter.Grid
 | [Math.Sound.Hearing](Sound/Hearing.lean) · [Masking](Sound/Masking.lean) | `bandPower` 按通带求和，[Timbre](Sound/Timbre.lean) 提取音色特征，[Gain](Sound/Gain.lean) 分析增益下的变化。`no_static_decoder` 比较时间掩蔽与静态输入。 |
 | [Math.Sound.Identification](Sound/Identification.lean) · [Streams](Sound/Streams.lean) | [VirtualPitch](Sound/VirtualPitch.lean) 计算最大公约频率，[Resonance](Sound/Resonance.lean) 检查谐波阶数限制；`onset_collision` 和 `crossing` 分别检验起音辨识及音流配对的歧义。 |
 
-**来源与条件。** [粗糙度模型](../PLAN2-Review.md)的局部极小结论取指定核、有限非空正振幅谐波谱及充分窄的频带，位置为谱中两个谐波编号之比。`wide_band_counterexample` 和 `unaligned_counterexample` 分别检查带宽和对齐条件。实测输入与误差见[音频服务](../Services/Audio/README.md)。
+**来源与条件。** [粗糙度模型](../PHASE1.md#v2)的局部极小结论取指定核、有限非空正振幅谐波谱及充分窄的频带，位置为谱中两个谐波编号之比。`wide_band_counterexample` 和 `unaligned_counterexample` 分别检查带宽和对齐条件。实测输入与误差见[音频服务](../Services/Audio/README.md)。
 
 ## 演奏与信号
 
 `Musiclib.Performance` 比较谱时和实奏时间。[Math.Performance.Tempo](Performance/Tempo.lean) 的 `Tempo` 给出时间映射，`rubato_sections` 比较映射导数与 1。[Groove](Performance/Groove.lean) 将 2∶1 摇摆中的半拍移至 2/3 拍，[Breakpoints](Performance/Breakpoints.lean) 处理分段折点。[VectorField](Performance/VectorField.lean) 在 `Core.Time` 上构造 `EventSpace`。[Math.Performance.Sampling](Performance/Sampling.lean) 依赖 [Trajectories](Performance/Trajectories.lean) 和 [Transform](Performance/Transform.lean)，`crescendo_shift` 检查按当前起音取样的渐强与移时的次序。
 
-**来源与条件。** [第 47 章](../PLAN4-Chapters45-50.md)对照演奏解释。在 `Tempo` 的正则条件下，若区间总时长保持且延迟非常数，则区间内部既有导数大于 1 的时段，也有导数小于 1 的时段。`global_solution` 的全局唯一轨迹要求向量场对状态一致 Lipschitz、对时间连续并且有统一范数上界。
+**来源与条件。** [第 47 章](../PHASE1.md#v4-45-50)对照演奏解释。在 `Tempo` 的正则条件下，若区间总时长保持且延迟非常数，则区间内部既有导数大于 1 的时段，也有导数小于 1 的时段。`global_solution` 的全局唯一轨迹要求向量场对状态一致 Lipschitz、对时间连续并且有统一范数上界。
 
 ## 现代技法
 

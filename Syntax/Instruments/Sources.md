@@ -29,7 +29,7 @@
 
 键盘指法按两次触键间的音程和手指跨度核对，弦乐器还需给出弦位或把位。若比较移调乐器，先按上节约定换算实音。
 
-[Parncutt 等（1997）原文](https://static.uni-graz.at/fileadmin/_Persoenliche_Webseite/parncutt_richard/Pdfs/PaSlClRaDe97_FingeringModel.pdf)表 1 与第 352 页 *Position-Change-Count Rule*（规则 4）用于[连续三音计分](../../PLAN5.md#乐句配写与演奏)。取第一音到第三音的有向半音差。落在两端指号的舒适区间内计 0 分。超出时，若中间音由拇指弹奏、音高位于两端之间且跨度超出实用区间，则计 2 分；其余换位计 1 分。这里将“之间”取为严格介于两音之间。按原表，右手指号递减时交换指号并反转音程，同指的所有界值均为零。相邻两音筛选使用 `reach` 的实用区间。
+[Parncutt 等（1997）原文](https://static.uni-graz.at/fileadmin/_Persoenliche_Webseite/parncutt_richard/Pdfs/PaSlClRaDe97_FingeringModel.pdf)表 1 与第 352 页 *Position-Change-Count Rule*（规则 4）用于[连续三音计分](../../PHASE1.md#乐句配写与演奏)。取第一音到第三音的有向半音差。落在两端指号的舒适区间内计 0 分。超出时，若中间音由拇指弹奏、音高位于两端之间且跨度超出实用区间，则计 2 分；其余换位计 1 分。这里将“之间”取为严格介于两音之间。按原表，右手指号递减时交换指号并反转音程，同指的所有界值均为零。相邻两音筛选使用 `reach` 的实用区间。
 
 | 右手指号（原文） | 1–2 | 1–3 | 1–4 | 1–5 | 2–3 | 2–4 | 2–5 | 3–4 | 3–5 | 4–5 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

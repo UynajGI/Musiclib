@@ -81,7 +81,7 @@ python -m unittest discover -s Services/Formalization -p test_reviews.py -v
 
 ## 论文覆盖核对
 
-按[计划 21.2](../../PLAN3.md)对照上表所列原页，区分论文命题、库内推论与实测结果。七例的 `PaperClaim` 均保持原样，人工审阅仍为 `pending`。
+按[计划 21.2](../../PHASE1.md#v3)对照上表所列原页，区分论文命题、库内推论与实测结果。七例的 `PaperClaim` 均保持原样，人工审阅仍为 `pending`。
 
 | 阶段与材料 | 原文命题或核对对象 | 库内声明、条件与证据范围 |
 | --- | --- | --- |

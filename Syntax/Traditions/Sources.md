@@ -8,9 +8,9 @@
 
 | 对读对象 | 先确定的单位 | 资料 |
 | --- | --- | --- |
-| 波斯、土耳其与中亚套曲 | 音级表、调式行进、具名选段及转接顺序 | [音级来源](../../Math/Global/Sources.md) · [套曲转接](../../PLAN4-Muqam-Check.md) |
+| 波斯、土耳其与中亚套曲 | 音级表、调式行进、具名选段及转接顺序 | [音级来源](../../Math/Global/Sources.md) · [套曲转接](../../PHASE1.md#muqam-check) |
 | 西非应答、巴厘互锁与美洲伴奏 | 共同时间格、各自声部、初始相位 | [节奏输入](#节奏输入) · [鼓谱与标注](../../Services/Corpus/audit/world/README.md#互锁声部古巴节奏型和鼓乐信号) |
-| 双人呼吸与毛利歌唱 | 个人发声序号、计量元音、逐音节分组 | [配词记录](../../PLAN4-Waiata.md) · [词典条文](../../PLAN4-Waiata-Text.md) |
+| 双人呼吸与毛利歌唱 | 个人发声序号、计量元音、逐音节分组 | [配词记录](../../PHASE1.md#waiata) · [词典条文](../../PHASE1.md#waiata-text) |
 
 ## 曲式中的旋法与节奏
 
@@ -48,7 +48,7 @@
 
 ## 中亚器乐段与中非声部
 
-[Arabov，2024，第 201–203 页](https://doi.org/10.5281/zenodo.12609991) 分 Mushkilot 和 Nasr。Tasnif 开始器乐部，传统 Iroq 缺 Gardun；作者另有补入版本。按 2/4 小节计，Muxammas 与 Saqil 的 do(y)ra usul 分别为 16、24 小节。一次或多次 xona 后回 bozguy，所列两种曲式中二者等长。此处为器乐段内部的回返，另见 [套曲层次](../../PLAN4-Sources.md#传统音乐的文献和模型)。
+[Arabov，2024，第 201–203 页](https://doi.org/10.5281/zenodo.12609991) 分 Mushkilot 和 Nasr。Tasnif 开始器乐部，传统 Iroq 缺 Gardun；作者另有补入版本。按 2/4 小节计，Muxammas 与 Saqil 的 do(y)ra usul 分别为 16、24 小节。一次或多次 xona 后回 bozguy，所列两种曲式中二者等长。此处为器乐段内部的回返，另见 [套曲层次](../../PHASE1.md#传统音乐的文献和模型)。
 
 [Yimamu 与 Aimaiti（2018）§II.A–B，第 577–578 页](https://doi.org/10.2991/icelaic-18.2018.122)列序唱后可接 Naghma、Dastan、Mashrap 的选段方式；第 578 页左栏区分快速 Mashrap 和慢速自由节奏的整套收束。[Muqam2018](Muqam.lean) 只取序唱后首个段名，把收束另作不计曲数的标记。`ends_iff` 同时检查末曲和收束。按段位映射到 Shashmaqom、共用周期参数及其整倍条件为本库比较设定。`metered_return` 区分器乐段内回返与整套收束。
 
@@ -56,11 +56,11 @@
 
 同文列三段曲数 10–15、3–10、1–3，中段原文为 “3 to 10 tunes and interludes”。[中国非物质文化遗产网](https://www.ihchina.cn/project_details/12595/)列整套 20–30 首。`joint_totals` 只在间奏已计入、各项单位相同时取交集，`extra_tracks` 对间奏另计给出补入数的界。[Imin 等（2019）第 78–79 页](https://doi.org/10.2991/icassee-19.2019.15)和 [Tursun 等（2019）第 180–181 页](https://doi.org/10.2991/icassee-19.2019.35)定位 1960、1993、1997 年谱本。各曲实记拍号、鼓点及终止音待核。蓝图 `thm:p4muqam-entry`、`thm:p4muqam-end`、`thm:p4muqam-counts`。
 
-[MuqamTransfer](MuqamTransfer.lean) 在[整套模型](../../PLAN4-Muqam-Check.md#整套展开与替换)上证明 `accepted_iff`、`accepted_end`、`performed_iff`，分别还原完整段列、末曲和演出标记。`transfer_iff` 另设共同计量单位与任意正周期，判定保留曲长的普遍替换。段位映射不涉及词源。蓝图 `thm:p4muqam-decode`、`thm:p4muqam-transfer`。
+[MuqamTransfer](MuqamTransfer.lean) 在[整套模型](../../PHASE1.md#整套展开与替换)上证明 `accepted_iff`、`accepted_end`、`performed_iff`，分别还原完整段列、末曲和演出标记。`transfer_iff` 另设共同计量单位与任意正周期，判定保留曲长的普遍替换。段位映射不涉及词源。蓝图 `thm:p4muqam-decode`、`thm:p4muqam-transfer`。
 
-[İnayet（2007）第 369–371 页](../../PLAN4-Muqam-Check.md)另以歌曲为单位计 3–6 首，每首后有一支 mergul。[Dastan](Dastan.lean) 采用 Selike 经 Tekit 接达斯坦的次序。`parse_iff` 检查歌曲与过渡曲的逐对展开，`pair_boundaries` 另取共同拍长单位，`return_iff` 对照 Shashmaqom 的一次器乐回返。蓝图 `thm:p4dastan-parse`、`thm:p4dastan-time`、`thm:p4dastan-bars`、`thm:p4dastan-return`。
+[İnayet（2007）第 369–371 页](../../PHASE1.md#muqam-check)另以歌曲为单位计 3–6 首，每首后有一支 mergul。[Dastan](Dastan.lean) 采用 Selike 经 Tekit 接达斯坦的次序。`parse_iff` 检查歌曲与过渡曲的逐对展开，`pair_boundaries` 另取共同拍长单位，`return_iff` 对照 Shashmaqom 的一次器乐回返。蓝图 `thm:p4dastan-parse`、`thm:p4dastan-time`、`thm:p4dastan-bars`、`thm:p4dastan-return`。
 
-[De Zorzi（2019）第 233–235 页和 Botirova（2025）第 38–41 页](../../PLAN4-Muqam-Names.md)给出布哈拉与喀什的套曲名。[Segah](Segah.lean) 只在布哈拉声乐选段使用七首 tarona 及末首 suporish 的次序。`parse_iff`、`bridge_iff`、`finish_iff` 判展开、转接与终点，`first_barline` 只用 1954 年首曲转录的 2/4。`incompatible`、`equal_counts` 另按指定角色比较达斯坦的成对展开。蓝图 `thm:p4segah-parse`、`thm:p4segah-time`、`thm:p4segah-roles`。
+[De Zorzi（2019）第 233–235 页和 Botirova（2025）第 38–41 页](../../PHASE1.md#muqam-names)给出布哈拉与喀什的套曲名。[Segah](Segah.lean) 只在布哈拉声乐选段使用七首 tarona 及末首 suporish 的次序。`parse_iff`、`bridge_iff`、`finish_iff` 判展开、转接与终点，`first_barline` 只用 1954 年首曲转录的 2/4。`incompatible`、`equal_counts` 另按指定角色比较达斯坦的成对展开。蓝图 `thm:p4segah-parse`、`thm:p4segah-time`、`thm:p4segah-roles`。
 
 [Fürniss 2006，第 177–182 页，图 5.3–5.6](https://doi.org/10.1093/acprof:oso/9780195177893.003.0006) 采用相对 D、E、G、A、C 五音和十二拍。主声部 mòtángòlè 首词定第 1 拍，低声部 ngúé wà lémbò 的记谱周期由主声部第 6 拍起。按图示拍号相减得偏移 5；低声部变体 a 的发声段为第 7–12 拍。主声部七个变体的第 12 拍都休止。下列西非应答模型另有独立来源。
 
@@ -96,7 +96,7 @@
 
 [Te Ara，1966，Māori music 第 4 页](https://teara.govt.nz/en/1966/maori-music/page-4) 描述吟诵音与辅助音。`Syllable` 为每个音节保留歌词、首音和任意多个后续音。`setting` 允许换词，固定音节序号与每个音节内的音高位置，减去各节吟诵音后比较。给定分组后，`setting_cuts_iff` 证明展平相对音列与逐音节音符数列共同决定分节旋律。严格逐音节移调与切分例为库内条件。`resegmented` 说明只观察全部音高会丢失配词边界。
 
-[音节内辅助音](OralOrnaments.lean)以整数表示音高，以正整数格数计时。同一音节内，吟诵音、上方或下方一步的辅助音、原音可合并为一个吟诵音，时值取三音之和。`insertion_iff` 给出反向拆分所需的最短时值三格。以 [Davies 开头两小节](../../PLAN4-Waiata.md#第一例的逐音配词)为骨干，把首音节四格改成 1、1、2 格是自拟变体。`across_boundary` 将返回音移入下一音节，改变音节边界；`terminal_auxiliary` 删去句末未返回的音，改变实际末音。
+[音节内辅助音](OralOrnaments.lean)以整数表示音高，以正整数格数计时。同一音节内，吟诵音、上方或下方一步的辅助音、原音可合并为一个吟诵音，时值取三音之和。`insertion_iff` 给出反向拆分所需的最短时值三格。以 [Davies 开头两小节](../../PHASE1.md#第一例的逐音配词)为骨干，把首音节四格改成 1、1、2 格是自拟变体。`across_boundary` 将返回音移入下一音节，改变音节边界；`terminal_auxiliary` 删去句末未返回的音，改变实际末音。
 
 本库规定辅助音与吟诵音相邻、折返须在音节内完成。归约保留每个音节的时值和与歌词次序。`Reduces.translate_iff` 证明吟诵音、原句和归约句同时平移任意整数步时，归约关系双向保持。移调保留两句各自的逐音时值与音节划分。
 
@@ -123,7 +123,7 @@
 ## 爪哇乐器与骨干层（44.1 补核）
 
 - [Ishida 2008，第 479 页](https://doi.org/10.1163/22134379-90003652)（[Brill 公开版](https://brill.com/downloadpdf/journals/bki/164/4/article-p475_6.pdf)，OpenAlex 标注 CC BY-NC）。篇名依[2009 年勘误，第 127 页](https://doi.org/10.1163/22134379-90003645)为 *The texture of Central Javanese gamelan music; From prenotation to notation*。pélog 七音依次为 panunggul、gulu、dada、pélog、lima、nem、barang。供 pathet lima 和 nem 使用的 gendèr 或 gambang 具有第 1、2、3、5、6 音，供 barang 使用的另一件乐器具有第 2、3、5、6、7 音。作者另述曲调有时经过其余两音。`JavaCycle.instrument` 检查同一件乐器的可奏键。`measured` 将序号配给 [Ellis 表 M0408](../../Math/Global/Sources.md) 的实测音分，配法由库指定。
-- [Heins（1970）第 114 页注 22](https://doi.org/10.2307/3350625) 所举片段的一锣四段见[项目来源表](../../PLAN4-Sources.md)。`JavaCycle.Gongan` 取四段任意正整数长度，累计点包含首末边界。`skeleton`、`kenong_origin`、`extra` 依库内统一细分规则检验 balungan 骨干层、原段界的唯一来源和新增分点。
+- [Heins（1970）第 114 页注 22](https://doi.org/10.2307/3350625) 所举片段的一锣四段见[项目来源表](../../PHASE1.md#v4-sources)。`JavaCycle.Gongan` 取四段任意正整数长度，累计点包含首末边界。`skeleton`、`kenong_origin`、`extra` 依库内统一细分规则检验 balungan 骨干层、原段界的唯一来源和新增分点。
 
 ## 领答、双手互锁与指位（44.2 补核）
 
@@ -141,9 +141,9 @@
 双人呼吸的交替可以按个人发声次数计，也可以按共同时间格计。比较两节歌辞时，旋律展平后的音列相同仍允许不同音节划分。这两组判据分别保留时间和配词边界。
 
 - [Bagemihl 1988，标题和摘要](https://doi.org/10.1017/S0008413100012640) 给 Inuit 的 katajjait（单数 katajjaq）一名。[Stévance 2015，第 5 段](https://doi.org/10.4000/itineraires.2765)（[公开版](https://journals.openedition.org/itineraires/pdf/2765)，OpenAlex 标注 CC BY-NC-ND）转引 Cavanagh 1976 第 44 至 45 页的 “patterns of inhalation and exhalation”。[Velička，第 9 页](https://doi.org/10.3389/fpsyg.2024.1285394) 描述两人交替。`Singing.Katajjait.Duo` 按共同时间格 i 比较气流方向，另行规定每格严格交替、双方初相、固定延迟 d、`g(i+d)=f(i)` 和整圈回到初相。每格半拍且 d=1 时，`half_beat` 要求两人第零格的初相相反。
-- [Te Ara，Māori Music，第 4 页](https://teara.govt.nz/en/1966/maori-music/page-4) 的吟诵音和上下辅助音见[项目来源表](../../PLAN4-Sources.md)。`Singing.Waiata.Group` 给每个音节一个起音和任意多个后续音。`fits_iff`、`stanza` 仅涉及保持文本次序、连续非空分组的配音假设；`Same` 保留全部重复音，忽略时值和音节边界。`changed_syllables` 为合成例。
-- [Grey（1855）第 329 页第一例](../../PLAN4-Waiata.md#第一例的逐音配词)首两小节依 Davies 谱下歌词和弧线分组。每音配正整数格数，[WaiataDavies](WaiataDavies.lean) 的 `score_iff` 按组长恢复相对音高与时值。`opening` 检验原谱，`cut_matters`、`duration_matters` 各改变一个条件。蓝图 `thm:waiata-davies`。
-- [waiata 改配与术语](../../PLAN4-Waiata.md)分列动作歌、旅游演出和传统吟唱。Sheehan（2017）第 215 页的 rangi 指曲调。Panther 等（2024）第 13 页举长元音占两个音拍的单音节词；语音音拍与音乐拍点分开使用。
-- [Davies 所记停顿与书面分行](../../PLAN4-Waiata.md#分行与演唱停顿) 见 1855 年版第 327 页、另本转录第 241 页。[WaiataBreaks](WaiataBreaks.lean) 另设连续非空分组，`break_iff` 包含空段，`shared_iff`、`exists_iff`、`unique_iff` 判两节共用的内部停顿位置。蓝图 `thm:waiata-breaks`。
-- [Williams（1957）第六版 Ī (ii)](../../PLAN4-Waiata-Text.md) 记歌行或歌节末尾的 `i`。[WaiataEnding](WaiataEnding.lean) 另设保持相对音列和前段分组。`canEnd_iff`、`last_iff`、`finalSize_iff` 比较余段重配和只分末组的条件。`example_ending` 用合成旋律，未采用 karakia 的诵念延音。蓝图 `thm:waiata-ending`。
+- [Te Ara，Māori Music，第 4 页](https://teara.govt.nz/en/1966/maori-music/page-4) 的吟诵音和上下辅助音见[项目来源表](../../PHASE1.md#v4-sources)。`Singing.Waiata.Group` 给每个音节一个起音和任意多个后续音。`fits_iff`、`stanza` 仅涉及保持文本次序、连续非空分组的配音假设；`Same` 保留全部重复音，忽略时值和音节边界。`changed_syllables` 为合成例。
+- [Grey（1855）第 329 页第一例](../../PHASE1.md#第一例的逐音配词)首两小节依 Davies 谱下歌词和弧线分组。每音配正整数格数，[WaiataDavies](WaiataDavies.lean) 的 `score_iff` 按组长恢复相对音高与时值。`opening` 检验原谱，`cut_matters`、`duration_matters` 各改变一个条件。蓝图 `thm:waiata-davies`。
+- [waiata 改配与术语](../../PHASE1.md#waiata)分列动作歌、旅游演出和传统吟唱。Sheehan（2017）第 215 页的 rangi 指曲调。Panther 等（2024）第 13 页举长元音占两个音拍的单音节词；语音音拍与音乐拍点分开使用。
+- [Davies 所记停顿与书面分行](../../PHASE1.md#分行与演唱停顿) 见 1855 年版第 327 页、另本转录第 241 页。[WaiataBreaks](WaiataBreaks.lean) 另设连续非空分组，`break_iff` 包含空段，`shared_iff`、`exists_iff`、`unique_iff` 判两节共用的内部停顿位置。蓝图 `thm:waiata-breaks`。
+- [Williams（1957）第六版 Ī (ii)](../../PHASE1.md#waiata-text) 记歌行或歌节末尾的 `i`。[WaiataEnding](WaiataEnding.lean) 另设保持相对音列和前段分组。`canEnd_iff`、`last_iff`、`finalSize_iff` 比较余段重配和只分末组的条件。`example_ending` 用合成旋律，未采用 karakia 的诵念延音。蓝图 `thm:waiata-ending`。
 - [Mervyn McLean（1982），The “Rule of Eight” and Text/Music Relationships in Traditional Maori Waiata](https://www.jstor.org/stable/30027844)，*Anthropological Linguistics*，仅核摘要。所选十五首符合半行八单位规则，短元音计一，长元音计二。[WaiataMetre](WaiataMetre.lean) 的 `mem_patterns`、`enumeration` 证明恰有 34 种有序长短配置。`fits`、`unbounded`、`different_cuts` 另设每元音配连续非空音组，检验八单位与音符数、旋律分组的关系。摘要未列逐音对位，`synthetic` 为合成例。蓝图 `thm:waiata-metre`、`thm:waiata-setting`、`thm:waiata-cuts`。

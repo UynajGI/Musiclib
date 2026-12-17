@@ -25,7 +25,7 @@ Lean 教学谱例为自拟。[四重奏与赋格全曲](../../Services/Corpus/RE
 
 [无保留编辑](NoKeep.lean)沿用 `Edit` 的脚本代价。由 `edit_counts` 可将两侧消耗写为删除数加替换数和插入数加替换数。`Changes` 只在 `link` 标出替换的下标处比较完整的音高与时值；`replacement_iff` 同时检查窗口、两侧长度和总预算。
 
-[跨音节比较](MelismaTone.lean)采用 [Zhang、Cross 第 304 页](../../PLAN4-Chapters30-38.md#L37)的 I-I、E-E、E-I 三种配对。首尾来自配词满射各纤维的极值，语音高度独立输入。`adjacent` 用保序性排除前组末音和后组首音之间还有别的音符。
+[跨音节比较](MelismaTone.lean)采用 [Zhang、Cross 第 304 页](../../PHASE1.md#source-31-4)的 I-I、E-E、E-I 三种配对。首尾来自配词满射各纤维的极值，语音高度独立输入。`adjacent` 用保序性排除前组末音和后组首音之间还有别的音符。
 
 - Robert Hutchinson, Music Theory for the 21st-Century Classroom 第 11 章的 [Motive](https://musictheory.pugetsound.edu/mt21c/MotiveSection.html)、[Melodic Alteration](https://musictheory.pugetsound.edu/mt21c/MelodicAlteration.html) 和 [Fragment](https://musictheory.pugetsound.edu/mt21c/FragmentSection.html) 提供动机分割、移调和节奏扩大缩小的实例。`sameMotive` 要求至少两音、正时值、无休止、有向书写音程与时值逐项相同。`occurrences` 遍历事件下标，允许重叠。`sequenceOf` 只判别每次按同一非零半音距离和同一字母距离移调的严格模进。`exchange` 交换切点两侧片段。`augmentation` 和 `diminution` 允许正有理倍数，同时允许移调。
 - J. Daniel Jenkins, [“Im Zusammenhang des Zwölftonwegs sprechen”](https://theory.esm.rochester.edu/integral/wp-content/uploads/2019/06/INTEGRAL_30_jenkins.pdf), Intégral 30 (2016), 99–116，讨论勋伯格对精确重复、修改和发展性变奏的区分。`developingVariation` 取可核对的局部关系，要求至少三次陈述。相邻陈述保留轮廓与时值而改变音程，或保留音程而改变时值。末次与初次需有移调以外的差异。作品整体的发展作用仍需分析者解释。

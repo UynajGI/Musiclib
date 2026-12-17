@@ -112,4 +112,4 @@ sudo apt-get install --no-install-recommends lilypond fluidsynth timgm6mb-soundf
 python Services/IO/check_render.py _scratch/render --soundfont /usr/share/sounds/sf2/TimGM6mb.sf2
 ```
 
-打开输出目录中的 `.pdf` 看谱、`.wav` 听声音；同目录还有 `.json`、`.ly` 和 `.mid`。整首巴赫众赞歌的读法与这里的通用交换子集分别说明。[全曲语料](../Corpus/README.md) · [研究计划](../../PLAN.md)
+打开输出目录中的 `.pdf` 看谱、`.wav` 听声音；同目录还有 `.json`、`.ly` 和 `.mid`。整首巴赫众赞歌的读法与这里的通用交换子集分别说明。[全曲语料](../Corpus/README.md) · [研究计划](../../PHASE1.md#v1)

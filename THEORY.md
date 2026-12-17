@@ -1,6 +1,6 @@
 # Musiclib 理论范围与模型条件
 
-[首页](README.md) · [Core](Core/README.md) · [Math](Math/README.md) · [Syntax](Syntax/README.md) · [Services](Services/README.md) · [阶段 54](PLAN6.md)
+[首页](README.md) · [Core](Core/README.md) · [Math](Math/README.md) · [Syntax](Syntax/README.md) · [Services](Services/README.md) · [阶段 54](PHASE1.md#v6)
 
 [Musiclib](Musiclib.lean) 导入 Core、Math 和 Syntax。查一条声明时，先看它对哪些对象量化，再看结论是等式、充要条件、存在性还是特定谱例的判定。例如，[四部终止](Syntax/EnsembleChecks.lean)的 `inner_parts_matter` 比较两份固定谱；[观察模型](Math/Observation.lean)的 `unique_factor_iff` 则对任意观察函数和目标属性给出唯一恢复的充要条件。
 
@@ -49,7 +49,7 @@
 
 ## 阶段 54 的证明结果
 
-[阶段 54 的 14 项任务](PLAN6.md#验收记录)均已验收。下表用声明短名定位源码；完整命名空间和证明依赖见[阶段蓝图](Blueprint/src/p6.tex)。
+[阶段 54 的 14 项任务](PHASE1.md#验收记录)均已验收。下表用声明短名定位源码；完整命名空间和证明依赖见[阶段蓝图](Blueprint/src/p6.tex)。
 
 | 编号 | 证明入口 | 条件与结论 |
 | --- | --- | --- |
@@ -70,7 +70,7 @@
 
 ## 阶段 53 的证明结果
 
-[阶段 53](PLAN5.md) 已完成 15 组问题。下表按编号列出定理的条件和结论，证明依赖见[蓝图](Blueprint/src/p5.tex)。
+[阶段 53](PHASE1.md#v5) 已完成 15 组问题。下表按编号列出定理的条件和结论，证明依赖见[蓝图](Blueprint/src/p5.tex)。
 
 ### 记谱与数学结构
 
@@ -79,7 +79,7 @@
 | 53.1 [乐谱跳转](Core/JumpRules.lean) | 发声和静默转换均使同一良基量严格下降时，无无限合法轨迹，每个输出都能追溯原位置。非出口均可继续时存在通向出口的轨迹。 |
 | 53.2 [循环嵌入](Math/Tuning/CyclicEmbedding.lean) | 从保持且反映循环序的单射构造严格递增提升 `p(j+k)=p(j)+n`。每个 `0≤i<k` 的顺向音程谱等于 `span s j i` 的取值集合。 |
 | 53.3 [生成链](Math/Tuning/GeneratorSpectrum.lean)与[共同音程词](Math/Tuning/IntervalWord.lean) | `k≥2` 时，良构等价于等步长或满足 Myhill 性质。音数与周期互素时排除等步长。相同起点次序的共同音程词双向保持良构性和 Myhill 性质。 |
-| 53.4 [紧群三阶相关](Math/SetTheory/CompactEvaluation.lean) | 设 `r,s` 是紧 Hausdorff 群上的复可积函数。若 `r` 在每个连续不可约酉表示上的傅里叶矩阵均可逆，三阶相关在积 Haar 测度下几乎处处相等当且仅当存在同一个 `x` 使 `s(g)=r(xg)` 几乎处处成立。[平移不变性](Math/SetTheory/CompactTriple.lean)无需谱条件。另见[Kakarala 定理 2](PLAN4-Chapters23-29.md#L198)和[循环群](Math/SetTheory/Triple.lean)。 |
+| 53.4 [紧群三阶相关](Math/SetTheory/CompactEvaluation.lean) | 设 `r,s` 是紧 Hausdorff 群上的复可积函数。若 `r` 在每个连续不可约酉表示上的傅里叶矩阵均可逆，三阶相关在积 Haar 测度下几乎处处相等当且仅当存在同一个 `x` 使 `s(g)=r(xg)` 几乎处处成立。[平移不变性](Math/SetTheory/CompactTriple.lean)无需谱条件。另见[Kakarala 定理 2](PHASE1.md#kakarala-theorem-2)和[循环群](Math/SetTheory/Triple.lean)。 |
 | 53.5 [唯一和表示](Math/SetTheory/AbelianTiling.lean) | 任意有限交换群中，每个元素恰有一个有序和表示，当且仅当两集基数之积等于群阶且每个非平凡特征处两傅里叶系数之积为零。 |
 | 53.6 [地址与时间窗](Math/Topos/AddressWindows.lean) | 在小地址范畴中固定地址求值，再取时间窗上的全函数层。二元积比较映射可逆，保持标识的配对与投影复合。 |
 | 53.7 [局部作品](Math/Topos/OrbitDescent.lean) | 群作用与限制交换时，交窗同轨等价于两窗可选严格相容代表并粘合。固定右窗代表后，全局同轨由右窗稳定子判定。C–E–G 与 G–E–G 可局部匹配却全局不同轨。 |
@@ -145,9 +145,9 @@
 
 | 阶段 | 内容 |
 | --- | --- |
-| [0–5](PLAN.md) | 记谱、集合、调律、卡农、和弦几何、对位、作曲和原谱核查。 |
-| [6–11](PLAN2-Review.md) | 声学、变换网络、曲式、各地传统、演奏和预期的研究目标与实现。 |
-| [12–22](PLAN3.md) | 约定理论部分 13/13；原计划 25/32，停止的人工和实证事项保持原记录。 |
-| [23–52](PLAN4.md) | 130 个任务编号及其来源、分支理论、跨理论比较和文献核对。 |
-| [53](PLAN5.md) | 15 组理论问题的定义域、证明、反例和蓝图。 |
-| [54](PLAN6.md) | 14 项调性和声、复调、层级分析和各地传统的已验收证明。 |
+| [0–5](PHASE1.md#v1) | 记谱、集合、调律、卡农、和弦几何、对位、作曲和原谱核查。 |
+| [6–11](PHASE1.md#v2) | 声学、变换网络、曲式、各地传统、演奏和预期的研究目标与实现。 |
+| [12–22](PHASE1.md#v3) | 约定理论部分 13/13；原计划 25/32，停止的人工和实证事项保持原记录。 |
+| [23–52](PHASE1.md#v4) | 130 个任务编号及其来源、分支理论、跨理论比较和文献核对。 |
+| [53](PHASE1.md#v5) | 15 组理论问题的定义域、证明、反例和蓝图。 |
+| [54](PHASE1.md#v6) | 14 项调性和声、复调、层级分析和各地传统的已验收证明。 |
