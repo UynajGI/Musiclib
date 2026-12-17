@@ -296,8 +296,36 @@ class Grammar:
             productions[name] = [[pair(w/total),body] for w,body in options]
         return cls(length,productions,start=start,version=version,**settings)
 
+    def sample(self, *, seed: int, context=None, attempts: int = 64) -> tuple[Grammar, dict]:
+        from random import Random
+        if type(seed)!=int or type(attempts)!=int or attempts<1:
+            raise ValueError('integer seed and positive attempt budget required')
+        rng = Random(seed)
+        rejected = Counter()
+        for attempt in range(attempts):
+            rows,cuts = self._derive(context or {},rng)
+            rejected.update(cuts)
+            if not rows:
+                continue
+            row, = rows
+            body = ' '.join(f'{role}({q(d)})' for role,d in row['events'])
+            selected = replace(self,start='bar',productions={'bar':[[1,body]]})
+            return selected,dict(version=self.version,seed=seed,attempts=attempt+1,cuts=dict(rejected),
+                                 tree=row['tree'],events=row['events'],branch_probability=row['weight'])
+        raise ValueError('grammar sampling budget exhausted: '+str(dict(rejected)))
+
     def expand(self, *, context=None, optional=False):
-        context = context or {}
+        rows,cuts = self._derive(context or {},None)
+        if not rows:
+            if optional and cuts.keys() == {'context'}:
+                return []
+            raise ValueError('no complete grammar derivation: ' + str(dict(cuts)))
+        total = sum(q(r['weight']) for r in rows)
+        for row in rows:
+            row.update(probability=pair(q(row['weight']) / total), cuts=dict(cuts))
+        return rows
+
+    def _derive(self,context,rng):
         if self.direction not in (-1, 1) or min(self.depth, self.max_events, self.limit) <= 0:
             raise ValueError('invalid grammar bounds')
         pending = [([self.start], [], [], Fraction(1), [0])]
@@ -331,24 +359,30 @@ class Grammar:
             if level >= self.depth:
                 cuts['depth'] += 1
                 continue
-            for i, option in reversed(list(enumerate(self.productions[head]))):
+            options = []
+            for i, option in enumerate(self.productions[head]):
                 w, body, *condition = option
                 if q(w) <= 0:
                     raise ValueError('positive production weight required')
                 if condition and any(context.get(k) != v for k, v in condition[0].items()):
                     cuts['context'] += 1
                     continue
+                options.append((i,q(w),body))
+            if rng is not None and options:
+                from math import lcm
+                denominator = lcm(*(w.denominator for _,w,_ in options))
+                total = sum(int(w*denominator) for _,w,_ in options)
+                ticket = rng.randrange(total)
+                for i,w,body in options:
+                    ticket -= int(w*denominator)
+                    if ticket<0:
+                        options = [(i,w*denominator/total,body)]
+                        break
+            for i,w,body in reversed(options):
                 parts = body.split()
-                pending.append((parts + tail, events, tree + [[head, i, level]], weight * q(w),
+                pending.append((parts + tail, events, tree + [[head, i, level]], weight * w,
                                 [level + 1] * len(parts) + rest))
-        if not rows:
-            if optional and cuts.keys() == {'context'}:
-                return []
-            raise ValueError('no complete grammar derivation: ' + str(dict(cuts)))
-        total = sum(q(r['weight']) for r in rows)
-        for row in rows:
-            row.update(probability=pair(q(row['weight']) / total), cuts=dict(cuts))
-        return rows
+        return rows,cuts
 
 
 def learn_style(score, *, license, version, harmony=None, width=4, phrases=None):

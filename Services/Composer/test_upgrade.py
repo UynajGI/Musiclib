@@ -478,6 +478,25 @@ class Structure(unittest.TestCase):
 
 
 class LocalGrammar(unittest.TestCase):
+    def test_bounded_sampling(self):
+        from Services.Composer import Grammar
+        grammar = Grammar(4,{'bar':[[1,'beat beat beat beat']],
+                             'beat':[[1,'A(1/2) C(1/2)'],[3,'C(1)'],[1,'R(1)',{'section':'B'}]]},limit=20)
+        with self.assertRaisesRegex(ValueError,'expansion budget'):
+            grammar.expand()
+        frozen,record = grammar.sample(seed=91)
+        self.assertEqual((frozen,record),grammar.sample(seed=91))
+        self.assertEqual(record['events'],frozen.expand()[0]['events'])
+        self.assertFalse(any(role=='R' for role,_ in record['events']))
+        count = sum(i==1 for name,i,_ in record['tree'] if name=='beat')
+        self.assertEqual(F(*record['branch_probability']),F(3**count,4**4))
+        invalid = Grammar.bar(1,[[1,'A(1)']])
+        with self.assertRaisesRegex(ValueError,'sampling budget'):
+            invalid.sample(seed=1,attempts=3)
+        plan = Plan(key='D major',meter=(4,4),sections=[('A',1)],parts={'x':(58,72)})
+        result = solve(plan.propose('x',frozen,hard=True),max_solutions=1)
+        self.assertTrue(result.feasible)
+
     def test_import_and_solve(self):
         from Services.Composer import Grammar
         source = '''(rule (line) (sub C4) 0.5)
