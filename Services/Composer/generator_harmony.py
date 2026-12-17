@@ -57,6 +57,8 @@ def progression(data, slots, keys, cadence, chorale, functional):
     end = boundary(data, data['bars'])
     if cadence and (cadence not in CADENCES or len(slots) < 2):
         raise ValueError('invalid final cadence')
+    if chorale not in (False, True, 'figured'):
+        raise ValueError('unknown chorale style')
     if chorale and len(data['names']) != 4:
         raise ValueError('chorale requires SATB order')
     regions = {i: key for name, key in keys.items() for i in section_bars(data, name)}
@@ -73,14 +75,17 @@ def progression(data, slots, keys, cadence, chorale, functional):
         values = list(dict.fromkeys(x.label if isinstance(x, Chord) else x for x in choices))
         for symbol in values:
             a = analyze(key, symbol)
-            if chorale and (len(a['tones']) > 4 or key != data['key']):
-                raise ValueError('chorale requires triads or sevenths in one key')
+            if chorale and (len(a['tones']) > 4 or chorale is True and key != data['key']):
+                raise ValueError('chorale requires triads or sevenths, use figured for changing keys')
         rows.append(dict(start=pair(t), end=pair(stop), choices=values, key=key))
         t = stop
     if t != end:
         raise ValueError('harmony must cover the form')
-    return dict(track=rows, chords=list(dict.fromkeys(s for r in rows for s in r['choices'])),
-                cadence=cadence, chorale=chorale, functional=chorale or functional)
+    result = dict(track=rows, chords=list(dict.fromkeys(s for r in rows for s in r['choices'])),
+                  cadence=cadence, chorale=chorale is True, functional=bool(chorale or functional))
+    if chorale == 'figured' or 'figured' in data:
+        result['figured'] = chorale == 'figured'
+    return result
 
 
 def track(data):
@@ -202,6 +207,43 @@ def motion(x, y, u, v, outer):
     return (x-y) % 12 != (u-v) % 12 and (not outer or abs(x-u) <= 2)
 
 
+def _figures(lines, t, stop, points, h, table):
+    for line in lines.values():
+        for i,(a,b,x) in enumerate(line):
+            if not t < a < stop or not x:
+                continue
+            left = line[i-1][2] if i else None
+            right = line[i+1][2] if i+1<len(line) and b<stop else None
+            if not left or not right:
+                yield 'figure_anchor', [h,x], lambda s,k: k%12 in table[s]['tones']
+                continue
+            def ornament(s, u, v, w):
+                tones = table[s]['tones']
+                if v%12 in tones:
+                    return True
+                return (u%12 in tones and w%12 in tones and abs(u-v) in (1,2) and abs(v-w) in (1,2)
+                        and (u == w or (v-u)*(w-v)>0))
+            yield 'figure_resolution', [h,left,x,right], ornament
+    previous = None
+    for point in sorted(points):
+        current = [next((x for a,b,x in line if a<=point<b), None) for line in lines.values()]
+        if None in current:
+            yield 'figure_gap', [h], lambda _: False
+            continue
+        for x,(lo,hi) in zip(current, ((60,79),(55,74),(48,67),(40,60))):
+            yield 'register', [x], lambda k,l=lo,u=hi: l<=k<=u
+        for x,y,n in zip(current,current[1:],(12,12,19)):
+            yield 'spacing', [x,y], lambda a,b,d=n: 0<=a-b<=d
+        if point == t:
+            yield 'distribution', [h,*current], lambda s,*ks: distributed(table[s],ks)
+        if previous:
+            for x,y in zip(previous,current):
+                yield 'figure_leap', [x,y], lambda a,b: abs(a-b)<=12
+            for j,k in combinations(range(4),2):
+                yield 'figure_motion', [previous[j],previous[k],current[j],current[k]], lambda *xs,o=(j,k)==(0,3): motion(*xs,o)
+        previous = current
+
+
 def harmony_constraints(data, lines):
     if 'track' not in data:
         return
@@ -214,6 +256,8 @@ def harmony_constraints(data, lines):
         now = [next((x for a,b,x in line if a <= t < b), None) for line in lines.values()]
         sounding = [x for x in now if x]
         points = {t} | {a for line in lines.values() for a,_,_ in line if t<a<stop}
+        if data.get('figured'):
+            yield from _figures(lines, t, stop, points, h, table)
         for point in sorted(points):
             active = [x for line in lines.values() for a,b,x in line if a<=point<b and x]
             yield 'actual_inversion', [h,*active], lambda s,*ks,m=table: bool(ks) and min(ks)%12==m[s]['bass']
@@ -240,9 +284,9 @@ def harmony_constraints(data, lines):
                 if x:
                     yield 'resolution', [prev,h,x]+([y] if y else []), lambda s,r,u,v=None,l=left,m=table: resolution(
                         l[s], m[r], u, v, data['version'], chorale=satb)
-                if satb:
+                if satb or data.get('figured') and x and y:
                     yield 'leap', [x,y], lambda a,b: abs(a-b) <= 12
-            if satb:
+            if satb or data.get('figured') and all(old) and all(now):
                 for j,k in combinations(range(4),2):
                     yield 'voice_leading', [old[j],old[k],now[j],now[k]], lambda *xs,o=(j,k)==(0,3): motion(*xs,o)
                     if k == j+1:

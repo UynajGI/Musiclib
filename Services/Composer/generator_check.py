@@ -377,6 +377,13 @@ def _verify(data, score, harmony, performance, cached, dependencies):
                 windows=frames, parallels=c._parallel_perfect(score), harmony=harmony_rows, returns=shared,
                 grammar=derivation, allocation=allocation, native=path, performance=clock,
                 coverage=dict(program='whole_score', lean='pending', unverified=['listening', 'four_voice_cadence']))
+    if data.get('groups'):
+        report['groups'] = [dict(path=g['path'], span=list(map(pair, section_span(data,g['path']))))
+                            for g in data['groups']]
+    if data.get('densities'):
+        report['densities'] = [dict(entry, attacks=sum(1 for a,_,e in lines[entry['part']]
+                                                       if e['pitch'] is not None and start<=a<stop))
+                               for entry in data['densities'] for start,stop in [section_span(data,entry['section'])]]
     if results:
         report['formal_rules'] = results
     if 'track' in data or checked:
@@ -385,6 +392,8 @@ def _verify(data, score, harmony, performance, cached, dependencies):
         report['instruments'] = instruments(data)
     if data.get('chorale'):
         report['coverage']['unverified'].remove('four_voice_cadence')
+    if data.get('figured'):
+        report['coverage']['unverified'].append('figured_chorale_lean')
     return report
 
 
@@ -419,7 +428,8 @@ class RevisionChecker:
         spans = [index[k][:3] for index in (self.events,current) for k in changed if k in index]
         slots = [i for i,row in enumerate(track(data)) if harmony[i] != edit['harmony'][i] or any(
             a < q(row['end']) and q(row['start']) < b for _,a,b in spans)]
-        affected = {(p,name) for name,_ in data['sections'] for t,u in [section_span(data,name)]
+        areas = [name for name,_ in data['sections']] + [g['path'] for g in data.get('groups', [])]
+        affected = {(p,name) for name in areas for t,u in [section_span(data,name)]
                     for p,a,b in spans if a < u and t < b}
         for _ in data['shares']:
             before = len(affected)

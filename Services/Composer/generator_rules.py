@@ -34,7 +34,7 @@ def formal_rules(data):
 
 def validate_rules(data):
     names = set()
-    sections = {s for s, _ in data['sections']}
+    sections = {s for s, _ in data['sections']} | {g['path'] for g in data.get('groups', [])}
     for rule in data['rules']:
         name = rule.get('id') if isinstance(rule, dict) else None
         if not isinstance(name, str) or not name.strip() or name in names:

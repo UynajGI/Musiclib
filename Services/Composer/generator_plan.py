@@ -340,6 +340,10 @@ def melodic_motion(part):
 def section_bars(data, section):
     if section is None:
         return range(data['bars'])
+    for group in data.get('groups', []):
+        if section == group['path']:
+            a, b = group['start'], group['end']
+            return range(sum(n for _,n in data['sections'][:a]), sum(n for _,n in data['sections'][:b]))
     start = 0
     for name, size in data['sections']:
         if name == section:
@@ -550,6 +554,40 @@ class Plan:
         if type(bpm) != int or bpm <= 0:
             raise ValueError('positive integer bpm required')
         return self._update(bpm=bpm)
+
+    @classmethod
+    def movements(cls, *, key, meter, movements, parts, rules=(), meter_changes=None, pickup=None):
+        sections, groups = [], []
+        for movement, paragraphs in movements.items():
+            first = len(sections)
+            for paragraph, phrases in paragraphs.items():
+                start = len(sections)
+                for phrase, length in phrases.items():
+                    path = (movement, paragraph, phrase)
+                    if any(not isinstance(name,str) or not name or '/' in name for name in path):
+                        raise ValueError('invalid movement path')
+                    sections.append(('/'.join(path), length))
+                if start == len(sections):
+                    raise ValueError('empty paragraph')
+                groups.append(dict(path=movement+'/'+paragraph, start=start, end=len(sections)))
+            if first == len(sections):
+                raise ValueError('empty movement')
+            groups.append(dict(path=movement, start=first, end=len(sections)))
+        plan = cls(key=key, meter=meter, sections=sections, parts=parts,
+                   meter_changes=meter_changes, pickup=pickup)
+        return plan._update(groups=groups, rules=list(rules))
+
+    def span(self, section):
+        from .generator_structure import section_span
+        return section_span(self.data, section)
+
+    def density(self, part, section, *, minimum, maximum):
+        if type(minimum) != int or type(maximum) != int or not 0 <= minimum <= maximum:
+            raise ValueError('expected nonnegative attack counts')
+        self.span(section)
+        data = self.data
+        entry = dict(part=self._part(part), section=section, minimum=minimum, maximum=maximum)
+        return self._update(densities=data.get('densities', []) + [entry])
 
     @classmethod
     def form(cls, *, key, meter, lengths, order, parts, returns, rules=()):

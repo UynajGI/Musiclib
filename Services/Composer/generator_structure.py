@@ -58,6 +58,10 @@ def valid_window(xs, duration):
 
 
 def structural(data, lines):
+    for entry in data.get('densities', []):
+        a,b = section_span(data,entry['section'])
+        count = sum(1 for t,_,x in lines[entry['part']] if x and a<=t<b)
+        yield 'attack_count', [], lambda d=entry,n=count: d['minimum']<=n<=d['maximum']
     for p,cfg in data.get('orchestra',{}).items():
         _,lo,hi = DESKS[cfg['desk']]
         if cfg['technique'] == 'harmonic':

@@ -8,6 +8,39 @@ from Services.Composer import (Note, Plan, Rest, chord_tone_on_downbeat, compile
 from Services.Composer.generator_proof import replay_generator
 
 
+class Structure(unittest.TestCase):
+    def test_figured(self):
+        base = Plan(key='C major', meter=(3,4), sections=[('A',1)], parts={p:(40,79) for p in 'satb'})
+        base = base.line('s',[Note(72),Note([74,78]),Note(72)])
+        for p,k in zip('atb',(64,55,48)):
+            base = base.line(p,[Note(k,3)])
+        self.assertFalse(solve(base.progression([(3,'I')],chorale=True)).feasible)
+        plan = base.progression([(3,'I')],chorale='figured')
+        result = solve(plan,max_solutions=None)
+        good, = result.candidates
+        self.assertEqual(good.score['voices'][0][1]['pitch']['letter'],'D')
+        bad = deepcopy(good.score)
+        bad['voices'][0][1]['pitch']['letter'] = 'F'
+        self.assertIn('figure_resolution',[v['kind'] for v in verify_plan(plan,bad,['I'])['violations']])
+        self.assertIn('figure_motion', generator_certificate(plan,good.score,['I'])['scope']['python_only'])
+
+    def test_movements(self):
+        plan = Plan.movements(key='C major',meter=(2,4),parts={'x':(60,62)},
+                              movements={'I':{'A':{'a':1}},'II':{'B':{'b':1},'A':{'a':1}}})
+        plan = plan.rhythm('x',[[Note(60,2)],[Note(60),Note(62)]])
+        plan = plan.share('x',source='I',target='II/A',fields=['theme'])
+        plan = plan.density('x','I',minimum=2,maximum=2).density('x','II',minimum=3,maximum=3)
+        self.assertEqual(plan.span('II'),(2,6))
+        result = solve(plan,order='segmented',max_solutions=None)
+        chosen, = result.candidates
+        self.assertEqual([row['attacks'] for row in chosen.evidence['densities']],[2,3])
+        proof = replay_generator(current(result.select(chosen).commit()),None)
+        self.assertIn('density_1_checked',proof['expected'])
+        bad = deepcopy(chosen.score)
+        bad['voices'][0][-1]['pitch'] = None
+        self.assertIn('attack_count',[v['kind'] for v in verify_plan(plan,bad,chosen.harmony)['violations']])
+
+
 class Search(unittest.TestCase):
     def setUp(self):
         base = Plan(key='C major', meter=(2,4), sections=[('A',1)], parts={'x':(60,64)})

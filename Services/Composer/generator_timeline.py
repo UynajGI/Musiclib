@@ -35,6 +35,7 @@ def declarations(data):
     if data['version'] < 2:
         return []
     names = [f'grammar_{i}' for i, _ in enumerate(_hard(data))]
+    names.extend(f'density_{i}' for i,_ in enumerate(data.get('densities', [])))
     for label in ('phrase', 'contour', 'texture'):
         names.extend(f'{label}_{i}' for i, _ in enumerate(data.get(label + 's', [])))
     names.extend(f'pattern_{i}' for i, e in enumerate(data.get('textures', [])) if e['pattern'])
@@ -297,12 +298,18 @@ def emit(lines, data, score, report, analysis, test):
     structure = (data.get('phrases') or data.get('textures') or data.get('contours') or
                  any(g['hard'] for g in data['grammars']))
     ordinary = 'track' in data and not data['chorale']
-    if not structure and not data['shares'] and not ordinary:
+    if not structure and not data['shares'] and not ordinary and not data.get('densities'):
         return []
     if 'import Syntax.RuleSet' not in lines:
         lines.insert(1, 'import Syntax.RuleSet')
     lines.append(_WINDOWS)
     scope = []
+    for i,row in enumerate(report.get('densities', [])):
+        w = _window(data, row['part'], row['section'])
+        count = f'((onsets {w}).filterMap eventKey).length'
+        expr = f'decide ({row["minimum"]} ≤ {count} ∧ {count} ≤ {row["maximum"]})'
+        test(lines, f'density_{i}', expr, row['minimum'] <= row['attacks'] <= row['maximum'])
+        scope.append(f'density:{i}')
     for i, row in enumerate(report['returns']):
         link = row['link']
         fields = set(link['fields'])

@@ -394,6 +394,8 @@ def generator_certificate(plan, score, harmony):
         python_only.extend(k for k in ('textures','contours','phrases') if data.get(k))
     elif data['grammars'] or data.get('phrases'):
         python_only.extend(['production_expansion', 'selected_derivation'])
+    if data.get('figured'):
+        python_only.extend(['figure_resolution','figure_motion','figure_spacing','figure_distribution'])
     uncovered = ['domain_optimality','listening']
     if (data['version'] == 1 and not data.get('chorale')) or not data.get('cadence'):
         uncovered.insert(0,'full_cadence')
