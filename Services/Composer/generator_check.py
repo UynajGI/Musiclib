@@ -334,7 +334,15 @@ def _verify(data, score, harmony, performance, cached, dependencies):
             issues.append(dict(kind='return', link=link))
     cfg = data['native']
     path = _native(cfg, lines[cfg['part']], issues) if cfg else []
-    clock = performance_clock(score, data['bpm'])
+    if 'performance' in data:
+        from .ensemble import performance_times
+        settings = data['performance']
+        times = performance_times(data,lines)
+        clock = [dict(id=e['id'],voice=i,start=pair(times[a]),stop=pair(times[b]),pitch=e['pitch'],
+                      velocity=settings['velocity'].get(part,e.get('velocity',64)))
+                 for i,(part,line) in enumerate(lines.items()) for a,b,e in line]
+    else:
+        clock = performance_clock(score, data['bpm'])
     if performance is not None and performance != clock:
         issues.append(dict(kind='performance'))
     if any(type(x['velocity']) != int or not 1 <= x['velocity'] <= 127 for x in clock):
@@ -377,6 +385,8 @@ def _verify(data, score, harmony, performance, cached, dependencies):
                 windows=frames, parallels=c._parallel_perfect(score), harmony=harmony_rows, returns=shared,
                 grammar=derivation, allocation=allocation, native=path, performance=clock,
                 coverage=dict(program='whole_score', lean='pending', unverified=['listening', 'four_voice_cadence']))
+    if 'performance' in data:
+        report['cues'] = [dict(beat=t,seconds=pair(times[q(t)])) for t in settings['cues']]
     if data.get('priorities'):
         report['objective'] = [pair(sum(q(term['exact_cost']) for term in terms if term['preference_id'] in group))
                                for group in data['priorities']]

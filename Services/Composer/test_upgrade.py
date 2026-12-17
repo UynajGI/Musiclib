@@ -74,6 +74,35 @@ class Coverage(unittest.TestCase):
             evidence_coverage(plan,score,['I'],audit=generator_certificate(plan,score,['I']))
 
 
+class Performance(unittest.TestCase):
+    def test_clock_and_breath(self):
+        from Services.Composer import exchange
+        base = Plan(key='C major',meter=(4,4),sections=[('A',1)],parts={'x':(60,60),'y':(67,67)})
+        base = base.tempo(60).line('x',[Note(60)]*4).line('y',[Note(67),Note(67,3)])
+        base = base.ensemble({'x':'clarinet_bb','y':'flute'})
+        plan = base.perform(seed=8,jitter_ms=50,cues=[3],tempi=[(2,120)],velocity={'x':91})
+        result = solve(plan)
+        candidate = result.candidates[0]
+        self.assertEqual(candidate.score,solve(base).candidates[0].score)
+        self.assertEqual(candidate.evidence['cues'],[dict(beat=[3,1],seconds=[5,2])])
+        clock = candidate.evidence['performance']
+        self.assertEqual(clock[1]['start'],clock[5]['start'])
+        self.assertEqual(clock[3]['stop'],clock[5]['stop'])
+        self.assertEqual(clock[3]['stop'],[3,1])
+        self.assertEqual(clock[0]['velocity'],91)
+        self.assertEqual(candidate.evidence['players'][0]['velocity'],91)
+        self.assertEqual(clock,solve(Plan.restore(json.loads(plan.raw))).candidates[0].evidence['performance'])
+        altered = deepcopy(clock)
+        altered[1]['start'] = [7,1]
+        self.assertEqual(verify_plan(plan,candidate.score,candidate.harmony,performance=altered)['status'],'failed')
+        version = current(result.select(candidate).commit())
+        replay_generator(version,None)
+        self.assertIn('performance_clock',exchange(version,'midi')[1]['losses'])
+        self.assertFalse(solve(base.perform(seed=2,tempi=[(2,10)])).feasible)
+        with self.assertRaisesRegex(ValueError,'tempo'):
+            base.perform(seed=0,tempi=[(2,90),(1,60)])
+
+
 class Exchange(unittest.TestCase):
     def test_projection(self):
         from xml.etree import ElementTree as ET

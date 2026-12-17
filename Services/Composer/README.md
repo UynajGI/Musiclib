@@ -121,6 +121,8 @@ print(r.candidates[0].evidence['players'])
 
 `accompany` 按当前每个和声时段等分时值，生成和弦 `chord`、分解和弦 `broken`、贯穿全曲的首和弦根音持续音 `pedal`、节奏型 `rhythm`、低音 `bass` 或鼓组 `drums`。和弦型用声部名列表，其余用单声部名。`pattern` 中 0 表示休止，其余为从 1 开始的和弦音序号，鼓组直接用 GM 键号。先设定和声时段，再添加伴奏。
 
+`plan.perform(seed=8, jitter_ms=50, cues=[3], tempi=[(2,120)], velocity={'x':91})` 从第 2 拍起将速度设为每分钟 120 个四分音符，将 x 声部的演奏力度设为 91。拍位从 0 开始。相同拍位在各声部使用同一偏移，幅度不超过 50 毫秒和两侧相邻时间间距的三分之一。曲首、曲尾、变速点和第 3 拍提示点固定。`candidate.evidence['performance']` 记录以秒为单位的有理时间，`candidate.evidence['cues']` 记录提示点。管乐换气按实际秒数检查。演奏层随工程保存，交换格式仍采用谱面时间和原事件力度。
+
 `exchange(current(project), fmt)` 返回导出字节和损失报告，`export` 命令输出同一份 JSON 报告。程序重读交换文件，核对每个声部的实音、起音、发声时长和结束时刻。MusicXML 总谱与分谱记录弱起和拍号变化，未拆分的跨小节事件会返回事件编号和错误。MIDI 和 LilyPond 的当前写入器省略变化节拍；MIDI 的微秒/拍量化记入损失报告。记谱移调、演奏者、原生调律与规则信息请从工程读取。带新编制或节拍表的交付包另存 `projection.json`。
 
 ### 组合乐理规则

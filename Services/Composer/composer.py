@@ -1900,6 +1900,10 @@ def exchange(version: dict, fmt: str) -> tuple[bytes, dict]:
             losses.append('pickup')
         if 'meters' in plan:
             losses.append('meter_map')
+    if plan.get('performance'):
+        losses.append('performance_clock')
+        if plan['performance']['velocity']:
+            losses.append('performance_velocity')
     if plan.get('ensemble'):
         losses.extend(['player_assignment','technique'])
         if any(p['written_shift'] for p in instruments(version)):

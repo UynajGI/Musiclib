@@ -78,7 +78,7 @@ def freeze(project, *, program_files=None):
         notation=dict(checked=['spelled pitch','duration','voice order'], losses=['frequency ratios','velocity']),
         audio='not included', listening='not performed'))
     plan = spec.get('generator',{}).get('plan',{})
-    if 'ensemble' in plan or 'meters' in plan:
+    if 'ensemble' in plan or 'meters' in plan or 'performance' in plan:
         files['projection.json'] = c.canonical({fmt:c.exchange(version,fmt)[1] for fmt in ('musicxml','lilypond','midi')})
     for rule, filename in [('cue-timing','cues'), ('transition-edges','transitions'), ('band','chords-and-lyrics'),
                            ('bhupali','tuning'), ('rhythm-cycle','cycle'), ('row-groups','series'),

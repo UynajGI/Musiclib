@@ -481,6 +481,9 @@ class Plan:
             items, record = _bound_material(part,binding['source'],binding['fit'],target)
             if record != binding or items != data['lines'][part]:
                 raise ValueError('inconsistent material binding')
+        if 'performance' in data:
+            from .ensemble import validate_performance
+            validate_performance(data)
         if 'ensemble' in data:
             from .ensemble import validate_ensemble
             validate_ensemble(data)
@@ -629,6 +632,11 @@ class Plan:
         if not model.get('license') or not model.get('version') or model.get('statistic') != 'pitch_class':
             raise ValueError('unversioned or unlicensed model')
         return self._update(model=model, enabled=enabled)
+
+    def perform(self, *, seed, jitter_ms=0, cues=(), tempi=(), velocity=None):
+        settings = dict(seed=seed,jitter_ms=jitter_ms,cues=[pair(t) for t in cues],
+                        tempi=[[pair(t),v] for t,v in tempi],velocity=dict(velocity or {}))
+        return self._update(performance=settings)
 
     def tempo(self, bpm):
         if type(bpm) != int or bpm <= 0:

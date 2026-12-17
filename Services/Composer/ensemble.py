@@ -107,7 +107,43 @@ def parts(data):
             for p in data['names'] for entry in [data['ensemble'][p]]]
 
 
+def validate_performance(data):
+    cfg = data['performance']
+    end = boundary(data,data['bars'])
+    if (type(cfg['seed'])!=int or type(cfg['jitter_ms'])!=int or cfg['jitter_ms']<0
+            or any(p not in data['names'] or type(v)!=int or not 1<=v<=127 for p,v in cfg['velocity'].items())
+            or any(not 0<=q(t)<=end for t in cfg['cues'])):
+        raise ValueError('invalid performance seed, jitter, velocity or cue')
+    previous = q(0)
+    for time,bpm in cfg['tempi']:
+        if type(bpm)!=int or bpm<=0 or not previous<q(time)<end:
+            raise ValueError('expected increasing tempo change positions inside score')
+        previous = q(time)
+
+
+def performance_times(data, lines):
+    cfg = data['performance']
+    changes = {q(t):bpm for t,bpm in cfg['tempi']}
+    fixed = {q(0),boundary(data,data['bars']),*changes,*map(q,cfg['cues'])}
+    points = sorted(fixed | {t for line in lines.values() for a,b,_ in line for t in (a,b)})
+    seconds = [q(0)]
+    bpm = data['bpm']
+    for a,b in zip(points,points[1:]):
+        bpm = changes.get(a,bpm)
+        seconds.append(seconds[-1]+(b-a)*60/bpm)
+    result = dict(zip(points,seconds))
+    bound = cfg['jitter_ms']
+    for i,t in enumerate(points):
+        if t in fixed or not bound:
+            continue
+        sample = int(c.digest([cfg['seed'],pair(t)])[:16],16)%(2*bound+1)-bound
+        limit = min(seconds[i]-seconds[i-1],seconds[i+1]-seconds[i])/3
+        result[t] += max(-limit,min(limit,q(sample)/1000))
+    return result
+
+
 def constraints(data, lines):
+    times = performance_times(data,lines) if 'performance' in data else None
     grouped = defaultdict(list)
     for part, cfg in data['ensemble'].items():
         model = cfg['model']
@@ -133,10 +169,11 @@ def constraints(data, lines):
                 for y in same[:-1]:
                     yield 'hand_span:'+player, [y,x], lambda u,v,s=model['hand_span']: abs(u-v)<=s
             if name != previous_name or a > previous_end:
-                start = a
-            previous_end, previous_name = b, name
+                start,previous_end = a,b
+            previous_end,previous_name = max(previous_end,b),name
             if model['breath_seconds'] is not None:
-                ok = (b-start)*60 <= model['breath_seconds']*data['bpm']
+                elapsed = times[b]-times[start] if times is not None else (b-start)*60/data['bpm']
+                ok = elapsed <= model['breath_seconds']
                 yield 'breath:'+player, [], lambda valid=ok: valid
 
 
@@ -149,8 +186,8 @@ def written_notes(data, lines, issues):
             if e['pitch'] is None:
                 continue
             k = c._midi_pitch(e['pitch'])
-            velocity = e.get('velocity',64)
-            if not lo <= velocity <= hi:
+            velocity = data.get('performance',{}).get('velocity',{}).get(part,e.get('velocity',64))
+            if type(velocity)!=int or not lo <= velocity <= hi:
                 issues.append(dict(kind='dynamic_range', part=part, event=e['id'], velocity=velocity))
             notes.append(dict(part=part, player=cfg['player'], event=e['id'], start=pair(a), end=pair(b),
                               concert=k, written=k+m['written_shift'], velocity=velocity))
