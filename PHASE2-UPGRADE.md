@@ -74,7 +74,7 @@ U0 冻结各项目的源码提交、文档版本、依赖、许可证和可执�
 
 完成条件为基线、上游复现、功能矩阵和任务清单齐全，每个缺口具有后续任务编号。U0 结束后立即实施确定的缺口，不等待其他已冻结案例的异步验收。
 
-截至 2026-12-17，本轮已合入 worktree 的实现批次：8af2416（演奏者和乐器族/伴奏），6851fd7（交换损失与 MusicXML 节拍表），ebc8a3c（证据覆盖/空检查）。正在准备 `composer-scale-v1` 的版本化输入和运行记录入口；基准尚未在 218 执行，也未包含四个上游工具的同题适配器与结果。已有测试文件 `Services/Composer/test_upgrade.py` 覆盖这些跨模块路径。负责人在 218 执行：`python -m unittest Services.Composer.test_upgrade Services.Composer.test_release Services.Composer.test_generator_rules`。本机未执行单元测试、集成测试或 Lean。
+截至 2026-12-17，本轮已合入 worktree 的实现批次：8af2416（演奏者和乐器族/伴奏），6851fd7（交换损失与 MusicXML 节拍表），ebc8a3c（证据覆盖/空检查）。abd2e62 提交首个规模测试入口，8f4b7d5 保留历史配器源码清单。`composer-scale-v2` 增加两组分段求解、整曲见证重读和第一段改写复核，命令见 [Composer 手册](Services/Composer/README.md#可复算规模测试)。四档正式测量、跨段依赖、12 类任务和四个上游工具的同题复现仍待验收。218 集成测试使用 `PYTHONPATH=.:Services/Composer python -m unittest Services.Composer.test_upgrade Services.Composer.test_release Services.Composer.test_generator_rules`。
 
 U5 当前实现范围是入门级有限演奏者模型：演奏者占用、基础复音数、键盘同手音域跨度、管乐时间预算、默认移调和简单和弦/鼓模式。模型中的指法、换乐器时长、疲劳明确未支持；用户注册表可扩展，但要经 218 集成测试确认。U6 报告当前覆盖既有五类程序规则，不包含新增乐器模型的 Lean 定理；这些规则与扩展模块的内核审计等待 218 验收。此状态不表示 U1–U7 或 U0 对标验收已完成。
 

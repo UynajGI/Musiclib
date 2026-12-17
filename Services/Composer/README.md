@@ -167,7 +167,7 @@ python Services/Composer/portfolio.py _out/portfolio-probability --backend proba
 
 ### 可复算规模测试
 
-测试通过 Composer 真实 SDK 构建输入并调用有限域求解器，报告固定配置下每次的输入摘要、随机种子、可行状态、停止原因、节点数、用时、首解耗时和 Python 跟踪内存峰值。默认包含 8×2、32×4、128×16、512×32 四档，各 10 个不同输入。它测量有限域音高分配，不替代完整改写性能、Lean 审计、上游工具同题对比或音乐质量评测。
+`composer-scale-v2` 包含固定节奏音高分配 `fixed` 和联合求解 `joint`，默认对 8×2、32×4、128×16、512×32 四档各生成 10 个不同输入。固定节奏每小节一个二选一音高。联合求解每小节有两种节奏、一组四音音域和 I、V 两种和弦，强拍限用和弦内音。两组都采用每声部一条音高硬规则。各小节无跨段依赖，按时间顺序求解，每段覆盖全部声部，段长为 `max(1, cells // voices)` 小节，`--cells` 默认为 64。得到首个可行解后冻结该段，拼接所有段，再对整曲执行 `verify_plan`。
 
 ```sh
 python -m Services.Composer.benchmark --output composer-benchmark.json
@@ -175,7 +175,9 @@ python -m Services.Composer.benchmark --sizes 8x2 32x4 --repeats 10 --seed 20 --
 musiclib-composer benchmark --sizes 8x2 32x4 --repeats 10 --seed 20 --output composer-smoke.json
 ```
 
-执行环境报告 Python、CPU、平台、可取得的依赖版本及 Git 提交。每次以 `plan_sha256` 和种子复算问题。`p95_elapsed_s` 使用最近秩法；未能运行的规模和失败尝试仍保留。负责人在 218 上运行正式四档并归档 JSON；参考软件版本、适配器和共同任务尚未纳入此首版运行器。
+`python -m Services.Composer.benchmark --verify composer-smoke.json` 重读已保存的输入、谱面和和声，核对摘要并复验所有可行见证。报告包含 Python、CPU、平台、依赖版本、Git 提交、各段种子与搜索停止原因。`--max-nodes` 与 `--timeout-ms` 累计约束单题各段的搜索，改写另计预算。达到首解数量上限的搜索保留停止原因，`budget_ratio` 只统计未获得候选的预算耗尽。
+
+`p95_first_feasible_s` 按最近秩统计通过全曲复验的首解耗时。`p95_segment_rewrite_s` 只统计成功的首段改写，开放第一个声部首音的音高，冻结其他属性，比较增量复核与整段复核。`p95_elapsed_s` 覆盖所有尝试，包含题面构造、改写与复验。`peak_bytes` 为 Python 跟踪内存峰值。上游软件比较、跨段依赖与整曲增量改写仍待测量。
 
 ## 独立证书审计
 

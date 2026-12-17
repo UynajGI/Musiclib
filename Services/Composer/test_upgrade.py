@@ -16,14 +16,35 @@ class Benchmark(unittest.TestCase):
         changed = build_case(2,2,8)
         self.assertEqual(first.raw,second.raw)
         self.assertNotEqual(first.raw,changed.raw)
-        report = run(sizes=((2,2),),repeats=2,seed=9,max_nodes=1000,timeout_ms=10000)
-        self.assertEqual(report['profile'],'composer-scale-v1')
+        self.assertEqual(len({build_case(2,2,s).raw for s in range(10)}),10)
+        report = run(sizes=((2,2),),repeats=2,seed=9,max_nodes=1000,timeout_ms=10000,cells=2)
+        self.assertEqual(report['profile'],'composer-scale-v2')
         self.assertEqual([row['seed'] for row in report['cases'][0]['runs']],[9,10])
         self.assertEqual(report['cases'][0]['events'],4)
         self.assertEqual(len({row['plan_sha256'] for row in report['cases'][0]['runs']}),2)
         self.assertTrue(all(row['result']['status']=='feasible' and row['result']['evidence']=='passed'
                             for row in report['cases'][0]['runs']))
         self.assertTrue(all(row['result']['stop']=='max_solutions' for row in report['cases'][0]['runs']))
+        from Services.Composer.benchmark import verify_witness
+        for case in json.loads(json.dumps(report))['cases']:
+            self.assertEqual(case['completed'],2,case['runs'])
+            for row in case['runs']:
+                self.assertEqual(verify_witness(row),'passed')
+                self.assertEqual(len(row['result']['segments']),2)
+                edit = row['result']['rewrite']
+                self.assertNotEqual(edit['before'],edit['after'])
+                self.assertEqual(edit['dependencies']['changed_events'],[edit['event']])
+                row['result']['witness']['score']['voices'][0][0]['pitch'] = None
+                with self.assertRaisesRegex(ValueError,'witness'):
+                    verify_witness(row)
+
+    def test_budget(self):
+        from Services.Composer.benchmark import run
+        report = run(sizes=((2,2),),repeats=1,max_nodes=1)
+        for case in report['cases']:
+            self.assertEqual(case['completed'],0)
+            self.assertEqual(case['budget_ratio'],1)
+            self.assertIsNone(case['p95_first_feasible_s'])
 
 
 class Coverage(unittest.TestCase):
