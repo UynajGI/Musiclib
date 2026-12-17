@@ -21,9 +21,10 @@ SECTIONS = [
 ]
 
 
-def composition(seed):
-    movements = {'I': {}, 'II': {}}
-    slots, keys, bars = [], {}, []
+def composition(seed: int) -> tuple[Plan, list[list[list[Note]]]]:
+    movements: dict[str, dict[str, dict[str, int]]] = {'I': {}, 'II': {}}
+    slots: list[tuple[int, str]] = []
+    keys, bars = {}, []
     for movement, name, key, progression, rhythms in SECTIONS:
         movements[movement][name] = {'a': 8, 'b': 8}
         keys[f'{movement}/{name}'] = key
@@ -32,7 +33,7 @@ def composition(seed):
         scale = (0, 2, 3, 5, 7, 8, 10) if key.endswith('minor') else (0, 2, 4, 5, 7, 9, 11)
         pitches = [root + step for step in scale]
         for i in range(16):
-            row = rhythms[i % len(rhythms)]
+            row: tuple[int | Fraction, ...] = rhythms[i % len(rhythms)]
             if name == 'development' and i == 0:
                 row = (1, 1, Fraction(1, 2), Fraction(1, 2), 1)
             bars.append([[Note(pitches, duration) for duration in row]])

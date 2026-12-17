@@ -43,6 +43,10 @@ def main() -> None:
         for snippet in snippets:
             if snippet != caller:
                 run(folder, ['python','-I','-c',snippet])
+        examples = re.findall(r'`python (examples/composer_movements\.py \d+ [\w.-]+\.json)`', text)
+        command, = examples
+        script, seed, output = shlex.split(command)
+        run(folder, ['python','-I',str(root/script),seed,output])
 
 
 if __name__ == '__main__':
