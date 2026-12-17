@@ -199,6 +199,7 @@ def run(root):
                                ledger_path=private / 'ledger.json')
     if not replay['matches'] or replay['summary'] != summary:
         raise BenchmarkError('hidden replay mismatch')
+    _write(output / 'summary.json', {**run_info, 'test_status': 'completed', 'test': summary})
     for task in _read(private / 'inputs.json'):
         if any(task['task_id'] in p.read_text(encoding='utf-8') for p in output.iterdir() if p.is_file()):
             raise BenchmarkError('hidden ID found in ordinary reports')

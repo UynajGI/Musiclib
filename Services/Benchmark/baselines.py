@@ -67,7 +67,7 @@ def composer_candidate(task: dict) -> dict:
     else:
         data['controls'].append({'kind': 'harmony_at', 'bars': list(range(data['bars'])),
                                  'values': task['harmony']})
-    if task['input'].get('score') is not None or 'durations' in task['input']:
+    if any(task['input'].get(key) is not None for key in ('score', 'durations', 'allowed_pitches')):
         for name, voice, pitches in zip(data['names'], score['voices'], domains, strict=True):
             line = []
             for event in voice:

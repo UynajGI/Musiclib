@@ -263,6 +263,24 @@ def _audit_candidate_impl(task: dict, candidate: Any, *, input_format: str = 'js
                                                       for row in (before.get(eid), after.get(eid)) if row)]
             if outside:
                 counterexamples.append({'kind': 'outside_writable_window', 'event_ids': sorted(outside)})
+    domains = task['input'].get('allowed_pitches')
+    if domains is not None:
+        protected = set(task.get('locked_event_ids', []))
+        if task['task_type'] == 'continuation':
+            protected.update(_locate(parent))
+        for eid, (vi, start, end, event) in _locate(score).items():
+            if eid in protected or not _inside_window(start, end, task.get('writable_window')):
+                continue
+            if event['pitch'] is not None and _midi_pitch(event['pitch']) not in domains[vi]:
+                counterexamples.append({'kind': 'allowed_pitches', 'part': data['names'][vi], 'event': eid,
+                                        'key': _midi_pitch(event['pitch'])})
+    patterns = _requested_durations(task, data, parent)
+    if patterns is not None:
+        for vi, voice in enumerate(score['voices']):
+            actual = [_beat(event['duration']) for event in voice]
+            if actual != patterns[vi]:
+                counterexamples.append({'kind': 'durations', 'part': data['names'][vi],
+                                        'expected': list(map(str, patterns[vi])), 'actual': list(map(str, actual))})
     if all(event['pitch'] is None for voice in score['voices'] for event in voice):
         counterexamples.append({'kind': 'silence'})
     complete = not any(v['kind'] in ('silence', 'form_length') for v in counterexamples)
@@ -303,6 +321,29 @@ _CHORALE = {'spelling', 'chorale_duration', 'actual_inversion', 'chord_tone', 'r
             'inversion', 'distribution', 'function', 'cadence', 'resolution', 'leap', 'voice_leading', 'overlap'}
 
 
+def _requested_durations(task, data, parent):
+    values = task['input'].get('durations')
+    if values is None:
+        return None
+    if not isinstance(values, list) or not values:
+        raise BenchmarkError('durations must be a nonempty list')
+    rhythm = [_beat(value) for value in values]
+    if min(rhythm) <= 0:
+        raise BenchmarkError('durations must be positive')
+    end = _beat(data['width']) * data['bars']
+    total = sum(rhythm)
+    patterns = []
+    for vi in range(len(data['names'])):
+        prefix = []
+        if task['task_type'] == 'continuation':
+            prefix = [_beat(e['duration']) for e in parent['voices'][vi]]
+        pattern = rhythm if total == end else prefix + rhythm
+        if sum(pattern) != end or pattern[:len(prefix)] != prefix:
+            raise BenchmarkError('durations must cover the score and preserve the continuation prefix')
+        patterns.append(pattern)
+    return patterns
+
+
 def _task_context(task):
     try:
         source = task['input']['plan']
@@ -328,6 +369,16 @@ def _task_context(task):
         if task['task_type'] == 'local_edit' and task.get('writable_window') is None:
             raise BenchmarkError('local edit requires a writable window')
         parent = copy.deepcopy(task['input'].get('score'))
+        domains = task['input'].get('allowed_pitches')
+        if domains is not None:
+            if not isinstance(domains, list) or len(domains) != len(data['names']):
+                raise BenchmarkError('one pitch domain required per part')
+            for name, domain in zip(data['names'], domains):
+                low, high = data['parts'][name]
+                if not isinstance(domain, list) or not domain or any(
+                        type(key) is not int or not low <= key <= high for key in domain):
+                    raise BenchmarkError(f'invalid pitch domain for {name}')
+        _requested_durations(task, data, parent)
         locks = task.get('locked_event_ids', [])
         window = task.get('writable_window')
         if parent is None:
@@ -516,8 +567,8 @@ class CommandAdapter:
                                  completed.stderr.decode('utf-8', errors='replace')[-4000:])
         try:
             return json.loads(completed.stdout)
-        except (json.JSONDecodeError, UnicodeDecodeError) as error:
-            raise BenchmarkError(f'command adapter returned invalid JSON: {error}') from error
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return {'raw_stdout': completed.stdout.decode('utf-8', errors='replace'), 'error': 'invalid JSON'}
 
     def metadata(self) -> dict:
         return copy.deepcopy(self._metadata)
@@ -593,8 +644,11 @@ class _FrozenSubmission:
         if len(submissions) >= self._manifest['submission_limit']:
             raise BenchmarkError('hidden test submission limit reached')
         metadata = adapter.metadata()
-        if metadata.get('configuration_hash') != self._manifest['configuration_hash']:
+        if (metadata.get('configuration_hash') != self._manifest['configuration_hash']
+                or metadata.get('configuration') != self._manifest['configuration']):
             raise BenchmarkError('adapter configuration differs from the frozen manifest')
+        if isinstance(adapter, CommandAdapter) and adapter.timeout_seconds != budget.get('max_seconds_per_task'):
+            raise BenchmarkError('command timeout differs from the frozen budget')
         if metadata.get('model_hash') != self._manifest['model_hash']:
             raise BenchmarkError('adapter weights differ from the frozen manifest')
         submission_id = len(submissions) + 1
@@ -621,9 +675,13 @@ class _FrozenSubmission:
         with audit_path.open('x', encoding='utf-8') as stream:
             json.dump({'manifest': self._manifest, 'adapter': metadata, 'summary': summary,
                        'records': audit_records}, stream, ensure_ascii=False, indent=2)
-        ledger['submissions'][-1].update({'state': 'completed', 'audit_file': str(audit_path),
+        incomplete = any(record['score']['status'] == 'adapter_error' for record in audit_records)
+        ledger['submissions'][-1].update({'state': 'incomplete' if incomplete else 'completed',
+                                          'audit_file': str(audit_path),
                                           'audit_sha256': hashlib.sha256(audit_path.read_bytes()).hexdigest()})
         self._write_ledger(ledger)
+        if incomplete:
+            raise BenchmarkError('incomplete hidden run due to adapter failure')
         return summary
 
 
@@ -862,8 +920,11 @@ def make_sft(task: dict, candidates: list[dict]) -> list[dict]:
     for candidate in candidates:
         result = audit_candidate(task, candidate)
         if result.reward:
-            rows.append({'task_id': task['task_id'], 'input': task['input'],
-                         'target': candidate.get('score', candidate), 'source_group': task['source_group'],
+            target, _ = _load_score(candidate, 'json')
+            if digest(target) != result.score_hash:
+                raise BenchmarkError('training candidate changed after scoring')
+            rows.append({'task_id': task['task_id'], 'input': copy.deepcopy(task['input']),
+                         'target': target, 'source_group': task['source_group'],
                          'rule_version': task['version'], 'evidence': result.to_dict()})
     return rows
 
@@ -886,10 +947,11 @@ def make_preferences(task: dict, left: dict, right: dict, *, soft_preferences: d
                   for item in b.soft_terms}
     soft_differences = sorted({key[0] for key in left_soft.keys() | right_soft.keys()
                                if left_soft.get(key) != right_soft.get(key)})
-    return {'task_id': task['task_id'], 'chosen': chosen, 'rejected': rejected,
-            'difference_rules': sorted({x['rule_id'] for x in losing.rule_results
-                                        if x['valid'] is False and x['severity'] == 'hard'} | set(soft_differences)),
-            'soft_preferences': soft_preferences or {},
+    reasons = {x['rule_id'] for x in losing.rule_results if x['valid'] is False and x['severity'] == 'hard'}
+    reasons.update(x.get('rule', x['kind']) for x in losing.counterexamples)
+    return {'task_id': task['task_id'], 'chosen': copy.deepcopy(chosen), 'rejected': copy.deepcopy(rejected),
+            'difference_rules': sorted(reasons | set(soft_differences)),
+            'soft_preferences': copy.deepcopy(soft_preferences or {}),
             'soft_cost': {'chosen': (a if choose_left else b).soft_cost, 'rejected': losing.soft_cost},
             'rule_version': task['version']}
 

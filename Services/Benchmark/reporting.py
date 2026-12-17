@@ -34,6 +34,13 @@ def paired_records(initial, updated, groups):
     if not isinstance(groups, dict) or left.keys() != right.keys() or left.keys() != groups.keys():
         raise BenchmarkError('checkpoints and group mapping must cover the same task IDs')
     for key, row in left.items():
+        a, b = row.get('adapter'), right[key].get('adapter')
+        if (not a or not b or a.get('configuration') != b.get('configuration')
+                or a.get('timeout_seconds') != b.get('timeout_seconds')
+                or any(meta.get('configuration_hash') != digest(meta['configuration']) for meta in (a, b))):
+            raise BenchmarkError('checkpoint inference configurations differ')
+        if any(run['score'].get('status') == 'adapter_error' for run in (row, right[key])):
+            raise BenchmarkError('cannot compare incomplete runs')
         if (row['request'] != right[key]['request'] or row['request']['task_id'] != key
                 or not row['request']['budget'] or row['task_hash'] != right[key]['task_hash']):
             raise BenchmarkError('checkpoint tasks or budgets differ')
@@ -91,8 +98,16 @@ def replay_dev(report, tasks):
     rows, profile = report['results'], report['profile']
     if not dev or len(rows) != len(dev) or set(dev) != {r['task_id'] for r in rows}:
         raise BenchmarkError('dev denominator changed')
+    adapters = {name: rows[0]['systems'][name]['adapter'] for name in ('initial', 'updated')}
+    config = adapters['initial']['configuration']
+    if config != {'seed': config['seed'], 'profile_id': profile['profile_id'], 'decoding': profile['decoding'],
+                  'budgets': profile['budgets']} or any(
+            meta['configuration'] != config or meta['configuration_hash'] != digest(config) for meta in adapters.values()):
+        raise BenchmarkError('checkpoint configuration differs from the profile')
     for row in rows:
         task = dev[row['task_id']]
+        if any(row['systems'][key]['adapter'] != meta for key, meta in adapters.items()):
+            raise BenchmarkError('checkpoint metadata changed between tasks')
         if digest(task) != row['task_hash'] or any(task[k] != row[k] for k in ('domain', 'task_type', 'source_group')):
             raise BenchmarkError('dev task changed')
         expected = task_request(task, profile['budgets'])

@@ -52,3 +52,19 @@ class AcceptanceIntegration(unittest.TestCase):
             replay = replay_test_audit(private / 'audit' / 'hidden-test-1.json', inputs, ledger_path=ledger)
             self.assertTrue(replay['matches'])
             self.assertEqual(summary, replay['summary'])
+            from Services.Benchmark.cli import _replay_archive
+            from Services.Benchmark import BenchmarkError
+            archive = output / 'dev-report.json'
+            self.assertTrue(_replay_archive(archive, [train, dev])['matches'])
+            for file, field, value in [('updated.json', 'seed', 99), ('checkpoint-comparison.json', 'n', 9),
+                                       ('training-data.json', 'sequence_hash', 'changed')]:
+                path = output / file
+                original = path.read_text(encoding='utf-8')
+                path.write_text(json.dumps({**json.loads(original), field: value}), encoding='utf-8')
+                with self.assertRaises(BenchmarkError):
+                    _replay_archive(archive, [train, dev])
+                path.write_text(original, encoding='utf-8')
+            report['results'][0]['systems']['updated']['adapter']['model_hash'] = '0' * 64
+            archive.write_text(json.dumps(report), encoding='utf-8')
+            with self.assertRaises(BenchmarkError):
+                _replay_archive(archive, [train, dev])

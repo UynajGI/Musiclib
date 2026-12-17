@@ -63,6 +63,12 @@ python Services/Benchmark/cli.py full-acceptance --tasks DATA/tasks.json --test-
 
 `CallableAdapter` 在进程内调用，`CommandAdapter` 使用标准输入输出交换 JSON。两者接收相同的题面、规则、锁定条件和预算，返回内联谱面。`Benchmark.run` 按运行 ID 归档每次调用、重试、耗时、模型版本、配置和评分。每题预算 120 秒，适配器异常至多重试一次。进程内调用按返回后的累计耗时判定超时。提供 `usage.completion_tokens` 或 `usage.output_tokens` 时核验 4096 个令牌的上限。符号采样器直接输出事件。`compare-checkpoints` 接收两组运行记录及题号到来源组的映射，按题号、题目摘要和请求预算配对。
 
+题面可通过 `input.allowed_pitches` 逐声部指定可写音符的 MIDI 音高集合，`input.durations` 指定各声部共用的时值序列。续写题可以给全谱时值或只给续写部分的时值。评分器从最终谱面复核这两项条件。SFT 导出保存评分时的规范谱面和事件 ID。
+
+命令正常退出且输出非法 JSON 时，归档保留 `raw_stdout`，格式失败记零分，不重试。适配器多次异常退出时，开发集保存 `dev-incomplete.json` 并中止选模。隐藏测试将本次提交记为 `incomplete`，保留审计记录和已占用的提交次数。命令适配器的超时须与冻结预算一致。
+
+`replay-dev` 从报告所在目录读取两套检查点、训练序列、`training-data.json` 和 `checkpoint-comparison.json`，核对训练摘要与配置，重新运行已返回结果的检查点并比对响应。请保留这些文件的相对位置。`compare-checkpoints` 要求两组运行记录包含相同推理配置及超时，并核对配置摘要。
+
 ## 隔离与统计
 
 `full-acceptance` 由可信审计方运行。测试输入与报告分目录存放，执行器核对模型、配置、测试题摘要和提交上限，台账按提交加锁。`load_frozen_test_executor` 的调用示例见 [pilot.py](pilot.py) 中的 `submit` 分支。执行器只返回提交编号、样本数、成功数和比例。试运行使用独立子进程和私有目录。面向外部提交者部署时，题库、审计和台账须由独立账户管理，仅对外开放提交接口。

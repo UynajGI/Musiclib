@@ -29,11 +29,17 @@ class ReportingIntegration(unittest.TestCase):
             audit_candidate(dict(task, rules=[]), single)
 
     def test_pair_by_id_and_require_equal_budgets(self):
+        from Services.Benchmark.benchmark import digest
         records = [{'task_id': k, 'request': {'task_id': k, 'budget': {'max_retries': 0}},
+                    'adapter': {'configuration': {'seed': 0}, 'configuration_hash': digest({'seed': 0})},
                     'score': {'reward': i}, 'task_hash': k} for i, k in enumerate(['a', 'b'])]
         other = list(reversed(copy.deepcopy(records)))
         groups = {'a': 'first', 'b': 'second'}
         self.assertEqual(paired_records(records, other, groups)['ci95'], [0, 0])
+        other[0]['adapter'] = {'configuration': {'seed': 99}, 'configuration_hash': digest({'seed': 99})}
+        with self.assertRaises(BenchmarkError):
+            paired_records(records, other, groups)
+        other[0]['adapter'] = records[1]['adapter']
         other[0]['request']['budget']['max_retries'] = 4
         with self.assertRaises(BenchmarkError):
             paired_records(records, other, groups)

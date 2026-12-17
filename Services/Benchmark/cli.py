@@ -33,7 +33,50 @@ def _training_input(args, path):
     by_id = {task['task_id']: task for task in tasks}
     sft = [row for item in _read(args.candidates)
            for row in make_sft(by_id[item['task_id']], [item['candidate']])]
+    dev = [task for task in tasks if task['split'] == 'dev']
+    for row in sft:
+        validate_corpus([dict(by_id[row['task_id']], target=row['target']), *dev])
     return authorized_sequences(_read(path), sft)
+
+
+def _comparison(rows, profile):
+    before, after = ([row['systems'][key]['score']['reward'] for row in rows] for key in ('initial', 'updated'))
+    interval = profile['interval']
+    result = evaluate_pair(before, after, seed=interval['seed'], repetitions=interval['resamples'],
+                           groups=[row['source_group'] for row in rows])
+    for key, direction in [('gained', 1), ('lost', -1)]:
+        result[key] = [row['task_id'] for row, a, b in zip(rows, before, after) if b - a == direction]
+    return result
+
+
+def _replay_archive(path, tasks):
+    report = _read(path)
+    root = Path(path).parent
+    replay = replay_dev(report, tasks)
+    rows = report['results']
+    if _comparison(rows, report['profile']) != _read(root / 'checkpoint-comparison.json'):
+        raise BenchmarkError('checkpoint comparison changed')
+    sequences = _read(root / 'updated-sequences.json')
+    if digest(sequences) != _read(root / 'training-data.json')['sequence_hash']:
+        raise BenchmarkError('training sequence archive changed')
+    for index, name in enumerate(('initial', 'updated')):
+        samples = _read(root / (name + '-sequences.json'))
+        if index == 0 and samples != sequences[:len(sequences) // 2]:
+            raise BenchmarkError('initial training sequence archive changed')
+        expected = digest([item['pitches'] for item in samples])
+        checkpoint = root / (name + '.json')
+        if expected != report['checkpoint_training_hashes'][index] or expected != _read(checkpoint)['training_hash']:
+            raise BenchmarkError('checkpoint training hash changed')
+        adapter = markov_adapter(checkpoint, rows[0]['systems'][name]['adapter']['configuration'])
+        for row in rows:
+            run = row['systems'][name]
+            if run['adapter'] != adapter.metadata():
+                raise BenchmarkError('checkpoint adapter differs from archived weights')
+            if run['score']['status'] == 'adapter_error':
+                raise BenchmarkError('incomplete checkpoint run')
+            if run['calls'][-1]['status'] == 'returned' and digest(adapter.generate(run['request'])) != run['response_hash']:
+                raise BenchmarkError('checkpoint output differs from archived response')
+    return replay
 
 
 def _dev_rows(task, systems, profile, seed):
@@ -190,6 +233,10 @@ def main(argv=None):
             systems = {'initial': markov_adapter(initial_path, configuration),
                        'updated': markov_adapter(updated_path, configuration)}
             report_rows = [_dev_rows(task, systems, profile, args.seed + task['seed']) for task in split['dev']]
+            if any(run['score']['status'] == 'adapter_error' for row in report_rows
+                   for system in row['systems'].values() for run in system.get('attempts', [system])):
+                _write(output / 'dev-incomplete.json', {'profile': profile, 'results': report_rows})
+                raise BenchmarkError('incomplete dev run due to adapter failure; selection cancelled')
             scores = {name: [row['systems'][name]['score']['reward'] for row in report_rows]
                       for name in report_rows[0]['systems']}
             rates = {name: system_summary(report_rows, name, profile) for name in scores}
@@ -197,13 +244,8 @@ def main(argv=None):
             _write(output / 'dev-report.json', {'profile': profile, 'corpus': corpus_audit,
                     'checkpoint_training_hashes': [initial.training_hash, updated.training_hash],
                     'results': report_rows, 'summary': rates, 'selected': selected})
-            comparison = evaluate_pair(scores['initial'], scores['updated'], seed=profile['interval']['seed'],
-                    repetitions=int(profile['interval']['resamples']), groups=[row['source_group'] for row in report_rows])
-            for key, direction in [('gained', 1), ('lost', -1)]:
-                comparison[key] = [row['task_id'] for row, before, after in zip(report_rows, scores['initial'], scores['updated'])
-                                   if after - before == direction]
-            _write(output / 'checkpoint-comparison.json', comparison)
-            _write(output / 'dev-replay.json', replay_dev(_read(output / 'dev-report.json'), tasks))
+            _write(output / 'checkpoint-comparison.json', _comparison(report_rows, profile))
+            _write(output / 'dev-replay.json', _replay_archive(output / 'dev-report.json', tasks))
             model_hash = systems[selected].metadata()['model_hash']
             frozen_manifest = {'model_hash': model_hash,
                                'configuration_hash': digest(configuration),
@@ -263,7 +305,7 @@ def main(argv=None):
                 _write(args.output, result)
             print(json.dumps(result, ensure_ascii=False, indent=2))
         elif args.command == 'replay-dev':
-            print(json.dumps(replay_dev(_read(args.report), _read(args.tasks))))
+            print(json.dumps(_replay_archive(args.report, _read(args.tasks))))
         else:
             tasks, profile, candidates = _read(args.tasks), _read(args.profile), _read(args.candidates)
             if any(task.get('split') == 'test' for task in tasks):
