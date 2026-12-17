@@ -3,7 +3,7 @@
   "$id": "https://musiclib.local/benchmark/task.schema.json",
   "title": "Musiclib Benchmark Task",
   "type": "object",
-  "required": ["schema", "version", "task_id", "task_type", "source_group", "split", "domain", "input", "rules", "locked_event_ids", "seed", "license_id", "rights"],
+  "required": ["schema", "version", "task_id", "task_type", "source_group", "split", "domain", "input", "rules", "harmony", "locked_event_ids", "seed", "license_id", "rights"],
   "properties": {
     "schema": {"const": "musiclib.benchmark.task"},
     "version": {"type": "integer", "minimum": 1},
@@ -14,13 +14,13 @@
     "domain": {"type": "string", "minLength": 1},
     "input": {"type": "object", "required": ["plan"], "properties": {"plan": {"type": "object"}, "score": {"type": ["object", "null"]}}},
     "target": {},
-    "rules": {"type": "array", "items": {"type": "string"}},
+    "rules": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
     "locked_event_ids": {"type": "array", "items": {"type": "string"}},
     "writable_window": {"type": ["object", "null"]},
     "seed": {"type": "integer"},
     "license_id": {"type": "string", "minLength": 1},
     "rights": {"type": "object", "required": ["training_allowed", "redistribution_allowed", "source_uri", "content_sha256"], "properties": {"training_allowed": {"type": "boolean"}, "redistribution_allowed": {"type": "boolean"}, "source_uri": {"type": ["string", "null"]}, "content_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}}, "additionalProperties": false},
-    "harmony": {"type": ["array", "null"], "items": {"type": "string"}},
+    "harmony": {"type": "array", "minItems": 1, "items": {"type": "string"}},
     "lean_audit": {"type": ["object", "null"], "properties": {"target": {"type": "string"}, "lean_root": {"type": "string"}}, "required": ["target", "lean_root"], "additionalProperties": false}
   },
   "allOf": [

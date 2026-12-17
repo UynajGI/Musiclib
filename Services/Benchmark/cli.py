@@ -91,7 +91,7 @@ def main(argv=None):
     run.add_argument('output')
     run.add_argument('--length', type=int, default=16)
     run.add_argument('--start-pitch', type=int, default=60)
-    run.add_argument('--seed', type=int, default=0)
+    run.add_argument('--seed', type=int, help='override checkpoint seed for standalone sampling')
     compare = commands.add_parser('compare-checkpoints')
     compare.add_argument('initial')
     compare.add_argument('updated')
@@ -145,7 +145,9 @@ def main(argv=None):
             if not all(split.values()):
                 raise BenchmarkError('full acceptance requires nonempty train, dev and test splits')
             corpus_audit = validate_corpus(tasks + split['test'])
-            manifest = training_manifest(tasks + split['test'])
+            if set(corpus_audit['domains']) != set(profile['domains']):
+                raise BenchmarkError('corpus domains differ from the registered profile')
+            manifest = training_manifest(tasks)
             _write(output / 'training-manifest.json', manifest)
             training_rows = []
             for item in candidates:
@@ -239,9 +241,11 @@ def main(argv=None):
                               'examples': model.examples}, ensure_ascii=False))
         elif args.command == 'generate':
             model = SymbolicMarkovModel.load(args.checkpoint)
-            output = {'score': {'version': 1, 'voices': [[{'pitch': _spelling(p), 'duration': [1, 1], 'id': f'gen-{i}'}
-                                                            for i, p in enumerate(model.generate(args.length, start_pitch=args.start_pitch))]]},
-                      'model_training_hash': model.training_hash}
+            from Services.Composer.composer import build_score
+            if args.seed is not None:
+                model.seed = args.seed
+            output = {'score': build_score([model.generate(args.length, start_pitch=args.start_pitch)]),
+                      'model_training_hash': model.training_hash, 'seed': model.seed}
             _write(args.output, output)
             print(args.output)
         elif args.command == 'compare-checkpoints':
@@ -275,13 +279,6 @@ def main(argv=None):
             print(json.dumps({'report': args.out, 'tasks': len(tasks), 'candidates': len(rows)}))
     except (BenchmarkError, OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(2, f'benchmark: {error}\n')
-
-
-def _spelling(midi):
-    pc = midi % 12
-    names = [('C',0),('C',1),('D',0),('E',-1),('E',0),('F',0),('F',1),('G',0),('A',-1),('A',0),('B',-1),('B',0)]
-    letter, alter = names[pc]
-    return {'letter': letter, 'alter': alter, 'octave': midi // 12 - 1}
 
 
 if __name__ == '__main__':

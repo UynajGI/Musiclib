@@ -1,8 +1,8 @@
 """Reproducible symbolic pilot, with the held-out run in a separate process."""
 
 import argparse
-import copy
 import json
+import random
 import secrets
 import subprocess
 import sys
@@ -88,12 +88,16 @@ def prepare(root):
                 ['I'], ['range'], 19, durations=[[2, 1], [2, 1], [3, 1]])])
     private = root / 'private'
     private.mkdir(mode=0o700)
-    seed = secrets.randbits(32)
-    held = [example('held-' + str(seed + i), 'test', kind, domain, plan, ['I'], rules, seed + i, parent, durations)
-            for i, (kind, domain, plan, rules, parent, durations) in enumerate([
-                ('constrained_generation', rhythm, melody(8, (50, 68), [3, 3, 2]), ['range'], None, [[3, 1], [3, 1], [2, 1]]),
-                ('continuation', western, melody(7, (48, 74)), ['range'], [56, 59, 65, 60], None),
-                ('local_edit', modal, pentatonic(melody(6, (60, 76))), ['range', 'pentatonic'], [72, 67, 69, 62, 60, 61], None)])]
+    seed = secrets.randbits(64)
+    rng = random.Random(seed)
+    cycle = rng.sample([3, 3, 2], 3)
+    prefix = [rng.randrange(51, 55), rng.randrange(65, 70), rng.randrange(55, 60), rng.randrange(60, 65)]
+    parent = rng.sample([60, 62, 64, 67, 69, 72, 74, 76], 5) + [61]
+    held = [example('held-' + str(seed + i), 'test', kind, domain, plan, ['I'], rules, seed + i, notes, durations)
+            for i, (kind, domain, plan, rules, notes, durations) in enumerate([
+                ('constrained_generation', rhythm, melody(8, (50, 68), cycle), ['range'], None, [[n, 1] for n in cycle]),
+                ('continuation', western, melody(7, (48, 74)), ['range'], prefix, None),
+                ('local_edit', modal, pentatonic(melody(6, (60, 76))), ['range', 'pentatonic'], parent, None)])]
     validate_corpus(train + dev + held)
     for task in dev + held:
         witness = composer_candidate(task)

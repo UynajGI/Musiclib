@@ -49,16 +49,25 @@ def system_summary(rows, name, profile):
     latency = [sum(a['elapsed_seconds'] for a in run.get('attempts', [run])) for run in runs]
     rules = defaultdict(Counter)
     strata = {}
-    for row, score in zip(rows, scores):
-        for rule in score['rule_results']:
-            status = 'uncheckable' if not rule['applicable'] else 'passed' if rule['valid'] else 'failed'
-            rules[rule['rule_id']][status] += 1
+    for row, score, run in zip(rows, scores, selected):
+        checked = {item['rule_id']: item for item in score['rule_results']}
+        for key in run['request']['rules']:
+            counts = rules[key]
+            rule = checked.get(key)
+            if rule is None:
+                counts['missing'] += 1
+                continue
+            status = rule['layer'] if not rule['applicable'] else 'passed' if rule['valid'] else 'failed'
+            counts[status] += 1
+            counts['instances'] += rule['coverage']
+            counts['violations'] += len(rule['violations'])
         for key in ('domain', 'task_type', 'source_group'):
             group = strata.setdefault(key, {}).setdefault(row[key], {'n': 0, 'successes': 0})
             group['n'] += 1
             group['successes'] += int(score['reward'])
     valid = [s for s in scores if s['parseable']]
-    voices = [run['response']['score']['voices'] for run in selected if 'score' in run['response']]
+    voices = [run['response']['score']['voices'] for run in selected if run['score']['parseable']
+              and isinstance(run['response'], dict) and 'score' in run['response']]
     unique = {digest([[(e['pitch'], e['duration']) for e in voice] for voice in piece]) for piece in voices}
     interval = evaluate_pair([0] * len(rows), rewards, seed=profile['interval']['seed'],
                              repetitions=profile['interval']['resamples'], groups=[r['source_group'] for r in rows])
@@ -90,6 +99,7 @@ def replay_dev(report, tasks):
         filtered = systems['random_filtered']
         attempts = filtered['attempts']
         if (not 1 <= len(attempts) <= profile['random_filter_limit'] or attempts[0] != systems['random']
+                or (not filtered['score']['reward'] and len(attempts) != profile['random_filter_limit'])
                 or any(a['score']['reward'] for a in attempts[:-1]) or attempts[-1]['score'] != filtered['score']
                 or filtered['selected'] != (len(attempts) - 1 if filtered['score']['reward'] else None)):
             raise BenchmarkError('random selection history changed')

@@ -10,7 +10,8 @@
     {"name": "pretty-midi", "version": "0.2.10", "license": "MIT", "role": "optional MIDI utilities"},
     {"name": "mido", "version": "1.3.3", "license": "MIT", "role": "MIDI parser used by Services/IO"},
     {"name": "z3-solver", "version": "5.5.0.0", "license": "MIT", "role": "Composer constraint backend"},
-    {"name": "mgeval", "source": "mgeval upstream, fixed validation commit 1059c5a4c4128a15812376e2f62dce650e55cd96", "license": "not stated by upstream", "role": "formula cross-validation only; no code copied or imported"},
+    {"name": "setuptools", "version": "75.8.0", "license": "MIT", "role": "pkg_resources used by pretty-midi"},
+    {"name": "mgeval", "source": "https://github.com/RichardYang40148/mgeval", "version": "1059c5a4c4128a15812376e2f62dce650e55cd96", "sha256": "8977edef8b8247193268bd34883921a3cffe1b3e63034419359a6e2602d488df", "license": "not stated by upstream", "role": "audit_reference runs two methods from a separately supplied core.py after hash verification; upstream code not redistributed"},
     {"name": "CLaMP/FMD", "source": "Frechet Music Distance upstream", "license": "not yet approved for redistribution", "role": "not bundled; replaced in this release by a train-only, frozen symbolic transition encoder"}
   ],
   "data_rights": {"principle": "A source license is not inferred from public availability.", "required_fields": ["source_uri", "license_id", "training_allowed", "redistribution_allowed", "source_group", "content_sha256"], "default": "deny training and redistribution unless explicitly recorded"}

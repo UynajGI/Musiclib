@@ -90,6 +90,14 @@ def check_case(root, name, plan, harmony, score, rule, valid):
             or result.audit['score_sha256'] != composer_digest(score)
             or result.audit['source_sha256'] != result.certificate['source_sha256']):
         raise ValueError((name, result.status, result.rule_results, result.counterexamples[:2]))
+    catalog = json.loads(Path(__file__).with_name('rules.json').read_text(encoding='utf-8'))
+    entry = next(item for item in catalog['entries'] if item['id'] == rule)
+    if entry['declaration'].format(index=0) not in result.certificate['expected']:
+        raise ValueError(f'{name}: missing catalog declaration')
+    if not valid:
+        failures = result.rule_results[0]['violations']
+        if not any(v.get('events') or v.get('event') or v.get('variables') for v in failures):
+            raise ValueError(f'{name}: missing event location')
     (root / (name + '.json')).write_text(json.dumps({'task': task, 'score': score, 'result': result.to_dict()},
                                                    ensure_ascii=False, indent=2), encoding='utf-8')
     return {'id': name, 'reward': result.reward, 'declarations': len(result.audit['axioms']),
