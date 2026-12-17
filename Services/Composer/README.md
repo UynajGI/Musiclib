@@ -86,7 +86,7 @@ python -m Services.Composer.acceptance _out/generator-audit --lean-root "$PWD" _
 
 `melody-0.json` 与 `melody-1.json` 保存各自的配声、求解记录和复验结果。示例从种子 17 开始尝试最多 12 个种子。每条旋律至少含五种音高，单个音高最多占一半，两条旋律至少一半的位置音高不同。`revision.json` 保留固定旋律后的父版本与局部改写版本，低音在第 16 至 24 拍内至少改变一个音。`metrics.json` 分列两次选中的旋律求解、固定旋律配声和局部改写的耗时、节点、规则删值和内存。`piece.zip` 含常规证书与生成器证书，`audit.json` 用 `proof` 和 `generator_proof` 分别关联两份源码及其公理报告。
 
-库外使用时将仓库根目录加入 `PYTHONPATH`。以下程序生成 D 大调三小节旋律并从成谱复查规则。
+安装后可在仓库外运行以下程序，生成 D 大调三小节旋律并从成谱复查规则。
 
 ```python
 from Services.Composer import Plan, current, final_degree, in_scale, solve, verify
@@ -104,6 +104,21 @@ print(result.record['status'], verify(version['score'], version['spec'])['status
 `max_solutions` 限制收集的可行解数。遇到 `budget_exhausted` 时，`best_explored` 仅比较已检查的候选，`record['unexplored']` 保存未搜索分支。`generator.json` 的 `scope` 分列直接核对成谱、核对投影、仅经 Python 检查及未覆盖的性质。
 
 `solve(plan, order='segmented')` 先选择各段节奏，再选择和声与音高。两个阶段均按段落顺序搜索，段内优先处理剩余取值最少的变量。所有段落共用约束网络和回溯栈，后段无解时可重选前段取值。`record['section_boundaries']` 记录每次跨段时两侧的事件、和声、待解约束和跨段共享关系。同一边界的多条记录对应不同搜索分支。
+
+### 确定性材料与全音程序列
+
+`resolve_pattern` 在等长和声时段内按起音位置解析音级、和弦位置和相对前一发声音的半音数。`low` 指定音级和和弦音所在的十二半音区间下界。前音关系保留实际半音距离。解析结果可传入 `Plan.line`，涉及未知音高、规则或偏好时使用 `solve`。
+
+`all_interval_rows` 默认固定首音为 0，要求十二个音级和十一个非零模十二有向音程各出现一次。传入长度为 12 的列表固定任意位置，`None` 留给搜索。`complete` 表示是否穷尽，`stop` 区分 `exhausted`、`max_nodes` 和 `max_solutions`。
+
+```python
+from Services.Composer import Note, Relative, all_interval_rows, generate, resolve_pattern
+
+pattern = [Note(Relative('chord', n)) for n in (1, 3, 2, 1)]
+line = resolve_pattern(pattern, key='D major', harmony=['I', 'V'], width=2, low=60)
+rows = all_interval_rows([0, 1] + [None]*10, max_solutions=2)
+project = generate('serial', material={'row': rows['rows'][0]}, count=1)
+```
 
 ### 演奏者与伴奏
 
@@ -184,7 +199,13 @@ python -m Services.Composer.comparison --output tasks.json
 python -m Services.Composer.comparison --input tasks.json --output musiclib-results.json
 ```
 
-第一条命令保存 12 类合成问题，每类默认 24 个调性或材料变体和 10 个固定种子。`--variants 1 --seeds 2` 用于小规模复验。任务包括旋律生成、联合求解、配和声、对位、续写、局部改写、变换、乐器分配、伴奏、变化节拍、自然调式与格式交换。第二条命令按冻结输入枚举有限域，独立复验每个候选，记录首解、已探索最优解、可行见证、停止原因和资源。`failed` 统计未完成全域枚举或无解的次数。每个变体的输入摘要和种子保存在文件内。当前题面公开，供开发与回归使用。独立保留题和上游原生程序由后续对标实验另行冻结。
+第一条命令保存 12 类合成问题，每类默认 24 个调性或材料变体和 10 个固定种子。`--variants 1 --seeds 2` 用于小规模复验。任务包括旋律生成、联合求解、配和声、对位、续写、局部改写、变换、乐器分配、伴奏、变化节拍、自然调式与格式交换。第二条命令按冻结输入枚举有限域，独立复验每个候选，记录首解、已探索最优解、可行见证、停止原因和资源。`failed` 统计未完成全域枚举或无解的次数。每个变体的输入摘要和种子保存在文件内。当前题面公开，供开发与回归使用。独立的[题面程序](../../examples/composer_holdout.py)使用已安装的 SDK，在实现冻结后生成新的材料和种子。[复验程序](../../examples/verify_holdout.py)仅用 Python 标准库重建预期实谱和精确代价。以下命令重放 2026-12-17 的保留题。后续盲测省略 `--seed` 并将新种子随题面归档。
+
+```sh
+python examples/composer_holdout.py held.json --seed 14094372215020193636
+python -m Services.Composer.comparison --input held.json --output held-results.json
+python -I examples/verify_holdout.py held.json held-results.json
+```
 
 `python -m Services.Composer.comparison --input tasks.json --pair musiclib-results.json other-results.json --output paired.json` 对齐两份 `composer-task-results-v1` 结果。每份结果包含 `engine`、`input_sha256`、`max_nodes`、`timeout_ms` 和 `problems`。题目按 `id`、`family`、`plan_sha256` 匹配，每题 `runs` 按种子配对。可行结果须提供 `solutions`、`first`、`best` 和 `witnesses`，每个见证含谱面、和声及精确代价。配对器复核所有见证，保留缺测、无解、超时与失败记录。`cost_delta` 取左侧最优代价减去右侧最优代价，只有双方都通过复核时才计算。
 
