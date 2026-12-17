@@ -186,6 +186,8 @@ python -m Services.Composer.comparison --input tasks.json --output musiclib-resu
 
 第一条命令保存 12 类合成问题，每类默认 24 个调性或材料变体和 10 个固定种子。`--variants 1 --seeds 2` 用于小规模复验。任务包括旋律生成、联合求解、配和声、对位、续写、局部改写、变换、乐器分配、伴奏、变化节拍、自然调式与格式交换。第二条命令按冻结输入枚举有限域，独立复验每个候选，记录首解、已探索最优解、可行见证、停止原因和资源。`failed` 统计未完成全域枚举或无解的次数。每个变体的输入摘要和种子保存在文件内。当前题面公开，供开发与回归使用。独立保留题和上游原生程序由后续对标实验另行冻结。
 
+`python -m Services.Composer.comparison --input tasks.json --pair musiclib-results.json other-results.json --output paired.json` 对齐两份 `composer-task-results-v1` 结果。每份结果包含 `engine`、`input_sha256`、`max_nodes`、`timeout_ms` 和 `problems`。题目按 `id`、`family`、`plan_sha256` 匹配，每题 `runs` 按种子配对。可行结果须提供 `solutions`、`first`、`best` 和 `witnesses`，每个见证含谱面、和声及精确代价。配对器复核所有见证，保留缺测、无解、超时与失败记录。`cost_delta` 取左侧最优代价减去右侧最优代价，只有双方都通过复核时才计算。
+
 ### 可复算规模测试
 
 `composer-scale-v2` 包含固定节奏音高分配 `fixed` 和联合求解 `joint`，默认对 8×2、32×4、128×16、512×32 四档各生成 10 个不同输入。固定节奏每小节一个二选一音高。联合求解每小节有两种节奏、一组四音音域和 I、V 两种和弦，强拍限用和弦内音。两组都采用每声部一条音高硬规则。各小节无跨段依赖，按时间顺序求解，每段覆盖全部声部，段长为 `max(1, cells // voices)` 小节，`--cells` 默认为 64。得到首个可行解后冻结该段，拼接所有段，再对整曲执行 `verify_plan`。

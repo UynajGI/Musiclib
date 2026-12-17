@@ -136,9 +136,84 @@ def run(bundle, *, max_nodes=50000, timeout_ms=30000):
                 max_nodes=max_nodes,timeout_ms=timeout_ms,input_sha256=bundle['sha256'],failed=failed,problems=problems)
 
 
+def _indexed_runs(bundle,report):
+    if report['schema']!='composer-task-results-v1' or report['input_sha256']!=bundle['sha256']:
+        raise ValueError('different task collection')
+    tasks = {p['id']:p for p in bundle['problems']}
+    runs = {}
+    for problem in report['problems']:
+        task = tasks.get(problem['id'])
+        if not task or task['family']!=problem['family'] or task['plan_sha256']!=problem['plan_sha256']:
+            raise ValueError('unmatched task')
+        for row in problem['runs']:
+            key = problem['id'],row['seed']
+            if key in runs or row['seed'] not in task['seeds']:
+                raise ValueError('duplicate or unregistered task seed')
+            runs[key] = row
+    return runs
+
+
+def _checked_run(plan,row):
+    if row is None:
+        return dict(status='missing',feasible=False)
+    status = row['status']
+    summary = dict(status=status,feasible=False,elapsed_s=row.get('elapsed_s'),peak_bytes=row.get('peak_bytes'),
+                   first_feasible_s=row.get('first_feasible_s'),stop=row.get('stop'))
+    if status not in ('optimal_in_domain','feasible','budget_exhausted'):
+        return summary
+    witnesses = row.get('witnesses',[])
+    if not witnesses and status=='budget_exhausted':
+        return summary
+    if (not witnesses or row.get('first')!=witnesses[0] or row.get('best') not in witnesses
+            or row.get('solutions')!=len(witnesses)):
+        return dict(summary,status='invalid_witness')
+    costs = []
+    try:
+        for witness in witnesses:
+            evidence = verify_plan(plan,witness['score'],witness['harmony'])
+            if evidence['status']!='passed' or evidence['exact_cost']!=witness['cost']:
+                return dict(summary,status='invalid_witness')
+            costs.append(c.rational(witness['cost']))
+        if min(costs)!=c.rational(row['best']['cost']):
+            return dict(summary,status='invalid_cost')
+    except (KeyError,ValueError,IndexError,TypeError,ZeroDivisionError):
+        return dict(summary,status='invalid_witness')
+    return dict(summary,feasible=True,first_cost=row['first']['cost'],best_cost=row['best']['cost'],
+                distinct=len({c.digest([w['score'],w['harmony']]) for w in witnesses}))
+
+
+def pair_results(bundle,left,right):
+    if bundle['sha256']!=c.digest(bundle['problems']) or not bundle['problems']:
+        raise ValueError('invalid frozen task collection')
+    if any(left[k]!=right[k] for k in ('max_nodes','timeout_ms')):
+        raise ValueError('different solver budgets')
+    a,b = _indexed_runs(bundle,left),_indexed_runs(bundle,right)
+    pairs,summary = [],{}
+    for task in bundle['problems']:
+        plan = Plan.restore(task['plan'])
+        if c.digest(plan.data)!=task['plan_sha256']:
+            raise ValueError('altered task plan')
+        counts = summary.setdefault(task['family'],dict(requested=0,left=0,right=0,both=0))
+        for seed in task['seeds']:
+            key = task['id'],seed
+            x,y = _checked_run(plan,a.get(key)),_checked_run(plan,b.get(key))
+            common = x['feasible'] and y['feasible']
+            counts['requested'] += 1
+            counts['left'] += int(x['feasible'])
+            counts['right'] += int(y['feasible'])
+            counts['both'] += int(common)
+            delta = c.rational(x['best_cost'])-c.rational(y['best_cost']) if common else None
+            pairs.append(dict(id=task['id'],family=task['family'],seed=seed,left=x,right=y,
+                              cost_delta=None if delta is None else [delta.numerator,delta.denominator]))
+    return dict(schema='composer-pairs-v1',left=left['engine'],right=right['engine'],input_sha256=bundle['sha256'],
+                left_sha256=c.digest(left),right_sha256=c.digest(right),summary=summary,pairs=pairs,
+                failed=sum(1 for row in pairs if not row['left']['feasible'] or not row['right']['feasible']))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog='python -m Services.Composer.comparison')
     parser.add_argument('--input')
+    parser.add_argument('--pair',nargs=2,metavar=('LEFT','RIGHT'))
     parser.add_argument('--output',required=True)
     parser.add_argument('--variants',type=int,default=24)
     parser.add_argument('--seeds',type=int,default=10)
@@ -146,7 +221,11 @@ def main(argv=None):
     parser.add_argument('--max-nodes',type=int,default=50000)
     parser.add_argument('--timeout-ms',type=int,default=30000)
     args = parser.parse_args(argv)
-    if args.input:
+    if args.pair:
+        if not args.input:
+            parser.error('--pair requires a frozen --input')
+        result = pair_results(*(json.loads(Path(name).read_bytes()) for name in [args.input,*args.pair]))
+    elif args.input:
         result = run(json.loads(Path(args.input).read_bytes()),max_nodes=args.max_nodes,timeout_ms=args.timeout_ms)
     else:
         result = freeze(variants=args.variants,seeds=args.seeds,start=args.start)

@@ -9,6 +9,25 @@ from Services.Composer.generator_proof import replay_generator
 
 
 class Comparison(unittest.TestCase):
+    def test_paired_verification(self):
+        from Services.Composer.comparison import freeze, run, pair_results
+        bundle = freeze(variants=1,seeds=1)
+        first = run(bundle)
+        second = run(bundle)
+        paired = pair_results(bundle,first,second)
+        self.assertEqual(paired['failed'],0)
+        self.assertTrue(all(r['cost_delta']==[0,1] for r in paired['pairs']))
+        second['problems'][0]['runs'].clear()
+        second['problems'][1]['runs'][0]['best']['cost'] = [1,1]
+        changed = pair_results(bundle,first,second)
+        self.assertEqual(changed['failed'],2)
+        self.assertEqual(changed['pairs'][0]['right']['status'],'missing')
+        self.assertEqual(changed['pairs'][1]['right']['status'],'invalid_witness')
+        self.assertEqual(changed['summary']['generate']['requested'],1)
+        second['max_nodes'] += 1
+        with self.assertRaisesRegex(ValueError,'different solver budgets'):
+            pair_results(bundle,first,second)
+
     def test_task_collection(self):
         from Services.Composer.comparison import FAMILIES, freeze, run
         bundle = freeze(variants=1,seeds=2)
