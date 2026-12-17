@@ -1,0 +1,168 @@
+import argparse
+from fractions import Fraction
+import hashlib
+from importlib.metadata import version
+import json
+from pathlib import Path
+import platform
+import random
+import statistics
+import sys
+from time import perf_counter_ns
+
+
+KEYS = 'C Db D Eb E F F# G Ab A Bb B'.split()
+ROMAN = 'I II III IV V VI VII'.split()
+ENGINES = {'transform':('musiclib','music21'),'pattern':('musiclib','musiclang')}
+
+
+def digest(data):
+    return hashlib.sha256(json.dumps(data,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+
+
+def inputs(task,seed):
+    rng = random.Random(seed)
+    if task=='transform':
+        durations = ['1/3','2/3','1/2','3/2','1','2']
+        return dict(seed=seed,shift=seed%25-12,stretch=['1/2','2','3/2'][seed%3],
+                    events=[[None if rng.randrange(6)==0 else rng.randrange(48,81),rng.choice(durations)] for _ in range(32)])
+    regions = []
+    for i,degree in enumerate((0,3,4,1)):
+        regions.append(dict(root=(seed+5*i)%12,minor=(seed//12+i)%2,degree=degree,
+                            voices=[[rng.randrange(3) for _ in range(4)] for _ in range(3)]))
+    return dict(seed=seed,regions=regions,durations=['1/3','2/3','1','2'])
+
+
+def expected(task,case):
+    if task=='transform':
+        return [[None if key is None else key+case['shift'],str(Fraction(d)*Fraction(case['stretch']))]
+                for key,d in case['events']]
+    result = []
+    for region in case['regions']:
+        root = 60+region['root']
+        steps = (0,2,3,5,7,8,11,12,14) if region['minor'] else (0,2,4,5,7,9,11,12,14)
+        for voice in region['voices']:
+            result.append([[root+steps[region['degree']+2*p],d] for p,d in zip(voice,case['durations'],strict=True)])
+    return result
+
+
+def renderer(engine,task):
+    if engine=='music21':
+        from music21 import note, stream
+        def transpose(case):
+            line = stream.Stream()
+            for pitch,d in case['events']:
+                item = note.Rest() if pitch is None else note.Note(pitch)
+                item.duration.quarterLength = Fraction(d)
+                line.append(item)
+            line.transpose(case['shift'],inPlace=True)
+            line.augmentOrDiminish(Fraction(case['stretch']),inPlace=True)
+            return [[None if n.isRest else n.pitch.midi,str(Fraction(n.quarterLength))] for n in line.notesAndRests]
+        return transpose
+    if engine=='musiclang':
+        from musiclang import Tonality
+        from musiclang.library import I, II, III, IV, V, VI, VII, b0, b1, b2
+        def patterns(case):
+            result = []
+            for region in case['regions']:
+                key = Tonality(region['root'],'m' if region['minor'] else 'M')
+                chord = (I,II,III,IV,V,VI,VII)[region['degree']] % key
+                for voice in region['voices']:
+                    notes = [(b0,b1,b2)[p].set_duration(Fraction(d)) for p,d in zip(voice,case['durations'],strict=True)]
+                    line = notes[0]
+                    for n in notes[1:]:
+                        line += n
+                    result.append([[60+int(p),str(end-start)] for start,end,p,*_ in chord(line).to_sequence()])
+            return result
+        return patterns
+    from Services.Composer import Note, Rest, Relative, resolve_pattern, transform
+    if task=='transform':
+        def shifted(case):
+            line = [Rest(Fraction(d)) if k is None else Note(k,Fraction(d)) for k,d in case['events']]
+            events = transform(line,transpose=case['shift'],stretch=Fraction(case['stretch']))
+            return [[None if isinstance(n,Rest) else n.pitch,str(n.duration)] for n in events]
+        return shifted
+    def midi(p):
+        return 12*(p['octave']+1)+dict(C=0,D=2,E=4,F=5,G=7,A=9,B=11)[p['letter']]+p['alter']
+    def resolved(case):
+        result = []
+        for region in case['regions']:
+            key = KEYS[region['root']]+(' minor' if region['minor'] else ' major')
+            chord = ROMAN[region['degree']]
+            low = 60+region['root']+(0,2,4,5,7,9,11)[region['degree']]
+            for voice in region['voices']:
+                line = [Note(Relative('chord',p+1),Fraction(d)) for p,d in zip(voice,case['durations'],strict=True)]
+                notes = resolve_pattern(line,key=key,harmony=[chord],width=4,low=low)
+                result.append([[midi(n.pitch),str(n.duration)] for n in notes])
+        return result
+    return resolved
+
+
+def run(engine,task,start,count):
+    import resource
+    render = renderer(engine,task)
+    rows = []
+    for seed in range(start,start+count):
+        case = inputs(task,seed)
+        want = expected(task,case)
+        t = perf_counter_ns()
+        try:
+            output = render(case)
+            elapsed = perf_counter_ns()-t
+            row = dict(elapsed_ns=elapsed,output=output,passed=output==want)
+        except Exception as error:
+            row = dict(elapsed_ns=perf_counter_ns()-t,error=repr(error),passed=False)
+        rows.append(dict(case=case,**row))
+    name = 'musiclib-composer' if engine=='musiclib' else engine
+    return dict(task=task,engine=engine,version=version(name),python=platform.python_version(),start=start,count=count,
+                platform=sys.platform,peak_rss=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,rows=rows)
+
+
+def summarize(report):
+    rows = report['rows']
+    ns = sorted(r['elapsed_ns'] for r in rows)
+    return dict(engine=report['engine'],passed=sum(r['passed'] for r in rows),count=len(rows),
+                median_ns=statistics.median(ns),p95_ns=ns[(95*len(ns)+99)//100-1],peak_rss=report['peak_rss'])
+
+
+def compare(task,reports,start,count):
+    for engine,report in zip(ENGINES[task],reports,strict=True):
+        if (report['engine'],report['task'],report['start'],report['count'])!=(engine,task,start,count):
+            raise ValueError('mismatched peer run')
+        for seed,row in zip(range(start,start+count),report['rows'],strict=True):
+            case = inputs(task,seed)
+            if (case!=row['case'] or row['passed']!=(row.get('output')==expected(task,case))
+                    or type(row['elapsed_ns'])!=int or row['elapsed_ns']<0):
+                raise ValueError(f'invalid peer witness at {seed}')
+    pairs = [dict(seed=a['case']['seed'],passed=a['passed'] and b['passed'],delta_ns=a['elapsed_ns']-b['elapsed_ns'])
+             for a,b in zip(reports[0]['rows'],reports[1]['rows'],strict=True)]
+    return dict(task=task,hashes=list(map(digest,reports)),summary=list(map(summarize,reports)),pairs=pairs)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('task',choices=ENGINES)
+    parser.add_argument('engine',choices=('musiclib','musiclang','music21','compare'))
+    parser.add_argument('output',type=Path)
+    parser.add_argument('--reports',type=Path,nargs=2)
+    parser.add_argument('--start',type=int,default=0)
+    parser.add_argument('--count',type=int,default=240)
+    args = parser.parse_args()
+    if args.count<1 or (args.engine=='compare')!=bool(args.reports):
+        parser.error('positive count and exactly two reports for comparison required')
+    if args.engine=='compare':
+        result = compare(args.task,[json.loads(p.read_bytes()) for p in args.reports],args.start,args.count)
+        summary = result['summary']
+    else:
+        if args.engine not in ENGINES[args.task]:
+            parser.error('no adapter for this task')
+        result = run(args.engine,args.task,args.start,args.count)
+        summary = [summarize(result)]
+    with args.output.open('x',encoding='utf-8') as f:
+        json.dump(result,f,separators=(',',':'))
+    print(json.dumps(summary))
+    return int(any(s['passed']!=s['count'] for s in summary))
+
+
+if __name__=='__main__':
+    raise SystemExit(main())
