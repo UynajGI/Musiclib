@@ -58,8 +58,14 @@ def window_audit_cases():
 
 class Coverage(unittest.TestCase):
     def test_window_declarations(self):
-        from Services.Composer import check_coverage
+        from Services.Composer import check_coverage, evidence_coverage
         for name,args in window_audit_cases().items():
+            summary = evidence_coverage(*args)
+            self.assertEqual(summary['compliance'],'failed' if name.endswith('_bad') else 'passed')
+            self.assertEqual([r['audit'] for r in summary['rules']],['pending']*3)
+            self.assertEqual([r['truth'] for r in summary['rules']],{
+                'players':[True,True,True], 'range_bad':[True,False,True],
+                'layers_bad':[False,True,True], 'inactive_bad':[False,False,True]}[name])
             cert = generator_certificate(*args)
             self.assertEqual(cert['program'],'failed' if name.endswith('_bad') else 'passed')
             self.assertTrue({'player_0_checked','player_1_checked','layers_0_checked'}<=set(cert['expected']))
@@ -69,6 +75,10 @@ class Coverage(unittest.TestCase):
         del data['window_proof']
         legacy = generator_certificate(Plan.restore(data),*args[1:])
         self.assertNotIn('layers_0_checked',legacy['expected'])
+        _,good,harmony = window_audit_cases()['players']
+        incomplete = evidence_coverage(Plan.restore(data),good,harmony)
+        self.assertEqual(incomplete['compliance'],'incomplete')
+        self.assertEqual({m['reason'] for m in incomplete['missing']},{'missing_declaration'})
 
     def test_empty_and_false(self):
         from Services.Composer import evidence_coverage

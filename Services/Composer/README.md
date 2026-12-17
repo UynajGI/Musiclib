@@ -158,7 +158,7 @@ print(len(result.candidates), result.best_explored[0].cost)
 
 `result.record['deletions']` 保存剪枝原因。`candidate.evidence['formal_rules']` 逐条记录新规则的参数、事件、拍位、检查结果和精确代价。`generator_certificate` 按该列表顺序生成 `rule_0_checked` 等声明，从实际谱面重建规则事件。平行纯音程另按声部对生成声明。证书生成和 Lean 内核审计分开执行。
 
-`evidence_coverage(plan, score, harmony)` 专门复算上述五类组合规则。报告保留规则与作用域、事件、命题真值、违反数、有理代价及声明名。缺少规则或适用事件时 `compliance` 为 `incomplete`，空规则实例的 `truth` 与 `cost` 为 `None`。存在硬违规时 `compliance` 为 `failed`。软规则违反计入代价。历史求解器保留原有休止窗口语义。独立审计由 `audit_generator` 执行，传入 `audit=` 可将该次审计结果与当前计划、谱面、和声、证书源码及声明集合核对。未提供审计时 `audit` 为 `pending`。
+`evidence_coverage(plan, score, harmony)` 复算上述五类组合规则、同时发声声部数和乐器活动与音域。`rules` 中每项单列 `audit`，旧计划缺少相应声明时报告 `missing_declaration`。报告保留规则与作用域、事件、命题真值、违反数、有理代价及声明名。缺少规则或适用事件时 `compliance` 为 `incomplete`，空规则实例的 `truth` 与 `cost` 为 `None`。存在硬违规时 `compliance` 为 `failed`。软规则违反计入代价。历史求解器保留原有休止窗口语义。独立审计由 `audit_generator` 执行，传入 `audit=` 可将该次审计结果与当前计划、谱面、和声、证书源码及声明集合核对。未提供审计时 `audit` 为 `pending`。
 
 ## 在 218 复验
 

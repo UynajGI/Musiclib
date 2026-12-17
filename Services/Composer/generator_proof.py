@@ -422,7 +422,10 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
     if audit is not None:
         if (audit.get('status') != 'kernel_and_axioms_checked'
                 or any(audit.get(k) != v for k,v in cert.items() if k != 'status')
-                or set(audit.get('axioms',{})) != {'ComposerProof.'+x for x in cert['expected']}):
+                or not isinstance(audit.get('axioms'),dict)
+                or set(audit['axioms']) != {'ComposerProof.'+x for x in cert['expected']}
+                or any(not isinstance(values,list) or any(v not in ('propext','Classical.choice','Quot.sound')
+                                                              for v in values) for values in audit['axioms'].values())):
             raise ValueError('audit does not match plan, score, harmony or declarations')
     rows = []
     missing = []
@@ -436,9 +439,39 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
                          truth=not item['hits'] if tests else None,
                          cost=item['exact_cost'] if tests else None, declaration=f'rule_{i}_checked',
                          source='generator_rules.instances', generation=rule['severity']))
+    if data.get('ensemble') or data.get('layers'):
+        from .generator_timeline import _part_checks
+        for name,expr,truth in _part_checks(data,score,report):
+            kind,index = name.split('_')
+            if kind == 'player':
+                part = data['names'][int(index)]
+                model = data['ensemble'][part]['model']
+                rule = dict(id=name,kind='active_and_in_range',part=part,range=model['range'],severity='hard')
+                tests = [dict(event=e['id'],key=midi(e)) for e in score['voices'][int(index)]]
+            else:
+                from .generator_structure import section_span
+                entry = data['layers'][int(index)]
+                start,stop = section_span(data,entry['section'])
+                rule = dict(entry,id=name,kind='sounding_parts',severity='hard')
+                tests = [dict(start=w['start'],end=w['end'],count=len(w['active'])) for w in report['windows']
+                         if q(w['start'])<stop and start<q(w['end'])]
+            declaration = name+'_checked'
+            if not tests:
+                missing.append(dict(rule=name,reason='no_applicable_events'))
+            if declaration not in cert['expected']:
+                missing.append(dict(rule=name,reason='missing_declaration'))
+                declaration = None
+            rows.append(dict(rule=rule,instances=tests,count=len(tests),truth=truth if tests else None,
+                             violations=int(not truth),cost=[0,1] if tests else None,declaration=declaration,
+                             source='generator_timeline._part_checks',generation='hard',expression=expr))
+    for row in rows:
+        declaration = row['declaration']
+        row['audit'] = 'missing' if not declaration else 'pending' if audit is None else audit['status']
+        if audit is not None and declaration:
+            row['axioms'] = audit['axioms']['ComposerProof.'+declaration]
     if not rows:
         missing.append(dict(reason='no_formal_rules'))
-    return dict(version=1, plan_sha256=c.digest(data), score_sha256=c.digest(score), rules=rows,
+    return dict(version=2, plan_sha256=c.digest(data), score_sha256=c.digest(score), rules=rows,
                 missing=missing, violations=report['violations'], scope=cert['scope'], declarations=cert['expected'],
                 compliance='failed' if report['violations'] else 'incomplete' if missing else 'passed',
                 audit='pending' if audit is None else audit['status'])
