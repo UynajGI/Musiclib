@@ -169,8 +169,9 @@ def edit_errors(data, score, harmony):
         if p != t or changed - fields:
             issues.append(dict(kind='edit_lock', event=eid, fields=sorted(changed - fields), part=p,
                                before=[pair(a), pair(b)], after=[pair(u), pair(v)]))
+    spans = track(data)
     for i, (x, y) in enumerate(zip(edit['harmony'], harmony, strict=True)):
-        span = track(data)[i]
+        span = spans[i]
         if x != y and not any('harmony' in allowed(p,q(span['start']),q(span['end'])) for p in data['names']):
             issues.append(dict(kind='edit_harmony', bar=i))
     return issues
@@ -215,13 +216,16 @@ def _verify(data, score, harmony, performance, cached, dependencies):
                                connections={p: [e['id'] for a, b, e in line if a <= pos <= b] for p, line in lines.items()}))
     allocation, derivation, harmony_rows, shared = [], [], [], []
     root_parts = [x['part'] for x in data['controls'] if x['kind'] == 'root']
+    cursor = 0
     for i, symbol in enumerate(harmony):
         pos = q(spans[i]['start'])
         required = [v for x in data['controls'] if x['kind'] == 'harmony_at'
                     for b, v in zip(x['bars'], x['values']) if b == i]
         if symbol not in spans[i]['choices'] or any(symbol != v for v in required):
             issues.append(dict(kind='harmony_at', bar=i))
-        sounds = [midi(e) for line in lines.values() for a, b, e in line if a <= pos < b and midi(e) is not None]
+        while cursor<len(frames) and q(frames[cursor]['end'])<=pos:
+            cursor += 1
+        sounds = [note['key'] for note in frames[cursor]['active']] if cursor<len(frames) else []
         low = min(sounds, default=None)
         harmony_rows.append(dict(bar=i, symbol=symbol, expected=required, chord=chords[i], actual=sounds, bass=low,
                                  outside=[k for k in sounds if k % 12 not in chords[i]]))
@@ -284,21 +288,30 @@ def _verify(data, score, harmony, performance, cached, dependencies):
                 issues.append(dict(kind=kind, part=part))
             if kind == 'root' and any(midi(e) % 12 != chords[slot(data,a)][0] for a, e in sounding):
                 issues.append(dict(kind=kind, part=part))
+        cursor = 0
+        previous_key = None
         for bar in range(data['bars']):
             start, stop = boundary(data, bar), boundary(data, bar + 1)
             chord = chords[slot(data,start)]
-            segment = [(a, b, e) for a, b, e in line if start <= a < stop]
-            events = [e for _, _, e in segment]
-            down = next((midi(e) for a, b, e in line if a <= start < b), None)
+            begin = cursor
+            previous = previous_key if data['version']>=2 else None
+            while cursor<len(line) and line[cursor][0]<stop:
+                event = line[cursor][2]
+                if event['pitch'] is not None:
+                    previous_key = midi(event)
+                cursor += 1
+            segment = line[begin:cursor]
+            down = None
+            if segment and segment[0][0]==start:
+                down = midi(segment[0][2])
+            elif begin and line[begin-1][1]>start:
+                down = midi(line[begin-1][2])
             for rule in controls:
                 if bar == 0 and data.get('pickup') and rule['kind'] == 'downbeat':
                     continue
                 if rule['kind'] in ('root', 'downbeat') and (down is None or down % 12 not in (chord[:1] if rule['kind'] == 'root' else chord)):
                     issues.append(dict(kind=rule['kind'], part=part, bar=bar))
             if part in data['rhythms']:
-                previous = next((midi(e) for a, e in reversed(sounding) if a < start), None)
-                if data['version'] == 1:
-                    previous = None
                 if (data['version'] >= 3 and (not segment or segment[0][0] != start or segment[-1][1] != stop)
                         or not any(_material(row, segment, chords, data, previous) for row in rhythm_options(data,part,bar))):
                     issues.append(dict(kind='rhythm', part=part, bar=bar))

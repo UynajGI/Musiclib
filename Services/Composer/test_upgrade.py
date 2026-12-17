@@ -423,6 +423,20 @@ class Binding(unittest.TestCase):
 
 
 class MeterMap(unittest.TestCase):
+    def test_frame_boundaries(self):
+        from Services.Composer import build_score
+        base = Plan(key='C major',meter=(1,4),sections=[('A',4)],parts={'x':(60,72),'y':(48,60)})
+        plan = base.require(chord_tone_on_downbeat('x'))
+        score = build_score([[dict(pitch=60,duration=[2,1]),None,64],[48,50,None,52]])
+        report = verify_plan(plan,score,['I']*4)
+        self.assertEqual([r['actual'] for r in report['harmony']],[[60,48],[60,50],[],[64,52]])
+        self.assertEqual([v['bar'] for v in report['violations'] if v['kind']=='downbeat'],[2])
+        short = build_score([[60,62],[48,50,52,53]])
+        report = verify_plan(plan,short,['I']*4)
+        self.assertEqual([r['actual'] for r in report['harmony']],[[60,48],[62,50],[52],[53]])
+        self.assertEqual([v['bar'] for v in report['violations'] if v['kind']=='downbeat'],[1,2,3])
+        self.assertEqual([v['start'] for v in report['parallels']],[[1,1]])
+
     def setUp(self):
         self.base = Plan(key='C major', meter=(4,4), sections=[('intro',1), ('A',1), ('B',1)],
                          parts={'x': (60,64)}, pickup=F(1,2), meter_changes={1:(3,4), 2:(5,8)})

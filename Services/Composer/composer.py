@@ -636,14 +636,17 @@ def _parallel_perfect(score: dict, segments: list[dict] | None = None) -> list[d
         points = sorted({start, stop} | {t for voice in voices for a, b, _ in voice
                                         for t in (a, b) if start < t < stop})
         windows = []
+        indices = [0]*len(voices)
         for a, b in zip(points, points[1:]):
             active = []
             for vi, voice in enumerate(voices):
-                event_index = next((ei for ei, (left, right, event) in enumerate(voice)
-                                    if left <= a and b <= right and event.get('pitch')), None)
-                if event_index is not None:
-                    event = voice[event_index][2]
-                    active.append((vi, event_index, event['pitch']))
+                while indices[vi]<len(voice) and voice[indices[vi]][1]<=a:
+                    indices[vi] += 1
+                if indices[vi]==len(voice):
+                    continue
+                left,right,event = voice[indices[vi]]
+                if left<=a and b<=right and event.get('pitch'):
+                    active.append((vi,indices[vi],event['pitch']))
             windows.append((a, active))
         for previous, current in zip(windows, windows[1:]):
             prior_map = {vi: (ei, pitch) for vi, ei, pitch in previous[1]}
