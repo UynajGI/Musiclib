@@ -65,7 +65,7 @@ python Services/IO/test_score_io.py
 
 将 `example.json` 与 `xml.json`、`ly.json` 作为 JSON 对象比较：三份都应有 `version = 1` 和两行 `voices`，每行两个事件，四个 `duration` 均为 `[1,1]`。上行两个音的 `letter` 与 `alter` 分别为 `C`、`1` 和 `D`、`-1`；下行第一个事件的 `pitch` 为 `null`。也可从[手写的两种 MusicXML 分谱](fixtures/README.md)出发核对同一结果。
 
-`notes.json` 采用另一种结构：`ppqn = 480`，`notes` 只含三个发声音符。逐个看 `key`、`start`、`end`：键 61 先在 `[0, 480)` 发声，随后键 55 和 61 同在 `[480, 960)` 发声。回读结果省略音名拼写、休止的分段及声部标识。`score_io.py export` 和校验器需要前一组文件中的 `version` 与 `voices`。
+`notes.json` 采用另一种结构：`ppqn = 480`，`tracks` 保存轨号、通道和轨尾 tick；`notes` 保存所属轨/通道、键号及起止 tick。示例有两个轨道，键 61 先在 `[0, 480)` 发声，随后键 55 和 61 同在 `[480, 960)` 发声。轨号可恢复为声部顺序，tick 间隙可恢复休止与时值；MIDI 不含音名拼写、和弦标签或段落结构。`score_io.py export` 和校验器需要前一组文件中的 `version` 与 `voices`。
 
 ## 从自己的 Lean 乐谱导出
 

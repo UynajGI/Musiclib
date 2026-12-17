@@ -2,11 +2,13 @@
 
 import argparse
 import json
+import hashlib
 import sys
 from pathlib import Path
 
-from benchmark import (Benchmark, BenchmarkError, SymbolicMarkovModel, audit_candidate,
-                       evaluate_pair, score_distribution, validate_corpus)
+from benchmark import (Benchmark, BenchmarkError, CallableAdapter, CommandAdapter,
+                       FrozenTestExecutor, SymbolicMarkovModel, audit_candidate,
+                       evaluate_pair, score_distribution, training_manifest, validate_corpus)
 
 
 def _read(path):
@@ -29,6 +31,9 @@ def main(argv=None):
     check.add_argument('--output')
     audit = commands.add_parser('audit-corpus')
     audit.add_argument('tasks')
+    export = commands.add_parser('training-manifest')
+    export.add_argument('tasks')
+    export.add_argument('output')
     train = commands.add_parser('train')
     train.add_argument('sequences')
     train.add_argument('checkpoint')
@@ -53,9 +58,97 @@ def main(argv=None):
     acceptance.add_argument('--profile', required=True)
     acceptance.add_argument('--candidates', required=True)
     acceptance.add_argument('--out', required=True)
+    full = commands.add_parser('full-acceptance')
+    full.add_argument('--tasks', required=True)
+    full.add_argument('--profile', required=True)
+    full.add_argument('--train-sequences', required=True)
+    full.add_argument('--candidates', required=True)
+    full.add_argument('--updated-candidates', required=True)
+    full.add_argument('--out-dir', required=True)
+    full.add_argument('--seed', type=int, default=0)
     args = parser.parse_args(argv)
     try:
-        if args.command == 'score':
+        if args.command == 'full-acceptance':
+            tasks = _read(args.tasks)
+            profile = _read(args.profile)
+            candidates = _read(args.candidates)
+            updated_candidates = _read(args.updated_candidates)
+            output = Path(args.out_dir)
+            output.mkdir(parents=True, exist_ok=True)
+            split = {name: [task for task in tasks if task['split'] == name]
+                     for name in ('train', 'dev', 'test')}
+            if not all(split[name] for name in split):
+                raise BenchmarkError('full acceptance requires nonempty train, dev and test splits')
+            corpus_audit = validate_corpus(tasks)
+            manifest = training_manifest(tasks)
+            _write(output / 'training-manifest.json', manifest)
+            training_rows = []
+            for item in candidates:
+                task = next((value for value in split['train'] if value['task_id'] == item['task_id']), None)
+                if task is None:
+                    raise BenchmarkError('SFT candidate references a non-train task')
+                training_rows.extend(__import__('benchmark').make_sft(task, [item['candidate']]))
+            _write(output / 'sft.jsonl', '\n'.join(json.dumps(row, ensure_ascii=False) for row in training_rows) + '\n')
+            preference_rows = []
+            for item in candidates:
+                task = next((value for value in split['train'] if value['task_id'] == item['task_id']), None)
+                if task is None:
+                    continue
+                for pair in item.get('preference_pairs', []):
+                    preference = __import__('benchmark').make_preferences(task, pair['left'], pair['right'])
+                    if preference is not None:
+                        preference_rows.append(preference)
+            _write(output / 'preferences.json', preference_rows)
+            _write(output / 'initial-sequences.json', _read(args.train_sequences))
+            sequences = _read(args.train_sequences)
+            if len(sequences) < 2:
+                raise BenchmarkError('real checkpoint training needs at least two train sequences')
+            initial = SymbolicMarkovModel(args.seed).fit(sequences[:max(1, len(sequences)//2)])
+            updated = SymbolicMarkovModel(args.seed + 1).fit(sequences)
+            initial_path, updated_path = output / 'initial.json', output / 'updated.json'
+            initial.save(initial_path)
+            updated.save(updated_path)
+            benchmark = Benchmark(split['dev'], profile)
+            report_rows = []
+            by_id = {task['task_id']: task for task in split['dev']}
+            for item in updated_candidates:
+                if item['task_id'] not in by_id:
+                    raise BenchmarkError('updated candidate references a non-dev task')
+                report_rows.append(benchmark.score(item['task_id'], item['candidate'], item.get('format', 'json')).to_dict())
+            _write(output / 'dev-report.json', {'profile': profile, 'corpus': corpus_audit,
+                                                 'checkpoint_training_hashes': [initial.training_hash, updated.training_hash],
+                                                 'results': report_rows})
+            initial_scores = []
+            updated_scores = []
+            for task in split['dev']:
+                initial_item = next((x for x in candidates if x.get('task_id') == task['task_id']), None)
+                updated_item = next((x for x in updated_candidates if x.get('task_id') == task['task_id']), None)
+                initial_scores.append(float(benchmark.score(task['task_id'], initial_item['candidate'],
+                                                            initial_item.get('format', 'json')).reward) if initial_item else 0.0)
+                updated_scores.append(float(benchmark.score(task['task_id'], updated_item['candidate'],
+                                                            updated_item.get('format', 'json')).reward) if updated_item else 0.0)
+            group_names = [task['source_group'] for task in split['dev']]
+            _write(output / 'checkpoint-comparison.json', evaluate_pair(initial_scores, updated_scores,
+                    seed=args.seed, repetitions=int(profile['interval']['resamples']), groups=group_names))
+            model_hash = hashlib.sha256(updated_path.read_bytes()).hexdigest()
+            configuration = {'profile_id': profile['profile_id'], 'seed': args.seed,
+                             'decoding': profile['decoding'], 'budgets': profile['budgets']}
+            frozen_manifest = {'model_hash': model_hash,
+                               'configuration_hash': __import__('benchmark').digest(configuration),
+                               'configuration': configuration,
+                               'submission_limit': profile['hidden_test']['submission_limit'],
+                               'test_task_hashes': {task['task_id']: __import__('benchmark').digest(task)
+                                                    for task in split['test']}}
+            _write(output / 'frozen-test-manifest.json', frozen_manifest)
+            summary = {'schema': 'musiclib.benchmark.full-acceptance', 'version': 1,
+                       'corpus': corpus_audit, 'training_manifest': str(output / 'training-manifest.json'),
+                       'sft_rows': len(training_rows), 'initial_checkpoint': str(initial_path),
+                       'updated_checkpoint': str(updated_path), 'dev_report': str(output / 'dev-report.json'),
+                       'test_status': 'frozen executor required; no test item was read or scored'}
+            _write(output / 'summary.json', summary)
+            print(json.dumps({'summary': str(output / 'summary.json'), 'dev_tasks': len(report_rows),
+                              'sft_rows': len(training_rows)}))
+        elif args.command == 'score':
             result = audit_candidate(_read(args.task), args.candidate, input_format=args.format).to_dict()
             if args.output:
                 _write(args.output, result)
@@ -63,6 +156,10 @@ def main(argv=None):
         elif args.command == 'audit-corpus':
             result = validate_corpus(_read(args.tasks))
             print(json.dumps(result, ensure_ascii=False, indent=2))
+        elif args.command == 'training-manifest':
+            result = training_manifest(_read(args.tasks))
+            _write(args.output, result)
+            print(json.dumps({'manifest': args.output, 'task_count': result['task_count']}))
         elif args.command == 'train':
             model = SymbolicMarkovModel().fit(_read(args.sequences))
             model.save(args.checkpoint)

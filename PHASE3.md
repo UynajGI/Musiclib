@@ -183,7 +183,7 @@ Musiclib 规则检查 ─── Lean 证书生成/内核审计
 
 ## 实施记录
 
-2026-12-17 在 `Services/Benchmark` 建立 Python SDK、CLI、任务与运行记录 Schema、Profile、依赖和授权台账，更新 Services 导航。当前实现覆盖任务创建与语料切分校验、Composer 最终谱复核/证书审计接口、ScoreData/MusicXML/MIDI/LilyPond 输入、SFT/偏好/批量奖励接口、调用归档、CPU 符号转移生成模型、MusPy 与 mgeval 统计、训练集拟合并冻结的符号嵌入距离、配对 bootstrap 和隐藏测试汇总执行器。集成测试采用真实 Composer/IO 调用，未使用 Mock。
+2026-12-17 在 `Services/Benchmark` 建立 Python SDK、CLI、任务与运行记录 Schema、Profile、依赖和授权台账，更新 Services 导航。当前实现覆盖任务创建与语料切分校验、Composer 最终谱复核/证书审计接口、ScoreData/MusicXML/MIDI/LilyPond 输入、SFT/偏好/批量奖励接口、逐项训练授权、调用归档、CPU 符号转移生成模型、MusPy 与 mgeval 统计、训练集拟合并冻结的符号嵌入距离、配对 bootstrap 和隐藏测试汇总执行器。MIDI 导入结构补充轨号、通道及轨尾 tick，以保留声部映射、时值和休止。集成测试采用真实 Composer/IO 调用，未使用 Mock。
 
 本地仅完成编辑与 Python 静态编译检查；尚未在 218 执行真实集成测试、固定提交 mgeval 对照、实际模型训练、外部适配器运行和 P3.5–6 端到端验收。完成阶段验收前需由 218 按 Services/Benchmark/README.md 的命令生成保留产物，并逐项核对 P3.0–6 验收表。
 

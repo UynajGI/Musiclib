@@ -5,7 +5,6 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
-import math
 import random
 import sys
 import subprocess
@@ -60,9 +59,14 @@ def make_task(task_id: str, task_type: str, plan: dict, *, source_group: str,
               target: dict | None = None, locked_event_ids: list[str] | None = None,
               writable_window: dict | None = None, domain: str = 'western_tonal',
               harmony: list[str] | None = None, seed: int = 0,
-              license_id: str = 'project-generated', version: int = 1) -> dict:
+              license_id: str = 'project-generated', training_allowed: bool = False,
+              redistribution_allowed: bool = False, source_uri: str | None = None,
+              content_sha256: str | None = None, lean_audit: dict | None = None,
+              version: int = 1) -> dict:
     if task_type not in TASK_TYPES or split not in SPLITS:
         raise BenchmarkError('unsupported task type or split')
+    if type(training_allowed) is not bool or type(redistribution_allowed) is not bool:
+        raise BenchmarkError('training and redistribution rights must be booleans')
     plan_value = plan.data if isinstance(plan, Plan) else copy.deepcopy(plan)
     task = {
         'schema': f'{SCHEMA}.task', 'version': version, 'task_id': task_id,
@@ -73,6 +77,10 @@ def make_task(task_id: str, task_type: str, plan: dict, *, source_group: str,
         'locked_event_ids': list(locked_event_ids or []),
         'writable_window': copy.deepcopy(writable_window), 'seed': seed,
         'license_id': license_id,
+        'rights': {'training_allowed': training_allowed,
+                   'redistribution_allowed': redistribution_allowed,
+                   'source_uri': source_uri, 'content_sha256': content_sha256},
+        'lean_audit': copy.deepcopy(lean_audit),
     }
     _required(task, ('task_id', 'source_group', 'input', 'rules', 'seed'), 'task')
     return task
@@ -134,22 +142,41 @@ def _load_score(candidate: Any, input_format: str) -> tuple[dict, dict]:
 def _midi_projection(raw: dict) -> tuple[dict, dict]:
     if raw.get('ppqn') != 480:
         raise BenchmarkError('MIDI projection requires PPQN 480')
-    notes = sorted(raw.get('notes', []), key=lambda x: (x['start'], x['end']))
-    if not notes:
-        raise BenchmarkError('MIDI contains no sounding notes')
-    events, cursor = [], 0
+    notes = raw.get('notes', [])
+    tracks = raw.get('tracks') or [{'track': index, 'channel': None,
+                                   'end_tick': max((n['end'] for n in notes if n.get('track', 0) == index), default=0)}
+                                  for index in sorted({n.get('track', 0) for n in notes})]
+    if not tracks:
+        raise BenchmarkError('MIDI contains no recoverable voice tracks')
+    by_track: dict[int, list[dict]] = defaultdict(list)
+    for note in notes:
+        by_track[note.get('track', 0)].append(note)
+    voices, track_map = [], []
     names = [('C', 0), ('C', 1), ('D', 0), ('E', -1), ('E', 0), ('F', 0),
              ('F', 1), ('G', 0), ('A', -1), ('A', 0), ('B', -1), ('B', 0)]
-    for note in notes:
-        if note['start'] < cursor:
-            raise BenchmarkError('polyphonic MIDI cannot be projected to one voice without track identity')
-        if note['start'] > cursor:
-            events.append({'pitch': None, 'duration': [note['start'] - cursor, 480]})
-        letter, alter = names[note['key'] % 12]
-        pitch = {'letter': letter, 'alter': alter, 'octave': note['key'] // 12 - 1}
-        events.append({'pitch': pitch, 'duration': [note['end'] - note['start'], 480]})
-        cursor = note['end']
-    return build_score([events]), {'source_format': 'midi', 'lost_fields': ['pitch_spelling', 'voice_identity', 'rest_segmentation', 'harmony', 'sections'], 'notes': ['480 PPQN; MIDI key numbers cannot recover enharmonic spelling.']}
+    for track in tracks:
+        track_index = track['track']
+        events, cursor = [], 0
+        for note in sorted(by_track[track_index], key=lambda x: (x['start'], x['end'])):
+            if note['start'] < cursor:
+                raise BenchmarkError(f'polyphonic or overlapping MIDI track {track_index} cannot be projected to one voice')
+            if note['start'] > cursor:
+                events.append({'pitch': None, 'duration': [note['start'] - cursor, 480]})
+            letter, alter = names[note['key'] % 12]
+            pitch = {'letter': letter, 'alter': alter, 'octave': note['key'] // 12 - 1}
+            events.append({'pitch': pitch, 'duration': [note['end'] - note['start'], 480]})
+            cursor = note['end']
+        end_tick = track['end_tick']
+        if end_tick > cursor:
+            events.append({'pitch': None, 'duration': [end_tick - cursor, 480]})
+        if events:
+            voices.append(events)
+            track_map.append({'voice': len(voices) - 1, 'track': track_index, 'channel': track['channel']})
+    if not voices:
+        raise BenchmarkError('MIDI tracks contain no positive-duration event')
+    return build_score(voices), {'source_format': 'midi', 'ppqn': 480, 'track_map': track_map,
+                                 'lost_fields': ['pitch_spelling', 'voice_names', 'harmony', 'sections'],
+                                 'notes': ['Track and channel identity, rests, exact tick durations and track end times are preserved; pitch spelling, chord labels and section structure are absent from MIDI.']}
 
 
 def audit_candidate(task: dict, candidate: Any, *, input_format: str = 'json') -> ScoreResult:
@@ -175,18 +202,40 @@ def audit_candidate(task: dict, candidate: Any, *, input_format: str = 'json') -
     if plan is not None and task.get('harmony'):
         report = verify_plan(plan, score, task['harmony'])
         certificate = generator_certificate(plan, score, task['harmony'])
+        missing_spelling = 'pitch_spelling' in projection.get('lost_fields', [])
+        unavailable_rules = {rule['id'] for rule in plan.data['rules']
+                             if missing_spelling and rule.get('kind') == 'leap-recovery'}
+        if missing_spelling and plan.data.get('chorale'):
+            unavailable_rules.add('spelling')
+        if missing_spelling:
+            certificate['status'] = 'projection_only'
+            certificate['projection'] = {'source_format': 'midi', 'lost_fields': projection['lost_fields']}
         audit_config = task.get('lean_audit')
-        if isinstance(audit_config, dict) and {'target', 'lean_root'} <= audit_config.keys():
+        if missing_spelling:
+            audit = {'status': 'projection_only', 'program': certificate['program'],
+                     'scope': certificate['scope'], 'source_sha256': certificate['source_sha256'],
+                     'lost_fields': projection['lost_fields']}
+        elif isinstance(audit_config, dict) and {'target', 'lean_root'} <= audit_config.keys():
             audit = audit_generator(plan, score, task['harmony'], audit_config['target'], audit_config['lean_root'])
         else:
             audit = {'status': 'pending_external_kernel_audit', 'program': certificate['program'],
                      'scope': certificate['scope'], 'source_sha256': certificate['source_sha256']}
         complete = complete and report.get('status') == 'passed'
-        counterexamples.extend(copy.deepcopy(report.get('violations', [])))
+        visible_violations = [v for v in report.get('violations', [])
+                              if not (missing_spelling and
+                                      (v.get('kind') == 'spelling' or
+                                       v.get('kind') == 'formal_rule' and v.get('rule') in unavailable_rules))]
+        if unavailable_rules:
+            complete = False
+        counterexamples.extend(copy.deepcopy(visible_violations))
         for rule in task['rules']:
-            violations = [v for v in report.get('violations', []) if v.get('rule') == rule or v.get('kind') == rule]
-            formal = [x for x in report.get('formal_rules', []) if x['rule'].get('id') == rule]
-            if formal:
+            violations = [v for v in visible_violations if v.get('rule') == rule or v.get('kind') == rule]
+            if rule in unavailable_rules:
+                checked = []
+                valid = False
+            else:
+                formal = [x for x in report.get('formal_rules', []) if x['rule'].get('id') == rule]
+            if rule not in unavailable_rules and formal:
                 checked = [check for item in formal for check in item['checks']]
                 violations.extend({'kind': 'formal_rule', 'rule': rule, **check} for check in checked if not check['valid'])
                 valid = bool(checked) and all(check['valid'] for check in checked)
@@ -274,6 +323,13 @@ class Benchmark:
     def score(self, task_id: str, candidate: Any, input_format: str = 'json') -> ScoreResult:
         if task_id not in self.by_id:
             raise BenchmarkError(f'unknown task_id: {task_id}')
+        if self.by_id[task_id]['split'] == 'test':
+            raise BenchmarkError('direct test scoring is disabled; use FrozenTestExecutor')
+        return audit_candidate(self.by_id[task_id], candidate, input_format=input_format)
+
+    def _score_test(self, task_id: str, candidate: Any, input_format: str = 'json') -> ScoreResult:
+        if task_id not in self.by_id or self.by_id[task_id]['split'] != 'test':
+            raise BenchmarkError('frozen executor can score test tasks only')
         return audit_candidate(self.by_id[task_id], candidate, input_format=input_format)
 
     def run(self, task_id: str, adapter, *, output_dir: str | Path, budget: dict) -> dict:
@@ -306,11 +362,12 @@ class Benchmark:
 
 class CallableAdapter:
     """Adapter for a user-supplied model callable with immutable run metadata."""
-    def __init__(self, generate, *, name: str, model_version: str, configuration: dict):
-        if not callable(generate) or not name or not model_version:
-            raise BenchmarkError('adapter requires callable, name and immutable model_version')
+    def __init__(self, generate, *, name: str, model_version: str, model_hash: str,
+                 configuration: dict):
+        if not callable(generate) or not name or not model_version or not model_hash:
+            raise BenchmarkError('adapter requires callable, name, model_version and immutable model_hash')
         self._generate = generate
-        self._metadata = {'name': name, 'model_version': model_version,
+        self._metadata = {'name': name, 'model_version': model_version, 'model_hash': model_hash,
                           'configuration': copy.deepcopy(configuration),
                           'configuration_hash': digest(configuration)}
 
@@ -323,13 +380,13 @@ class CallableAdapter:
 
 class CommandAdapter:
     """JSON-over-stdin local model adapter with a fixed command and timeout."""
-    def __init__(self, command: list[str], *, name: str, model_version: str,
+    def __init__(self, command: list[str], *, name: str, model_version: str, model_hash: str,
                  configuration: dict, timeout_seconds: float):
-        if not command or timeout_seconds <= 0:
-            raise BenchmarkError('command adapter requires command and positive timeout')
+        if not command or not model_hash or timeout_seconds <= 0:
+            raise BenchmarkError('command adapter requires command, model hash and positive timeout')
         self.command = list(command)
         self.timeout_seconds = timeout_seconds
-        self._metadata = {'name': name, 'model_version': model_version,
+        self._metadata = {'name': name, 'model_version': model_version, 'model_hash': model_hash,
                           'command': self.command, 'configuration': copy.deepcopy(configuration),
                           'configuration_hash': digest(configuration),
                           'timeout_seconds': timeout_seconds}
@@ -351,22 +408,53 @@ class CommandAdapter:
 
 class FrozenTestExecutor:
     """Runs frozen test submissions and returns aggregate scores only."""
-    def __init__(self, benchmark: Benchmark, *, frozen_manifest: dict):
+    def __init__(self, benchmark: Benchmark, *, frozen_manifest: dict, ledger_path: str | Path):
         if not frozen_manifest.get('model_hash') or not frozen_manifest.get('configuration_hash'):
             raise BenchmarkError('frozen test requires model and inference configuration hashes')
+        if type(frozen_manifest.get('submission_limit')) is not int or frozen_manifest['submission_limit'] < 1:
+            raise BenchmarkError('frozen test manifest requires a positive submission_limit')
         self.benchmark = benchmark
         self.manifest = copy.deepcopy(frozen_manifest)
+        self.manifest_hash = digest(self.manifest)
+        self.ledger_path = Path(ledger_path)
         self.task_ids = tuple(task['task_id'] for task in benchmark.tasks if task['split'] == 'test')
         if not self.task_ids:
             raise BenchmarkError('frozen test set is empty')
-        self.submissions = 0
+    def _read_ledger(self) -> dict:
+        if not self.ledger_path.exists():
+            return {'schema': 'musiclib.benchmark.test-ledger', 'version': 1,
+                    'manifest_hash': self.manifest_hash, 'submissions': []}
+        try:
+            ledger = json.loads(self.ledger_path.read_text(encoding='utf-8'))
+        except (OSError, json.JSONDecodeError) as error:
+            raise BenchmarkError(f'test submission ledger is unreadable: {error}') from error
+        if ledger.get('schema') != 'musiclib.benchmark.test-ledger' or ledger.get('version') != 1:
+            raise BenchmarkError('test submission ledger schema is invalid')
+        return ledger
+
+    def _write_ledger(self, ledger: dict) -> None:
+        self.ledger_path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = self.ledger_path.with_suffix(self.ledger_path.suffix + '.tmp')
+        temporary.write_text(json.dumps(ledger, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        temporary.replace(self.ledger_path)
 
     def run(self, adapter, *, output_dir: str | Path, budget: dict) -> dict:
-        if self.submissions >= int(budget.get('submission_limit', 1)):
+        ledger = self._read_ledger()
+        if ledger.get('manifest_hash') != self.manifest_hash:
+            raise BenchmarkError('test ledger belongs to a different frozen manifest')
+        submissions = ledger['submissions']
+        if len(submissions) >= self.manifest['submission_limit']:
             raise BenchmarkError('hidden test submission limit reached')
-        if adapter.metadata().get('configuration_hash') != self.manifest['configuration_hash']:
+        metadata = adapter.metadata()
+        if metadata.get('configuration_hash') != self.manifest['configuration_hash']:
             raise BenchmarkError('adapter configuration differs from the frozen manifest')
-        self.submissions += 1
+        if metadata.get('model_hash') != self.manifest['model_hash']:
+            raise BenchmarkError('adapter weights differ from the frozen manifest')
+        submission_id = len(submissions) + 1
+        ledger['submissions'].append({'submission': submission_id, 'state': 'running',
+                                      'model_hash': metadata['model_hash'],
+                                      'configuration_hash': metadata['configuration_hash']})
+        self._write_ledger(ledger)
         results, audit_records = [], []
         for task_id in self.task_ids:
             task = self.benchmark.by_id[task_id]
@@ -375,7 +463,7 @@ class FrozenTestExecutor:
             started = time.time()
             try:
                 response = adapter.generate(request)
-                result = self.benchmark.score(task_id, response, budget.get('format', 'json'))
+                result = self.benchmark._score_test(task_id, response, budget.get('format', 'json'))
                 score_data = result.to_dict()
             except Exception as error:
                 response = {'error': str(error)}
@@ -385,11 +473,14 @@ class FrozenTestExecutor:
                       'elapsed_seconds': time.time() - started}
             audit_records.append(record)
             results.append(float(score_data.get('reward', 0.0)))
-        audit_path = Path(output_dir) / f'hidden-test-{self.submissions}.json'
+        audit_path = Path(output_dir) / f'hidden-test-{submission_id}.json'
         audit_path.parent.mkdir(parents=True, exist_ok=True)
         audit_path.write_text(json.dumps({'manifest': self.manifest, 'adapter': adapter.metadata(),
                                           'records': audit_records}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-        return {'submission': self.submissions, 'n': len(results),
+        ledger['submissions'][-1].update({'state': 'completed', 'audit_file': str(audit_path),
+                                          'audit_sha256': hashlib.sha256(audit_path.read_bytes()).hexdigest()})
+        self._write_ledger(ledger)
+        return {'submission': submission_id, 'n': len(results),
                 'successes': sum(value == 1 for value in results),
                 'success_rate': sum(results) / len(results), 'audit_file': str(audit_path)}
 
@@ -397,9 +488,19 @@ class FrozenTestExecutor:
 def validate_corpus(tasks: list[dict]) -> dict:
     groups: dict[str, set[str]] = defaultdict(set)
     domains, ids = set(), set()
-    normalized: dict[str, list[tuple[str, dict]]] = defaultdict(list)
+    normalized: dict[str, list[tuple[str, str, dict]]] = defaultdict(list)
     for task in tasks:
-        _required(task, ('task_id', 'source_group', 'split', 'domain', 'rules', 'input', 'license_id'), 'task')
+        _required(task, ('task_id', 'source_group', 'split', 'domain', 'rules', 'input', 'license_id', 'rights'), 'task')
+        if not task['license_id'] or not isinstance(task['rights'], dict):
+            raise BenchmarkError('task requires an explicit license ID and rights record')
+        if type(task['rights'].get('training_allowed')) is not bool or type(task['rights'].get('redistribution_allowed')) is not bool:
+            raise BenchmarkError('training and redistribution rights must be explicit booleans')
+        content_hash = task['rights'].get('content_sha256')
+        if content_hash is not None and (not isinstance(content_hash, str) or len(content_hash) != 64
+                                         or any(char not in '0123456789abcdef' for char in content_hash)):
+            raise BenchmarkError('content_sha256 must be a lowercase 64-character SHA-256')
+        if task['rights'].get('source_uri') is not None and not isinstance(task['rights']['source_uri'], str):
+            raise BenchmarkError('source_uri must be a string or null')
         if task['split'] not in SPLITS:
             raise BenchmarkError(f"invalid split: {task['split']}")
         if task['task_id'] in ids:
@@ -409,17 +510,17 @@ def validate_corpus(tasks: list[dict]) -> dict:
         domains.add(task['domain'])
         score = task['input'].get('score')
         if score:
-            normalized[digest(score)].append((task['task_id'], score))
+            normalized[digest(score)].append((task['task_id'], task['split'], score))
     leakage = {group: sorted(splits) for group, splits in groups.items() if len(splits) > 1}
     if leakage:
         raise BenchmarkError(f'source group crosses splits: {leakage}')
     if len(domains) < 3:
         raise BenchmarkError('corpus must cover at least three declared domains')
     near_duplicates = []
-    items = [(task_id, score) for values in normalized.values() for task_id, score in values]
-    for index, (left_id, left) in enumerate(items):
-        for right_id, right in items[index + 1:]:
-            if _similarity(left, right) >= 0.9:
+    items = [(task_id, split, score) for values in normalized.values() for task_id, split, score in values]
+    for index, (left_id, left_split, left) in enumerate(items):
+        for right_id, right_split, right in items[index + 1:]:
+            if left_split != right_split and _similarity(left, right) >= 0.9:
                 near_duplicates.append([left_id, right_id])
     if near_duplicates:
         raise BenchmarkError(f'cross-task exact/near duplicates require manual grouping: {near_duplicates[:20]}')
@@ -441,9 +542,31 @@ def _similarity(left: dict, right: dict) -> float:
     return matches / max(1, width)
 
 
-def make_sft(task: dict, candidates: list[dict]) -> list[dict]:
+def _require_training_rights(task: dict) -> None:
     if task['split'] != 'train':
-        raise BenchmarkError('SFT export accepts train tasks only')
+        raise BenchmarkError('training export accepts train tasks only')
+    if not task.get('rights', {}).get('training_allowed'):
+        raise BenchmarkError(f"task {task['task_id']} has no recorded training permission")
+
+
+def training_manifest(tasks: list[dict]) -> dict:
+    validate_corpus(tasks)
+    selected = [task for task in tasks if task['split'] == 'train']
+    if not selected:
+        raise BenchmarkError('training manifest requires at least one train task')
+    for task in selected:
+        _require_training_rights(task)
+    return {'schema': 'musiclib.benchmark.training-manifest', 'version': 1,
+            'task_ids': [task['task_id'] for task in selected],
+            'source_groups': sorted({task['source_group'] for task in selected}),
+            'task_hashes': {task['task_id']: digest(task) for task in selected},
+            'license_ids': sorted({task['license_id'] for task in selected}),
+            'task_count': len(selected),
+            'excluded_counts': {split: sum(task['split'] == split for task in tasks) for split in ('dev', 'test')}}
+
+
+def make_sft(task: dict, candidates: list[dict]) -> list[dict]:
+    _require_training_rights(task)
     rows = []
     for candidate in candidates:
         result = audit_candidate(task, candidate)
@@ -455,8 +578,7 @@ def make_sft(task: dict, candidates: list[dict]) -> list[dict]:
 
 
 def make_preferences(task: dict, left: dict, right: dict, *, soft_preferences: dict | None = None) -> dict | None:
-    if task['split'] != 'train':
-        raise BenchmarkError('preference export accepts train tasks only')
+    _require_training_rights(task)
     a, b = audit_candidate(task, left), audit_candidate(task, right)
     if a.reward == b.reward == 0:
         return None
@@ -465,8 +587,14 @@ def make_preferences(task: dict, left: dict, right: dict, *, soft_preferences: d
     choose_left = a.reward > b.reward or (a.reward == b.reward == 1 and a.soft_cost < b.soft_cost)
     chosen, rejected = (left, right) if choose_left else (right, left)
     losing = b if choose_left else a
+    left_soft = {(item.get('preference_id'), item.get('part'), item.get('formal_rule')): item.get('exact_cost')
+                 for item in a.soft_terms}
+    right_soft = {(item.get('preference_id'), item.get('part'), item.get('formal_rule')): item.get('exact_cost')
+                  for item in b.soft_terms}
+    soft_differences = sorted({key[0] for key in left_soft.keys() | right_soft.keys()
+                               if left_soft.get(key) != right_soft.get(key)})
     return {'task_id': task['task_id'], 'chosen': chosen, 'rejected': rejected,
-            'difference_rules': [x['rule_id'] for x in losing.rule_results if not x['valid']],
+            'difference_rules': sorted({x['rule_id'] for x in losing.rule_results if not x['valid']} | set(soft_differences)),
             'soft_preferences': soft_preferences or {},
             'soft_cost': {'chosen': min(a.soft_cost, b.soft_cost), 'rejected': max(a.soft_cost, b.soft_cost)},
             'rule_version': task['version']}
@@ -476,8 +604,9 @@ def batch_reward(benchmark: Benchmark, rows: list[dict]) -> list[dict]:
     rewards = []
     for row in rows:
         task = benchmark.by_id.get(row.get('task_id'))
-        if task is None or task['split'] != 'train':
+        if task is None:
             raise BenchmarkError('batch reward accepts train task IDs only')
+        _require_training_rights(task)
         score = benchmark.score(task['task_id'], row.get('output'), row.get('format', 'json'))
         rewards.append({'task_id': task['task_id'], 'candidate_id': row.get('candidate_id'),
                         'parseable': score.parseable, 'complete': score.complete,
@@ -498,6 +627,8 @@ class SymbolicMarkovModel:
     def fit(self, sequences: list[list[int]]) -> 'SymbolicMarkovModel':
         if not sequences or any(len(seq) < 2 for seq in sequences):
             raise BenchmarkError('training sequences need at least two symbols')
+        if any(type(pitch) is not int or not 0 <= pitch <= 127 for sequence in sequences for pitch in sequence):
+            raise BenchmarkError('training pitches must be MIDI integers in 0..127')
         transitions: dict[tuple[int, int], Counter] = defaultdict(Counter)
         starts: Counter = Counter()
         for seq in sequences:
@@ -514,8 +645,12 @@ class SymbolicMarkovModel:
             raise BenchmarkError('model must be trained before generation')
         if length < 1:
             raise BenchmarkError('length must be positive')
+        vocabulary = set(range(48, 85) if allowed is None else allowed)
+        if any(type(pitch) is not int or not 0 <= pitch <= 127 for pitch in vocabulary):
+            raise BenchmarkError('allowed pitches must be MIDI integers in 0..127')
+        if not vocabulary or start_pitch not in vocabulary:
+            raise BenchmarkError('start pitch must be included in a nonempty allowed domain')
         rng, result = random.Random(self.seed), [start_pitch]
-        vocabulary = set(allowed or range(48, 85))
         for _ in range(length - 1):
             pitch = result[-1]
             distribution = Counter()
@@ -613,7 +748,8 @@ def score_distribution(sequences: list[list[int]], reference: list[list[int]],
     gen_emb = encoder.transform(np.asarray([_symbol_embedding(x) for x in sequences], dtype=float))
     ref_emb = encoder.transform(np.asarray([_symbol_embedding(x) for x in reference], dtype=float))
     encoder_hash = digest({'training': training_sequences, 'components': encoder.components_.tolist(),
-                           'mean': encoder.mean_.tolist()})
+                           'mean': encoder.mean_.tolist(),
+                           'explained_variance': encoder.explained_variance_.tolist()})
 
     def frechet(a, b):
         ca, cb = np.atleast_2d(np.cov(a, rowvar=False)), np.atleast_2d(np.cov(b, rowvar=False))
@@ -628,9 +764,13 @@ def score_distribution(sequences: list[list[int]], reference: list[list[int]],
         'mgeval_pitch_range_mean_gap': abs(float(np.mean([_roll_pitch_range(x) for x in generated_rolls]) - np.mean([_roll_pitch_range(x) for x in reference_rolls]))),
         'mgeval_total_used_pitch_mean_gap': abs(float(np.mean([_roll_total_used_pitch(x) for x in generated_rolls]) - np.mean([_roll_total_used_pitch(x) for x in reference_rolls]))),
         'symbolic_frechet_distance': frechet(gen_emb, ref_emb),
-        'embedding': {'encoder': '12-bin pitch-interval histogram', 'training_hash': encoder_hash,
-                      'training_examples': len(training_sequences), 'fit_split': 'train', 'frozen': True,
-                      'license': 'MIT (Musiclib implementation)', 'n_generated': len(sequences), 'n_reference': len(reference)},
+        'embedding': {'encoder': '12-bin pitch-interval histogram plus train-fitted PCA',
+                      'training_hash': encoder_hash, 'training_examples': len(training_sequences),
+                      'fit_split': 'train', 'frozen': True,
+                      'weights': {'components': encoder.components_.tolist(), 'mean': encoder.mean_.tolist(),
+                                  'explained_variance': encoder.explained_variance_.tolist()},
+                      'license': 'repository license unspecified; no external weights bundled',
+                      'n_generated': len(sequences), 'n_reference': len(reference)},
     }
 
 

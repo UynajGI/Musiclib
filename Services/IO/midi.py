@@ -54,6 +54,7 @@ def read(data):
     if source.tell() != len(data):
         raise ValueError('trailing bytes after MIDI tracks')
     notes = []
+    tracks = []
     channels = set()
     tempo_seen = False
     for track_index, track in enumerate(midi.tracks):
@@ -89,9 +90,11 @@ def read(data):
             else:
                 if active is None or active[0] != message.note or active[1] == tick:
                     raise ValueError('unmatched or zero-duration MIDI note')
-                notes.append(dict(key=active[0], start=active[1], end=tick))
+                notes.append(dict(track=track_index, channel=message.channel,
+                                  key=active[0], start=active[1], end=tick))
                 active = None
         if active is not None:
             raise ValueError('unterminated MIDI note')
-    notes.sort(key=lambda n: (n['start'], n['key'], n['end']))
-    return dict(ppqn=PPQN, notes=notes)
+        tracks.append(dict(track=track_index, channel=channel, end_tick=tick))
+    notes.sort(key=lambda n: (n['start'], n['key'], n['end'], n['track']))
+    return dict(ppqn=PPQN, tracks=tracks, notes=notes)

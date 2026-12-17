@@ -1,12 +1,15 @@
 """Musiclib Benchmark SDK."""
 
+from .baselines import (composer_candidate, filtered_candidate, random_domain_candidate,
+                       random_legal_candidate, violating_candidate)
 from .benchmark import (
     Benchmark, BenchmarkError, ScoreResult, CallableAdapter, CommandAdapter, FrozenTestExecutor, add_composer_rule, audit_candidate, make_task,
-    validate_corpus, make_sft, make_preferences, batch_reward,
+    validate_corpus, training_manifest, make_sft, make_preferences, batch_reward,
     SymbolicMarkovModel, evaluate_pair, score_distribution,
 )
 
 __all__ = [
+    'composer_candidate', 'filtered_candidate', 'random_domain_candidate', 'random_legal_candidate', 'violating_candidate',
     'Benchmark', 'BenchmarkError', 'ScoreResult', 'CallableAdapter', 'CommandAdapter', 'FrozenTestExecutor', 'add_composer_rule', 'audit_candidate', 'make_task',
     'validate_corpus', 'make_sft', 'make_preferences', 'batch_reward',
     'SymbolicMarkovModel', 'evaluate_pair', 'score_distribution',

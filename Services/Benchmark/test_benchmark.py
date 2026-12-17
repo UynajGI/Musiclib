@@ -7,7 +7,8 @@ import unittest
 from pathlib import Path
 
 from benchmark import (Benchmark, BenchmarkError, SymbolicMarkovModel, audit_candidate,
-                       evaluate_pair, make_preferences, make_sft, make_task, validate_corpus)
+                       evaluate_pair, make_preferences, make_sft, make_task, score_distribution,
+                       training_manifest, validate_corpus)
 from Services.Composer.generator_plan import Plan
 from Services.Composer.composer import build_score
 
@@ -17,16 +18,15 @@ class BenchmarkIntegration(unittest.TestCase):
         self.plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)],
                          parts={'lead': (60, 72), 'bass': (48, 60)}).progression([(2, 'I')])
         self.score = build_score([[64, 67], [48, 48]])
-        self.task = make_task('train-1', 'constrained_generation', self.plan.data,
+        self.task = make_task('train-1', 'constrained_generation', self.plan,
                               source_group='generated-a', split='train', rules=['range'],
-                              target=None)
-        self.task['input']['plan'] = self.plan
-        self.task['harmony'] = ['I']
+                              harmony=['I'], training_allowed=True)
 
     def test_melodic_range_positive_negative_boundary_and_missing_input(self):
         plan = Plan(key='C major', meter=(1, 4), sections=[('A', 1)], parts={'melody': (60, 72)})
         task = make_task('melody-range', 'constrained_generation', plan,
-                         source_group='range-family', split='train', rules=['range'], harmony=['I'])
+                         source_group='range-family', split='train', rules=['range'], harmony=['I'],
+                         training_allowed=True)
         boundary = build_score([[{'pitch': 60, 'duration': [1, 2]},
                                  {'pitch': 72, 'duration': [1, 2]}]])
         self.assertEqual(audit_candidate(task, boundary).reward, 1.0)
@@ -55,11 +55,20 @@ class BenchmarkIntegration(unittest.TestCase):
         plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)],
                     parts={'upper': (0, 127), 'lower': (0, 127)})
         task = make_task('external-xml', 'constrained_generation', plan,
-                         source_group='fixture-example', split='train', rules=['range'], harmony=['I'])
+                         source_group='fixture-example', split='dev', rules=['range'], harmony=['I'])
         xml_path = ROOT / 'Services' / 'IO' / 'fixtures' / 'duet-two-parts.musicxml'
         result = audit_candidate(task, xml_path, input_format='musicxml')
         self.assertTrue(result.parseable)
         self.assertEqual(result.projection['lost_fields'], [])
+
+    def test_midi_projection_preserves_tracks_and_marks_spelling_loss(self):
+        from benchmark import score_io
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'candidate.mid'
+            path.write_bytes(score_io.FORMATS['midi'].write(self.score))
+            result = audit_candidate(self.task, path, input_format='midi')
+        self.assertEqual([item['track'] for item in result.projection['track_map']], [0, 1])
+        self.assertIn('pitch_spelling', result.projection['lost_fields'])
 
     def test_satb_v7_to_i_composer_reference(self):
         plan = Plan(key='C major', meter=(2, 4), sections=[('close', 1)],
@@ -101,6 +110,10 @@ class BenchmarkIntegration(unittest.TestCase):
     def test_train_only_exports_and_split_leakage_rejected(self):
         self.assertEqual(len(make_sft(self.task, [{'score': self.score}])), 1)
         self.assertIsNone(make_preferences(self.task, {'score': self.score}, {'score': self.score}))
+        unlicensed = copy.deepcopy(self.task)
+        unlicensed['rights']['training_allowed'] = False
+        with self.assertRaises(BenchmarkError):
+            make_sft(unlicensed, [{'score': self.score}])
         self.task['split'] = 'test'
         with self.assertRaises(BenchmarkError):
             make_sft(self.task, [{'score': self.score}])
@@ -109,6 +122,30 @@ class BenchmarkIntegration(unittest.TestCase):
         tasks[1]['source_group'] = tasks[0]['source_group']
         with self.assertRaises(BenchmarkError):
             validate_corpus(tasks)
+
+    def test_training_manifest_and_test_score_isolation(self):
+        tasks = [copy.deepcopy(self.task),
+                 dict(self.task, task_id='dev-task', split='dev', domain='modal_traditional',
+                      source_group='modal-group'),
+                 dict(self.task, task_id='test-task', split='test', domain='rhythmic_traditional',
+                      source_group='rhythm-group')]
+        manifest = training_manifest(tasks)
+        self.assertEqual(manifest['task_ids'], ['train-1'])
+        self.assertNotIn('test-task', json.dumps(manifest))
+        benchmark = Benchmark(tasks, {'profile_id': 'integration'})
+        with self.assertRaises(BenchmarkError):
+            benchmark.score('test-task', self.score)
+
+    def test_muspy_mgeval_and_train_only_frechet_crosscheck(self):
+        sequences = [[60, 64], [60, 64]]
+        reference = [[60, 67], [60, 67]]
+        training = [[60, 62], [64, 67], [67, 65]]
+        report = score_distribution(sequences, reference, training)
+        self.assertEqual(report['muspy_pitch_range_mean_gap'], 3.0)
+        self.assertEqual(report['mgeval_pitch_range_mean_gap'], 3.0)
+        self.assertEqual(report['muspy_n_pitches_used_mean_gap'], 0.0)
+        self.assertEqual(report['mgeval_total_used_pitch_mean_gap'], 0.0)
+        self.assertEqual(report['embedding']['fit_split'], 'train')
 
     def test_cpu_symbolic_training_checkpoint_and_paired_ci(self):
         model = SymbolicMarkovModel(seed=9).fit([[60, 62, 64, 65], [60, 64, 67, 64]])

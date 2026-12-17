@@ -80,9 +80,11 @@ class Interchange(unittest.TestCase):
                                   (480, 'note_on', 61), (960, 'note_off', 61)],
                                  [(480, 'note_on', 55), (960, 'note_off', 55)]])
         self.cli('import', 'midi', 'score.mid', 'notes.json')
-        self.assertEqual(self.load('notes.json'), dict(ppqn=480, notes=[
-            dict(key=61, start=0, end=480), dict(key=55, start=480, end=960),
-            dict(key=61, start=480, end=960)]))
+        self.assertEqual(self.load('notes.json'), dict(ppqn=480,
+            tracks=[dict(track=0, channel=0, end_tick=960), dict(track=1, channel=1, end_tick=960)],
+            notes=[dict(track=0, channel=0, key=61, start=0, end=480),
+                   dict(track=1, channel=1, key=55, start=480, end=960),
+                   dict(track=0, channel=0, key=61, start=480, end=960)]))
 
         self.cli('export', 'lilypond', 'source.json', 'score.ly')
         lily = (self.dir / 'score.ly').read_text('utf-8')

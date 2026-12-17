@@ -2,7 +2,7 @@
   "schema": "musiclib.benchmark.license-ledger",
   "version": 1,
   "entries": [
-    {"name": "Musiclib Benchmark", "source": "in-repository implementation", "license": "MIT", "role": "SDK, task protocol, mgeval-compatible pitch_range and total_used_pitch formulas, symbolic transition encoder"},
+    {"name": "Musiclib Benchmark", "source": "in-repository implementation", "license": "not declared in repository", "role": "SDK, task protocol, mgeval-compatible pitch_range and total_used_pitch formulas, symbolic transition encoder"},
     {"name": "MusPy", "version": "0.5.0", "license": "MIT", "role": "optional symbolic music representation, I/O and reference descriptive statistics"},
     {"name": "NumPy", "version": "1.26.4", "license": "BSD-3-Clause", "role": "numerical arrays"},
     {"name": "SciPy", "version": "1.13.1", "license": "BSD-3-Clause", "role": "Fréchet covariance distance"},
