@@ -87,18 +87,18 @@ U5 当前覆盖演奏者占用、基础复音数、键盘同手跨度、管乐�
 | 编号 | 上游入口 | Musiclib 入口 | 当前结果和后续验收 |
 | --- | --- | --- | --- |
 | M1 | music21 `note.py`、`duration.py`、`stream` | U1 `Note`、`Rest`、`transform` | `composer_peers.py transform` 已同题检查移调、休止和有理伸缩 |
-| M2 | music21 `stream` 的多级容器 | U1 `Plan.movements`、`span` | 双乐章已实测。待比较嵌套偏移、不同声部节奏、抽取及逆行 |
+| M2 | music21 `stream` 的多级容器 | U1 `Plan.movements`、`span` | `nested` 双方各通过 240 题。材料抽取和逆行待比较 |
 | M3 | music21 `pitch.py`、`instrument.py` | U1、U5 `ensemble`、`exchange` | 已独立还原 32 个实音。待比较等音异名、自定义调律和移调拼写 |
 | M4 | music21 `tie.py`、`musicxml/m21ToXml.py`、`midi/translate.py` | U1、U7 `exchange` | 弱起和变拍已回读。待比较跨界延音、复音轨和损失报告 |
 | L1 | MusicLang `write/tonality.py`、`write/chord.py`、`write/note.py` | U1 `Relative`、`resolve_pattern` | `composer_peers.py pattern` 已同题复算四个调区的三和弦位置 |
-| L2 | MusicLang `write/melody.py`、`write/score.py` | U1 `seq`、`sim`、`transform` | 待在同一对象内比较多轨顺接、休止和变换后的起止时间 |
+| L2 | MusicLang `write/melody.py`、`write/score.py` | U1 `seq`、`sim`、`transform` | `multitrack` 双方各通过 240 题，按声部复算有理时值和休止 |
 | L3 | MusicLang `transform/composing/pattern.py`、`patternator.py` | U3、U5 `texture`、`accompany` | 已测单方伴奏，待比较跨和弦复用及重配器 |
-| L4 | MusicLang `transform/composing/voice_leading.py` | U3 `progression` | 待固定旋律和和声比较配音可行率与相邻音程代价 |
+| L4 | MusicLang `transform/composing/voice_leading.py` | U3 `progression` | 首解基线 240/240 通过，原生 232/240 通过。共同通过题的内声部移动均高于原生 |
 | I1 | Impro-Visor `lickgen/Grammar.java` 与 `grammars/chord+approach.grammar` | U3 `Grammar.from_improvisor`、`sample` | `composer_grammar_peer.py` 已比较固定长度子文法分布。参数化递归入口待实现 |
-| I2 | Impro-Visor `lickgen/LickGen.java`、`NoteChooser.java` | U3 `phrase`、`propose` | 已检查 Musiclib 的趋近音，待比较上下文中的音高选择和包围音 |
-| I3 | Impro-Visor `style/Style.java` | U3、U5 `style`、`accompany` | 待比较同一爵士和声的低音、打击乐及伴奏型分布 |
+| I2 | Impro-Visor `lickgen/LickGen.java`、`NoteChooser.java` | U3 `phrase`、`propose` | 两组和声下三种方法共 768 份实谱通过，包围音待比较 |
+| I3 | Impro-Visor `style/Style.java` | U3、U5 `accompany`、`weighted_accompaniment` | 已提取原生 swing 三轨，按小节比较固定与带权伴奏型 |
 | S1 | Strasheela `01-AllIntervalSeries.oz` | U3 `all_interval_rows` | `composer_series_peer.py` 已核对固定首音的完整解集，运行成本待统一 |
-| S2 | Strasheela `02-Fuxian-firstSpecies-Counterpoint.oz` | U2、U3 `music_rule`、`parallel_perfect_rule` | 待固定定旋律比较首尾协和、调内音和声部进行的可行集 |
+| S2 | Strasheela `02-Fuxian-firstSpecies-Counterpoint.oz` | U2、U3 `first_species`、`music_rule` | `composer_fux_peer.py` 双方穷举的 151 条解逐项相同，待扩展定旋律 |
 | S3 | Strasheela `03-FloridCounterpoint-Canon.oz` | U2、U3 `rhythm_map`、`canon` | 待比较未知节奏、多声部模仿和休止窗口 |
 | S4 | Strasheela `04-AutomaticMelodyHarmonsation.oz` | U3 `progression`、`line` | 待固定旋律和和声时段比较和弦选择与声部解决 |
 | S5 | Strasheela `05-MicrotonalChordProgression.oz` | U1、U3 原生调律与和声 | 待接入共同微分音和声域并核对原生音高 |
@@ -133,6 +133,37 @@ U5 当前覆盖演奏者占用、基础复音数、键盘同手跨度、管乐�
 `e4f2b84` 引入按局部权重抽样的固定时长子文法。`63e4dbc` 的 `examples/composer_grammar.py` 读取 Impro-Visor 的 `chord+approach.grammar`，对 `Seg2`、`Seg4` 各运行 240 个种子。480 组全部在首解上限停止，复生成的角色、音高、时值和休止均相同，独立程序检查了 29 个趋近音。每种长度的首个样本通过 3 条内核声明。`e0e591e` 的 `examples/composer_grammar_peer.py` 将原生 Java 入口限制为相同的两个子文法。按事件数、是否出现趋近音、是否出现休止统计，排除末尾没有解决目标的趋近音。两拍和四拍的总变差距离分别为 0.02565 和 0.03445。Java 各生成 5000 份，分别排除 85、162 份。Composer 分别抽样 5116、5186 次，排除 116、186 份。原生 `Math.random()` 未开放种子控制，本次为两组独立抽样。记录保存在 218 的 `upgrade.zsmlu3VN/grammar-peer-e0e591e` 和 `grammar-e4f2b84`。
 
 `484913d` 的 `examples/composer_series_peer.py` 使用上游 `01-AllIntervalSeries.oz` 的原生约束，在 Mozart 中调用 `Search.base.all`。双方均固定首音 0，穷举 3856 条不同的十二音音列。逐条检查音级和非零有向音程后，两份完整解集相同，排序后 SHA-256 为 `b182c227fbef56113ec2951715a3ec5a9e8be185bfc38c0ca5818987560bc61c`。`upgrade.zsmlu3VN/series-v1.json` 保留双方见证。Oz 进程耗时包含启动和逐音输出，暂不与 Python 函数耗时比较。
+
+### 多声部与对位实验
+
+`2384a4a` 在 CPU 3、8 GiB、单线程 BLAS 下按种子 1700 至 1939 构造三声部八小节材料，含有理时值和休止。独立程序逐声部复算时间线。以下测量包含构造和投影，排除启动、导入与验收。原始报告位于 218 的 `upgrade.zsmlu3VN/peer-2384a4a.2ig1zhxI`。
+
+| 任务 | 系统 | 通过数 | 中位数 / P95（毫秒） | 进程峰值（KiB） |
+| --- | --- | ---: | ---: | ---: |
+| M2 nested | Musiclib | 240/240 | 1.090 / 1.262 | 30528 |
+| M2 nested | music21 | 240/240 | 6.192 / 7.962 | 66240 |
+| L2 multitrack | Musiclib | 240/240 | 1.078 / 1.159 | 30528 |
+| L2 multitrack | MusicLang | 240/240 | 22.565 / 24.663 | 121536 |
+
+L4 的 `e3c6115`（集成提交 `53b11e0`）在 12 个大调中固定八个三和弦、旋律与根音低音，使用种子 700 至 939。Composer 按时间顺序取首解，MusicLang `VoiceLeading` 最多迭代 100 次。共同条件含外声部、音域、和弦音和严格声部次序。Composer 通过 240 题，MusicLang 通过 232 题，另 8 题出现相邻声部同音，双方均无交叉。全体 1920 个时段中，三和弦完整的时段分别为 840 和 806 个。导音未按半音上行解决的案例分别为 0 和 18 个，其中 MusicLang 的 17 个通过共同条件。
+
+双方通过的 232 题中，Composer 内声部移动总量均高于 MusicLang，均值分别为 47.082 和 18.280 个半音。配对均差为 28.802，自助法 95% 区间为 [27.228, 30.323]。中位数 / P95 分别为 176.750 / 189.212 和 50.819 / 56.339 毫秒。两端 Python 版本和搜索预算不同。CPU 4 的 `voicing.RyLdV4iA/run-e3c6115/pairs.json` 摘要为 `fd04498f6928aa9cc89df92197e26ed9283f787a8ada56f633acf87c666d9852`。
+
+S2 的 `3865347` 在上游十一音定旋律上独立穷举。Composer 使用 777 个节点，两端各 151 个不同解。排序后 SHA-256 为 `e87b05d6858dba3f9bccf900d626999a105dffdd494c6d34603dbdfa993af2b2`。单次 Python 函数耗时 5.572 秒，Oz 进程耗时 0.800 秒。`fux-3865347.4AcwfaxB` 另存 S1 重跑结果，3856 条解的摘要保持一致。`1644aba` 的合规谱与 `3865347` 的首音篡改谱各 9 条声明通过内核和公理检查，后者检出首尾音程、同向进行和移动总量违规。`732b36a` 补测两条内置硬规则的十种工程篡改。
+
+### 爵士旋律与伴奏实验
+
+I2 的 `e7df5ed`（集成提交 `9ab6e3e`）调用原生 `LickGen.fillPartOfMelody`，与 `phrase`、硬约束 `propose` 比较 `C4 R8 A8 C4 A8 C8`。两组和声 C–C、C–Dm，每种方法各 128 次，共 768 份实谱和 1536 次半音解决通过。换和弦时的上行与下行次数，原生为 114 和 14，Composer 两种方法均为 64 和 64。Composer 按种子交替指定方向。范围限 `slope -6 6` 分支。记录位于 `lick.8rk6mZEj/test-e7df5ed.AZEFdkfL/results`。
+
+I3 的 `8101ee9`（集成提交 `8a560cc`）在 Dm7–G7–Cmaj7 上调用原生 `Style.render`。每个和弦四拍，480 PPQ，按同轨同时刻合并音头。固定伴奏鼓轨首拍休止。`7184ef9` 让 GM 鼓号独立于和声声部，`95e2ccd` 在 `drum-95e2ccd.FZ8nWrJH` 对正常谱和错误低音各审计 9 条声明。`032f796` 在 `swing-032f796.B1bMCDhQ/results` 对原生、固定、带权伴奏各生成 128 份，三组的 384 小节首拍低音均为根音，和弦轨 1887、3072、2344 个音符均属于对应七和弦。原生和带权组的鼓轨均在 384 个首拍发音。
+
+| 声部 | 每小节发音次数总变差距离，固定 / 带权 | 小节内发音位置总变差距离，固定 / 带权 |
+| --- | ---: | ---: |
+| 低音 | 0.2656 / 0.0026 | 0.0623 / 0.0006 |
+| 和弦 | 0.7786 / 0.1797 | 0.3858 / 0.2144 |
+| 鼓 | 1.0000 / 0.0286 | 0.4728 / 0.0217 |
+
+两种距离分别按小节数和各轨音头总数归一化。原生独立随机抽样，Composer 使用手工音型和权重。上述结果用于开发，尚待换和声、换风格及未见材料验证。力度、音色与持续时间未纳入比较。
 
 ## U1 音乐表示与可组合创作接口
 
