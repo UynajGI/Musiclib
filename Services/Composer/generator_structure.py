@@ -99,7 +99,26 @@ def media_constraints(data, lines):
                 yield f'transition_{i}',[before[0],after[0]],lambda x,y: x==y
 
 
+def first_species(cfg, lines):
+    part, cantus = lines[cfg['part']], lines[cfg['cantus']]
+    if (len(part)<2 or len(part)!=len(cantus)
+            or any((a,b)!=(t,u) or not x or not y for (a,b,x),(t,u,y) in zip(part,cantus))):
+        yield 'species_alignment', [], lambda: False
+        return
+    pairs = [(x,y) for (_,_,x),(_,_,y) in zip(part,cantus)]
+    for edge in (pairs[0],pairs[-1]):
+        yield 'species_boundary', list(edge), lambda x,y: x-y in (-12,0,7,12)
+    for (a,b),(x,y) in zip(pairs,pairs[1:]):
+        yield 'species_direct', [a,b,x,y], lambda p,q,r,s: abs(r-s) not in (0,7,12) or (r-p)*(s-q)<=0
+    lo,hi = cfg['motion']
+    yield 'species_motion', [x for x,_ in pairs], lambda *xs: lo<=sum(abs(a-b) for a,b in zip(xs,xs[1:]))<=hi
+    yield 'species_perfect', [k for pair in pairs for k in pair], lambda *xs: sum(
+        abs(x-y) in (0,7,12) for x,y in zip(xs[::2],xs[1::2]))<=cfg['max_perfect']
+
+
 def structural(data, lines):
+    if 'first_species' in data:
+        yield from first_species(data['first_species'],lines)
     if 'media' in data:
         yield from media_constraints(data,lines)
     if 'ensemble' in data:

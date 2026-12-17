@@ -456,6 +456,13 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
                          truth=not item['hits'] if tests else None,
                          cost=item['exact_cost'] if tests else None, declaration=f'rule_{i}_checked',
                          source='generator_rules.instances', generation=rule['severity']))
+    if 'first_species' in data:
+        tests = [x for x in report['part_writing'] if x['kind'].startswith('species_')]
+        failures = sum(not x['valid'] for x in tests)
+        rows.append(dict(rule=dict(data['first_species'],id='first_species',severity='hard'),
+                         instances=tests,count=len(tests),violations=failures,truth=not failures,
+                         cost=[0,1],declaration='first_species_checked',
+                         source='generator_structure.first_species',generation='hard'))
     if data.get('ensemble') or data.get('layers'):
         from .generator_timeline import _part_checks
         for name,expr,truth in _part_checks(data,score,report):

@@ -51,6 +51,8 @@ def declarations(data):
     if data['version'] < 2:
         return []
     names = [f'grammar_{i}' for i, _ in enumerate(_hard(data))]
+    if 'first_species' in data:
+        names.append('first_species')
     names.extend(f'density_{i}' for i,_ in enumerate(data.get('densities', [])))
     if 'media' in data:
         names.extend(f'frame_{i}' for i,_ in enumerate(data['media']['cues']))
@@ -428,17 +430,44 @@ def _part_checks(data, score, report):
             yield f'player_{i}',expr,bool(keys) and all(lo<=k<=hi for k in keys)
 
 
+_FIRST_SPECIES = '''
+def speciesOK (x y : Voice) (limit lo hi : Nat) : Bool :=
+  let a := timeline x
+  let b := timeline y
+  let pairs := (a.zip b).filterMap fun (s,t) ↦ do
+    guard (s.start == t.start && s.stop == t.stop)
+    return (← eventKey s, ← eventKey t)
+  let edge := fun p : Int × Int ↦ [-12, 0, 7, 12].contains (p.1 - p.2)
+  let perfect := fun p : Int × Int ↦ [0, 7, 12].contains (p.1 - p.2).natAbs
+  let steps := pairs.zip (pairs.drop 1)
+  let total := (steps.map fun (p,q) ↦ (p.1 - q.1).natAbs).sum
+  decide (2 ≤ pairs.length ∧ pairs.length = a.length ∧ a.length = b.length) &&
+    pairs.head?.any edge && pairs.getLast?.any edge &&
+    decide ((pairs.filter perfect).length ≤ limit ∧ lo ≤ total ∧ total ≤ hi) &&
+    steps.all fun (p,q) ↦ !perfect q || decide ((q.1 - p.1) * (q.2 - p.2) ≤ 0)
+'''
+
+
 def emit(lines, data, score, report, analysis, test):
     structure = (data.get('phrases') or data.get('textures') or data.get('contours') or
                  any(g['hard'] for g in data['grammars']))
     ordinary = 'track' in data and not data['chorale']
     windows = data.get('window_proof')==1
-    if not structure and not data['shares'] and not ordinary and not data.get('densities') and not windows:
+    species = data.get('first_species')
+    if not structure and not data['shares'] and not ordinary and not data.get('densities') and not windows and not species:
         return []
     if 'import Syntax.RuleSet' not in lines:
         lines.insert(1, 'import Syntax.RuleSet')
     lines.append(_WINDOWS)
     scope = []
+    if species:
+        lines.append(_FIRST_SPECIES)
+        lo,hi = species['motion']
+        expr = (f'speciesOK {_voice(data,species["part"])} {_voice(data,species["cantus"])} '
+                f'{species["max_perfect"]} {lo} {hi}')
+        valid = all(x['valid'] for x in report['part_writing'] if x['kind'].startswith('species_'))
+        test(lines,'first_species',expr,valid)
+        scope.append('first_species')
     if 'media' in data:
         lines.append(_MEDIA)
         for name,expr,valid in _media_checks(data,report):

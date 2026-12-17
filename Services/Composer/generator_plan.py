@@ -639,6 +639,14 @@ class Plan:
                     or len(data['names']) < 2 or part != data['names'][-1]
                     or c.canonical(data['lines'].get(part)) != c.canonical([expected])):
                 raise ValueError('pedal bass requires the last voice below a non-chorale progression')
+        if 'first_species' in data:
+            cfg = data['first_species']
+            if (data['version'] < 2 or not isinstance(cfg,dict) or set(cfg)!={'part','cantus','max_perfect','motion'}
+                    or cfg['part']==cfg['cantus'] or any(cfg[k] not in data['names'] for k in ('part','cantus'))
+                    or type(cfg['max_perfect'])!=int or cfg['max_perfect']<0
+                    or not isinstance(cfg['motion'],list) or len(cfg['motion'])!=2
+                    or any(type(n)!=int for n in cfg['motion']) or not 0<=cfg['motion'][0]<=cfg['motion'][1]):
+                raise ValueError('invalid first species configuration')
         if 'media' in data:
             from .generator_structure import validate_media
             validate_media(data)
@@ -935,6 +943,18 @@ class Plan:
             raise ValueError('leave room for contrasting endings')
         plan = self.develop(part,(a,a+q(motive)),at=t,transpose=transpose)
         return plan.contour(part,question,ending=5).contour(part,answer,ending=1)
+
+    def first_species(self, part, *, cantus, max_perfect, motion):
+        from .generator_rules import music_rule
+        data = self.data
+        if 'first_species' in data:
+            raise ValueError('first species pair already defined')
+        vertical = [s*i for i in (3,4,7,8,9,12,15,16) for s in (-1,1)]
+        melodic = [s*i for i in (1,2,3,4,5,7,12) for s in (-1,1)]
+        rules = data['rules'] + [music_rule('species_consonance','vertical',part,cantus,allowed=vertical),
+                                 music_rule('species_interval','melodic',part,allowed=melodic)]
+        return self._update(rules=rules,first_species=dict(part=part,cantus=cantus,
+                            max_perfect=max_perfect,motion=list(motion)))
 
     def polyphony(self):
         d = self.data

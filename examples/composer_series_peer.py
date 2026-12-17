@@ -10,13 +10,32 @@ from time import perf_counter
 from Services.Composer import all_interval_rows
 
 
-def oz_series(source,build,engine,timeout):
+def run_oz(program,build,engine,timeout,modules=None):
     lib = build/'share/lib'
     links = [('system',lib),('system',build/'share/tools'),('boot',build/'platform/emulator'),
              ('system',build/'platform/tools/gump'),('system',build/'platform/tools/bison')]
     load = ':'.join(f'prefix=x-oz://{name}/={path}/' for name,path in links)
     env = dict(os.environ,BUILDTOP=str(build),SRCDIR=str(engine.parent),OZPLATFORM='unknown-unknown',
                OZPATH='.:'+str(lib),OZINIT=str(lib/'Init.ozf'),OZ_LOAD='root=.:prefix=/=/:prefix=./=./:'+load+':=')
+    if modules:
+        env['OZ_LOAD'] = f'prefix=x-ozlib://anders/strasheela/={modules}/:'+env['OZ_LOAD']
+    with TemporaryDirectory() as folder:
+        src = Path(folder)/'series.oz'
+        binary = src.with_suffix('.ozf')
+        src.write_text(program,encoding='utf-8')
+        def invoke(*args):
+            out = subprocess.run([engine,*args],cwd=folder,env=env,capture_output=True,text=True,timeout=timeout)
+            if out.returncode:
+                raise RuntimeError((out.stdout+out.stderr)[-800:])
+            return out.stdout+out.stderr
+        invoke(lib/'ozc','-c',src,'-o',binary)
+        started = perf_counter()
+        output = invoke(binary)
+        elapsed = perf_counter()-started
+    return [int(x) for x in output.split()],elapsed
+
+
+def oz_series(source,build,engine,timeout):
     begin = source.index('proc {InversionalEquivalentInterval')
     end = source.index('\nend',source.index('{FD.distribute ff Xs}',begin))+4
     entry = source.index('proc {MakeSeries ?PitchClasses}',end)
@@ -31,20 +50,7 @@ end
 {Application.exit 0}
 end
 '''
-    with TemporaryDirectory() as folder:
-        src = Path(folder)/'series.oz'
-        binary = src.with_suffix('.ozf')
-        src.write_text(program,encoding='utf-8')
-        def invoke(*args):
-            out = subprocess.run([engine,*args],cwd=folder,env=env,capture_output=True,text=True,timeout=timeout)
-            if out.returncode:
-                raise RuntimeError((out.stdout+out.stderr)[-800:])
-            return out.stdout+out.stderr
-        invoke(lib/'ozc','-c',src,'-o',binary)
-        started = perf_counter()
-        output = invoke(binary)
-        elapsed = perf_counter()-started
-    keys = [int(x) for x in output.split()]
+    keys,elapsed = run_oz(program,build,engine,timeout)
     return [keys[i:i+12] for i in range(0,len(keys),12)],elapsed
 
 
