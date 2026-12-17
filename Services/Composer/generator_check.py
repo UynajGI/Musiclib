@@ -460,8 +460,10 @@ def _verify(data, score, harmony, performance, cached, dependencies):
     if 'orchestra' in data or 'ensemble' in data:
         report['instruments'] = instruments(data)
     if 'ensemble' in data:
-        from .ensemble import written_notes
+        from .ensemble import instrument_changes, written_notes
         report['players'] = written_notes(data, lines, issues)
+        if any('change_ms' in cfg for cfg in data['ensemble'].values()):
+            report['instrument_changes'] = list(instrument_changes(data,timeline))
         report['status'] = 'failed' if issues else 'passed'
     if data.get('chorale'):
         report['coverage']['unverified'].remove('four_voice_cadence')

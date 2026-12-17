@@ -41,6 +41,8 @@ def ensemble(data, assignments, registry):
             raise ValueError('unknown instrument: ' + name)
         rows[part] = dict(instrument=name, model=models[name], player=item.pop('player',part),
                           hand=item.pop('hand',None), technique=item.pop('technique','ordinary'))
+        if 'change_ms' in item:
+            rows[part]['change_ms'] = item.pop('change_ms')
         if item:
             raise ValueError('unknown assignment fields: ' + str(sorted(item)))
     return rows
@@ -83,6 +85,7 @@ def validate_ensemble(data):
     if set(rows) != set(data['names']) or 'orchestra' in data:
         raise ValueError('inconsistent ensemble')
     models = {}
+    delays = {}
     for entry in rows.values():
         m, name, hand = entry['model'], entry['instrument'], entry['hand']
         if (set(m) != set(_MODELS['violin']) or not isinstance(name,str) or not name
@@ -91,6 +94,10 @@ def validate_ensemble(data):
                 or not isinstance(m['techniques'],list) or entry['technique'] not in m['techniques']
                 or (hand not in ('left','right') if m['hand_span'] is not None else hand is not None)):
             raise ValueError('invalid player, hand, instrument or technique')
+        if 'change_ms' in entry:
+            delay = entry['change_ms']
+            if type(delay)!=int or delay<0 or delays.setdefault(entry['player'],delay)!=delay:
+                raise ValueError('expected one nonnegative change_ms per player')
         lo, hi = m['range']
         v, w = m['dynamics']
         shift = m['written_shift']
@@ -148,7 +155,31 @@ def performance_times(data, lines):
     return result
 
 
+def instrument_changes(data, lines):
+    delays = {cfg['player']:cfg['change_ms'] for cfg in data['ensemble'].values() if 'change_ms' in cfg}
+    if not delays:
+        return
+    times = performance_times(data,lines)
+    grouped = defaultdict(list)
+    for part,cfg in data['ensemble'].items():
+        if cfg['player'] in delays:
+            grouped[cfg['player']].extend((a,b,cfg['instrument'],part) for a,b,x in lines[part] if x)
+    for player,events in grouped.items():
+        previous = None
+        for a,b,name,part in sorted(events):
+            if previous is not None and previous[1]!=name:
+                end,old,source = previous
+                gap = (times[a]-times[end])*1000
+                yield dict(player=player,from_part=source,to_part=part,from_instrument=old,to_instrument=name,
+                           stop=pair(end),start=pair(a),available_ms=pair(gap),required_ms=delays[player],
+                           valid=gap>=delays[player])
+            if previous is None or b>previous[0]:
+                previous = b,name,part
+
+
 def constraints(data, lines):
+    for change in instrument_changes(data,lines):
+        yield 'instrument_change:'+change['player'], [], lambda ok=change['valid']: ok
     times = performance_times(data,lines) if 'performance' in data else None
     grouped = defaultdict(list)
     for part, cfg in data['ensemble'].items():

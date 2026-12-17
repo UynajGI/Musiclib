@@ -349,6 +349,37 @@ class Ensemble(unittest.TestCase):
         silent = base.line('x',[Rest(4)]).ensemble({'x':'violin','y':'flute'})
         self.assertFalse(solve(silent).feasible)
 
+    def test_instrument_changes(self):
+        from Services.Composer import assign_players
+        base = Plan(key='C major',meter=(4,4),sections=[('A',1)],parts={'x':(60,60),'y':(62,62)})
+        base = base.tempo(60).perform(seed=3,tempi=[(2,120)])
+        base = base.line('x',[Note(60),Rest(3)]).line('y',[Rest(3),Note(62)])
+        x = dict(player='W',instrument='flute',change_ms=1500)
+        y = dict(player='W',instrument='clarinet_bb')
+        plan = base.ensemble({'x':x,'y':y})
+        result = solve(plan,max_solutions=1)
+        chosen, = result.candidates
+        change, = chosen.evidence['instrument_changes']
+        self.assertEqual((change['available_ms'],change['required_ms'],change['valid']),([1500,1],1500,True))
+        self.assertEqual((change['from_instrument'],change['to_instrument']),('flute','clarinet_bb'))
+        replay_generator(current(result.select(chosen).commit()),None)
+        slow = dict(x,change_ms=1501)
+        short = base.ensemble({'x':slow,'y':y})
+        self.assertFalse(solve(short).feasible)
+        report = verify_plan(short,chosen.score,chosen.harmony)
+        self.assertIn('instrument_change:W',[v['kind'] for v in report['violations']])
+        self.assertFalse(report['instrument_changes'][0]['valid'])
+        fallback,record = assign_players(base,{'x':[slow],'y':[y,dict(y,player='Z')]})
+        self.assertTrue(fallback.feasible)
+        self.assertEqual(len(record['attempts']),2)
+        self.assertIn('instrument_change:W',record['attempts'][0]['rules'])
+        self.assertTrue(solve(base.ensemble({'x':slow,'y':dict(y,instrument='flute')})).feasible)
+        for ms in (True,-1,1.5,None):
+            with self.assertRaisesRegex(ValueError,'change_ms'):
+                base.ensemble({'x':dict(x,change_ms=ms),'y':y})
+        with self.assertRaisesRegex(ValueError,'change_ms'):
+            base.ensemble({'x':x,'y':dict(y,change_ms=1000)})
+
     def test_assign_and_double(self):
         from Services.Composer import assign_players
         plan = Plan(key='C major',meter=(3,4),sections=[('A',1)],parts={'x':(60,60),'y':(48,60)})
