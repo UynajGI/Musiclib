@@ -76,6 +76,21 @@ def validate_rules(data):
         if any(type(x) is not int or x not in limits for x in allowed):
             raise ValueError('invalid allowed values: ' + name)
 
+    if 'priorities' in data:
+        groups = data['priorities']
+        if not isinstance(groups,list) or not groups or any(not isinstance(g,list) or not g for g in groups):
+            raise ValueError('nonempty priority levels required')
+        order = [name for group in groups for name in group]
+        soft = {r['id'] for r in formal_rules(data) if r['severity']=='soft'}
+        if any(c._parallel_weight(r) is not None for r in parallel_rules(data)):
+            soft.add('parallel-perfect')
+        if data['preferences']:
+            if 'motion' in soft:
+                raise ValueError('motion is ambiguous in priorities')
+            soft.add('motion')
+        if any(not isinstance(k,str) for k in order) or len(order)!=len(soft) or set(order)!=soft:
+            raise ValueError('priorities must cover each soft rule once')
+
 
 def bounds(data, rule):
     from .generator_structure import section_span

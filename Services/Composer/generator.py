@@ -674,6 +674,10 @@ class Realization:
     def cost(self):
         return q(self.evidence['exact_cost'])
 
+    @property
+    def objective(self):
+        return tuple(q(x) for x in self.evidence.get('objective',[self.evidence['exact_cost']]))
+
 
 @dataclass
 class Result:
@@ -689,8 +693,8 @@ class Result:
 
     @property
     def best_explored(self):
-        best = min((r.cost for r in self.candidates), default=None)
-        return [r for r in self.candidates if r.cost == best]
+        best = min((r.objective for r in self.candidates), default=None)
+        return [r for r in self.candidates if r.objective == best]
 
     def select(self, candidate):
         if candidate not in self.candidates:
@@ -994,6 +998,8 @@ def solve(plan, *, seed=0, order='smallest_domain', max_nodes=50000, max_solutio
             failed = net.failed_rules(dom)
             record['complete'].append(dict(assignment=assignment, violations=evidence['violations'] or failed,
                                            cost=evidence['exact_cost'], score_sha256=c.digest(score)))
+            if 'objective' in evidence:
+                record['complete'][-1]['objective'] = evidence['objective']
             fingerprint = c.digest([score, harmony])
             if not failed and evidence['status'] == 'passed' and fingerprint not in seen:
                 if not answers:

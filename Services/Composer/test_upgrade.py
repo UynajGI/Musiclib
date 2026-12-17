@@ -165,6 +165,29 @@ class Structure(unittest.TestCase):
         self.assertIn('attack_count',[v['kind'] for v in verify_plan(plan,bad,chosen.harmony)['violations']])
 
 
+class Objectives(unittest.TestCase):
+    def test_priority_overrides_sum(self):
+        plan = Plan(key='C major',meter=(1,4),sections=[('A',1)],parts={'x':(60,61)})
+        plan = plan.prefer(music_rule('tonic','pitch','x',allowed=[60]),F(1,3))
+        plan = plan.prefer(music_rule('upper','pitch','x',allowed=[61]),10)
+        summed = solve(plan,max_solutions=None)
+        self.assertEqual(summed.best_explored[0].cost,F(1,3))
+        ordered = plan.prioritize('tonic','upper')
+        result = solve(ordered,max_solutions=None)
+        self.assertEqual(result.record['status'],'optimal_in_domain')
+        chosen, = result.best_explored
+        self.assertEqual(chosen.objective,(0,10))
+        self.assertEqual(chosen.cost,10)
+        self.assertEqual({r.objective for r in result.candidates},{(0,10),(F(1,3),0)})
+        proof = replay_generator(current(result.select(chosen).commit()),None)
+        self.assertIn('lexicographic_objective',proof['scope']['python_only'])
+        joined = solve(plan.prioritize(['tonic','upper']),max_solutions=None)
+        self.assertEqual(summed.best_explored[0].score,joined.best_explored[0].score)
+        for missing in [('tonic',),('tonic','tonic'),('tonic','unknown')]:
+            with self.assertRaisesRegex(ValueError,'priorities'):
+                plan.prioritize(*missing)
+
+
 class Search(unittest.TestCase):
     def setUp(self):
         base = Plan(key='C major', meter=(2,4), sections=[('A',1)], parts={'x':(60,64)})

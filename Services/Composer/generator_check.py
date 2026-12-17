@@ -377,6 +377,9 @@ def _verify(data, score, harmony, performance, cached, dependencies):
                 windows=frames, parallels=c._parallel_perfect(score), harmony=harmony_rows, returns=shared,
                 grammar=derivation, allocation=allocation, native=path, performance=clock,
                 coverage=dict(program='whole_score', lean='pending', unverified=['listening', 'four_voice_cadence']))
+    if data.get('priorities'):
+        report['objective'] = [pair(sum(q(term['exact_cost']) for term in terms if term['preference_id'] in group))
+                               for group in data['priorities']]
     if data.get('bindings'):
         report['bindings'] = {part:{k:v for k,v in entry.items() if k!='source'}
                               for part,entry in data['bindings'].items()}

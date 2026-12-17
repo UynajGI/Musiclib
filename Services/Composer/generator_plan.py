@@ -536,6 +536,10 @@ class Plan:
         self._part(rule['part'])
         return self._update(preferences=self.data['preferences'] + [dict(rule, weight=pair(weight))])
 
+    def prioritize(self, *levels):
+        groups = [[level] if isinstance(level,str) else list(level) for level in levels]
+        return self._update(priorities=groups)
+
     def rhythm(self, part, bars):
         data = self.data
         if not bars or part in data['lines']:
