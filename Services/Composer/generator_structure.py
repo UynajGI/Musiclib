@@ -208,14 +208,21 @@ def structural(data, lines):
         factor = q(link['stretch'])
         src = fragment(lines[link['part']],t,u)
         dst = fragment(lines[link['target']],v,v+dur*factor)
-        ok = valid_window(src,dur) and valid_window(dst,dur*factor) and len(src)==len(dst)
+        ok = valid_window(src,dur) and valid_window(dst,dur*factor)
         if link['reverse']:
             src = [(dur-b,dur-a,x) for a,b,x in reversed(src)]
-        ok = ok and all((a*factor,b*factor,bool(x))==(r,s,bool(y)) for (a,b,x),(r,s,y) in zip(src,dst))
+        if 'anchors' in link:
+            ok = ok and all(a < len(src) and b < len(dst) and src[a][2] and dst[b][2]
+                            for a,b in link['anchors'])
+            matches = ((src[a], dst[b]) for a,b in link['anchors'])
+        else:
+            ok = ok and len(src)==len(dst) and all((a*factor,b*factor,bool(x))==(r,s,bool(y))
+                                                    for (a,b,x),(r,s,y) in zip(src,dst))
+            matches = zip(src,dst)
         yield 'motive_window',[],lambda ok=ok: ok
         if not ok:
             continue
-        for (_,_,x),(_,_,y) in zip(src,dst):
+        for (_,_,x),(_,_,y) in matches:
             if x:
                 yield 'motive',[x,y],lambda k,l,n=link['transpose'],axis=link['axis']: l==(k if axis is None else 2*axis-k)+n
     for entry in data.get('contours',[]):

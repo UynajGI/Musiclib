@@ -44,7 +44,7 @@ class Suspension(unittest.TestCase):
         report = verify_plan(plan, good.score, good.harmony)
         self.assertEqual(report['status'], 'passed')
         self.assertEqual(report['harmony'][1]['outside'], [77])
-        self.assertIn('suspension_lean', report['coverage']['unverified'])
+        self.assertNotIn('suspension_lean', report['coverage']['unverified'])
         self.assertEqual({r['kind'] for r in report['part_writing'] if r['kind'].startswith('suspension_')},
                          {'suspension_preparation', 'suspension_hold', 'suspension_resolution', 'suspension_step'})
         selection = result.select(good)

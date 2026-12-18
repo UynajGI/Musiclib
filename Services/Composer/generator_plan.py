@@ -840,6 +840,17 @@ class Plan:
                 raise ValueError('invalid first species configuration')
             if any(rule not in data['rules'] for rule in species_rules(cfg['part'],cfg['cantus'])):
                 raise ValueError('missing or altered first species rule')
+        for link in data.get('motives', []):
+            if 'anchors' not in link:
+                continue
+            anchors = link['anchors']
+            if (data['version'] < 2 or not isinstance(anchors, (list, tuple)) or not anchors
+                    or any(not isinstance(row, (list, tuple)) or len(row) != 2
+                           or any(type(n) != int or n < 0 for n in row) for row in anchors)
+                    or len({b for _, b in anchors}) != len(anchors)
+                    or type(link['transpose']) != int or type(link['reverse']) != bool
+                    or link['axis'] is not None and type(link['axis']) != int):
+                raise ValueError('invalid motive anchors')
         if 'suspensions' in data:
             from .generator_harmony import suspension_slots
             suspension_slots(data)
@@ -1234,7 +1245,8 @@ class Plan:
         item = dict(part=self._part(part),section=section,peak=pair(peak) if peak is not None else None,ending=ending)
         return self._update(contours=d.get('contours',[])+[item])
 
-    def develop(self, part, beats, *, at, target=None, transpose=0, axis=None, reverse=False, stretch=1):
+    def develop(self, part, beats, *, at, target=None, transpose=0, axis=None, reverse=False, stretch=1,
+                anchors=None):
         d = self.data
         a,b = map(q,beats)
         end = boundary(d, d['bars'])
@@ -1242,6 +1254,8 @@ class Plan:
             raise ValueError('invalid motive window')
         item = dict(part=self._part(part),target=self._part(target or part),start=pair(a),end=pair(b),at=pair(at),
                     transpose=transpose,axis=axis,reverse=reverse,stretch=pair(stretch))
+        if anchors is not None:
+            item['anchors'] = anchors
         return self._update(motives=d.get('motives',[])+[item])
 
     def canon(self, part, target, *, delay, transpose=0):

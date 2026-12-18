@@ -159,12 +159,29 @@ def _motive(lines, data, score, item, i, _test):
     x,y = f'src{i}',f'dst{i}'
     src = window(x,item['part'],a,b)
     dst = window(y,item['target'],t,t+dur*factor)
-    ok = valid_window(src,dur) and valid_window(dst,dur*factor) and len(src)==len(dst)
+    ok = valid_window(src,dur) and valid_window(dst,dur*factor)
     axis,shift = item['axis'],item['transpose']
     source = x+'.events'
     if item['reverse']:
         source += '.reverse'
         src.reverse()
+    if 'anchors' in item:
+        tests = []
+        for label,part,start,end in ((x,item['part'],a,b),(y,item['target'],t,t+dur*factor)):
+            voice = data['names'].index(part)
+            tests.append(f'(timeline certifiedScore.voices[{voice}]).any (fun e ↦ decide (e.start = {_duration(start)}))')
+            tests.append(f'decide (Voice.elapsed {label}.events = {_duration(end-start)})')
+        for j,k in item['anchors']:
+            left = midi(src[j][2]) if j < len(src) else None
+            right = midi(dst[k][2]) if k < len(dst) else None
+            ok = ok and left is not None and right == (left if axis is None else 2*axis-left)+shift
+            base = 'p.chromatic' if axis is None else f'({2*axis}) - p.chromatic'
+            tests.append(f'(match {source}[{j}]?, {y}.events[{k}]? with '
+                         f'| some (.note p _), some (.note r _) => decide ({base} + ({shift}) = r.chromatic) '
+                         '| _, _ => false)')
+        _test(lines,f'motive_{i}',_all(tests),ok)
+        return
+    ok = ok and len(src)==len(dst)
     for (l,r,e),(u,v,z) in zip(src,dst):
         k = midi(e)
         expected = None if k is None else (k if axis is None else 2*axis-k)+shift
@@ -643,6 +660,13 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
         for label,part,start,end in [('source',item['part'],a,b),('target',item['target'],t,t+(b-a)*factor)]:
             line = score['voices'][data['names'].index(part)]
             events[label] = [e for _,_,e in fragment(c._time_voice(line),start,end)]
+        if 'anchors' in item:
+            source = events['source'][::-1] if item['reverse'] else events['source']
+            target = events['target']
+            events['anchors'] = [[source[j]['id'] if j < len(source) else None,
+                                  target[k]['id'] if k < len(target) else None] for j,k in item['anchors']]
+            events['omitted'] = [e['id'] for j,e in enumerate(source) if j not in {a for a,_ in item['anchors']}]
+            events['free'] = [e['id'] for k,e in enumerate(target) if k not in {b for _,b in item['anchors']}]
         relation(f'motive_{i}','motive',item,events,'generator_structure.structural')
     if 'track' in data and not data['chorale']:
         for i,item in enumerate(report['harmony']):
