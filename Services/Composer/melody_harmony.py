@@ -77,7 +77,7 @@ def _paths(domains):
                           for left, choices in layer.items()})
     reachable.reverse()
 
-    path = []
+    path: list[tuple[str, int, frozenset[int], bool, bool]] = []
     stack = [iter(domains[0])]
     while stack:
         option = next(stack[-1], None)
