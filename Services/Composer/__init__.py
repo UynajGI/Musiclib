@@ -37,7 +37,7 @@ from .weighted_accompaniment import weighted_accompaniment
 from .voicing import VoicingResult, solve as optimize_voicing
 from .spelling import enharmonic
 from .rhythm_optimization import optimize_rhythm
-from .melody_harmony import harmonise
+from .melody_harmony import harmonise, harmonised_plans
 from .microtonal import partch_progression
 from .lsystem import Motif, harmonize_motifs, parallel_rewrite
 from .canon import Canon, CanonResult, solve as solve_canon
@@ -57,7 +57,7 @@ __all__ = [
     'recheck', 'performance_clock', 'windows', 'generator_certificate', 'audit_generator',
     'check_coverage', 'evidence_coverage', 'music_rule', 'Chord', 'assign_players', 'weighted_accompaniment',
     'VoicingResult', 'optimize_voicing', 'enharmonic', 'optimize_rhythm',
-    'harmonise', 'partch_progression', 'Motif', 'harmonize_motifs', 'parallel_rewrite',
+    'harmonise', 'harmonised_plans', 'partch_progression', 'Motif', 'harmonize_motifs', 'parallel_rewrite',
     'Canon', 'CanonResult', 'solve_canon', 'interval_series', 'search_sequence', 'string_fingering', 'enclose',
     "arrange",
     "build_score",

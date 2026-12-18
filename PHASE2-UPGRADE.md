@@ -93,14 +93,14 @@ U5 当前覆盖演奏者占用、基础复音数、键盘同手跨度、管乐�
 | L1 | MusicLang `write/tonality.py`、`write/chord.py`、`write/note.py` | U1 `Relative`、`resolve_pattern` | `composer_peers.py pattern` 已同题复算四个调区的三和弦位置 |
 | L2 | MusicLang `write/melody.py`、`write/score.py` | U1 `seq`、`sim`、`transform` | `multitrack` 双方各通过 240 题，按声部复算有理时值和休止 |
 | L3 | MusicLang `transform/composing/pattern.py`、`patternator.py` | U3、U5 `accompany`、`orchestrate` | 240 组三声部音型在原位三和弦上逐和弦重启，并按给定映射重配器。双方各生成 34560 个事件，含 8640 个休止 |
-| L4 | MusicLang `transform/composing/voice_leading.py` | U3 `progression`、`optimize_voicing` | 保留首解基线。新增固定外声部动态规划，支持强制完整和弦和按缺失音级计费。缺音代价为 2 时，共同可行的 232 题内声部移动均值为 13.03 和 18.28 个半音 |
+| L4 | MusicLang `transform/composing/voice_leading.py` | U3 `progression`、`optimize_voicing` | 保留首解基线。固定外声部动态规划支持强制完整和弦和按缺失音级计费。可通过 `parts` 选择局部声部，`VoicingResult.apply_to` 保留额外声部与工程约束。缺音代价为 2 时，共同可行的 232 题内声部移动均值为 13.03 和 18.28 个半音 |
 | I1 | Impro-Visor `lickgen/Grammar.java` 与 `grammars/chord+approach.grammar` | U3 `Grammar.from_improvisor`、`sample` | `composer_grammar_peer.py` 已比较固定子文法和原生单参数递归入口，时长截断单列 |
 | I2 | Impro-Visor `lickgen/LickGen.java`、`NoteChooser.java` | U3 `phrase`、`propose`、`enclose` | 趋近音覆盖两组和声、三种方法共 768 份实谱。`4887623` 加入包围音，目标随落点和弦变化，可独立指定两侧音程 |
 | I3 | Impro-Visor `style/Style.java` | U3、U5 `accompany`、`weighted_accompaniment` | 已提取原生 swing 三轨，按小节比较固定与带权伴奏型 |
 | S1 | Strasheela `01-AllIntervalSeries.oz` | U3 `all_interval_rows` | `composer_series_peer.py` 已核对固定首音的完整解集，运行成本待统一 |
 | S2 | Strasheela `02-Fuxian-firstSpecies-Counterpoint.oz` | U2、U3 `first_species`、`music_rule` | `composer_fux_peer.py` 双方穷举的 151 条解逐项相同，待扩展定旋律 |
 | S3 | Strasheela `03-FloridCounterpoint-Canon.oz` | U2、U3 `solve_canon` | 二声部节奏、音高、延迟模仿与经过音联合搜索。五组配置各生成首解，原生程序接受全部五份固定谱面 |
-| S4 | Strasheela `04-AutomaticMelodyHarmonsation.oz` | U3 `harmonise` | 固定大调旋律和时段，枚举和弦标记。三题分别有 2、4、137376 组解，双方解集相同。四声部配音另由 L4 处理 |
+| S4 | Strasheela `04-AutomaticMelodyHarmonsation.oz` | U3 `harmonise` | 固定大调旋律和时段，枚举和弦标记。三题分别有 2、4、137376 组解，双方解集相同。`harmonised_plans` 将和弦选择固定在多声部工程中，供 L4 配音和全谱求解使用 |
 | S5 | Strasheela `05-MicrotonalChordProgression.oz` | U1、U3 `partch_progression` | 72 平均律、Partch 七限和弦、四声部十和弦进行。分别实现原程序的至少两次级进和注释的至多两次跳进两种限制 |
 | S6 | Strasheela `06-RhythmicalPatterns-BestSolutionSearch.oz` | U2 `optimize_rhythm`、U3 `Plan.optimized_rhythm` | 可指定各声部统一结束时刻，按有理数单位写入工程后继续求解音高。三组原题均达下界，原生 Oz 回验通过。专用优化器和通用搜索的统一同节点预算对照待开发 |
 | S7 | Strasheela `07-Harmonised-L-system.oz` | U3、U4 `parallel_rewrite`、`harmonize_motifs` | 第 0 至 4 轮依次得到 2、5、12、31、79 个动机。第 2 至 4 轮均能配和声，第四轮逆序后双方均无解 |

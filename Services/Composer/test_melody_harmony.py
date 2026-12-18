@@ -1,7 +1,7 @@
 import unittest
 
-from Services.Composer import Note, Plan, Rest, bass_on_root, harmonise, harmony_at, music_rule, reopen, solve
-from Services.Composer.melody_harmony import harmonised_plans
+from Services.Composer import (Note, Plan, Rest, bass_on_root, harmonise, harmonised_plans, harmony_at,
+                               music_rule, reopen, solve)
 
 
 def plan(notes, choices):
