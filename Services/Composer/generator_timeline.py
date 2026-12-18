@@ -341,7 +341,7 @@ def _grammar_expr(window, cfg, rows):
 
 def _structure(data, score, report):
     records = iter(row for row in report['grammar'] if row['hard'] and 'bar' in row)
-    indexed = {(p, bar): [] for p in data['names'] for bar in range(data['bars'])}
+    indexed: dict[tuple[str, int], list[bool]] = {(p, bar): [] for p in data['names'] for bar in range(data['bars'])}
     for row in records:
         indexed[row['part'], row['bar']].append(bool(row['matches']))
     for i, (part, bar, entry, rows) in enumerate(_hard(data)):

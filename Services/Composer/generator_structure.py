@@ -1,5 +1,7 @@
 from itertools import combinations
 
+from typing import Any, Iterable
+
 from .generator_harmony import bass_pc, cadence_ok, harmony_parts, local_key, slot, suspension_steps, track
 from .generator_plan import (Grammar, Note, Relative, Rest, bar_at, bar_size, beat_at, boundary,
                              event_data, q, scale, section_bars)
@@ -257,6 +259,7 @@ def structural(data, lines):
         ok = valid_window(src,dur) and valid_window(dst,dur*factor)
         if link['reverse']:
             src = [(dur-b,dur-a,x) for a,b,x in reversed(src)]
+        matches: Iterable[Any]
         if 'anchors' in link:
             ok = ok and all(a < len(src) and b < len(dst) and src[a][2] and dst[b][2]
                             for a,b in link['anchors'])
@@ -336,7 +339,7 @@ def _ornament(left,mid,right,j):
 
 
 def _pair_valid(frames, notes, i, j):
-    ds = [None]
+    ds: list[dict | None] = [None]
     for accent,active,attacks in frames:
         ids = active[i],active[j]
         if not all(ids):

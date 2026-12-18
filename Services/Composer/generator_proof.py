@@ -600,7 +600,7 @@ def check_axioms(axioms, names):
 def evidence_coverage(plan, score, harmony, *, audit=None):
     data = plan.data
     report = verify_plan(plan,score,harmony)
-    facts = {}
+    facts: dict[str, tuple[str, bool]] = {}
     cert = _certificate(plan,score,harmony,report,facts)
     audit_status = 'pending'
     if audit is not None:
