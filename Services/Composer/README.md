@@ -137,7 +137,7 @@ assert rhythm['complete'] and rhythm['improvements'][-1]['cost'] == rhythm['lowe
 
 `max_nodes` 同时计入节奏型枚举和组合搜索，`timeout_ms` 限制运行时间。预算用尽时 `complete` 为 `False`。`improvements` 按发现顺序保存逐次改进的解，列表为空表示尚未找到可行解。只有搜索完成且列表为空时才能判定无解。
 
-`end_units` 指定每个声部的总时值，单位与 `max_duration` 相同。`Plan.optimized_rhythm` 按声部名顺序写入最后一次改进的节奏，保留跨小节长音，音高由 `solve` 求解。`unit` 以四分音符为 1。默认精确填满全曲，`fit='pad'` 只在较短声部末尾补休止。已有声部材料和超长节奏会被拒绝。
+`end_units` 指定每个声部的总时值，单位与 `max_duration` 相同。`Plan.optimized_rhythm` 按声部名顺序写入最后一次改进的节奏，保留跨小节长音，音高由 `solve` 求解。`unit` 以四分音符为 1。默认精确填满全曲，`fit='pad'` 只在较短声部末尾补休止。每个事件的 `origin` 保留来源声部、序号、单位和时值，补入的休止标明 `fit='pad'` 与增加的时长。已有声部材料和超长节奏会被拒绝。
 
 ```python
 from Services.Composer import Plan, optimize_rhythm, solve

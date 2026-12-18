@@ -849,13 +849,15 @@ class Plan:
             raise ValueError('expected one distinct part per rhythm voice')
         end = self.boundaries[-1]
         plan = self
-        for part, row in zip(parts, voices):
+        for index, (part, row) in enumerate(zip(parts, voices)):
             if not isinstance(row, list) or not row or any(type(d) != int or d <= 0 for d in row):
                 raise ValueError('expected positive integer rhythm durations')
-            events: list[Note | Rest] = [Note(duration=d * step) for d in row]
+            source = dict(source='optimize_rhythm', voice=index, unit=pair(step))
+            events: list[Note | Rest] = [Note(duration=d * step, origin=(dict(source, event=i, units=d),))
+                                         for i, d in enumerate(row)]
             remaining = end - sum(row) * step
             if fit == 'pad' and remaining > 0:
-                events.append(Rest(remaining))
+                events.append(Rest(remaining, origin=(dict(source, fit='pad', added=pair(remaining)),)))
             plan = plan.line(part, events)
         return plan
 

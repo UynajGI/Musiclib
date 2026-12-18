@@ -72,6 +72,10 @@ class RhythmOptimizationTests(unittest.TestCase):
         result = optimize_rhythm([1, 1], [1, 2], max_duration=2)
         parts = ['a', 'b']
         padded = plan.optimized_rhythm(parts, result, unit=1, fit='pad')
+        self.assertEqual(padded.data['lines']['a'][-1]['origin'],
+                         [dict(source='optimize_rhythm', voice=0, unit=[1, 1], fit='pad', added=[2, 1])])
+        self.assertEqual(padded.data['lines']['b'][1]['origin'],
+                         [dict(source='optimize_rhythm', voice=1, unit=[1, 1], event=1, units=2)])
         candidate, = solve(padded, max_solutions=1).candidates
         a, b = candidate.score['voices']
         self.assertIsNone(a[-1]['pitch'])
