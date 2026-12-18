@@ -126,7 +126,7 @@ project = generate('serial', material={'row': rows['rows'][0]}, count=1)
 
 ### 歌词与起音位置
 
-`Plan.lyrics` 指定声部与按时间升序排列的音节。每个位置都须有新音起奏，休止和前音延续会排除该节奏方案。位置从全曲起点算起，以四分音符为 1。未指定音节的音符可自由生成。局部改写保留音节位置，MusicXML 只在跨小节延音的首段写入歌词。绑定的固定事件须已含匹配的 `source.syllable`。
+`Plan.lyrics` 指定声部与按时间升序排列的音节。每个位置都须有新音起奏，休止和前音延续会排除该节奏方案。位置从全曲起点算起，以四分音符为 1。未指定音节的音符可自由生成。局部改写保留音节位置，MusicXML 只在跨小节延音的首段写入歌词。绑定的固定事件须已含匹配的 `source.syllable`。`lyric_onsets_i_checked` 直接检查第 i 个声部在各指定拍位是否起音，音节文字由 Python 逐项核对。
 
 ```python
 from Services.Composer import Plan, solve

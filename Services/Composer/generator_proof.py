@@ -431,7 +431,7 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False):
     if 'ensemble' in data:
         python_only.extend(['player_assignment','playability','written_pitch'])
     if 'lyrics' in data:
-        python_only.append('lyrics')
+        python_only.append('lyric_text')
     if 'workloads' in data:
         python_only.append('workload')
     if 'fingerings' in data:
@@ -528,7 +528,10 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
                          cost=[0,1],declaration=name+'_checked',source=source,generation='hard',expression=expr))
 
     for part, alignment in report.get('lyrics', {}).items():
-        rule = dict(id='lyrics:' + part, kind='lyrics', severity='hard',
+        index = data['names'].index(part)
+        relation(f'lyric_onsets_{index}', 'lyric_onsets', dict(part=part, onsets=[r['onset'] for r in alignment]),
+                 dict(events=[r['event'] for r in alignment]), 'generator_structure.structural')
+        rule = dict(id='lyrics:' + part, kind='lyric_text', severity='hard',
                     part=part, parameters=data['lyrics'][part])
         errors = sum(not entry['valid'] for entry in alignment)
         rows.append(dict(rule=rule, instances=alignment, count=len(alignment), truth=not errors,

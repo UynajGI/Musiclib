@@ -438,7 +438,7 @@ def _verify(data, score, harmony, performance, cached, dependencies):
                                for group in data['priorities']]
     if data.get('lyrics'):
         report['lyrics'] = {}
-        report['coverage']['unverified'].append('lyrics_lean')
+        report['coverage']['unverified'].append('lyric_text_lean')
         for part, entries in data['lyrics'].items():
             attacks = {a: e for a, _, e in lines[part] if e['pitch'] is not None}
             alignment = []

@@ -59,6 +59,7 @@ def declarations(data):
     names = [f'grammar_{i}' for i, _ in enumerate(_hard(data))]
     if 'first_species' in data:
         names.append('first_species')
+    names.extend(f'lyric_onsets_{i}' for i, part in enumerate(data['names']) if part in data.get('lyrics', {}))
     names.extend(f'density_{i}' for i,_ in enumerate(data.get('densities', [])))
     if 'media' in data:
         names.extend(f'frame_{i}' for i,_ in enumerate(data['media']['cues']))
@@ -460,7 +461,7 @@ def emit(lines, data, score, report, analysis, test):
     ordinary = 'track' in data and not data['chorale']
     windows = data.get('window_proof')==1
     species = data.get('first_species')
-    if not structure and not data['shares'] and not ordinary and not data.get('densities') and not windows and not species:
+    if not any((structure, data['shares'], ordinary, data.get('densities'), windows, species, data.get('lyrics'))):
         return []
     if 'import Syntax.RuleSet' not in lines:
         lines.insert(1, 'import Syntax.RuleSet')
@@ -489,6 +490,14 @@ def emit(lines, data, score, report, analysis, test):
         for name,expr,valid in _part_checks(data,score,report):
             test(lines,name,expr,valid)
             scope.append(name)
+    for part, entries in data.get('lyrics', {}).items():
+        positions = ', '.join(_dur(entry['onset']) for entry in entries)
+        expr = (f'([{positions}] : List Duration).all fun t ↦ '
+                f'(timeline {_voice(data, part)}).any fun e ↦ decide (e.start = t) && e.pitch.isSome')
+        valid = all(row['event'] is not None for row in report['lyrics'][part])
+        name = f'lyric_onsets_{data["names"].index(part)}'
+        test(lines, name, expr, valid)
+        scope.append(name)
     for i,row in enumerate(report.get('densities', [])):
         w = _window(data, row['part'], row['section'])
         count = f'((onsets {w}).filterMap eventKey).length'

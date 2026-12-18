@@ -345,7 +345,8 @@ class Lyrics(unittest.TestCase):
         selection = result.select(chosen)
         version = current(selection.commit())
         proof = replay_generator(version, None)
-        self.assertIn('lyrics', proof['scope']['python_only'])
+        self.assertIn('lyric_text', proof['scope']['python_only'])
+        self.assertIn('lyric_onsets_0_checked', proof['expected'])
         xml, _ = exchange(version, 'musicxml')
         self.assertEqual([n.text for n in ET.fromstring(xml).findall('.//lyric/text')], ['晨', '光', '远'])
         revision = selection.reopen(part='song', beats=(0, 2), fields=['pitch'])
@@ -359,6 +360,12 @@ class Lyrics(unittest.TestCase):
         coverage = evidence_coverage(plan, wrong, chosen.harmony)
         row, = [r for r in coverage['rules'] if r['rule']['id'] == 'lyrics:song']
         self.assertEqual((row['truth'], row['violations']), (False, 1))
+        onset, = [r for r in coverage['rules'] if r['declaration'] == 'lyric_onsets_0_checked']
+        self.assertTrue(onset['truth'])
+        wrong['voices'][0][1]['pitch'] = None
+        coverage = evidence_coverage(plan, wrong, chosen.harmony)
+        onset, = [r for r in coverage['rules'] if r['declaration'] == 'lyric_onsets_0_checked']
+        self.assertFalse(onset['truth'])
 
     def test_cross_bar_and_invalid_positions(self):
         from xml.etree import ElementTree as ET
