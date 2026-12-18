@@ -67,6 +67,16 @@ class TimeAndSearch(unittest.TestCase):
         self.assertEqual([keys(r)[0] for r in chosen], [61, 60])
         held = diverse_candidates(result, limit=8, parts=['y'], beats=('1/2', 1))
         self.assertEqual({keys(r, 1) for r in held}, {(48,), (49,)})
+        wider = Plan(key='C major', meter=(2, 4), sections=[('A', 1)], parts={'lead': (60, 63)})
+        wider = wider.line('lead', [Note(), Note()]).prefer(music_rule('preferred', 'pitch', 'lead', allowed=[61]), 1)
+        candidates = solve(wider, max_solutions=None)
+        chosen = diverse_candidates(candidates, limit=4, parts=['lead'], min_changes=2)
+        self.assertEqual(keys(chosen[0]), (61, 61))
+        self.assertEqual(len(chosen), 4)
+        for left, right in product(chosen, chosen):
+            if left is right:
+                continue
+            self.assertGreaterEqual(sum(a != b for a, b in zip(keys(left), keys(right), strict=True)), 2)
         for options in (dict(parts=[]), dict(parts=['x', 'x']), dict(parts=['bad']),
                         dict(beats=(1, 1)), dict(min_changes=False)):
             with self.assertRaises(ValueError):

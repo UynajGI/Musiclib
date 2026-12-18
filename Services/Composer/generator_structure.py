@@ -46,20 +46,22 @@ def diverse_candidates(result, *, limit, parts=None, beats=None, min_changes=1):
     if not ordered or limit == 1:
         return ordered[:limit]
     selected = [ordered[0]]
-    remaining = [(row, events(row), None) for row in ordered[1:]]
+    selected_lines = [events(ordered[0])]
+    remaining = [(row, events(row)) for row in ordered[1:]]
     while remaining and len(selected) < limit:
-        last = events(selected[-1])
         eligible = []
-        for row, line, nearest in remaining:
-            distance = sum(last.get(k) != line.get(k) for k in last.keys() | line.keys())
-            nearest = distance if nearest is None else min(nearest, distance)
-            if nearest >= min_changes:
-                eligible.append((row, line, nearest))
+        for row, line in remaining:
+            distance = min(sum(old.get(k) != line.get(k) for k in old.keys() | line.keys())
+                           for old in selected_lines)
+            if distance >= min_changes:
+                eligible.append((row, line, distance))
         if not eligible:
             break
         best = max(range(len(eligible)), key=lambda i: eligible[i][2])
-        selected.append(eligible.pop(best)[0])
-        remaining = eligible
+        chosen, chosen_line, _ = eligible[best]
+        selected.append(chosen)
+        selected_lines.append(chosen_line)
+        remaining = [(row, line) for row, line in remaining if row is not chosen]
     return selected
 
 
