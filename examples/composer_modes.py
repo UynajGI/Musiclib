@@ -59,9 +59,9 @@ def composition(seed, mode, cycle, opening, prefix):
     return plan.line('series', [*prime, *[Note(None, unit)] * 12, *transform(prime, reverse=True)])
 
 
-def variation(plan, form):
+def variation(plan, form, *, replace):
     start, _ = plan.span('variation')
-    return plan.develop('series', plan.span('prime'), at=start,
+    return plan.develop('series', plan.span('prime'), at=start, replace=replace,
                         axis=48 if 'I' in form else None, reverse='R' in form)
 
 
@@ -133,11 +133,10 @@ def check_project(project):
 
 def run(seed, *, mode='pentatonic-v1', cycle=4, opening=(), prefix=(), form='RI'):
     base = composition(seed, mode, cycle, opening, prefix)
-    selected = choose(variation(base, 'I'), seed)
+    selected = choose(variation(base, 'I', replace=False), seed)
     project = selected.commit()
     edit = selected.reopen(part='series', beats=base.span('variation'), fields=['pitch'])
-    reopened = Plan.restore(dict(edit.data, motives=[]))
-    choose(variation(reopened, form), seed).commit(project)
+    choose(variation(edit, form, replace=True), seed).commit(project)
     check_project(project)
     return project
 

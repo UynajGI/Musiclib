@@ -1277,7 +1277,7 @@ class Plan:
         return self._update(contours=d.get('contours',[])+[item])
 
     def develop(self, part, beats, *, at, target=None, transpose=0, axis=None, reverse=False, stretch=1,
-                anchors=None):
+                anchors=None, replace=False):
         d = self.data
         a,b = map(q,beats)
         end = boundary(d, d['bars'])
@@ -1287,7 +1287,19 @@ class Plan:
                     transpose=transpose,axis=axis,reverse=reverse,stretch=pair(stretch))
         if anchors is not None:
             item['anchors'] = anchors
-        return self._update(motives=d.get('motives',[])+[item])
+        motives = d.get('motives', [])
+        if not replace:
+            return self._update(motives=motives + [item])
+        from .generator_check import edit_fields
+        fields = ('part', 'target', 'start', 'end', 'at', 'stretch')
+        matches = [i for i, link in enumerate(motives) if all(link[k] == item[k] for k in fields)]
+        if len(matches) != 1:
+            raise ValueError('expected a unique motive with matching source and target windows')
+        stop = q(at) + (b - a) * q(stretch)
+        if not d['edit'] or 'pitch' not in edit_fields(d, item['target'], q(at), stop):
+            raise ValueError('motive target is locked')
+        motives[matches[0]] = item
+        return self._update(motives=motives)
 
     def canon(self, part, target, *, delay, transpose=0):
         d = self.data

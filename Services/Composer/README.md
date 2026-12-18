@@ -187,6 +187,8 @@ assert [e['duration'] for e in candidate.score['voices'][0]] == [[3, 1], [1, 1]]
 
 `develop` 默认逐事件核对时值和音高。传入 `anchors` 时，每对序号指定源窗口和目标窗口中的一个实音。序号从零开始，休止占位。使用 `reverse=True` 时先逆行源窗口再编号。一个源音可用于多个目标位置，每个目标位置只允许指定一次。`stretch` 仍决定目标窗口的总长。省略的源事件和自由的目标事件分别记入覆盖表的 `omitted` 和 `free`。
 
+在已开放音高编辑的目标乐句上使用 `develop(..., replace=True)`，可按源声部、源区间、目标声部和目标区间替换一条变奏规则。源与目标区间须与原规则一致。未匹配或匹配多条时会报错。其他动机关联和声明顺序保持不变。默认调用仍追加规则。
+
 ```python
 from Services.Composer import Note, Plan, evidence_coverage, solve
 

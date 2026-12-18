@@ -43,6 +43,32 @@ class Development(unittest.TestCase):
         self.assertFalse(row['truth'])
         self.assertEqual(len(row['instances'][0]['anchors']), 4)
 
+    def test_replace_one_development_preserves_other_targets(self):
+        plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1), ('B', 1), ('C', 1)],
+                    parts={'x': (60, 72)})
+        plan = plan.line('x', [Note(60), Note(64), Note(), Note(), Note(), Note()])
+        plan = plan.develop('x', (0, 2), at=2, transpose=2).develop('x', (0, 2), at=4, reverse=True)
+        result = solve(plan, max_solutions=1)
+        selected = result.select(result.candidates[0])
+        project = selected.commit()
+        edit = selected.reopen(part='x', beats=(2, 4), fields=['pitch'])
+        changed = edit.develop('x', (0, 2), at=2, axis=64, replace=True)
+        self.assertEqual(changed.data['motives'][1:], plan.data['motives'][1:])
+        self.assertEqual(len(changed.data['motives']), 2)
+        revised = solve(changed, max_solutions=1)
+        revised.select(revised.candidates[0]).commit(project)
+        parent, child = project['versions']
+        self.assertEqual(list(map(midi, parent['score']['voices'][0])), [60, 64, 62, 66, 64, 60])
+        self.assertEqual(list(map(midi, child['score']['voices'][0])), [60, 64, 68, 64, 64, 60])
+        self.assertEqual(replay_generator(child, parent)['program'], 'passed')
+        with self.assertRaisesRegex(ValueError, 'locked'):
+            edit.develop('x', (0, 2), at=4, replace=True)
+        with self.assertRaisesRegex(ValueError, 'unique'):
+            edit.develop('x', (0, 1), at=2, replace=True)
+        duplicate = edit.develop('x', (0, 2), at=2, transpose=2)
+        with self.assertRaisesRegex(ValueError, 'unique'):
+            duplicate.develop('x', (0, 2), at=2, replace=True)
+
     def test_exchange_reversed_material_in_nested_phrase(self):
         from Services.Composer import build_score, extract_pattern, read_project, transform, write_project
         plan = Plan.movements(key='C major', meter=(4, 4), movements={'I': {'A': {'a': 1, 'b': 1, 'c': 1}}},
