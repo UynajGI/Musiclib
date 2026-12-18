@@ -541,8 +541,8 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False):
         python_only.append('string_fingering_search')
     if data.get('section_cadences'):
         projected.append('section_bounds_and_chord_domains')
-    if any('direction' in item.get('relative', {}) for line in data['lines'].values() for item in line):
-        python_only.append('relative_transform')
+    if any(name.startswith('relative_') for name in expected):
+        projected.append('relative_scale_and_chord_domains')
     uncovered = ['domain_optimality','listening']
     if (data['version'] == 1 and not data.get('chorale')) or not data.get('cadence'):
         uncovered.insert(0,'full_cadence')
@@ -634,6 +634,13 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
         rows.append(dict(rule=rule,instances=[instance],count=1,truth=truth,violations=int(not truth),
                          cost=[0,1],declaration=name+'_checked',source=source,generation='hard',expression=expr))
 
+    from .generator_timeline import relative_events
+    for name, part, j, a, b, cfg in relative_events(data):
+        voice = score['voices'][data['names'].index(part)]
+        relation(name, 'relative_transform', dict(part=part, index=j, **cfg),
+                 dict(event=voice[j]['id'] if j < len(voice) else None,
+                      start=[a.numerator, a.denominator], end=[b.numerator, b.denominator]),
+                 'generator_check._material')
     for i, item in enumerate(report.get('section_cadences', [])):
         relation(f'section_cadence_{i}', 'section_cadence', dict(section=item['section'], form=item['form']),
                  item, 'generator_structure.check_section_cadences')

@@ -1,6 +1,9 @@
 from copy import deepcopy
 from fractions import Fraction
 import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
 from Services.Composer import (Note, Plan, Relative, Rest, build_score, current, in_scale,
@@ -36,6 +39,27 @@ class RelativeTransform(unittest.TestCase):
             bad['voices'][0][index]['pitch'] = dict(letter='E', alter=0, octave=4)
             report = verify_plan(plan, bad, chosen.harmony)
             self.assertIn(dict(kind='material', part='x'), report['violations'])
+
+    def test_transform_evidence(self):
+        from Services.Composer import audit_generator, evidence_coverage
+        line = transform([Note(Relative('degree', 3)), Rest(), Note(Relative('previous', 2)),
+                          Note(Relative('chord', 3))], axis=65, transpose=-1)
+        plan = Plan(key='C major', meter=(2, 4), sections=[('A', 2)], parts={'x': (60, 69)})
+        plan = plan.line('x', line)
+        candidate = solve(plan).candidates[0]
+        with TemporaryDirectory() as directory:
+            for index in (None, 0, 2, 3):
+                score = deepcopy(candidate.score)
+                if index is not None:
+                    score['voices'][0][index]['pitch']['alter'] += 1
+                args = plan, score, candidate.harmony
+                coverage = evidence_coverage(*args)
+                rows = {r['rule']['index']: r for r in coverage['rules'] if r['rule']['kind'] == 'relative_transform'}
+                self.assertEqual(set(rows), {0, 2, 3})
+                self.assertEqual({i for i,r in rows.items() if not r['truth']},
+                                 set() if index is None else {0, 2} if index == 0 else {index})
+                if os.environ.get('COMPOSER_LEAN_ROOT'):
+                    audit_generator(*args, Path(directory) / f'Relative{index}.lean', Path(os.environ['COMPOSER_LEAN_ROOT']))
 
     def test_joint_support_and_cross_bar_interval(self):
         plan = Plan(key='C major', meter=(2, 4), sections=[('A', 2)], parts={'x': (63, 65)})

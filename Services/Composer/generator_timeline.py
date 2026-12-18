@@ -54,10 +54,50 @@ def _change_pairs(data):
                 yield f'switch_{i}_{j}',i,j,delays[player]
 
 
+def relative_events(data):
+    if data['version'] < 2:
+        return
+    for i, part in enumerate(data['names']):
+        items = data['lines'].get(part, [])
+        if not any('direction' in e.get('relative', {}) for e in items):
+            continue
+        for j, (a,b,e) in enumerate(c._time_voice(items)):
+            if 'relative' in e:
+                yield f'relative_{i}_{j}', part, j, a, b, e['relative']
+
+
+def _relative_checks(data, score, report, events):
+    from .generator_harmony import local_key, slot
+    from .generator_plan import Relative
+    for name, part, j, a, b, cfg in events:
+        rel = Relative(**cfg)
+        voice = _voice(data, part)
+        line = c._time_voice(score['voices'][data['names'].index(part)])
+        key = midi(line[j][2]) if j < len(line) and line[j][:2] == (a,b) else None
+        if rel.reference == 'previous':
+            previous = next((midi(e) for _,_,e in reversed(line[:j]) if e['pitch']), None)
+            step = rel.direction * rel.value
+            ok = key is not None and previous is not None and key - previous == step
+            check = (f'(((timeline {voice}).take {j}).filterMap eventKey).getLast?.any '
+                     f'(fun p ↦ decide (k - p = ({step})))')
+        else:
+            choices = (scale(local_key(data,a)) if rel.reference == 'degree'
+                       else report['harmony'][slot(data,a)]['chord'])
+            ok = key is not None and rel.matches(key, choices)
+            check = (f'let x : Int := ({rel.direction}) * (k - ({rel.offset})); '
+                     f'decide (0 ≤ x ∧ x ≤ 127) && ({list(choices)} : List Int)[{rel.value-1}]?.any '
+                     '(fun p ↦ decide (x % 12 = p))')
+        expr = (f'((timeline {voice})[{j}]? : Option TimedEvent).any (fun e ↦ '
+                f'decide (e.start = {_dur(a)} ∧ e.stop = {_dur(b)}) && '
+                f'(eventKey e).any (fun k ↦ {check}))')
+        yield name, expr, ok
+
+
 def declarations(data, fingerings=None):
     if data['version'] < 2:
         return []
     names = [f'grammar_{i}' for i, _ in enumerate(_hard(data))]
+    names.extend(name for name, *_ in relative_events(data))
     if 'first_species' in data:
         names.append('first_species')
     names.extend(f'workload_{i}' for i, _ in enumerate(data.get('workloads', {})))
@@ -612,13 +652,17 @@ def emit(lines, data, score, report, analysis, test):
     windows = data.get('window_proof')==1
     species = data.get('first_species')
     witnesses = any(row['status'] == 'feasible' for row in report.get('fingerings', {}).values())
-    if not any((structure, data['shares'], ordinary, data.get('densities'), windows, species,
+    relative = list(relative_events(data))
+    if not any((structure, data['shares'], ordinary, data.get('densities'), windows, species, relative,
                 data.get('lyrics'), data.get('workloads'), witnesses, data.get('section_cadences'))):
         return []
     if 'import Syntax.RuleSet' not in lines:
         lines.insert(1, 'import Syntax.RuleSet')
     lines.append(_WINDOWS)
     scope = []
+    for name, expr, valid in _relative_checks(data, score, report, relative):
+        test(lines, name, expr, valid)
+        scope.append(name)
     if species:
         lines.append(_FIRST_SPECIES)
         lo,hi = species['motion']
