@@ -111,6 +111,7 @@ def declarations(data, fingerings=None):
         names.extend(f'transition_{i}' for i,_ in enumerate(data['media']['edges']))
         if data['media'].get('check_players'):
             names.extend('path_' + name for name, *_ in _change_pairs(data))
+            names.extend(f'path_workload_{i}' for i, _ in enumerate(data.get('workloads', {})))
     if data.get('window_proof')==1:
         names.extend(f'layers_{i}' for i,_ in enumerate(data.get('layers',[])))
         if 'ensemble' in data:
@@ -606,8 +607,23 @@ def pathSwitchOK (gap : Duration) (x y : Voice) : Bool :=
 '''
 
 
+_PATH_WORKLOAD = '''
+def pathWorkloadOK (width limit : Duration) (vs : List Voice) : Bool :=
+  (vs.mapM fun v ↦ pathNotes v 0 pathSections).any fun rows ↦
+    let notes := rows.flatten
+    let cuts := (notes.flatMap fun p ↦ [p.1, p.2]).mergeSort (fun a b ↦ decide (a ≤ b))
+    let cells := (cuts.zip (cuts.drop 1)).filter fun (a,b) ↦
+      decide (a < b) && notes.any fun e ↦ decide (e.1 ≤ a ∧ b ≤ e.2)
+    cells.all fun (_,last) ↦
+      let left := last - width
+      let elapsed := cells.foldl (fun total (a,b) ↦
+        total + (min last b - max left a)) (0 : Duration)
+      decide (elapsed ≤ limit)
+'''
+
+
 def _path_changes(lines, data, score, pairs, test):
-    from .ensemble import performance_times
+    from .ensemble import performance_times, workloads
     voices = {p: c._time_voice(v) for p, v in zip(data['names'], score['voices'], strict=True)}
     clock = performance_times(data, voices)
     sections = [section_span(data, section) for section in data['media']['path']]
@@ -635,6 +651,18 @@ def _path_changes(lines, data, score, pairs, test):
             b + gap <= t or u + gap <= a for a, b in active[x] for t, u in active[y])
         expr = f'pathSwitchOK {_dur(gap)} {_voice(data, x)} {_voice(data, y)}'
         test(lines, 'path_' + name, expr, valid)
+    if not data.get('workloads'):
+        return
+    lines.append(_PATH_WORKLOAD)
+    route = {p: [(a, b, True) for a, b in spans] for p, spans in active.items()}
+    seconds = {t: t for spans in active.values() for span in spans for t in span}
+    loads = workloads(data, route, seconds)
+    for i, (player, cfg) in enumerate(data['workloads'].items()):
+        parts = [p for p in voices if data['ensemble'][p]['player'] == player]
+        refs = ', '.join(_voice(data, p) for p in parts)
+        width, limit = (q(cfg[k]) / 1000 for k in ('window_ms', 'max_active_ms'))
+        expr = f'pathWorkloadOK {_dur(width)} {_dur(limit)} [{refs}]'
+        test(lines, f'path_workload_{i}', expr, crossing.isdisjoint(parts) and loads[player]['valid'])
 
 
 _MEDIA = '''
@@ -743,9 +771,12 @@ def emit(lines, data, score, report, analysis, test, *, include_relative, includ
         for name,expr,valid in _media_checks(data,report):
             test(lines,name,expr,valid)
             scope.append(name)
-        if include_path_changes and data['media'].get('check_players') and (pairs := list(_change_pairs(data))):
-            _path_changes(lines, data, score, pairs, test)
-            scope.extend('path_' + name for name, *_ in pairs)
+        if include_path_changes and data['media'].get('check_players'):
+            pairs = list(_change_pairs(data))
+            if pairs or data.get('workloads'):
+                _path_changes(lines, data, score, pairs, test)
+                scope.extend('path_' + name for name, *_ in pairs)
+                scope.extend(f'path_workload_{i}' for i, _ in enumerate(data.get('workloads', {})))
     if 'workloads' in data:
         lines.append(_WORKLOAD)
         for name, expr, valid in _workload_checks(data, score, report):

@@ -63,6 +63,32 @@ class PathProof(unittest.TestCase):
                 if not valid:
                     self.assertEqual(changes[-1]['steps'], [dict(index=1, section='B'), dict(index=2, section='A')])
 
+    def test_path_workload_unions_overlapping_parts(self):
+        plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'x': (60, 60), 'y': (64, 64)})
+        piano = dict(player='K', instrument='piano', hand='right')
+        plan = plan.tempo(60).perform(seed=1, tempi=[(2, 120)])
+        plan = plan.line('x', [Rest(), Note(60, 2), Rest()]).line('y', [Rest(2), Note(64), Rest()])
+        plan = plan.ensemble({'x': piano, 'y': piano}).media(fps=24, edges=[('A', 'A')],
+                                                            path=['A', 'A'], check_players=True)
+        candidate, = solve(plan).candidates
+        for limit in (2500, 2499):
+            with self.subTest(limit=limit), TemporaryDirectory() as tmp:
+                target = plan.workload(player='K', window_ms=4000, max_active_ms=limit)
+                self.assertEqual(solve(target).feasible, limit == 2500)
+                args = target, candidate.score, candidate.harmony
+                proof = generator_certificate(*args)
+                self.assertIn('path_workload_0_checked', proof['expected'])
+                self.assertNotIn('path_workload', proof['scope']['python_only'])
+                audit = None
+                if os.environ.get('COMPOSER_LEAN_ROOT'):
+                    audit = audit_generator(*args, Path(tmp) / 'Load.lean', Path(os.environ['COMPOSER_LEAN_ROOT']))
+                rows = {r['rule']['id']: r for r in evidence_coverage(*args, audit=audit)['rules']}
+                self.assertTrue(rows['workload:K']['truth'])
+                load = rows['path_workload_0']
+                self.assertEqual(load['truth'], limit == 2500)
+                self.assertEqual(load['instances'][0]['active_ms'], [2500, 1])
+                self.assertIn('certifiedScore.voices[1]', load['expression'])
+
     def test_score_and_path_are_inputs(self):
         plan, score, harmony = path_audit_cases()['boundary']
         changed = deepcopy(score)

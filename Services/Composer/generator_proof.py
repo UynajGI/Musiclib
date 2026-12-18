@@ -511,7 +511,7 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingerin
     if legacy_relative or legacy_path:
         expected = [name for name in _expected(data, report.get('fingerings'))
                     if not (legacy_relative and name.startswith('relative_'))
-                    and not (legacy_path and name.startswith('path_switch_'))]
+                    and not (legacy_path and name.startswith(('path_switch_', 'path_workload_')))]
         if sorted(re.findall(r'^theorem (\w+)', source, re.MULTILINE)) != sorted(expected):
             raise ValueError('legacy declaration coverage mismatch')
     else:
@@ -521,7 +521,8 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingerin
         projected.append('transformed_events')
     if 'bass_checked' in expected:
         projected.append('actual_bass')
-    path_changes = any(name.startswith('path_switch_') for name in expected)
+    path_loads = any(name.startswith('path_workload_') for name in expected)
+    path_changes = path_loads or any(name.startswith('path_switch_') for name in expected)
     if path_changes or any(name.startswith(('switch_', 'workload_', 'fingering_')) for name in expected):
         projected.append('performance_clock')
     if path_changes:
@@ -558,7 +559,9 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingerin
     if data.get('media', {}).get('check_players'):
         python_only.append('path_playability')
         if path_changes:
-            python_only.extend(['path_boundary', 'path_breath', 'path_workload'])
+            python_only.extend(['path_boundary', 'path_breath'])
+            if not path_loads:
+                python_only.append('path_workload')
     if data.get('performance', {}).get('sustain'):
         python_only.append('sustain_pedal')
     if 'lyrics' in data:
@@ -708,6 +711,12 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
         rows.append(dict(rule=rule, instances=[load], count=1, truth=truth, expression=expr,
                          violations=int(not truth), cost=[0, 1], declaration=name+'_checked',
                          source='ensemble.workloads', generation='hard'))
+        if data.get('media', {}).get('check_players'):
+            checks = report['media']['players']
+            instance = next((r for r in checks if r['kind'] == 'path_workload' and r['player'] == player), None)
+            parameters = dict(player=player, path=data['media']['path'], **data['workloads'][player])
+            relation(f'path_workload_{i}', 'path_workload', parameters, instance or dict(boundary=checks),
+                     'ensemble.path_playability')
     for i, player in enumerate(data.get('fingerings', {})):
         result = report['fingerings'][player]
         rule = dict(id='fingering:' + player, kind='string_fingering', severity='hard',
