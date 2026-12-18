@@ -3,9 +3,10 @@ from fractions import Fraction
 from functools import cache
 from itertools import accumulate
 
+from . import composer as c
 from .generator import solve as realize
 from .generator_check import verify_plan
-from .generator_plan import Note, Plan, Rest
+from .generator_plan import Note, Plan, Rest, pair, q
 
 
 @dataclass(frozen=True)
@@ -31,6 +32,54 @@ class CanonResult:
     rhythms: int
     score: dict | None
     evidence: dict | None
+    plan: Plan | None = None
+
+    def apply_to(self, plan: Plan, parts: tuple[str, str], *, beats=None) -> Plan:
+        if not isinstance(plan, Plan):
+            raise TypeError('expected a Composer Plan')
+        if (self.status != 'solved' or self.plan is None or self.score is None or not self.evidence
+                or self.evidence.get('status') != 'passed'
+                or self.evidence.get('score_sha256') != c.digest(self.score)
+                or self.evidence.get('plan_sha256') != c.digest(self.plan.data)):
+            raise ValueError('expected a solved canon with matching evidence')
+        data = plan.data
+        if beats is not None and data['edit'] and isinstance(parts, (tuple, list)):
+            for part, row in zip(data['names'], data['edit']['score']['voices'], strict=True):
+                if part in parts and part not in data['lines']:
+                    plan = plan.bind(part, score=dict(version=1, voices=[row]))
+            data = plan.data
+        plan._check_rhythm_parts(parts, 2, beats)
+        if beats is None and (data['edit'] or any(data['locks'].get(p) for p in parts)):
+            raise ValueError('locked canon parts require a writable edit window')
+        start, stop = (q(0), plan.boundaries[-1]) if beats is None else tuple(map(q, beats))
+        if stop - start != self.plan.boundaries[-1]:
+            raise ValueError('canon length must match the target window exactly')
+
+        source = self.plan.data
+        parent = data['edit']['parent'] if data['edit'] else None
+        revision = c.digest([parent, parts, pair(start), pair(stop), self.evidence['score_sha256']])
+        for voice, (part, name, row) in enumerate(zip(parts, source['names'], self.score['voices'], strict=True)):
+            before, after = _outside(data, part, start, stop) if beats is not None else ([], [])
+            middle = []
+            for i, (item, event) in enumerate(zip(source['lines'][name], row, strict=True)):
+                origin = dict(source='solve_canon', voice=voice, event=i, source_id=event['id'],
+                              score_sha256=self.evidence['score_sha256'])
+                middle.append(dict(item, id=f'canon:{revision}:{voice}:{i}', origin=[origin]))
+            data['lines'][part] = before + middle + after
+        link, = source['motives']
+        return Plan.restore(data).develop(parts[0], (start + q(link['start']), start + q(link['end'])),
+                                          target=parts[1], at=start + q(link['at']), transpose=link['transpose'])
+
+
+def _outside(data, part, start, stop):
+    old = data['edit']['score']['voices'][data['names'].index(part)]
+    identities = {(a, b): event['id'] for a, b, event in c._time_voice(old)}
+    before, after = [], []
+    for a, b, item in c._time_voice(data['lines'][part]):
+        if b <= start or a >= stop:
+            kept = item if item['id'] else dict(item, id=identities[a, b])
+            (before if b <= start else after).append(kept)
+    return before, after
 
 
 class _Limit(Exception):
@@ -177,7 +226,7 @@ def _render(spec, rhythm, pitches):
     evidence = verify_plan(plan, score, result.candidates[0].harmony)
     if evidence['status'] != 'passed':
         raise RuntimeError('Composer rejected the canon')
-    return score, evidence
+    return score, evidence, plan
 
 
 def solve(spec: Canon, *, max_nodes: int = 1000000) -> CanonResult:
@@ -200,8 +249,8 @@ def solve(spec: Canon, *, max_nodes: int = 1000000) -> CanonResult:
             rhythms += 1
             pitches = _pitches(spec, rhythm, domains, visit)
             if pitches:
-                score, evidence = _render(spec, rhythm, pitches)
-                return CanonResult('solved', nodes, rhythms, score, evidence)
+                score, evidence, plan = _render(spec, rhythm, pitches)
+                return CanonResult('solved', nodes, rhythms, score, evidence, plan)
     except _Limit:
         return CanonResult('node_limit', nodes, rhythms, None, None)
     return CanonResult('infeasible', nodes, rhythms, None, None)

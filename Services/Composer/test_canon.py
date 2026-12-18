@@ -1,9 +1,13 @@
 from copy import deepcopy
 from dataclasses import replace
+from fractions import Fraction
 from itertools import product
 import unittest
 
-from Services.Composer import Canon, solve_canon as solve
+from Services.Composer import (
+    Canon, Note, Plan, current, final_degree, reopen, solve as realize, solve_canon as solve,
+)
+from Services.Composer.generator_proof import replay_generator
 from examples.composer_canon_peer import CASES, _windows, check, extract
 
 
@@ -21,6 +25,84 @@ class CanonTests(unittest.TestCase):
                 if name == 'default':
                     self.assertGreater(report['passing'], 0)
                     self.assertNotEqual(a[10][2:], b[10][2:])
+
+    def test_apply_to_named_parts_and_check_whole_score(self):
+        canon = solve(CASES['fifth'])
+        length = canon.plan.boundaries[-1]
+        parts = ('violin', 'flute')
+        plan = Plan(key='C major', meter=(2, 4), sections=[('A', int(length / 2))],
+                    parts={'flute': (48, 84), 'bass': (48, 48), 'violin': (48, 84)})
+        plan = plan.line('bass', [Note(48, length)]).lock('bass', ['pitch'])
+        filled = canon.apply_to(plan, parts)
+        self.assertEqual(set(plan.data['lines']), {'bass'})
+        self.assertEqual(filled.data['lines']['bass'], plan.data['lines']['bass'])
+        self.assertEqual(filled.data['locks'], plan.data['locks'])
+        link, = filled.data['motives']
+        self.assertEqual((link['part'], link['target'], link['at'], link['transpose']), (*parts, [4, 1], 7))
+        candidate, = realize(filled, max_solutions=1).candidates
+        self.assertEqual(candidate.evidence['status'], 'passed')
+        for voice, part in enumerate(parts):
+            row = candidate.score['voices'][filled.data['names'].index(part)]
+            for item, actual, source in zip(filled.data['lines'][part], row, canon.score['voices'][voice], strict=True):
+                self.assertEqual((actual['pitch'], actual['duration']), (source['pitch'], source['duration']))
+                origin, = item['origin']
+                self.assertEqual((origin['source'], origin['source_id'], origin['score_sha256']),
+                                 ('solve_canon', source['id'], canon.evidence['score_sha256']))
+        conflict = canon.apply_to(plan.require(final_degree('bass', 2)), parts)
+        self.assertFalse(realize(conflict).feasible)
+
+    def test_apply_to_reopened_parts(self):
+        canon = solve(Canon(counts=(5, 3), delay=12, imitate=2))
+        length = canon.plan.boundaries[-1]
+        start = Fraction(1, 2)
+        beats = (start, start + length)
+        parts = ('x', 'y')
+        plan = Plan(key='C major', meter=(2, 4), pickup=start, sections=[('A', int(length / 2) + 2)],
+                    parts={p: (48, 84) for p in parts})
+        plan = plan.line('x', [Note(60, start), Note(62, length), Note(64, 2)])
+        result = realize(plan, max_solutions=1)
+        selected = result.select(result.candidates[0])
+        project = selected.commit()
+        parent = current(project)
+        one = selected.reopen(part='x', beats=beats, fields=['rhythm'])
+        edit = reopen(one, part='y', beats=beats, fields=['rhythm'])
+        for locked in (plan, one, edit.lock('y', ['rest'])):
+            with self.assertRaises(ValueError):
+                canon.apply_to(locked, parts, beats=beats)
+        with self.assertRaisesRegex(ValueError, 'cuts through'):
+            canon.apply_to(edit, parts, beats=(start, start + 1))
+        revised = canon.apply_to(edit, parts, beats=beats)
+        link, = revised.data['motives']
+        self.assertEqual((link['start'], link['at']), ([1, 2], [7, 2]))
+        updated = realize(revised, max_solutions=1)
+        chosen, = updated.candidates
+        for old, new, row in zip(parent['score']['voices'], chosen.score['voices'], canon.score['voices'], strict=True):
+            self.assertEqual((old[0], old[-1]), (new[0], new[-1]))
+            self.assertEqual([(e['pitch'], e['duration']) for e in new[1:-1]],
+                             [(e['pitch'], e['duration']) for e in row])
+        project = updated.select(chosen).commit(project)
+        replay_generator(current(project), parent)
+
+    def test_reject_invalid_application(self):
+        spec = Canon(counts=(5, 3), delay=12, imitate=2)
+        canon = solve(spec)
+        length = canon.plan.boundaries[-1]
+        parts = ('x', 'y')
+        plan = Plan(key='C major', meter=(2, 4), sections=[('A', int(length / 2))],
+                    parts={p: (48, 84) for p in parts})
+        for names in (('x',), ('x', 'x'), ('x', 'z')):
+            with self.assertRaises(ValueError):
+                canon.apply_to(plan, names)
+        for occupied in (plan.lock('x', ['pitch']), plan.line('y', [Note(60, length)])):
+            with self.assertRaises(ValueError):
+                canon.apply_to(occupied, parts)
+        with self.assertRaisesRegex(ValueError, 'length'):
+            canon.apply_to(Plan(key='C major', meter=(2, 4), sections=[('A', 1)], parts=plan.data['parts']), parts)
+        stale = deepcopy(canon.score)
+        stale['voices'][1][0]['duration'] = [1, 1]
+        for invalid in (solve(spec, max_nodes=1), replace(canon, score=stale)):
+            with self.assertRaises(ValueError):
+                invalid.apply_to(plan, parts)
 
     def test_budget_and_impossibility(self):
         spec = Canon()
