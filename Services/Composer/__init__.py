@@ -38,7 +38,7 @@ from .voicing import VoicingResult, solve as optimize_voicing, voicing_options
 from .spelling import enharmonic
 from .rhythm_optimization import optimize_rhythm, solve_rhythm
 from .melody_harmony import harmonise, harmonised_plans
-from .microtonal import partch_progression
+from .microtonal import partch_progression, partch_project, render_partch, verify_partch
 from .lsystem import Motif, harmonize_motifs, parallel_rewrite
 from .canon import Canon, CanonResult, solve as solve_canon
 from .budget_search import interval_series, search_sequence
@@ -57,7 +57,8 @@ __all__ = [
     'recheck', 'performance_clock', 'windows', 'generator_certificate', 'audit_generator',
     'check_coverage', 'evidence_coverage', 'music_rule', 'Chord', 'assign_players', 'weighted_accompaniment',
     'VoicingResult', 'optimize_voicing', 'voicing_options', 'enharmonic', 'optimize_rhythm', 'solve_rhythm',
-    'harmonise', 'harmonised_plans', 'partch_progression', 'Motif', 'harmonize_motifs', 'parallel_rewrite',
+    'harmonise', 'harmonised_plans', 'partch_progression', 'partch_project', 'verify_partch', 'render_partch',
+    'Motif', 'harmonize_motifs', 'parallel_rewrite',
     'Canon', 'CanonResult', 'solve_canon', 'interval_series', 'search_sequence', 'string_fingering', 'enclose',
     "arrange",
     "build_score",

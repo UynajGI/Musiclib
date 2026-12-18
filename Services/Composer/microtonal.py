@@ -1,10 +1,21 @@
+from array import array
+from hashlib import sha256
 from itertools import permutations, product
+import math
+from pathlib import Path
+
+from . import composer as c, native_audio
+from .generator_plan import pair
 
 
 _ROOTS = (0, 1, 7, 11, 12, 18, 19, 23, 30, 31, 41, 42, 49, 53, 54, 60, 61, 65, 71)
 _PROGRESSIONS = (0, 19, 23, 30, 42, 49, 53)
 _CHORDS = ((0, 23, 42, 58), (42, 19, 0, 56))
 _DOMAINS = ((354, 426), (342, 414), (330, 402), (288, 360))
+
+
+def _hz(degree):
+    return 440 * 2 ** ((degree - 414) / 72)
 
 
 def _voicings(root, shape):
@@ -62,5 +73,117 @@ def partch_progression(*, count: int = 10, min_root_positions: int = 6, min_step
 
     if not search(0, (0, 0, 0)):
         return []
-    return [dict(root=root, index=index, pitches=list(notes), hz=[440 * 2 ** ((p - 414) / 72) for p in notes])
+    return [dict(root=root, index=index, pitches=list(notes), hz=[_hz(p) for p in notes])
             for root, index, notes in path]
+
+
+def _check_progression(rows):
+    if not isinstance(rows, list) or not 2 <= len(rows) <= 2 * len(_ROOTS) + 1:
+        raise ValueError('expected a nonempty Partch progression of 2 to 39 chords')
+    seen = set()
+    steps = [0, 0, 0]
+    positions = 0
+    for i, row in enumerate(rows):
+        if not isinstance(row, dict) or set(row) != {'root', 'index', 'pitches', 'hz'}:
+            raise ValueError('invalid Partch chord fields')
+        root, index, notes, hz = row['root'], row['index'], row['pitches'], row['hz']
+        if type(root) is not int or root not in _ROOTS or type(index) is not int or index not in (1, 2):
+            raise ValueError('invalid Partch root or chord index')
+        if (not isinstance(notes, list) or len(notes) != 4 or any(type(p) is not int for p in notes)
+                or tuple(notes) not in _voicings(root, _CHORDS[index - 1])):
+            raise ValueError('invalid Partch voicing')
+        if (not isinstance(hz, list) or len(hz) != 4
+                or any(type(f) not in (int, float) or not math.isclose(f, _hz(p), rel_tol=1e-12)
+                       for p, f in zip(notes, hz, strict=True))):
+            raise ValueError('frequency disagrees with 72-EDO degree')
+        grounded = notes[-1] % 72 == root
+        positions += grounded
+        if i in (0, len(rows) - 1) and (root != 0 or not grounded or index != rows[0]['index']):
+            raise ValueError('invalid Partch endpoints')
+        if i == 0:
+            continue
+        if (root, index) in seen or (root - rows[i - 1]['root']) % 72 not in _PROGRESSIONS:
+            raise ValueError('invalid Partch chord progression')
+        seen.add((root, index))
+        motion = [abs(a - b) for a, b in zip(rows[i - 1]['pitches'], notes, strict=True)]
+        if max(motion) > 42 or (motion[-1] > 12 and not grounded):
+            raise ValueError('invalid Partch voice motion')
+        for voice in range(3):
+            steps[voice] += motion[voice] <= 12
+    return dict(root_positions=positions, upper_steps=steps)
+
+
+def _partch_data(rows, durations, bpm):
+    counts = _check_progression(rows)
+    if type(bpm) is not int or not 4 <= bpm <= 1000:
+        raise ValueError('invalid Partch tempo')
+    if (not isinstance(durations, (list, tuple)) or len(durations) != len(rows)
+            or any(isinstance(d, bool) for d in durations)):
+        raise ValueError('expected one exact duration per chord')
+    lengths = [pair(d) for d in durations]
+    voices = [[], [], [], []]
+    for i, (row, duration) in enumerate(zip(rows, lengths, strict=True)):
+        for voice, degree, hz in zip(voices, row['pitches'], row['hz'], strict=True):
+            midi = (degree + 3) // 6
+            source = dict(kind='partch_progression', chord=i, root=row['root'], index=row['index'],
+                          degree=degree, hz=hz, exchange_error_cents=(6 * midi - degree) * 100 / 6)
+            voice.append(dict(pitch=midi, duration=duration, source=source))
+    native = dict(edo=72, reference_degree=414, reference_hz=440, projection='12-EDO-nearest-ties-up',
+                  rows=rows, durations=lengths, **counts)
+    spec = c.empty_spec(rules=[dict(id='tempo', value=bpm)], partch=native)
+    return c.build_score(voices), spec
+
+
+def partch_project(rows: list[dict], *, durations=None, bpm: int = 96, title: str = 'Partch 72-EDO') -> dict:
+    if durations is None and isinstance(rows, list):
+        durations = [1] * len(rows)
+    score, spec = _partch_data(rows, durations, bpm)
+    return c.new_project(title, score, spec)
+
+
+def verify_partch(version: dict) -> dict:
+    try:
+        native = version['spec']['partch']
+        score, spec = _partch_data(native['rows'], native['durations'], c.tempo(version))
+        for key, expected in (('score', score), ('spec', spec)):
+            if c.digest(version[key]) != version[key + '_sha256'] or c.digest(expected) != version[key + '_sha256']:
+                raise ValueError(f'Partch {key} disagrees with its source')
+    except (KeyError, TypeError) as exc:
+        raise ValueError('incomplete Partch version') from exc
+    return spec['partch']
+
+
+def render_partch(version: dict, output: str | Path) -> dict:
+    native = verify_partch(version)
+    bpm = c.tempo(version)
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=True)
+    rate = native_audio.RATE
+    tracks, pitches = [], []
+    for number, line in enumerate(version['score']['voices'], 1):
+        path = output / f'native-{number}.wav'
+        samples = array('h')
+        targets = []
+        for a, b, event in c._time_voice(line):
+            start, end = round(a * 60 * rate / bpm), round(b * 60 * rate / bpm)
+            source = event['source']
+            hz = source['hz']
+            length = end - start
+            if length <= 256:
+                raise ValueError('Partch note too short for frequency measurement')
+            targets.append(dict(event_id=event['id'], start=start, end=end, degree=source['degree'],
+                                target_hz=hz, exchange_error_cents=source['exchange_error_cents']))
+            samples.extend(round(8000 * math.sin(2 * math.pi * hz * i / rate) * min(1, i / 128, (length - 1 - i) / 128))
+                           for i in range(length))
+        native_audio.write_pcm(path, samples)
+        for item in targets:
+            measured = native_audio.measure(path, item['start'] + 128, item['end'] - 128)
+            error = 1200 * math.log2(measured / item['target_hz'])
+            if abs(error) > 1:
+                raise ValueError('native Partch pitch error exceeds one cent')
+            pitches.append(dict(item, measured_hz=measured, error_cents=error))
+        tracks.append(samples)
+    mix = output / 'native-mix.wav'
+    native_audio.write_pcm(mix, map(sum, zip(*tracks, strict=True)))
+    return dict(mix=mix.name, sample_rate=rate, pitches=pitches, projection=native['projection'],
+                sha256=sha256(mix.read_bytes()).hexdigest())

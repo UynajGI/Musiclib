@@ -1,10 +1,16 @@
 from copy import deepcopy
+from fractions import Fraction
 import json
+import math
 import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
+import wave
 
 from examples.composer_microtonal_peer import PARTCH, database, read_source, verify
+from Services.Composer import partch_project, render_partch, verify_partch
+from Services.Composer import composer as c
 from Services.Composer.microtonal import partch_progression
 
 
@@ -28,6 +34,58 @@ class PartchProgression(unittest.TestCase):
         for options in (dict(min_steps=10), dict(min_steps=True), dict(min_root_positions=-1), dict(count=1)):
             with self.assertRaises(ValueError):
                 partch_progression(**options)
+
+    def test_native_project_round_trip_exact_pitch_and_duration(self):
+        rows = partch_progression(count=2, min_root_positions=0, min_steps=0)
+        durations = [Fraction(1, 3), Fraction(5, 6)]
+        project = partch_project(rows, durations=durations, bpm=120)
+        version = c.current(project)
+        self.assertEqual(verify_partch(version)['durations'], [[1, 3], [5, 6]])
+        self.assertEqual(version['spec']['partch']['edo'], 72)
+        self.assertEqual(version['spec']['partch']['reference_hz'], 440)
+        self.assertEqual(version['spec']['partch']['rows'], rows)
+        for voice_index, (voice, events) in enumerate(zip(
+                version['score']['voices'], zip(*(row['pitches'] for row in rows), strict=True), strict=True)):
+            self.assertEqual([event['duration'] for event in voice], [[1, 3], [5, 6]])
+            self.assertEqual([event['source']['degree'] for event in voice], list(events))
+            self.assertEqual([event['source']['hz'] for event in voice], [row['hz'][voice_index] for row in rows])
+        projected = [event['pitch'] for voice in version['score']['voices'] for event in voice]
+        self.assertTrue(all(isinstance(pitch, dict) for pitch in projected))
+        with TemporaryDirectory() as directory:
+            saved = Path(directory) / 'partch.json'
+            c.write_project(project, saved)
+            restored = c.read_project(saved)
+            restored_version = c.current(restored)
+            self.assertEqual(restored_version['score'], version['score'])
+            self.assertEqual(restored_version['spec'], version['spec'])
+            self.assertEqual(verify_partch(restored_version), verify_partch(version))
+
+    def test_native_render_uses_partch_frequency_and_exact_length(self):
+        rows = partch_progression(count=2, min_root_positions=0, min_steps=0)
+        durations = [Fraction(1, 2), Fraction(3, 4)]
+        version = c.current(partch_project(rows, durations=durations, bpm=120))
+        with TemporaryDirectory() as directory:
+            report = render_partch(version, directory)
+            self.assertGreater(report['sample_rate'], 0)
+            with wave.open(str(Path(directory) / 'native-1.wav'), 'rb') as audio:
+                self.assertEqual(audio.getframerate(), report['sample_rate'])
+                self.assertEqual(audio.getnframes(), round(sum(durations) * 60 * report['sample_rate'] / 120))
+            self.assertEqual(len(report['pitches']), 8)
+            for entry in report['pitches']:
+                self.assertLessEqual(abs(entry['error_cents']), 1)
+                self.assertAlmostEqual(entry['target_hz'], 440 * 2 ** ((entry['degree'] - 414) / 72))
+
+    def test_native_tampering_is_detected(self):
+        rows = partch_progression(count=2, min_root_positions=0, min_steps=0)
+        version = c.current(partch_project(rows, durations=[Fraction(1, 3), Fraction(2, 3)]))
+        changed = deepcopy(version)
+        changed['spec']['partch']['durations'][0] = [1, 2]
+        with self.assertRaisesRegex(ValueError, 'Partch .* disagrees'):
+            verify_partch(changed)
+        changed = deepcopy(version)
+        changed['score']['voices'][0][0]['source']['degree'] += 1
+        with self.assertRaisesRegex(ValueError, 'Partch score disagrees'):
+            verify_partch(changed)
 
     @unittest.skipUnless(os.environ.get('PARTCH_DB') and os.environ.get('PARTCH_REPORT'), 'requires S5 peer run')
     def test_native_report(self):
