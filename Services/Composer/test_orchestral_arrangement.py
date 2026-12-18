@@ -32,8 +32,8 @@ def voices(version):
 class OrchestralArrangement(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        projects = example.run(17)
-        cls.quartet, cls.chamber, cls.orchestra = map(current, projects.values())
+        cls.projects = example.run(17)
+        cls.quartet, cls.chamber, cls.orchestra = map(current, cls.projects.values())
 
     def test_locked_material_and_actual_doublings(self):
         quartet, chamber, orchestra = map(voices, (self.quartet, self.chamber, self.orchestra))
@@ -170,20 +170,71 @@ class OrchestralArrangement(unittest.TestCase):
             output = root / 'result'
             for stage, count in [('quartet', 4), ('chamber', 8), ('orchestra', 16)]:
                 version = current(read_project(output / (stage + '.json')))
-                self.assertEqual(len(ElementTree.parse(output / (stage + '.musicxml')).findall('part')), count)
+                self.assertEqual(len(voices(version)), count)
+                self.check_written_parts(output / (stage + '.musicxml'), version, list(voices(version)))
                 self.assertEqual(tuple(map(concert, voices(version)['violin1'][:-1])), theme)
-            self.assertNotEqual(voices(version)['oboe'], voices(self.orchestra)['oboe'])
+            self.assertEqual(list(map(concert, voices(version)['oboe'])),
+                             [None, 60, 67, None, 65, 60, None, 67, 62, None, 60, 67])
             self.assertEqual(version['spec']['generator']['plan']['bpm'], 120)
-            self.check_written_parts(output, version)
+            for name in voices(version):
+                self.check_written_parts(output / (name + '.musicxml'), version, [name])
 
-    def check_written_parts(self, folder, version):
+    def test_reject_changed_musicxml_files(self):
+        with TemporaryDirectory() as folder:
+            output = Path(folder)
+            example.export(self.projects, output)
+            parts = dict(example.individual_parts(self.orchestra))
+            path = output / 'quartet.musicxml'
+            xml = ElementTree.parse(path)
+            xml.find('part/measure/note/pitch/alter').text = '1'
+            xml.write(path)
+            with self.assertRaisesRegex(ValueError, 'quartet.musicxml .*event 1: pitch mismatch'):
+                example.verify_musicxml(path, self.quartet)
+
+            path = output / 'chamber.musicxml'
+            xml = ElementTree.parse(path)
+            durations = xml.findall('part/measure/note/duration')
+            durations[0].text, durations[2].text = durations[2].text, durations[0].text
+            xml.write(path)
+            with self.assertRaisesRegex(ValueError, 'chamber.musicxml .*event 1: duration mismatch'):
+                example.verify_musicxml(path, self.chamber)
+
+            path = output / 'orchestra.musicxml'
+            xml = ElementTree.parse(path)
+            oboe = xml.findall('part')[list(voices(self.orchestra)).index('oboe')]
+            rest, note = oboe.findall('measure/note')[:2]
+            rest.remove(rest.find('rest'))
+            rest.insert(0, deepcopy(note.find('pitch')))
+            xml.write(path)
+            with self.assertRaisesRegex(ValueError, 'orchestra.musicxml .*oboe event 1: pitch mismatch'):
+                example.verify_musicxml(path, self.orchestra)
+
+            path = output / 'clarinet2.musicxml'
+            path.write_bytes((output / 'clarinet1.musicxml').read_bytes())
+            with self.assertRaisesRegex(ValueError, 'clarinet2.musicxml .*event count mismatch'):
+                example.verify_musicxml(path, parts['clarinet2'])
+
+            path = output / 'contrabass.musicxml'
+            xml = ElementTree.parse(path)
+            xml.find('part/measure/attributes/transpose/octave-change').text = '0'
+            for octave in xml.findall('part/measure/note/pitch/octave'):
+                octave.text = str(int(octave.text) - 1)
+            xml.write(path)
+            with self.assertRaisesRegex(ValueError, 'contrabass.musicxml .*transposition mismatch'):
+                example.verify_musicxml(path, parts['contrabass'])
+
+    def check_written_parts(self, path, version, names):
         spec = version['spec']
+        lines = voices(version)
+        instruments = dict(zip(lines, spec['instruments'], strict=True))
         rows = {r['event']: r for r in spec['generator']['evidence']['players']}
-        self.assertEqual(len({r['player'] for r in rows.values()}), 16)
-        for (name, line), instrument in zip(voices(version).items(), spec['instruments'], strict=True):
-            root = ElementTree.parse(folder / (name + '.musicxml'))
-            self.assertEqual(root.findtext('part-list/score-part/part-name'), instrument['name'])
-            part, = root.findall('part')
+        self.assertEqual(len({r['player'] for r in rows.values()}), len(lines))
+        root = ElementTree.parse(path)
+        labels = root.findall('part-list/score-part')
+        for name, label, part in zip(names, labels, root.findall('part'), strict=True):
+            line, instrument = lines[name], instruments[name]
+            self.assertEqual(label.get('id'), part.get('id'))
+            self.assertEqual(label.findtext('part-name'), instrument['name'])
             shift = SHIFTS.get(instrument['name'], 0)
             attrs = part.find('measure/attributes')
             self.assertEqual(int(attrs.findtext('transpose/chromatic', '0')) +

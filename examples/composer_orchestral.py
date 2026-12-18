@@ -1,8 +1,10 @@
 import argparse
 from pathlib import Path
+from xml.etree import ElementTree
 
 from Services.Composer import (Chord, Note, Plan, Rest, bass_on_root, chord_tone_on_downbeat,
                                current, exchange, expand_ensemble, read_project, solve, verify_plan, write_project)
+from Services.IO.musicxml import read_with_part_meters
 
 
 THEME = (72, 74, 76, 77, 76, 72, 74, 76, 71, 72, 67, 72)
@@ -65,6 +67,53 @@ def run(seed, *, theme=THEME, tempo=108, answer=(3, 1)):
     return {'quartet': strings, 'chamber': chamber, 'orchestra': orchestra}
 
 
+def verify_musicxml(path, version):
+    data = path.read_bytes()
+    try:
+        score, _ = read_with_part_meters(data)
+    except (ElementTree.ParseError, ValueError) as error:
+        raise ValueError(f'{path.name}: {error}') from error
+    root = ElementTree.fromstring(data)
+    labels = root.findall('part-list/score-part/part-name')
+    parts = root.findall('part')
+    expected = version['score']['voices']
+    instruments = version['spec']['instruments']
+    if len(parts) != len(expected) or len(score['voices']) != len(expected):
+        raise ValueError(f'{path.name}: unexpected part or voice count')
+    for label, part, instrument, line, decoded in zip(labels, parts, instruments, expected, score['voices'], strict=True):
+        location = f"{path.name} {part.get('id')} {instrument['name']}"
+        if label.text != instrument['name']:
+            raise ValueError(f'{location}: instrument mismatch')
+        shift = instrument['written_shift']
+        transposes = part.findall('measure/attributes/transpose')
+        if len(transposes) != int(shift != 0):
+            raise ValueError(f'{location}: unexpected transposition declaration')
+        if shift:
+            attrs = part.find('measure/attributes')
+            semitones = int(attrs.findtext('transpose/chromatic', '0'))
+            octaves = int(attrs.findtext('transpose/octave-change', '0'))
+            if semitones + 12 * octaves != -shift:
+                raise ValueError(f'{location}: transposition mismatch')
+        if len(decoded) != len(line):
+            raise ValueError(f'{location}: event count mismatch')
+        for index, (event, actual) in enumerate(zip(line, decoded, strict=True), 1):
+            for field in ('pitch', 'duration'):
+                if actual[field] != event[field]:
+                    raise ValueError(f'{location} event {index}: {field} mismatch')
+
+
+def write_musicxml(path, version):
+    path.write_bytes(exchange(version, 'musicxml')[0])
+    verify_musicxml(path, version)
+
+
+def individual_parts(version):
+    spec = version['spec']
+    names = spec['generator']['plan']['names']
+    for name, voice, instrument in zip(names, version['score']['voices'], spec['instruments'], strict=True):
+        yield name, dict(score=dict(version=1, voices=[voice]), spec=dict(rules=spec['rules'], instruments=[instrument]))
+
+
 def export(projects, folder):
     folder.mkdir(parents=True, exist_ok=True)
     for stage, project in projects.items():
@@ -76,13 +125,9 @@ def export(projects, folder):
         plan = Plan.restore(frozen['plan'])
         if verify_plan(plan, score, frozen['harmony']) != frozen['evidence']:
             raise ValueError('score verification failed: ' + stage)
-        (folder / f'{stage}.musicxml').write_bytes(exchange(version, 'musicxml')[0])
-    final = current(projects['orchestra'])
-    spec = final['spec']
-    parts = spec['generator']['plan']['names']
-    for name, voice, instrument in zip(parts, final['score']['voices'], spec['instruments'], strict=True):
-        part = dict(score=dict(version=1, voices=[voice]), spec=dict(rules=spec['rules'], instruments=[instrument]))
-        (folder / f'{name}.musicxml').write_bytes(exchange(part, 'musicxml')[0])
+        write_musicxml(folder / f'{stage}.musicxml', version)
+    for name, part in individual_parts(current(projects['orchestra'])):
+        write_musicxml(folder / f'{name}.musicxml', part)
 
 
 if __name__ == '__main__':
