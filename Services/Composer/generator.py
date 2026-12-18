@@ -14,7 +14,7 @@ import tracemalloc
 
 from . import composer as c
 from .generator_check import RevisionChecker, derivations, edit_fields, midi, role_ok, section_at, shape, verify_plan
-from .generator_plan import (Plan, Note, bar_at, bar_size, beat_at, boundary, event_data, pair,
+from .generator_plan import (Plan, Note, Relative, bar_at, bar_size, beat_at, boundary, event_data, pair,
                              q, rhythm_options, scale, section_bars, spell)
 from .generator_rules import accepts, bounds, formal_rules, instances, parallel_rules
 from .generator_harmony import analyze, harmony_constraints, harmony_parts, local_key, slot, spelled, tones, track
@@ -235,7 +235,7 @@ def _compile_joint(problem, d, dom, melody):
                     else:
                         values = [midi(item)] if 'pitch' in item else item.get('domain', range(lo,hi+1))
                         pitches[var] = [k for k in values if lo <= k <= hi]
-                    rel = item.get('relative',{})
+                    rel = Relative(**item['relative']) if 'relative' in item else None
                     roles = [x['row']['events'][j][0] for x in row['derivations'] if x['hard']]
                     pcs = scale(local_key(d,start))
                     for i in range(bisect_right(ends,start), bisect_left(starts,t)):
@@ -258,9 +258,8 @@ def _compile_joint(problem, d, dom, melody):
                                 return False
                             if scale_only and k%12 not in pcs:
                                 return False
-                            if onset and r.get('reference') in ('degree','chord'):
-                                choices = pcs if r['reference'] == 'degree' else chord
-                                return r['value'] <= len(choices) and k%12 == choices[r['value']-1]
+                            if onset and r and r.reference != 'previous':
+                                return r.matches(k, pcs if r.reference == 'degree' else chord)
                             return True
                         valid = {s:frozenset(k for k in pitches[var] if fits(k,s)) for s in chords[h]}
                         constraints[key,opt,h].append((var,valid))
@@ -504,18 +503,16 @@ class _Network:
             e = self.events[var]
             h = f"h:{slot(data,q(e['onset']))}"
             pcs = scale(local_key(data,q(e['onset'])))
-            rel = e['item'].get('relative')
-            if rel:
-                n, ref = rel['value'], rel['reference']
-                if ref == 'degree':
-                    self.add('degree', [var], lambda k,x=n,p=pcs: k % 12 == p[x-1])
-                if ref == 'chord':
-                    self.add('chord', [var,h], lambda k,s,x=n,m=self.chords[h]: x <= len(m[s]) and k%12 == m[s][x-1])
-                if ref == 'previous':
-                    if not previous:
-                        self.add('previous', [var], lambda _: False)
-                    else:
-                        self.add('previous', [previous, var], lambda a, b, x=n: b - a == x)
+            if 'relative' in e['item']:
+                rel = Relative(**e['item']['relative'])
+                if rel.reference == 'degree':
+                    self.add('degree', [var], lambda k, r=rel, p=pcs: r.matches(k, p))
+                elif rel.reference == 'chord':
+                    self.add('chord', [var, h], lambda k, s, r=rel, m=self.chords[h]: r.matches(k, m[s]))
+                elif previous:
+                    self.add('previous', [previous, var], lambda a, b, x=rel.direction * rel.value: b - a == x)
+                else:
+                    self.add('previous', [var], lambda _: False)
             previous = var
             for rule in data['controls']:
                 if rule.get('part') != p:

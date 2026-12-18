@@ -94,14 +94,18 @@ def _material(items, line, chords, data, last=None):
         if 'pitch' in item and item['pitch'] != e['pitch'] or 'domain' in item and k not in item['domain']:
             return False
         if 'relative' in item:
-            ref, value = item['relative']['reference'], item['relative']['value']
-            if ref == 'previous' and (last is None or k - last != value):
-                return False
-            chord = chords[slot(data,a)]
-            if ref == 'degree' and k % 12 != scale(local_key(data,a))[value - 1]:
-                return False
-            if ref == 'chord' and (value > len(chord) or k % 12 != chord[value-1]):
-                return False
+            rel = item['relative']
+            ref, value = rel['reference'], rel['value']
+            direction, offset = rel.get('direction', 1), rel.get('offset', 0)
+            if ref == 'previous':
+                if last is None or k - last != direction * value:
+                    return False
+            else:
+                choices = scale(local_key(data, a)) if ref == 'degree' else chords[slot(data, a)]
+                if value > len(choices) or k % 12 != (direction * choices[value - 1] + offset) % 12:
+                    return False
+                if not 0 <= direction * (k - offset) <= 127:
+                    return False
         if k is not None:
             last = k
     return True

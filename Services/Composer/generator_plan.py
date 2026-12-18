@@ -94,12 +94,31 @@ def triad(key, symbol):
 class Relative:
     reference: str
     value: int
+    direction: int = 1
+    offset: int = 0
 
     def __post_init__(self):
         if self.reference not in ('degree', 'chord', 'previous') or type(self.value) != int:
             raise ValueError('relative pitch requires degree, chord or previous')
         if self.reference != 'previous' and not 1 <= self.value <= 7:
             raise ValueError('invalid relative index')
+        if (type(self.direction) != int or self.direction not in (-1, 1) or type(self.offset) != int
+                or self.reference == 'previous' and self.offset):
+            raise ValueError('invalid relative transform')
+
+    def shifted(self, direction, offset):
+        # Both endpoints of an interval move, so only its direction changes.
+        shift = 0 if self.reference == 'previous' else direction * self.offset + offset
+        return replace(self, direction=direction * self.direction, offset=shift)
+
+    def matches(self, midi, choices):
+        source = self.direction * (midi - self.offset)
+        return 0 <= source <= 127 and self.value <= len(choices) and source % 12 == choices[self.value - 1]
+
+    def data(self):
+        if self.direction == 1 and self.offset == 0:
+            return dict(reference=self.reference, value=self.value)
+        return vars(self).copy()
 
 
 @dataclass(frozen=True)
@@ -131,18 +150,30 @@ def sim(*lines, fit='equal'):
 
 
 def transform(line, *, transpose=0, reverse=False, axis=None, stretch=1):
+    if type(transpose) != int or axis is not None and type(axis) != int:
+        raise ValueError('integer semitone shift and MIDI axis required')
+    direction = 1 if axis is None else -1
+    offset = transpose if axis is None else 2 * axis + transpose
+
+    def shift(pitch):
+        if isinstance(pitch, Relative):
+            return pitch.shifted(direction, offset)
+        if pitch is None:
+            return [direction * k + offset for k in range(128)]
+        if isinstance(pitch, (list, tuple)):
+            return [shift(k) for k in pitch]
+        midi = c._midi_pitch(pitch) if isinstance(pitch, dict) else pitch
+        if type(midi) != int:
+            raise ValueError('invalid pitch transform input')
+        return direction * midi + offset
+
     result = []
     for i, e in enumerate(seq(line)):
         changes = dict(duration=q(e.duration) * q(stretch), id=None,
                        origin=(*e.origin, dict(source=e.id or i, transpose=transpose, axis=axis,
                                                reverse=reverse, stretch=pair(stretch))))
         if isinstance(e, Note) and (transpose or axis is not None):
-            def shift(p):
-                k = c._midi_pitch(p) if isinstance(p, dict) else p
-                if type(k) != int:
-                    raise ValueError('pitch transform needs resolved input')
-                return (k if axis is None else 2 * axis - k) + transpose
-            changes['pitch'] = [shift(k) for k in e.pitch] if isinstance(e.pitch, (list, tuple)) else shift(e.pitch)
+            changes['pitch'] = shift(e.pitch)
         result.append(replace(e, **changes))
     return tuple(reversed(result) if reverse else result)
 
@@ -158,11 +189,11 @@ def event_data(e):
     if isinstance(e, Note):
         p = e.pitch
         if isinstance(p, Relative):
-            item['relative'] = vars(p)
+            item['relative'] = p.data()
         elif isinstance(p, (tuple, list)):
             if not all(type(k) == int for k in p):
                 raise ValueError('MIDI domain expected')
-            item['domain'] = list(dict.fromkeys(p))
+            item['domain'] = list(dict.fromkeys(k for k in p if 0 <= k <= 127))
         elif p is not None:
             item['pitch'] = c.build_score([[p]])['voices'][0][0]['pitch']
     return item
@@ -193,13 +224,14 @@ def resolve_pattern(line, *, key, harmony, width, low):
             if pitch.reference == 'previous':
                 if previous is None:
                     raise ValueError('missing previous pitched event')
-                value = previous + pitch.value
+                value = previous + pitch.direction * pitch.value
             else:
                 choices = pcs if pitch.reference == 'degree' else chords[slot]
                 if pitch.value > len(choices):
                     raise ValueError('chord position outside chord')
-                value = low + (choices[pitch.value-1]-low)%12
-            source = dict(reference=pitch.reference, value=pitch.value, key=key, chord=symbols[slot], slot=slot)
+                base = low + (choices[pitch.value - 1] - low) % 12
+                value = pitch.direction * base + pitch.offset
+            source = dict(pitch.data(), key=key, chord=symbols[slot], slot=slot)
             event = replace(event, pitch=spell(key,value), origin=(*event.origin,source))
         elif type(pitch) is int or isinstance(pitch,dict):
             value = c._midi_pitch(pitch) if isinstance(pitch,dict) else pitch
@@ -608,6 +640,23 @@ def rhythm_options(data,part,bar):
     return source['by_bar'][bar] if isinstance(source,dict) else source
 
 
+def _validate_relatives(data):
+    def rows():
+        yield from data['lines'].values()
+        for source in data['rhythms'].values():
+            yield from chain.from_iterable(source['by_bar']) if isinstance(source, dict) else source
+
+    for row in rows():
+        for item in row:
+            if 'relative' not in item:
+                continue
+            rel = item['relative']
+            if (item['rest'] or {'pitch', 'domain', 'fixed'} & item.keys() or not isinstance(rel, dict)
+                    or set(rel) not in ({'reference', 'value'}, {'reference', 'value', 'direction', 'offset'})):
+                raise ValueError('invalid relative material')
+            Relative(**rel)
+
+
 def _validate_rhythm_sources(data):
     for part,source in data['rhythms'].items():
         if not isinstance(source,dict):
@@ -712,6 +761,7 @@ class Plan:
                 raise ValueError('inconsistent movement groups')
         if data['version'] >= 2:
             _validate_rhythm_sources(data)
+        _validate_relatives(data)
         for part, binding in data.get('bindings',{}).items():
             target = boundary(data,data['bars'])
             if part not in data['names'] or part not in data['lines'] or target <= 0:
