@@ -26,31 +26,40 @@ class Chord:
 
 
 def analyze(key, symbol):
-    match = re.fullmatch(r'([ivIV]+)(7|9|11|13)?(?:/([ivIV]+))?(?:@([123]))?', symbol)
+    match = re.fullmatch(r'(borrowed:)?([ivIV]+)(7|9|11|13)?(?:/([ivIV]+))?(?:@([123]))?', symbol)
     if not match:
         raise ValueError('invalid chord: ' + symbol)
-    roman, size, applied, inv = match.groups()
+    borrowed, roman, size, applied, inv = match.groups()
     d = DEGREES.index(roman.upper())
     pcs = scale(key)
     count = (int(size or 5) + 1) // 2
     inversion = int(inv or 0)
-    if inversion >= count or applied and roman != 'V':
+    if inversion >= count or applied and (borrowed or roman != 'V'):
         raise ValueError('invalid inversion or applied dominant')
     target = DEGREES.index(applied.upper()) if applied else 0
     major = key.endswith('major')
-    dominant = roman == 'V' or d == 4 and major
-    if dominant:
+    source = pcs
+    if borrowed:
+        major = not major
+        source = scale(key.split()[0] + (' major' if major else ' minor'))
+    dominant = d == 4 and major or roman == 'V' and not borrowed
+    if dominant and not borrowed:
         d = (target + 4) % 7
         tones = [(pcs[target] + i) % 12 for i in (7, 11, 2, 5, 9, 0, 4)[:count]]
     else:
-        tones = [pcs[(d + 2 * i) % 7] for i in range(count)]
+        tones = [source[(d + 2 * i) % 7] for i in range(count)]
+    if borrowed and set(tones) <= set(pcs):
+        raise ValueError('borrowed chord requires an altered tone')
     if applied and (target == 0 or (pcs[(target + 4) % 7] - pcs[target]) % 12 != 7 or set(tones) <= set(pcs)):
         raise ValueError('invalid secondary dominant')
     region = 'D' if dominant or d == 6 and major else 'P' if d in (1, 3) else 'T' if d in (0, 2, 5) else None
-    return dict(key=key, degree=d, tones=tones, inversion=inversion, bass=tones[inversion],
-                seventh=tones[3] if count >= 4 else None, applied=target if applied else None,
-                target=pcs[target] if region == 'D' else None, region=region,
-                dominant=dominant and not applied, tonic=d == 0 and count == 3 and not applied)
+    result = dict(key=key, degree=d, tones=tones, inversion=inversion, bass=tones[inversion],
+                  seventh=tones[3] if count >= 4 else None, applied=target if applied else None,
+                  target=pcs[target] if region == 'D' else None, region=region,
+                  dominant=dominant and not applied, tonic=d == 0 and count == 3 and not applied and not borrowed)
+    if borrowed:
+        result['borrowed'] = True
+    return result
 
 
 def progression(data, slots, keys, cadence, chorale, functional):
@@ -130,7 +139,8 @@ def spelled(a, k):
 
 def connects(a, b):
     if a['applied'] is not None:
-        return a['target'] == b['tones'][0] and b['applied'] is None
+        return (a['target'] == b['tones'][0] and b['applied'] is None
+                and (a['key'] != b['key'] or not b.get('borrowed')))
     if a['key'] != b['key']:
         return True
     if a['tonic'] and a['inversion'] == 2:
@@ -150,10 +160,12 @@ def cadence_ok(form, a, b, k):
     if form == 'plagal':
         return iv and b['tonic'] and root
     if form == 'deceptive':
-        return a['dominant'] and b['degree'] == 5 and len(b['tones']) == 3 and not b['inversion'] and b['applied'] is None
+        return (a['dominant'] and b['degree'] == 5 and len(b['tones']) == 3 and not b['inversion']
+                and b['applied'] is None and not b.get('borrowed'))
     if form in ('half', 'phrygianHalf'):
         half = not a['dominant'] and b['dominant'] and not b['inversion'] and len(b['tones']) == 3
-        return half and (form == 'half' or iv and a['inversion'] == 1 and a['key'].endswith('minor'))
+        return half and (form == 'half' or iv and not a.get('borrowed') and a['inversion'] == 1
+                         and a['key'].endswith('minor'))
     perfect = root and k % 12 == b['tones'][0]
     return a['dominant'] and b['tonic'] and b['inversion'] != 2 and perfect == (form == 'perfectAuthentic')
 
@@ -227,7 +239,7 @@ def distributed(a, keys):
         return True
     if a['inversion'] == 2:
         return pcs.count(fifth) == 2
-    return pcs.count(root) == 2 or a['degree'] == 5 and pcs.count(third) == 2
+    return pcs.count(root) == 2 or a['degree'] == 5 and not a.get('borrowed') and pcs.count(third) == 2
 
 
 def _diatonic(pitch):
