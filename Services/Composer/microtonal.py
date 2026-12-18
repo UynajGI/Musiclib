@@ -224,6 +224,120 @@ def verify_partch(version: dict) -> dict:
     return spec['partch']
 
 
+PARTCH_DECLARATIONS = (
+    'partch_degrees', 'partch_projection', 'partch_durations', 'partch_seven_limit',
+    'partch_progression', 'partch_motion', 'partch_endpoints', 'partch_root_positions', 'partch_upper_steps',
+)
+
+
+def partch_certificate(version: dict) -> dict:
+    native = verify_partch(version)
+    score = version['score']
+    degrees = [[event['source']['degree'] for event in voice] for voice in score['voices']]
+    rows = ',\n  '.join(
+        f"⟨{row['root']}, {row['index']}, {', '.join(map(str, row['pitches']))}, NNRat.divNat {n} {d}⟩"
+        for row, (n, d) in zip(native['rows'], native['durations'], strict=True))
+    source = f'''import Core.Time
+open Musiclib.Core
+namespace ComposerProof
+set_option maxRecDepth 16384
+set_option maxHeartbeats 20000000
+
+def certifiedScore : Score := {c.lean_score_literal(score)}
+def scoreDegrees : List (List Nat) := {degrees}
+
+structure PartchChord where
+  root : Nat
+  shape : Nat
+  soprano : Nat
+  alto : Nat
+  tenor : Nat
+  bass : Nat
+  duration : Duration
+
+def chords : List PartchChord := [
+  {rows}]
+
+def parts : List (PartchChord → Nat) :=
+  [PartchChord.soprano, PartchChord.alto, PartchChord.tenor, PartchChord.bass]
+
+def ranges : List (Nat × Nat) := {list(_DOMAINS)}
+def roots : List Nat := {list(_ROOTS)}
+def intervals : List Nat := {list(_PROGRESSIONS)}
+def links := chords.zip chords.tail
+
+def inRange (c : PartchChord) : Bool :=
+  decide (c.soprano > c.alto ∧ c.alto > c.tenor ∧ c.tenor > c.bass) &&
+  (parts.zip ranges).all (fun p ↦ decide (p.2.1 ≤ p.1 c ∧ p.1 c ≤ p.2.2))
+
+theorem partch_degrees :
+    scoreDegrees = parts.map (fun part ↦ chords.map part) ∧
+    chords.all inRange = true := by decide +kernel
+
+def midiKey : Event → Int
+  | .note p _ => p.chromatic
+  | .rest _ => -1
+
+theorem partch_projection :
+    certifiedScore.voices.map (fun v ↦ v.events.map midiKey) =
+      scoreDegrees.map (fun ds ↦ ds.map (fun d ↦ Int.ofNat ((d + 3) / 6))) := by decide +kernel
+
+theorem partch_durations :
+    chords.all (fun c ↦ decide (0 < c.duration)) = true ∧
+    certifiedScore.voices.all (fun v ↦
+      decide (v.events.map Event.duration = chords.map PartchChord.duration)) = true := by decide +kernel
+
+def sevenLimit (c : PartchChord) : Bool :=
+  let pcs := parts.map (fun part ↦ (part c + 72 - c.root) % 72)
+  roots.contains c.root &&
+    ((c.shape == 1 && ({list(_CHORDS[0])} : List Nat).all (fun n ↦ pcs.contains n)) ||
+     (c.shape == 2 && ({list(_CHORDS[1])} : List Nat).all (fun n ↦ pcs.contains n)))
+
+theorem partch_seven_limit : chords.all sevenLimit = true := by decide +kernel
+
+theorem partch_progression :
+    2 ≤ chords.length ∧ chords.length ≤ 39 ∧
+    (chords.tail.map (fun c ↦ (c.root, c.shape))).Nodup ∧
+    links.all (fun p ↦ intervals.contains ((p.2.root + 72 - p.1.root) % 72)) = true := by decide +kernel
+
+def grounded (c : PartchChord) : Bool := c.bass % 72 == c.root
+
+def distance (a b : Nat) : Nat := (a - b) + (b - a)
+
+def validMotion (a b : PartchChord) : Bool :=
+  parts.all (fun part ↦ decide (distance (part a) (part b) ≤ 42)) &&
+    (decide (distance a.bass b.bass ≤ 12) || grounded b)
+
+theorem partch_motion :
+    links.all (fun p ↦ validMotion p.1 p.2) = true := by decide +kernel
+
+def endpoints : Bool :=
+  match chords.head?, chords.getLast? with
+  | some a, some b =>
+    a.root == 0 && b.root == 0 && grounded a && grounded b && a.shape == b.shape
+  | _, _ => false
+
+theorem partch_endpoints : endpoints = true := by decide +kernel
+
+theorem partch_root_positions :
+    (chords.filter grounded).length = {native['root_positions']} := by decide +kernel
+
+def steps (part : PartchChord → Nat) : Nat :=
+  (links.filter (fun p ↦ decide (distance (part p.1) (part p.2) ≤ 12))).length
+
+theorem partch_upper_steps :
+    (parts.take 3).map steps = {native['upper_steps']} := by decide +kernel
+end ComposerProof
+'''
+    scope = dict(score=['degrees_72edo', 'voice_ranges_and_order', 'projection_12edo_nearest_ties_up',
+                        'exact_durations', 'seven_limit_shapes', 'root_progression', 'distinct_chords_after_first',
+                        'voice_motion', 'endpoints', 'root_positions', 'upper_steps'],
+                 projected=[], python_only=['floating_point_hz', 'exchange_error_cents'], uncovered=['audio'])
+    return dict(source=source, expected=list(PARTCH_DECLARATIONS), source_sha256=c.digest(source),
+                status='source_generated', score_sha256=version['score_sha256'], spec_sha256=version['spec_sha256'],
+                scope=scope)
+
+
 def rewrite_partch(project: dict, start: int, end: int, *, fixed: list[list[int | None]] | None = None,
                    min_root_positions: int = 0, min_steps: int = 0, require_change: bool = True) -> dict:
     parent = c.current(project)

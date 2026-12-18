@@ -9,8 +9,8 @@ import wave
 
 from examples.composer_microtonal_peer import PARTCH, database, read_source, verify
 from Services.Composer import partch_project, render_partch, verify_partch
-from Services.Composer import composer as c
-from Services.Composer.microtonal import partch_progression, rewrite_partch
+from Services.Composer import acceptance, composer as c
+from Services.Composer.microtonal import PARTCH_DECLARATIONS, partch_certificate, partch_progression, rewrite_partch
 
 
 class PartchProgression(unittest.TestCase):
@@ -125,6 +125,73 @@ class PartchProgression(unittest.TestCase):
             self.assertEqual(restored_version['score'], version['score'])
             self.assertEqual(restored_version['spec'], version['spec'])
             self.assertEqual(verify_partch(restored_version), verify_partch(version))
+
+    def test_partch_certificate_inventory_and_scope(self):
+        rows = partch_progression(min_steps=7)
+        version = c.current(partch_project(rows, durations=['1/3', '7/6'] * 5))
+        cert = partch_certificate(version)
+        self.assertEqual(cert['status'], 'source_generated')
+        self.assertEqual(cert['expected'], list(PARTCH_DECLARATIONS))
+        source = cert['source']
+        self.assertEqual(acceptance.check_declarations(source, cert['expected']), cert['expected'])
+        self.assertEqual(cert['source_sha256'], c.digest(source))
+        self.assertEqual(cert['score_sha256'], version['score_sha256'])
+        self.assertEqual(cert['spec_sha256'], version['spec_sha256'])
+        self.assertIn(c.lean_score_literal(version['score']), source)
+        self.assertIn('floating_point_hz', cert['scope']['python_only'])
+        self.assertNotIn('hz', source.lower())
+        self.assertNotIn('native_decide', source)
+        self.assertEqual(source.count('by decide +kernel'), len(PARTCH_DECLARATIONS))
+        self.assertEqual(partch_certificate(deepcopy(version)), cert)
+        with self.assertRaisesRegex(ValueError, 'coverage mismatch'):
+            acceptance.check_declarations(source, cert['expected'][:-1])
+
+    def test_partch_certificate_rejects_rehashed_tampering(self):
+        rows = partch_progression(count=2, min_root_positions=2, min_steps=0)
+        version = c.current(partch_project(rows))
+        for field in ('degree', 'hz', 'pitch', 'duration'):
+            with self.subTest(field=field):
+                changed = deepcopy(version)
+                event = changed['score']['voices'][0][0]
+                if field == 'pitch':
+                    event['pitch']['alter'] += 1
+                elif field == 'duration':
+                    event['duration'] = [1, 2]
+                else:
+                    event['source'][field] += 1
+                changed['score_sha256'] = c.digest(changed['score'])
+                with self.assertRaisesRegex(ValueError, 'Partch score disagrees'):
+                    partch_certificate(changed)
+
+    @unittest.skipUnless(os.environ.get('COMPOSER_LEAN_ROOT'), 'requires built Musiclib')
+    def test_partch_certificate_kernel_audit(self):
+        fixed = [[418, 402, 383, 288], [416, 402, 379, 288], [418, 402, 383, 288]]
+        rows = partch_progression(count=3, min_root_positions=3, min_steps=2, fixed=fixed)
+        version = c.current(partch_project(rows, durations=['1/3', '7/6', '3/2']))
+        cert = partch_certificate(version)
+        source, expected = cert['source'], cert['expected']
+        root = Path(os.environ['COMPOSER_LEAN_ROOT'])
+        with TemporaryDirectory() as directory:
+            axioms = acceptance.audit(source, Path(directory) / 'Partch.lean', root, expected)
+            self.assertEqual(set(axioms), {'ComposerProof.' + name for name in expected})
+            mutations = {
+                'Degree': ('[[418, 416, 418]', '[[419, 416, 418]'),
+                'Duration': ('NNRat.divNat 1 3', 'NNRat.divNat 1 2'),
+                'Shape': ('⟨0, 2, 416', '⟨0, 1, 416'),
+                'Steps': ('map steps = [2, 2, 2]', 'map steps = [1, 2, 2]'),
+            }
+            score = deepcopy(version['score'])
+            score['voices'][0][0]['pitch']['alter'] += 1
+            mutations['Projection'] = (c.lean_score_literal(version['score']), c.lean_score_literal(score))
+            for label, (before, after) in mutations.items():
+                with self.subTest(label=label):
+                    self.assertIn(before, source)
+                    target = Path(directory) / f'Changed{label}.lean'
+                    with self.assertRaisesRegex(ValueError, 'Lean failed'):
+                        acceptance.audit(source.replace(before, after, 1), target, root, expected)
+                    log = target.with_suffix('.log').read_text(encoding='utf-8')
+                    self.assertIn('decide', log)
+                    self.assertIn('false', log)
 
     def test_native_render_uses_partch_frequency_and_exact_length(self):
         rows = partch_progression(count=2, min_root_positions=0, min_steps=0)
