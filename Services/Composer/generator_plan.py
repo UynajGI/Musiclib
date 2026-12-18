@@ -4,6 +4,7 @@ import json
 from bisect import bisect_right
 import re
 from collections import Counter
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from fractions import Fraction
 from itertools import chain
@@ -25,8 +26,20 @@ def pair(x):
     return [x.numerator, x.denominator]
 
 
+def _meter_series(meter, changes, bars):
+    changes = {} if changes is None else changes
+    if not isinstance(changes, Mapping) or any(type(i) != int or not 0 < i < bars for i in changes):
+        raise ValueError('meter changes require a noninitial bar index')
+    meters = []
+    for i in range(bars):
+        meter = changes.get(i, meter)
+        meters.append(meter)
+    return meters
+
+
 def _grid(meters, pickup, bars):
-    if len(meters) != bars or any(len(m) != 2 or any(type(v) != int or v <= 0 for v in m) for m in meters):
+    if len(meters) != bars or any(not isinstance(m, (tuple, list)) or len(m) != 2
+                                 or any(type(v) != int or v <= 0 for v in m) for m in meters):
         raise ValueError('one positive time signature per bar required')
     lengths = [4 * q(m) for m in meters]
     if pickup is not None:
@@ -657,6 +670,34 @@ def _validate_relatives(data):
             Relative(**rel)
 
 
+def _validate_part_meters(data):
+    maps = data['part_meters']
+    if data['version'] < 2 or not isinstance(maps, dict) or not maps:
+        raise ValueError('expected part meters in a plan of version 2 or later')
+    occupied = set(data['rhythms']) | set(data.get('bindings', {}))
+    occupied.update(g['part'] for g in data['grammars'] if g['hard'])
+    occupied.update(t['part'] for t in data.get('textures', []) if t['pattern'] or t['role'] == 'silent')
+    for part, grid in maps.items():
+        line = data['lines'].get(part)
+        if part not in data['names'] or not isinstance(line, list) or not line or part in occupied:
+            raise ValueError('part meter requires a dedicated line')
+        if (not isinstance(grid, dict) or set(grid) != {'meters', 'pickup', 'boundaries'}
+                or not isinstance(grid['meters'], list) or not grid['meters']):
+            raise ValueError('invalid part meter map')
+        meters, pickup = grid['meters'], grid['pickup']
+        if pickup is not None:
+            pickup = c.rational(pickup)
+        ticks = _grid(meters, pickup, len(meters))
+        if c.canonical(ticks) != c.canonical(grid['boundaries']) or q(ticks[-1]) != boundary(data, data['bars']):
+            raise ValueError('inconsistent part boundaries or score length')
+        if any(not isinstance(e, dict) or 'duration' not in e or type(e.get('rest')) != bool for e in line):
+            raise ValueError('invalid part event')
+        timed = c._time_voice(line)
+        if (any(a >= b for a, b, _ in timed) or timed[-1][1] != q(ticks[-1])
+                or not set(map(q, ticks[:-1])) <= {a for a, _, _ in timed}):
+            raise ValueError('line must fill each part bar exactly')
+
+
 def _validate_rhythm_sources(data):
     for part,source in data['rhythms'].items():
         if not isinstance(source,dict):
@@ -704,13 +745,7 @@ class Plan:
                     lines={}, rhythms={}, shares=[], grammars=[], locks={}, model=None, enabled=False,
                     edit=None, bpm=96, native=None)
         if meter_changes or pickup is not None:
-            changes = meter_changes or {}
-            if any(type(i) != int or not 0 < i < bars for i in changes):
-                raise ValueError('meter changes require a noninitial bar index')
-            meters = []
-            for i in range(bars):
-                meter = changes.get(i, meter)
-                meters.append(meter)
+            meters = _meter_series(meter, meter_changes, bars)
             data.update(version=3, meters=meters, pickup=None if pickup is None else pair(pickup),
                         boundaries=_grid(meters, pickup, bars))
         validate_rules(data)
@@ -759,6 +794,8 @@ class Plan:
                            or type(g.get('start'))!=int or type(g.get('end'))!=int for g in groups)
                     or {g['path']:(g['start'],g['end']) for g in groups}!=spans):
                 raise ValueError('inconsistent movement groups')
+        if 'part_meters' in data:
+            _validate_part_meters(data)
         if data['version'] >= 2:
             _validate_rhythm_sources(data)
         _validate_relatives(data)
@@ -929,6 +966,39 @@ class Plan:
         options = [[[event_data(e if isinstance(e,(Rest,Note)) else Note(duration=e)) for e in row]
                     for row in choices] for choices in domains]
         return self._update(rhythms={**data['rhythms'],self._part(part):dict(by_bar=options)})
+
+    def part_boundaries(self, part):
+        grid = self.data.get('part_meters', {}).get(self._part(part))
+        return tuple(map(q, grid['boundaries'])) if grid else self.boundaries
+
+    def polymeter(self, part, *, meter, bars, meter_changes=None, pickup=None, rhythms=None):
+        self._part(part)
+        data = self.data
+        if type(bars) != int or bars <= 0 or isinstance(pickup, bool):
+            raise ValueError('expected positive bar count and optional rational pickup')
+        if part in data['lines'] or part in data['rhythms']:
+            raise ValueError('part already has material')
+        meters = _meter_series(meter, meter_changes, bars)
+        ticks = _grid(meters, pickup, bars)
+        if q(ticks[-1]) != boundary(data, data['bars']):
+            raise ValueError('part meter must span the score length')
+        if rhythms is None:
+            rhythms = [None] * bars
+        if not isinstance(rhythms, (list, tuple)) or len(rhythms) != bars:
+            raise ValueError('expected one rhythm per part bar')
+        line = []
+        for bar, row in enumerate(rhythms):
+            length = q(ticks[bar + 1]) - q(ticks[bar])
+            if row is None:
+                row = [length]
+            if not isinstance(row, (list, tuple)):
+                raise ValueError('expected a sequence of events per part bar')
+            events = [event_data(e if isinstance(e, (Note, Rest)) else Note(duration=e)) for e in row]
+            if sum(q(e['duration']) for e in events) != length:
+                raise ValueError(f'rhythm length mismatch in part bar {bar}')
+            line.extend(events)
+        grid = dict(meters=meters, pickup=None if pickup is None else pair(pickup), boundaries=ticks)
+        return self._update(lines={**data['lines'], part: line}, part_meters={**data.get('part_meters', {}), part: grid})
 
     def layers(self, section, *, minimum, maximum):
         self.span(section)
