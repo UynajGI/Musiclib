@@ -62,6 +62,27 @@ class RelativeTransform(unittest.TestCase):
                 if os.environ.get('COMPOSER_LEAN_ROOT'):
                     audit_generator(*args, Path(directory) / f'Relative{index}.lean', Path(os.environ['COMPOSER_LEAN_ROOT']))
 
+    def test_archived_relative_source(self):
+        from hashlib import sha256
+        from Services.Composer import check_coverage
+        from Services.Composer.generator_proof import _certificate
+        line = transform([Note(Relative('degree', 3)), Rest(), Note(Relative('previous', 2)),
+                          Note(Relative('chord', 3))], axis=65, transpose=-1)
+        plan = Plan(key='C major', meter=(2, 4), sections=[('A', 2)], parts={'x': (60, 69)}).line('x', line)
+        result = solve(plan)
+        picked = result.candidates[0]
+        version = current(result.select(picked).commit())
+        old = _certificate(plan, picked.score, picked.harmony, picked.evidence, None, legacy_relative=True)
+        source = old['source'].encode()
+        self.assertEqual(sha256(source).hexdigest(), '46fc15394f9abe4916c808a17b20037d8ccdf3a0f566405b0f817c7b480db7e8')
+        self.assertIn('relative_transform', old['scope']['python_only'])
+        self.assertNotIn('relative_scale_and_chord_domains', old['scope']['projected'])
+        self.assertEqual(replay_generator(version, None, archived_source=source), old)
+        with self.assertRaisesRegex(ValueError, 'coverage mismatch'):
+            check_coverage(plan, old['source'])
+        with self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
+            replay_generator(version, None, archived_source=source + b'\n')
+
     def test_joint_support_and_cross_bar_interval(self):
         plan = Plan(key='C major', meter=(2, 4), sections=[('A', 2)], parts={'x': (63, 65)})
         source = [Note(Relative('chord', 2)), Rest(), Note(Relative('previous', 1), 2)]

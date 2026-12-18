@@ -437,7 +437,7 @@ def generator_certificate(plan, score, harmony):
     return _certificate(plan, score, harmony, verify_plan(plan, score, harmony), None)
 
 
-def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False):
+def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, legacy_relative=False):
     def _test(lines, name, expr, result):
         if facts is not None:
             facts[name] = (expr, result)
@@ -494,11 +494,16 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False):
     library = []
     if data['version'] >= 2:
         from .generator_timeline import emit
-        library.extend(emit(lines, data, score, report, _analysis, _test))
+        library.extend(emit(lines, data, score, report, _analysis, _test, include_relative=not legacy_relative))
     library.extend(_library(lines,data,score,report,_test))
     lines.append('end ComposerProof')
     source = '\n'.join(lines) + '\n'
-    expected = check_coverage(plan, source, fingerings=report.get('fingerings'))
+    if legacy_relative:
+        expected = [name for name in _expected(data, report.get('fingerings')) if not name.startswith('relative_')]
+        if sorted(re.findall(r'^theorem (\w+)', source, re.MULTILINE)) != sorted(expected):
+            raise ValueError('legacy relative declaration coverage mismatch')
+    else:
+        expected = check_coverage(plan, source, fingerings=report.get('fingerings'))
     projected = ['range']
     if data['version'] == 1 and any(name.startswith('return_') for name in expected):
         projected.append('transformed_events')
@@ -541,7 +546,9 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False):
         python_only.append('string_fingering_search')
     if data.get('section_cadences'):
         projected.append('section_bounds_and_chord_domains')
-    if any(name.startswith('relative_') for name in expected):
+    if legacy_relative:
+        python_only.append('relative_transform')
+    elif any(name.startswith('relative_') for name in expected):
         projected.append('relative_scale_and_chord_domains')
     uncovered = ['domain_optimality','listening']
     if (data['version'] == 1 and not data.get('chorale')) or not data.get('cadence'):
@@ -807,6 +814,10 @@ def replay_generator(version, parent, *, archived_source: bytes | None = None):
     proof = _certificate(plan, score, harmony, evidence, None)
     if archived_source is None or archived_source == proof['source'].encode():
         return proof
+    if any(name.startswith('relative_') for name in proof['expected']):
+        legacy = _certificate(plan, score, harmony, evidence, None, legacy_relative=True)
+        if archived_source == legacy['source'].encode():
+            return legacy
     rules = evidence.get('formal_rules', [])
     if frozen['plan']['version'] == 1 and rules and all(row['rule']['kind'] != 'sonority' for row in rules):
         legacy = _certificate(plan, score, harmony, evidence, None, dyad_v1=True)

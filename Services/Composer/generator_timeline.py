@@ -645,14 +645,14 @@ def speciesOK (x y : Voice) (limit lo hi : Nat) : Bool :=
 '''
 
 
-def emit(lines, data, score, report, analysis, test):
+def emit(lines, data, score, report, analysis, test, *, include_relative):
     structure = (data.get('phrases') or data.get('textures') or data.get('contours') or
                  any(g['hard'] for g in data['grammars']))
     ordinary = 'track' in data and not data['chorale']
     windows = data.get('window_proof')==1
     species = data.get('first_species')
     witnesses = any(row['status'] == 'feasible' for row in report.get('fingerings', {}).values())
-    relative = list(relative_events(data))
+    relative = list(relative_events(data)) if include_relative else []
     if not any((structure, data['shares'], ordinary, data.get('densities'), windows, species, relative,
                 data.get('lyrics'), data.get('workloads'), witnesses, data.get('section_cadences'))):
         return []
