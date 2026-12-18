@@ -147,12 +147,14 @@ def _shortest_paths(data, chords, candidates, metrics, omission_cost, limit):
         return omission_cost * len(set(chord['tones']).difference(p % 12 for p in row))
 
     # Paths ending at the same row have identical possible continuations.
-    prefixes = {row: [(penalty(chords[0], row), row, None)] for row in candidates[0]}
+    prefixes: dict[tuple[int, ...], list[tuple]] = {
+        row: [(penalty(chords[0], row), row, None)] for row in candidates[0]
+    }
     for index, rows in enumerate(candidates[1:], 1):
         before, now = chords[index - 1], chords[index]
         if data['functional'] and not connects(before, now):
             return
-        layer = {}
+        layer: dict[tuple[int, ...], list[tuple]] = {}
         for current in rows:
             best = None
             incoming = []

@@ -75,6 +75,34 @@ class PartchProgression(unittest.TestCase):
                 self.assertLessEqual(abs(entry['error_cents']), 1)
                 self.assertAlmostEqual(entry['target_hz'], 440 * 2 ** ((entry['degree'] - 414) / 72))
 
+    def test_exchange_and_delivery_keep_native_source(self):
+        from Services.Composer import release
+        import zipfile
+        rows = partch_progression(count=2, min_root_positions=0, min_steps=0)
+        project = partch_project(rows, durations=[1, 3])
+        version = c.current(project)
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'piece.zip'
+            release.package(project, path, inputs={'count': 2})
+            release.replay(path, None)
+            with zipfile.ZipFile(path) as archive:
+                self.assertIn('native_audio.py', archive.namelist())
+                self.assertEqual(json.loads(archive.read('tuning.json')), verify_partch(version))
+                reports = json.loads(archive.read('projection.json'))
+                for fmt in ('midi', 'musicxml', 'lilypond'):
+                    self.assertIn('native_tuning', reports[fmt]['losses'])
+                    self.assertEqual(reports[fmt], c.exchange(version, fmt)[1])
+
+    @unittest.skipUnless(os.environ.get('COMPOSER_SOUNDFONT'), 'requires rendering tools')
+    def test_render_both_tunings(self):
+        from Services.Composer.render import render
+        rows = partch_progression(count=2, min_root_positions=0, min_steps=0)
+        with TemporaryDirectory() as directory:
+            report = render(partch_project(rows), directory, os.environ['COMPOSER_SOUNDFONT'])
+            self.assertEqual(report['full_score']['projection'], '12-EDO-nearest-ties-up')
+            self.assertTrue((Path(directory) / report['native']['mix']).is_file())
+            self.assertEqual(len(report['native']['pitches']), 8)
+
     def test_native_tampering_is_detected(self):
         rows = partch_progression(count=2, min_root_positions=0, min_steps=0)
         version = c.current(partch_project(rows, durations=[Fraction(1, 3), Fraction(2, 3)]))

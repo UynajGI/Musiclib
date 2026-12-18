@@ -118,6 +118,10 @@ def render(project: dict, output: str | Path, soundfont: str | Path, bpm: int | 
     if report['voice_onset_error_spread_frames'] > 11025:
         raise ValueError('rendered voices are not synchronized')
     report['tail_frames'] = full['frames'] - minimum_frames
+    if 'partch' in version['spec']:
+        from Services.Composer.microtonal import render_partch
+        report['native'] = render_partch(version, out)
+        report['full_score']['projection'] = report['native']['projection']
     for rule in version['spec']['rules']:
         if rule['id'] == 'bhupali':
             report['native'] = native_mode(version, out, bpm, rule)

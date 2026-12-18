@@ -236,11 +236,17 @@ assert set(progressions) == {('I','I','V','I'), ('I','I','V7','I')}
 `partch_progression` 在 72 平均律中使用 Partch 七限和弦表，返回从高到低的四声部音高和频率。A4 对应第 414 级和 440 Hz。`min_steps` 按每个上声部的相邻衔接统计，级进距离至多 12 级。无解时返回空列表。
 
 ```python
-from Services.Composer import partch_progression
+from Services.Composer import current, partch_progression, partch_project, render_partch, verify_partch
 
 chords = partch_progression(count=10, min_root_positions=6, min_steps=7)
-assert len(chords) == 10 and all(len(row['hz']) == 4 for row in chords)
+project = partch_project(chords, durations=['1/2', '3/2'] * 5, bpm=120)
+version = current(project)
+assert verify_partch(version)['rows'] == chords
+report = render_partch(version, 'partch')
+assert len(report['pitches']) == 40
 ```
+
+`partch_project` 为每个和弦指定一个以四分音符为单位的时值。`verify_partch` 从原始和弦重建并核对四声部、频率、时值和谱面摘要。`render_partch` 直接按原生频率合成四条正弦波分轨和 `native-mix.wav`。常规 `render` 同时输出原生音频与十二平均律近似音频。MIDI、MusicXML 和 LilyPond 采用最近的半音，正好居中时向上取整。交付包在 `tuning.json` 保存原生调律，在 `projection.json` 记录调律损失。
 
 `parallel_rewrite` 对每一代的全部符号同时应用替换规则，返回含初始材料在内的各代。`harmonize_motifs` 按动机的起始标记划分七和弦时段，返回和弦与音符，音符按 MIDI 音高、起点、时值排列。无解时返回 `None`。以上三个专用求解器各自输出音乐材料，未生成通用 `solve` 的工程和 Lean 证书。
 

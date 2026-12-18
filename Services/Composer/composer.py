@@ -1912,7 +1912,7 @@ def exchange(version: dict, fmt: str) -> tuple[bytes, dict]:
         losses.extend(['player_assignment','technique'])
         if fmt != 'musicxml' and any(p['written_shift'] for p in instruments(version)):
             losses.append('written_pitch')
-    if plan.get('native') or any(r['id']=='bhupali' for r in version['spec']['rules']):
+    if 'partch' in version['spec'] or plan.get('native') or any(r['id']=='bhupali' for r in version['spec']['rules']):
         losses.append('native_tuning')
 
     def projection(score):
