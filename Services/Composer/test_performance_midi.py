@@ -1,11 +1,12 @@
 from copy import deepcopy
 from fractions import Fraction
+from hashlib import sha256
 from io import BytesIO
 import unittest
 
 import mido
 
-from Services.Composer import Note, Plan, current, exchange, keyboard_reduction, performance_midi, solve
+from Services.Composer import Note, Plan, Rest, current, exchange, keyboard_reduction, performance_midi, solve
 
 
 def piano():
@@ -28,6 +29,11 @@ class PerformanceMidi(unittest.TestCase):
         version = commit(plan)
         payload, report = performance_midi(version)
         self.assertEqual(performance_midi(version), (payload, report))
+        self.assertEqual(sha256(payload).hexdigest(), '5b6c436be6bd62d42d81d3b73cce0da6e68d64a62a710a4952bae315874dd7a7')
+        self.assertEqual(report, dict(ppqn=9600, end_tick=38400, max_error_us=[125, 6], tempo_changes=1,
+                                      tracks=[dict(part=p, port=0, channel=i, pedal_intervals=2)
+                                              for i, p in enumerate(('r', 'l'))],
+                                      score_sha256=version['spec']['generator']['evidence']['score_sha256']))
         midi = mido.MidiFile(file=BytesIO(payload))
         self.assertAlmostEqual(midi.length, 3)
         self.assertEqual([m.tempo for m in midi.tracks[0] if m.type == 'set_tempo'], [1000000, 500000])
@@ -57,6 +63,59 @@ class PerformanceMidi(unittest.TestCase):
         bad['spec']['generator']['evidence']['sustain']['solo'] = []
         with self.assertRaisesRegex(ValueError, 'evidence'):
             performance_midi(bad)
+
+    def test_pizzicato_retrigger_and_instrument_change(self):
+        base = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'x': (60, 60), 'y': (62, 62)})
+        base = base.line('x', [Note(60), Note(60), Rest(1), Note(60)]).line('y', [Rest(2), Note(62), Rest(1)])
+        base = base.ensemble({'x': dict(player='solo', instrument='violin', technique='pizzicato', change_ms=0),
+                              'y': dict(player='solo', instrument='flute', technique='flutter')})
+        version = commit(base.perform(seed=3, tempi=[(2, 120)]))
+        ordinary, losses = exchange(version, 'midi')
+        payload, report = performance_midi(version)
+        self.assertEqual(exchange(version, 'midi')[0], ordinary)
+        self.assertIn('technique', losses['losses'])
+        self.assertEqual([m.program for t in mido.MidiFile(file=BytesIO(ordinary)).tracks
+                          for m in t if m.type == 'program_change'], [40, 73])
+        self.assertEqual(report['techniques'], [
+            dict(part='x', instrument='violin', technique='pizzicato', base_program=40, program=45, status='mapped'),
+            dict(part='y', instrument='flute', technique='flutter', base_program=73, program=None, status='unmapped')])
+        midi = mido.MidiFile(file=BytesIO(payload))
+        messages = [[], []]
+        tick = 0
+        for msg in mido.merge_tracks(midi.tracks):
+            tick += msg.time
+            if not msg.is_meta:
+                messages[msg.channel].append((tick, msg.type, getattr(msg, 'program', None)))
+        self.assertEqual(messages[0], [
+            (0, 'program_change', 40), (0, 'program_change', 45), (0, 'note_on', None),
+            (9600, 'note_off', None), (9600, 'note_on', None),
+            (19200, 'note_off', None), (19200, 'program_change', 40),
+            (28800, 'program_change', 45), (28800, 'note_on', None),
+            (38400, 'note_off', None), (38400, 'program_change', 40)])
+        self.assertEqual(messages[1], [(0, 'program_change', 73), (19200, 'note_on', None), (28800, 'note_off', None)])
+
+    def test_pizzicato_requires_strings_family(self):
+        base = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'x': (60, 60)})
+        base = base.line('x', [Note(60, 4)]).perform(seed=1)
+        model = base.ensemble({'x': 'violin'}).data['ensemble']['x']['model']
+        for family, name, expected in [('woodwind', 'violin', [73]), ('strings', 'solo', [43, 45, 43])]:
+            with self.subTest(family=family):
+                registry = {name: dict(model, family=family, program=expected[0])}
+                assignment = {'x': dict(instrument=name, technique='pizzicato')}
+                payload, report = performance_midi(commit(base.ensemble(assignment, registry=registry)))
+                track = mido.MidiFile(file=BytesIO(payload)).tracks[1]
+                self.assertEqual([m.program for m in track if m.type == 'program_change'], expected)
+                self.assertEqual(report['techniques'][0]['program'], 45 if family == 'strings' else None)
+
+    def test_legacy_orchestra_pizzicato_and_unmapped_technique(self):
+        base = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'x': (60, 60)})
+        base = base.line('x', [Rest(1), Note(60, 2), Rest(1)]).perform(seed=1)
+        for desk, technique, programs in [('cello', 'pizzicato', [42, 45, 42]), ('viola', 'mute', [41])]:
+            with self.subTest(desk=desk):
+                payload, report = performance_midi(commit(base.orchestrate({'x': (desk, technique)})))
+                track = mido.MidiFile(file=BytesIO(payload)).tracks[1]
+                self.assertEqual([m.program for m in track if m.type == 'program_change'], programs)
+                self.assertEqual(report['techniques'][0]['status'], 'mapped' if len(programs) > 1 else 'unmapped')
 
     def test_delivery_recomputes_performance_track(self):
         from pathlib import Path

@@ -45,6 +45,29 @@ def _ticks(data, times):
     return ticks, tempo, max(errors)
 
 
+def _technique(data, part, instrument, channel):
+    assignment = data.get('ensemble', {}).get(part) or data.get('orchestra', {}).get(part, {})
+    technique = assignment.get('technique', 'ordinary')
+    if technique == 'ordinary':
+        return None
+    name = instrument.get('name')
+    strings = instrument.get('family') == 'strings' if 'family' in instrument else name in ('violin', 'viola', 'cello')
+    program = 45 if channel != 9 and strings and technique == 'pizzicato' else None
+    return dict(part=part, instrument=name, technique=technique, base_program=instrument['program'],
+                program=program, status='mapped' if program is not None else 'unmapped')
+
+
+def _program_changes(line, base, program):
+    active = False
+    for a, b, event in line:
+        sounding = event['pitch'] is not None
+        if active != sounding:
+            yield a, program if sounding else base
+            active = sounding
+    if active:
+        yield b, base
+
+
 def performance_midi(version: dict) -> tuple[bytes, dict]:
     import mido
 
@@ -68,6 +91,7 @@ def performance_midi(version: dict) -> tuple[bytes, dict]:
         last = tick
     conductor.append(mido.MetaMessage('end_of_track', time=end-last))
     routes = []
+    techniques = []
     drums = 0
     velocities = {e['id']: e['velocity'] for e in evidence['performance']}
     for index, (part, instrument) in enumerate(zip(data['names'], c.instruments(version), strict=True)):
@@ -84,6 +108,13 @@ def performance_midi(version: dict) -> tuple[bytes, dict]:
         if channel != 9:
             track.append(mido.Message('program_change', program=instrument['program'], channel=channel))
         events = []
+        mapping = _technique(data, part, instrument, channel)
+        if mapping:
+            techniques.append(mapping)
+            program = mapping['program']
+            if program is not None and program != instrument['program']:
+                for beat, value in _program_changes(lines[part], instrument['program'], program):
+                    events.append((ticks[beat], 3, mido.Message('program_change', program=value, channel=channel)))
         player = data.get('ensemble', {}).get(part, {}).get('player')
         spans = data['performance'].get('sustain', {}).get(player, [])
         for a, b in spans:
@@ -94,7 +125,7 @@ def performance_midi(version: dict) -> tuple[bytes, dict]:
             if event['pitch'] is None:
                 continue
             key = c._midi_pitch(event['pitch'])
-            events.append((ticks[a], 3, mido.Message('note_on', note=key, channel=channel,
+            events.append((ticks[a], 4, mido.Message('note_on', note=key, channel=channel,
                                                      velocity=velocities[event['id']])))
             events.append((ticks[b], 2, mido.Message('note_off', note=key, channel=channel, velocity=0)))
         last = 0
@@ -105,5 +136,8 @@ def performance_midi(version: dict) -> tuple[bytes, dict]:
         routes.append(dict(part=part, port=port, channel=channel, pedal_intervals=len(spans)))
     output = BytesIO()
     midi.save(file=output)
-    return output.getvalue(), dict(ppqn=_PPQN, end_tick=end, tracks=routes, max_error_us=pair(error),
-                                   tempo_changes=len(tempo)-1, score_sha256=evidence['score_sha256'])
+    report = dict(ppqn=_PPQN, end_tick=end, tracks=routes, max_error_us=pair(error),
+                  tempo_changes=len(tempo)-1, score_sha256=evidence['score_sha256'])
+    if techniques:
+        report['techniques'] = techniques
+    return output.getvalue(), report
