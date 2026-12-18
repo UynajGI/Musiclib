@@ -91,7 +91,9 @@ def check_score(version):
     melody, series = score['voices']
     cycle = Fraction(*plan.data['native']['cycle'])
     mode = melody[0]['source']['mode']
-    if [Fraction(*event['duration']) for event in melody] != list(CYCLES[cycle]) * 3:
+    if cycle.denominator != 1 or cycle.numerator not in CYCLES:
+        raise ValueError('unknown rhythm cycle')
+    if [Fraction(*event['duration']) for event in melody] != list(CYCLES[cycle.numerator]) * 3:
         raise ValueError('wrong rhythm cycle')
     if [Fraction(*r['onset']) for r in report['native'] if r['landing']] != [0, cycle, 2 * cycle]:
         raise ValueError('missing cycle landing')

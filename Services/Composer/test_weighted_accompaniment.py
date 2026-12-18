@@ -42,6 +42,59 @@ class WeightedAccompanimentTests(unittest.TestCase):
                              [Fraction(n, 3) for n in (2, 1, 10, 5, 3, 3)])
             self.assertEqual(''.join(e['pitch']['letter'] for e in voice), letters)
 
+    def test_local_chord_sampling_and_replay(self):
+        from Services.Composer import current, reopen
+        plan = Plan(key='C major', meter=(4, 4), sections=[('A', 2)],
+                    parts={'x': (60, 71), 'y': (60, 71), 'bass': (36, 47)})
+        plan = plan.progression([(1, 'I'), (5, 'IV7'), (2, 'I')], functional=False)
+        plan = plan.accompany('bass', 'bass', pattern=[1])
+        plan, _ = weighted_accompaniment(plan, ['x', 'y'], 'chord', [(1, [1])], seed=1, sampling_unit='harmony')
+        result = solve(plan, max_solutions=1)
+        selected = result.select(result.candidates[0])
+        project = selected.commit()
+        original = current(project)['score']['voices']
+        edit = selected.reopen(part='x', beats=(1, 6), fields=['rhythm'])
+        options = [(1, [3, 0, 1]), (3, [3, 0, 1, 1])]
+        with self.assertRaisesRegex(ValueError, 'locked'):
+            weighted_accompaniment(edit, ['x', 'y'], 'chord', options, seed=7, beats=(1, 6), sampling_unit='harmony')
+        edit = reopen(edit, part='y', beats=(1, 6), fields=['rhythm'])
+        updated, record = weighted_accompaniment(edit, ['x', 'y'], 'chord', options, seed=7,
+                                                 beats=(1, 6), sampling_unit='harmony')
+        saved = json.loads(json.dumps(record))
+        replay, repeated = weighted_accompaniment(edit, saved['voices'], saved['style'],
+                                                 zip(saved['weights'], saved['patterns'], strict=True),
+                                                 seed=saved['seed'], beats=saved['beats'], sampling_unit='harmony')
+        self.assertEqual((updated.data, record), (replay.data, repeated))
+        choice, = record['choices']
+        self.assertEqual((choice['slot'], choice['start'], choice['end']), (1, [1, 1], [6, 1]))
+        result = solve(updated, max_solutions=1)
+        result.select(result.candidates[0]).commit(project)
+        changed = current(project)['score']['voices']
+        self.assertEqual(original[2], changed[2])
+        for part, before, after in zip(('x', 'y'), original[:2], changed[:2], strict=True):
+            self.assertEqual(before[::2], [after[0], after[-1]])
+            self.assertIsNone(after[2]['pitch'])
+            self.assertEqual(updated.data['lines'][part][2]['origin'][0]['slot'], 1)
+            self.assertEqual(sum(Fraction(*e['duration']) for e in after[1:-1]), 5)
+
+    def test_drum_window_and_partial_unit(self):
+        plan = Plan(key='C major', meter=(4, 4), sections=[('A', 3)], parts={'kit': (35, 81)})
+        plan, _ = weighted_accompaniment(plan, 'kit', 'drums', [(1, [36, 38])], seed=1)
+        result = solve(plan, max_solutions=1)
+        selected = result.select(result.candidates[0])
+        edit = selected.reopen(part='kit', beats=(4, 8), fields=['rhythm'])
+        for beats, reason in [((4, 6), 'sampling units'), ((4, 7), 'cuts through'), ((0, 4), 'locked')]:
+            with self.assertRaisesRegex(ValueError, reason):
+                weighted_accompaniment(edit, 'kit', 'drums', [(1, [42])], seed=1, beats=beats)
+        with self.assertRaisesRegex(ValueError, 'pitched'):
+            weighted_accompaniment(edit, 'kit', 'bass', [(1, [1])], seed=1, beats=(4, 8))
+        changed, record = weighted_accompaniment(edit, 'kit', 'drums', [(1, [42, 0, 51])], seed=1, beats=(4, 8))
+        self.assertEqual(record['choices'][0]['bar'], 1)
+        before, = selected.candidate.score['voices']
+        after, = self.realize(changed)
+        self.assertEqual(before[:2] + before[-2:], after[:2] + after[-2:])
+        self.assertEqual([e['duration'] for e in after[2:-2]], [[4, 3]] * 3)
+
     def test_uniform_pattern_matches_accompany(self):
         base = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'kit': (35, 81), 'low': (36, 48)})
         base = base.progression([(1, 'I'), (3, 'IV')], functional=False)

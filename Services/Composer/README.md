@@ -626,6 +626,8 @@ assert all(row['octaves'] == 0 for row in report['kept'] if row['part'] != 'inne
 
 `weighted_accompaniment(plan, 'kit', 'drums', [(3, [36, 42, 38, 42]), (1, [(51, 2), 42, 38])], seed=17)` 返回新工程和抽样记录。默认每小节按正整数权重选择一次音型，传入 `sampling_unit='harmony'` 时改为逐和声时段抽样。`(键号, 单位数)` 指定正有理数相对时值，单个整数占一个单位。每次用相应时段的实际长度折算，和弦声部共享一次抽样。`bass` 与 `chord` 的音高按起音处的和弦解析。抽样记录含种子、候选和每小节的抽样值与索引。
 
+要替换已有伴奏，先用 `Selection.reopen` 为每个目标声部开放 `rhythm`，再将同一区间作为 `beats` 传入 `weighted_accompaniment`。区间须覆盖完整小节或完整和声时段，边界不得截断原有事件。随机序列从窗口起点开始，抽样记录沿用原曲的 `bar` 或 `slot` 编号。鼓组保持原轨道类型，和弦声部共享节奏。`composer_jazz.py` 用这个接口单独替换 G7 小节。
+
 `pedal_bass` 在普通 `progression` 的末声部生成独立持续低音。全曲只发音一次，取首和弦根音，结束时须属于末和弦，音高不超过其他声部。中间和弦允许与持续音不协和。和声报告的 `bass` 与转位取上方声部的最低音。`pedal_bass_checked` 从实谱核对持续低音。`pedal` 仍参与每个时段的转位与和弦音检查。
 
 ```python

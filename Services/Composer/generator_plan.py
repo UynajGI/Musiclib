@@ -1075,6 +1075,10 @@ class Plan:
         if (not isinstance(parts, (list, tuple)) or not parts or not all(isinstance(p, str) for p in parts)
                 or len(set(parts)) != len(parts) or len(parts) != count or not set(parts) <= set(data['names'])):
             raise ValueError('expected one distinct part per rhythm voice')
+        self._check_line_window(parts, beats, drums=False)
+
+    def _check_line_window(self, parts, beats, *, drums):
+        data = self.data
         occupied = set(data['rhythms']) | {r['part'] for r in data.get('phrases', [])}
         occupied.update(t['part'] for t in data.get('textures', []) if t['pattern'] or t['role'] == 'silent')
         if beats is None:
@@ -1092,8 +1096,10 @@ class Plan:
         for part in parts:
             if not {'pitch', 'duration', 'onset', 'rest'} <= edit_fields(data, part, start, stop):
                 raise ValueError('rhythm window is locked')
-            if part not in data['lines'] or part in data.get('bindings', {}) or part in data.get('drum_parts', []):
-                raise ValueError('expected a pitched line without a material binding')
+            if (part not in data['lines'] or part in data.get('bindings', {})
+                    or (part in data.get('drum_parts', [])) != drums):
+                kind = 'drum' if drums else 'pitched'
+                raise ValueError(f'expected a {kind} line without a material binding')
             for a, b, item in c._time_voice(data['lines'][part]):
                 if a < start < b or a < stop < b:
                     raise ValueError('rhythm window cuts through an event')
@@ -1118,19 +1124,22 @@ class Plan:
                 continue
             if remaining < 0 or remaining > 0 and fit == 'exact':
                 raise ValueError('rhythm length must match the edit window')
-            data = plan.data
-            old = data['edit']['score']['voices'][data['names'].index(part)]
-            identities = {(a, b): event['id'] for a, b, event in c._time_voice(old)}
-            prefix, suffix = [], []
-            for a, b, item in c._time_voice(data['lines'][part]):
-                if b <= start or a >= stop:
-                    kept = item if item['id'] else dict(item, id=identities[a, b])
-                    (prefix if b <= start else suffix).append(kept)
-            revision = c.digest([data['edit']['parent'], part, pair(start), pair(stop)])
-            middle = [dict(event_data(e), id=f'rhythm:{revision}:{i}') for i, e in enumerate(events)]
-            data['lines'][part] = prefix + middle + suffix
-            plan = Plan.restore(data)
+            plan = plan._replace_line_window(part, events, start, stop, 'rhythm')
         return plan
+
+    def _replace_line_window(self, part, events, start, stop, operation):
+        data = self.data
+        old = data['edit']['score']['voices'][data['names'].index(part)]
+        identities = {(a, b): event['id'] for a, b, event in c._time_voice(old)}
+        prefix, suffix = [], []
+        for a, b, item in c._time_voice(data['lines'][part]):
+            if b <= start or a >= stop:
+                kept = item if item['id'] else dict(item, id=identities[a, b])
+                (prefix if b <= start else suffix).append(kept)
+        revision = c.digest([data['edit']['parent'], part, pair(start), pair(stop)])
+        middle = [dict(event_data(e), id=f'{operation}:{revision}:{i}') for i, e in enumerate(events)]
+        data['lines'][part] = prefix + middle + suffix
+        return Plan.restore(data)
 
     def lyrics(self, part, syllables):
         entries = [dict(onset=pair(t), text=text) for t, text in syllables]

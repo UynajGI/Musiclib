@@ -22,12 +22,9 @@ def composition(seed, melody_weights, piano_weights, bass):
     for section in HARMONY:
         plan = plan.phrase('lead', section, grammar)
     options = zip(piano_weights, PATTERNS, strict=True)
-    accompanied, record = weighted_accompaniment(plan, 'piano', 'chord', options, seed=seed)
+    plan, _ = weighted_accompaniment(plan, 'piano', 'chord', options, seed=seed)
     if bass is None:
-        return accompanied.accompany('bass', 'bass', pattern=[1])
-    # Section textures keep the sampled bars individually editable.
-    for section, choice in zip(HARMONY, record['choices'], strict=True):
-        plan = plan.texture('piano', section, 'accompaniment', pattern=PATTERNS[choice['index']])
+        return plan.accompany('bass', 'bass', pattern=[1])
     return plan.line('bass', [Note(key, 4) for key in bass]).lock('bass', LOCK)
 
 
@@ -54,7 +51,7 @@ def midi(event):
 
 
 def bars(line):
-    groups = [[] for _ in HARMONY]
+    groups: list[list[dict]] = [[] for _ in HARMONY]
     beat = Fraction(0)
     for event in line:
         index = beat // 4
@@ -127,7 +124,8 @@ def run(seed, *, bass=None, melody_weights=WEIGHTS, piano_weights=WEIGHTS, direc
     piano = solo.reopen(part='piano', beats=span, fields=['rhythm'])
     old = bars(solo.candidate.score['voices'][1])[1]
     pattern = next(p for p in PATTERNS if len(p) != len(old))
-    choose(piano.texture('piano', 'V7', 'accompaniment', pattern=pattern), seed, 1).commit(project)
+    changed, _ = weighted_accompaniment(piano, 'piano', 'chord', [(1, pattern)], seed=seed, beats=span)
+    choose(changed, seed, 1).commit(project)
     if project['versions'][0] != original:
         raise ValueError('parent mutated')
     check_project(project)

@@ -28,7 +28,7 @@ def _pattern(cells, style, width, size):
     return result
 
 
-def weighted_accompaniment(plan, voices, style, alternatives, *, seed, sampling_unit='bar'):
+def weighted_accompaniment(plan, voices, style, alternatives, *, seed, sampling_unit='bar', beats=None):
     data = plan.data
     if sampling_unit not in ('bar', 'harmony'):
         raise ValueError('expected bar or harmony sampling unit')
@@ -42,7 +42,19 @@ def weighted_accompaniment(plan, voices, style, alternatives, *, seed, sampling_
         raise ValueError('distinct voices and valid style required')
     if style != 'chord' and len(voices) != 1:
         raise ValueError('one voice required for bass or drums')
-    width = min(len(tones(data, i, s)) for i, span in enumerate(track(data)) for s in span['choices'])
+    harmony = track(data)
+    if sampling_unit == 'bar':
+        spans = [(boundary(data, i), boundary(data, i + 1)) for i in range(data['bars'])]
+    else:
+        spans = [(q(span['start']), q(span['end'])) for span in harmony]
+    first, last = spans[0][0], spans[-1][1]
+    if beats is not None:
+        plan._check_line_window(voices, beats, drums=style == 'drums')
+        first, last = map(q, beats)
+        if not any(a == first for a, _ in spans) or not any(b == last for _, b in spans):
+            raise ValueError('expected complete sampling units')
+    width = min(len(tones(data, i, s)) for i, span in enumerate(harmony)
+                if q(span['start']) < last and first < q(span['end']) for s in span['choices'])
     weights, patterns = [], []
     for weight, cells in alternatives:
         if type(weight) is not int or weight <= 0:
@@ -55,11 +67,9 @@ def weighted_accompaniment(plan, voices, style, alternatives, *, seed, sampling_
     rng = Random(seed)
     lines: dict[str, list[Note | Rest]] = {v: [] for v in voices}
     choices = []
-    if sampling_unit == 'bar':
-        spans = [(boundary(data, i), boundary(data, i + 1)) for i in range(data['bars'])]
-    else:
-        spans = [(q(span['start']), q(span['end'])) for span in track(data)]
     for number, (start, end) in enumerate(spans):
+        if start < first or end > last:
+            continue
         draw = rng.randrange(limits[-1])
         index = bisect_right(limits, draw)
         pattern = patterns[index]
@@ -67,15 +77,23 @@ def weighted_accompaniment(plan, voices, style, alternatives, *, seed, sampling_
         choice = dict(start=pair(start), end=pair(end), index=index, draw=draw, unit=pair(step))
         choice['bar' if sampling_unit == 'bar' else 'slot'] = number
         choices.append(choice)
-        for value, units in pattern:
+        for cell, (value, units) in enumerate(pattern):
             duration = step * q(units)
+            origin = () if beats is None else (dict(source='weighted_accompaniment', style=style,
+                                                     seed=seed, cell=cell, **choice),)
             for i, line in enumerate(lines.values()):
                 if not value:
-                    line.append(Rest(duration))
+                    line.append(Rest(duration, origin=origin))
                     continue
                 pitch = value if style == 'drums' else Relative('chord', value + i)
-                line.append(Note(pitch, duration))
+                line.append(Note(pitch, duration, origin=origin))
+    record = dict(style=style, voices=list(voices), seed=seed, sampling_unit=sampling_unit,
+                  weights=weights, patterns=patterns, choices=choices)
+    if beats is not None:
+        record['beats'] = [pair(first), pair(last)]
+        for name, line in lines.items():
+            plan = plan._replace_line_window(name, line, first, last, 'accompaniment')
+        return plan, record
     for name, line in lines.items():
         plan = plan.drum_line(name, line) if style == 'drums' else plan.line(name, line)
-    return plan, dict(style=style, voices=list(voices), seed=seed, sampling_unit=sampling_unit,
-                      weights=weights, patterns=patterns, choices=choices)
+    return plan, record
