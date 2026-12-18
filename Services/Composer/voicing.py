@@ -1,5 +1,7 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 from fractions import Fraction
+from heapq import heapify, heappop, heappush
 
 from . import composer as c
 from .generator import _bars
@@ -123,36 +125,66 @@ def _prepare(data, fixed_outer):
     return spans, labels, keys, chords, candidates
 
 
-def _shortest_path(data, chords, candidates, metrics, omission_cost):
+def _merge_prefixes(incoming, prefixes, limit):
+    # Each edge shifts all costs for its predecessor by the same amount.
+    if limit == 1:
+        yield min(incoming)
+        return
+    heapify(incoming)
+    for _ in range(limit):
+        if not incoming:
+            break
+        cost, row, rank = heappop(incoming)
+        yield cost, row, rank
+        paths = prefixes[row]
+        if rank + 1 < len(paths):
+            delta = paths[rank + 1][0] - paths[rank][0]
+            heappush(incoming, (cost + delta, row, rank + 1))
+
+
+def _shortest_paths(data, chords, candidates, metrics, omission_cost, limit):
     def penalty(chord, row):
         return omission_cost * len(set(chord['tones']).difference(p % 12 for p in row))
 
-    costs = {row: penalty(chords[0], row) for row in candidates[0]}
-    parents = []
+    # Paths ending at the same row have identical possible continuations.
+    prefixes = {row: [(penalty(chords[0], row), row, None)] for row in candidates[0]}
     for index, rows in enumerate(candidates[1:], 1):
         before, now = chords[index - 1], chords[index]
         if data['functional'] and not connects(before, now):
-            return None
-        best: dict[tuple[int, ...], tuple[int, tuple[int, ...]]] = {}
+            return
+        layer = {}
         for current in rows:
-            for previous, cost in costs.items():
+            best = None
+            incoming = []
+            for previous, paths in prefixes.items():
                 metrics['transition_checks'] += 1
                 if not all(resolution(before, now, a, b, data['version'])
                            for a, b in zip(previous, current, strict=True)):
                     continue
                 movement = sum(abs(a - b) for a, b in zip(previous[1:-1], current[1:-1], strict=True))
-                edge = (cost + movement, previous)
-                if current not in best or edge < best[current]:
-                    best[current] = edge
-        if not best:
-            return None
-        parents.append({row: previous for row, (_, previous) in best.items()})
-        costs = {row: cost + penalty(now, row) for row, (cost, _) in best.items()}
-    cost, last = min((value, row) for row, value in costs.items())
-    path = [last]
-    for layer in reversed(parents):
-        path.append(layer[path[-1]])
-    return cost, tuple(zip(*reversed(path), strict=True))
+                edge = (paths[0][0] + movement, previous, 0)
+                if limit > 1:
+                    incoming.append(edge)
+                elif best is None or edge < best:
+                    best = edge
+            if best is not None:
+                cost, row, _ = best
+                layer[current] = [(cost + penalty(now, current), current, prefixes[row][0])]
+            elif incoming:
+                extra = penalty(now, current)
+                layer[current] = [(cost + extra, current, prefixes[row][rank])
+                                  for cost, row, rank in _merge_prefixes(incoming, prefixes, limit)]
+        if not layer:
+            return
+        prefixes = layer
+    finals = [(paths[0][0], row, 0) for row, paths in prefixes.items()]
+    for cost, row, rank in _merge_prefixes(finals, prefixes, limit):
+        node = prefixes[row][rank]
+        path = []
+        while node is not None:
+            _, current, node = node
+            path.append(current)
+        yield cost, tuple(zip(*reversed(path), strict=True))
 
 
 def _realize(data, pitches, chords):
@@ -171,11 +203,7 @@ def _realize(data, pitches, chords):
     return dict(version=1, voices=voices)
 
 
-def solve(plan: Plan, *, fixed_outer: tuple[str, str], require_complete: bool = False,
-          omission_cost: int = 0, parts: tuple[str, ...] | None = None) -> VoicingResult:
-    """Minimize inner motion and omissions. Explicit parts select a high-to-low subproblem
-    whose feasibility and evidence exclude other voices and project-level constraints.
-    """
+def _results(plan, fixed_outer, require_complete, omission_cost, parts, limit):
     if not isinstance(plan, Plan):
         raise TypeError('expected a Composer Plan')
     if type(require_complete) is not bool:
@@ -196,22 +224,46 @@ def solve(plan: Plan, *, fixed_outer: tuple[str, str], require_complete: bool = 
     if parts is not None:
         metrics['scope'] = 'selected_parts'
     empty = any(not row for row in candidates)
-    solution = None if empty else _shortest_path(data, chords, candidates, metrics, omission_cost)
-    if solution is None:
+    solutions = () if empty else _shortest_paths(data, chords, candidates, metrics, omission_cost, limit)
+    optimum = None
+    for cost, pitches in solutions:
+        if optimum is None:
+            optimum = cost
+        score = _realize(data, pitches, chords)
+        evidence = verify_plan(plan, score, list(labels))
+        if evidence['status'] != 'passed':
+            raise RuntimeError('verify_plan rejected the voicing')
+        omitted = sum(len(set(row['chord']) - {p % 12 for p in row['actual']}) for row in evidence['harmony'])
+        movement = sum(abs(a - b) for line in pitches[1:-1] for a, b in zip(line, line[1:]))
+        if require_complete and omitted:
+            raise RuntimeError('incomplete realized chord')
+        if cost != movement + omission_cost * omitted:
+            raise RuntimeError('inconsistent realized voicing cost')
+        status = 'optimal' if cost == optimum else 'alternative'
+        yield VoicingResult(True, pitches, spans, labels, cost, score, evidence,
+                            dict(metrics, status=status, composer_search_nodes=0,
+                                 inner_motion=movement, omitted_tones=omitted), names, keys)
+    if optimum is None:
         reason = 'empty_harmonic_domain' if empty else 'no_resolved_path'
-        return VoicingResult(False, (), spans, labels, None, None, None,
-                             dict(metrics, status='infeasible', reason=reason), names, keys)
-    cost, pitches = solution
-    score = _realize(data, pitches, chords)
-    evidence = verify_plan(plan, score, list(labels))
-    if evidence['status'] != 'passed':
-        raise RuntimeError('verify_plan rejected the optimal voicing')
-    omitted = sum(len(set(row['chord']) - {p % 12 for p in row['actual']}) for row in evidence['harmony'])
-    movement = sum(abs(a - b) for line in pitches[1:-1] for a, b in zip(line, line[1:]))
-    if require_complete and omitted:
-        raise RuntimeError('incomplete realized chord')
-    if cost != movement + omission_cost * omitted:
-        raise RuntimeError('inconsistent realized voicing cost')
-    return VoicingResult(True, pitches, spans, labels, cost, score, evidence,
-                         dict(metrics, status='optimal', composer_search_nodes=0,
-                              inner_motion=movement, omitted_tones=omitted), names, keys)
+        yield VoicingResult(False, (), spans, labels, None, None, None,
+                            dict(metrics, status='infeasible', reason=reason), names, keys)
+
+
+def solve(plan: Plan, *, fixed_outer: tuple[str, str], require_complete: bool = False,
+          omission_cost: int = 0, parts: tuple[str, ...] | None = None) -> VoicingResult:
+    """Minimize inner motion and omissions. Explicit parts select a high-to-low subproblem
+    whose feasibility and evidence exclude other voices and project-level constraints.
+    """
+    return next(_results(plan, fixed_outer, require_complete, omission_cost, parts, 1))
+
+
+def voicing_options(plan: Plan, *, fixed_outer: tuple[str, str], limit: int = 8,
+                    require_complete: bool = False, omission_cost: int = 0,
+                    parts: tuple[str, ...] | None = None) -> Iterator[VoicingResult]:
+    """Yield up to limit feasible voicings by cost, breaking ties from the last span backwards.
+    With explicit parts, check project constraints separately via Composer.solve(option.apply_to(plan)).
+    """
+    if type(limit) is not int or limit < 1:
+        raise ValueError('limit must be a positive integer')
+    results = _results(plan, fixed_outer, require_complete, omission_cost, parts, limit)
+    return (result for result in results if result.feasible)

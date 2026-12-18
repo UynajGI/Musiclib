@@ -5,6 +5,7 @@ import unittest
 from Services.Composer import Note, Plan, music_rule, solve as composer_solve, verify_plan
 from Services.Composer.generator_check import midi
 from Services.Composer import optimize_voicing as solve
+from Services.Composer.voicing import voicing_options
 
 
 def cadence(tenor_target):
@@ -30,6 +31,8 @@ class FixedOuterVoicing(unittest.TestCase):
         self.assertEqual(exhaustive.record['stop'], 'exhausted')
         result = solve(plan, fixed_outer=('s', 'b'))
         self.assertEqual(result.feasible, exhaustive.feasible)
+        options = list(voicing_options(plan, fixed_outer=('s', 'b'), limit=len(exhaustive.candidates) + 1))
+        self.assertEqual([option.cost for option in options], sorted(motion(c.score) for c in exhaustive.candidates))
         if not result.feasible:
             self.assertIsNone(result.cost)
             self.assertIsNone(result.score)
@@ -94,6 +97,36 @@ class FixedOuterVoicing(unittest.TestCase):
         for invalid in (-1, True, 0.5):
             with self.assertRaises(ValueError):
                 solve(plan, fixed_outer=('s', 'b'), omission_cost=invalid)
+
+    def test_options_against_exhaustive_with_ties_and_shared_suffixes(self):
+        plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1)],
+                    parts={'s': (72, 72), 'a': (60, 67), 't': (55, 55), 'b': (48, 48)})
+        plan = plan.progression([(1, 'I')] * 4, functional=False)
+        plan = plan.line('s', [Note(72)] * 4).line('b', [Note(48)] * 4).line('t', [Note(55)] * 4)
+        plan = plan.line('a', [Note([60, 64, 67])] * 3 + [Note(64)])
+        exhaustive = composer_solve(plan, max_solutions=None)
+        self.assertEqual(exhaustive.record['stop'], 'exhausted')
+        self.assertEqual(len(exhaustive.candidates), 27)
+        for weight in (0, 3, 5):
+            args = dict(fixed_outer=('s', 'b'), omission_cost=weight)
+            optimum = solve(plan, **args)
+            expected = []
+            for candidate in exhaustive.candidates:
+                alto = tuple(midi(event) for event in candidate.score['voices'][1])
+                cost = motion(candidate.score) + weight * sum(pitch != 64 for pitch in alto)
+                expected.append((cost, alto[::-1]))
+            expected.sort()
+            for limit in (1, 2, 8, 30):
+                with self.subTest(weight=weight, limit=limit):
+                    options = list(voicing_options(plan, limit=limit, **args))
+                    self.assertEqual(options[0], optimum)
+                    self.assertEqual([(o.cost, o.pitches[1][::-1]) for o in options], expected[:limit])
+                    self.assertTrue(all(o.evidence['status'] == 'passed' for o in options))
+        complete = list(voicing_options(plan, fixed_outer=('s', 'b'), require_complete=True))
+        self.assertEqual([o.pitches[1] for o in complete], [(64,) * 4])
+        for limit in (0, -1, True, 1.5, None):
+            with self.subTest(limit=limit), self.assertRaisesRegex(ValueError, 'limit'):
+                list(voicing_options(plan, fixed_outer=('s', 'b'), limit=limit))
 
     def test_leading_tone(self):
         result = self.check_exhaustive(cadence(60))
@@ -201,6 +234,26 @@ class FixedOuterVoicing(unittest.TestCase):
         self.assertEqual(result.pitches[1], (64,))
         self.assertTrue(composer_solve(plan).feasible)
         self.assertFalse(composer_solve(result.apply_to(plan)).feasible)
+        self.assertNotIn('a', plan.data['lines'])
+
+    def test_later_option_satisfies_project_rule(self):
+        plan = Plan(key='C major', meter=(1, 4), sections=[('A', 1)],
+                    parts={'s': (72, 72), 'a': (64, 67), 't': (55, 55), 'b': (48, 48)})
+        plan = plan.progression([(1, 'I')]).line('s', [Note(72)]).line('b', [Note(48)])
+        plan = plan.require(music_rule('alto', 'pitch', 'a', allowed=[67]))
+        args = dict(fixed_outer=('s', 'b'), parts=('s', 'a', 't', 'b'), omission_cost=3)
+        options = voicing_options(plan, **args)
+        first = next(options)
+        self.assertEqual(first, solve(plan, **args))
+        self.assertEqual(first.cost, 0)
+        self.assertFalse(composer_solve(first.apply_to(plan)).feasible)
+        second = next(options)
+        self.assertEqual(second.cost, 3)
+        self.assertEqual(second.metrics['status'], 'alternative')
+        candidate = composer_solve(second.apply_to(plan)).candidates[0]
+        self.assertEqual(midi(candidate.score['voices'][1][0]), 67)
+        self.assertEqual(verify_plan(plan, candidate.score, candidate.harmony)['status'], 'passed')
+        self.assertEqual(list(options), [])
         self.assertNotIn('a', plan.data['lines'])
 
     def test_apply_rejects_material_and_harmony_conflicts(self):
