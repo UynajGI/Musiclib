@@ -2,6 +2,9 @@ from dataclasses import dataclass
 from functools import cache
 from itertools import combinations
 
+from .generator_harmony import analyze, track
+from .generator_plan import Note, Plan, Rest, pair, q, scale, spell
+
 
 def parallel_rewrite(axiom, rules, rounds, *, max_symbols=100000):
     if type(rounds) is not int or rounds < 0 or type(max_symbols) is not int or max_symbols < 1:
@@ -130,3 +133,99 @@ def harmonize_motifs(motifs, *, tonic=0, pitch_range=(48, 72)):
             group = pitches if motif.kind == 'repeat' else (pitches[j],)
             notes.extend([p, times[i]+duration*j, duration] for p in group)
     return dict(chords=harmony, notes=notes)
+
+
+def _check_material(motifs, result, tonic):
+    if not isinstance(result, dict) or set(result) != {'notes', 'chords'}:
+        raise ValueError('expected a feasible harmonize_motifs result')
+    for name, width in (('notes', 3), ('chords', 5)):
+        rows = result[name]
+        if not isinstance(rows, list) or not rows or any(
+                not isinstance(row, list) or len(row) != width or any(type(x) is not int for x in row)
+                for row in rows):
+            raise ValueError('invalid motif ' + name)
+    # Narrowing the search to the pitches used preserves the first solution.
+    pitches = [row[0] for row in result['notes']]
+    expected = harmonize_motifs(motifs, tonic=tonic, pitch_range=(min(pitches), max(pitches)))
+    if result != expected:
+        raise ValueError('material does not match motifs or plan key')
+
+
+def _motif_harmony(plan, chords, step):
+    data = plan.data
+    key = data['key']
+    degrees = scale(key)
+    slots = []
+    for index, shift, root, _, duration in chords:
+        symbol = ('I7', 'ii7', 'iii7', 'IV7', 'V7', 'vi7', 'vii7')[degrees.index(root)]
+        pcs = {(shift + offset) % 12 for offset in SEVENTHS[index - 1]}
+        if set(analyze(key, symbol)['tones']) != pcs:
+            raise ValueError('motif chord has no equivalent diatonic seventh in Plan')
+        slots.append((duration * step, symbol))
+    fixed = plan.progression(slots, functional=False)
+    required = [x for x in data['controls'] if x['kind'] == 'harmony_at']
+    if 'track' not in data and data['chords'] != ['I']:
+        raise ValueError('motif chords conflict with bar harmony')
+    rows = fixed.data['track']
+    if 'track' in data or required:
+        existing = track(data)
+        if len(existing) != len(rows):
+            raise ValueError('motif chords conflict with harmonic spans')
+        for old, row in zip(existing, rows, strict=True):
+            if any(old[k] != row[k] for k in ('start', 'end', 'key')):
+                raise ValueError('motif chords conflict with harmonic spans')
+            if 'track' in data and row['choices'][0] not in old['choices']:
+                raise ValueError('motif chord outside existing choices')
+    for rule in required:
+        for i, symbol in zip(rule['bars'], rule['values'], strict=True):
+            if symbol not in rows[i]['choices']:
+                raise ValueError('motif chord conflicts with required harmony')
+    if 'track' not in data:
+        return fixed
+    narrowed = [dict(old, choices=row['choices']) for old, row in zip(data['track'], rows, strict=True)]
+    return Plan.restore(dict(data, track=narrowed, chords=fixed.data['chords']))
+
+
+def apply_motifs(plan: Plan, motifs, result, *, parts, unit) -> Plan:
+    motifs = tuple(motifs)
+    if not motifs or any(not isinstance(m, Motif) for m in motifs):
+        raise ValueError('expected a nonempty motif sequence')
+    data = plan.data
+    if not data['key'].endswith('major'):
+        raise ValueError('motif harmony requires a major key')
+    if isinstance(parts, str):
+        parts = (parts,)
+    voices = 4 if any(m.kind == 'repeat' for m in motifs) else 1
+    plan._check_rhythm_parts(parts, voices, None)
+    if data['edit'] or any(data['locks'].get(p) for p in parts):
+        raise ValueError('cannot replace locked material or an existing revision')
+    step = q(unit)
+    if isinstance(unit, bool) or step <= 0 or step * sum(m.duration for m in motifs) != plan.boundaries[-1]:
+        raise ValueError('expected a positive motif unit and an exact fit to the plan')
+    _check_material(motifs, result, scale(data['key'])[0])
+    plan = _motif_harmony(plan, result['chords'], step)
+    lines: dict[str, list[Note | Rest]] = {part: [] for part in parts}
+    pos, slot = 0, -1
+    for i, motif in enumerate(motifs):
+        if motif.start_chord:
+            slot += 1
+        source = dict(source='harmonize_motifs', motif=i, **vars(motif), slot=slot,
+                      chord=result['chords'][slot], unit=pair(step))
+        width = 4 if motif.kind == 'repeat' else 1
+        for j in range(motif.length):
+            notes = result['notes'][pos:pos + width]
+            pos += width
+            _, onset, ticks = notes[0]
+            for voice, part in enumerate(parts):
+                origin = (dict(source, event=j, voice=voice, tick=onset, onset=pair(onset * step)),)
+                if voice >= width:
+                    lines[part].append(Rest(ticks * step, origin=origin))
+                    continue
+                pitch = notes[voice][0]
+                low, high = data['parts'][part]
+                if not low <= pitch <= high:
+                    raise ValueError('motif pitch outside part range: ' + part)
+                lines[part].append(Note(spell(data['key'], pitch), ticks * step, origin=origin))
+    for part, line in lines.items():
+        plan = plan.line(part, line)
+    return plan
