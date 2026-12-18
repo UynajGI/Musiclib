@@ -37,7 +37,8 @@ GENERATOR_V6_SOURCES = GENERATOR_V5_SOURCES + ('benchmark.py',)
 GENERATOR_V7_SOURCES = GENERATOR_V6_SOURCES + ('comparison.py',)
 GENERATOR_V8_SOURCES = GENERATOR_V7_SOURCES + ('weighted_accompaniment.py', 'voicing.py', 'spelling.py',
                                                'rhythm_optimization.py', 'melody_harmony.py', 'microtonal.py', 'lsystem.py')
-PROGRAM_SOURCES = GENERATOR_V8_SOURCES + ('canon.py',)
+GENERATOR_V9_SOURCES = GENERATOR_V8_SOURCES + ('canon.py',)
+PROGRAM_SOURCES = GENERATOR_V9_SOURCES + ('budget_search.py', 'string_fingering.py')
 
 
 def _program_files(inputs, program):
@@ -185,7 +186,8 @@ def replay(path: str | Path, rebuild: str | Path | None) -> dict:
         elif not isinstance(source_hashes, dict) or set(source_hashes) - {'caller.py'} not in (
                 set(LEGACY_SOURCES), set(GENERATOR_V1_SOURCES), set(GENERATOR_V2_SOURCES),
                 set(GENERATOR_V3_SOURCES), set(GENERATOR_V4_SOURCES), set(GENERATOR_V5_SOURCES),
-                set(GENERATOR_V6_SOURCES), set(GENERATOR_V7_SOURCES), set(GENERATOR_V8_SOURCES), set(PROGRAM_SOURCES)):
+                set(GENERATOR_V6_SOURCES), set(GENERATOR_V7_SOURCES), set(GENERATOR_V8_SOURCES),
+                set(GENERATOR_V9_SOURCES), set(PROGRAM_SOURCES)):
             raise ValueError('incomplete frozen source manifest')
         source_names = tuple(sorted(source_hashes))
         names = (*source_names, *fixed_names)

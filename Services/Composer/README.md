@@ -137,6 +137,21 @@ assert rhythm['complete'] and rhythm['improvements'][-1]['cost'] == rhythm['lowe
 
 `max_nodes` 同时计入节奏型枚举和组合搜索，`timeout_ms` 限制运行时间。预算用尽时 `complete` 为 `False`。`improvements` 按发现顺序保存逐次改进的解，列表为空表示尚未找到可行解。只有搜索完成且列表为空时才能判定无解。
 
+### 带节点预算的序列搜索
+
+`search_sequence` 把当前前缀传给候选函数，按 `preference` 得分从高到低尝试下一项。`interval_series` 搜索全音程序列，首音为 0，末音为 `size // 2`，每个音级和每个非零有向音程各用一次。`workers=2` 在首次分支时把总节点预算平分给两个进程，奇数预算多出的一点分给首选分支。自定义回调需可由子进程导入。`max_nodes` 表示预算耗尽，`infeasible` 表示已穷尽搜索域。
+
+```python
+from Services.Composer import interval_series, search_sequence
+
+if __name__ == '__main__':
+    row = interval_series(8, max_nodes=10000, workers=2)
+    assert row['status'] == 'feasible' and len(set(row['witness'])) == 8
+    result = search_sequence(3, lambda prefix: [p for p in (60, 64, 67) if p not in prefix],
+                             preference=lambda prefix, pitch: pitch)
+    assert result['witness'] == [67, 64, 60]
+```
+
 ### 二声部卡农
 
 `solve_canon` 在 C 大调内搜索两条旋律的节奏和音高。四分音符等于 4 个时间单位，`delay` 是答句进入前的休止长度，`imitate` 指定模仿音符数，`transpose` 以半音计。节点预算计入可行的时值选择和尝试的音高。`status` 区分 `solved`、`infeasible` 和 `node_limit`。`evidence` 复核生成计划中的时值、音域和模仿关系，经过音及对位窗口另由 `examples/composer_canon_peer.py` 检查。
@@ -254,7 +269,24 @@ r = solve(p)
 print(r.candidates[0].evidence['players'])
 ```
 
-`ensemble` 接受乐器名或含 `instrument`、`player`、`technique`、`hand` 的分配表，默认每声部一人。内置 `violin`、`viola`、`cello`、`flute`、`clarinet_bb`、`horn_f`、`trumpet_bb`、`piano`、`guitar`、`bass`、`drums`。钢琴须指定 `hand='left'` 或 `'right'`。用 `registry` 传入自定义乐器，模型字段见 [ensemble.py](ensemble.py)。完整模型随计划保存。音高域与 MIDI 使用实音，`written` 等于 `concert` 加 `written_shift` 个半音。求解按持续发声窗口检查演奏者冲突、复音数、同手跨度和连续吹奏秒数，休止后重新累计。内置数值为可替换的实验参数。在同一演奏者的任一声部分配中设置 `change_ms=1500` 可要求换乐器间隔至少 1500 毫秒。同一人的多处设置须一致。间隔从上一件乐器最后一个音的结束算到下一件乐器首音，计入变速与演奏偏移。`candidate.evidence['instrument_changes']` 给出可用时间和判定结果。省略参数时仅检查乐器占用冲突。指法与疲劳尚未建模。`orchestrate` 保留原四件乐器的 Lean 证书路径。
+`ensemble` 接受乐器名或含 `instrument`、`player`、`technique`、`hand` 的分配表，默认每声部一人。内置 `violin`、`viola`、`cello`、`flute`、`clarinet_bb`、`horn_f`、`trumpet_bb`、`piano`、`guitar`、`bass`、`drums`。钢琴须指定 `hand='left'` 或 `'right'`。用 `registry` 传入自定义乐器，模型字段见 [ensemble.py](ensemble.py)。完整模型随计划保存。音高域与 MIDI 使用实音，`written` 等于 `concert` 加 `written_shift` 个半音。求解按持续发声窗口检查演奏者冲突、复音数、同手跨度和连续吹奏秒数，休止后重新累计。内置数值为可替换的实验参数。在同一演奏者的任一声部分配中设置 `change_ms=1500` 可要求换乐器间隔至少 1500 毫秒。同一人的多处设置须一致。间隔从上一件乐器最后一个音的结束算到下一件乐器首音，计入变速与演奏偏移。`candidate.evidence['instrument_changes']` 给出可用时间和判定结果。省略参数时仅检查乐器占用冲突。`orchestrate` 保留原四件乐器的 Lean 证书路径。
+
+`string_fingering(plan, score, *, player, tuning, positions, finger_offsets, shift_ms, max_stopped)` 根据实谱为指定演奏者分配弦、把位和指位，并计算换把间隔。弦号按传入的定弦顺序从 1 起算；把位为正整数，空弦使用把位和指位 0。`finger_offsets` 指定各手指相对把位的音程，首项必须为 0。该检查覆盖固定指距、同弦占用、同指冲突、同时按弦数和换把时间。返回的分配可通过 `assignment` 参数逐音复验。需预先合并延音段；当前模型不包含横按和弓法。
+
+```python
+from Services.Composer import Note, Plan, Rest, solve, string_fingering
+
+plan = Plan(key='C major', meter=(4,4), sections=[('A',1)], parts={'x':(40,90)})
+plan = plan.tempo(60).ensemble({'x':dict(instrument='violin', player='P')})
+plan = plan.perform(seed=3, tempi=[(2,120)]).line('x',[Note(57), Rest(2), Note(61)])
+candidate, = solve(plan, max_solutions=1).candidates
+fingers = string_fingering(plan, candidate.score, player='P', tuning=(55,62,69,76),
+                            positions=(2,6), finger_offsets=(0,1), shift_ms=1500, max_stopped=2)
+assert fingers['status'] == 'feasible'
+assert string_fingering(plan, candidate.score, player='P', tuning=(55,62,69,76),
+                        positions=(2,6), finger_offsets=(0,1), shift_ms=1500, max_stopped=2,
+                        assignment=fingers['assignment']) == fingers
+```
 
 `plan.double('x', 'y', octaves=-1)` 令已有声部 y 低八度加倍 x，保留两者原有材料限制。y 为空时，程序从 x 的固定旋律或显式节奏候选复制时值和休止，再约束每个实音的音程。`result, report = assign_players(plan, {'x':['violin'], 'y':['flute','cello']})` 按列表顺序试配，逐项调用求解器，返回首组可行分配及各次搜索的删值规则与停止原因。将锁定分配写成单元素列表。`max_assignments`、`max_nodes` 和 `timeout_ms` 限制整次搜索。无候选时 `result` 为 `None`，`report['status']` 区分预算耗尽与域内无解。
 

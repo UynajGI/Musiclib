@@ -1,7 +1,8 @@
 from itertools import permutations
 import unittest
 
-from Services.Composer.budget_search import _row_choices, interval_series, search_sequence
+from Services.Composer import interval_series, search_sequence
+from Services.Composer.budget_search import _row_choices
 from examples.composer_search_peer import check, melody
 
 

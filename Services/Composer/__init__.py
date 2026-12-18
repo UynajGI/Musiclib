@@ -41,6 +41,8 @@ from .melody_harmony import harmonise
 from .microtonal import partch_progression
 from .lsystem import Motif, harmonize_motifs, parallel_rewrite
 from .canon import Canon, CanonResult, solve as solve_canon
+from .budget_search import interval_series, search_sequence
+from .string_fingering import string_fingering
 from .generator_rules import music_rule
 from .generator import Problem, Result, Realization, compile_plan, solve, reopen, candidate_function
 from .generator_check import verify_plan, recheck, performance_clock, windows
@@ -55,7 +57,7 @@ __all__ = [
     'check_coverage', 'evidence_coverage', 'music_rule', 'Chord', 'assign_players', 'weighted_accompaniment',
     'VoicingResult', 'optimize_voicing', 'enharmonic', 'optimize_rhythm',
     'harmonise', 'partch_progression', 'Motif', 'harmonize_motifs', 'parallel_rewrite',
-    'Canon', 'CanonResult', 'solve_canon',
+    'Canon', 'CanonResult', 'solve_canon', 'interval_series', 'search_sequence', 'string_fingering',
     "arrange",
     "build_score",
     "compare",

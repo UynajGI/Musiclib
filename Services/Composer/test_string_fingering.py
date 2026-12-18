@@ -2,8 +2,7 @@ from copy import deepcopy
 from itertools import product
 import unittest
 
-from Services.Composer import Note, Plan, Rest, build_score, solve
-from Services.Composer.string_fingering import string_fingering
+from Services.Composer import Note, Plan, Rest, build_score, solve, string_fingering
 
 
 VIOLIN = dict(player='P', tuning=(55, 62, 69, 76), positions=(2, 6), finger_offsets=(0, 1),

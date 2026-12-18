@@ -2,11 +2,13 @@ from importlib.util import find_spec
 from io import BytesIO
 import unittest
 
-import mido
-
 from Services.Composer.composer import decode_score, export_score
 
+if find_spec('mido'):
+    import mido
 
+
+@unittest.skipUnless(find_spec('mido'), 'requires mido')
 class MidiTracks(unittest.TestCase):
     def test_unison_across_ports_and_silent_track(self):
         note = dict(id='note', pitch=dict(letter='D', alter=-1, octave=4), duration=[3, 2])

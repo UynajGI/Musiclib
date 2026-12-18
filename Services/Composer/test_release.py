@@ -19,14 +19,26 @@ class Delivery(unittest.TestCase):
         runtime = json.loads(program['runtime.json'])
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)/'package.zip'
-            upgrade = set(release.GENERATOR_V8_SOURCES) - set(release.GENERATOR_V7_SOURCES)
-            for removed, valid in [({'canon.py'}, True), ({'lsystem.py'}, False), (upgrade - {'lsystem.py'}, True),
-                                   ({'comparison.py'}, True), ({'benchmark.py'}, True), ({'generator_harmony.py'}, False)]:
-                for name in removed:
-                    del program[name], runtime['source_sha256'][name]
-                program['runtime.json'] = c.canonical(runtime)
+            current = set(release.PROGRAM_SOURCES)
+            cases = [
+                (current, True),
+                (current - {'budget_search.py'}, False),
+                (current - {'string_fingering.py'}, False),
+                (current - {'canon.py', 'string_fingering.py'}, False),
+                (set(release.GENERATOR_V9_SOURCES), True),
+                (set(release.GENERATOR_V8_SOURCES), True),
+                (set(release.GENERATOR_V8_SOURCES) - {'lsystem.py'}, False),
+                (set(release.GENERATOR_V7_SOURCES), True),
+                (set(release.GENERATOR_V6_SOURCES), True),
+                (set(release.GENERATOR_V5_SOURCES), True),
+                (set(release.GENERATOR_V5_SOURCES) - {'generator_harmony.py'}, False),
+            ]
+            for selected, valid in cases:
+                snapshot = {k: v for k, v in program.items() if k not in current or k in selected}
+                hashes = {name: runtime['source_sha256'][name] for name in selected}
+                snapshot['runtime.json'] = c.canonical(dict(runtime, source_sha256=hashes))
                 with zipfile.ZipFile(path,'w') as archive:
-                    for name,data in release.freeze(project,program_files=program).items():
+                    for name,data in release.freeze(project,program_files=snapshot).items():
                         archive.writestr(name,data)
                 if valid:
                     self.assertEqual(release.replay(path,None)['status'],'package-integrity-passed')

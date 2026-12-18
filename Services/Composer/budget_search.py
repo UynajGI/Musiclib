@@ -24,7 +24,7 @@ def run_partitioned(search, *, max_nodes, workers=1):
 
 def _search(length, candidates, preference, branch, budget):
     started = perf_counter()
-    stack = [((), None)]
+    stack: list[tuple[tuple, tuple | None]] = [((), None)]
     nodes = 0
     witness = None
     while stack and nodes < budget:

@@ -1,3 +1,5 @@
+from fractions import Fraction
+
 from . import composer as c
 from .ensemble import performance_times
 from .generator_plan import boundary, pair
@@ -94,8 +96,9 @@ def string_fingering(plan, score, *, player, tuning, positions, finger_offsets, 
         if not choices:
             return dict(report, conflict=dict(kind='unplayable_pitch', event=event, concert=pitch))
 
-    path = []
-    stack = [(iter(domains[0]), [], 0, 0)]
+    path: list[tuple[str, dict, dict | None]] = []
+    held_notes: list[tuple[Fraction, tuple[int, int, int]]] = []
+    stack = [(iter(domains[0]), held_notes, 0, Fraction(0))]
     while stack:
         choices, held, previous, release = stack[-1]
         choice = next(choices, None)
