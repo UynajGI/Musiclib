@@ -699,6 +699,18 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
             events['omitted'] = [e['id'] for j,e in enumerate(source) if j not in {a for a,_ in item['anchors']}]
             events['free'] = [e['id'] for k,e in enumerate(target) if k not in {b for _,b in item['anchors']}]
         relation(f'motive_{i}','motive',item,events,'generator_structure.structural')
+    if data.get('chorale'):
+        from .generator_harmony import harmony_windows
+        voices = {p:c._time_voice(line) for p,line in zip(data['names'], score['voices'], strict=True)}
+        intervals = []
+        for i, start, end in harmony_windows(data, voices):
+            ids = [next((e['id'] for a,b,e in line if a <= start and end <= b and e['pitch']), None)
+                   for line in voices.values()]
+            intervals.append(dict(slot=i, start=[start.numerator, start.denominator],
+                                  end=[end.numerator, end.denominator], events=ids,
+                                  symbol=harmony[i], key=data['track'][i]['key']))
+        relation('chorale', 'strict_satb', dict(parts=data['names'], cadence=data['cadence']),
+                 dict(windows=intervals, checks=report['part_writing']), 'generator_harmony.harmony_constraints')
     if 'track' in data and not data['chorale']:
         for i,item in enumerate(report['harmony']):
             relation(f'span_{i}','sonority_and_inversion',data['track'][i],item,'generator_harmony.harmony_constraints')

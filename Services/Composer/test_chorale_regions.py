@@ -77,6 +77,18 @@ class ChoraleRegions(unittest.TestCase):
         self.check_scores(plan, [symbol for _, symbol in slots])
         self.assertEqual(len(solve(_search_plan(plan), max_solutions=None).candidates), 1)
 
+    def test_region_evidence(self):
+        from Services.Composer import evidence_coverage
+        for i, args in enumerate(chorale_region_audit_cases()):
+            coverage = evidence_coverage(*args)
+            row, = [r for r in coverage['rules'] if r['rule']['id'] == 'chorale']
+            self.assertEqual(row['declaration'], 'chorale_checked')
+            self.assertEqual(row['truth'], i < 2)
+            windows = row['instances'][0]['windows']
+            self.assertEqual([w['slot'] for w in windows], [0, 0, 1, 2, 2])
+            self.assertEqual(windows[1]['events'][1], windows[2]['events'][1])
+            self.assertEqual([w['key'] for w in windows], ['C major'] * 2 + ['G major'] * 3)
+
     def test_regions_and_subdivided_final_cadence(self):
         self.check_scores(chorale_region_plan(), ['I', 'V7', 'I'])
 
