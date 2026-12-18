@@ -436,6 +436,10 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False):
         python_only.append('lyric_text')
     if 'fingerings' in data:
         python_only.append('string_fingering_search')
+    if data.get('section_cadences'):
+        python_only.append('section_cadences')
+    if any('direction' in item.get('relative', {}) for line in data['lines'].values() for item in line):
+        python_only.append('relative_transform')
     uncovered = ['domain_optimality','listening']
     if (data['version'] == 1 and not data.get('chorale')) or not data.get('cadence'):
         uncovered.insert(0,'full_cadence')

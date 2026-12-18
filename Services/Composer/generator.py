@@ -17,7 +17,8 @@ from .generator_check import RevisionChecker, derivations, edit_fields, midi, ro
 from .generator_plan import (Plan, Note, Relative, bar_at, bar_size, beat_at, boundary, event_data, pair,
                              q, rhythm_options, scale, section_bars, spell)
 from .generator_rules import accepts, bounds, formal_rules, instances, parallel_rules
-from .generator_harmony import analyze, harmony_constraints, harmony_parts, local_key, slot, spelled, tones, track
+from .generator_harmony import (analyze, harmony_constraints, harmony_parts, local_key, section_cadence_constraints,
+                                slot, spelled, tones, track)
 from .generator_structure import arrangement, counterpoint, instruments, pattern, phrase_rows, section_events, structural
 
 
@@ -194,8 +195,12 @@ def _rules(data):
         dict(id=x['kind'], version=1, scope=x.get('part', 'bars'), propagation=True, checker='verify_plan')
         for x in data['controls']] + [
         dict(id='fingering:' + player, version=1, scope=player, propagation=True,
-             checker='string_fingering', lean=None, reads=['pitch', 'onset', 'duration', 'performance'])
-        for player in data.get('fingerings', {})] + [
+             checker='string_fingering', lean=f'fingering_{i}_checked', reads=['pitch', 'onset', 'duration', 'performance'])
+        for i, player in enumerate(data.get('fingerings', {}))] + [
+        dict(id='section_cadence:' + name, version=1, scope=name, propagation=True,
+             checker='generator_structure.check_section_cadences', lean=None,
+             reads=['pitch', 'onset', 'duration', 'harmony'])
+        for name in data.get('section_cadences', {})] + [
         dict(id='workload:' + player, version=1, scope=player, propagation=True,
              checker='ensemble.workloads', lean=f'workload_{i}_checked', reads=['onset', 'duration', 'rest', 'performance'])
         for i, player in enumerate(data.get('workloads', {}))] + [
@@ -402,6 +407,8 @@ class _Network:
                             if var is not None:
                                 self.add('fingering:' + player, [var], pitches.__contains__)
         for rule in harmony_constraints(d, timelines):
+            self.add(*rule)
+        for rule in section_cadence_constraints(d, timelines):
             self.add(*rule)
         for rule in structural(d,timelines):
             self.add(*rule)

@@ -403,6 +403,13 @@ def _verify(data, score, harmony, performance, cached, dependencies):
                 windows=frames, parallels=c._parallel_perfect(score), harmony=harmony_rows, returns=shared,
                 grammar=derivation, allocation=allocation, native=path, performance=clock,
                 coverage=dict(program='whole_score', lean='pending', unverified=['listening', 'four_voice_cadence']))
+    if 'section_cadences' in data:
+        from .generator_structure import check_section_cadences
+        checks = check_section_cadences(data, frames, harmony_rows)
+        report['section_cadences'] = checks
+        issues.extend(item for item in checks if not item['valid'])
+        report['status'] = 'failed' if issues else 'passed'
+        report['coverage']['unverified'].append('section_cadences_lean')
     if 'performance' in data:
         report['cues'] = [dict(beat=t,seconds=pair(times[q(t)])) for t in settings['cues']]
         if 'sustain' in settings:
@@ -493,7 +500,8 @@ def _verify(data, score, harmony, performance, cached, dependencies):
         if 'fingerings' in data:
             from .string_fingering import check_fingerings
             report['fingerings'] = check_fingerings(data, lines)
-            report['coverage']['unverified'].append('string_fingering_lean')
+            if any(item['status'] != 'feasible' for item in report['fingerings'].values()):
+                report['coverage']['unverified'].append('string_fingering_lean')
             for player, result in report['fingerings'].items():
                 if result['status'] != 'feasible':
                     issues.append(dict(kind='fingering', player=player, status=result['status'],
