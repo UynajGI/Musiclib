@@ -2,7 +2,7 @@ from itertools import accumulate, permutations, product
 import unittest
 
 from examples.composer_rhythm_peer import checked, problems, summarize
-from Services.Composer import optimize_rhythm
+from Services.Composer import Note, Plan, optimize_rhythm, solve, verify_plan
 
 
 def minimum(lengths, repetitions, limit, distance):
@@ -46,6 +46,55 @@ class RhythmOptimizationTests(unittest.TestCase):
         for lengths, repeats in (([], []), ([1], [2, 3]), ([True], [3]), ([1], [0])):
             with self.assertRaises(ValueError):
                 optimize_rhythm(lengths, repeats)
+
+    def test_fixed_end_and_plan(self):
+        plan = Plan(key='C major', meter=(4, 4), sections=[('A', 2)], pickup=1,
+                    meter_changes={1: (2, 4)}, parts={'lead': (60, 72), 'bass': (36, 48)})
+        result = optimize_rhythm([1, 2], [1, 2], max_duration=6, end_units=6)
+        rows = result['improvements'][-1]['voices']
+        self.assertEqual(list(map(sum, rows)), [6, 6])
+        filled = plan.optimized_rhythm(['bass', 'lead'], result, unit='1/2')
+        self.assertEqual(plan.data['lines'], {})
+        self.assertEqual(filled, Plan.restore(filled.data))
+        self.assertTrue(all('pitch' not in e for line in filled.data['lines'].values() for e in line))
+        candidate, = solve(filled, max_solutions=1).candidates
+        lead, bass = candidate.score['voices']
+        self.assertEqual([e['duration'] for e in bass], [[3, 1]])
+        self.assertEqual([e['duration'] for e in lead], [e['duration'] for e in filled.data['lines']['lead']])
+        self.assertEqual(verify_plan(filled, candidate.score, candidate.harmony)['status'], 'passed')
+        self.assertFalse(optimize_rhythm([2], [2], end_units=5)['improvements'])
+        for end in (0, True, '6'):
+            with self.assertRaises(ValueError):
+                optimize_rhythm([2], [2], end_units=end)
+
+    def test_padding_and_conflicts(self):
+        plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'a': (60, 72), 'b': (48, 60)})
+        result = optimize_rhythm([1, 1], [1, 2], max_duration=2)
+        parts = ['a', 'b']
+        padded = plan.optimized_rhythm(parts, result, unit=1, fit='pad')
+        candidate, = solve(padded, max_solutions=1).candidates
+        a, b = candidate.score['voices']
+        self.assertIsNone(a[-1]['pitch'])
+        self.assertEqual(a[-1]['duration'], [2, 1])
+        self.assertIsNotNone(b[-1]['pitch'])
+        for unit in (0, True, -1, 0.5, 2):
+            with self.assertRaises(ValueError):
+                plan.optimized_rhythm(parts, result, unit=unit, fit='pad')
+        for names in (['a'], ['a', 'a'], ['a', 'absent'], 'ab'):
+            with self.assertRaises(ValueError):
+                plan.optimized_rhythm(names, result, unit=1, fit='pad')
+        for rows in ([], [[0], [1]], [[True], [1]], [[1], []]):
+            with self.assertRaises(ValueError):
+                plan.optimized_rhythm(parts, dict(improvements=[dict(voices=rows)]), unit=1, fit='pad')
+        with self.assertRaises(ValueError):
+            plan.optimized_rhythm(parts, dict(improvements=[]), unit=1)
+        with self.assertRaises(ValueError):
+            plan.optimized_rhythm(parts, result, unit=1)
+        with self.assertRaises(ValueError):
+            plan.optimized_rhythm(parts, result, unit=1, fit='crop')
+        for occupied in (plan.line('b', [Note(48, 4)]), plan.rhythm('b', [[4]])):
+            with self.assertRaises(ValueError):
+                occupied.optimized_rhythm(parts, result, unit=1, fit='pad')
 
     def test_reject_invalid_witness(self):
         step = dict(voices=[[1, 2, 1, 2], [3, 3]], starts=[[0, 1, 3, 4], [0, 3]], cost=2)

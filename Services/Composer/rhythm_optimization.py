@@ -3,12 +3,14 @@ from time import perf_counter
 
 
 def optimize_rhythm(lengths, repetitions, *, max_duration=11, max_distance=8,
-                    max_nodes=None, timeout_ms=None):
+                    end_units=None, max_nodes=None, timeout_ms=None):
     lengths, repetitions = tuple(lengths), tuple(repetitions)
     if not lengths or len(lengths) != len(repetitions):
         raise ValueError('provide a pattern length and repetition count for each voice')
     if any(type(n) is not int or n <= 0 for n in (*lengths, *repetitions, max_duration)):
         raise ValueError('pattern lengths, repetition counts and maximum duration must be positive integers')
+    if end_units is not None and (type(end_units) is not int or end_units <= 0):
+        raise ValueError('expected a positive integer end time')
     if type(max_distance) is not int or max_distance < 0:
         raise ValueError('invalid end time tolerance')
     if any(n is not None and (type(n) is not int or n <= 0) for n in (max_nodes, timeout_ms)):
@@ -42,6 +44,8 @@ def optimize_rhythm(lengths, repetitions, *, max_duration=11, max_distance=8,
         for pattern in permutations(range(max_duration, 0, -1), n):
             if not visit():
                 return
+            if end_units is not None and sum(pattern) * repeats != end_units:
+                continue
             bit = 1 << len(rows)
             starts = []
             t = 0

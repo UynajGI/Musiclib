@@ -137,6 +137,19 @@ assert rhythm['complete'] and rhythm['improvements'][-1]['cost'] == rhythm['lowe
 
 `max_nodes` 同时计入节奏型枚举和组合搜索，`timeout_ms` 限制运行时间。预算用尽时 `complete` 为 `False`。`improvements` 按发现顺序保存逐次改进的解，列表为空表示尚未找到可行解。只有搜索完成且列表为空时才能判定无解。
 
+`end_units` 指定每个声部的总时值，单位与 `max_duration` 相同。`Plan.optimized_rhythm` 按声部名顺序写入最后一次改进的节奏，保留跨小节长音，音高由 `solve` 求解。`unit` 以四分音符为 1。默认精确填满全曲，`fit='pad'` 只在较短声部末尾补休止。已有声部材料和超长节奏会被拒绝。
+
+```python
+from Services.Composer import Plan, optimize_rhythm, solve
+
+plan = Plan(key='C major', meter=(3, 4), sections=[('A', 2)],
+            parts={'lead': (60, 72), 'bass': (36, 48)})
+rhythm = optimize_rhythm([2, 3], [2, 2], max_duration=5, end_units=12)
+plan = plan.optimized_rhythm(['lead', 'bass'], rhythm, unit='1/2')
+candidate, = solve(plan, max_solutions=1).candidates
+assert [len(row) for row in candidate.score['voices']] == [4, 6]
+```
+
 ### 带节点预算的序列搜索
 
 `search_sequence` 把当前前缀传给候选函数，按 `preference` 得分从高到低尝试下一项。`interval_series` 搜索全音程序列，首音为 0，末音为 `size // 2`，每个音级和每个非零有向音程各用一次。`workers=2` 配合默认 `scheduling='static'` 时，在首次分支处对半分配节点预算。`scheduling='dynamic'` 时两个进程共享一次根节点展开。每批结束后，若只剩一个进程有多个待搜索分支，另一个进程接手最早推迟的分支。各分支保留尚未尝试的候选，未使用的节点预算在下一批重新分配。程序按分配顺序收集同批结果。单进程始终按深度优先顺序搜索。自定义回调需可由子进程导入。`max_nodes` 表示预算耗尽，`infeasible` 表示已穷尽搜索域。

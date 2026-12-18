@@ -102,9 +102,9 @@ U5 当前覆盖演奏者占用、基础复音数、键盘同手跨度、管乐�
 | S3 | Strasheela `03-FloridCounterpoint-Canon.oz` | U2、U3 `solve_canon` | 二声部节奏、音高、延迟模仿与经过音联合搜索。五组配置各生成首解，原生程序接受全部五份固定谱面 |
 | S4 | Strasheela `04-AutomaticMelodyHarmonsation.oz` | U3 `harmonise` | 固定大调旋律和时段，枚举和弦标记。三题分别有 2、4、137376 组解，双方解集相同。四声部配音另由 L4 处理 |
 | S5 | Strasheela `05-MicrotonalChordProgression.oz` | U1、U3 `partch_progression` | 72 平均律、Partch 七限和弦、四声部十和弦进行。分别实现原程序的至少两次级进和注释的至多两次跳进两种限制 |
-| S6 | Strasheela `06-RhythmicalPatterns-BestSolutionSearch.oz` | U2 `optimize_rhythm` | 三组原题均达下界，原生 Oz 回验通过。专用优化器和通用搜索的统一同节点预算对照待开发 |
+| S6 | Strasheela `06-RhythmicalPatterns-BestSolutionSearch.oz` | U2 `optimize_rhythm`、U3 `Plan.optimized_rhythm` | 可指定各声部统一结束时刻，按有理数单位写入工程后继续求解音高。三组原题均达下界，原生 Oz 回验通过。专用优化器和通用搜索的统一同节点预算对照待开发 |
 | S7 | Strasheela `07-Harmonised-L-system.oz` | U3、U4 `parallel_rewrite`、`harmonize_motifs` | 第 0 至 4 轮依次得到 2、5、12、31、79 个动机。第 2 至 4 轮均能配和声，第四轮逆序后双方均无解 |
-| S8 | Strasheela `Parallel-Search.oz`、`Heuristic-Constraints.oz` | U2 `search_sequence`、`interval_series` | 支持偏好排序、顺序搜索和双进程静态分区。原版 `0844909` 在 24 音任务的双进程总预算 10 万节点下耗尽预算。`be4c3be` 加入剩余音程及起始音可达性剪枝。`a5cd5cb` 同预算复算，静态双进程 Musiclib 用 52146 节点得到 Mozart 接受的解，Strasheela 用 59633 节点。工作树新增分批前沿队列以动态回收空闲预算，专项对照记录待补 |
+| S8 | Strasheela `Parallel-Search.oz`、`Heuristic-Constraints.oz` | U2 `search_sequence`、`interval_series` | 支持偏好排序、顺序搜索和双进程静态分区。原版 `0844909` 在 24 音任务的双进程总预算 10 万节点下耗尽预算。`be4c3be` 加入剩余音程及起始音可达性剪枝。`a5cd5cb` 同预算复算，静态双进程 Musiclib 用 52146 节点得到 Mozart 接受的解，Strasheela 用 59633 节点。`23c29b9` 支持按批次重新分配未用预算并转移完整待搜索分支，同题动态双进程用 47213 节点得到解 |
 
 音频输入分析、训练式编曲模型、交互式编辑器和实时演出调度不纳入本轮离线符号生成的共同任务。各上游发行版本和许可证见下表。
 

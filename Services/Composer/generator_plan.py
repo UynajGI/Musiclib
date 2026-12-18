@@ -826,6 +826,31 @@ class Plan:
     def line(self, part, notes):
         return self._line(part, [event_data(e) for e in seq(notes)])
 
+    def optimized_rhythm(self, parts, result, *, unit, fit='exact'):
+        if fit not in ('exact', 'pad') or isinstance(unit, bool):
+            raise ValueError('expected exact or pad and a positive rational unit')
+        step = q(unit)
+        if step <= 0:
+            raise ValueError('expected a positive rhythm unit')
+        improvements = result.get('improvements') if isinstance(result, dict) else None
+        if not isinstance(improvements, list) or not improvements or not isinstance(improvements[-1], dict):
+            raise ValueError('expected a feasible rhythm result')
+        voices = improvements[-1].get('voices')
+        if (not isinstance(parts, (list, tuple)) or not parts or not all(isinstance(p, str) for p in parts)
+                or len(set(parts)) != len(parts) or not isinstance(voices, list) or len(parts) != len(voices)):
+            raise ValueError('expected one distinct part per rhythm voice')
+        end = self.boundaries[-1]
+        plan = self
+        for part, row in zip(parts, voices):
+            if not isinstance(row, list) or not row or any(type(d) != int or d <= 0 for d in row):
+                raise ValueError('expected positive integer rhythm durations')
+            events: list[Note | Rest] = [Note(duration=d * step) for d in row]
+            remaining = end - sum(row) * step
+            if fit == 'pad' and remaining > 0:
+                events.append(Rest(remaining))
+            plan = plan.line(part, events)
+        return plan
+
     def drum_line(self, part, notes):
         plan = self.line(part,notes)
         return plan._update(drum_parts=[*self.data.get('drum_parts',()),part])
