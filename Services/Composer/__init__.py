@@ -29,7 +29,7 @@ from .generator_plan import (
     harmony_at, in_scale, bass_on_root, final_degree, chord_tone_on_downbeat,
     melodic_motion, learn_style,
 )
-from .generator_harmony import Chord, section_cadence
+from .generator_harmony import Chord, section_cadence, suspension
 from .generator_plan import resolve_pattern
 from .repertoire import all_interval_rows
 from .ensemble import assign_players, keyboard_reduction
@@ -56,7 +56,7 @@ __all__ = [
     'chord_tone_on_downbeat', 'melodic_motion', 'learn_style', 'Problem', 'Result',
     'Realization', 'compile_plan', 'solve', 'reopen', 'candidate_function', 'verify_plan',
     'recheck', 'performance_clock', 'windows', 'generator_certificate', 'audit_generator',
-    'check_coverage', 'evidence_coverage', 'music_rule', 'Chord', 'section_cadence', 'assign_players', 'weighted_accompaniment',
+    'check_coverage', 'evidence_coverage', 'music_rule', 'Chord', 'section_cadence', 'suspension', 'assign_players', 'weighted_accompaniment',
     'VoicingResult', 'optimize_voicing', 'voicing_options', 'enharmonic', 'optimize_rhythm', 'solve_rhythm',
     'harmonise', 'harmonised_plans', 'partch_progression', 'partch_project', 'verify_partch', 'render_partch',
     'partch_certificate', 'rewrite_partch', 'keyboard_reduction', 'performance_midi',

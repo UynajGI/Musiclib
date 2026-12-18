@@ -108,6 +108,7 @@ class Suspension(unittest.TestCase):
         for part, left, right in [('a', 69, 67), ('t', 60, 60), ('b', 53, 48)]:
             plan = plan.line(part, [Note(left, 2), Note(right, 2)])
         alternatives = plan.rhythm('s', [[2, 1, 1], [3, 1]])
-        result = solve(alternatives, propagate=False, max_solutions=None)
-        candidate, = result.candidates
-        self.assertEqual(len(candidate.score['voices'][0]), 2)
+        for source in (plan, alternatives):
+            for propagate in (True, False):
+                candidate, = solve(source, propagate=propagate, max_solutions=None).candidates
+                self.assertEqual([e['duration'] for e in candidate.score['voices'][0]], [[3, 1], [1, 1]])

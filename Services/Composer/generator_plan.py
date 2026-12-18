@@ -840,6 +840,9 @@ class Plan:
                 raise ValueError('invalid first species configuration')
             if any(rule not in data['rules'] for rule in species_rules(cfg['part'],cfg['cantus'])):
                 raise ValueError('missing or altered first species rule')
+        if 'suspensions' in data:
+            from .generator_harmony import suspension_slots
+            suspension_slots(data)
         if 'section_cadences' in data:
             from .generator_harmony import section_cadence_slots
             section_cadence_slots(data)

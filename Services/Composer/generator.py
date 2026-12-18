@@ -18,7 +18,7 @@ from .generator_plan import (Plan, Note, Relative, bar_at, bar_size, beat_at, bo
                              q, rhythm_options, scale, section_bars, spell)
 from .generator_rules import accepts, bounds, formal_rules, instances, parallel_rules
 from .generator_harmony import (analyze, harmony_constraints, harmony_parts, local_key, section_cadence_constraints,
-                                slot, spelled, tones, track)
+                                slot, spelled, suspension_slots, suspension_spans, tones, track)
 from .generator_structure import arrangement, counterpoint, instruments, pattern, phrase_rows, section_events, structural
 
 
@@ -59,8 +59,7 @@ def _options(data, part, bar, material, rng):
         choices = [pattern(data, texture, bar)]
     elif 'track' in data and part not in data['rhythms']:
         start, end = boundary(data, bar), boundary(data, bar + 1)
-        choices = [[event_data(Note(duration=q(x['end'])-q(x['start'])))
-                    for x in data['track'] if start<=q(x['start'])<end]]
+        choices = [[event_data(Note(duration=b-a)) for a,b in suspension_spans(data, part) if start <= a < end]]
     else:
         duration = bar_size(data, bar)
         choices = (rhythm_options(data,part,bar) if part in data['rhythms']
@@ -197,6 +196,10 @@ def _rules(data):
         dict(id='fingering:' + player, version=1, scope=player, propagation=True,
              checker='string_fingering', lean=f'fingering_{i}_checked', reads=['pitch', 'onset', 'duration', 'performance'])
         for i, player in enumerate(data.get('fingerings', {}))] + [
+        dict(id=f'suspension_{i}_{data["names"].index(part)}', version=1, scope=part, propagation=True,
+             checker='generator_harmony.harmony_constraints', lean=f'suspension_{i}_{data["names"].index(part)}_checked',
+             reads=['pitch', 'onset', 'duration', 'harmony', 'rest'])
+        for i, part in suspension_slots(data).items()] + [
         dict(id='section_cadence:' + name, version=1, scope=name, propagation=True,
              checker='generator_structure.check_section_cadences', lean=f'section_cadence_{i}_checked',
              reads=['pitch', 'onset', 'duration', 'harmony'])
@@ -212,6 +215,7 @@ def _rules(data):
 def _compile_joint(problem, d, dom, melody):
     downbeats = [boundary(d, i) for i in range(int(bool(d.get('pickup'))), d['bars'])]
     spans = track(d)
+    suspensions = suspension_slots(d)
     harmonic = set(harmony_parts(d))
     starts = [q(span['start']) for span in spans]
     ends = [q(span['end']) for span in spans]
@@ -252,7 +256,8 @@ def _compile_joint(problem, d, dom, melody):
                         down = 'downbeat' in controls and first
                         onset = a <= start < b
                         root = 'root' in controls and (onset or first)
-                        anchor = 'track' in d and start <= a and part in harmonic
+                        anchor = ('track' in d and start <= a and part in harmonic
+                                  and not (start < a and suspensions.get(i) == part))
                         need = down or anchor or onset and 'C' in roles
                         def fits(k,s,m=chords[h],root=root,need=need,onset=onset,r=rel,pcs=pcs,
                                  scale_only='scale' in controls or 'S' in roles, down=down, first=first):
