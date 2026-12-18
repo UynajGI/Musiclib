@@ -1,7 +1,6 @@
 from copy import deepcopy
 from fractions import Fraction
 import json
-import math
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory

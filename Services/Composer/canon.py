@@ -75,7 +75,8 @@ class CanonResult:
 def _outside(data, part, start, stop):
     old = data['edit']['score']['voices'][data['names'].index(part)]
     identities = {(a, b): event['id'] for a, b, event in c._time_voice(old)}
-    before, after = [], []
+    before: list[dict] = []
+    after: list[dict] = []
     for a, b, item in c._time_voice(data['lines'][part]):
         if b <= start or a >= stop:
             kept = item if item['id'] else dict(item, id=identities[a, b])
