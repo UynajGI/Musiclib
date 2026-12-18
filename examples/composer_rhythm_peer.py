@@ -1,10 +1,13 @@
 import argparse
+from functools import partial
 import hashlib
 import json
 from pathlib import Path
 import re
+from time import perf_counter
 
 from examples.composer_series_peer import run_oz
+from Services.Composer.budget_search import search_sequence
 from Services.Composer.rhythm_optimization import optimize_rhythm
 
 
@@ -109,13 +112,13 @@ end
                 seconds=data[-1]/1000, process_seconds=elapsed, improvements=steps)
 
 
-def checked(lengths, repetitions, step):
+def checked(lengths, repetitions, step, *, max_duration=11, max_distance=8):
     starts, ends, onsets = [], [], set()
     count = 0
     for n, r, voice in zip(lengths, repetitions, step['voices'], strict=True):
         pattern = voice[:n]
         if (len(pattern) != n or len(set(pattern)) != n or pattern * r != voice
-                or any(type(d) is not int or not 1 <= d <= 11 for d in voice)):
+                or any(type(d) is not int or not 1 <= d <= max_duration for d in voice)):
             raise ValueError('invalid pattern or repetition')
         time = 0
         starts.append([])
@@ -125,7 +128,7 @@ def checked(lengths, repetitions, step):
             count += 1
             time += d
         ends.append(time)
-    if max(ends)-min(ends) > 8 or step.get('starts', starts) != starts:
+    if max(ends)-min(ends) > max_distance or step.get('starts', starts) != starts:
         raise ValueError('invalid note timing')
     if type(step['cost']) is not int or step['cost'] != count-len(onsets):
         raise ValueError('invalid onset collision cost')
@@ -144,14 +147,125 @@ def summarize(lengths, repetitions, result):
     return dict(first_seconds=first, best=best, seconds=result['seconds'], stop=result['stop'])
 
 
+def _choices(specs, max_duration, max_distance, target, prefix):
+    occupied = set()
+    cost = len(specs)-1
+    ends = []
+    offset = 0
+    for n, r in specs:
+        pattern = prefix[offset:offset+n]
+        offset += n
+        if len(pattern) < n:
+            available = [d for d in range(max_duration, 0, -1) if d not in pattern]
+            missing = n-len(pattern)
+            if len(available) < missing:
+                return ()
+            if ends:
+                minimum = (sum(pattern)+sum(available[-missing:])) * r
+                maximum = (sum(pattern)+sum(available[:missing])) * r
+                if minimum > min(ends)+max_distance or maximum < max(ends)-max_distance:
+                    return ()
+            return available
+        time = 0
+        for duration in pattern * r:
+            if time:
+                cost += time in occupied
+                if cost > target:
+                    return ()
+                occupied.add(time)
+            time += duration
+        ends.append(time)
+        if max(ends)-min(ends) > max_distance:
+            return ()
+    # search_sequence accepts a full prefix immediately. A forced cost slot checks the last duration too.
+    return (cost,)
+
+
+def _sequence(specs, max_duration, max_distance, max_nodes):
+    started = perf_counter()
+    lower = len(specs)-1
+    size = sum(n for n, _ in specs)
+    target = sum(n*r for n, r in specs)
+    nodes = 0
+    improvements, passes = [], []
+    stop = 'max_nodes'
+    while nodes < max_nodes:
+        candidates = partial(_choices, specs, max_duration, max_distance, target)
+        result = search_sequence(size+1, candidates, max_nodes=max_nodes-nodes)
+        passes.append(dict(target=target, nodes=result['nodes'], max_nodes=max_nodes-nodes,
+                           status=result['status']))
+        nodes += result['nodes']
+        if result['status'] == 'max_nodes':
+            break
+        if result['status'] == 'infeasible':
+            if not improvements or target+1 == improvements[0]['cost']:
+                stop = 'exhausted'
+                break
+            target += 1
+            continue
+        witness = result['witness']
+        voices = []
+        offset = 0
+        for n, r in specs:
+            voices.append(witness[offset:offset+n]*r)
+            offset += n
+        cost = witness[-1]
+        improvements.append(dict(cost=cost, nodes=nodes, seconds=perf_counter()-started, voices=voices))
+        if cost == lower:
+            stop = 'lower_bound'
+            break
+        if len(improvements) > 1:
+            stop = 'exhausted'
+            break
+        target = lower
+    return dict(nodes=nodes, seconds=perf_counter()-started, stop=stop, complete=stop != 'max_nodes',
+                improvements=improvements, passes=passes)
+
+
+def compare_budget(lengths, repetitions, *, max_nodes, max_duration=11, max_distance=8):
+    if type(max_nodes) is not int or max_nodes <= 0:
+        raise ValueError('positive node budget required')
+    lengths, repetitions = tuple(lengths), tuple(repetitions)
+    limits = dict(max_duration=max_duration, max_distance=max_distance)
+    specialized = optimize_rhythm(lengths, repetitions, max_nodes=max_nodes, **limits)
+    generic = _sequence(tuple(zip(lengths, repetitions, strict=True)), max_duration, max_distance, max_nodes)
+    specialized['node_unit'] = 'one catalog permutation per distinct (length, repeats) or one search pattern trial'
+    generic['node_unit'] = ('one DFS stack pop, including root and deferred alternatives; one duration per choice, '
+                            'forced choices propagate in place; all passes share the cap')
+    for report in (specialized, generic):
+        best = None
+        for step in report['improvements']:
+            best = checked(lengths, repetitions, step, **limits)
+        complete = report['complete']
+        report.update(max_nodes=max_nodes, feasible=True if best else False if complete else None,
+                      optimal=complete and best is not None, budget_exhausted=report['stop'] == 'max_nodes',
+                      rechecked=best, witness=report['improvements'][-1]['voices'] if best else None)
+    return dict(lengths=list(lengths), repetitions=list(repetitions), lower_bound=len(lengths)-1,
+                max_nodes=max_nodes, optimize_rhythm=specialized, search_sequence=generic, **limits)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('source', type=Path)
     parser.add_argument('output', type=Path)
     for name in ('build', 'engine', 'modules'):
-        parser.add_argument('--'+name, type=Path, required=True)
+        parser.add_argument('--'+name, type=Path)
     parser.add_argument('--budget-ms', type=int, default=5000)
+    parser.add_argument('--max-nodes', type=int, help='run only the Composer node comparison, without Oz')
     args = parser.parse_args()
+    if args.max_nodes is not None:
+        if args.max_nodes <= 0:
+            parser.error('positive node budget required')
+        cases = []
+        for _, lengths, repetitions in problems(args.source.read_bytes()):
+            case = compare_budget(lengths, repetitions, max_nodes=args.max_nodes)
+            cases.append(case)
+            print(json.dumps(case), flush=True)
+        with args.output.open('x', encoding='utf-8') as out:
+            json.dump(dict(source_sha256=SOURCE, max_nodes=args.max_nodes, cases=cases), out, separators=(',', ':'))
+        return
+    if not all((args.build, args.engine, args.modules)):
+        parser.error('Oz requires --build, --engine and --modules')
     if args.budget_ms <= 0:
         parser.error('positive budget required')
     paths = args.build.resolve(), args.engine.resolve(), args.modules.resolve()
