@@ -103,7 +103,7 @@ def _freeze(project: dict, program_files: dict[str, bytes] | None, archived_sour
         files['partch.lean'] = native_proof.pop('source').encode()
         files['partch.json'] = c.canonical(native_proof)
         files['tuning.json'] = c.canonical(spec['partch'])
-    if 'partch' in spec or 'ensemble' in plan or 'meters' in plan or 'performance' in plan:
+    if 'partch' in spec or any(field in plan for field in ('ensemble', 'meters', 'part_meters', 'performance')):
         files['projection.json'] = c.canonical({fmt:c.exchange(version,fmt)[1] for fmt in ('musicxml','lilypond','midi')})
     for rule, filename in [('cue-timing','cues'), ('transition-edges','transitions'), ('band','chords-and-lyrics'),
                            ('bhupali','tuning'), ('rhythm-cycle','cycle'), ('row-groups','series'),
@@ -122,7 +122,9 @@ def _freeze(project: dict, program_files: dict[str, bytes] | None, archived_sour
         fields = ('meter','tempo','band') if i == 0 else ('meter','tempo')
         part: dict = dict(score=score,spec=dict(instruments=[c.instruments(version)[i]],
                                          rules=[r for r in spec['rules'] if r['id'] in fields]))
-        if 'meters' in plan:
+        if 'part_meters' in plan:
+            part['spec']['generator'] = dict(plan={**plan, 'names': [plan['names'][i]]})
+        elif 'meters' in plan:
             part['spec']['generator'] = dict(plan=plan)
         files[f'part-{i+1}.musicxml'] = c.export_version(part,'musicxml')
         files[f'part-{i+1}.ly'] = c.export_score(score,'lilypond')

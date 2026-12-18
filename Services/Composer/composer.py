@@ -1900,10 +1900,12 @@ def exchange(version: dict, fmt: str) -> tuple[bytes, dict]:
         losses.extend(['velocity', 'tempo', 'gm_program'])
     if fmt != 'musicxml':
         losses.append('meter')
-        if plan.get('pickup'):
+        if plan.get('pickup') or any(grid['pickup'] for grid in plan.get('part_meters', {}).values()):
             losses.append('pickup')
         if 'meters' in plan:
             losses.append('meter_map')
+        if 'part_meters' in plan:
+            losses.append('part_meters')
     if plan.get('performance'):
         losses.append('performance_clock')
         if plan['performance']['velocity']:
@@ -1931,8 +1933,17 @@ def exchange(version: dict, fmt: str) -> tuple[bytes, dict]:
             return [[(a,b) for a,b,e in _time_voice(voice) if e['pitch'] is None] for voice in score['voices']]
         if rests(decoded) != rests(version['score']):
             losses.append('rest_segmentation')
-    return payload, dict(format=fmt, score_sha256=digest(version['score']), losses=losses,
-                         checked=['concert_pitch','onset','duration','voice_order','end_time'])
+    checked = ['concert_pitch','onset','duration','voice_order','end_time']
+    if fmt == 'musicxml' and 'part_meters' in plan:
+        checked.append('part_meters')
+    return payload, dict(format=fmt, score_sha256=digest(version['score']), losses=losses, checked=checked)
+
+
+def _part_meter_grids(plan):
+    from Services.Composer.generator_plan import boundary, pair
+    default = dict(meters=plan.get('meters', [plan['meter']] * plan['bars']), pickup=plan.get('pickup'),
+                   boundaries=[pair(boundary(plan, i)) for i in range(plan['bars'] + 1)])
+    return [plan['part_meters'].get(name, default) for name in plan['names']]
 
 
 def export_version(version: dict, fmt: str) -> bytes:
@@ -1940,20 +1951,25 @@ def export_version(version: dict, fmt: str) -> bytes:
     if fmt == 'musicxml':
         from xml.etree import ElementTree as ET
         root = ET.fromstring(data)
-        meter = next((r['value'] for r in version['spec']['rules'] if r['id']=='meter'), [4,4])
+        global_meter = next((r['value'] for r in version['spec']['rules'] if r['id']=='meter'), [4,4])
         chords = next((r['chords'] for r in version['spec']['rules'] if r['id']=='band'), None)
+        plan = version['spec'].get('generator', {}).get('plan', {})
+        grids = _part_meter_grids(plan) if 'part_meters' in plan else []
+        if grids:
+            shared = set.intersection(*(set(map(rational, g['boundaries'])) for g in grids))
         for vi, part in enumerate(root.findall('part')):
+            grid = grids[vi] if grids else plan
+            meter = grid['meters'][0] if grids else global_meter
             root.findall('part-list/score-part')[vi].find('part-name').text = instruments(version)[vi].get('name',f'Voice {vi+1}')
             first = part.find('measure')
             time = ET.SubElement(first.find('attributes'), 'time')
             ET.SubElement(time,'beats').text = str(meter[0])
             ET.SubElement(time,'beat-type').text = str(meter[1])
             measure, index = first, 1
-            plan = version['spec'].get('generator',{}).get('plan',{})
-            if plan.get('pickup'):
+            if grid.get('pickup'):
                 first.set('implicit','yes')
             width = 4*rational(meter)
-            ends = [rational(x) for x in plan.get('boundaries',[])[1:]]
+            ends = [rational(x) for x in grid.get('boundaries',[])[1:]]
             stop = ends[0] if ends else width
             if stop <= 0:
                 raise ValueError('positive measure duration required')
@@ -1984,9 +2000,11 @@ def export_version(version: dict, fmt: str) -> bytes:
                     if cursor == stop:
                         index += 1
                         measure = ET.SubElement(part,'measure',number=str(index))
+                        if grids and cursor not in shared:
+                            measure.set('non-controlling', 'yes')
                         stop = ends[index-1] if ends else stop + width
-                        if ends and plan['meters'][index-1] != plan['meters'][index-2]:
-                            n,d = plan['meters'][index-1]
+                        if ends and grid['meters'][index-1] != grid['meters'][index-2]:
+                            n,d = grid['meters'][index-1]
                             time = ET.SubElement(ET.SubElement(measure,'attributes'),'time')
                             ET.SubElement(time,'beats').text = str(n)
                             ET.SubElement(time,'beat-type').text = str(d)
@@ -2020,7 +2038,13 @@ def export_version(version: dict, fmt: str) -> bytes:
         ET.indent(root)
         data = ET.tostring(root,encoding='utf-8',xml_declaration=True)
     if fmt in ('musicxml', 'lilypond'):
-        decoded = decode_score(data,fmt)
+        if fmt == 'musicxml' and grids:
+            decoded, actual = _io_module(fmt).read_with_part_meters(data)
+            validate_score(decoded)
+            if actual != grids:
+                raise ValueError('MusicXML part meter round trip mismatch')
+        else:
+            decoded = decode_score(data,fmt)
         def project_events(score):
             return [(line[-1][1], [(a,b,e['pitch']) for a,b,e in line if e['pitch']])
                     for line in map(_time_voice,score['voices'])]

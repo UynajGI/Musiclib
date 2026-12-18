@@ -1,9 +1,14 @@
 from copy import deepcopy
 from fractions import Fraction as F
+from hashlib import sha256
 import json
 import unittest
+from xml.etree import ElementTree as ET
 
 from Services.Composer import Grammar, Note, Plan, Relative, Rest, current, solve, verify_plan
+from Services.Composer.composer import decode_score
+from Services.Composer.release import freeze
+from Services.IO.musicxml import read_with_part_meters
 from Services.Composer.generator_check import midi
 from Services.Composer.generator_proof import replay_generator
 
@@ -61,6 +66,63 @@ class Polymeter(unittest.TestCase):
         for old in (self.base, base):
             self.assertNotIn('part_meters', old.data)
             self.assertEqual(Plan.restore(old.data).raw, old.raw)
+
+    def _delivery(self, plan):
+        result = solve(plan, max_solutions=1)
+        return freeze(result.select(result.candidates[0]).commit())
+
+    def test_xml_score_and_parts(self):
+        base = Plan(key='C major', meter=(4, 4), sections=[('A', 3)], parts={'x': (60, 60), 'y': (48, 48)},
+                    pickup=F(1, 2), meter_changes={2: (3, 4)})
+        plan = base.polymeter('x', meter=(3, 8), bars=4, pickup=1, meter_changes={2: (5, 8)},
+                              rhythms=[[Rest(1)], [F(1, 3), F(2, 3), F(1, 2)], None, [1, F(3, 2)]])
+        files = self._delivery(plan)
+        xml = files['score.musicxml']
+        score, grids = read_with_part_meters(xml)
+        self.assertEqual(score, decode_score(xml, 'musicxml'))
+        self.assertEqual(grids, [plan.data['part_meters']['x'], {key: base.data[key] for key in grids[0]}])
+        for i, grid in enumerate(grids):
+            part = files[f'part-{i+1}.musicxml']
+            self.assertNotIn(b'non-controlling', part)
+            line, maps = read_with_part_meters(part)
+            self.assertEqual(maps, [grid])
+            self.assertEqual(line['voices'], [score['voices'][i]])
+        root = ET.fromstring(xml)
+        self.assertEqual([len(p) for p in root.findall('part')], [4, 3])
+        self.assertEqual(len(root.findall("part/measure[@implicit='yes']")), 2)
+        root.find('part/measure/attributes/time/beat-type').text = '16'
+        with self.assertRaisesRegex(ValueError, 'pickup'):
+            decode_score(ET.tostring(root), 'musicxml')
+
+    def test_xml_independent_bars_with_equal_counts(self):
+        plan = self.base.polymeter('bass', meter=(3, 4), bars=3, pickup=2, meter_changes={1: (5, 4)})
+        files = self._delivery(plan)
+        parts = ET.fromstring(files['score.musicxml']).findall('part')
+        self.assertEqual([p[0].get('implicit') for p in parts], [None, 'yes', None])
+        self.assertEqual([p[1].get('non-controlling') for p in parts], ['yes'] * 3)
+        voices = decode_score(files['score.musicxml'], 'musicxml')['voices']
+        self.assertEqual([[e['duration'][0] for e in line] for line in voices], [[4]*3, [2, 5, 5], [4]*3])
+        _, grids = read_with_part_meters(files['part-2.musicxml'])
+        self.assertEqual(grids, [plan.data['part_meters']['bass']])
+        reports = json.loads(files['projection.json'])
+        self.assertIn('part_meters', reports['musicxml']['checked'])
+        self.assertNotIn('part_meters', reports['musicxml']['losses'])
+        for fmt in ('midi', 'lilypond'):
+            self.assertTrue({'part_meters', 'pickup'} <= set(reports[fmt]['losses']))
+
+    def test_legacy_exchange_bytes(self):
+        base = Plan(key='C major', meter=(4, 4), sections=[('A', 3)], parts={'x': (60, 60), 'y': (48, 48)},
+                    pickup=F(1, 2), meter_changes={2: (3, 4)})
+        files = self._delivery(base)
+        expected = {
+            'score.musicxml': 'cf95c91ef0af5c804ea11390e41ca0ba42351bac6b1318b4f24c365593d6f2d3',
+            'part-1.musicxml': 'f5ecbd09aff94a0f0ac24eb498133deb8c0ac189c7f44e0b4c1acad98d5b9702',
+            'part-2.musicxml': '735ff2ec37410a5a6d2ce2290fbd387675c4355e064b22aa0672d3230b0c470f',
+            'score.mid': '08e6ec4b6b56292e4bc7a1f3bb864c4d4ca4875bb3cbdb43b05d82bb09b9cb0c',
+            'score.lilypond': '072b5d0abb4f6f24fae84459bd62e8b2bc5bcaed043b6eb3f7290d0744b1e078',
+        }
+        self.assertEqual({name: sha256(files[name]).hexdigest() for name in expected}, expected)
+        self.assertNotIn(b'part_meters', files['projection.json'])
 
     def test_invalid_and_conflicting_material(self):
         args = dict(meter=(3, 4), bars=4)

@@ -117,7 +117,9 @@ def read_event(note, divisions):
 
 def read_measure(measure, divisions, start, voices, shift):
     shape(measure, 'print', 'attributes', 'harmony', 'note', 'backup', 'barline',
-          attrs=('number', 'width', 'implicit'))
+          attrs=('number', 'width', 'implicit', 'non-controlling'))
+    if measure.get('non-controlling', 'no') not in ('yes', 'no'):
+        raise ValueError('invalid non-controlling attribute')
     cursor = start
     end = start
     for item in measure:
@@ -200,7 +202,41 @@ def sequential_events(timeline):
     return events
 
 
+def _read_metered_part(part, voices):
+    divisions, shift, start = None, (0, 0), Fraction(0)
+    grid = dict(meters=[], pickup=None, boundaries=[[0, 1]])
+    meter = None
+    for index, measure in enumerate(part):
+        divisions, end, shift = read_measure(measure, divisions, start, voices, shift)
+        times = measure.findall('attributes/time')
+        if times:
+            if len(times) != 1 or [child.tag for child in times[0]] != ['beats', 'beat-type']:
+                raise ValueError('expected one simple time signature')
+            meter = [integer(child) for child in times[0]]
+        if not meter or min(meter) <= 0:
+            raise ValueError('expected a positive time signature')
+        width = 4 * Fraction(*meter)
+        if measure.get('implicit', 'no') == 'yes':
+            if index or not 0 < end < width:
+                raise ValueError('invalid pickup measure')
+            grid['pickup'] = [end.numerator, end.denominator]
+        elif end - start != width:
+            raise ValueError('measure duration differs from time signature')
+        grid['meters'].append(meter)
+        grid['boundaries'].append([end.numerator, end.denominator])
+        start = end
+    return grid
+
+
 def read(data):
+    return _read(data, False)[0]
+
+
+def read_with_part_meters(data):
+    return _read(data, True)
+
+
+def _read(data, with_meters):
     root = ET.fromstring(data)
     if root.tag != 'score-partwise' or root.get('version') not in ('3.0', '4.0'):
         raise ValueError('expected MusicXML 3.0 or 4.0 score-partwise')
@@ -220,30 +256,38 @@ def read(data):
         ids.append(part_id)
     if ids != [p.get('id') for p in parts]:
         raise ValueError('part IDs or order differ from the part-list')
+    independent = root.find("part/measure[@non-controlling='yes']") is not None
     numbers = [m.get('number') for m in parts[0]]
-    if not numbers or not all(numbers):
-        raise ValueError('expected numbered measures')
     for part in parts:
         shape(part, 'measure', attrs=('id',))
-        if [m.get('number') for m in part] != numbers:
+        labels = [m.get('number') for m in part]
+        if not labels or not all(labels):
+            raise ValueError('expected numbered measures')
+        if not independent and labels != numbers:
             raise ValueError('measure numbering must match across parts')
-    divisions = [None] * len(parts)
-    shifts = [(0,0)] * len(parts)
     voices = [{} for _ in parts]
-    start = Fraction(0)
-    for measures in zip(*parts):
-        ends = []
-        for i, measure in enumerate(measures):
-            divisions[i], end, shifts[i] = read_measure(measure, divisions[i], start, voices[i], shifts[i])
-            ends.append(end)
-        next_start = max(ends)
-        if next_start == start and len(numbers) > 1:
-            raise ValueError('duration of an empty measure in a multi-measure score is unspecified')
-        start = next_start
+    grids = []
+    if independent or with_meters:
+        grids = [_read_metered_part(part, tracks) for part, tracks in zip(parts, voices)]
+        if any(grid['boundaries'][-1] != grids[0]['boundaries'][-1] for grid in grids):
+            raise ValueError('independent parts must end together')
+    else:
+        divisions = [None] * len(parts)
+        shifts = [(0,0)] * len(parts)
+        start = Fraction(0)
+        for measures in zip(*parts):
+            ends = []
+            for i, measure in enumerate(measures):
+                divisions[i], end, shifts[i] = read_measure(measure, divisions[i], start, voices[i], shifts[i])
+                ends.append(end)
+            next_start = max(ends)
+            if next_start == start and len(numbers) > 1:
+                raise ValueError('duration of an empty measure in a multi-measure score is unspecified')
+            start = next_start
     ordered = []
     for tracks in voices:
         if tracks:
             ordered.extend(sequential_events(timeline) for timeline in tracks.values())
         else:
             ordered.append([])
-    return dict(version=1, voices=ordered)
+    return dict(version=1, voices=ordered), grids
