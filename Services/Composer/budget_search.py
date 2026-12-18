@@ -64,10 +64,25 @@ def search_sequence(length, candidates, *, preference=None, max_nodes=50000, wor
 def _row_choices(size, prefix):
     if not prefix:
         return (0,)
-    taken = {(b-a) % size for a, b in zip(prefix, prefix[1:])}
-    domain = (size//2,) if len(prefix) == size-1 else range(1, size)
-    return [x for x in domain if x not in prefix and (x == size//2) == (len(prefix) == size-1)
-            and (x-prefix[-1]) % size not in taken]
+    remaining = set(range(1, size)).difference(prefix)
+    intervals = set(range(1, size)).difference((b-a) % size for a, b in zip(prefix, prefix[1:]))
+    terminal = size // 2
+    if len(remaining) == 1:
+        return (terminal,) if (terminal-prefix[-1]) % size in intervals else ()
+    starts = remaining - {terminal}
+    ends = sum(1 << x for x in remaining)
+    cyclic = ends | (ends << size)
+    unused = sum(1 << d for d in intervals)
+    # Every future departure and every unused interval must occur in some remaining edge.
+    covered = 0
+    for x in starts | {prefix[-1]}:
+        outgoing = (cyclic >> x) & unused
+        if not outgoing:
+            return ()
+        covered |= outgoing
+    if covered != unused:
+        return ()
+    return [x for x in sorted(starts) if (x-prefix[-1]) % size in intervals]
 
 
 def interval_series(size, *, max_nodes=50000, workers=1):

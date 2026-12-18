@@ -1,7 +1,7 @@
 from itertools import permutations
 import unittest
 
-from Services.Composer.budget_search import interval_series, search_sequence
+from Services.Composer.budget_search import _row_choices, interval_series, search_sequence
 from examples.composer_search_peer import check, melody
 
 
@@ -34,6 +34,10 @@ class SearchTests(unittest.TestCase):
         for size in (2, 4, 6, 8):
             rows = [(0,) + p for p in permutations(range(1, size))]
             valid = [r for r in rows if len({(b-a)%size for a,b in zip(r,r[1:])}) == size-1]
+            prefixes = [()]
+            for _ in range(size):
+                prefixes = [p + (x,) for p in prefixes for x in _row_choices(size, p)]
+            self.assertEqual(prefixes, valid)
             self.assertEqual(interval_series(size)['witness'], list(valid[0]))
         with self.assertRaises(ValueError):
             interval_series(5)
