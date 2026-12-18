@@ -32,13 +32,13 @@ from .generator_plan import (
 from .generator_harmony import Chord
 from .generator_plan import resolve_pattern
 from .repertoire import all_interval_rows
-from .ensemble import assign_players
+from .ensemble import assign_players, keyboard_reduction
 from .weighted_accompaniment import weighted_accompaniment
 from .voicing import VoicingResult, solve as optimize_voicing, voicing_options
 from .spelling import enharmonic
 from .rhythm_optimization import optimize_rhythm, solve_rhythm
 from .melody_harmony import harmonise, harmonised_plans
-from .microtonal import partch_progression, partch_project, render_partch, rewrite_partch, verify_partch
+from .microtonal import partch_certificate, partch_progression, partch_project, render_partch, rewrite_partch, verify_partch
 from .lsystem import Motif, apply_motifs, harmonize_motifs, parallel_rewrite
 from .canon import Canon, CanonResult, solve as solve_canon
 from .budget_search import interval_series, search_sequence
@@ -58,7 +58,8 @@ __all__ = [
     'check_coverage', 'evidence_coverage', 'music_rule', 'Chord', 'assign_players', 'weighted_accompaniment',
     'VoicingResult', 'optimize_voicing', 'voicing_options', 'enharmonic', 'optimize_rhythm', 'solve_rhythm',
     'harmonise', 'harmonised_plans', 'partch_progression', 'partch_project', 'verify_partch', 'render_partch',
-    'rewrite_partch', 'Motif', 'apply_motifs', 'harmonize_motifs', 'parallel_rewrite',
+    'partch_certificate', 'rewrite_partch', 'keyboard_reduction',
+    'Motif', 'apply_motifs', 'harmonize_motifs', 'parallel_rewrite',
     'Canon', 'CanonResult', 'solve_canon', 'interval_series', 'search_sequence', 'string_fingering', 'enclose',
     "arrange",
     "build_score",

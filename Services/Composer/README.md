@@ -37,6 +37,8 @@ PYTHONPATH="$PWD" python examples/composer_sections.py 17 /tmp/sections.json
 python -m unittest Services.Composer.test_generator_integration Services.Composer.test_generator_timeline
 ```
 
+安装后运行 `python examples/composer_band.py 17 band.json`，生成主歌、副歌、桥段和副歌再现共八小节。第二版保留人声旋律、音节位置、鼓组及桥段外的事件，改写桥段和声、吉他和贝斯。可用 `--chorus 74 72 67 72 71 67 --words 沿河走到天明 --tempo 112` 更换副歌和速度。
+
 安装后运行 `python examples/composer_movements.py 17 movements.json`。双乐章工程含 128 小节、8 个段落、16 个乐句。第一乐章开头两小节在 F 大调发展段上移五个半音、时值减半，第二乐章再现完整的 16 小节主题。第二版同步改写三处音高，第三版调整第 86 小节的节奏。程序检查未开放的事件、和声、低音、保存前的父版本及重读后的全部版本，并对回归、动机、转位、接缝、时长和帧提示分别注入错误。
 
 下例直接从和声时段生成四声部终止，声部顺序为女高音、女低音、男高音、男低音。未指定节奏的声部随和弦换音。
@@ -253,7 +255,7 @@ report = render_partch(version, 'partch')
 assert len(report['pitches']) == 40
 ```
 
-`partch_project` 为每个和弦指定一个以四分音符为单位的时值。`verify_partch` 从原始和弦重建并核对四声部、频率、时值和谱面摘要。`render_partch` 直接按原生频率合成四条正弦波分轨和 `native-mix.wav`。常规 `render` 同时输出原生音频与十二平均律近似音频。MIDI、MusicXML 和 LilyPond 采用最近的半音，正好居中时向上取整。交付包在 `tuning.json` 保存原生调律，在 `projection.json` 记录调律损失。
+`partch_project` 为每个和弦指定一个以四分音符为单位的时值。`verify_partch` 从原始和弦重建并核对四声部、频率、时值和谱面摘要。`render_partch` 直接按原生频率合成四条正弦波分轨和 `native-mix.wav`。常规 `render` 同时输出原生音频与十二平均律近似音频。MIDI、MusicXML 和 LilyPond 采用最近的半音，正好居中时向上取整。交付包在 `tuning.json` 保存原生调律，在 `projection.json` 记录调律损失。`partch_certificate(version)` 从实谱生成 `partch.lean` 和声明清单 `partch.json`。Lean 检查整数音级、半音投影、时值、和弦、连接和级进计数。浮点频率与音分由 Python 复核。
 
 `partch_progression` 的 `fixed` 按和弦列出四声部音级，用 `None` 表示待补的音。`rewrite_partch` 只改写从 0 开始计数的左闭右开和弦区间，向工程追加一个版本。默认要求音级有变化。改写时可指定全曲原位和弦及级进次数下限，默认均为 0。
 
@@ -421,6 +423,20 @@ assert string_fingering(plan, candidate.score, **settings, assignment=fingers['a
 ```
 
 `Plan.fingering` 将指法条件按演奏者保存到工程。同一演奏者的各声部须使用同一种弦乐器。求解器先排除定弦和指距无法产生的音高，再对每份成谱联合分配各声部的指法。遇到占弦、指位或换把冲突时继续搜索。`fingering` 的 `max_nodes` 单独限制每份候选中该演奏者的指法搜索。出现未完成的指法搜索时，外层求解保留已找到的可行候选，并报告 `budget_exhausted`。指法由 Python 检查，覆盖表单列缺少的 Lean 声明。
+
+`keyboard_reduction` 把多声部实谱分配到一位钢琴演奏者的双手。`preserve` 中的声部和带锁定字段的声部按原音高、时值保留。若原音高无法全部容纳，其余音按启发式顺序尝试移八度或省略。每手最多五音，跨度以半音计算。`kept` 和 `omitted` 分别记录保留和省略的源事件。无法保留指定材料时返回 `None` 和冲突位置。连音线片段须先合并，打击乐默认省略。
+
+```python
+from Services.Composer import Note, Plan, keyboard_reduction, solve
+
+plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1)],
+            parts={'melody': (72, 76), 'inner': (55, 59), 'bass': (36, 48)})
+plan = plan.line('melody', [Note(76, 2), Note(72, 2)]).line('bass', [Note(48, 4)])
+score = solve(plan, max_solutions=1).candidates[0].score
+piano, report = keyboard_reduction(plan, score, preserve=['melody', 'bass'], hand_span=12)
+assert piano is not None and solve(piano, max_solutions=1).feasible
+assert all(row['octaves'] == 0 for row in report['kept'] if row['part'] != 'inner')
+```
 
 `plan.double('x', 'y', octaves=-1)` 令已有声部 y 低八度加倍 x，保留两者原有材料限制。y 为空时，程序从 x 的固定旋律或显式节奏候选复制时值和休止，再约束每个实音的音程。`result, report = assign_players(plan, {'x':['violin'], 'y':['flute','cello']})` 按列表顺序试配，逐项调用求解器，返回首组可行分配及各次搜索的删值规则与停止原因。将锁定分配写成单元素列表。`max_assignments`、`max_nodes` 和 `timeout_ms` 限制整次搜索。无候选时 `result` 为 `None`，`report['status']` 区分预算耗尽与域内无解。
 

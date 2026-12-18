@@ -86,6 +86,13 @@ def package_sources(project, files):
     if key != json.loads(files['certificate.json'])['lean_source_sha256'] or source.encode() != files['certificate.lean']:
         raise ValueError('certificate digest mismatch')
     outputs = {'proof': (source, certificate_names(version))}
+    if 'partch' in version['spec']:
+        from .microtonal import partch_certificate
+        native = partch_certificate(version)
+        source = native.pop('source')
+        if files.get('partch.lean') != source.encode() or files.get('partch.json') != c.canonical(native):
+            raise ValueError('Partch certificate reconstruction mismatch')
+        outputs['partch_proof'] = (source, native['expected'])
     if 'generator' in version['spec']:
         plan = Plan.restore(version['spec']['generator']['plan'])
         source = files['generator.lean'].decode('utf-8')

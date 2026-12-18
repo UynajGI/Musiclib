@@ -93,8 +93,11 @@ def _freeze(project: dict, program_files: dict[str, bytes] | None, archived_sour
         audio='not included', listening='not performed'))
     plan = spec.get('generator',{}).get('plan',{})
     if 'partch' in spec:
-        from Services.Composer.microtonal import verify_partch
-        files['tuning.json'] = c.canonical(verify_partch(version))
+        from Services.Composer.microtonal import partch_certificate
+        native_proof = partch_certificate(version)
+        files['partch.lean'] = native_proof.pop('source').encode()
+        files['partch.json'] = c.canonical(native_proof)
+        files['tuning.json'] = c.canonical(spec['partch'])
     if 'partch' in spec or 'ensemble' in plan or 'meters' in plan or 'performance' in plan:
         files['projection.json'] = c.canonical({fmt:c.exchange(version,fmt)[1] for fmt in ('musicxml','lilypond','midi')})
     for rule, filename in [('cue-timing','cues'), ('transition-edges','transitions'), ('band','chords-and-lyrics'),

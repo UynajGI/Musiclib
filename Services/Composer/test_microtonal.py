@@ -219,6 +219,12 @@ class PartchProgression(unittest.TestCase):
             release.package(project, path, inputs={'count': 2})
             release.replay(path, None)
             with zipfile.ZipFile(path) as archive:
+                from Services.Composer.acceptance import package_sources
+                files = {name: archive.read(name) for name in archive.namelist()}
+                sources = package_sources(project, files)
+                self.assertEqual(sources['partch_proof'][1], list(PARTCH_DECLARATIONS))
+                with self.assertRaisesRegex(ValueError, 'Partch certificate'):
+                    package_sources(project, dict(files, **{'partch.lean': b''}))
                 self.assertIn('native_audio.py', archive.namelist())
                 self.assertEqual(json.loads(archive.read('tuning.json')), verify_partch(version))
                 reports = json.loads(archive.read('projection.json'))
