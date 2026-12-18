@@ -212,7 +212,10 @@ def _rules(data):
         for i, player in enumerate(data.get('workloads', {}))] + [
         dict(id='lyrics:' + part, version=1, scope=part, propagation=True,
              checker='verify_plan', lean=None, reads=['onset', 'rest', 'source'])
-        for part in data.get('lyrics', {})]
+        for part in data.get('lyrics', {})] + ([
+        dict(id='path_playability', version=1, scope='media_path', propagation=True,
+             checker='ensemble.path_playability', lean=None, reads=['onset', 'duration', 'rest', 'performance', 'media'])
+    ] if data.get('media', {}).get('check_players') else [])
 
 
 def _compile_joint(problem, d, dom, melody):

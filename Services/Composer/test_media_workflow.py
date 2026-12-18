@@ -63,6 +63,52 @@ class MediaWorkflow(unittest.TestCase):
             self.assertEqual(report['tracks'][0]['pedal_intervals'], 3)
             self.assertEqual([m.value for m in midi.tracks[1] if m.type == 'control_change'], [127, 0] * 3)
 
+    def test_path_breath_and_workload_change_rhythm_choice(self):
+        from Services.Composer import Note, Rest
+        base = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'x': (60, 60)})
+        base = base.tempo(60).perform(seed=1).ensemble({'x': dict(instrument='flute', player='P')})
+        base = base.rhythm('x', [[Note(60, 4)], [Note(60), Rest(2), Note(60)]])
+        settings = dict(fps=24, edges=[('A', 'A')], path=['A'] * 4)
+        source = solve(base.media(**settings), max_solutions=None)
+        self.assertEqual(len(source.candidates), 2)
+        held = next(c for c in source.candidates if len(c.score['voices'][0]) == 1)
+        for limit, violation in ((None, 'path_breath'), (5000, 'path_workload')):
+            plan = base.media(**settings, check_players=True)
+            if limit:
+                plan = plan.workload(player='P', window_ms=8000, max_active_ms=limit)
+            result = solve(plan, max_solutions=None)
+            picked, = result.candidates
+            self.assertEqual(len(picked.score['voices'][0]), 3)
+            self.assertTrue(all(row['valid'] for row in picked.evidence['media']['players']))
+            report = verify_plan(plan, held.score, held.harmony)
+            self.assertIn(violation + ':P', [row['kind'] for row in report['violations']])
+            self.assertTrue(any(row['kind'] == violation and not row['valid'] for row in report['media']['players']))
+
+    def test_path_change_time(self):
+        from Services.Composer import Note, Rest
+        base = Plan(key='C major', meter=(4, 4), sections=[('A', 1), ('B', 1)], parts={'x': (60, 60), 'y': (62, 62)})
+        base = base.tempo(60).perform(seed=1, tempi=[(4, 120)])
+        base = base.line('x', [Rest(), Note(60), Rest(6)]).line('y', [Rest(6), Note(62), Rest()])
+        base = base.ensemble({'x': dict(instrument='flute', player='P', change_ms=1600),
+                              'y': dict(instrument='clarinet_bb', player='P')})
+        settings = dict(fps=24, edges=[('B', 'A')], path=['B', 'A'])
+        from Services.Composer import evidence_coverage, performance_midi
+        result = solve(base.media(**settings))
+        candidate = result.candidates[0]
+        _, playback = performance_midi(current(result.select(candidate).commit()), follow_path=True)
+        self.assertEqual(playback['end_tick'], 8 * playback['ppqn'])
+        plan = base.media(**settings, check_players=True)
+        coverage = evidence_coverage(plan, candidate.score, candidate.harmony)
+        check, = [row for row in coverage['rules'] if row['rule']['id'] == 'path_playability']
+        self.assertFalse(check['truth'])
+        self.assertEqual(check['violations'], 1)
+        self.assertFalse(solve(plan).feasible)
+        report = verify_plan(plan, candidate.score, candidate.harmony)
+        change, = [row for row in report['media']['players'] if row['kind'] == 'path_instrument_change']
+        self.assertEqual((change['available_ms'], change['required_ms'], change['valid']), ([1500, 1], 1600, False))
+        with self.assertRaisesRegex(ValueError, 'media path'):
+            base.media(fps=24, edges=[('B', 'A')], check_players=True)
+
     def test_local_edit_and_clock_after_reload(self):
         with TemporaryDirectory() as folder:
             path = Path(folder) / 'media.json'

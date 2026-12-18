@@ -95,10 +95,11 @@ def _follow_path(data, lines, times, media):
                 changes.append((max(a, t) + shift, rate))
         for part, line in lines.items():
             for x, y, event in line:
-                if x < a < y or x < b < y:
+                if y <= a or x >= b:
+                    continue
+                if event['pitch'] is not None and (x < a or y > b):
                     raise ValueError(f'media path cuts an event in {part}')
-                if a <= x < b:
-                    voices[part].append((x + shift, y + shift, event))
+                voices[part].append((max(a, x) + shift, min(b, y) + shift, event))
         for player, spans in settings.get('sustain', {}).items():
             for x, y in spans:
                 start, stop = max(a, q(x)), min(b, q(y))

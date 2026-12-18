@@ -490,7 +490,7 @@ assert result.feasible and record['events']
 musiclib-composer export media.json path-midi game.mid
 ```
 
-`performance_midi(version, follow_path=True)` 与 `path-midi` 使用同一条 `Plan.media` 路径。每次进入段落时恢复原段的速度，保留段内的速度变化、力度与演奏偏移。踏板在切换处释放，进入下一段时按该段原有的踏板状态重新按下。路径首尾须落在各声部的事件边界。报告中的 `path_cues` 按播放顺序给出每次提示的路径序号、起音事件、秒数、帧位置和 MIDI 刻度。默认演奏导出仍按原谱顺序播放。
+`performance_midi(version, follow_path=True)` 与 `path-midi` 使用同一条 `Plan.media` 路径。每次进入段落时恢复原段的速度，保留段内的速度变化、力度与演奏偏移。踏板在切换处释放，进入下一段时按该段原有的踏板状态重新按下。路径首尾可以截取休止，不能截断发声事件。报告中的 `path_cues` 按播放顺序给出每次提示的路径序号、起音事件、秒数、帧位置和 MIDI 刻度。默认演奏导出仍按原谱顺序播放。
 
 `Plan.media` 接收精确帧率 `fps`。每个提示点按声部、四分音符拍数、目标帧序号、允许帧误差传入。该声部须在指定位置发音。提示点和切换段界不加随机时间偏移。切换边 `edges` 指定源段和目标段，可以回到同一段。源段终点和目标段起点均须为事件边界，逐声部比较实音半音值或同时休止。`path` 只允许沿已声明的边行进。`evidence['media']` 中的 `duration` 以秒计，按路径累计每段在原谱速度表下的时长。帧提示以原谱开始为零点。此处检查符号谱接缝，渲染尾音另测。
 
@@ -505,6 +505,19 @@ plan = plan.media(fps=(24000,1001), cues=[('x',3,60,(1,10))],
 result = solve(plan).candidates[0].evidence['media']
 assert result['duration'] == [5,1]
 assert result['cues'][0]['error'] == [60,1001]
+```
+
+已有 `ensemble` 分配的工程可在 `media` 中指定 `check_players=True`。求解器按照路径中的实际段落顺序检查连续吹奏时长、换乐器间隔和滑动时间窗内的演奏时长。`evidence['media']['players']` 记录各项检查。换乐器间隔取自 `change_ms`，演奏时长上限取自 `workload`。路径上的检查由 Python 执行。
+
+```python
+from Services.Composer import Note, Plan, Rest, solve
+
+plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'x': (60, 60)})
+plan = plan.tempo(60).perform(seed=1).ensemble({'x': 'flute'})
+plan = plan.rhythm('x', [[Note(60, 4)], [Note(60), Rest(2), Note(60)]])
+plan = plan.media(fps=24, edges=[('A', 'A')], path=['A'] * 4, check_players=True)
+picked, = solve(plan, max_solutions=None).candidates
+assert len(picked.score['voices'][0]) == 3
 ```
 
 ### 演奏者与伴奏

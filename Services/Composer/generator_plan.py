@@ -1185,10 +1185,12 @@ class Plan:
                                    for player, spans in sustain.items()}
         return self._update(performance=settings)
 
-    def media(self, *, fps, cues=(), edges=(), path=()):
+    def media(self, *, fps, cues=(), edges=(), path=(), check_players=False):
         marks = [dict(part=part,beat=pair(beat),frame=frame,tolerance=pair(tolerance))
                  for part,beat,frame,tolerance in cues]
         media = dict(fps=pair(fps),cues=marks,edges=[[a,b] for a,b in edges],path=list(path))
+        if check_players is not False:
+            media['check_players'] = check_players
         return self._update(media=media,window_proof=1)
 
     def tempo(self, bpm):

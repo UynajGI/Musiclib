@@ -424,11 +424,10 @@ def performance_times(data, lines):
     return result
 
 
-def instrument_changes(data, lines):
+def instrument_changes(data, lines, times):
     delays = {cfg['player']:cfg['change_ms'] for cfg in data['ensemble'].values() if 'change_ms' in cfg}
     if not delays:
         return
-    times = performance_times(data,lines)
     grouped = defaultdict(list)
     for part,cfg in data['ensemble'].items():
         if cfg['player'] in delays:
@@ -446,11 +445,10 @@ def instrument_changes(data, lines):
                 previous = b,name,part
 
 
-def workloads(data, lines):
+def workloads(data, lines, times):
     limits = data.get('workloads')
     if not limits:
         return {}
-    times = performance_times(data, lines)
     grouped = defaultdict(list)
     for part, cfg in data['ensemble'].items():
         player = cfg['player']
@@ -481,12 +479,57 @@ def workloads(data, lines):
     return result
 
 
+def path_playability(data, lines, times):
+    from .generator_structure import section_span
+    route = {part: [] for part in lines}
+    clock = {}
+    beat = seconds = q(0)
+    for section in data['media']['path']:
+        start, end = section_span(data, section)
+        shift = beat - start
+        for part, line in lines.items():
+            for a, b, event in line:
+                if b <= start or a >= end:
+                    continue
+                if event and (a < start or b > end):
+                    return [dict(kind='path_boundary', part=part, section=section, valid=False)]
+                a, b = max(start, a), min(end, b)
+                route[part].append((a + shift, b + shift, event))
+                clock[a + shift] = seconds + times[a] - times[start]
+                clock[b + shift] = seconds + times[b] - times[start]
+        beat += end - start
+        seconds += times[end] - times[start]
+    checks = [dict(kind='path_workload', player=player, **row)
+              for player, row in workloads(data, route, clock).items()]
+    checks.extend(dict(kind='path_instrument_change', **row) for row in instrument_changes(data, route, clock))
+    players = defaultdict(list)
+    for part, cfg in data['ensemble'].items():
+        players[cfg['player']].extend((a, b, part) for a, b, event in route[part] if event)
+    for player, notes in players.items():
+        last = instrument = None
+        for a, b, part in sorted(notes):
+            cfg = data['ensemble'][part]
+            if instrument != cfg['instrument'] or a > last:
+                start, last, instrument = a, b, cfg['instrument']
+            last = max(last, b)
+            limit = cfg['model']['breath_seconds']
+            if limit is None:
+                continue
+            elapsed = clock[b] - clock[start]
+            checks.append(dict(kind='path_breath', part=part, player=player, start=pair(start), stop=pair(b),
+                               seconds=pair(elapsed), limit=limit, valid=elapsed <= limit))
+    return checks
+
+
 def constraints(data, lines):
-    for player, load in workloads(data, lines).items():
+    times = performance_times(data, lines)
+    if data.get('media', {}).get('check_players'):
+        for row in path_playability(data, lines, times):
+            yield row['kind'] + ':' + (row.get('player') or row['part']), [], lambda ok=row['valid']: ok
+    for player, load in workloads(data, lines, times).items():
         yield 'workload:'+player, [], lambda ok=load['valid']: ok
-    for change in instrument_changes(data,lines):
+    for change in instrument_changes(data, lines, times):
         yield 'instrument_change:'+change['player'], [], lambda ok=change['valid']: ok
-    times = performance_times(data,lines) if 'performance' in data else None
     grouped = defaultdict(list)
     for part, cfg in data['ensemble'].items():
         model = cfg['model']
@@ -515,7 +558,7 @@ def constraints(data, lines):
                 start,previous_end = a,b
             previous_end,previous_name = max(previous_end,b),name
             if model['breath_seconds'] is not None:
-                elapsed = times[b]-times[start] if times is not None else (b-start)*60/data['bpm']
+                elapsed = times[b] - times[start]
                 ok = elapsed <= model['breath_seconds']
                 yield 'breath:'+player, [], lambda valid=ok: valid
 

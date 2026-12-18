@@ -549,6 +549,8 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingerin
         python_only.append('material_binding')
     if 'ensemble' in data:
         python_only.extend(['player_assignment','playability','written_pitch'])
+    if data.get('media', {}).get('check_players'):
+        python_only.append('path_playability')
     if data.get('performance', {}).get('sustain'):
         python_only.append('sustain_pedal')
     if 'lyrics' in data:
@@ -650,6 +652,15 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
             rows.append(dict(rule=rule,instances=[instance],count=1,truth=truth,violations=int(not truth),
                              cost=[0,1],declaration=name+'_checked',source='generator_timeline._media_checks',
                              generation='hard',expression=expr))
+    if data.get('media', {}).get('check_players'):
+        checks = report['media']['players']
+        errors = sum(not row['valid'] for row in checks)
+        rule = dict(id='path_playability', kind='path_playability', severity='hard', parameters=data['media']['path'])
+        rows.append(dict(rule=rule, instances=checks, count=len(checks), truth=not errors if checks else None,
+                         violations=errors, cost=[0, 1] if checks else None, declaration=None,
+                         source='ensemble.path_playability', generation='hard'))
+        missing.append(dict(rule='path_playability', reason='missing_declaration' if checks else 'no_applicable_events'))
+
     def relation(name, kind, parameters, instance, source):
         expr,truth = facts[name]
         rule = dict(id=name,kind=kind,parameters=parameters,severity='hard')

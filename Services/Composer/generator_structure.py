@@ -100,6 +100,8 @@ def validate_media(data):
         section_span(data,right)
         edges.add((left,right))
     path = cfg['path']
+    if 'check_players' in cfg and (cfg['check_players'] is not True or not path or 'ensemble' not in data):
+        raise ValueError('player checks require an ensemble and a media path')
     if path and (len(path)<2 or any(edge not in edges for edge in zip(path,path[1:]))):
         raise ValueError('path uses an undeclared transition')
 

@@ -502,13 +502,16 @@ def _verify(data, score, harmony, performance, cached, dependencies):
     if 'orchestra' in data or 'ensemble' in data:
         report['instruments'] = instruments(data)
     if 'ensemble' in data:
-        from .ensemble import instrument_changes, written_notes
+        from .ensemble import instrument_changes, performance_times, workloads, written_notes
         report['players'] = written_notes(data, lines, issues)
+        times = performance_times(data, timeline)
         if any('change_ms' in cfg for cfg in data['ensemble'].values()):
-            report['instrument_changes'] = list(instrument_changes(data,timeline))
+            report['instrument_changes'] = list(instrument_changes(data, timeline, times))
         if 'workloads' in data:
-            from .ensemble import workloads
-            report['workloads'] = workloads(data, timeline)
+            report['workloads'] = workloads(data, timeline, times)
+        if data.get('media', {}).get('check_players'):
+            from .ensemble import path_playability
+            report['media']['players'] = path_playability(data, timeline, times)
         if 'fingerings' in data:
             from .string_fingering import check_fingerings
             report['fingerings'] = check_fingerings(data, lines)
