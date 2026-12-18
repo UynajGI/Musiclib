@@ -1,0 +1,145 @@
+from copy import deepcopy
+from fractions import Fraction
+import os
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from xml.etree import ElementTree
+
+from examples import composer_orchestral as example
+from Services.Composer import Plan, Rest, current, read_project, verify, verify_plan
+from Services.Composer.ensemble import expand_ensemble
+
+
+SHIFTS = {'clarinet_bb': 2, 'trumpet_bb': 2, 'horn_f': 7, 'double_bass': 12}
+
+
+def pitch(letter, alter, octave):
+    return 12 * (int(octave) + 1) + dict(C=0, D=2, E=4, F=5, G=7, A=9, B=11)[letter] + int(alter)
+
+
+def concert(event):
+    return None if event['pitch'] is None else pitch(**event['pitch'])
+
+
+def voices(version):
+    names = version['spec']['generator']['plan']['names']
+    return dict(zip(names, version['score']['voices'], strict=True))
+
+
+class OrchestralArrangement(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        projects = example.run(17)
+        cls.quartet, cls.chamber, cls.orchestra = map(current, projects.values())
+
+    def test_locked_material_and_actual_doublings(self):
+        quartet, chamber, orchestra = map(voices, (self.quartet, self.chamber, self.orchestra))
+        self.assertEqual([len(quartet), len(chamber), len(orchestra)], [4, 8, 16])
+        for name in quartet:
+            self.assertEqual(quartet[name], chamber[name])
+        self.assertEqual([p for p in chamber if chamber[p] != orchestra[p]], ['oboe'])
+        for version in (self.quartet, self.chamber, self.orchestra):
+            frozen = version['spec']['generator']
+            plan = Plan.restore(frozen['plan'])
+            self.assertEqual(frozen['harmony'], list(example.CHORDS))
+            self.assertEqual(plan.data['locks']['violin1'], ['duration', 'onset', 'pitch', 'rest'])
+            self.assertEqual(verify_plan(plan, version['score'], frozen['harmony']), frozen['evidence'])
+            self.assertEqual(verify(version['score'], version['spec'])['status'], 'passed')
+        for source, target, semitones in [('violin1', 'flute1', 12), ('viola', 'clarinet1', 0),
+                                           ('oboe', 'flute2', 12), ('bassoon', 'clarinet2', 12),
+                                           ('viola', 'horn1', 0), ('cello', 'contrabass', -12)]:
+            for a, b in zip(orchestra[source], orchestra[target], strict=True):
+                self.assertEqual(a['duration'], b['duration'])
+                self.assertEqual(concert(b), None if concert(a) is None else concert(a) + semitones)
+        self.assertIsNone(concert(orchestra['flute1'][-1]))
+        self.assertEqual([concert(e) for e in orchestra['tuba']], [36, None, 41, None, 43, None, 36, None])
+        self.assertEqual(len({e['id'] for line in orchestra.values() for e in line}), sum(map(len, orchestra.values())))
+
+    def test_conflicts_and_reassignment(self):
+        frozen = self.quartet['spec']['generator']
+        args = Plan.restore(frozen['plan']), self.quartet['score'], frozen['harmony']
+        busy = dict(instrument='flute', player='violin1')
+        doubling = {'solo': ('violin1', 1)}
+        failed, report = expand_ensemble(*args, {'solo': [busy, 'cello']}, doublings=doubling)
+        self.assertIsNone(failed)
+        self.assertEqual(report['status'], 'infeasible_in_domain')
+        self.assertIn('player_conflict:violin1', report['attempts'][0]['rules'])
+        result, report = expand_ensemble(*args, {'solo': [busy, 'cello', 'flute']}, doublings=doubling)
+        self.assertTrue(result.feasible)
+        self.assertEqual(report['assignment']['solo'], 'flute')
+        self.assertEqual([r['status'] for r in report['attempts']], ['infeasible_in_domain'] * 2 + ['feasible'])
+        self.assertEqual(result.candidates[0].score['voices'][:4], args[1]['voices'])
+        silent, report = expand_ensemble(*args, {'solo': ['flute']}, lines={'solo': [Rest(16)]})
+        self.assertIsNone(silent)
+        self.assertIn('player_active:solo', report['attempts'][0]['rules'])
+
+    def test_reject_locked_replacement_and_changed_scores(self):
+        source = deepcopy(self.quartet)
+        frozen = source['spec']['generator']
+        args = Plan.restore(frozen['plan']), source['score'], frozen['harmony'], {'solo': ['flute']}
+        doubling = {'solo': ('violin1', 1)}
+        with self.assertRaisesRegex(ValueError, 'locked material: violin1'):
+            expand_ensemble(*args, doublings=doubling, replacements={'violin1': [Rest(16)]})
+        self.assertEqual(source, self.quartet)
+        source['score']['voices'][0][0]['pitch']['alter'] += 1
+        with self.assertRaisesRegex(ValueError, 'invalid source score'):
+            expand_ensemble(*args, doublings=doubling)
+        score = deepcopy(self.orchestra['score'])
+        frozen = self.orchestra['spec']['generator']
+        index = frozen['plan']['names'].index('flute1')
+        score['voices'][index][0]['pitch']['octave'] += 1
+        altered = deepcopy(frozen['plan'])
+        altered['ensemble']['flute1']['player'] = 'violin1'
+        check = verify_plan(Plan.restore(altered), score, frozen['harmony'])
+        self.assertTrue({'return', 'player_conflict:violin1', 'polyphony:violin1', 'player_range:flute1'}
+                        <= {row['kind'] for row in check['violations']})
+
+    def test_external_example_and_written_parts(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            script = root / 'arrange.py'
+            script.write_bytes(Path(example.__file__).read_bytes())
+            theme = (67, *example.THEME[1:])
+            subprocess.run([sys.executable, str(script), '22', 'result', '--tempo', '120', '--answer', '1', '3',
+                            '--theme', *map(str, theme)], check=True, cwd=root,
+                           env=dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[2])))
+            output = root / 'result'
+            for stage, count in [('quartet', 4), ('chamber', 8), ('orchestra', 16)]:
+                version = current(read_project(output / (stage + '.json')))
+                self.assertEqual(len(ElementTree.parse(output / (stage + '.musicxml')).findall('part')), count)
+                self.assertEqual(tuple(map(concert, voices(version)['violin1'][:-1])), theme)
+            self.assertNotEqual(voices(version)['oboe'], voices(self.orchestra)['oboe'])
+            self.assertEqual(version['spec']['generator']['plan']['bpm'], 120)
+            self.check_written_parts(output, version)
+
+    def check_written_parts(self, folder, version):
+        spec = version['spec']
+        rows = {r['event']: r for r in spec['generator']['evidence']['players']}
+        self.assertEqual(len({r['player'] for r in rows.values()}), 16)
+        for (name, line), instrument in zip(voices(version).items(), spec['instruments'], strict=True):
+            root = ElementTree.parse(folder / (name + '.musicxml'))
+            self.assertEqual(root.findtext('part-list/score-part/part-name'), instrument['name'])
+            part, = root.findall('part')
+            shift = SHIFTS.get(instrument['name'], 0)
+            attrs = part.find('measure/attributes')
+            self.assertEqual(int(attrs.findtext('transpose/chromatic', '0')) +
+                             12 * int(attrs.findtext('transpose/octave-change', '0')), -shift)
+            divisions = int(attrs.findtext('divisions'))
+            for event, note in zip(line, part.findall('measure/note'), strict=True):
+                self.assertEqual(Fraction(int(note.findtext('duration')), divisions), Fraction(*event['duration']))
+                if concert(event) is None:
+                    self.assertIsNotNone(note.find('rest'))
+                    continue
+                written = pitch(*(note.findtext('pitch/' + k) for k in ('step', 'alter', 'octave')))
+                self.assertEqual(written, concert(event) + shift)
+                row = rows[event['id']]
+                self.assertEqual((row['part'], row['concert'], row['written']), (name, concert(event), written))
+                lo, hi = instrument['range']
+                self.assertTrue(lo <= concert(event) <= hi)
+
+
+if __name__ == '__main__':
+    unittest.main()

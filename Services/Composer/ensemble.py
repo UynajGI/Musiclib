@@ -4,7 +4,7 @@ from time import perf_counter
 
 from . import composer as c
 from .generator_harmony import tones, track
-from .generator_plan import Note, Plan, Relative, Rest, boundary, pair, q
+from .generator_plan import Note, Plan, Relative, Rest, _bound_material, boundary, harmony_at, pair, q
 
 
 def _model(family, program, low, high, shift, capacity, span, breath, techniques):
@@ -22,6 +22,11 @@ _MODELS = {
     'clarinet_bb': _model('woodwind',71,50,89,2,1,None,12,[]),
     'horn_f': _model('brass',60,34,77,7,1,None,10,['mute']),
     'trumpet_bb': _model('brass',56,52,82,2,1,None,10,['mute']),
+    'oboe': _model('woodwind',68,58,88,0,1,None,10,[]),
+    'bassoon': _model('woodwind',70,34,75,0,1,None,12,[]),
+    'trombone': _model('brass',57,40,72,0,1,None,10,['mute']),
+    'tuba': _model('brass',58,28,60,0,1,None,10,[]),
+    'double_bass': _model('strings',43,28,67,12,1,None,None,['pizzicato']),
     'piano': _model('keyboard',0,21,108,0,10,12,None,['pedal']),
     'guitar': _model('guitar',24,40,83,12,6,None,None,['mute']),
     'bass': _model('bass',33,28,67,12,1,None,None,['mute']),
@@ -78,6 +83,58 @@ def assign_players(plan, choices, *, registry=None, seed=0, max_assignments=128,
             return None,report
     report['status'] = 'infeasible_in_domain'
     return None,report
+
+
+def expand_ensemble(plan, score, harmony, choices, *, doublings=None, lines=None, replacements=None,
+                    registry=None, seed=0, max_assignments=128, max_nodes=50000, timeout_ms=None):
+    from .generator_check import verify_plan
+    data = plan.data
+    if 'ensemble' not in data or data.get('phrases') or data.get('chorale') or data.get('pedal_bass'):
+        raise ValueError('expected ensemble without phrase domains, strict chorale or pedal bass')
+    source = verify_plan(plan, score, harmony)
+    if source['status'] != 'passed':
+        raise ValueError(f"invalid source score: {source['violations']}")
+    doublings, lines, replacements = doublings or {}, lines or {}, replacements or {}
+    names = set(data['names'])
+    if (not choices or names.intersection(choices) or set(choices) != set(doublings) | set(lines)
+            or set(doublings).intersection(lines) or any(not isinstance(p, str) or not p for p in choices)
+            or any(not isinstance(row, (list, tuple)) or not row for row in choices.values())):
+        raise ValueError('each new part needs one line or doubling and a list of assignments')
+    if not set(replacements) <= names:
+        raise ValueError('replacement requires an existing part')
+    for part in replacements:
+        if data['locks'].get(part) or data['edit'] or part in data.get('bindings', {}):
+            raise ValueError('cannot replace locked material: ' + part)
+    for part, (origin, octaves) in doublings.items():
+        if origin not in names or type(octaves) != int:
+            raise ValueError('expected an existing source part and integer octaves for ' + part)
+
+    models = dict(registry or {})
+    assignments = {}
+    for part, row in data['ensemble'].items():
+        if models.setdefault(row['instrument'], row['model']) != row['model']:
+            raise ValueError('cannot change source instrument model: ' + row['instrument'])
+        assignments[part] = [{k: v for k, v in row.items() if k != 'model'}]
+    assignments.update(choices)
+    # A score snapshot fixes actual events even when the input plan left pitches open.
+    end = boundary(data, data['bars'])
+    data.update(lines={}, rhythms={}, edit=None)
+    for part, voice in zip(data['names'], score['voices'], strict=True):
+        if part not in replacements:
+            data['lines'][part], _ = _bound_material(part, dict(version=1, voices=[voice]), 'exact', end)
+    data['names'].extend(choices)
+    data['parts'].update({part: [0, 127] for part in choices})
+    data['ensemble'] = ensemble(data, {p: row[0] for p, row in assignments.items()}, models)
+    expanded = Plan.restore(data).require(harmony_at(list(range(len(harmony)))) == harmony)
+    for part, music in {**replacements, **lines}.items():
+        expanded = expanded.line(part, music)
+    for part, (origin, octaves) in doublings.items():
+        expanded = expanded.double(origin, part, octaves=octaves)
+    result, report = assign_players(expanded, assignments, registry=models, seed=seed,
+                                    max_assignments=max_assignments, max_nodes=max_nodes, timeout_ms=timeout_ms)
+    report.update(source_sha256=c.digest(score), preserved=sorted(names - set(replacements)),
+                  replaced=sorted(replacements), added=list(choices))
+    return result, report
 
 
 def _keyboard_notes(data, score):
