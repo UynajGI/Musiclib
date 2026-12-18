@@ -2,11 +2,15 @@ from copy import deepcopy
 from fractions import Fraction
 from hashlib import sha256
 from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
+from zipfile import ZipFile
 
 import mido
 
 from Services.Composer import Note, Plan, Rest, current, exchange, keyboard_reduction, performance_midi, solve
+from Services.Composer import composer as c, release
 
 
 def piano():
@@ -15,6 +19,27 @@ def piano():
     plan = plan.line('l', [Note(48, 2), Note(43, 2)])
     return plan.tempo(60).ensemble({p: dict(instrument='piano', player='solo', hand=h)
                                     for p, h in [('r', 'right'), ('l', 'left')]})
+
+
+def pedal_duo(technique):
+    plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'p': (48, 48), 'v': (60, 60)})
+    plan = plan.line('p', [Note(48, 4)]).line('v', [Note(60), Rest(1), Note(60, 2)])
+    plan = plan.ensemble({'p': dict(instrument='piano', player='keys', hand='left'),
+                          'v': dict(instrument='violin', player='solo', technique=technique)})
+    plan = plan.perform(seed=3, tempi=[(2, 120)], sustain={'keys': [(0, 2), (2, 4)]}, velocity={'v': 93})
+    result = solve(plan, max_solutions=1)
+    return result.select(result.candidates[0]).commit()
+
+
+def replay_files(project, files):
+    outputs = {name: payload for name, payload in files.items() if name != 'manifest.json'}
+    outputs['manifest.json'] = c.canonical(c.package_manifest(project, outputs))
+    with TemporaryDirectory() as tmp:
+        path = Path(tmp) / 'duo.zip'
+        with ZipFile(path, 'w') as archive:
+            for name, payload in outputs.items():
+                archive.writestr(name, payload)
+        return release.replay(path, None)
 
 
 def commit(plan):
@@ -118,18 +143,45 @@ class PerformanceMidi(unittest.TestCase):
                 self.assertEqual(report['techniques'][0]['status'], 'mapped' if len(programs) > 1 else 'unmapped')
 
     def test_delivery_recomputes_performance_track(self):
-        from pathlib import Path
-        from tempfile import TemporaryDirectory
-        from zipfile import ZipFile
-        from Services.Composer.release import package, replay
         result = solve(piano().perform(seed=1, sustain={'solo': [(0, 4)]}), max_solutions=1)
         project = result.select(result.candidates[0]).commit()
         with TemporaryDirectory() as tmp:
             target = Path(tmp) / 'piano.zip'
-            package(project, target)
-            self.assertIn('performance.mid', replay(target, None)['reconstructed'])
+            release.package(project, target)
+            self.assertIn('performance.mid', release.replay(target, None)['reconstructed'])
             with ZipFile(target) as archive:
                 self.assertEqual(archive.read('performance.mid'), performance_midi(current(project))[0])
+
+    def test_replay_pedal_before_technique_mapping(self):
+        base = release.freeze(pedal_duo('ordinary'))
+        legacy = {name: base[name] for name in ('performance.json', 'performance.mid')}
+        self.assertEqual(sha256(legacy['performance.mid']).hexdigest(),
+                         '4d19628e3c50aecdc6f41bd10418c0492d4f6e15a40cd77a171bbdda64683971')
+        for technique in ('pizzicato', 'mute'):
+            with self.subTest(technique=technique):
+                project = pedal_duo(technique)
+                files = release.freeze(project)
+                self.assertEqual(files['score.json'], base['score.json'])
+                self.assertIn(b'"techniques"', files['performance.json'])
+                self.assertEqual(files['performance.mid'] == legacy['performance.mid'], technique == 'mute')
+                for outputs in (files, files | legacy):
+                    self.assertEqual(replay_files(project, outputs)['status'], 'package-integrity-passed')
+                program = release._program_files({}, None)
+                with self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
+                    replay_files(project, files | program | legacy)
+
+    def test_reject_mixed_and_modified_performance_outputs(self):
+        base = release.freeze(pedal_duo('ordinary'))
+        project = pedal_duo('pizzicato')
+        files = release.freeze(project)
+        midi, report = 'performance.mid', 'performance.json'
+        for changes in ({midi: base[midi]}, {report: base[report]},
+                        {midi: base[midi] + b'x', report: base[report]},
+                        {midi: base[midi], report: base[report] + b' '},
+                        {midi: base[midi], report: base[report].replace(b'38400', b'38401')},
+                        {report: files[report].replace(b'"program":45', b'"program":46')}):
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
+                replay_files(project, files | changes)
 
     def test_independent_players_cannot_share_incompatible_pedals(self):
         source = piano().ensemble({part: dict(instrument='piano', player=part, hand=hand)

@@ -69,6 +69,10 @@ def _program_changes(line, base, program):
 
 
 def performance_midi(version: dict) -> tuple[bytes, dict]:
+    return _performance_midi(version, map_techniques=True)
+
+
+def _performance_midi(version: dict, *, map_techniques: bool) -> tuple[bytes, dict]:
     import mido
 
     gen = version['spec'].get('generator')
@@ -108,7 +112,7 @@ def performance_midi(version: dict) -> tuple[bytes, dict]:
         if channel != 9:
             track.append(mido.Message('program_change', program=instrument['program'], channel=channel))
         events = []
-        mapping = _technique(data, part, instrument, channel)
+        mapping = _technique(data, part, instrument, channel) if map_techniques else None
         if mapping:
             techniques.append(mapping)
             program = mapping['program']
