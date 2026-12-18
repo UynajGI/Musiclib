@@ -72,6 +72,18 @@ class PerformanceMidi(unittest.TestCase):
             with ZipFile(target) as archive:
                 self.assertEqual(archive.read('performance.mid'), performance_midi(current(project))[0])
 
+    def test_independent_players_cannot_share_incompatible_pedals(self):
+        source = piano().ensemble({part: dict(instrument='piano', player=part, hand=hand)
+                                   for part, hand in [('r', 'right'), ('l', 'left')]})
+        plan = source.perform(seed=2, sustain={'r': [(0, 1)], 'l': [(2, 4)]})
+        version = commit(plan)
+        with self.assertRaisesRegex(ValueError, 'single shared pedal'):
+            keyboard_reduction(plan, version['score'])
+        unified = source.perform(seed=2, sustain={'r': [(0, 1)], 'l': [(0, 1)]})
+        reduced, _ = keyboard_reduction(unified, commit(unified)['score'])
+        self.assertEqual(reduced.data['performance']['sustain'], {'piano': [[[0, 1], [1, 1]]]})
+        self.assertEqual(len(performance_midi(commit(reduced))[1]['tracks']), 2)
+
     def test_controls_outside_domain(self):
         for spans in ([(1, 1)], [(0, 2), (1, 3)], [(-1, 2)], [(3, 5)], []):
             with self.assertRaisesRegex(ValueError, 'sustain'):

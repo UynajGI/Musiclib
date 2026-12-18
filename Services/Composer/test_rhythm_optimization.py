@@ -159,6 +159,28 @@ class RhythmOptimizationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'binding'):
             solve_rhythm(edit, ['x'], [1], [2], unit=1, beats=(0, 2))
 
+    def test_local_window_crosses_meter_change(self):
+        from Services.Composer import current
+        from Services.Composer.generator_proof import replay_generator
+        plan = Plan(key='C major', meter=(3, 4), pickup=1, meter_changes={2: (2, 4)},
+                    sections=[('A', 3)], parts={'x': (60, 64)})
+        plan = plan.line('x', [Note(60), Note(62, 3), Note(64), Note(60)])
+        result = solve(plan, max_solutions=1)
+        selected = result.select(result.candidates[0])
+        project = selected.commit()
+        parent = current(project)
+        edit = selected.reopen(part='x', beats=(1, 5), fields=['rhythm'])
+        revised, report = solve_rhythm(edit, ['x'], [1], [3], unit='4/3', beats=(1, 5))
+        self.assertTrue(report['complete'])
+        chosen, = revised.candidates
+        line, = chosen.score['voices']
+        old, = parent['score']['voices']
+        self.assertEqual(line[1:-1], [dict(e, duration=[4, 3]) for e in line[1:-1]])
+        self.assertEqual(len(line), 5)
+        self.assertEqual((line[0], line[-1]), (old[0], old[-1]))
+        updated = revised.select(chosen).commit(project)
+        replay_generator(current(updated), parent)
+
     def test_two_windows_before_commit(self):
         from Services.Composer import reopen
         plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'x': (60, 60)})
