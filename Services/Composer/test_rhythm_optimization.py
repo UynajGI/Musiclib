@@ -122,6 +122,35 @@ class RhythmOptimizationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             solve_rhythm(plan, ['bass'], [1], [1], unit=2)
 
+    def test_local_rewrite_preserves_event_identity(self):
+        from Services.Composer import current
+        from Services.Composer.generator_proof import replay_generator
+        plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'song': (60, 62)})
+        plan = plan.line('song', [Note(duration=1), Note(duration=2), Note(duration=1)])
+        plan = plan.lyrics('song', [(0, '晨'), (1, '光'), (3, '远')])
+        result = solve(plan, max_solutions=1)
+        selected = result.select(result.candidates[0])
+        project = selected.commit()
+        parent = current(project)
+        old = parent['score']['voices'][0]
+        edit = selected.reopen(part='song', beats=(1, 3), fields=['rhythm'])
+        revised, report = solve_rhythm(edit, ['song'], [1], [2], unit=1, beats=(1, 3))
+        self.assertTrue(report['complete'])
+        chosen, = revised.candidates
+        line = chosen.score['voices'][0]
+        self.assertEqual((line[0], line[-1]), (old[0], old[-1]))
+        self.assertEqual(len(line), 4)
+        self.assertEqual(line[1]['source']['syllable'], '光')
+        self.assertNotIn(old[1]['id'], [e['id'] for e in line])
+        self.assertEqual(edit.optimized_rhythm(['song'], report, unit=1, beats=(1, 3)), revised.plan)
+        updated = revised.select(chosen).commit(project)
+        replay_generator(current(updated), parent)
+        self.assertEqual(len(parent['score']['voices'][0]), 3)
+        for source, beats in [(plan, (1, 3)), (edit, (0, 3)), (edit, (1, 2)),
+                              (edit.lock('song', ['pitch']), (1, 3))]:
+            with self.assertRaises(ValueError):
+                solve_rhythm(source, ['song'], [1], [2], unit=1, beats=beats)
+
     def test_reject_invalid_witness(self):
         step = dict(voices=[[1, 2, 1, 2], [3, 3]], starts=[[0, 1, 3, 4], [0, 3]], cost=2)
         self.assertEqual(checked([2, 1], [2, 2], step)['distinct'], 4)

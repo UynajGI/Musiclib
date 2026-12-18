@@ -176,6 +176,21 @@ assert result.feasible and report['improvements'][-1]['voices'] == [[1, 2]]
 
 `report['nodes']` 合计节奏型枚举、组合搜索和全谱求解的节点数，`score_nodes` 单列全谱节点。`complete` 仅指已确定满足全谱硬约束的最小起音重合代价或已穷尽无解。每种节奏取首份可行谱，不优化全谱的软偏好。预算耗尽时保留已找到的结果，无候选时 `result` 为 `None`。
 
+对已选定的旋律，可用 `reopen` 开放时间范围，再向 `solve_rhythm` 或 `optimized_rhythm` 传入相同的 `beats`。改写范围必须落在原事件边界上。局部替换适用于 `line` 和优化器生成的有音高声部，保留范围外事件的标识和时间。材料绑定、鼓轨和已有节奏候选域不支持此操作。
+
+```python
+from Services.Composer import Note, Plan, solve, solve_rhythm
+
+plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'lead': (60, 72)})
+base = solve(plan.line('lead', [Note(), Note(duration=2), Note()]), max_solutions=1)
+selected = base.select(base.candidates[0])
+project = selected.commit()
+edit = selected.reopen(part='lead', beats=(1, 3), fields=['rhythm'])
+revision, report = solve_rhythm(edit, ['lead'], [1], [2], unit=1, beats=(1, 3))
+project = revision.select(revision.candidates[0]).commit(project)
+assert len(project['versions'][-1]['score']['voices'][0]) == 4
+```
+
 ### 带节点预算的序列搜索
 
 `search_sequence` 把当前前缀传给候选函数，按 `preference` 得分从高到低尝试下一项。`interval_series` 搜索全音程序列，首音为 0，末音为 `size // 2`，每个音级和每个非零有向音程各用一次。`workers=2` 配合默认 `scheduling='static'` 时，在首次分支处对半分配节点预算。`scheduling='dynamic'` 时两个进程共享一次根节点展开。每批结束后，若只剩一个进程有多个待搜索分支，另一个进程接手最早推迟的分支。各分支保留尚未尝试的候选，未使用的节点预算在下一批重新分配。程序按分配顺序收集同批结果。单进程始终按深度优先顺序搜索。自定义回调需可由子进程导入。`max_nodes` 表示预算耗尽，`infeasible` 表示已穷尽搜索域。

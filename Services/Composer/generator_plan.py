@@ -850,7 +850,7 @@ class Plan:
     def line(self, part, notes):
         return self._line(part, [event_data(e) for e in seq(notes)])
 
-    def optimized_rhythm(self, parts, result, *, unit, fit='exact'):
+    def optimized_rhythm(self, parts, result, *, unit, fit='exact', beats=None):
         if fit not in ('exact', 'pad') or isinstance(unit, bool):
             raise ValueError('expected exact or pad and a positive rational unit')
         step = q(unit)
@@ -862,21 +862,41 @@ class Plan:
         voices = improvements[-1].get('voices')
         if not isinstance(voices, list):
             raise ValueError('expected rhythm voices')
-        self._check_rhythm_parts(parts, len(voices))
-        return self._rhythm_lines(parts, voices, step, fit)
+        self._check_rhythm_parts(parts, len(voices), beats)
+        return self._rhythm_lines(parts, voices, step, fit, beats)
 
-    def _check_rhythm_parts(self, parts, count):
+    def _check_rhythm_parts(self, parts, count, beats):
         data = self.data
         if (not isinstance(parts, (list, tuple)) or not parts or not all(isinstance(p, str) for p in parts)
                 or len(set(parts)) != len(parts) or len(parts) != count or not set(parts) <= set(data['names'])):
             raise ValueError('expected one distinct part per rhythm voice')
-        occupied = set(data['lines']) | set(data['rhythms']) | {r['part'] for r in data.get('phrases', [])}
+        occupied = set(data['rhythms']) | {r['part'] for r in data.get('phrases', [])}
         occupied.update(t['part'] for t in data.get('textures', []) if t['pattern'] or t['role'] == 'silent')
+        if beats is None:
+            occupied.update(data['lines'])
         if occupied.intersection(parts):
             raise ValueError('part already has material')
+        if beats is None:
+            return
+        from .generator_check import edit_fields
+        if not data['edit'] or not isinstance(beats, (list, tuple)) or len(beats) != 2:
+            raise ValueError('local rhythm replacement requires a reopened selection')
+        start, stop = map(q, beats)
+        if not 0 <= start < stop <= boundary(data, data['bars']):
+            raise ValueError('invalid rhythm window')
+        for part in parts:
+            if not {'pitch', 'duration', 'onset', 'rest'} <= edit_fields(data, part, start, stop):
+                raise ValueError('rhythm window is locked')
+            if part not in data['lines'] or part in data.get('bindings', {}) or part in data.get('drum_parts', []):
+                raise ValueError('expected a pitched line without a material binding')
+            old = data['edit']['score']['voices'][data['names'].index(part)]
+            for a, b, _ in c._time_voice(old):
+                if a < start < b or a < stop < b:
+                    raise ValueError('rhythm window cuts through an event')
 
-    def _rhythm_lines(self, parts, voices, step, fit):
-        end = self.boundaries[-1]
+    def _rhythm_lines(self, parts, voices, step, fit, beats):
+        start, stop = (q(0), self.boundaries[-1]) if beats is None else tuple(map(q, beats))
+        end = stop-start
         plan = self
         for index, (part, row) in enumerate(zip(parts, voices)):
             if not isinstance(row, list) or not row or any(type(d) != int or d <= 0 for d in row):
@@ -887,7 +907,22 @@ class Plan:
             remaining = end - sum(row) * step
             if fit == 'pad' and remaining > 0:
                 events.append(Rest(remaining, origin=(dict(source, fit='pad', added=pair(remaining)),)))
-            plan = plan.line(part, events)
+            if beats is None:
+                plan = plan.line(part, events)
+                continue
+            if remaining < 0 or remaining > 0 and fit == 'exact':
+                raise ValueError('rhythm length must match the edit window')
+            data = plan.data
+            old = data['edit']['score']['voices'][data['names'].index(part)]
+            prefix, suffix = [], []
+            for (a, b, event), item in zip(c._time_voice(old), data['lines'][part], strict=True):
+                if b <= start or a >= stop:
+                    kept = dict(item, id=event['id'])
+                    (prefix if b <= start else suffix).append(kept)
+            revision = c.digest([data['edit']['parent'], part, pair(start), pair(stop)])
+            middle = [dict(event_data(e), id=f'rhythm:{revision}:{i}') for i, e in enumerate(events)]
+            data['lines'][part] = prefix + middle + suffix
+            plan = Plan.restore(data)
         return plan
 
     def lyrics(self, part, syllables):

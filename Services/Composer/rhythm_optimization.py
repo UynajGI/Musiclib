@@ -12,17 +12,18 @@ def optimize_rhythm(lengths, repetitions, *, max_duration=11, max_distance=8,
 
 
 def solve_rhythm(plan, parts, lengths, repetitions, *, unit, max_duration=11, max_nodes=50000,
-                 timeout_ms=None, seed=0):
+                 timeout_ms=None, seed=0, beats=None):
     lengths = tuple(lengths)
     step = q(unit)
-    if isinstance(unit, bool) or step <= 0 or (end := plan.boundaries[-1] / step).denominator != 1:
-        raise ValueError('rhythm unit must divide the plan duration exactly')
     if type(max_nodes) is not int or max_nodes <= 0:
         raise ValueError('expected a positive joint node budget')
-    plan._check_rhythm_parts(parts, len(lengths))
+    plan._check_rhythm_parts(parts, len(lengths), beats)
+    start, stop = (q(0), plan.boundaries[-1]) if beats is None else tuple(map(q, beats))
+    if isinstance(unit, bool) or step <= 0 or (end := (stop-start) / step).denominator != 1:
+        raise ValueError('rhythm unit must divide the selected duration exactly')
 
     def complete(rows, remaining, deadline):
-        fixed = plan._rhythm_lines(parts, rows, step, 'exact')
+        fixed = plan._rhythm_lines(parts, rows, step, 'exact', beats)
         return solve_plan(fixed, seed=seed, max_nodes=remaining, max_solutions=1,
                           cancel=None if deadline is None else lambda: perf_counter() >= deadline)
 
