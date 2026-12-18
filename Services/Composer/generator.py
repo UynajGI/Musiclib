@@ -793,6 +793,34 @@ class Selection:
                     version_id=getattr(parent, '_version', None), windows=[])
         return reopen(plan._update(edit=edit), part=part, beats=beats, fields=fields)
 
+    def swap_parts(self, left, right, *, beats):
+        plan = self.reopen(part=left, beats=beats, fields=['rhythm'])
+        plan = reopen(plan, part=right, beats=beats, fields=['rhythm'])
+        plan._check_rhythm_parts((left, right), 2, beats)
+        data = plan.data
+        start, stop = map(q, beats)
+        original = data['lines']
+        lines = original.copy()
+        for source, target in ((left, right), (right, left)):
+            src = data['edit']['score']['voices'][data['names'].index(source)]
+            dst = data['edit']['score']['voices'][data['names'].index(target)]
+            prefix, middle, suffix = [], [], []
+            for (a, b, item), event in zip(c._time_voice(original[target]), dst, strict=True):
+                if b <= start or a >= stop:
+                    (prefix if b <= start else suffix).append(dict(item, id=event['id']))
+            for (a, _, event), item in zip(c._time_voice(src), original[source], strict=True):
+                if not start <= a < stop:
+                    continue
+                origin = dict(source=event['id'], part=source, target=target, onset=pair(a),
+                              parent=data['edit']['parent'], operation='swap_parts')
+                moved = dict(id='swap:' + c.digest(origin), duration=event['duration'],
+                             rest=event['pitch'] is None, origin=[*item['origin'], origin])
+                if not moved['rest']:
+                    moved['pitch'] = event['pitch']
+                middle.append(moved)
+            lines[target] = prefix + middle + suffix
+        return plan._update(lines=lines)
+
     def commit(self, project=None):
         plan, chosen = self.result.plan, self.candidate
         data = plan.data

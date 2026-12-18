@@ -194,6 +194,25 @@ mapping = next(r for r in coverage['rules'] if r['rule']['kind'] == 'motive')['i
 assert len(mapping['free']) == len(mapping['omitted']) == 1
 ```
 
+### 交换两个声部的乐句
+
+`Selection.swap_parts` 在指定区间交换已选实谱的音高、时值和休止。两条 `line` 的事件数可以不同，区间端点须同时落在两条谱线的事件边界。每个移入事件获得新 ID，`origin` 保留原有变换记录，并追加父版本、源事件、起拍和声部。窗口外的事件身份、和声、音域与乐器分配保持不变。锁定、绑定和鼓组谱线不能交换，移入材料超出目标音域时求解无解。
+
+```python
+from Services.Composer import Note, Plan, Rest, current, solve
+
+plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1), ('B', 1)],
+            parts={'x': (55, 79), 'y': (55, 79)})
+plan = plan.line('x', [Note(60, 4), Note(67, 3), Rest()]).line('y', [Note(64, 4), Note(65, 4)])
+result = solve(plan, max_solutions=1)
+selection = result.select(result.candidates[0])
+project = selection.commit()
+edit = selection.swap_parts('x', 'y', beats=plan.span('B'))
+revision = solve(edit, max_solutions=1)
+revision.select(revision.candidates[0]).commit(project)
+assert current(project)['score']['voices'][1][-1]['pitch'] is None
+```
+
 ### 问句与答句的分段终止式
 
 `section_cadence_i_checked` 以段落边界和和弦候选表为输入，在实谱上核对末尾两个时段的和弦选择、起点实音、各发声窗口的最低音和到达时的旋律音。段末两个和弦的起点均要求所有和声声部的实音属于相应和弦。延留音可安排在这两个时段之外。

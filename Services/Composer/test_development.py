@@ -43,6 +43,67 @@ class Development(unittest.TestCase):
         self.assertFalse(row['truth'])
         self.assertEqual(len(row['instances'][0]['anchors']), 4)
 
+    def test_exchange_reversed_material_in_nested_phrase(self):
+        from Services.Composer import build_score, extract_pattern, read_project, transform, write_project
+        plan = Plan.movements(key='C major', meter=(4, 4), movements={'I': {'A': {'a': 1, 'b': 1, 'c': 1}}},
+                              parts={'x': (55, 79), 'y': (55, 79)})
+        source = build_score([[60, None, 64, 67]])
+        motif = extract_pattern(source, key='C major', harmony=['I'], width=4)
+        moved = transform(motif, transpose=1, reverse=True, axis=64, stretch='1/2')
+        plan = plan.line('x', [Note(60, 4), *moved, Note(64, 2), Note(67, 4)])
+        plan = plan.line('y', [Note(64, 4), Note(65, 3), Rest(), Note(69, 4)])
+        plan = plan.ensemble({'x': 'violin', 'y': 'viola'})
+        result = solve(plan, max_solutions=1)
+        selected = result.select(result.candidates[0])
+        project = selected.commit()
+        parent = deepcopy(current(project))
+        beats = plan.span('I/A/b')
+        child = selected.swap_parts('x', 'y', beats=beats)
+        revised = solve(child, max_solutions=1)
+        chosen = revised.candidates[0]
+        revised.select(chosen).commit(project)
+        self.assertEqual(project['versions'][0], parent)
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'swap.json'
+            write_project(project, path)
+            project = read_project(path)
+        self.assertEqual(project['versions'][0]['spec_sha256'], parent['spec_sha256'])
+        self.assertEqual(project['versions'][0]['score'], parent['score'])
+        version = current(project)
+        self.assertEqual(version['spec']['instruments'], parent['spec']['instruments'])
+        self.assertEqual(replay_generator(version, parent)['program'], 'passed')
+        for i, target in enumerate(('x', 'y')):
+            before = parent['score']['voices'][i]
+            after = version['score']['voices'][i]
+            source_line = parent['score']['voices'][1-i]
+            self.assertEqual((after[0], after[-1]), (before[0], before[-1]))
+            for event, old in zip(after[1:-1], source_line[1:-1], strict=True):
+                self.assertEqual((event['pitch'], event['duration']), (old['pitch'], old['duration']))
+                self.assertNotEqual(event['id'], old['id'])
+                history = chosen.mapping['p:' + event['id']]['item']['origin']
+                self.assertEqual(history[-1]['source'], old['id'])
+                self.assertEqual(history[-1]['target'], target)
+        original_ids = [item['id'] for item in reversed(source['voices'][0])]
+        self.assertEqual([item['origin'][0]['source'] for item in child.data['lines']['y'][1:5]], original_ids)
+        with self.assertRaisesRegex(ValueError, 'cuts through'):
+            selected.swap_parts('x', 'y', beats=(4, 5))
+        locked = solve(plan.lock('x', ['pitch']), max_solutions=1)
+        with self.assertRaisesRegex(ValueError, 'locked'):
+            locked.select(locked.candidates[0]).swap_parts('x', 'y', beats=beats)
+
+    def test_exchange_preserves_ranges_and_bindings(self):
+        from Services.Composer import build_score
+        plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1)],
+                    parts={'low': (48, 55), 'high': (60, 72)}).line('low', [Note(48, 4)])
+        result = solve(plan.line('high', [Note(60, 4)]), max_solutions=1)
+        selected = result.select(result.candidates[0])
+        self.assertFalse(solve(selected.swap_parts('high', 'low', beats=(0, 4))).feasible)
+        with self.assertRaisesRegex(ValueError, 'distinct'):
+            selected.swap_parts('low', 'low', beats=(0, 4))
+        bound = solve(plan.bind('high', score=build_score([[60, 62, 64, 65]])), max_solutions=1)
+        with self.assertRaisesRegex(ValueError, 'binding|locked'):
+            bound.select(bound.candidates[0]).swap_parts('low', 'high', beats=(0, 4))
+
     def test_rest_invalid_indices_and_reversal(self):
         plan = Plan(key='C major', meter=(3, 4), sections=[('A', 2)], parts={'x': (60, 72)})
         plan = plan.line('x', [Note(60), Rest(), Note(64), Note([60, 64], 2), Note([64, 68])])
