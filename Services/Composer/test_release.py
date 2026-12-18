@@ -25,6 +25,8 @@ class Delivery(unittest.TestCase):
                 (current - {'budget_search.py'}, False),
                 (current - {'string_fingering.py'}, False),
                 (current - {'canon.py', 'string_fingering.py'}, False),
+                (set(release.GENERATOR_V10_SOURCES), True),
+                (set(release.GENERATOR_V10_SOURCES) - {'budget_search.py'}, False),
                 (set(release.GENERATOR_V9_SOURCES), True),
                 (set(release.GENERATOR_V8_SOURCES), True),
                 (set(release.GENERATOR_V8_SOURCES) - {'lsystem.py'}, False),

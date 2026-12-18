@@ -225,6 +225,19 @@ assert enharmonic(dict(letter='C', alter=1, octave=4), direction=1) == dict(lett
 
 ### 带权文法的导入和抽样
 
+`enclose` 用两个从相反方向接近的音包围目标和弦音。`direction=1` 表示最后一步上行，`-1` 表示下行。`distances` 依次指定两个音距目标的半音数，各取 1 或 2。`prefix` 和 `suffix` 接受角色与时值对，和中间三个音的时值一起填满选区。默认使用跨小节乐句，单小节还可选 `method='propose'`。目标按起音时的和弦决定。
+
+```python
+from Services.Composer import Note, Plan, enclose, solve
+
+plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'lead': (55, 76), 'bass': (36, 43)})
+plan = plan.progression([(2, 'I'), (2, 'ii')], functional=False).line('bass', [Note(36, 2), Note(38, 2)])
+plan = enclose(plan, 'lead', 'A', prefix=[('C', 1)], suffix=[('R', 1)],
+               durations=('1/2', '1/2', 1), direction=1, distances=(2, 1))
+candidate, = solve(plan, max_solutions=1).candidates
+assert candidate.harmony == ['I', 'ii']
+```
+
 `Grammar.from_improvisor` 从文本中读取指定起始符可达的固定长度子文法。每条 `rule` 单独占一行。右部可以包含非终结符和 C、S、A、R、L、X 角色，时值支持附点和连音。每个非终结符独立归一化权重。`start='P'` 支持 `(base (P 0) () 1)` 与 `(rule (P Y) (Seg2 (P (- Y 240))) 1)` 形式的单参数尾递归。每四分音符占 120 个时间单位。递减量须为正整数。`limit` 限制编译的剩余时长状态数及推导步数，`depth` 限制递归深度。递归入口允许在目标时长处结束，跨越终点的音符整音舍弃。时长未填满或末尾趋近音未解决时，`sample` 重新抽样并记录拒绝次数。上游演奏参数不参与转换。
 
 `expand()` 枚举可行推导并对保留结果归一化。`sample()` 先按上下文逐步抽样，在时长、事件数、递归深度或趋近音条件不满足时重新抽样，默认最多 64 次。每次推导受 `limit` 限制。返回的 `branch_probability` 是成功分支在拒绝筛选前的精确概率。将选定结果传给 `propose` 后，求解器仍会检查实际音高与和声。冻结工程包含选定的文法，保留原始权重和推导树时需同时保存原文与 `record`。
