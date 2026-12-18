@@ -437,13 +437,22 @@ def generator_certificate(plan, score, harmony):
     return _certificate(plan, score, harmony, verify_plan(plan, score, harmony), None)
 
 
-def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, legacy_relative=False):
+def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingering_v1=False,
+                 cadence_v1=False, legacy_relative=False):
     def _test(lines, name, expr, result):
         if facts is not None:
             facts[name] = (expr, result)
         lines.extend([f'theorem {name}_checked :', f'    ({expr}) = {str(result).lower()} := by decide +kernel'])
 
     data = plan.data
+    plan_sha256 = c.digest(data)
+    if fingering_v1:
+        data.pop('fingerings')
+        report = {k: v for k, v in report.items() if k != 'fingerings'}
+    if cadence_v1:
+        data.pop('section_cadences')
+    if fingering_v1 or cadence_v1:
+        plan = Plan.restore(data)
     lines = ['import Services.Validation.Check', 'open Musiclib.Core Musiclib.Syntax Musiclib.Syntax.Counterpoint',
              'namespace ComposerProof', 'set_option maxRecDepth 16384', 'set_option maxHeartbeats 20000000',
              f'def certifiedScore : Score := {c.lean_score_literal(score)}']
@@ -542,11 +551,15 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, legacy_r
         python_only.append('sustain_pedal')
     if 'lyrics' in data:
         python_only.append('lyric_text')
-    if 'fingerings' in data:
+    if fingering_v1:
+        python_only.append('string_fingering')
+    elif 'fingerings' in data:
         python_only.append('string_fingering_search')
-    if data.get('section_cadences'):
+    if cadence_v1:
+        python_only.append('section_cadences')
+    elif data.get('section_cadences'):
         projected.append('section_bounds_and_chord_domains')
-    if legacy_relative:
+    if legacy_relative and 'string_fingering_lean' not in report['coverage']['unverified']:
         python_only.append('relative_transform')
     elif any(name.startswith('relative_') for name in expected):
         projected.append('relative_scale_and_chord_domains')
@@ -555,7 +568,7 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, legacy_r
         uncovered.insert(0,'full_cadence')
     return dict(source=source, expected=expected, source_sha256=c.digest(source),
                 status='source_generated', program=report['status'], score_sha256=c.digest(score),
-                plan_sha256=c.digest(data), harmony=harmony, scope=dict(score=direct, projected=projected,
+                plan_sha256=plan_sha256, harmony=harmony, scope=dict(score=direct, projected=projected,
                 python_only=python_only, uncovered=uncovered))
 
 
@@ -782,6 +795,35 @@ def audit_generator(plan, score, harmony, target, lean_root):
     return dict(cert, status='kernel_and_axioms_checked', axioms=axioms)
 
 
+def replay_evidence(plan, score, frozen):
+    evidence = verify_plan(plan, score, frozen['harmony'])
+    data = plan.data
+    expected = c.canonical(frozen['evidence'])
+    if evidence['status'] != 'passed' or not (data.get('fingerings') or data.get('section_cadences')):
+        return evidence, c.canonical(evidence) == expected
+    from .generator import _rules
+    rules = _rules(data)
+    recorded = c.canonical(frozen['record'].get('rules'))
+    if recorded == c.canonical(rules):
+        return evidence, c.canonical(evidence) == expected
+    unverified = evidence['coverage']['unverified']
+    if data.get('section_cadences'):
+        checker = 'generator_structure.check_section_cadences'
+        index = 1 + int('four_voice_cadence' in unverified)
+        marker = 'section_cadences_lean'
+    else:
+        checker = 'string_fingering'
+        index = len(unverified) - int('figured_chorale_lean' in unverified)
+        marker = 'string_fingering_lean'
+    for row in rules:
+        if row['checker'] == checker:
+            row['lean'] = None
+    if recorded != c.canonical(rules):
+        return evidence, False
+    unverified.insert(index, marker)
+    return evidence, c.canonical(evidence) == expected
+
+
 def replay_generator(version, parent, *, archived_source: bytes | None = None):
     frozen = version['spec']['generator']
     if frozen['version'] != 1 or frozen['identity'] != c.digest([version['version_id'], {k: v for k, v in frozen.items() if k != 'identity'}]):
@@ -798,8 +840,8 @@ def replay_generator(version, parent, *, archived_source: bytes | None = None):
     if parent is None and edit:
         raise ValueError('missing generator parent')
     score, harmony = version['score'], frozen['harmony']
-    evidence = verify_plan(plan, score, harmony)
-    if evidence != frozen['evidence'] or evidence['status'] != 'passed':
+    evidence, matches = replay_evidence(plan, score, frozen)
+    if not matches or evidence['status'] != 'passed':
         raise ValueError('stale generator verification')
     record = frozen['record']
     if record['plan_sha256'] != c.digest(plan.data) or not any(
@@ -811,11 +853,19 @@ def replay_generator(version, parent, *, archived_source: bytes | None = None):
             'track','orchestra','motives','polyphony','phrases','textures','contours')):
         from .generator import check_assignment
         check_assignment(plan, record, frozen['assignment'], frozen['mapping'], score, harmony)
-    proof = _certificate(plan, score, harmony, evidence, None)
+    unverified = evidence['coverage']['unverified']
+    cadence_v1 = 'section_cadences_lean' in unverified
+    proof = _certificate(plan, score, harmony, evidence, None, cadence_v1=cadence_v1)
     if archived_source is None or archived_source == proof['source'].encode():
         return proof
-    if any(name.startswith('relative_') for name in proof['expected']):
-        legacy = _certificate(plan, score, harmony, evidence, None, legacy_relative=True)
+    relative = any(name.startswith('relative_') for name in proof['expected'])
+    if relative:
+        legacy = _certificate(plan, score, harmony, evidence, None, cadence_v1=cadence_v1, legacy_relative=True)
+        if archived_source == legacy['source'].encode():
+            return legacy
+    # The first fingering witness predates its registration in the search record.
+    if 'string_fingering_lean' in unverified:
+        legacy = _certificate(plan, score, harmony, evidence, None, fingering_v1=True, legacy_relative=relative)
         if archived_source == legacy['source'].encode():
             return legacy
     rules = evidence.get('formal_rules', [])
@@ -823,4 +873,7 @@ def replay_generator(version, parent, *, archived_source: bytes | None = None):
         legacy = _certificate(plan, score, harmony, evidence, None, dyad_v1=True)
         if archived_source == legacy['source'].encode():
             return legacy
+    names = re.findall(r'^theorem (\w+)', archived_source.decode(), re.MULTILINE)
+    if sorted(names) != sorted(proof['expected']):
+        raise ValueError('generator certificate reconstruction mismatch: declaration coverage mismatch')
     raise ValueError('generator certificate reconstruction mismatch')

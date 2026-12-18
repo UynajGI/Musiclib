@@ -78,8 +78,7 @@ def check_declarations(source, expected):
 
 
 def package_sources(project, files):
-    from .generator_plan import Plan
-    from .generator_proof import check_coverage, replay_generator
+    from .generator_proof import replay_generator
     version = c.current(project)
     source = c.generate_lean_certificate(project)
     key = hashlib.sha256(source.encode()).hexdigest()
@@ -94,17 +93,12 @@ def package_sources(project, files):
             raise ValueError('Partch certificate reconstruction mismatch')
         outputs['partch_proof'] = (source, native['expected'])
     if 'generator' in version['spec']:
-        plan = Plan.restore(version['spec']['generator']['plan'])
-        source = files['generator.lean'].decode('utf-8')
-        names = check_coverage(plan, source)
-        frozen = json.loads(files['generator.json'])
-        if frozen['source_sha256'] != c.digest(source) or frozen['expected'] != names:
-            raise ValueError('generator certificate mismatch')
-        parent = c.current(project,version['parent']) if version['parent'] else None
+        parent = c.current(project, version['parent']) if version['parent'] else None
         rebuilt = replay_generator(version, parent, archived_source=files['generator.lean'])
-        if rebuilt.pop('source') != source or c.canonical(rebuilt) != c.canonical(frozen):
+        source = rebuilt.pop('source')
+        if source.encode() != files['generator.lean'] or c.canonical(rebuilt) != files['generator.json']:
             raise ValueError('generator certificate reconstruction mismatch')
-        outputs['generator_proof'] = (source, names)
+        outputs['generator_proof'] = (source, rebuilt['expected'])
     for source, expected in outputs.values():
         check_declarations(source, expected)
     return outputs

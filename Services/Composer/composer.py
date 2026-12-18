@@ -936,13 +936,13 @@ def _verify(score, spec, segments, quartet, cached, fresh):
     report = _verify_base(score, spec, segments, quartet, cached, fresh)
     if 'generator' not in spec:
         return report
-    from Services.Composer.generator_check import verify_plan
     from Services.Composer.generator_plan import Plan
+    from Services.Composer.generator_proof import replay_evidence
     frozen = spec['generator']
-    evidence = verify_plan(Plan.restore(frozen['plan']), score, frozen['harmony'])
+    evidence, matches = replay_evidence(Plan.restore(frozen['plan']), score, frozen)
     issues = report['violations']
     issues.extend(x for x in evidence['violations'] if x not in issues)
-    if evidence != frozen['evidence']:
+    if not matches:
         issues.append(dict(kind='stale_generator_evidence'))
     if 'instruments' in evidence and spec.get('instruments') != evidence['instruments']:
         issues.append(dict(kind='stale_generator_instruments'))
