@@ -34,7 +34,7 @@ from .generator_plan import resolve_pattern
 from .repertoire import all_interval_rows
 from .ensemble import assign_players
 from .weighted_accompaniment import weighted_accompaniment
-from .voicing import VoicingResult, solve as optimize_voicing
+from .voicing import VoicingResult, solve as optimize_voicing, voicing_options
 from .spelling import enharmonic
 from .rhythm_optimization import optimize_rhythm, solve_rhythm
 from .melody_harmony import harmonise, harmonised_plans
@@ -56,7 +56,7 @@ __all__ = [
     'Realization', 'compile_plan', 'solve', 'reopen', 'candidate_function', 'verify_plan',
     'recheck', 'performance_clock', 'windows', 'generator_certificate', 'audit_generator',
     'check_coverage', 'evidence_coverage', 'music_rule', 'Chord', 'assign_players', 'weighted_accompaniment',
-    'VoicingResult', 'optimize_voicing', 'enharmonic', 'optimize_rhythm', 'solve_rhythm',
+    'VoicingResult', 'optimize_voicing', 'voicing_options', 'enharmonic', 'optimize_rhythm', 'solve_rhythm',
     'harmonise', 'harmonised_plans', 'partch_progression', 'Motif', 'harmonize_motifs', 'parallel_rewrite',
     'Canon', 'CanonResult', 'solve_canon', 'interval_series', 'search_sequence', 'string_fingering', 'enclose',
     "arrange",

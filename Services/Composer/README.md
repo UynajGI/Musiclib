@@ -270,10 +270,10 @@ assert result.feasible and result.evidence['status'] == 'passed'
 
 默认允许省略和弦音。`omission_cost` 为非负整数，默认为 0。每个时段每缺少一个和弦音级就计入一次该值。`result.cost` 为内声部移动半音数与累计省略代价之和，`result.metrics` 分别记录 `inner_motion` 与 `omitted_tones`。`require_complete=True` 要求每个时段实际发声的音级集合覆盖全部和弦音。此时仍须满足声部顺序和解决规则。无解时 `result.feasible` 为 `False`，`result.metrics['reason']` 区分单个时段缺少候选和时段之间无法连接。
 
-`harmonised_plans(plan, melody='s')` 依次返回固定和弦选择的新工程，保留其他声部、锁定范围和规则。指定旋律须为无休止的固定大调调内音，和声边界与音符对齐。`optimize_voicing` 的 `parts` 按从高到低的顺序列出至少三个声部，各声部在每个和声时段有一个音。此时 `feasible` 仅描述选定声部的配音。`apply_to` 将配置写入新工程，保留原有固定音和额外声部。用 `solve` 求解全谱，若当前配音与全谱约束冲突，可继续尝试其他和声方案。
+`harmonised_plans(plan, melody='s')` 依次返回固定和弦选择的新工程，保留其他声部、锁定范围和规则。指定旋律须为无休止的固定大调调内音，和声边界与音符对齐。`optimize_voicing` 的 `parts` 按从高到低的顺序列出至少三个声部，各声部在每个和声时段有一个音。此时 `feasible` 仅描述选定声部的配音。`apply_to` 将配置写入新工程，保留原有固定音和额外声部。`voicing_options` 按内声部移动与缺音的总代价从低到高枚举配置，同价时从末时段向前按音高排序。每个和声方案最多返回 `limit` 个配置，默认 8 个。对每个配置调用 `solve`，全谱约束冲突时继续尝试下一种配音。达到上限后仍可能有其他可行配置。
 
 ```python
-from Services.Composer import Note, Plan, harmonised_plans, optimize_rhythm, optimize_voicing, solve
+from Services.Composer import Note, Plan, harmonised_plans, optimize_rhythm, solve, voicing_options
 
 plan = Plan(key='C major', meter=(3, 4), sections=[('A', 1)],
             parts={'s': (72, 76), 'a': (64, 71), 't': (55, 62), 'fig': (60, 72), 'b': (43, 48)})
@@ -281,12 +281,14 @@ plan = plan.progression([(1, ['I', 'vi']), (1, 'V'), (1, 'I')], functional=False
 plan = plan.line('s', [Note(76), Note(74), Note(72)]).line('b', [Note(48), Note(43), Note(48)])
 rhythm = optimize_rhythm([2], [2], max_duration=2, end_units=6)
 plan = plan.optimized_rhythm(['fig'], rhythm, unit='1/2')
-for fixed in harmonised_plans(plan, melody='s'):
-    voices = optimize_voicing(fixed, fixed_outer=('s', 'b'), parts=('s', 'a', 't', 'b'))
-    if voices.feasible:
-        result = solve(voices.apply_to(fixed), max_solutions=1)
-        if result.feasible:
-            break
+arrangements = (voices.apply_to(fixed)
+                for fixed in harmonised_plans(plan, melody='s')
+                for voices in voicing_options(fixed, fixed_outer=('s', 'b'),
+                                               parts=('s', 'a', 't', 'b'), limit=8))
+for arrangement in arrangements:
+    result = solve(arrangement, max_solutions=1)
+    if result.feasible:
+        break
 else:
     raise ValueError('no compatible arrangement found')
 assert len(result.candidates[0].score['voices'][3]) == 4
