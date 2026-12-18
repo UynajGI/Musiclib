@@ -2,7 +2,8 @@ from copy import deepcopy
 from itertools import product
 import unittest
 
-from Services.Composer import Note, Plan, Rest, build_score, solve, string_fingering
+from Services.Composer import Note, Plan, Rest, build_score, evidence_coverage, solve, string_fingering, verify_plan
+from Services.Composer.generator_check import midi
 
 
 VIOLIN = dict(player='P', tuning=(55, 62, 69, 76), positions=(2, 6), finger_offsets=(0, 1),
@@ -51,6 +52,50 @@ class StringFingering(unittest.TestCase):
         self.assertEqual(stale['status'], 'infeasible_in_domain')
         detuned = dict(VIOLIN, tuning=(56, 62, 69, 76))
         self.assertEqual(string_fingering(plan, score, **detuned)['conflict']['kind'], 'unplayable_pitch')
+
+    def test_plan_search_and_candidate_evidence(self):
+        plan = plan_for('violin', 'x').tempo(60).perform(seed=3, tempi=[(2, 120)])
+        plan = plan.line('x', [Note((57, 59, 61)), Rest(2), Note((57, 61))]).fingering(**VIOLIN)
+        plan = Plan.restore(plan.data)
+        result = solve(plan, max_solutions=None)
+        self.assertEqual(len(result.candidates), 4)
+        self.assertTrue(any(d['rule'] == 'fingering:P' and 59 in d['removed'] for d in result.record['deletions']))
+        for candidate in result.candidates:
+            report = candidate.evidence['fingerings']['P']
+            self.assertEqual(report['status'], 'feasible')
+            self.assertEqual(report, string_fingering(plan, candidate.score, **VIOLIN,
+                                                      assignment=report['assignment']))
+            self.assertEqual(verify_plan(plan, candidate.score, candidate.harmony), candidate.evidence)
+            coverage = evidence_coverage(plan, candidate.score, candidate.harmony)
+            self.assertEqual(coverage['compliance'], 'incomplete')
+            self.assertIn('string_fingering', coverage['scope']['python_only'])
+        self.assertEqual({midi(c.score['voices'][0][0]) for c in result.candidates}, {57, 61})
+        parent = next(c for c in result.candidates if midi(c.score['voices'][0][0]) == 57)
+        edit = result.select(parent).reopen(part='x', beats=(3, 4), fields=['pitch'])
+        edit = edit.fingering(**dict(VIOLIN, shift_ms=1501))
+        revised = solve(edit, max_solutions=None)
+        candidate, = revised.candidates
+        self.assertEqual(midi(candidate.score['voices'][0][-1]), 57)
+        self.assertEqual(verify_plan(edit, candidate.score, candidate.harmony), candidate.evidence)
+        self.assertTrue(any(v['kind'] == 'fingering' and v['conflict']['kind'] == 'shift_time'
+                            for row in revised.record['complete'] for v in row['violations']))
+
+    def test_shared_player_and_budget(self):
+        plan = plan_for('guitar', 'ab').line('a', [Note(41, 4)]).line('b', [Note((42, 47), 4)])
+        for propagate in (True, False):
+            result = solve(plan.fingering(**GUITAR), max_solutions=None, propagate=propagate)
+            candidate, = result.candidates
+            self.assertEqual(midi(candidate.score['voices'][1][0]), 47)
+        short = solve(plan.fingering(**GUITAR, max_nodes=1), max_solutions=None)
+        self.assertFalse(short.feasible)
+        self.assertEqual(short.record['status'], 'budget_exhausted')
+        self.assertEqual(short.record['stop'], 'fingering_budget')
+        with self.assertRaises(ValueError):
+            plan_for('flute', 'a').fingering(**GUITAR)
+        invalid = plan.fingering(**GUITAR).data
+        invalid['fingerings']['P']['shift_ms'] = -1
+        with self.assertRaises(ValueError):
+            Plan.restore(invalid)
 
     def test_simultaneous_limits_and_open_strings(self):
         plan = plan_for('guitar', 'ab')

@@ -714,6 +714,9 @@ class Plan:
         if 'ensemble' in data:
             from .ensemble import validate_ensemble
             validate_ensemble(data)
+        if 'fingerings' in data:
+            from .string_fingering import validate_fingerings
+            validate_fingerings(data)
         validate_rules(data)
         obj = object.__new__(cls)
         object.__setattr__(obj, 'raw', c.canonical(data))
@@ -1023,6 +1026,13 @@ class Plan:
     def ensemble(self, assignments, *, registry=None):
         from .ensemble import ensemble
         return self._update(ensemble=ensemble(self.data, assignments, registry or {}),window_proof=1)
+
+    def fingering(self, *, player, tuning, positions, finger_offsets, shift_ms, max_stopped, max_nodes=50000):
+        settings = dict(tuning=tuning, positions=positions, finger_offsets=finger_offsets,
+                        shift_ms=shift_ms, max_stopped=max_stopped, max_nodes=max_nodes)
+        players = self.data.get('fingerings', {})
+        players[player] = settings
+        return self._update(fingerings=players)
 
     def double(self, part, target, *, octaves=0):
         data = self.data

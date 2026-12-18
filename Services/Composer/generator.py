@@ -192,7 +192,10 @@ def _rules(data):
              checker='verify_plan', lean=f'rule_{i}_checked', reads=['pitch', 'onset', 'duration'])
         for i, r in enumerate(formal_rules(data))] + [
         dict(id=x['kind'], version=1, scope=x.get('part', 'bars'), propagation=True, checker='verify_plan')
-        for x in data['controls']]
+        for x in data['controls']] + [
+        dict(id='fingering:' + player, version=1, scope=player, propagation=True,
+             checker='string_fingering', lean=None, reads=['pitch', 'onset', 'duration', 'performance'])
+        for player in data.get('fingerings', {})]
 
 
 def _compile_joint(problem, d, dom, melody):
@@ -384,6 +387,15 @@ class _Network:
             self.constraints(p)
         timelines = {p: [(q(self.events[x]['onset']), q(self.events[x]['end']), x if x in self.domains else None)
                          for x in line] for p,line in self.lines.items()}
+        if 'fingerings' in d:
+            from .string_fingering import playable_pitches
+            for player, settings in d['fingerings'].items():
+                pitches = playable_pitches(settings)
+                for part, entry in d['ensemble'].items():
+                    if entry['player'] == player:
+                        for _, _, var in timelines[part]:
+                            if var is not None:
+                                self.add('fingering:' + player, [var], pitches.__contains__)
         for rule in harmony_constraints(d, timelines):
             self.add(*rule)
         for rule in structural(d,timelines):
@@ -1037,15 +1049,19 @@ def solve(plan: Plan, *, seed: int = 0, order: str = 'smallest_domain', max_node
                 seen.add(fingerprint)
         record['unexplored'] = [dict(branch=b, fixed={k: v[0] for k, v in {**ch, **dom}.items() if len(v) == 1})
                                 for _, dom, _, ch, b in stack]
-        record['stop'] = record['stop'] or 'exhausted'
-        record['status'] = ('budget_exhausted' if stack else 'optimal_in_domain' if answers else 'infeasible_in_domain')
-        record['evidence'] = 'python_bounded_search' if stack else 'python_finite_search'
+        limited = 'fingerings' in d and any(
+            issue.get('kind') == 'fingering' and issue.get('status') == 'budget_exhausted'
+            for row in record['complete'] for issue in row['violations'])
+        record['stop'] = record['stop'] or ('fingering_budget' if limited else 'exhausted')
+        bounded = bool(stack) or limited
+        record['status'] = ('budget_exhausted' if bounded else 'optimal_in_domain' if answers else 'infeasible_in_domain')
+        record['evidence'] = 'python_bounded_search' if bounded else 'python_finite_search'
         counts = Counter()
         for deletion in record['deletions']:
             counts[deletion['rule']] += len(deletion['removed'])
         metrics.update(elapsed_s=perf_counter() - begin, nodes=record['nodes'], deleted=dict(counts),
                        complete=len(record['complete']), peak_bytes=tracemalloc.get_traced_memory()[1],
-                       budget_exhaustions=int(bool(stack)))
+                       budget_exhaustions=int(bounded))
         checkpoint = _checkpoint(problem, record, stack, answers, rng) if stack and save_state else None
         return Result(plan, answers, record, metrics, checkpoint)
     finally:

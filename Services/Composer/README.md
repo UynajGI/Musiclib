@@ -292,14 +292,16 @@ from Services.Composer import Note, Plan, Rest, solve, string_fingering
 plan = Plan(key='C major', meter=(4,4), sections=[('A',1)], parts={'x':(40,90)})
 plan = plan.tempo(60).ensemble({'x':dict(instrument='violin', player='P')})
 plan = plan.perform(seed=3, tempi=[(2,120)]).line('x',[Note(57), Rest(2), Note(61)])
+settings = dict(player='P', tuning=(55,62,69,76), positions=(2,6), finger_offsets=(0,1),
+                shift_ms=1500, max_stopped=2)
+plan = plan.fingering(**settings)
 candidate, = solve(plan, max_solutions=1).candidates
-fingers = string_fingering(plan, candidate.score, player='P', tuning=(55,62,69,76),
-                            positions=(2,6), finger_offsets=(0,1), shift_ms=1500, max_stopped=2)
-assert fingers['status'] == 'feasible'
-assert string_fingering(plan, candidate.score, player='P', tuning=(55,62,69,76),
-                        positions=(2,6), finger_offsets=(0,1), shift_ms=1500, max_stopped=2,
-                        assignment=fingers['assignment']) == fingers
+fingers = candidate.evidence['fingerings']['P']
+assert fingers['shifts'][0]['available_ms'] == [1500, 1]
+assert string_fingering(plan, candidate.score, **settings, assignment=fingers['assignment']) == fingers
 ```
+
+`Plan.fingering` 将指法条件按演奏者保存到工程。同一演奏者的各声部须使用同一种弦乐器。求解器先排除定弦和指距无法产生的音高，再对每份成谱联合分配各声部的指法。遇到占弦、指位或换把冲突时继续搜索。`fingering` 的 `max_nodes` 单独限制每份候选中该演奏者的指法搜索。出现未完成的指法搜索时，外层求解保留已找到的可行候选，并报告 `budget_exhausted`。指法由 Python 检查，覆盖表单列缺少的 Lean 声明。
 
 `plan.double('x', 'y', octaves=-1)` 令已有声部 y 低八度加倍 x，保留两者原有材料限制。y 为空时，程序从 x 的固定旋律或显式节奏候选复制时值和休止，再约束每个实音的音程。`result, report = assign_players(plan, {'x':['violin'], 'y':['flute','cello']})` 按列表顺序试配，逐项调用求解器，返回首组可行分配及各次搜索的删值规则与停止原因。将锁定分配写成单元素列表。`max_assignments`、`max_nodes` 和 `timeout_ms` 限制整次搜索。无候选时 `result` 为 `None`，`report['status']` 区分预算耗尽与域内无解。
 

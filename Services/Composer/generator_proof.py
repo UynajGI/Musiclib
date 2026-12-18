@@ -430,6 +430,8 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False):
         python_only.append('material_binding')
     if 'ensemble' in data:
         python_only.extend(['player_assignment','playability','written_pitch'])
+    if 'fingerings' in data:
+        python_only.append('string_fingering')
     uncovered = ['domain_optimality','listening']
     if (data['version'] == 1 and not data.get('chorale')) or not data.get('cadence'):
         uncovered.insert(0,'full_cadence')
@@ -521,6 +523,14 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
         rows.append(dict(rule=rule,instances=[instance],count=1,truth=truth,violations=int(not truth),
                          cost=[0,1],declaration=name+'_checked',source=source,generation='hard',expression=expr))
 
+    for player, result in report.get('fingerings', {}).items():
+        rule = dict(id='fingering:' + player, kind='string_fingering', severity='hard',
+                    player=player, parameters=data['fingerings'][player])
+        known = result['status'] != 'budget_exhausted'
+        rows.append(dict(rule=rule, instances=[result], count=1, truth=result['status'] == 'feasible' if known else None,
+                         violations=int(result['status'] == 'infeasible_in_domain'), cost=[0, 1], declaration=None,
+                         source='string_fingering.check_fingerings', generation='hard'))
+        missing.append(dict(rule=rule['id'], reason='missing_declaration'))
     if 'instrument_changes' in report:
         from .generator_timeline import _change_pairs
         for name,i,j,ms in _change_pairs(data):

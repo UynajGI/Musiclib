@@ -14,12 +14,21 @@ def _notes(data, score, player):
     end = boundary(data, data['bars'])
     if any(line[-1][1] != end for line in lines.values()):
         raise ValueError('score duration differs from plan')
+    return _sounding_notes(data, lines, player)
+
+
+def _instrument(data, player):
     parts = {p: row for p, row in data.get('ensemble', {}).items() if row['player'] == player}
     if len({row['instrument'] for row in parts.values()}) != 1:
         raise ValueError('expected one instrument for the selected player')
     model = next(iter(parts.values()))['model']
     if model['family'] not in ('strings', 'guitar', 'bass'):
         raise ValueError('expected a string instrument')
+    return parts, model
+
+
+def _sounding_notes(data, lines, player):
+    parts, model = _instrument(data, player)
     clock = performance_times(data, lines)
     notes = []
     for part in parts:
@@ -76,8 +85,7 @@ def _conflict(held, choice, capacity, max_stopped):
     return None
 
 
-def string_fingering(plan, score, *, player, tuning, positions, finger_offsets, shift_ms, max_stopped,
-                     assignment=None, max_nodes=50000):
+def _validate(tuning, positions, finger_offsets, shift_ms, max_stopped, max_nodes):
     for values in (tuning, positions, finger_offsets):
         if (not isinstance(values, (tuple, list)) or not values
                 or any(type(n) is not int or not 0 <= n <= 127 for n in values)):
@@ -87,7 +95,42 @@ def string_fingering(plan, score, *, player, tuning, positions, finger_offsets, 
             or type(max_stopped) is not int or not 0 <= max_stopped <= len(finger_offsets)
             or type(shift_ms) is not int or shift_ms < 0 or type(max_nodes) is not int or max_nodes < 1):
         raise ValueError('invalid position, finger offsets, stopping limit, shift time or search budget')
+
+
+def validate_fingerings(data):
+    players = data['fingerings']
+    if data['version'] < 2 or not isinstance(players, dict) or not players:
+        raise ValueError('expected fingering settings per player')
+    fields = {'tuning', 'positions', 'finger_offsets', 'shift_ms', 'max_stopped', 'max_nodes'}
+    for player, settings in players.items():
+        _instrument(data, player)
+        if not isinstance(settings, dict) or set(settings) != fields:
+            raise ValueError('invalid fingering settings')
+        _validate(**settings)
+
+
+def playable_pitches(settings):
+    if not settings['max_stopped']:
+        return set(settings['tuning'])
+    return set(_placements(settings['tuning'], settings['positions'], settings['finger_offsets']))
+
+
+def check_fingerings(data, lines):
+    reports = {}
+    for player, settings in data['fingerings'].items():
+        notes, model = _sounding_notes(data, lines, player)
+        reports[player] = _assign(notes, model, player, None, **settings)
+    return reports
+
+
+def string_fingering(plan, score, *, player, tuning, positions, finger_offsets, shift_ms, max_stopped,
+                     assignment=None, max_nodes=50000):
+    _validate(tuning, positions, finger_offsets, shift_ms, max_stopped, max_nodes)
     notes, model = _notes(plan.data, score, player)
+    return _assign(notes, model, player, assignment, tuning, positions, finger_offsets, shift_ms, max_stopped, max_nodes)
+
+
+def _assign(notes, model, player, assignment, tuning, positions, finger_offsets, shift_ms, max_stopped, max_nodes):
     domains = list(_domains(notes, model, _placements(tuning, positions, finger_offsets), assignment))
     report = dict(player=player, status='infeasible_in_domain', nodes=0, assignment=None, shifts=[])
     if not notes:
