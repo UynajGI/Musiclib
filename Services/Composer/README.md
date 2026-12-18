@@ -144,13 +144,14 @@ assert verify_plan(plan, chosen.score, chosen.harmony)['status'] == 'passed'
 
 ### 独立声部拍号
 
-`polymeter` 按声部小节安排节奏。`meter_changes` 的键为从零开始的声部小节序号，`pickup` 是首小节的实际拍数。总谱与各声部的结束时刻必须相同。和声时段、强拍规则和选区仍按总谱拍位计算。MusicXML 总谱和分谱保留各声部拍号，MIDI 与 LilyPond 的损失报告列出 `part_meters`。
+`polymeter` 按声部小节安排节奏。`meter_changes` 的键为从零开始的声部小节序号，`pickup` 是首小节的实际拍数。总谱与各声部的结束时刻必须相同。和声时段和选区按总谱拍位计算。`chord_tone_on_downbeat` 默认使用总谱强拍。指定 `grid='part'` 时，独立拍号声部的每个完整小节都须以当时和声的和弦音起奏，跳过弱起小节。每个小节的起音与音高由 Lean 从谱面核对，声部小节边界与和弦音集合由 Python 提供。MusicXML 总谱和分谱保留各声部拍号，MIDI 与 LilyPond 的损失报告列出 `part_meters`。
 
 ```python
-from Services.Composer import Plan, current, exchange, solve
+from Services.Composer import Plan, chord_tone_on_downbeat, current, exchange, solve
 
 plan = Plan(key='C major', meter=(4, 4), sections=[('A', 3)], parts={'x': (60, 62), 'b': (48, 48)})
 plan = plan.polymeter('x', meter=(3, 4), bars=4, rhythms=[[1, 2], [3], [2, 1], [3]])
+plan = plan.require(chord_tone_on_downbeat('x', grid='part'))
 assert plan.part_boundaries('x') == (0, 3, 6, 9, 12)
 assert plan.part_boundaries('b') == (0, 4, 8, 12)
 result = solve(plan, max_solutions=1)

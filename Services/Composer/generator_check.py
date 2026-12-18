@@ -4,7 +4,7 @@ from itertools import combinations
 from time import perf_counter
 
 from . import composer as c
-from .generator_plan import Grammar, boundary, pair, q, rhythm_options, scale, section_bars
+from .generator_plan import Grammar, boundary, pair, part_downbeats, q, rhythm_options, scale, section_bars
 from .generator_rules import accepts, formal_rules, instances, parallel_rules
 from .generator_harmony import analyze, harmony_constraints, harmony_parts, local_key, slot, spelled, tones, track
 from .generator_structure import arrangement, counterpoint, instruments, pattern, phrase_rows, section_events, section_span, structural
@@ -403,6 +403,19 @@ def _verify(data, score, harmony, performance, cached, dependencies):
                 windows=frames, parallels=c._parallel_perfect(score), harmony=harmony_rows, returns=shared,
                 grammar=derivation, allocation=allocation, native=path, performance=clock,
                 coverage=dict(program='whole_score', lean='pending', unverified=['listening', 'four_voice_cadence']))
+    if any(rule['kind'] == 'part_downbeat' for rule in data['controls']):
+        onsets = {p: {a: e for a, _, e in lines[p]} for p in data['part_meters']}
+        report['part_downbeats'] = []
+        for name, part, bar, t in part_downbeats(data):
+            event = onsets[part].get(t)
+            key = midi(event) if event else None
+            i = slot(data, t)
+            valid = key is not None and key % 12 in chords[i]
+            report['part_downbeats'].append(dict(id=name, part=part, bar=bar, start=pair(t), slot=i,
+                                                 event=event['id'] if event else None, key=key, valid=valid))
+            if not valid:
+                issues.append(dict(kind='part_downbeat', part=part, bar=bar, start=pair(t), slot=i))
+        report['status'] = 'failed' if issues else 'passed'
     if 'section_cadences' in data:
         from .generator_structure import check_section_cadences
         checks = check_section_cadences(data, frames, harmony_rows)

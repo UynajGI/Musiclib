@@ -18,6 +18,62 @@ class Polymeter(unittest.TestCase):
         self.base = Plan(key='C major', meter=(4, 4), sections=[('A', 2), ('B', 1)],
                          parts={'lead': (60, 62), 'bass': (48, 48), 'pad': (55, 55)})
 
+    def test_local_downbeat_domains_and_proof(self):
+        import os
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from Services.Composer import audit_generator, chord_tone_on_downbeat, evidence_coverage, harmony_at
+        plan = Plan(key='C major', meter=(4, 4), sections=[('A', 3)], parts={'x': (60, 62)})
+        plan = plan.polymeter('x', meter=(3, 4), bars=4).harmony(['I', 'V'])
+        plan = plan.require(harmony_at([0, 1, 2]) == ['I', 'V', 'I'])
+        grid = plan.require(chord_tone_on_downbeat('x', grid='part'))
+        both = grid.require(chord_tone_on_downbeat('x'))
+        for propagate in (False, True):
+            result = solve(grid, propagate=propagate, max_solutions=None)
+            picked, = result.candidates
+            self.assertEqual([midi(e) for e in picked.score['voices'][0]], [60, 60, 62, 60])
+            self.assertFalse(solve(both, propagate=propagate).feasible)
+        version = current(result.select(picked).commit())
+        proof = replay_generator(version, None)
+        self.assertIn('part_boundaries_and_chord_domains', proof['scope']['projected'])
+        self.assertIn('part_downbeat_0_2_checked', proof['expected'])
+        with TemporaryDirectory() as tmp:
+            for changed in (False, True):
+                score = deepcopy(picked.score)
+                if changed:
+                    score['voices'][0][2]['pitch'] = score['voices'][0][0]['pitch']
+                args = grid, score, picked.harmony
+                report = verify_plan(*args)
+                self.assertEqual([r['slot'] for r in report['part_downbeats']], [0, 0, 1, 2])
+                rows = [r for r in evidence_coverage(*args)['rules'] if r['rule']['kind'] == 'part_downbeat']
+                self.assertEqual([r['truth'] for r in rows], [True, True, not changed, True])
+                if os.environ.get('COMPOSER_LEAN_ROOT'):
+                    audit_generator(*args, Path(tmp)/f'Downbeat{changed}.lean', Path(os.environ['COMPOSER_LEAN_ROOT']))
+
+    def test_local_downbeat_pickup_and_expansion(self):
+        from Services.Composer import chord_tone_on_downbeat, expand_ensemble
+        base = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'x': (60, 62)})
+        rule = chord_tone_on_downbeat('x', grid='part')
+        with self.assertRaisesRegex(ValueError, 'independent meter'):
+            base.require(rule)
+        with self.assertRaisesRegex(ValueError, 'grid'):
+            chord_tone_on_downbeat('x', grid='other')
+        for rest in (False, True):
+            end = Rest(3) if rest else Note(60, 3)
+            plan = base.polymeter('x', meter=(3, 4), bars=2, pickup=1, rhythms=[[Rest()], [end]])
+            plan = plan.require(rule).ensemble({'x': 'violin'})
+            result = solve(plan)
+            self.assertEqual(result.feasible, not rest)
+            if rest:
+                continue
+            candidate = result.candidates[0]
+            expanded, _ = expand_ensemble(plan, candidate.score, candidate.harmony, {'y': ['flute']},
+                                          doublings={'y': ('x', 1)})
+            row, = expanded.candidates[0].evidence['part_downbeats']
+            self.assertEqual((row['part'], row['bar'], row['start']), ('x', 1, [1, 1]))
+            with self.assertRaisesRegex(ValueError, 'duplicate'):
+                plan.require(rule)
+
     def test_crossings_and_revision(self):
         plan = self.base.polymeter('bass', meter=(3, 4), bars=4)
         plan = plan.polymeter('lead', meter=(6, 8), bars=4, rhythms=[

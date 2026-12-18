@@ -520,6 +520,8 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingerin
         projected.append('actual_bass')
     if any(name.startswith(('switch_', 'workload_', 'fingering_')) for name in expected):
         projected.append('performance_clock')
+    if any(name.startswith('part_downbeat_') for name in expected):
+        projected.append('part_boundaries_and_chord_domains')
     if 'mode_checked' in expected:
         projected.append('native_path_and_cycle')
     direct = ['form_length']
@@ -661,6 +663,9 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
                  dict(event=voice[j]['id'] if j < len(voice) else None,
                       start=[a.numerator, a.denominator], end=[b.numerator, b.denominator]),
                  'generator_check._material')
+    for item in report.get('part_downbeats', []):
+        relation(item['id'], 'part_downbeat', dict(part=item['part'], bar=item['bar'], slot=item['slot']),
+                 item, 'generator_check.verify_plan')
     for i, item in enumerate(report.get('section_cadences', [])):
         relation(f'section_cadence_{i}', 'section_cadence', dict(section=item['section'], form=item['form']),
                  item, 'generator_structure.check_section_cadences')

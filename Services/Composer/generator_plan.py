@@ -593,8 +593,21 @@ def final_degree(part, degree):
     return dict(kind='final', part=part, degree=degree)
 
 
-def chord_tone_on_downbeat(part):
-    return dict(kind='downbeat', part=part)
+def chord_tone_on_downbeat(part, *, grid='score'):
+    if grid not in ('score', 'part'):
+        raise ValueError('expected score or part downbeat grid')
+    return dict(kind='part_downbeat' if grid == 'part' else 'downbeat', part=part)
+
+
+def part_downbeats(data):
+    for rule in data['controls']:
+        if rule['kind'] != 'part_downbeat':
+            continue
+        part = rule['part']
+        grid = data['part_meters'][part]
+        index = data['names'].index(part)
+        for bar in range(int(grid['pickup'] is not None), len(grid['meters'])):
+            yield f'part_downbeat_{index}_{bar}', part, bar, q(grid['boundaries'][bar])
 
 
 def melodic_motion(part):
@@ -796,6 +809,13 @@ class Plan:
                 raise ValueError('inconsistent movement groups')
         if 'part_meters' in data:
             _validate_part_meters(data)
+        local = [r.get('part') for r in data['controls'] if r['kind'] == 'part_downbeat']
+        if len(set(local)) != len(local):
+            raise ValueError('duplicate part downbeat rule')
+        for part in local:
+            grid = data.get('part_meters', {}).get(part)
+            if not grid or len(grid['meters']) == 1 and grid['pickup'] is not None:
+                raise ValueError('part downbeat requires an independent meter with a full bar')
         if data['version'] >= 2:
             _validate_rhythm_sources(data)
         _validate_relatives(data)
@@ -945,7 +965,7 @@ class Plan:
         if rule['kind'] == 'harmony_at':
             if not all(b in range(len(self.data['track']) if 'track' in self.data else self.data['bars']) for b in rule['bars']):
                 raise ValueError('invalid harmony bar')
-        elif rule['kind'] in ('root', 'scale', 'final', 'downbeat'):
+        elif rule['kind'] in ('root', 'scale', 'final', 'downbeat', 'part_downbeat'):
             self._part(rule['part'])
         else:
             raise ValueError('unsupported hard rule')

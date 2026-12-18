@@ -328,7 +328,7 @@ U6 随每项功能同步实施，证据扩展不集中拖到最终发布。正�
 
 | 模块 | 当前入口与示例 | 范围 |
 | --- | --- | --- |
-| U1 | `transform` 保留相对音高，`Plan.polymeter` 与 `part_boundaries` 设置声部拍号 | 各声部可以独立变拍和弱起，结束时刻一致。总谱和声与强拍规则沿用总谱拍号。MusicXML 保留声部拍号，MIDI 和 LilyPond 记录损失 |
+| U1 | `transform` 保留相对音高，`Plan.polymeter` 与 `part_boundaries` 设置声部拍号 | 各声部可以独立变拍和弱起，结束时刻一致。和声时段使用总谱时钟。`chord_tone_on_downbeat` 可选总谱或独立声部的强拍。MusicXML 保留声部拍号，MIDI 和 LilyPond 记录损失 |
 | U2 | `test_solver_domains.py` 独立枚举节奏、音高、和声与跨段共享 | 五种求解顺序分别开关传播，核对完整解集、加权和及词典序目标 |
 | U3 | `section_cadence` 为层级段落指定终止式，`suspension` 生成跨和弦延留音 | 分段终止要求两个完整和声时段。延留音限 `figured` 四声部的单个上方声部。严格四部支持按段换调和和弦内细分，各窗口均要求四声部使用和弦音 |
 | U4 | `Plan.develop(anchors=...)` 和 [双乐章工程](examples/composer_movements.py) | 显式指定源音与变奏骨干音的对应关系，允许增删、重排和重复使用来源音 |

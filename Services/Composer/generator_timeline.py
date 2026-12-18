@@ -2,7 +2,7 @@ from . import composer as c
 from .generator_check import derivations, midi
 from .generator_harmony import (_diatonic, _suspension_events, cadence_ok, connects, harmony_parts,
                                 resolution, suspension_slots, track)
-from .generator_plan import boundary, q, scale, section_bars
+from .generator_plan import boundary, part_downbeats, q, scale, section_bars
 from .generator_structure import phrase_rows, section_span, structural
 
 
@@ -98,6 +98,7 @@ def declarations(data, fingerings=None):
         return []
     names = [f'grammar_{i}' for i, _ in enumerate(_hard(data))]
     names.extend(name for name, *_ in relative_events(data))
+    names.extend(name for name, *_ in part_downbeats(data))
     if 'first_species' in data:
         names.append('first_species')
     names.extend(f'workload_{i}' for i, _ in enumerate(data.get('workloads', {})))
@@ -654,12 +655,20 @@ def emit(lines, data, score, report, analysis, test, *, include_relative):
     witnesses = any(row['status'] == 'feasible' for row in report.get('fingerings', {}).values())
     relative = list(relative_events(data)) if include_relative else []
     if not any((structure, data['shares'], ordinary, data.get('densities'), windows, species, relative,
-                data.get('lyrics'), data.get('workloads'), witnesses, data.get('section_cadences'))):
+                data.get('part_meters') and report.get('part_downbeats'), data.get('lyrics'),
+                data.get('workloads'), witnesses, data.get('section_cadences'))):
         return []
     if 'import Syntax.RuleSet' not in lines:
         lines.insert(1, 'import Syntax.RuleSet')
     lines.append(_WINDOWS)
     scope = []
+    for row in report.get('part_downbeats', []):
+        voice = _voice(data, row['part'])
+        tones = list(report['harmony'][row['slot']]['chord'])
+        expr = (f'(timeline {voice}).any (fun e ↦ decide (e.start = {_dur(row["start"])}) && '
+                f'(eventKey e).any (fun k ↦ ({tones} : List Int).contains (k % 12)))')
+        test(lines, row['id'], expr, row['valid'])
+        scope.append(row['id'])
     for name, expr, valid in _relative_checks(data, score, report, relative):
         test(lines, name, expr, valid)
         scope.append(name)

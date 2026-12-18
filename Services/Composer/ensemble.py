@@ -124,14 +124,15 @@ def expand_ensemble(plan, score, harmony, choices, *, doublings=None, lines=None
         data['edit'] = None
     end = boundary(data, data['bars'])
     meters = data.pop('part_meters', {})
-    data.update(lines={}, rhythms={})
+    controls = data['controls']
+    data.update(lines={}, rhythms={}, controls=[r for r in controls if r['kind'] != 'part_downbeat'])
     for part, voice in zip(data['names'], score['voices'], strict=True):
         if part not in replacements:
             data['lines'][part], _ = _bound_material(part, dict(version=1, voices=[voice]), 'exact', end)
     data['names'].extend(choices)
     data['parts'].update({part: [0, 127] for part in choices})
     data['ensemble'] = ensemble(data, {p: row[0] for p, row in assignments.items()}, models)
-    expanded = Plan.restore(data).require(harmony_at(list(range(len(harmony)))) == harmony)
+    expanded = Plan.restore(data)
     for part, music in {**replacements, **lines}.items():
         expanded = expanded.line(part, music)
     for part, (origin, octaves) in doublings.items():
@@ -139,7 +140,8 @@ def expand_ensemble(plan, score, harmony, choices, *, doublings=None, lines=None
         if origin in meters:
             meters[part] = meters[origin]
     if meters:
-        expanded = expanded._update(part_meters=meters)
+        expanded = expanded._update(part_meters=meters, controls=controls)
+    expanded = expanded.require(harmony_at(list(range(len(harmony)))) == harmony)
     result, report = assign_players(expanded, assignments, registry=models, seed=seed,
                                     max_assignments=max_assignments, max_nodes=max_nodes, timeout_ms=timeout_ms)
     report.update(source_sha256=c.digest(score), preserved=sorted(names - set(replacements)),

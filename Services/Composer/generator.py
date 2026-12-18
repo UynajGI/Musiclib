@@ -15,7 +15,7 @@ import tracemalloc
 from . import composer as c
 from .generator_check import RevisionChecker, derivations, edit_fields, midi, role_ok, section_at, shape, verify_plan
 from .generator_plan import (Plan, Note, Relative, bar_at, bar_size, beat_at, boundary, event_data, pair,
-                             q, rhythm_options, scale, section_bars, spell)
+                             part_downbeats, q, rhythm_options, scale, section_bars, spell)
 from .generator_rules import accepts, bounds, formal_rules, instances, parallel_rules
 from .generator_harmony import (analyze, harmony_constraints, harmony_parts, local_key, section_cadence_constraints,
                                 slot, spelled, suspension_slots, suspension_spans, tones, track)
@@ -192,7 +192,10 @@ def _rules(data):
              checker='verify_plan', lean=f'rule_{i}_checked', reads=['pitch', 'onset', 'duration'])
         for i, r in enumerate(formal_rules(data))] + [
         dict(id=x['kind'], version=1, scope=x.get('part', 'bars'), propagation=True, checker='verify_plan')
-        for x in data['controls']] + [
+        for x in data['controls'] if x['kind'] != 'part_downbeat'] + [
+        dict(id=name, version=1, scope=part, propagation=True, checker='verify_plan', lean=name + '_checked',
+             reads=['pitch', 'onset', 'rest', 'harmony', 'part_meters'])
+        for name, part, _, _ in part_downbeats(data)] + [
         dict(id='fingering:' + player, version=1, scope=player, propagation=True,
              checker='string_fingering', lean=f'fingering_{i}_checked', reads=['pitch', 'onset', 'duration', 'performance'])
         for i, player in enumerate(data.get('fingerings', {}))] + [
@@ -214,6 +217,9 @@ def _rules(data):
 
 def _compile_joint(problem, d, dom, melody):
     downbeats = [boundary(d, i) for i in range(int(bool(d.get('pickup'))), d['bars'])]
+    local_beats = defaultdict(set)
+    for _, part, _, t in part_downbeats(d):
+        local_beats[part].add(t)
     spans = track(d)
     suspensions = suspension_slots(d)
     harmonic = set(harmony_parts(d))
@@ -253,8 +259,8 @@ def _compile_joint(problem, d, dom, melody):
                         beat = max(start, a)
                         index = bisect_left(downbeats, beat)
                         first = index < len(downbeats) and downbeats[index] < min(t, b)
-                        down = 'downbeat' in controls and first
                         onset = a <= start < b
+                        down = ('downbeat' in controls and first) or (onset and start in local_beats[part])
                         root = 'root' in controls and (onset or first)
                         anchor = ('track' in d and start <= a and part in harmonic
                                   and not (start < a and suspensions.get(i) == part))
@@ -411,6 +417,15 @@ class _Network:
                         for _, _, var in timelines[part]:
                             if var is not None:
                                 self.add('fingering:' + player, [var], pitches.__contains__)
+        if any(r['kind'] == 'part_downbeat' for r in d['controls']):
+            onsets = {p: {a: var for a, _, var in timelines[p]} for p in d['part_meters']}
+            for name, part, _, t in part_downbeats(d):
+                var = onsets[part].get(t)
+                h = f'h:{slot(d, t)}'
+                if var is None:
+                    self.add(name, [], lambda: False)
+                else:
+                    self.add(name, [var, h], lambda k, s, m=self.chords[h]: k % 12 in m[s])
         for rule in harmony_constraints(d, timelines):
             self.add(*rule)
         for rule in section_cadence_constraints(d, timelines):
