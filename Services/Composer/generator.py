@@ -185,6 +185,19 @@ def _compile_plan(plan, seed, algorithm):
     return Problem(plan, rhythm, harmony, links)
 
 
+def _path_rules(data):
+    if not data.get('media', {}).get('check_players'):
+        return []
+    from .generator_timeline import _change_pairs
+    pairs = list(_change_pairs(data))
+    rule = dict(scope='media_path', propagation=True, checker='ensemble.path_playability',
+                reads=['onset', 'duration', 'rest', 'performance', 'media'])
+    return [dict(rule, id='path_playability', version=2 if pairs else 1, lean=None)] + [
+        dict(rule, id='path_' + name, version=1, lean=f'path_{name}_checked',
+             parts=[data['names'][i], data['names'][j]], change_ms=ms)
+        for name, i, j, ms in pairs]
+
+
 def _rules(data):
     return [dict(id=r['id'], version=1, scope='whole_score', propagation=c._parallel_weight(r) is None,
                  checker='verify', lean='pair_checked', reads=['pitch', 'onset', 'duration']) for r in parallel_rules(data)] + [
@@ -212,10 +225,7 @@ def _rules(data):
         for i, player in enumerate(data.get('workloads', {}))] + [
         dict(id='lyrics:' + part, version=1, scope=part, propagation=True,
              checker='verify_plan', lean=None, reads=['onset', 'rest', 'source'])
-        for part in data.get('lyrics', {})] + ([
-        dict(id='path_playability', version=1, scope='media_path', propagation=True,
-             checker='ensemble.path_playability', lean=None, reads=['onset', 'duration', 'rest', 'performance', 'media'])
-    ] if data.get('media', {}).get('check_players') else [])
+        for part in data.get('lyrics', {})] + _path_rules(data)
 
 
 def _compile_joint(problem, d, dom, melody):

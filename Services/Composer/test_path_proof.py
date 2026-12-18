@@ -123,20 +123,66 @@ class PathProof(unittest.TestCase):
         plan = _plan(1500)
         result = solve(plan)
         picked, = result.candidates
-        version = c.current(result.select(picked).commit())
+        project = result.select(picked).commit()
+        version = c.current(project)
         old = _certificate(plan, picked.score, picked.harmony, picked.evidence, None, legacy_path=True)
         source = old['source'].encode()
         self.assertEqual(sha256(source).hexdigest(), 'd5f645cffdf0196fa3104cdfd75ffc9c9ba071df2acf74289d573e6c95816aa9')
         metadata = {k: v for k, v in old.items() if k != 'source'}
         self.assertEqual(sha256(c.canonical(metadata)).hexdigest(),
                          '4589a3ca064a9167ef4d251de66e5b0b85812b3a39e40a72d3f5eace4d2bbb61')
-        self.assertEqual(replay_generator(version, None, archived_source=source), old)
+        rules = version['spec']['generator']['record']['rules']
+        summary, = [r for r in rules if r['id'] == 'path_playability']
+        self.assertEqual((summary['version'], summary['lean']), (2, None))
+        pair, = [r for r in rules if r['id'] == 'path_switch_0_1']
+        self.assertEqual(pair['lean'], 'path_switch_0_1_checked')
+        with self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
+            replay_generator(version, None, archived_source=source)
+        historical = deepcopy(version)
+        frozen = historical['spec']['generator']
+        frozen['record']['rules'] = [dict(r, version=1) if r['id'] == 'path_playability' else r
+                                     for r in rules if r['id'] != 'path_switch_0_1']
+        from Services.Composer.test_legacy_evidence import resign
+        resign(historical)
+        self.assertEqual(replay_generator(historical, None, archived_source=source), old)
+        from Services.Composer import acceptance, release
+        from Services.Composer.test_legacy_evidence import delivery
+        modern_files = release.freeze(project)
+        self.assertIn('path_switch_0_1_checked', acceptance.package_sources(project, modern_files)['generator_proof'][1])
+        with self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
+            release.replay(delivery(project, modern_files, old), None)
+        historical_project = deepcopy(project)
+        historical_project['versions'][-1] = historical
+        historical_files = release.freeze(historical_project)
+        archive = delivery(historical_project, historical_files, old)
+        self.assertEqual(release.replay(archive, None)['status'], 'package-integrity-passed')
+        self.assertNotIn('path_switch_0_1_checked',
+                         acceptance.package_sources(historical_project, historical_files)['generator_proof'][1])
         modern = replay_generator(version, None)
         self.assertIn('path_switch_0_1_checked', modern['expected'])
         self.assertEqual(replay_generator(version, None, archived_source=modern['source'].encode()), modern)
         with self.assertRaisesRegex(ValueError, 'coverage mismatch'):
             check_coverage(plan, old['source'])
         stripped = modern['source'].replace('theorem path_switch_0_1_checked', 'theorem missing_checked')
-        for forged in (source + b'\n', stripped.encode(), modern['source'].replace('pathNotes x', 'pathNotes y').encode()):
-            with self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
-                replay_generator(version, None, archived_source=forged)
+        for target in (version, historical):
+            for forged in (source + b'\n', stripped.encode(), modern['source'].replace('pathNotes x', 'pathNotes y').encode()):
+                with self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
+                    replay_generator(target, None, archived_source=forged)
+
+    def test_partial_rule_downgrade_is_rejected(self):
+        from Services.Composer.test_legacy_evidence import resign
+        result = solve(_plan(1500))
+        version = c.current(result.select(result.candidates[0]).commit())
+        for change in ('remove', 'summary', 'pair'):
+            with self.subTest(change=change):
+                forged = deepcopy(version)
+                rules = forged['spec']['generator']['record']['rules']
+                if change == 'remove':
+                    rules[:] = [r for r in rules if r['id'] != 'path_switch_0_1']
+                elif change == 'summary':
+                    next(r for r in rules if r['id'] == 'path_playability')['version'] = 1
+                else:
+                    next(r for r in rules if r['id'] == 'path_switch_0_1')['lean'] = None
+                resign(forged)
+                with self.assertRaisesRegex(ValueError, 'stale generator verification'):
+                    replay_generator(forged, None)

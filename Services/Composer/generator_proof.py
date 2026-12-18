@@ -838,13 +838,19 @@ def replay_evidence(plan, score, frozen):
     evidence = verify_plan(plan, score, frozen['harmony'])
     data = plan.data
     expected = c.canonical(frozen['evidence'])
-    if evidence['status'] != 'passed' or not (data.get('fingerings') or data.get('section_cadences')):
+    path = data.get('media', {}).get('check_players')
+    if evidence['status'] != 'passed' or not (path or data.get('fingerings') or data.get('section_cadences')):
         return evidence, c.canonical(evidence) == expected
     from .generator import _rules
     rules = _rules(data)
     recorded = c.canonical(frozen['record'].get('rules'))
     if recorded == c.canonical(rules):
         return evidence, c.canonical(evidence) == expected
+    if path:
+        legacy = [r for r in rules if r['checker'] != 'ensemble.path_playability']
+        legacy.extend(dict(r, version=1) for r in rules
+                      if r['checker'] == 'ensemble.path_playability' and r['id'] == 'path_playability')
+        return evidence, recorded == c.canonical(legacy) and c.canonical(evidence) == expected
     unverified = evidence['coverage']['unverified']
     if data.get('section_cadences'):
         checker = 'generator_structure.check_section_cadences'
@@ -898,9 +904,11 @@ def replay_generator(version, parent, *, archived_source: bytes | None = None):
     if archived_source is None or archived_source == proof['source'].encode():
         return proof
     if any(name.startswith('path_switch_') for name in proof['expected']):
-        legacy = _certificate(plan, score, harmony, evidence, None, legacy_path=True)
-        if archived_source == legacy['source'].encode():
-            return legacy
+        if any(r['checker'] == 'ensemble.path_playability' and r['id'] == 'path_playability' and r['version'] == 1
+               for r in record['rules']):
+            legacy = _certificate(plan, score, harmony, evidence, None, legacy_path=True)
+            if archived_source == legacy['source'].encode():
+                return legacy
         raise ValueError('generator certificate reconstruction mismatch: path checks')
     relative = any(name.startswith('relative_') for name in proof['expected'])
     if relative:
