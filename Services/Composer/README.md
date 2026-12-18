@@ -124,6 +124,19 @@ rows = all_interval_rows([0, 1] + [None]*10, max_solutions=2)
 project = generate('serial', material={'row': rows['rows'][0]}, count=1)
 ```
 
+### 歌词与起音位置
+
+`Plan.lyrics` 指定声部与按时间升序排列的音节。每个位置都须有新音起奏，休止和前音延续会排除该节奏方案。位置从全曲起点算起，以四分音符为 1。未指定音节的音符可自由生成。局部改写保留音节位置，MusicXML 只在跨小节延音的首段写入歌词。绑定的固定事件须已含匹配的 `source.syllable`。
+
+```python
+from Services.Composer import Plan, solve
+
+song = Plan(key='C major', meter=(2, 4), sections=[('A', 2)], parts={'song': (60, 72)})
+song = song.rhythm('song', [[2], [1, 1]]).lyrics('song', [(0, '晨'), (1, '光'), (3, '远')])
+voice, = solve(song, max_solutions=1).candidates
+assert [s['actual'] for s in voice.evidence['lyrics']['song']] == ['晨', '光', '远']
+```
+
 ### 多声部节奏型优化
 
 `optimize_rhythm` 为每个声部选择一组互不相同的整数时值，按指定次数重复。每个声部从 0 起音，末音结束时间的极差不超过 `max_distance`。目标为音符总数减去不同起音时刻数。该函数独立求解节奏，返回的 `voices` 按声部列出展开后的时值。

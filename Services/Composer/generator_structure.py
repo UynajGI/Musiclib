@@ -117,6 +117,10 @@ def first_species(cfg, lines):
 
 
 def structural(data, lines):
+    for part, entries in data.get('lyrics', {}).items():
+        attacks = {a for a, _, x in lines[part] if x}
+        aligned = all(q(row['onset']) in attacks for row in entries)
+        yield 'lyrics:' + part, [], lambda valid=aligned: valid
     if 'first_species' in data:
         yield from first_species(data['first_species'],lines)
     if 'media' in data:

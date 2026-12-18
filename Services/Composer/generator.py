@@ -198,7 +198,10 @@ def _rules(data):
         for player in data.get('fingerings', {})] + [
         dict(id='workload:' + player, version=1, scope=player, propagation=True,
              checker='ensemble.workloads', lean=None, reads=['onset', 'duration', 'rest', 'performance'])
-        for player in data.get('workloads', {})]
+        for player in data.get('workloads', {})] + [
+        dict(id='lyrics:' + part, version=1, scope=part, propagation=True,
+             checker='verify_plan', lean=None, reads=['onset', 'rest', 'source'])
+        for part in data.get('lyrics', {})]
 
 
 def _compile_joint(problem, d, dom, melody):
@@ -660,7 +663,8 @@ class _Network:
     def realize(self, domains):
         voices = []
         harmony = [domains[f'h:{i}'][0] for i in range(len(self.chords))]
-        for line in self.lines.values():
+        for part, line in self.lines.items():
+            lyrics = {q(row['onset']): row['text'] for row in self.data.get('lyrics', {}).get(part, [])}
             events = []
             for x in line:
                 e = self.events[x]
@@ -668,7 +672,10 @@ class _Network:
                 i = slot(self.data,q(e['onset']))
                 pitch = None if item['rest'] else self.pitch(x,domains[x][0],harmony[i])
                 event = item.get('fixed', dict(id=e['id'], pitch=pitch, duration=item['duration']))
-                events.append(deepcopy(event))
+                event = deepcopy(event)
+                if lyrics and pitch is not None and 'fixed' not in item and q(e['onset']) in lyrics:
+                    event['source'] = dict(syllable=lyrics[q(e['onset'])])
+                events.append(event)
             voices.append(events)
         score = dict(version=1, voices=voices)
         hits = []

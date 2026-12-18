@@ -333,6 +333,49 @@ class Performance(unittest.TestCase):
             base.perform(seed=0,tempi=[(2,90),(1,60)])
 
 
+class Lyrics(unittest.TestCase):
+    def test_placement_revision_and_export(self):
+        from xml.etree import ElementTree as ET
+        from Services.Composer import evidence_coverage, exchange
+        base = Plan(key='C major', meter=(2, 4), sections=[('A', 2)], parts={'song': (60, 62)})
+        plan = base.rhythm('song', [[2], [Rest(), 1], [1, 1]]).lyrics('song', [(0, '晨'), (1, '光'), (3, '远')])
+        result = solve(Plan.restore(plan.data), max_solutions=1)
+        chosen, = result.candidates
+        self.assertEqual([row['actual'] for row in chosen.evidence['lyrics']['song']], ['晨', '光', '远'])
+        selection = result.select(chosen)
+        version = current(selection.commit())
+        proof = replay_generator(version, None)
+        self.assertIn('lyrics', proof['scope']['python_only'])
+        xml, _ = exchange(version, 'musicxml')
+        self.assertEqual([n.text for n in ET.fromstring(xml).findall('.//lyric/text')], ['晨', '光', '远'])
+        revision = selection.reopen(part='song', beats=(0, 2), fields=['pitch'])
+        changed = solve(revision, max_solutions=4).candidates
+        self.assertGreater(len(changed), 1)
+        for c in changed:
+            self.assertEqual(c.evidence['lyrics'], chosen.evidence['lyrics'])
+        wrong = deepcopy(chosen.score)
+        wrong['voices'][0][1]['source']['syllable'] = '雨'
+        self.assertEqual(verify_plan(plan, wrong, chosen.harmony)['status'], 'failed')
+        coverage = evidence_coverage(plan, wrong, chosen.harmony)
+        row, = [r for r in coverage['rules'] if r['rule']['id'] == 'lyrics:song']
+        self.assertEqual((row['truth'], row['violations']), (False, 1))
+
+    def test_cross_bar_and_invalid_positions(self):
+        from xml.etree import ElementTree as ET
+        from Services.Composer import exchange
+        base = Plan(key='C major', meter=(2, 4), sections=[('A', 2)], parts={'song': (60, 60)})
+        base = base.line('song', [Rest('1/2'), Note(60, '5/2'), Note(60)])
+        plan = base.lyrics('song', [('1/2', '长'), (3, '音')])
+        result = solve(plan)
+        xml, _ = exchange(current(result.select(result.candidates[0]).commit()), 'musicxml')
+        self.assertEqual([n.text for n in ET.fromstring(xml).findall('.//lyric/text')], ['长', '音'])
+        for onset in (0, 2):
+            self.assertFalse(solve(base.lyrics('song', [(onset, '错')])).feasible)
+        for entries in ([], [(0, '')], [(4, '啊')], [(-1, '风')], [(1, '春'), (1, '雨')]):
+            with self.assertRaises(ValueError):
+                base.lyrics('song', entries)
+
+
 class Exchange(unittest.TestCase):
     def test_multiport_and_drums(self):
         from io import BytesIO

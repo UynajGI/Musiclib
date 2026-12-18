@@ -714,6 +714,22 @@ class Plan:
         if 'ensemble' in data:
             from .ensemble import validate_ensemble
             validate_ensemble(data)
+        if 'lyrics' in data:
+            lyrics = data['lyrics']
+            if data['version'] < 2 or not isinstance(lyrics, dict) or not lyrics:
+                raise ValueError('invalid lyric assignments')
+            end = boundary(data, data['bars'])
+            for part, entries in lyrics.items():
+                if (part not in data['names'] or part in data.get('drum_parts', [])
+                        or not isinstance(entries, list) or not entries):
+                    raise ValueError('expected syllables for a pitched part')
+                previous = -1
+                for entry in entries:
+                    if (not isinstance(entry, dict) or set(entry) != {'onset', 'text'}
+                            or not isinstance(entry['text'], str) or not entry['text'].strip()
+                            or not previous < c.rational(entry['onset']) < end or q(entry['onset']) < 0):
+                        raise ValueError('expected ordered syllables at distinct positions within the score')
+                    previous = q(entry['onset'])
         if 'workloads' in data:
             players = {entry['player'] for entry in data.get('ensemble', {}).values()}
             limits = data['workloads']
@@ -873,6 +889,10 @@ class Plan:
                 events.append(Rest(remaining, origin=(dict(source, fit='pad', added=pair(remaining)),)))
             plan = plan.line(part, events)
         return plan
+
+    def lyrics(self, part, syllables):
+        entries = [dict(onset=pair(t), text=text) for t, text in syllables]
+        return self._update(lyrics={**self.data.get('lyrics', {}), self._part(part): entries})
 
     def drum_line(self, part, notes):
         plan = self.line(part,notes)

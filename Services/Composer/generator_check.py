@@ -436,6 +436,21 @@ def _verify(data, score, harmony, performance, cached, dependencies):
     if data.get('priorities'):
         report['objective'] = [pair(sum(q(term['exact_cost']) for term in terms if term['preference_id'] in group))
                                for group in data['priorities']]
+    if data.get('lyrics'):
+        report['lyrics'] = {}
+        report['coverage']['unverified'].append('lyrics_lean')
+        for part, entries in data['lyrics'].items():
+            attacks = {a: e for a, _, e in lines[part] if e['pitch'] is not None}
+            alignment = []
+            for entry in entries:
+                note = attacks.get(q(entry['onset']), {})
+                source = note.get('source')
+                actual = source.get('syllable') if isinstance(source, dict) else None
+                alignment.append(dict(entry, event=note.get('id'), actual=actual, valid=actual == entry['text']))
+                if actual != entry['text']:
+                    issues.append(dict(kind='syllable', part=part, **alignment[-1]))
+            report['lyrics'][part] = alignment
+        report['status'] = 'failed' if issues else 'passed'
     if data.get('bindings'):
         report['bindings'] = {part:{k:v for k,v in entry.items() if k!='source'}
                               for part,entry in data['bindings'].items()}

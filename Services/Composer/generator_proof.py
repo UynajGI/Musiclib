@@ -430,6 +430,8 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False):
         python_only.append('material_binding')
     if 'ensemble' in data:
         python_only.extend(['player_assignment','playability','written_pitch'])
+    if 'lyrics' in data:
+        python_only.append('lyrics')
     if 'workloads' in data:
         python_only.append('workload')
     if 'fingerings' in data:
@@ -525,6 +527,14 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
         rows.append(dict(rule=rule,instances=[instance],count=1,truth=truth,violations=int(not truth),
                          cost=[0,1],declaration=name+'_checked',source=source,generation='hard',expression=expr))
 
+    for part, alignment in report.get('lyrics', {}).items():
+        rule = dict(id='lyrics:' + part, kind='lyrics', severity='hard',
+                    part=part, parameters=data['lyrics'][part])
+        errors = sum(not entry['valid'] for entry in alignment)
+        rows.append(dict(rule=rule, instances=alignment, count=len(alignment), truth=not errors,
+                         violations=errors, cost=[0, 1], declaration=None,
+                         source='generator_check.verify_plan', generation='hard'))
+        missing.append(dict(rule=rule['id'], reason='missing_declaration'))
     for player, load in report.get('workloads', {}).items():
         rule = dict(id='workload:' + player, kind='workload', severity='hard',
                     player=player, parameters=data['workloads'][player])
