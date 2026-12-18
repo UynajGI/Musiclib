@@ -109,6 +109,8 @@ def declarations(data, fingerings=None):
     if 'media' in data:
         names.extend(f'frame_{i}' for i,_ in enumerate(data['media']['cues']))
         names.extend(f'transition_{i}' for i,_ in enumerate(data['media']['edges']))
+        if data['media'].get('check_players'):
+            names.extend('path_' + name for name, *_ in _change_pairs(data))
     if data.get('window_proof')==1:
         names.extend(f'layers_{i}' for i,_ in enumerate(data.get('layers',[])))
         if 'ensemble' in data:
@@ -579,6 +581,62 @@ def _change_checks(data,score,report):
         yield name,expr,ok
 
 
+_PATH_CHANGES = '''
+def pathTime (t : Duration) : Option Duration :=
+  (pathClock.find? (fun p ↦ decide (p.1 = t))).map Prod.snd
+
+def pathNotes (v : Voice) (offset : Duration) :
+    List (Duration × Duration) → Option (List (Duration × Duration))
+  | [] => some []
+  | (a,b) :: steps => do
+    let start ← pathTime a
+    let finish ← pathTime b
+    let notes := (inWindow a b v).filter fun e ↦ e.pitch.isSome
+    let spans ← notes.mapM fun e ↦ do
+      guard (decide (a ≤ e.start ∧ e.stop ≤ b))
+      let x ← pathTime e.start
+      let y ← pathTime e.stop
+      return (offset + (x - start), offset + (y - start))
+    let tail ← pathNotes v (offset + (finish - start)) steps
+    return spans ++ tail
+
+def pathSwitchOK (gap : Duration) (x y : Voice) : Bool :=
+  (pathNotes x 0 pathSections).any fun xs ↦ (pathNotes y 0 pathSections).any fun ys ↦
+    xs.all fun a ↦ ys.all fun b ↦ decide (a.2 + gap ≤ b.1 ∨ b.2 + gap ≤ a.1)
+'''
+
+
+def _path_changes(lines, data, score, pairs, test):
+    from .ensemble import performance_times
+    voices = {p: c._time_voice(v) for p, v in zip(data['names'], score['voices'], strict=True)}
+    clock = performance_times(data, voices)
+    sections = [section_span(data, section) for section in data['media']['path']]
+    for name, items in [('pathClock', sorted(clock.items())), ('pathSections', sections)]:
+        values = ',\n  '.join(f'({_dur(a)}, {_dur(b)})' for a, b in items)
+        lines.append(f'def {name} : List (Duration × Duration) :=\n  [{values}]')
+    lines.append(_PATH_CHANGES)
+
+    active = {p: [] for p in voices}
+    crossing = set()
+    offset = q(0)
+    for start, stop in sections:
+        for part, voice in voices.items():
+            for a, b, event in voice:
+                if event['pitch'] is None or b <= start or stop <= a:
+                    continue
+                if a < start or stop < b:
+                    crossing.add(part)
+                active[part].append((offset + clock[a] - clock[start], offset + clock[b] - clock[start]))
+        offset += clock[stop] - clock[start]
+    for name, i, j, ms in pairs:
+        x, y = data['names'][i], data['names'][j]
+        gap = q(ms) / 1000
+        valid = x not in crossing and y not in crossing and all(
+            b + gap <= t or u + gap <= a for a, b in active[x] for t, u in active[y])
+        expr = f'pathSwitchOK {_dur(gap)} {_voice(data, x)} {_voice(data, y)}'
+        test(lines, 'path_' + name, expr, valid)
+
+
 _MEDIA = '''
 def seamOK (finish start : Duration) (v : Voice) : Bool :=
   let es := timeline v
@@ -646,7 +704,7 @@ def speciesOK (x y : Voice) (limit lo hi : Nat) : Bool :=
 '''
 
 
-def emit(lines, data, score, report, analysis, test, *, include_relative):
+def emit(lines, data, score, report, analysis, test, *, include_relative, include_path_changes):
     structure = (data.get('phrases') or data.get('textures') or data.get('contours') or
                  any(g['hard'] for g in data['grammars']))
     ordinary = 'track' in data and not data['chorale']
@@ -685,6 +743,9 @@ def emit(lines, data, score, report, analysis, test, *, include_relative):
         for name,expr,valid in _media_checks(data,report):
             test(lines,name,expr,valid)
             scope.append(name)
+        if include_path_changes and data['media'].get('check_players') and (pairs := list(_change_pairs(data))):
+            _path_changes(lines, data, score, pairs, test)
+            scope.extend('path_' + name for name, *_ in pairs)
     if 'workloads' in data:
         lines.append(_WORKLOAD)
         for name, expr, valid in _workload_checks(data, score, report):

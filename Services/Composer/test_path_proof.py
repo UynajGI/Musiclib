@@ -1,0 +1,116 @@
+from copy import deepcopy
+from hashlib import sha256
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from Services.Composer import (Note, Plan, Rest, audit_generator, check_coverage, composer as c,
+                               evidence_coverage, generator_certificate, solve, verify_plan)
+from Services.Composer.generator_proof import _certificate, replay_generator
+
+
+def _plan(delay, *, path=('A', 'B', 'A'), enabled=True):
+    plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1), ('B', 1)],
+                parts={'x': (60, 60), 'y': (62, 62)})
+    plan = plan.tempo(60).perform(seed=1, tempi=[(4, 120)])
+    plan = plan.line('x', [Rest(), Note(60), Rest(2), Rest(4)])
+    plan = plan.line('y', [Rest(4), Rest(2), Note(62), Rest()])
+    plan = plan.ensemble({'x': dict(instrument='flute', player='P', change_ms=delay),
+                          'y': dict(instrument='clarinet_bb', player='P')})
+    return plan.media(fps=24, edges=[('A', 'B'), ('B', 'A')], path=path, check_players=enabled)
+
+
+def path_audit_cases():
+    plan = _plan(1500)
+    picked, = solve(plan).candidates
+    return {'boundary': (plan, picked.score, picked.harmony),
+            'short': (_plan(1501), picked.score, picked.harmony),
+            'forward': (_plan(1501, path=('A', 'B')), picked.score, picked.harmony)}
+
+
+class PathProof(unittest.TestCase):
+    def test_repeated_section_and_tempo_change(self):
+        for label, args in path_audit_cases().items():
+            with self.subTest(case=label), TemporaryDirectory() as tmp:
+                valid = label != 'short'
+                self.assertEqual(solve(args[0]).feasible, valid)
+                cert = generator_certificate(*args)
+                self.assertIn('path_switch_0_1_checked', cert['expected'])
+                self.assertIn('path_switch_0_1', cert['scope']['score'])
+                self.assertIn('performance_clock', cert['scope']['projected'])
+                self.assertIn('media_path_section_bounds', cert['scope']['projected'])
+                self.assertTrue({'path_boundary', 'path_breath', 'path_workload'} <= set(cert['scope']['python_only']))
+                self.assertIn('inWindow a b v', cert['source'])
+                self.assertIn('pathNotes v (offset + (finish - start)) steps', cert['source'])
+                audit = None
+                if os.environ.get('COMPOSER_LEAN_ROOT'):
+                    audit = audit_generator(*args, Path(tmp) / f'Path{label}.lean', Path(os.environ['COMPOSER_LEAN_ROOT']))
+                coverage = evidence_coverage(*args, audit=audit)
+                rows = {r['rule']['id']: r for r in coverage['rules']}
+                self.assertTrue(rows['switch_0_1']['truth'])
+                self.assertIsNone(rows['path_playability']['declaration'])
+                row = rows['path_switch_0_1']
+                self.assertEqual(row['rule']['kind'], 'path_instrument_change')
+                self.assertEqual(row['declaration'], 'path_switch_0_1_checked')
+                self.assertEqual(row['truth'], valid)
+                self.assertIn('certifiedScore.voices[0] certifiedScore.voices[1]', row['expression'])
+                self.assertIn(f"({row['expression']}) = {str(valid).lower()} := by decide +kernel", cert['source'])
+                changes = row['instances'][0]['changes']
+                expected = [[3000, 1]] if label == 'forward' else [[3000, 1], [1500, 1]]
+                self.assertEqual([e['available_ms'] for e in changes], expected)
+                self.assertEqual(changes[-1]['valid'], valid)
+                if not valid:
+                    self.assertEqual(changes[-1]['steps'], [dict(index=1, section='B'), dict(index=2, section='A')])
+
+    def test_score_and_path_are_inputs(self):
+        plan, score, harmony = path_audit_cases()['boundary']
+        changed = deepcopy(score)
+        changed['voices'][0][0]['duration'] = [1, 2]
+        changed['voices'][0][2]['duration'] = [5, 2]
+        report = verify_plan(plan, changed, harmony)
+        changes = [r for r in report['media']['players'] if r['kind'] == 'path_instrument_change']
+        self.assertEqual(changes[-1]['available_ms'], [1000, 1])
+        row, = [r for r in evidence_coverage(plan, changed, harmony)['rules']
+                if r['rule']['kind'] == 'path_instrument_change']
+        self.assertFalse(row['truth'])
+        plain = generator_certificate(_plan(1500, enabled=False), score, harmony)
+        self.assertNotIn('pathSwitchOK', plain['source'])
+        self.assertIn('switch_0_1_checked', plain['expected'])
+
+    def test_only_rests_may_cross_the_section_boundary(self):
+        data = _plan(1500).media(fps=24, edges=[('B', 'A')], path=['B', 'A'], check_players=True).data
+        data['lines']['x'].pop()
+        data['lines']['x'][-1]['duration'] = [6, 1]
+        plan = Plan.restore(data)
+        picked, = solve(plan).candidates
+        changed = deepcopy(picked.score)
+        changed['voices'][0][1]['duration'] = [4, 1]
+        changed['voices'][0][2]['duration'] = [3, 1]
+        for score, valid in [(picked.score, True), (changed, False)]:
+            coverage = evidence_coverage(plan, score, picked.harmony)
+            row, = [r for r in coverage['rules'] if r['rule']['kind'] == 'path_instrument_change']
+            self.assertEqual(row['truth'], valid)
+        self.assertIn('path_boundary:P', [v['kind'] for v in coverage['violations']])
+
+    def test_archived_source(self):
+        plan = _plan(1500)
+        result = solve(plan)
+        picked, = result.candidates
+        version = c.current(result.select(picked).commit())
+        old = _certificate(plan, picked.score, picked.harmony, picked.evidence, None, legacy_path=True)
+        source = old['source'].encode()
+        self.assertEqual(sha256(source).hexdigest(), 'd5f645cffdf0196fa3104cdfd75ffc9c9ba071df2acf74289d573e6c95816aa9')
+        metadata = {k: v for k, v in old.items() if k != 'source'}
+        self.assertEqual(sha256(c.canonical(metadata)).hexdigest(),
+                         '4589a3ca064a9167ef4d251de66e5b0b85812b3a39e40a72d3f5eace4d2bbb61')
+        self.assertEqual(replay_generator(version, None, archived_source=source), old)
+        modern = replay_generator(version, None)
+        self.assertIn('path_switch_0_1_checked', modern['expected'])
+        self.assertEqual(replay_generator(version, None, archived_source=modern['source'].encode()), modern)
+        with self.assertRaisesRegex(ValueError, 'coverage mismatch'):
+            check_coverage(plan, old['source'])
+        stripped = modern['source'].replace('theorem path_switch_0_1_checked', 'theorem missing_checked')
+        for forged in (source + b'\n', stripped.encode(), modern['source'].replace('pathNotes x', 'pathNotes y').encode()):
+            with self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
+                replay_generator(version, None, archived_source=forged)

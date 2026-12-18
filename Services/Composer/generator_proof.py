@@ -438,7 +438,7 @@ def generator_certificate(plan, score, harmony):
 
 
 def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingering_v1=False,
-                 cadence_v1=False, legacy_relative=False):
+                 cadence_v1=False, legacy_relative=False, legacy_path=False):
     def _test(lines, name, expr, result):
         if facts is not None:
             facts[name] = (expr, result)
@@ -503,14 +503,17 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingerin
     library = []
     if data['version'] >= 2:
         from .generator_timeline import emit
-        library.extend(emit(lines, data, score, report, _analysis, _test, include_relative=not legacy_relative))
+        library.extend(emit(lines, data, score, report, _analysis, _test,
+                            include_relative=not legacy_relative, include_path_changes=not legacy_path))
     library.extend(_library(lines,data,score,report,_test))
     lines.append('end ComposerProof')
     source = '\n'.join(lines) + '\n'
-    if legacy_relative:
-        expected = [name for name in _expected(data, report.get('fingerings')) if not name.startswith('relative_')]
+    if legacy_relative or legacy_path:
+        expected = [name for name in _expected(data, report.get('fingerings'))
+                    if not (legacy_relative and name.startswith('relative_'))
+                    and not (legacy_path and name.startswith('path_switch_'))]
         if sorted(re.findall(r'^theorem (\w+)', source, re.MULTILINE)) != sorted(expected):
-            raise ValueError('legacy relative declaration coverage mismatch')
+            raise ValueError('legacy declaration coverage mismatch')
     else:
         expected = check_coverage(plan, source, fingerings=report.get('fingerings'))
     projected = ['range']
@@ -518,8 +521,11 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingerin
         projected.append('transformed_events')
     if 'bass_checked' in expected:
         projected.append('actual_bass')
-    if any(name.startswith(('switch_', 'workload_', 'fingering_')) for name in expected):
+    path_changes = any(name.startswith('path_switch_') for name in expected)
+    if path_changes or any(name.startswith(('switch_', 'workload_', 'fingering_')) for name in expected):
         projected.append('performance_clock')
+    if path_changes:
+        projected.append('media_path_section_bounds')
     if any(name.startswith('part_downbeat_') for name in expected):
         projected.append('part_boundaries_and_chord_domains')
     if 'mode_checked' in expected:
@@ -551,6 +557,8 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingerin
         python_only.extend(['player_assignment','playability','written_pitch'])
     if data.get('media', {}).get('check_players'):
         python_only.append('path_playability')
+        if path_changes:
+            python_only.extend(['path_boundary', 'path_breath', 'path_workload'])
     if data.get('performance', {}).get('sustain'):
         python_only.append('sustain_pedal')
     if 'lyrics' in data:
@@ -724,6 +732,12 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
                             changes=[e for e in report['instrument_changes'] if {e['from_part'],e['to_part']}==set(parts)])
             relation(name,'instrument_change',dict(player=player,parts=parts,change_ms=ms),instance,
                      'ensemble.instrument_changes')
+            if data.get('media', {}).get('check_players'):
+                changes = [row for row in report['media']['players'] if row['kind'] == 'path_instrument_change'
+                           and {row['from_part'], row['to_part']} == set(parts)]
+                parameters = dict(player=player, parts=parts, change_ms=ms, path=data['media']['path'])
+                relation('path_' + name, 'path_instrument_change', parameters,
+                         dict(events=instance['events'], changes=changes), 'ensemble.path_playability')
     for i,item in enumerate(report['returns']):
         relation(f'return_{i}','return',item['link'],item,'generator_check.verify_plan')
     for i,item in enumerate(report.get('densities',[])):
@@ -874,6 +888,11 @@ def replay_generator(version, parent, *, archived_source: bytes | None = None):
     proof = _certificate(plan, score, harmony, evidence, None, cadence_v1=cadence_v1)
     if archived_source is None or archived_source == proof['source'].encode():
         return proof
+    if any(name.startswith('path_switch_') for name in proof['expected']):
+        legacy = _certificate(plan, score, harmony, evidence, None, legacy_path=True)
+        if archived_source == legacy['source'].encode():
+            return legacy
+        raise ValueError('generator certificate reconstruction mismatch: path checks')
     relative = any(name.startswith('relative_') for name in proof['expected'])
     if relative:
         legacy = _certificate(plan, score, harmony, evidence, None, cadence_v1=cadence_v1, legacy_relative=True)
