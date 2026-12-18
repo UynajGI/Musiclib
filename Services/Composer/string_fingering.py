@@ -32,7 +32,7 @@ def _notes(data, score, player):
 
 
 def _placements(tuning, positions, finger_offsets):
-    options = {}
+    options: dict[int, list[tuple[int, int, int]]] = {}
     for string, pitch in enumerate(tuning, 1):
         options.setdefault(pitch, []).append((string, 0, 0))
         for position in positions:

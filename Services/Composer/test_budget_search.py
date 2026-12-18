@@ -45,6 +45,12 @@ class SearchTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             check(0, list(range(24)))
 
+    def test_parallel_interval_budget(self):
+        result = interval_series(24, max_nodes=100000, workers=2)
+        self.assertEqual(result['status'], 'feasible')
+        self.assertLessEqual(result['nodes'], 100000)
+        check(0, result['witness'])
+
     def test_preferences(self):
         for case in range(1, 6):
             guided = melody(case, 32, True)

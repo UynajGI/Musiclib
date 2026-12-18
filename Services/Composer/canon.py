@@ -165,7 +165,7 @@ def _render(spec, rhythm, pitches):
     plan = Plan(key='C major', meter=(2, 4), sections=[('canon', sum(rhythm[0]) // 8)],
                 parts=dict(zip(voices, spec.ranges, strict=True)))
     for name, row, keys, delay in zip(voices, rhythm, pitches, (0, spec.delay), strict=True):
-        events = [Rest(Fraction(delay, 4))] if delay else []
+        events: list[Note | Rest] = [Rest(Fraction(delay, 4))] if delay else []
         events.extend(Note(k, Fraction(d, 4)) for k, d in zip(keys, row, strict=True))
         plan = plan.line(name, events)
     span = Fraction(sum(rhythm[0][:spec.imitate]), 4)
