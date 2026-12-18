@@ -195,7 +195,10 @@ def _rules(data):
         for x in data['controls']] + [
         dict(id='fingering:' + player, version=1, scope=player, propagation=True,
              checker='string_fingering', lean=None, reads=['pitch', 'onset', 'duration', 'performance'])
-        for player in data.get('fingerings', {})]
+        for player in data.get('fingerings', {})] + [
+        dict(id='workload:' + player, version=1, scope=player, propagation=True,
+             checker='ensemble.workloads', lean=None, reads=['onset', 'duration', 'rest', 'performance'])
+        for player in data.get('workloads', {})]
 
 
 def _compile_joint(problem, d, dom, melody):

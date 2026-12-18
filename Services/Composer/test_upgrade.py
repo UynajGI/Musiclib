@@ -499,6 +499,43 @@ class Ensemble(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'change_ms'):
             base.ensemble({'x':x,'y':dict(y,change_ms=1000)})
 
+    def test_workload_union_and_clock(self):
+        from Services.Composer import evidence_coverage
+        plan = Plan(key='C major', meter=(6, 4), sections=[('A', 1)], parts={'x': (60, 60), 'y': (64, 64)})
+        plan = plan.tempo(60).perform(seed=2, tempi=[(2, 120)])
+        plan = plan.line('x', [Note(60, 2), Rest(4)]).line('y', [Rest(), Note(64), Rest(), Note(64, 2), Rest()])
+        piano = dict(player='K', instrument='piano', hand='right')
+        base = plan.ensemble({'x': piano, 'y': piano})
+        limit = base.workload(player='K', window_ms=3000, max_active_ms=2500)
+        result = solve(Plan.restore(limit.data), max_solutions=1)
+        candidate, = result.candidates
+        load = candidate.evidence['workloads']['K']
+        self.assertEqual((load['start_ms'], load['stop_ms'], load['active_ms']), ([500, 1], [3500, 1], [2500, 1]))
+        proof = replay_generator(current(result.select(candidate).commit()), None)
+        self.assertIn('workload', proof['scope']['python_only'])
+        short = limit.workload(player='K', window_ms=3000, max_active_ms=2499)
+        self.assertFalse(solve(short).feasible)
+        report = verify_plan(short, candidate.score, candidate.harmony)
+        self.assertIn('workload:K', [v['kind'] for v in report['violations']])
+        coverage = evidence_coverage(short, candidate.score, candidate.harmony)
+        row, = [r for r in coverage['rules'] if r['rule']['id'] == 'workload:K']
+        self.assertFalse(row['truth'])
+        self.assertIsNone(row['declaration'])
+        for player, window, maximum in [('X', 3, 1), ('K', 3, 4), ('K', 0, 0), ('K', 2, True)]:
+            with self.assertRaises(ValueError):
+                base.workload(player=player, window_ms=window, max_active_ms=maximum)
+        with self.assertRaises(ValueError):
+            limit.ensemble({'x': 'flute', 'y': 'flute'})
+
+    def test_workload_prunes_rhythms(self):
+        plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'x': (60, 60)}).tempo(60)
+        plan = plan.rhythm('x', [[4], [1, Rest(2), 1]]).ensemble({'x': 'flute'})
+        plan = plan.workload(player='x', window_ms=2000, max_active_ms=1000)
+        result = solve(plan, max_solutions=5)
+        chosen, = result.candidates
+        self.assertEqual(chosen.evidence['workloads']['x']['active_ms'], [1000, 1])
+        self.assertIsNone(chosen.score['voices'][0][1]['pitch'])
+
     def test_assign_and_double(self):
         from Services.Composer import assign_players
         plan = Plan(key='C major',meter=(3,4),sections=[('A',1)],parts={'x':(60,60),'y':(48,60)})

@@ -465,6 +465,10 @@ def _verify(data, score, harmony, performance, cached, dependencies):
         report['players'] = written_notes(data, lines, issues)
         if any('change_ms' in cfg for cfg in data['ensemble'].values()):
             report['instrument_changes'] = list(instrument_changes(data,timeline))
+        if 'workloads' in data:
+            from .ensemble import workloads
+            report['workloads'] = workloads(data, timeline)
+            report['coverage']['unverified'].append('workload_lean')
         if 'fingerings' in data:
             from .string_fingering import check_fingerings
             report['fingerings'] = check_fingerings(data, lines)
@@ -535,7 +539,7 @@ class RevisionChecker:
                 after = {p:(p,a,b) for p,a,b,_ in index.values() if a<=start<b}
                 for p in before.keys() & after.keys():
                     links.extend([(before[p],after[p]),(after[p],before[p])])
-        for player in data.get('fingerings', {}):
+        for player in data.get('fingerings', {}).keys() | data.get('workloads', {}).keys():
             parts = [(p, q(0), boundary(data, data['bars'])) for p, cfg in data['ensemble'].items()
                      if cfg['player'] == player]
             links.extend((p, other) for p in parts for other in parts)

@@ -430,6 +430,8 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False):
         python_only.append('material_binding')
     if 'ensemble' in data:
         python_only.extend(['player_assignment','playability','written_pitch'])
+    if 'workloads' in data:
+        python_only.append('workload')
     if 'fingerings' in data:
         python_only.append('string_fingering')
     uncovered = ['domain_optimality','listening']
@@ -523,6 +525,13 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
         rows.append(dict(rule=rule,instances=[instance],count=1,truth=truth,violations=int(not truth),
                          cost=[0,1],declaration=name+'_checked',source=source,generation='hard',expression=expr))
 
+    for player, load in report.get('workloads', {}).items():
+        rule = dict(id='workload:' + player, kind='workload', severity='hard',
+                    player=player, parameters=data['workloads'][player])
+        rows.append(dict(rule=rule, instances=[load], count=1, truth=load['valid'],
+                         violations=int(not load['valid']), cost=[0, 1], declaration=None,
+                         source='ensemble.workloads', generation='hard'))
+        missing.append(dict(rule=rule['id'], reason='missing_declaration'))
     for player, result in report.get('fingerings', {}).items():
         rule = dict(id='fingering:' + player, kind='string_fingering', severity='hard',
                     player=player, parameters=data['fingerings'][player])

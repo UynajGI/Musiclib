@@ -178,7 +178,44 @@ def instrument_changes(data, lines):
                 previous = b,name,part
 
 
+def workloads(data, lines):
+    limits = data.get('workloads')
+    if not limits:
+        return {}
+    times = performance_times(data, lines)
+    grouped = defaultdict(list)
+    for part, cfg in data['ensemble'].items():
+        player = cfg['player']
+        if player in limits:
+            grouped[player].extend((times[a]*1000, times[b]*1000) for a, b, x in lines[part] if x)
+    result = {}
+    for player, limit in limits.items():
+        spans = []
+        for a, b in sorted(grouped[player]):
+            if spans and a <= spans[-1][1]:
+                spans[-1] = spans[-1][0], max(spans[-1][1], b)
+            else:
+                spans.append((a, b))
+        first = 0
+        total = peak = start = stop = q(0)
+        # Between successive stops, the occupied duration can only decrease during gaps and increase during playing.
+        for a, b in spans:
+            total += b-a
+            left = max(q(0), b-limit['window_ms'])
+            while spans[first][1] <= left:
+                total -= spans[first][1]-spans[first][0]
+                first += 1
+            active = total - max(q(0), left-spans[first][0])
+            if active > peak:
+                peak, start, stop = active, left, b
+        result[player] = dict(start_ms=pair(start), stop_ms=pair(stop), active_ms=pair(peak),
+                              valid=peak <= limit['max_active_ms'], **limit)
+    return result
+
+
 def constraints(data, lines):
+    for player, load in workloads(data, lines).items():
+        yield 'workload:'+player, [], lambda ok=load['valid']: ok
     for change in instrument_changes(data,lines):
         yield 'instrument_change:'+change['player'], [], lambda ok=change['valid']: ok
     times = performance_times(data,lines) if 'performance' in data else None

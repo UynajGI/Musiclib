@@ -298,6 +298,8 @@ print(r.candidates[0].evidence['players'])
 
 `ensemble` 接受乐器名或含 `instrument`、`player`、`technique`、`hand` 的分配表，默认每声部一人。内置 `violin`、`viola`、`cello`、`flute`、`clarinet_bb`、`horn_f`、`trumpet_bb`、`piano`、`guitar`、`bass`、`drums`。钢琴须指定 `hand='left'` 或 `'right'`。用 `registry` 传入自定义乐器，模型字段见 [ensemble.py](ensemble.py)。完整模型随计划保存。音高域与 MIDI 使用实音，`written` 等于 `concert` 加 `written_shift` 个半音。求解按持续发声窗口检查演奏者冲突、复音数、同手跨度和连续吹奏秒数，休止后重新累计。内置数值为可替换的实验参数。在同一演奏者的任一声部分配中设置 `change_ms=1500` 可要求换乐器间隔至少 1500 毫秒。同一人的多处设置须一致。间隔从上一件乐器最后一个音的结束算到下一件乐器首音，计入变速与演奏偏移。`candidate.evidence['instrument_changes']` 给出可用时间和判定结果。省略参数时仅检查乐器占用冲突。`orchestrate` 保留原四件乐器的 Lean 证书路径。
 
+在 `ensemble` 分配后调用 `plan.workload(player='W', window_ms=30000, max_active_ms=20000)`，可限制演奏者 W 在任意连续 30 秒内最多演奏 20 秒。约束按含变速和演奏偏移的时间计算，取同一人各声部发声区间的并集。休止和换乐器不会清零此前的累计时间。求解会排除超限的节奏方案。`candidate.evidence['workloads']['W']` 记录峰值窗口与占用毫秒数。此项由 Python 检查，时限由调用方指定。
+
 `string_fingering(plan, score, *, player, tuning, positions, finger_offsets, shift_ms, max_stopped)` 根据实谱为指定演奏者分配弦、把位和指位，并计算换把间隔。弦号按传入的定弦顺序从 1 起算；把位为正整数，空弦使用把位和指位 0。`finger_offsets` 指定各手指相对把位的音程，首项必须为 0。该检查覆盖固定指距、同弦占用、同指冲突、同时按弦数和换把时间。返回的分配可通过 `assignment` 参数逐音复验。需预先合并延音段；当前模型不包含横按和弓法。
 
 ```python

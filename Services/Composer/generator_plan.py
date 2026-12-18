@@ -714,6 +714,14 @@ class Plan:
         if 'ensemble' in data:
             from .ensemble import validate_ensemble
             validate_ensemble(data)
+        if 'workloads' in data:
+            players = {entry['player'] for entry in data.get('ensemble', {}).values()}
+            limits = data['workloads']
+            if (data['version'] < 2 or not isinstance(limits, dict) or not limits or not limits.keys() <= players
+                    or any(not isinstance(cfg, dict) or set(cfg) != {'window_ms', 'max_active_ms'}
+                           or any(type(ms) != int for ms in cfg.values())
+                           or not 0 < cfg['max_active_ms'] <= cfg['window_ms'] for cfg in limits.values())):
+                raise ValueError('expected workload limits for assigned players within positive time windows')
         if 'fingerings' in data:
             from .string_fingering import validate_fingerings
             validate_fingerings(data)
@@ -1051,6 +1059,11 @@ class Plan:
     def ensemble(self, assignments, *, registry=None):
         from .ensemble import ensemble
         return self._update(ensemble=ensemble(self.data, assignments, registry or {}),window_proof=1)
+
+    def workload(self, *, player, window_ms, max_active_ms):
+        limits = self.data.get('workloads', {})
+        limits[player] = dict(window_ms=window_ms, max_active_ms=max_active_ms)
+        return self._update(workloads=limits)
 
     def fingering(self, *, player, tuning, positions, finger_offsets, shift_ms, max_stopped, max_nodes=50000):
         settings = dict(tuning=tuning, positions=positions, finger_offsets=finger_offsets,
