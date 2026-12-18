@@ -74,9 +74,9 @@ def _follow_path(data, lines, times, media):
         raise ValueError('expected a nonempty media path')
     settings = data['performance']
     rates = [(q(0), data['bpm']), *((q(t), rate) for t, rate in settings['tempi'])]
-    changes = []
-    voices = {part: [] for part in lines}
-    sustain = {player: [] for player in settings.get('sustain', {})}
+    changes: list[tuple[Fraction, int]] = []
+    voices: dict[str, list[tuple[Fraction, Fraction, dict]]] = {part: [] for part in lines}
+    sustain: dict[str, list[tuple[Fraction, Fraction]]] = {player: [] for player in settings.get('sustain', {})}
     clock, cues = {}, []
     beat = q(0)
     for index, step in enumerate(media['path']):
