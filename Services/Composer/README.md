@@ -484,6 +484,14 @@ assert result.feasible and record['events']
 
 ### 帧提示与段落切换
 
+安装后运行 `python examples/composer_media.py 17 media.json`。默认工程把两个声部的同步起音从第 132 帧移至第 144 帧，把探索段循环改为动作段循环，保留动作段外的材料。追加 `--frame 139 --route theme explore action explore action theme.2` 可以指定新的帧位置和返回路径。
+
+```sh
+musiclib-composer export media.json path-midi game.mid
+```
+
+`performance_midi(version, follow_path=True)` 与 `path-midi` 使用同一条 `Plan.media` 路径。每次进入段落时恢复原段的速度，保留段内的速度变化、力度与演奏偏移。踏板在切换处释放，进入下一段时按该段原有的踏板状态重新按下。路径首尾须落在各声部的事件边界。报告中的 `path_cues` 按播放顺序给出每次提示的路径序号、起音事件、秒数、帧位置和 MIDI 刻度。默认演奏导出仍按原谱顺序播放。
+
 `Plan.media` 接收精确帧率 `fps`。每个提示点按声部、四分音符拍数、目标帧序号、允许帧误差传入。该声部须在指定位置发音。提示点和切换段界不加随机时间偏移。切换边 `edges` 指定源段和目标段，可以回到同一段。源段终点和目标段起点均须为事件边界，逐声部比较实音半音值或同时休止。`path` 只允许沿已声明的边行进。`evidence['media']` 中的 `duration` 以秒计，按路径累计每段在原谱速度表下的时长。帧提示以原谱开始为零点。此处检查符号谱接缝，渲染尾音另测。
 
 ```python

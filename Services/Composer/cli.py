@@ -58,7 +58,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("certificate"); p.add_argument("project"); p.add_argument("--version"); p.add_argument("--output", required=True)
     p = sub.add_parser("lean-certificate"); p.add_argument("project"); p.add_argument("--version"); p.add_argument("--output", required=True)
     p = sub.add_parser("replay"); p.add_argument("project"); p.add_argument("certificate")
-    p = sub.add_parser("export"); p.add_argument("project"); p.add_argument("format", choices=["musicxml", "midi", "lilypond", "performance-midi"]); p.add_argument("output"); p.add_argument("--version")
+    p = sub.add_parser("export"); p.add_argument("project"); p.add_argument("format", choices=["musicxml", "midi", "lilypond", "performance-midi", "path-midi"]); p.add_argument("output"); p.add_argument("--version")
     p = sub.add_parser("migrate"); p.add_argument("project"); p.add_argument("--output", required=True)
     p = sub.add_parser("manifest"); p.add_argument("project"); p.add_argument("--output", required=True)
     p = sub.add_parser('render'); p.add_argument('project'); p.add_argument('output'); p.add_argument('--soundfont', required=True); p.add_argument('--bpm', type=int)
@@ -172,9 +172,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "export":
             project = c.read_project(args.project); version = c.current(project, args.version)
             Path(args.output).parent.mkdir(parents=True, exist_ok=True)
-            if args.format == 'performance-midi':
+            if args.format in ('performance-midi', 'path-midi'):
                 from Services.Composer.performance_midi import performance_midi
-                payload, report = performance_midi(version)
+                payload, report = performance_midi(version, follow_path=args.format == 'path-midi')
             else:
                 payload, report = c.exchange(version,args.format)
             Path(args.output).write_bytes(payload)

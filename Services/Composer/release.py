@@ -72,7 +72,7 @@ def _performance_files(version, program_files, *, archived_midi):
             if legacy != (hashlib.sha256(source).hexdigest() == _PEDAL_ONLY_SHA256):
                 raise ValueError('output reconstruction mismatch: performance.json')
         if legacy:
-            payload, report = _performance_midi(version, map_techniques=False)
+            payload, report = _performance_midi(version, map_techniques=False, follow_path=False)
     expected = payload, c.canonical(report)
     if archived_midi != expected:
         name = 'performance.mid' if archived_midi[0] != payload else 'performance.json'

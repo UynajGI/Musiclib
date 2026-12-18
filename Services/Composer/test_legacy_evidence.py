@@ -134,7 +134,7 @@ class LegacyEvidence(unittest.TestCase):
         resign(version)
         for missing in (True, False):
             files = release.freeze(project)
-            midi, report = _performance_midi(version, map_techniques=False)
+            midi, report = _performance_midi(version, map_techniques=False, follow_path=False)
             files.update({'performance.mid': midi, 'performance.json': c.canonical(report)})
             proof = _certificate(plan, version['score'], frozen['harmony'], frozen['evidence'], None,
                                  fingering_v1=missing, legacy_relative=True)

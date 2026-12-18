@@ -17,6 +17,52 @@ class MediaWorkflow(unittest.TestCase):
     def setUpClass(cls):
         cls.project = media.run(17)
 
+    def test_midi_route_clock_and_cues(self):
+        from io import BytesIO
+        import mido
+        from Services.Composer import performance_midi
+        original = deepcopy(self.project)
+        for version, seconds, marks in zip(self.project['versions'], (11.5, 11), ([192], [144, 192]), strict=True):
+            linear, _ = performance_midi(version)
+            payload, report = performance_midi(version, follow_path=True)
+            self.assertAlmostEqual(mido.MidiFile(file=BytesIO(linear)).length, 9)
+            midi = mido.MidiFile(file=BytesIO(payload))
+            self.assertAlmostEqual(midi.length, seconds)
+            self.assertEqual([cue['frame'] for cue in report['path_cues']], [[n, 1] for n in marks for _ in range(2)])
+            for track, part in zip(midi.tracks[1:], media.PARTS, strict=True):
+                tick = 0
+                attacks = []
+                for event in track:
+                    tick += event.time
+                    if event.type == 'note_on':
+                        attacks.append(tick)
+                self.assertEqual(tick, report['end_tick'])
+                for cue in report['path_cues']:
+                    if cue['part'] == part:
+                        self.assertIn(cue['tick'], attacks)
+        self.assertEqual(self.project, original)
+
+    def test_return_to_slower_section_and_pedal(self):
+        from io import BytesIO
+        import mido
+        from Services.Composer import Note, performance_midi
+        plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1), ('B', 1)], parts={'x': (60, 60)})
+        plan = plan.line('x', [Note(60)] * 4).tempo(60).ensemble({'x': dict(instrument='piano', player='P', hand='right')})
+        plan = plan.perform(seed=0, tempi=[(1, 120)], sustain={'P': [(1, 3)]})
+        for path in ([], ['B', 'A', 'B']):
+            result = solve(plan.media(fps=24, edges=[('B', 'A'), ('A', 'B')], path=path))
+            version = current(result.select(result.candidates[0]).commit())
+            if not path:
+                with self.assertRaisesRegex(ValueError, 'nonempty media path'):
+                    performance_midi(version, follow_path=True)
+                continue
+            payload, report = performance_midi(version, follow_path=True)
+            midi = mido.MidiFile(file=BytesIO(payload))
+            self.assertAlmostEqual(midi.length, 3.5)
+            self.assertEqual([m.tempo for m in midi.tracks[0] if m.type == 'set_tempo'], [500000, 1000000, 500000])
+            self.assertEqual(report['tracks'][0]['pedal_intervals'], 3)
+            self.assertEqual([m.value for m in midi.tracks[1] if m.type == 'control_change'], [127, 0] * 3)
+
     def test_local_edit_and_clock_after_reload(self):
         with TemporaryDirectory() as folder:
             path = Path(folder) / 'media.json'

@@ -68,11 +68,59 @@ def _program_changes(line, base, program):
         yield b, base
 
 
-def performance_midi(version: dict) -> tuple[bytes, dict]:
-    return _performance_midi(version, map_techniques=True)
+def _follow_path(data, lines, times, media):
+    from .generator_structure import section_span
+    if not media.get('path'):
+        raise ValueError('expected a nonempty media path')
+    settings = data['performance']
+    rates = [(q(0), data['bpm']), *((q(t), rate) for t, rate in settings['tempi'])]
+    changes = []
+    voices = {part: [] for part in lines}
+    sustain = {player: [] for player in settings.get('sustain', {})}
+    clock, cues = {}, []
+    beat = q(0)
+    for index, step in enumerate(media['path']):
+        a, b = section_span(data, step['section'])
+        shift = beat - a
+        offset = q(step['start']) - times[a]
+        for t, seconds in times.items():
+            if a <= t <= b:
+                clock[t + shift] = seconds + offset
+        for i, (t, rate) in enumerate(rates):
+            if t >= b:
+                break
+            if i + 1 < len(rates) and rates[i + 1][0] <= a:
+                continue
+            if not changes or changes[-1][1] != rate:
+                changes.append((max(a, t) + shift, rate))
+        for part, line in lines.items():
+            for x, y, event in line:
+                if x < a < y or x < b < y:
+                    raise ValueError(f'media path cuts an event in {part}')
+                if a <= x < b:
+                    voices[part].append((x + shift, y + shift, event))
+        for player, spans in settings.get('sustain', {}).items():
+            for x, y in spans:
+                start, stop = max(a, q(x)), min(b, q(y))
+                if start < stop:
+                    sustain[player].append((start + shift, stop + shift))
+        for cue in media['cues']:
+            t = q(cue['beat'])
+            if a <= t < b:
+                seconds = clock[t + shift]
+                cues.append(dict(step=index, part=cue['part'], event=cue['event'], beat=pair(t + shift),
+                                 seconds=pair(seconds), frame=pair(seconds * q(data['media']['fps']))))
+        beat += b - a
+    data['bpm'] = changes[0][1]
+    data['performance'] = dict(settings, tempi=changes[1:], sustain=sustain)
+    return voices, clock, cues
 
 
-def _performance_midi(version: dict, *, map_techniques: bool) -> tuple[bytes, dict]:
+def performance_midi(version: dict, *, follow_path: bool = False) -> tuple[bytes, dict]:
+    return _performance_midi(version, map_techniques=True, follow_path=follow_path)
+
+
+def _performance_midi(version: dict, *, map_techniques: bool, follow_path: bool) -> tuple[bytes, dict]:
     import mido
 
     gen = version['spec'].get('generator')
@@ -85,9 +133,11 @@ def _performance_midi(version: dict, *, map_techniques: bool) -> tuple[bytes, di
         raise ValueError('performance evidence mismatch')
     lines = {p: c._time_voice(line) for p, line in zip(data['names'], score['voices'], strict=True)}
     times = performance_times(data, lines)
+    if follow_path:
+        lines, times, cues = _follow_path(data, lines, times, evidence.get('media', {}))
     ticks, tempo, error = _ticks(data, times)
     midi = mido.MidiFile(type=1, ticks_per_beat=_PPQN)
-    end = ticks[plan.boundaries[-1]]
+    end = ticks[max(times)]
     conductor = midi.add_track()
     last = 0
     for tick, micros in tempo:
@@ -144,4 +194,8 @@ def _performance_midi(version: dict, *, map_techniques: bool) -> tuple[bytes, di
                   tempo_changes=len(tempo)-1, score_sha256=evidence['score_sha256'])
     if techniques:
         report['techniques'] = techniques
+    if follow_path:
+        report['path'] = evidence['media']['path']
+        report['path_cues'] = sorted((dict(cue, tick=ticks[q(cue['beat'])]) for cue in cues),
+                                     key=lambda cue: cue['tick'])
     return output.getvalue(), report

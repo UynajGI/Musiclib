@@ -47,12 +47,22 @@ def main() -> None:
         run(folder, shlex.split(export))
         if (folder/'performance-cli.mid').read_bytes() != (folder/'performance-sdk.mid').read_bytes():
             raise ValueError('installed CLI and SDK produced different performance MIDI bytes')
-        for name in ('band', 'movements', 'orchestral'):
+        for name in ('band', 'movements', 'orchestral', 'media'):
             command, = re.findall(rf'`python (examples/composer_{name}\.py \d+ [\w.-]+)`', text)
             script, seed, output = shlex.split(command)
             run(folder, ['python','-I',str(root/script),seed,output])
             if name == 'orchestral':
                 check_orchestral(folder/output)
+        route, = (s for s in shell if ' path-midi ' in s)
+        run(folder, shlex.split(route))
+        run(folder, ['python', '-I', '-c', '''
+from pathlib import Path
+from Services.Composer import current, performance_midi, read_project
+version = current(read_project('media.json'))
+payload, report = performance_midi(version, follow_path=True)
+if payload != Path('game.mid').read_bytes() or len(report['path_cues']) != 4:
+    raise ValueError('installed path MIDI differs from SDK or lacks repeated cues')
+'''])
 
 
 def check_orchestral(folder: Path) -> None:
