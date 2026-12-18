@@ -401,6 +401,9 @@ def _verify(data, score, harmony, performance, cached, dependencies):
                 coverage=dict(program='whole_score', lean='pending', unverified=['listening', 'four_voice_cadence']))
     if 'performance' in data:
         report['cues'] = [dict(beat=t,seconds=pair(times[q(t)])) for t in settings['cues']]
+        if 'sustain' in settings:
+            report['sustain'] = {player: [[pair(times[q(a)]), pair(times[q(b)])] for a, b in spans]
+                                 for player, spans in settings['sustain'].items()}
     if 'media' in data:
         from .ensemble import performance_times
         cfg = data['media']

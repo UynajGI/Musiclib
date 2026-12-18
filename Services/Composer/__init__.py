@@ -33,6 +33,7 @@ from .generator_harmony import Chord
 from .generator_plan import resolve_pattern
 from .repertoire import all_interval_rows
 from .ensemble import assign_players, keyboard_reduction
+from .performance_midi import performance_midi
 from .weighted_accompaniment import weighted_accompaniment
 from .voicing import VoicingResult, solve as optimize_voicing, voicing_options
 from .spelling import enharmonic
@@ -58,7 +59,7 @@ __all__ = [
     'check_coverage', 'evidence_coverage', 'music_rule', 'Chord', 'assign_players', 'weighted_accompaniment',
     'VoicingResult', 'optimize_voicing', 'voicing_options', 'enharmonic', 'optimize_rhythm', 'solve_rhythm',
     'harmonise', 'harmonised_plans', 'partch_progression', 'partch_project', 'verify_partch', 'render_partch',
-    'partch_certificate', 'rewrite_partch', 'keyboard_reduction',
+    'partch_certificate', 'rewrite_partch', 'keyboard_reduction', 'performance_midi',
     'Motif', 'apply_motifs', 'harmonize_motifs', 'parallel_rewrite',
     'Canon', 'CanonResult', 'solve_canon', 'interval_series', 'search_sequence', 'string_fingering', 'enclose',
     "arrange",

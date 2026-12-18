@@ -1908,6 +1908,8 @@ def exchange(version: dict, fmt: str) -> tuple[bytes, dict]:
         losses.append('performance_clock')
         if plan['performance']['velocity']:
             losses.append('performance_velocity')
+        if plan['performance'].get('sustain'):
+            losses.append('sustain_pedal')
     if plan.get('ensemble'):
         losses.extend(['player_assignment','technique'])
         if fmt != 'musicxml' and any(p['written_shift'] for p in instruments(version)):

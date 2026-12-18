@@ -430,6 +430,8 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False):
         python_only.append('material_binding')
     if 'ensemble' in data:
         python_only.extend(['player_assignment','playability','written_pitch'])
+    if data.get('performance', {}).get('sustain'):
+        python_only.append('sustain_pedal')
     if 'lyrics' in data:
         python_only.append('lyric_text')
     if 'fingerings' in data:

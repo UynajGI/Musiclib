@@ -460,6 +460,22 @@ assert verify_plan(plan,candidate.score,candidate.harmony)['status'] == 'passed'
 
 `plan.perform(seed=8, jitter_ms=50, cues=[3], tempi=[(2,120)], velocity={'x':91})` 从第 2 拍起将速度设为每分钟 120 个四分音符，将 x 声部的演奏力度设为 91。拍位从 0 开始。相同拍位在各声部使用同一偏移，幅度不超过 50 毫秒和两侧相邻时间间距的三分之一。曲首、曲尾、变速点和第 3 拍提示点固定。`candidate.evidence['performance']` 记录以秒为单位的有理时间，`candidate.evidence['cues']` 记录提示点。管乐换气按实际秒数检查。演奏层随工程保存，交换格式仍采用谱面时间和原事件力度。
 
+`performance_midi` 按演奏时钟写出变速、力度、起音偏移及延音踏板。`sustain` 按演奏者指定有序且不重叠的拍位区间。踏板端点固定，同一演奏者的各声部同步发送 MIDI CC64。踏板只改变延音效果，指距、手指占用和负荷仍按实际按键时段计算。每四分音符 9600 刻度，报告中的 `max_error_us` 为最大的时间量化误差，单位为微秒。两个时间点合并到同一刻度时拒绝导出。含踏板的工程在交付包中额外保存 `performance.mid` 和 `performance.json`。
+
+```python
+from Services.Composer import Note, Plan, current, performance_midi, solve
+
+plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'p': (60, 72)})
+plan = plan.line('p', [Note(60), Note(64), Note(67), Note(72)])
+plan = plan.ensemble({'p': dict(instrument='piano', hand='right', player='solo')})
+plan = plan.perform(seed=8, jitter_ms=12, tempi=[(2, 120)], velocity={'p': 87},
+                    sustain={'solo': [(0, '3/2'), (2, 4)]})
+result = solve(plan, max_solutions=1)
+project = result.select(result.candidates[0]).commit()
+payload, timing = performance_midi(current(project))
+assert payload.startswith(b'MThd') and timing['tracks'][0]['pedal_intervals'] == 2
+```
+
 `exchange(current(project), fmt)` 返回导出字节和损失报告，`export` 命令输出同一份 JSON 报告。程序重读交换文件，核对每个声部的实音、起音、发声时长和结束时刻。MusicXML 总谱与分谱记录弱起、拍号变化及移调乐器的记谱音。跨小节音按小节线拆分，回读时按同声部、连续时间和同音高合并延音线。跨小节休止按小节拆分。MIDI 超过 15 个声部时使用多个端口，鼓组使用各端口的第 10 通道。播放端需要支持 MIDI 端口路由。MIDI 和 LilyPond 省略变化节拍，MIDI 的微秒/拍量化记入损失报告。演奏者、原生调律与规则信息请从工程读取。带新编制或节拍表的交付包另存 `projection.json`。
 
 带 `window_proof=1` 的新版计划为每个乐器声部生成 `player_i_checked` 声明，核对声部包含实音且全部实音在该乐器音域内。`layers_i_checked` 在段首和每个事件起止点按左闭右开区间核对同时发声数量。`Services.Composer.test_upgrade.window_audit_cases()` 提供可传给 `audit_generator` 的正例和音域越界、声部减少、声部全休止三个反例。指定 `change_ms` 后，`switch_i_j_checked` 检查同一演奏者使用不同乐器的两声部，按实谱发声事件逐对核对间隔。`scope.projected` 中的 `performance_clock` 指明证书采用 Python 提供的拍位与秒数映射。演奏者冲突、同手跨度、换气和时钟生成由 Python 检查。

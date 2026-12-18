@@ -1020,9 +1020,12 @@ class Plan:
             raise ValueError('unversioned or unlicensed model')
         return self._update(model=model, enabled=enabled)
 
-    def perform(self, *, seed, jitter_ms=0, cues=(), tempi=(), velocity=None):
+    def perform(self, *, seed, jitter_ms=0, cues=(), tempi=(), velocity=None, sustain=None):
         settings = dict(seed=seed,jitter_ms=jitter_ms,cues=[pair(t) for t in cues],
                         tempi=[[pair(t),v] for t,v in tempi],velocity=dict(velocity or {}))
+        if sustain:
+            settings['sustain'] = {player: [[pair(a), pair(b)] for a, b in spans]
+                                   for player, spans in sustain.items()}
         return self._update(performance=settings)
 
     def media(self, *, fps, cues=(), edges=(), path=()):

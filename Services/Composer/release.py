@@ -40,7 +40,8 @@ GENERATOR_V8_SOURCES = GENERATOR_V7_SOURCES + ('weighted_accompaniment.py', 'voi
 GENERATOR_V9_SOURCES = GENERATOR_V8_SOURCES + ('canon.py',)
 GENERATOR_V10_SOURCES = GENERATOR_V9_SOURCES + ('budget_search.py', 'string_fingering.py')
 GENERATOR_V11_SOURCES = GENERATOR_V10_SOURCES + ('enclosure.py',)
-PROGRAM_SOURCES = GENERATOR_V11_SOURCES + ('native_audio.py',)
+GENERATOR_V12_SOURCES = GENERATOR_V11_SOURCES + ('native_audio.py',)
+PROGRAM_SOURCES = GENERATOR_V12_SOURCES + ('performance_midi.py',)
 
 
 def _program_files(inputs, program):
@@ -92,6 +93,10 @@ def _freeze(project: dict, program_files: dict[str, bytes] | None, archived_sour
         notation=dict(checked=['spelled pitch','duration','voice order'], losses=['frequency ratios','velocity']),
         audio='not included', listening='not performed'))
     plan = spec.get('generator',{}).get('plan',{})
+    if plan.get('performance', {}).get('sustain'):
+        from Services.Composer.performance_midi import performance_midi
+        files['performance.mid'], midi_report = performance_midi(version)
+        files['performance.json'] = c.canonical(midi_report)
     if 'partch' in spec:
         from Services.Composer.microtonal import partch_certificate
         native_proof = partch_certificate(version)
@@ -196,7 +201,7 @@ def replay(path: str | Path, rebuild: str | Path | None) -> dict:
                 set(GENERATOR_V3_SOURCES), set(GENERATOR_V4_SOURCES), set(GENERATOR_V5_SOURCES),
                 set(GENERATOR_V6_SOURCES), set(GENERATOR_V7_SOURCES), set(GENERATOR_V8_SOURCES),
                 set(GENERATOR_V9_SOURCES), set(GENERATOR_V10_SOURCES), set(GENERATOR_V11_SOURCES),
-                set(PROGRAM_SOURCES)):
+                set(GENERATOR_V12_SOURCES), set(PROGRAM_SOURCES)):
             raise ValueError('incomplete frozen source manifest')
         source_names = tuple(sorted(source_hashes))
         names = (*source_names, *fixed_names)

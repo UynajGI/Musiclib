@@ -188,14 +188,19 @@ def _keyboard_plan(data, score, assignment, model, player, report):
     changes = {i: m for i,m in enumerate(meters) if i and m != meters[i-1]}
     plan = Plan(key=data['key'], meter=data['meter'], sections=data['sections'], meter_changes=changes,
                 pickup=data.get('pickup'), parts={name: model['range'] for name in lanes}).tempo(data['bpm'])
-    if performance:
-        plan = plan.perform(**dict(performance, velocity={}))
     assignments = {}
     for name,(stop,line,hand) in lanes.items():
         gap(line, boundary(data, data['bars'])-stop)
         plan = plan.bind(name, score=dict(version=1, voices=[line]))
         assignments[name] = dict(instrument='piano', player=player, hand=hand)
-    return plan.ensemble(assignments, registry={'piano': model})
+    plan = plan.ensemble(assignments, registry={'piano': model})
+    if performance:
+        pedals = list(performance.get('sustain', {}).values())
+        if pedals and any(spans != pedals[0] for spans in pedals[1:]):
+            raise ValueError('keyboard reduction needs a single shared pedal schedule')
+        sustain = {player: pedals[0]} if pedals else None
+        plan = plan.perform(**dict(performance, velocity={}, sustain=sustain))
+    return plan
 
 
 def keyboard_reduction(plan, score, *, preserve=(), hand_span=12, hand_capacity=5, max_octaves=2, player='piano'):
@@ -306,6 +311,15 @@ def validate_performance(data):
             or any(p not in data['names'] or type(v)!=int or not 1<=v<=127 for p,v in cfg['velocity'].items())
             or any(not 0<=q(t)<=end for t in cfg['cues'])):
         raise ValueError('invalid performance seed, jitter, velocity or cue')
+    for player, spans in cfg.get('sustain', {}).items():
+        models = [row['model'] for row in data.get('ensemble', {}).values() if row['player'] == player]
+        if not spans or not models or any('pedal' not in m['techniques'] for m in models):
+            raise ValueError('sustain requires a player with a damper pedal')
+        previous = q(0)
+        for a, b in spans:
+            if not previous <= q(a) < q(b) <= end:
+                raise ValueError('expected ordered nonoverlapping sustain intervals inside score')
+            previous = q(b)
     previous = q(0)
     for time,bpm in cfg['tempi']:
         if type(bpm)!=int or bpm<=0 or not previous<q(time)<end:
@@ -317,6 +331,7 @@ def performance_times(data, lines):
     cfg = data.get('performance',{})
     changes = {q(t):bpm for t,bpm in cfg.get('tempi',[])}
     fixed = {q(0),boundary(data,data['bars']),*changes,*map(q,cfg.get('cues',[]))}
+    fixed.update(q(t) for intervals in cfg.get('sustain', {}).values() for span in intervals for t in span)
     if 'media' in data:
         from .generator_structure import section_span
         fixed.update(q(mark['beat']) for mark in data['media']['cues'])
