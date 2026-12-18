@@ -3,9 +3,13 @@ from functools import partial
 from time import perf_counter
 
 
-def run_partitioned(search, *, max_nodes, workers=1):
+def _validate_budget(max_nodes, workers):
     if type(max_nodes) is not int or max_nodes < 0 or type(workers) is not int or workers not in (1, 2):
         raise ValueError('expected a nonnegative node budget and one or two workers')
+
+
+def run_partitioned(search, *, max_nodes, workers=1):
+    _validate_budget(max_nodes, workers)
     started = perf_counter()
     if workers == 1:
         reports = [search(0, max_nodes)]
@@ -22,9 +26,11 @@ def run_partitioned(search, *, max_nodes, workers=1):
                 wall_seconds=elapsed, partitions=reports)
 
 
-def _search(length, candidates, preference, branch, budget):
+_Frontier = list[tuple[tuple, tuple | None]]
+
+
+def _walk(length, candidates, preference, branch, budget, stack: _Frontier):
     started = perf_counter()
-    stack: list[tuple[tuple, tuple | None]] = [((), None)]
     nodes = 0
     witness = None
     while stack and nodes < budget:
@@ -44,80 +50,50 @@ def _search(length, candidates, preference, branch, budget):
             break
         if not choices:
             continue
-        # A partition commits its own copy of the root, including its node cost.
+        # A static partition commits its own copy of the root, including its node cost.
         if nodes != 1 or branch != 1:
             stack.append((prefix, choices[1:]))
         if nodes != 1 or branch != 2:
             stack.append((prefix + choices[:1], None))
     status = 'feasible' if witness is not None else ('max_nodes' if stack else 'infeasible')
     return dict(branch=branch, budget=budget, nodes=nodes, status=status,
-                witness=witness, seconds=perf_counter()-started)
+                witness=witness, seconds=perf_counter()-started), stack
 
 
-def _search_frontier(length, candidates, preference, initial, budget):
-    stack = [(initial, None)]
-    nodes = 0
-    witness = None
-    while stack and nodes < budget:
-        prefix, choices = stack.pop()
-        nodes += 1
-        while len(prefix) < length:
-            if choices is None:
-                choices = tuple(candidates(prefix))
-                if preference is not None:
-                    choices = tuple(sorted(choices, key=lambda x: preference(prefix, x), reverse=True))
-            if len(choices) != 1:
-                break
-            prefix += choices
-            choices = None
-        if len(prefix) == length:
-            witness = list(prefix)
-            break
-        if choices:
-            stack.append((prefix, choices[1:]))
-            stack.append((prefix + choices[:1], None))
-    return dict(nodes=nodes, witness=witness, frontier=stack)
+def _search(length, candidates, preference, branch, budget):
+    report, _ = _walk(length, candidates, preference, branch, budget, [((), None)])
+    return report
 
 
-def _search_dynamic(length, candidates, preference, max_nodes, workers):
+def _search_dynamic(length, candidates, preference, max_nodes):
     started = perf_counter()
-    if max_nodes == 0:
-        return dict(status='max_nodes', witness=None, nodes=0, max_nodes=0,
-                    wall_seconds=perf_counter()-started, partitions=[])
-    root_choices = tuple(candidates(()))
-    if preference is not None:
-        root_choices = tuple(sorted(root_choices, key=lambda x: preference((), x), reverse=True))
-    pending = [(choice,) for choice in reversed(root_choices)]
-    available = max_nodes - 1
-    nodes = 1
-    partitions = []
-    chunk = max(1, max_nodes // (workers * 8))
-    witness = [root_choices[0]] if length == 1 and root_choices else None
-    with ProcessPoolExecutor(max_workers=workers) as pool:
-        while pending and available and witness is None:
-            batch = []
-            while pending and available and len(batch) < workers:
-                budget = min(chunk, available)
-                prefix = pending.pop()
-                available -= budget
-                future = pool.submit(_search_frontier, length, candidates, preference, prefix, budget)
-                batch.append((dict(prefix=list(prefix), budget=budget), future))
-            for task, future in batch:
-                result = future.result()
-                used = result['nodes']
-                nodes += used
-                partitions.append(dict(prefix=task['prefix'], budget=task['budget'], nodes=used,
-                                       status='feasible' if result['witness'] is not None else
-                                       'max_nodes' if result['frontier'] else 'infeasible',
-                                       witness=result['witness']))
-                available += task['budget'] - used
-                if result['witness'] is not None and witness is None:
-                    witness = result['witness']
+    walk = partial(_walk, length, candidates, preference, 0)
+    root, stack = walk(min(1, max_nodes), [((), None)])
+    reports = [root]
+    pending = [stack] if stack else []
+    nodes, witness = root['nodes'], root['witness']
+    chunk = max(1, max_nodes // 16)
+    with ProcessPoolExecutor(max_workers=2) as pool:
+        while pending and nodes < max_nodes and witness is None:
+            # Keep the preferred DFS path intact and give the oldest deferred sibling to the idle worker.
+            if len(pending) == 1 and len(pending[0]) > 1:
+                pending.append([pending[0].pop(0)])
+            remaining = max_nodes - nodes
+            budgets = [min(chunk, (remaining + 1) // 2), min(chunk, remaining // 2)]
+            if len(pending) == 1:
+                budgets = [min(chunk, remaining)]
+            batch = list(pool.map(walk, budgets, pending))
+            pending = []
+            for report, frontier in batch:
+                reports.append(report)
+                nodes += report['nodes']
                 if witness is None:
-                    pending.extend(prefix for prefix, _ in result['frontier'])
+                    witness = report['witness']
+                if frontier:
+                    pending.append(frontier)
     status = 'feasible' if witness is not None else 'max_nodes' if pending else 'infeasible'
     return dict(status=status, witness=witness, nodes=nodes, max_nodes=max_nodes,
-                wall_seconds=perf_counter()-started, partitions=partitions)
+                wall_seconds=perf_counter()-started, partitions=reports)
 
 
 def search_sequence(length, candidates, *, preference=None, max_nodes=50000, workers=1, scheduling='static'):
@@ -125,10 +101,9 @@ def search_sequence(length, candidates, *, preference=None, max_nodes=50000, wor
         raise ValueError('expected a positive sequence length')
     if scheduling not in ('static', 'dynamic'):
         raise ValueError('expected static or dynamic scheduling')
-    if scheduling == 'dynamic':
-        if type(max_nodes) is not int or max_nodes < 0 or type(workers) is not int or workers not in (1, 2):
-            raise ValueError('expected a nonnegative node budget and one or two workers')
-        report = _search_dynamic(length, candidates, preference, max_nodes, workers)
+    if scheduling == 'dynamic' and workers == 2:
+        _validate_budget(max_nodes, workers)
+        report = _search_dynamic(length, candidates, preference, max_nodes)
     else:
         report = run_partitioned(partial(_search, length, candidates, preference),
                                  max_nodes=max_nodes, workers=workers)

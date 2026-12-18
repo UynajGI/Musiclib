@@ -139,7 +139,7 @@ assert rhythm['complete'] and rhythm['improvements'][-1]['cost'] == rhythm['lowe
 
 ### 带节点预算的序列搜索
 
-`search_sequence` 把当前前缀传给候选函数，按 `preference` 得分从高到低尝试下一项。`interval_series` 搜索全音程序列，首音为 0，末音为 `size // 2`，每个音级和每个非零有向音程各用一次。`workers=2` 配合默认 `scheduling='static'` 时，在首次分支处对半分配节点预算。`scheduling='dynamic'` 按小批前沿任务分配节点，已穷尽分支未用完的预算会返回队列供其他分支搜索。动态模式仍维护固定的批内任务顺序，结果不依赖进程完成先后。自定义回调需可由子进程导入。`max_nodes` 表示预算耗尽，`infeasible` 表示已穷尽搜索域。
+`search_sequence` 把当前前缀传给候选函数，按 `preference` 得分从高到低尝试下一项。`interval_series` 搜索全音程序列，首音为 0，末音为 `size // 2`，每个音级和每个非零有向音程各用一次。`workers=2` 配合默认 `scheduling='static'` 时，在首次分支处对半分配节点预算。`scheduling='dynamic'` 时两个进程共享一次根节点展开。每批结束后，若只剩一个进程有多个待搜索分支，另一个进程接手最早推迟的分支。各分支保留尚未尝试的候选，未使用的节点预算在下一批重新分配。程序按分配顺序收集同批结果。单进程始终按深度优先顺序搜索。自定义回调需可由子进程导入。`max_nodes` 表示预算耗尽，`infeasible` 表示已穷尽搜索域。
 
 ```python
 from Services.Composer import interval_series, search_sequence

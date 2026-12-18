@@ -12,6 +12,10 @@ def branch(prefix):
     return [] if prefix == (1,) else [3]
 
 
+def dead_ends(prefix):
+    return (1, 2, 3) if len(prefix) < 2 else ()
+
+
 class SearchTests(unittest.TestCase):
     def test_budget(self):
         for budget in range(3):
@@ -38,6 +42,16 @@ class SearchTests(unittest.TestCase):
         self.assertEqual(search_sequence(2, branch, max_nodes=2, workers=2, scheduling='dynamic')['status'], 'max_nodes')
         with self.assertRaises(ValueError):
             search_sequence(2, branch, scheduling='adaptive')
+
+    def test_dynamic_keeps_untried_alternatives(self):
+        reference = search_sequence(3, dead_ends, max_nodes=100)
+        self.assertEqual((reference['status'], reference['nodes']), ('infeasible', 17))
+        for budget, expected in ((0, 'max_nodes'), (16, 'max_nodes'), (17, 'infeasible')):
+            report = search_sequence(3, dead_ends, max_nodes=budget, workers=2, scheduling='dynamic')
+            self.assertEqual((report['status'], report['nodes']), (expected, budget))
+            self.assertEqual(sum(p['nodes'] for p in report['partitions']), budget)
+        forced = interval_series(2, workers=2, max_nodes=1, scheduling='dynamic')
+        self.assertEqual((forced['nodes'], forced['witness']), (1, [0, 1]))
 
     def test_small_domains(self):
         for size in (2, 4, 6, 8):
