@@ -46,8 +46,9 @@ class CanonResult:
         if beats is not None and data['edit'] and isinstance(parts, (tuple, list)):
             for part, row in zip(data['names'], data['edit']['score']['voices'], strict=True):
                 if part in parts and part not in data['lines']:
-                    plan = plan.bind(part, score=dict(version=1, voices=[row]))
-            data = plan.data
+                    data['lines'][part] = [dict(id=e['id'], pitch=e['pitch'], duration=e['duration'],
+                                                rest=e['pitch'] is None) for e in row]
+            plan = Plan.restore(data)
         plan._check_rhythm_parts(parts, 2, beats)
         if beats is None and (data['edit'] or any(data['locks'].get(p) for p in parts)):
             raise ValueError('locked canon parts require a writable edit window')

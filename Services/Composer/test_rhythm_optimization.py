@@ -151,6 +151,14 @@ class RhythmOptimizationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 solve_rhythm(source, ['song'], [1], [2], unit=1, beats=beats)
 
+    def test_exact_binding_protects_local_material(self):
+        base = Plan(key='C major', meter=(2, 4), sections=[('A', 1)], parts={'x': (60, 64)})
+        original = solve(base.line('x', [Note(60), Note(62)]), max_solutions=1).candidates[0]
+        result = solve(base.bind('x', score=original.score), max_solutions=1)
+        edit = result.select(result.candidates[0]).reopen(part='x', beats=(0, 2), fields=['rhythm'])
+        with self.assertRaisesRegex(ValueError, 'binding'):
+            solve_rhythm(edit, ['x'], [1], [2], unit=1, beats=(0, 2))
+
     def test_two_windows_before_commit(self):
         from Services.Composer import reopen
         plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'x': (60, 60)})

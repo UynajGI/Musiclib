@@ -820,6 +820,30 @@ class LocalGrammar(unittest.TestCase):
         result = solve(plan.propose('x',frozen,hard=True),max_solutions=1)
         self.assertTrue(result.feasible)
 
+    def test_multiline_rules_and_provenance(self):
+        from Services.Composer import Grammar
+        source = '''; (rule (ignored) ())
+(rule (line)
+    (sub ; hidden ) (
+     C4) 1) (rule (sub) (R4) 2)
+(rule (sub) (C4) 1) (rule (unused Y) (x (Y)) 1)'''
+        g = Grammar.from_improvisor(source,start='line',length=2,version='lines')
+        rows = g.expand()
+        self.assertEqual([r['source_lines'] for r in rows],[[2,4],[2,5]])
+        self.assertEqual([r['probability'] for r in rows],[[2,3],[1,3]])
+        selected,trace = g.sample(seed=7)
+        self.assertIn(trace['source_lines'],[[2,4],[2,5]])
+        self.assertEqual(selected.expand()[0]['source_lines'],trace['source_lines'])
+        plan = Plan(key='C major',meter=(2,4),sections=[('A',1)],parts={'x':(59,64)})
+        plan = plan.harmony(['I']).propose('x',selected,hard=True)
+        stored = Plan.restore(plan.data).data['grammars'][0]['grammar']
+        self.assertEqual(Grammar(**stored).expand()[0]['source_lines'],trace['source_lines'])
+        for broken,number in [(source+'\n(rule (sub)',6), (source+'\n)',6),
+                              (source.replace('unused','sub'),5), (source.replace('(R4) 2','(R4) 0'),4),
+                              (source.replace('(sub ;','(missing ;'),2)]:
+            with self.assertRaisesRegex(ValueError,f'line {number}'):
+                Grammar.from_improvisor(broken,start='line',length=2,version='bad')
+
     def test_recursive_slots(self):
         from Services.Composer import Grammar
         source = '''(base (P 0) () 1)
@@ -830,6 +854,10 @@ class LocalGrammar(unittest.TestCase):
         g = Grammar.from_improvisor(source,start='P',length=2,version='slot-v1')
         rows = g.expand()
         self.assertEqual([r['probability'] for r in rows],[[1,16],[3,16],[3,4]])
+        self.assertEqual([r['source_lines'] for r in rows],[[2,4,2,4],[2,4,3,5],[3,5]])
+        wrapped = source.replace('(P (- Y 120))) 1)', '(P\n (- Y 120))) 1)')
+        self.assertEqual(Grammar.from_improvisor(wrapped,start='P',length=2,version='v').expand()[0]['source_lines'],
+                         [2,5,2,5])
         self.assertEqual([len(r['events']) for r in rows],[2,3,3])
         self.assertEqual(rows[1]['events'][-1],['R',[1,2]])
         selected,trace = g.sample(seed=5)

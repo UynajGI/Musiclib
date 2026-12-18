@@ -228,6 +228,29 @@ def extract_pattern(score, *, key, harmony, width, voice=0):
     return tuple(result)
 
 
+def _grammar_forms(text):
+    depth = 0
+    tokens = []
+    for number, line in enumerate(text.splitlines(), 1):
+        for token in re.findall(r'[()]|[^()\s]+', line.partition(';')[0]):
+            if token == '(':
+                if not depth:
+                    first = number
+                    tokens = []
+                depth += 1
+            elif token == ')':
+                if not depth:
+                    raise ValueError(f'unmatched closing parenthesis at line {number}')
+                depth -= 1
+            elif not depth:
+                continue
+            tokens.append(token)
+            if not depth and tokens[1] in ('rule', 'base'):
+                yield first, ' '.join(tokens).replace('( ', '(').replace(' )', ')')
+    if depth:
+        raise ValueError(f'unclosed grammar form at line {first}')
+
+
 @dataclass(frozen=True)
 class Grammar:
     length: object
@@ -241,6 +264,13 @@ class Grammar:
     distance: tuple = (1, 2)
     limit: int = 4096
     truncate: bool = False
+    source_lines: dict | None = None
+
+    def _settings(self):
+        settings = dict(vars(self), length=pair(self.length))
+        if self.source_lines is None:
+            del settings['source_lines']
+        return settings
 
     @classmethod
     def bar(cls, length, alternatives, **settings):
@@ -251,37 +281,46 @@ class Grammar:
         if not version.strip():
             raise ValueError('grammar version required')
         rules = {}
-        unsupported = set()
+        unsupported = {}
         recursive = []
-        base = False
+        base = None
         symbol = re.escape(start)
-        tail = re.compile(rf'\(rule\s+\({symbol}\s+(\w+)\)\s+\((\w+)\s+'
-                          rf'\({symbol}\s+\(-\s+\1\s+([1-9]\d*)\)\)\)\s+([^()\s]+)\)')
-        for line in text.splitlines():
-            line = line.partition(';')[0].strip()
-            if not line.startswith(('(rule','(base')):
-                continue
-            zero = re.fullmatch(rf'\(base\s+\({symbol}\s+0\)\s+\(\)\s+([^()\s]+)\)',line)
+        tail = re.compile(rf'\(rule \({symbol} (\w+)\) \((\w+) '
+                          rf'\({symbol} \(- \1 ([1-9]\d*)\)\)\) ([^()\s]+)\)')
+
+        def positive(raw, number):
+            try:
+                weight = q(raw)
+            except (ValueError, ZeroDivisionError) as exc:
+                raise ValueError(f'invalid production weight at line {number}') from exc
+            if weight <= 0:
+                raise ValueError(f'positive production weight required at line {number}')
+            return weight
+
+        for number, line in _grammar_forms(text):
+            zero = re.fullmatch(rf'\(base \({symbol} 0\) \(\) ([^()\s]+)\)', line)
             if zero:
-                if base or q(zero[1]) <= 0:
-                    raise ValueError('invalid base production')
-                base = True
+                if base:
+                    raise ValueError(f'duplicate base production at line {number}')
+                positive(zero[1], number)
+                base = number
                 continue
             step = tail.fullmatch(line)
             if step:
-                recursive.append((step[2],int(step[3]),step[4]))
+                recursive.append((step[2], int(step[3]), step[4], number))
                 continue
-            match = re.fullmatch(r'\(rule\s+\((\w+)\)\s+\(([^()]*)\)\s+([^()\s]+)\)',line)
+            match = re.fullmatch(r'\(rule \((\w+)\) \(([^()]*)\) ([^()\s]+)\)', line)
             if not match:
-                name = re.match(r'\((?:rule|base)\s+\((\w+)',line)
+                name = re.match(r'\((?:rule|base) \((\w+)', line)
                 if name is None:
-                    raise ValueError('invalid grammar production')
-                unsupported.add(name[1])
+                    raise ValueError(f'invalid grammar production at line {number}')
+                unsupported.setdefault(name[1], number)
                 continue
-            rules.setdefault(match[1],[]).append((match[3],match[2].split()))
+            rules.setdefault(match[1], []).append((match[3], match[2].split(), number))
         if base or recursive:
             if not base or not recursive or start in rules or start in unsupported:
-                raise ValueError('unsupported or incomplete recursive production: '+start)
+                number = unsupported.get(start) or base or recursive[0][3]
+                raise ValueError(f'unsupported or incomplete recursive production {start} at line {number}')
             slots = q(length)*120
             if slots <= 0 or slots.denominator != 1:
                 raise ValueError('expected positive integral Impro-Visor slots')
@@ -295,47 +334,49 @@ class Grammar:
                     raise ValueError('recursive production budget exceeded')
                 seen.add(left)
                 branches = []
-                for segment,decrement,weight in recursive:
+                for segment, decrement, weight, number in recursive:
                     body = [segment]
                     if left > decrement:
                         remaining.append(left-decrement)
                         body.append(f'{start}@{left-decrement}')
-                    branches.append((weight,body))
+                    branches.append((weight, body, number))
                 rules[f'{start}@{left}'] = branches
             start = f'{start}@{slots}'
             settings['truncate'] = True
         productions = {}
-        pending = [start]
+        sources = {}
+        pending = [(start, None)]
         while pending:
-            name = pending.pop()
+            name, caller = pending.pop()
             if name in productions:
                 continue
             if name in unsupported or name not in rules:
-                raise ValueError('unsupported or missing production: '+name)
+                number = unsupported.get(name, caller)
+                location = f' at line {number}' if number else ''
+                raise ValueError(f'unsupported or missing production: {name}{location}')
             options = []
-            for raw,body in rules[name]:
-                weight = q(raw)
-                if weight<=0:
-                    raise ValueError('positive production weight required')
+            sources[name] = [[number] for _, _, number in rules[name]]
+            for raw, body, number in rules[name]:
+                weight = positive(raw, number)
                 tokens = []
                 for token in body:
                     leaf = re.fullmatch(r'([CSARLX])([1-9]\d*)(?:/([1-9]\d*))?(\.*)',token)
                     if not leaf:
-                        pending.append(token)
+                        pending.append((token, number))
                         tokens.append(token)
                         continue
                     duration = Fraction(4,int(leaf[2]))
                     if leaf[3]:
                         count = int(leaf[3])
                         if count<2:
-                            raise ValueError('invalid tuplet')
+                            raise ValueError(f'invalid tuplet at line {number}')
                         duration *= Fraction(count-1,count)
                     duration *= 2-Fraction(1,2**len(leaf[4]))
                     tokens.append(f'{leaf[1]}({duration})')
                 options.append((weight,' '.join(tokens)))
             total = sum(w for w,_ in options)
             productions[name] = [[pair(w/total),body] for w,body in options]
-        return cls(length,productions,start=start,version=version,**settings)
+        return cls(length,productions,start=start,version=version,source_lines=sources,**settings)
 
     def sample(self, *, seed: int, context=None, attempts: int = 64) -> tuple[Grammar, dict]:
         from random import Random
@@ -350,9 +391,13 @@ class Grammar:
                 continue
             row, = rows
             body = ' '.join(f'{role}({q(d)})' for role,d in row['events'])
-            selected = replace(self,start='bar',productions={'bar':[[1,body]]})
-            return selected,dict(version=self.version,seed=seed,attempts=attempt+1,cuts=dict(rejected),
-                                 tree=row['tree'],events=row['events'],branch_probability=row['weight'])
+            trace = dict(version=self.version,seed=seed,attempts=attempt+1,cuts=dict(rejected),
+                         tree=row['tree'],events=row['events'],branch_probability=row['weight'])
+            sources = None
+            if 'source_lines' in row:
+                trace['source_lines'] = row['source_lines']
+                sources = {'bar': [row['source_lines'][:]]}
+            return replace(self,start='bar',productions={'bar':[[1,body]]},source_lines=sources), trace
         raise ValueError('grammar sampling budget exhausted: '+str(dict(rejected)))
 
     def expand(self, *, context=None, optional=False):
@@ -388,7 +433,10 @@ class Grammar:
                 if roles.rstrip('R').endswith('A'):
                     cuts['approach_without_target'] += 1
                     continue
-                rows.append(dict(events=events, tree=tree, weight=pair(weight)))
+                row = dict(events=events, tree=tree, weight=pair(weight))
+                if self.source_lines is not None:
+                    row['source_lines'] = [n for name, i, _ in tree for n in self.source_lines[name][i]]
+                rows.append(row)
                 continue
             head, *tail = tokens
             level, *rest = levels
@@ -889,9 +937,11 @@ class Plan:
                 raise ValueError('rhythm window is locked')
             if part not in data['lines'] or part in data.get('bindings', {}) or part in data.get('drum_parts', []):
                 raise ValueError('expected a pitched line without a material binding')
-            for a, b, _ in c._time_voice(data['lines'][part]):
+            for a, b, item in c._time_voice(data['lines'][part]):
                 if a < start < b or a < stop < b:
                     raise ValueError('rhythm window cuts through an event')
+                if start <= a < stop and 'fixed' in item:
+                    raise ValueError('rhythm window overlaps a material binding')
 
     def _rhythm_lines(self, parts, voices, step, fit, beats):
         start, stop = (q(0), self.boundaries[-1]) if beats is None else tuple(map(q, beats))
@@ -961,7 +1011,7 @@ class Plan:
         data = self.data
         if any(q(grammar.length) != bar_size(data, i) for i in section_bars(data, section)):
             raise ValueError('grammar length mismatch')
-        settings = dict(vars(grammar), length=pair(grammar.length))
+        settings = grammar._settings()
         entry = dict(part=self._part(part), bars=list(section_bars(data, section)), grammar=settings, hard=hard)
         return self._update(grammars=data['grammars'] + [entry])
 
@@ -1044,7 +1094,7 @@ class Plan:
         if part in d['lines'] or part in d['rhythms'] or any(x['part']==part and set(section_bars(d,section)) & set(x['bars']) for x in d['grammars']):
             raise ValueError('phrase needs a free rhythm')
         entries = [x for x in d.get('phrases',[]) if (x['part'],x['section']) != (part,section)]
-        cfg = dict(vars(grammar),length=pair(grammar.length))
+        cfg = grammar._settings()
         return self._update(phrases=entries+[dict(part=self._part(part),section=section,grammar=cfg)])
 
     def contour(self, part, section, *, peak=None, ending=None):
