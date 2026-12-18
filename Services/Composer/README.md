@@ -212,12 +212,19 @@ if __name__ == '__main__':
 `solve_canon` 在 C 大调内搜索两条旋律的节奏和音高。四分音符等于 4 个时间单位，`delay` 是答句进入前的休止长度，`imitate` 指定模仿音符数，`transpose` 以半音计。节点预算计入可行的时值选择和尝试的音高。`status` 区分 `solved`、`infeasible` 和 `node_limit`。`evidence` 复核生成计划中的时值、音域和模仿关系，经过音及对位窗口另由 `examples/composer_canon_peer.py` 检查。
 
 ```python
-from Services.Composer import Canon, solve_canon
+from Services.Composer import Canon, Note, Plan, solve, solve_canon
 
 canon = solve_canon(Canon(counts=(5, 3), delay=12, imitate=2), max_nodes=1000000)
 assert canon.status == 'solved' and canon.rhythms > 1
 assert canon.evidence['status'] == 'passed' and len(canon.score['voices']) == 2
+length = canon.plan.boundaries[-1]
+plan = Plan(key='C major', meter=(2, 4), sections=[('A', int(length / 2))],
+            parts={'x': (48, 84), 'y': (48, 84), 'bass': (48, 48)})
+plan = plan.line('bass', [Note(48, length)])
+assert solve(canon.apply_to(plan, ('x', 'y')), max_solutions=1).feasible
 ```
+
+`apply_to` 按先行声部、应答声部的顺序写入空闲声部，并将模仿关系加入工程。局部替换时先对两个声部开放节奏编辑权限，传入 `beats=(start, stop)`。窗口长度必须等于卡农长度，边界须与原事件对齐。
 
 ### 固定旋律、微分音和动机配和声
 
@@ -248,7 +255,19 @@ assert len(report['pitches']) == 40
 
 `partch_project` 为每个和弦指定一个以四分音符为单位的时值。`verify_partch` 从原始和弦重建并核对四声部、频率、时值和谱面摘要。`render_partch` 直接按原生频率合成四条正弦波分轨和 `native-mix.wav`。常规 `render` 同时输出原生音频与十二平均律近似音频。MIDI、MusicXML 和 LilyPond 采用最近的半音，正好居中时向上取整。交付包在 `tuning.json` 保存原生调律，在 `projection.json` 记录调律损失。
 
-`parallel_rewrite` 对每一代的全部符号同时应用替换规则，返回含初始材料在内的各代。`harmonize_motifs` 按动机的起始标记划分七和弦时段，返回和弦与音符，音符按 MIDI 音高、起点、时值排列。无解时返回 `None`。以上三个专用求解器各自输出音乐材料，未生成通用 `solve` 的工程和 Lean 证书。
+`partch_progression` 的 `fixed` 按和弦列出四声部音级，用 `None` 表示待补的音。`rewrite_partch` 只改写从 0 开始计数的左闭右开和弦区间，向工程追加一个版本。默认要求音级有变化。改写时可指定全曲原位和弦及级进次数下限，默认均为 0。
+
+```python
+from Services.Composer import partch_progression, partch_project, rewrite_partch, verify_partch
+
+fixed = [[418, 402, 383, 288], [416, None, 379, 288], [418, 402, 383, 288]]
+rows = partch_progression(count=3, min_root_positions=3, min_steps=2, fixed=fixed)
+project = partch_project(rows)
+revision = rewrite_partch(project, 1, 2, fixed=[[None, 402, None, None]], min_root_positions=3)
+assert verify_partch(revision)['rows'][1]['pitches'] != rows[1]['pitches']
+```
+
+`parallel_rewrite` 对每一代的全部符号同时应用替换规则，返回含初始材料在内的各代。`harmonize_motifs` 按动机的起始标记划分七和弦时段，返回和弦与音符，音符按 MIDI 音高、起点、时值排列。无解时返回 `None`。`apply_motifs` 将材料写入空闲声部并设置和声轨，要求大调、时长恰好覆盖全曲。单音材料指定一个声部，包含 `repeat` 的材料按音高从低到高指定四个声部。`unit` 为每个时间单位对应的四分音符拍数。
 
 ```python
 from Services.Composer import Motif, harmonize_motifs, parallel_rewrite
@@ -257,6 +276,18 @@ motifs = [Motif('repeat', 2, True), Motif('run', 5, False), Motif('up', 3, True)
 generations = parallel_rewrite(['A'], {'A': motifs}.__getitem__, 1)
 material = harmonize_motifs(generations[-1], tonic=2, pitch_range=(52, 76))
 assert len(material['notes']) == 16 and len(material['chords']) == 2
+```
+
+```python
+from Services.Composer import Motif, Plan, apply_motifs, bass_on_root, harmonize_motifs, solve
+
+motifs = [Motif('run', 1, True)] * 3
+material = harmonize_motifs(motifs, tonic=2, pitch_range=(50, 74))
+plan = Plan(key='D major', meter=(3, 4), sections=[('A', 1)],
+            parts={'lead': (50, 74), 'bass': (36, 47)})
+filled = apply_motifs(plan, motifs, material, parts='lead', unit='1/4')
+result = solve(filled.require(bass_on_root()), max_solutions=1)
+assert result.feasible and result.candidates[0].harmony == ['I7', 'IV7', 'I7']
 ```
 
 ### 固定外声部的配音
@@ -323,18 +354,19 @@ candidate, = solve(plan, max_solutions=1).candidates
 assert candidate.harmony == ['I', 'ii']
 ```
 
-`Grammar.from_improvisor` 从文本中读取指定起始符可达的固定长度子文法。每条 `rule` 单独占一行。右部可以包含非终结符和 C、S、A、R、L、X 角色，时值支持附点和连音。每个非终结符独立归一化权重。`start='P'` 支持 `(base (P 0) () 1)` 与 `(rule (P Y) (Seg2 (P (- Y 240))) 1)` 形式的单参数尾递归。每四分音符占 120 个时间单位。递减量须为正整数。`limit` 限制编译的剩余时长状态数及推导步数，`depth` 限制递归深度。递归入口允许在目标时长处结束，跨越终点的音符整音舍弃。时长未填满或末尾趋近音未解决时，`sample` 重新抽样并记录拒绝次数。上游演奏参数不参与转换。
+`Grammar.from_improvisor` 从文本中读取指定起始符可达的固定长度子文法。`rule` 与 `base` 可跨行，同一行可包含多条规则。分号至行末为注释。`expand` 的每条推导和 `sample` 的记录在 `source_lines` 中按展开顺序保存规则的起始行号，行号从 1 开始。右部可以包含非终结符和 C、S、A、R、L、X 角色，时值支持附点和连音。每个非终结符独立归一化权重。`start='P'` 支持 `(base (P 0) () 1)` 与 `(rule (P Y) (Seg2 (P (- Y 240))) 1)` 形式的单参数尾递归。每四分音符占 120 个时间单位。递减量须为正整数。`limit` 限制编译的剩余时长状态数及推导步数，`depth` 限制递归深度。递归入口允许在目标时长处结束，跨越终点的音符整音舍弃。时长未填满或末尾趋近音未解决时，`sample` 重新抽样并记录拒绝次数。上游演奏参数不参与转换。
 
 `expand()` 枚举可行推导并对保留结果归一化。`sample()` 先按上下文逐步抽样，在时长、事件数、递归深度或趋近音条件不满足时重新抽样，默认最多 64 次。每次推导受 `limit` 限制。返回的 `branch_probability` 是成功分支在拒绝筛选前的精确概率。将选定结果传给 `propose` 后，求解器仍会检查实际音高与和声。冻结工程包含选定的文法，保留原始权重和推导树时需同时保存原文与 `record`。
 
 ```python
 from Services.Composer import Grammar, Plan, solve
 
-source = '''(rule (line) (beat C4) 1)
-(rule (beat) (C8/3 C8/3 A8/3) 3)
-(rule (beat) (R8 C8) 1)'''
+source = '''(rule (line)
+    (beat C4) 1)
+(rule (beat) (C8/3 C8/3 A8/3) 3) (rule (beat) (R8 C8) 1)'''
 grammar = Grammar.from_improvisor(source, start='line', length=2, version='local-1')
 selected, record = grammar.sample(seed=17)
+assert record['source_lines'] == [1, 3]
 plan = Plan(key='D major', meter=(2,4), sections=[('A',1)], parts={'x':(58,72)})
 result = solve(plan.harmony(['I']).propose('x',selected,hard=True),max_solutions=1)
 assert result.feasible and record['events']

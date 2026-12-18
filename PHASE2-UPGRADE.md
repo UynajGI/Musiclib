@@ -93,16 +93,16 @@ U5 当前覆盖演奏者占用、基础复音数、键盘同手跨度、管乐�
 | L1 | MusicLang `write/tonality.py`、`write/chord.py`、`write/note.py` | U1 `Relative`、`resolve_pattern` | `composer_peers.py pattern` 已同题复算四个调区的三和弦位置 |
 | L2 | MusicLang `write/melody.py`、`write/score.py` | U1 `seq`、`sim`、`transform` | `multitrack` 双方各通过 240 题，按声部复算有理时值和休止 |
 | L3 | MusicLang `transform/composing/pattern.py`、`patternator.py` | U3、U5 `accompany`、`orchestrate` | 240 组三声部音型在原位三和弦上逐和弦重启，并按给定映射重配器。双方各生成 34560 个事件，含 8640 个休止 |
-| L4 | MusicLang `transform/composing/voice_leading.py` | U3 `progression`、`optimize_voicing` | 保留首解基线。固定外声部动态规划支持强制完整和弦和按缺失音级计费。可通过 `parts` 选择局部声部，`VoicingResult.apply_to` 保留额外声部与工程约束。缺音代价为 2 时，共同可行的 232 题内声部移动均值为 13.03 和 18.28 个半音 |
+| L4 | MusicLang `transform/composing/voice_leading.py` | U3 `progression`、`optimize_voicing` | 保留首解基线。固定外声部动态规划支持强制完整和弦和按缺失音级计费。可通过 `parts` 选择局部声部，`voicing_options` 按代价枚举最多 `limit` 个配置，`VoicingResult.apply_to` 保留额外声部与工程约束。缺音代价为 2 时，共同可行的 232 题内声部移动均值为 13.03 和 18.28 个半音 |
 | I1 | Impro-Visor `lickgen/Grammar.java` 与 `grammars/chord+approach.grammar` | U3 `Grammar.from_improvisor`、`sample` | `composer_grammar_peer.py` 已比较固定子文法和原生单参数递归入口，时长截断单列 |
-| I2 | Impro-Visor `lickgen/LickGen.java`、`NoteChooser.java` | U3 `phrase`、`propose`、`enclose` | 趋近音覆盖两组和声、三种方法共 768 份实谱。`4887623` 加入包围音，目标随落点和弦变化，可独立指定两侧音程 |
+| I2 | Impro-Visor `lickgen/LickGen.java`、`NoteChooser.java` | U3 `phrase`、`propose`、`enclose` | 趋近音覆盖两组和声、三种方法共 768 份实谱。`4887623` 加入包围音。两种落点、四组和弦各取 30 例，五种方法均满足时值、音域、和弦目标和半音解决。对称包围出现次数分别为 Impro-Visor 宽音域 31/240、窄音域 105/240、Composer 趋近音 29/240、显式包围音 `phrase` 与 `propose` 各 240/240。显式指定包围与自由选择趋近音采用不同约束 |
 | I3 | Impro-Visor `style/Style.java` | U3、U5 `accompany`、`weighted_accompaniment` | 已提取原生 swing 三轨，按小节比较固定与带权伴奏型 |
 | S1 | Strasheela `01-AllIntervalSeries.oz` | U3 `all_interval_rows` | `composer_series_peer.py` 已核对固定首音的完整解集，运行成本待统一 |
 | S2 | Strasheela `02-Fuxian-firstSpecies-Counterpoint.oz` | U2、U3 `first_species`、`music_rule` | `composer_fux_peer.py` 双方穷举的 151 条解逐项相同，待扩展定旋律 |
 | S3 | Strasheela `03-FloridCounterpoint-Canon.oz` | U2、U3 `solve_canon` | 二声部节奏、音高、延迟模仿与经过音联合搜索。五组配置各生成首解，原生程序接受全部五份固定谱面 |
 | S4 | Strasheela `04-AutomaticMelodyHarmonsation.oz` | U3 `harmonise` | 固定大调旋律和时段，枚举和弦标记。三题分别有 2、4、137376 组解，双方解集相同。`harmonised_plans` 将和弦选择固定在多声部工程中，供 L4 配音和全谱求解使用 |
-| S5 | Strasheela `05-MicrotonalChordProgression.oz` | U1、U3 `partch_progression` | 72 平均律、Partch 七限和弦、四声部十和弦进行。分别实现原程序的至少两次级进和注释的至多两次跳进两种限制 |
-| S6 | Strasheela `06-RhythmicalPatterns-BestSolutionSearch.oz` | U2 `optimize_rhythm`、U3 `Plan.optimized_rhythm` | 可指定各声部统一结束时刻，按有理数单位写入工程后继续求解音高。`f1eb750` 的 `solve_rhythm` 在共享节点预算内遇到全谱冲突时回溯节奏。三组原题均达下界，原生 Oz 回验通过。专用优化器和通用搜索的统一同节点预算对照待开发 |
+| S5 | Strasheela `05-MicrotonalChordProgression.oz` | U1、U3 `partch_progression` | 72 平均律、Partch 七限和弦、四声部十和弦进行。分别实现原程序的至少两次级进和注释的至多两次跳进两种限制。支持部分音级补全、按和弦窗口改写、版本保存、原生频率渲染和交换近似记录 |
+| S6 | Strasheela `06-RhythmicalPatterns-BestSolutionSearch.oz` | U2 `optimize_rhythm`、U3 `Plan.optimized_rhythm` | 可指定各声部统一结束时刻，按有理数单位写入工程后继续求解音高。`f1eb750` 的 `solve_rhythm` 在共享节点预算内遇到全谱冲突时回溯节奏。三组原题均达下界，原生 Oz 回验通过。`cf4cfdf` 在每种算法各 50000 节点上限下，专用优化器分别用 9026、9028、9211 个节点得到代价 2、2、5。通用搜索前两组用 460、1448 个节点达到下界，第三组用尽预算时保留代价 32 的解。专用算法计目录排列和模式试探，通用算法计深度优先搜索出栈次数，节点耗时不同 |
 | S7 | Strasheela `07-Harmonised-L-system.oz` | U3、U4 `parallel_rewrite`、`harmonize_motifs` | 第 0 至 4 轮依次得到 2、5、12、31、79 个动机。第 2 至 4 轮均能配和声，第四轮逆序后双方均无解 |
 | S8 | Strasheela `Parallel-Search.oz`、`Heuristic-Constraints.oz` | U2 `search_sequence`、`interval_series` | 支持偏好排序、顺序搜索和双进程静态分区。原版 `0844909` 在 24 音任务的双进程总预算 10 万节点下耗尽预算。`be4c3be` 加入剩余音程及起始音可达性剪枝。`a5cd5cb` 同预算复算，静态双进程 Musiclib 用 52146 节点得到 Mozart 接受的解，Strasheela 用 59633 节点。`23c29b9` 支持按批次重新分配未用预算并转移完整待搜索分支，同题动态双进程用 47213 节点得到解 |
 
