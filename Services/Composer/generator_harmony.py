@@ -158,6 +158,62 @@ def cadence_ok(form, a, b, k):
     return a['dominant'] and b['tonic'] and b['inversion'] != 2 and perfect == (form == 'perfectAuthentic')
 
 
+def section_cadence(plan, section, kind):
+    if not isinstance(section, str) or not section or kind not in CADENCES:
+        raise ValueError('expected a named section and a known cadence')
+    requests = plan.data.get('section_cadences', {})
+    if section in requests and requests[section] != kind:
+        raise ValueError('conflicting section cadences: ' + section)
+    return plan._update(section_cadences={**requests, section: kind})
+
+
+def section_cadence_slots(data):
+    requests = data['section_cadences']
+    rows = data.get('track')
+    if (data['version'] < 2 or not isinstance(requests, dict) or not requests
+            or not isinstance(rows, list) or not rows or not harmony_parts(data)):
+        raise ValueError('section cadences require a progression and a pitched part')
+    ends = {}
+    cursor = Fraction(0)
+    for i, row in enumerate(rows):
+        if (not isinstance(row, dict) or q(row.get('start')) != cursor or q(row.get('end')) <= cursor
+                or not row.get('key') or not row.get('choices')):
+            raise ValueError('invalid section cadence progression')
+        cursor = q(row['end'])
+        ends[cursor] = i
+    if cursor != boundary(data, data['bars']):
+        raise ValueError('section cadence progression must cover the form')
+    forms = {len(rows)-1: data['cadence']} if data.get('cadence') else {}
+    slots = {}
+    for section, kind in requests.items():
+        if not isinstance(section, str) or not section or kind not in CADENCES:
+            raise ValueError('expected a named section and a known cadence')
+        bars = section_bars(data, section)
+        i = ends.get(boundary(data, bars.stop))
+        if i is None or i < 1 or q(rows[i-1]['start']) < boundary(data, bars.start):
+            raise ValueError('cadence requires two complete closing spans in section: ' + section)
+        if forms.setdefault(i, kind) != kind:
+            raise ValueError('conflicting section cadences: ' + section)
+        slots[section] = i
+    return slots
+
+
+def section_cadence_constraints(data, lines):
+    if 'section_cadences' not in data:
+        return
+    line = lines[harmony_parts(data)[0]]
+    for section, i in section_cadence_slots(data).items():
+        form = data['section_cadences'][section]
+        a, b = data['track'][i-1:i+1]
+        left = {s: analyze(a['key'], s) for s in a['choices']}
+        right = {s: analyze(b['key'], s) for s in b['choices']}
+        t = q(b['start'])
+        note = next((x for start, end, x in line if start <= t < end), None)
+        names = [f'h:{i-1}', f'h:{i}'] + ([note] if note is not None else [])
+        yield 'section_cadence:' + section, names, lambda s, r, k=None, f=form, l=left, m=right: (
+            k is not None and cadence_ok(f, l[s], m[r], k))
+
+
 def distributed(a, keys):
     pcs = [k % 12 for k in keys]
     root, third, fifth, *extra = a['tones']

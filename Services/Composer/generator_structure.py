@@ -1,6 +1,6 @@
 from itertools import combinations
 
-from .generator_harmony import bass_pc, local_key, slot, track
+from .generator_harmony import bass_pc, cadence_ok, harmony_parts, local_key, slot, track
 from .generator_plan import (Grammar, Note, Relative, Rest, bar_at, bar_size, beat_at, boundary,
                              event_data, q, scale, section_bars)
 
@@ -19,6 +19,31 @@ def instruments(data):
 def section_span(data, section):
     bars = section_bars(data,section)
     return boundary(data, bars.start), boundary(data, bars.stop)
+
+
+def check_section_cadences(data, frames, harmony_rows):
+    part = harmony_parts(data)[0]
+    voice = data['names'].index(part)
+    endings = {q(row['end']): i for i, row in enumerate(harmony_rows)}
+    checks = []
+    for section, form in data['section_cadences'].items():
+        start, end = section_span(data, section)
+        i = endings[end]
+        a, b = harmony_rows[i-1:i+1]
+        t = q(b['start'])
+        note = next((event for frame in frames if q(frame['start']) <= t < q(frame['end'])
+                     for event in frame['active'] if event['voice'] == voice), None)
+        pitch = note['key'] if note else None
+        supported = all(row['symbol'] in data['track'][j]['choices'] and not row['outside']
+                        and row['bass_windows'] and all(w['valid'] for w in row['bass_windows'])
+                        for j, row in ((i-1, a), (i, b)))
+        valid = (start <= q(a['start']) and supported and pitch is not None
+                 and cadence_ok(form, a['analysis'], b['analysis'], pitch))
+        checks.append(dict(kind='section_cadence', section=section, form=form, slots=[i-1, i],
+                           symbols=[a['symbol'], b['symbol']], bass=[a['bass'], b['bass']],
+                           arrival=b['start'], end=b['end'], part=part, event=note and note['id'],
+                           pitch=pitch, valid=valid))
+    return checks
 
 
 def phrase_rows(data, entry):
