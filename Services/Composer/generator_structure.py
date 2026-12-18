@@ -1,6 +1,6 @@
 from itertools import combinations
 
-from .generator_harmony import bass_pc, cadence_ok, harmony_parts, local_key, slot, track
+from .generator_harmony import bass_pc, cadence_ok, harmony_parts, local_key, slot, suspension_steps, track
 from .generator_plan import (Grammar, Note, Relative, Rest, bar_at, bar_size, beat_at, boundary,
                              event_data, q, scale, section_bars)
 
@@ -310,6 +310,8 @@ def _pair_valid(frames, notes, i, j):
 
 
 def counterpoint(data,lines,pitch):
+    if data.get('suspensions'):
+        yield from suspension_steps(data, lines, pitch)
     if not data.get('polyphony'):
         return
     frames = []

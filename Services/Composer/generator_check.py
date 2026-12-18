@@ -510,6 +510,8 @@ def _verify(data, score, harmony, performance, cached, dependencies):
         report['coverage']['unverified'].remove('four_voice_cadence')
     if data.get('figured'):
         report['coverage']['unverified'].append('figured_chorale_lean')
+    if data.get('suspensions'):
+        report['coverage']['unverified'].append('suspension_lean')
     return report
 
 

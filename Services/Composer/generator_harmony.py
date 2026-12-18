@@ -263,7 +263,57 @@ def motion(x, y, u, v, outer):
     return (x-y) % 12 != (u-v) % 12 and (not outer or abs(x-u) <= 2)
 
 
-def _figures(lines, t, stop, points, h, table):
+def suspension(plan, part, *, slot):
+    data = plan.data
+    requests = [*data.get('suspensions', []), dict(slot=slot, part=part)]
+    suspension_slots({**data, 'suspensions': requests})
+    return plan._update(suspensions=requests)
+
+
+def suspension_slots(data):
+    if 'suspensions' not in data:
+        return {}
+    requests = data['suspensions']
+    if (data['version'] < 2 or data.get('figured') is not True or data.get('chorale') is not False
+            or len(data['names']) != 4 or not isinstance(data.get('track'), list)
+            or not isinstance(requests, list) or not requests):
+        raise ValueError('suspensions require a figured SATB progression')
+    slots = {}
+    for entry in requests:
+        if (not isinstance(entry, dict) or set(entry) != {'slot', 'part'}
+                or type(entry['slot']) != int or not 0 < entry['slot'] < len(data['track'])
+                or entry['slot'] in slots or entry['part'] not in data['names'][:3]):
+            raise ValueError('expected one upper voice per noninitial suspension slot')
+        slots[entry['slot']] = entry['part']
+    return slots
+
+
+def suspension_spans(data, part):
+    requests = suspension_slots(data)
+    starts = [q(row['start']) if requests.get(i) != part else (q(row['start']) + q(row['end'])) / 2
+              for i, row in enumerate(data['track'])]
+    return zip(starts, [*starts[1:], q(data['track'][-1]['end'])], strict=True)
+
+
+def _suspension_events(line, t, stop):
+    for j, (start, end, held) in enumerate(line):
+        if start < t < end and held:
+            target = line[j+1][2] if end < stop and j+1 < len(line) else None
+            return start, held, end, target
+    return None, None, None, None
+
+
+def suspension_steps(data, lines, pitch):
+    for i, part in suspension_slots(data).items():
+        row = data['track'][i]
+        start, held, _, target = _suspension_events(lines[part], q(row['start']), q(row['end']))
+        if held and target:
+            def step(a, b, x, y, u=held, v=target):
+                return x-y in (1, 2) and _diatonic(pitch(u, x, a)) - _diatonic(pitch(v, y, b)) == 1
+            yield 'suspension_step', [f'h:{slot(data, start)}', f'h:{i}', held, target], step
+
+
+def _figures(lines, t, stop, points, h, table, distribution_at):
     for line in lines.values():
         for i,(a,b,x) in enumerate(line):
             if not t < a < stop or not x:
@@ -290,8 +340,11 @@ def _figures(lines, t, stop, points, h, table):
             yield 'register', [x], lambda k,l=lo,u=hi: l<=k<=u
         for x,y,n in zip(current,current[1:],(12,12,19)):
             yield 'spacing', [x,y], lambda a,b,d=n: 0<=a-b<=d
-        if point == t:
+        if point == distribution_at:
             yield 'distribution', [h,*current], lambda s,*ks: distributed(table[s],ks)
+            if point != t:
+                for x in current:
+                    yield 'chord_tone', [h,x], lambda s,k: k%12 in table[s]['tones']
         if previous:
             for x,y in zip(previous,current):
                 yield 'figure_leap', [x,y], lambda a,b: abs(a-b)<=12
@@ -305,6 +358,7 @@ def harmony_parts(data):
 
 
 def harmony_constraints(data, lines):
+    suspensions = suspension_slots(data)
     if 'track' not in data:
         return
     satb = data['chorale']
@@ -331,13 +385,29 @@ def harmony_constraints(data, lines):
         now = [next((x for a,b,x in line if a <= t < b), None) for line in lines.values()]
         sounding = [x for x in now if x]
         points = {t} | {a for line in lines.values() for a,_,_ in line if t<a<stop}
+        held, target, distribution_at = None, None, t
+        if i in suspensions:
+            line = lines[suspensions[i]]
+            _, held, distribution_at, target = _suspension_events(line, t, stop)
+            if not held:
+                yield 'suspension_hold', [h], lambda _: False
+            else:
+                prev, _, left = before
+                yield 'suspension_preparation', [prev,held], lambda s,k,m=left: k%12 in m[s]['tones']
+                yield 'suspension_hold', [h,held], lambda s,k,m=table: k%12 not in m[s]['tones']
+                if not target:
+                    yield 'suspension_resolution', [h,held], lambda s,k: False
+                else:
+                    yield 'suspension_resolution', [h,held,target], lambda s,k,y,m=table: (
+                        k-y in (1,2) and y%12 in m[s]['tones'])
         if data.get('figured'):
-            yield from _figures(lines, t, stop, points, h, table)
+            yield from _figures(lines, t, stop, points, h, table, distribution_at)
         for point in sorted(points):
             active = [x for line in lines.values() for a,b,x in line if a<=point<b and x]
             yield 'actual_inversion', [h,*active], lambda s,*ks,m=table: bool(ks) and min(ks)%12==m[s]['bass']
         for x in sounding:
-            yield 'chord_tone', [h,x], lambda s,k,m=table: k%12 in m[s]['tones']
+            if x != held:
+                yield 'chord_tone', [h,x], lambda s,k,m=table: k%12 in m[s]['tones']
         if satb:
             if len(sounding) != 4 or any(not any(a <= t and stop <= b and x for a,b,x in line) for line in lines.values()):
                 yield 'chorale_duration', [h], lambda _: False
@@ -357,7 +427,8 @@ def harmony_constraints(data, lines):
                     k is not None and cadence_ok(data['cadence'],l[s],m[r],k))
             for x,y in zip(old,now):
                 if x:
-                    yield 'resolution', [prev,h,x]+([y] if y else []), lambda s,r,u,v=None,l=left,m=table: resolution(
+                    dest = target if x == held else y
+                    yield 'resolution', [prev,h,x]+([dest] if dest else []), lambda s,r,u,v=None,l=left,m=table: resolution(
                         l[s], m[r], u, v, data['version'], chorale=satb)
                 if satb or data.get('figured') and x and y:
                     yield 'leap', [x,y], lambda a,b: abs(a-b) <= 12
