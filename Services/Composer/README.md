@@ -111,6 +111,54 @@ print(result.record['status'], verify(version['score'], version['spec'])['status
 
 `solve(plan, order='segmented')` 先选择各段节奏，再选择和声与音高。两个阶段均按段落顺序搜索，段内优先处理剩余取值最少的变量。所有段落共用约束网络和回溯栈，后段无解时可重选前段取值。`record['section_boundaries']` 记录每次跨段时两侧的事件、和声、待解约束和跨段共享关系。同一边界的多条记录对应不同搜索分支。
 
+### 相对音高的移调与倒影
+
+`Relative('degree', 3)` 取调式第三级，`Relative('chord', 3)` 取起音时和弦的第三个音。`Relative('previous', 2)` 从前一个实音上行两个半音，跳过中间的休止。下例先上移三个半音并将时值减半，再以 MIDI 65 为轴作倒影，最后上移两个半音。倒影使上行两半音变为下行两半音。`resolve_pattern` 在给定和声下直接计算音高，`solve` 可以保留相对音高与和声一起求解。
+
+```python
+from fractions import Fraction
+from Services.Composer import Note, Plan, Relative, Rest, resolve_pattern, solve, transform, verify_plan
+
+line = [Note(Relative('degree', 3), id='start'), Rest(),
+        Note(Relative('previous', 2)), Note(Relative('chord', 3))]
+first = transform(line, transpose=3, stretch=Fraction(1, 2))
+moved = transform(first, axis=65, transpose=2)
+harmony = ['I', 'V']
+resolved = resolve_pattern(moved, key='C major', harmony=harmony, width=1, low=60)
+assert resolved[0].origin[0]['source'] == 'start' and resolved[-1].origin[-1]['chord'] == 'V'
+plan = Plan(key='C major', meter=(1, 4), sections=[('A', 2)], parts={'x': (63, 68)})
+plan = plan.harmony(harmony).line('x', moved)
+result = solve(plan, max_solutions=None)
+chosen = next(c for c in result.candidates if c.harmony == harmony)
+voice = chosen.score['voices'][0]
+assert [e['pitch'] for e in voice] == [e.pitch if isinstance(e, Note) else None for e in resolved]
+assert all(e['duration'] == [1, 2] for e in voice)
+assert verify_plan(plan, chosen.score, chosen.harmony)['status'] == 'passed'
+```
+
+### 问句与答句的分段终止式
+
+`section_cadence` 用段落路径指定终止式。先用 `progression` 设置和声时段，段末须有两个完整落在段内的连续和声时段。下例的问句和答句各占一个 2/4 小节。问句要求半终止，第二拍从 V7 和 V 中选出 V。答句要求完全正格终止，最高声部从 G4 和 C5 中选出主音 C5。
+
+```python
+from Services.Composer import Note, Plan, section_cadence, solve, verify_plan
+
+plan = Plan.movements(key='C major', meter=(2, 4), parts={'top': (60, 76), 'bass': (36, 54)},
+                      movements={'I': {'period': {'question': 1, 'answer': 1}}})
+plan = plan.progression([(1, 'I'), (1, ['V7', 'V']), (1, 'V'), (1, 'I')])
+plan = plan.line('top', [Note(64), Note(67), Note(67), Note([67, 72])])
+plan = plan.line('bass', [Note(k) for k in (48, 43, 43, 48)])
+question, answer = 'I/period/question', 'I/period/answer'
+plan = section_cadence(plan, question, 'half')
+plan = section_cadence(plan, answer, 'perfectAuthentic')
+candidate, = solve(plan, order='segmented', max_solutions=None).candidates
+assert candidate.harmony == ['I', 'V', 'V', 'I']
+report = verify_plan(plan, candidate.score, candidate.harmony)
+checks = {c['section']: c for c in report['section_cadences']}
+assert report['status'] == 'passed' and all(c['valid'] for c in checks.values())
+assert checks[question]['slots'] == [0, 1] and checks[answer]['pitch'] == 72
+```
+
 ### 确定性材料与全音程序列
 
 `resolve_pattern` 在等长和声时段内按起音位置解析音级、和弦位置和相对前一发声音的半音数。`low` 指定音级和和弦音所在的十二半音区间下界。前音关系保留实际半音距离。解析结果可传入 `Plan.line`，涉及未知音高、规则或偏好时使用 `solve`。
@@ -408,7 +456,7 @@ print(r.candidates[0].evidence['players'])
 `string_fingering(plan, score, *, player, tuning, positions, finger_offsets, shift_ms, max_stopped)` 根据实谱为指定演奏者分配弦、把位和指位，并计算换把间隔。弦号按传入的定弦顺序从 1 起算；把位为正整数，空弦使用把位和指位 0。`finger_offsets` 指定各手指相对把位的音程，首项必须为 0。该检查覆盖固定指距、同弦占用、同指冲突、同时按弦数和换把时间。返回的分配可通过 `assignment` 参数逐音复验。需预先合并延音段；当前模型不包含横按和弓法。
 
 ```python
-from Services.Composer import Note, Plan, Rest, solve, string_fingering
+from Services.Composer import Note, Plan, Rest, evidence_coverage, solve, string_fingering
 
 plan = Plan(key='C major', meter=(4,4), sections=[('A',1)], parts={'x':(40,90)})
 plan = plan.tempo(60).ensemble({'x':dict(instrument='violin', player='P')})
@@ -420,9 +468,14 @@ candidate, = solve(plan, max_solutions=1).candidates
 fingers = candidate.evidence['fingerings']['P']
 assert fingers['shifts'][0]['available_ms'] == [1500, 1]
 assert string_fingering(plan, candidate.score, **settings, assignment=fingers['assignment']) == fingers
+coverage = evidence_coverage(plan, candidate.score, candidate.harmony)
+row = next(r for r in coverage['rules'] if r['rule']['id'] == 'fingering:P')
+assert row['declaration'] == 'fingering_0_checked' and row['audit'] == 'pending'
 ```
 
-`Plan.fingering` 将指法条件按演奏者保存到工程。同一演奏者的各声部须使用同一种弦乐器。求解器先排除定弦和指距无法产生的音高，再对每份成谱联合分配各声部的指法。遇到占弦、指位或换把冲突时继续搜索。`fingering` 的 `max_nodes` 单独限制每份候选中该演奏者的指法搜索。出现未完成的指法搜索时，外层求解保留已找到的可行候选，并报告 `budget_exhausted`。指法由 Python 检查，覆盖表单列缺少的 Lean 声明。
+`Plan.fingering` 将指法条件按演奏者保存到工程。同一演奏者的各声部须使用同一种弦乐器。求解器先排除定弦和指距无法产生的音高，再对每份成谱联合分配各声部的指法。遇到占弦、指位或换把冲突时继续搜索。`fingering` 的 `max_nodes` 单独限制每份候选中该演奏者的指法搜索。出现未完成的指法搜索时，外层求解保留已找到的可行候选，并报告 `budget_exhausted`。
+
+Python 负责搜索指法并生成演奏时钟。每位取得可行指法见证的演奏者对应一条 `fingering_i_checked` 声明。Lean 根据实谱、指法分配和传入的演奏时钟核对各音的弦号、把位、指位、同时占用和换把间隔。覆盖表将指法搜索列入 `scope.python_only`，将演奏时钟列入 `scope.projected`。生成声明后，`audit` 为 `pending`。若某位演奏者在给定域内无解或耗尽搜索预算仍未取得见证，覆盖表将该项标为 `missing` 并记录原因，其他演奏者已有的声明保留。
 
 `keyboard_reduction` 把多声部实谱分配到一位钢琴演奏者的双手。`preserve` 中的声部和带锁定字段的声部按原音高、时值保留。若原音高无法全部容纳，其余音按启发式顺序尝试移八度或省略。每手最多五音，跨度以半音计算。`kept` 和 `omitted` 分别记录保留和省略的源事件。无法保留指定材料时返回 `None` 和冲突位置。连音线片段须先合并，打击乐默认省略。
 
@@ -463,7 +516,8 @@ assert verify_plan(plan,candidate.score,candidate.harmony)['status'] == 'passed'
 `performance_midi` 按演奏时钟写出变速、力度、起音偏移及延音踏板。`sustain` 按演奏者指定有序且不重叠的拍位区间。踏板端点固定，同一演奏者的各声部同步发送 MIDI CC64。踏板只改变延音效果，指距、手指占用和负荷仍按实际按键时段计算。每四分音符 9600 刻度，报告中的 `max_error_us` 为最大的时间量化误差，单位为微秒。两个时间点合并到同一刻度时拒绝导出。含踏板的工程在交付包中额外保存 `performance.mid` 和 `performance.json`。
 
 ```python
-from Services.Composer import Note, Plan, current, performance_midi, solve
+from pathlib import Path
+from Services.Composer import Note, Plan, current, performance_midi, solve, write_project
 
 plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'p': (60, 72)})
 plan = plan.line('p', [Note(60), Note(64), Note(67), Note(72)])
@@ -472,8 +526,16 @@ plan = plan.perform(seed=8, jitter_ms=12, tempi=[(2, 120)], velocity={'p': 87},
                     sustain={'solo': [(0, '3/2'), (2, 4)]})
 result = solve(plan, max_solutions=1)
 project = result.select(result.candidates[0]).commit()
+write_project(project, 'performance-project.json')
 payload, timing = performance_midi(current(project))
 assert payload.startswith(b'MThd') and timing['tracks'][0]['pedal_intervals'] == 2
+Path('performance-sdk.mid').write_bytes(payload)
+```
+
+在同一库外目录执行以下命令，从保存的工程导出演奏版 MIDI。命令输出时间量化报告，`performance-cli.mid` 与 SDK 生成的 `performance-sdk.mid` 应逐字节相同。
+
+```sh
+musiclib-composer export performance-project.json performance-midi performance-cli.mid
 ```
 
 `exchange(current(project), fmt)` 返回导出字节和损失报告，`export` 命令输出同一份 JSON 报告。程序重读交换文件，核对每个声部的实音、起音、发声时长和结束时刻。MusicXML 总谱与分谱记录弱起、拍号变化及移调乐器的记谱音。跨小节音按小节线拆分，回读时按同声部、连续时间和同音高合并延音线。跨小节休止按小节拆分。MIDI 超过 15 个声部时使用多个端口，鼓组使用各端口的第 10 通道。播放端需要支持 MIDI 端口路由。MIDI 和 LilyPond 省略变化节拍，MIDI 的微秒/拍量化记入损失报告。演奏者、原生调律与规则信息请从工程读取。带新编制或节拍表的交付包另存 `projection.json`。

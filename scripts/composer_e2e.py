@@ -43,6 +43,10 @@ def main() -> None:
         for snippet in snippets:
             if snippet != caller:
                 run(folder, ['python','-I','-c',snippet])
+        export, = (s for s in shell if ' performance-midi ' in s)
+        run(folder, shlex.split(export))
+        if (folder/'performance-cli.mid').read_bytes() != (folder/'performance-sdk.mid').read_bytes():
+            raise ValueError('installed CLI and SDK produced different performance MIDI bytes')
         for name in ('band', 'movements'):
             command, = re.findall(rf'`python (examples/composer_{name}\.py \d+ [\w.-]+\.json)`', text)
             script, seed, output = shlex.split(command)
