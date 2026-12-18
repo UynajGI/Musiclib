@@ -640,7 +640,7 @@ def _path_changes(lines, data, score, pairs, test):
         lines.append(f'def {name} : List (Duration × Duration) :=\n  [{values}]')
     lines.append(_PATH_CHANGES)
 
-    active = {p: [] for p in voices}
+    active: dict[str, list[tuple]] = {p: [] for p in voices}
     crossing = set()
     offset = q(0)
     for start, stop in sections:

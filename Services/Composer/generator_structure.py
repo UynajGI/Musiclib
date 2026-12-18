@@ -277,21 +277,21 @@ def structural(data, lines):
     for entry in data.get('contours',[]):
         p = entry['part']
         start,end = section_span(data,entry['section'])
-        notes = [(a,x) for a,_,x in lines[p] if x and start<=a<end]
-        if not notes:
+        contour_notes = [(a,x) for a,_,x in lines[p] if x and start<=a<end]
+        if not contour_notes:
             yield 'phrase_silent',[],lambda: False
             continue
         peak = entry['peak']
         if peak is not None:
-            top = next((x for a,x in notes if a==q(peak)),None)
+            top = next((x for a,x in contour_notes if a==q(peak)),None)
             yield 'climax_onset',[],lambda top=top: top is not None
             if top:
-                for _,x in notes:
+                for _,x in contour_notes:
                     if x!=top:
                         yield 'climax',[top,x],lambda a,b: a>b
         degree = entry['ending']
         if degree:
-            t,x = notes[-1]
+            t,x = contour_notes[-1]
             pc = scale(local_key(data,t))[degree-1]
             yield 'phrase_ending',[x],lambda k,pc=pc: k%12==pc
 
