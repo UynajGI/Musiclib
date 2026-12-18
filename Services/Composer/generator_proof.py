@@ -6,7 +6,7 @@ import re
 
 from . import composer as c, parallel_proof
 from .generator_check import midi, verify_plan
-from .generator_harmony import harmony_parts
+from .generator_harmony import analyze, harmony_parts, section_cadence_slots
 from .generator_plan import Plan, boundary, q
 from .generator_rules import bounds, formal_rules, parallel_rules
 from .generator_structure import fragment, valid_window
@@ -186,6 +186,37 @@ def _motive(lines, data, score, item, i, _test):
     _test(lines,f'motive_{i}',_all(tests),ok)
 
 
+def _section_cadences(lines, data, report, test):
+    from .generator_structure import section_span
+    lines.append('''
+def closingSpan (t u : Duration) (a : Harmony.Analysis) (label : String) (size : Nat)
+    (choices : List (String × Harmony.Analysis × Nat)) : Bool :=
+  decide ((label, a, size) ∈ choices) && a.valid &&
+    (a.kind.bass? a.key a.inversion).any fun bass ↦ checkSpan t u (pc bass) (fullChord a size)
+''')
+    slots = section_cadence_slots(data)
+    voice = data['names'].index(harmony_parts(data)[0])
+    for n, (section, i) in enumerate(slots.items()):
+        start, end = section_span(data, section)
+        left, right = data['track'][i-1:i+1]
+        s, t, u = (_duration(q(x)) for x in (left['start'], right['start'], right['end']))
+        checks = [f'decide ({_duration(start)} ≤ {s} ∧ {s} < {t} ∧ {t} < {u} ∧ {u} = {_duration(end)})']
+        for j, a, b in ((i-1, s, t), (i, t, u)):
+            span = data['track'][j]
+            row = report['harmony'][j]
+            choices = []
+            for symbol in span['choices']:
+                chord = analyze(span['key'], symbol)
+                choices.append(f'("{symbol}", {_analysis(chord)}, {len(chord["tones"])})')
+            checks.append(f'closingSpan {a} {b} analysis{j} "{row["symbol"]}" {len(row["chord"])} '
+                          f'[{", ".join(choices)}]')
+        form = data['section_cadences'][section]
+        checks.append(f'cadenceOK .{form} analysis{i-1} analysis{i} {t} certifiedScore.voices[{voice}]')
+        name = f'section_cadence_{n}'
+        test(lines, name, _all(checks), report['section_cadences'][n]['valid'])
+        yield name
+
+
 def _library(lines,data,score,report,_test):
     scope = []
     if data.get('chorale'):
@@ -199,7 +230,7 @@ def _library(lines,data,score,report,_test):
                     'inversion','distribution','function','cadence','resolution','leap','voice_leading','overlap'}
         _test(lines,'chorale',expr,not any(v['kind'] in failures for v in report['violations']))
         scope.append(test)
-    elif 'track' in data:
+    if 'track' in data and (not data['chorale'] or data.get('section_cadences')):
         if 'import Syntax.RuleSet' not in lines:
             lines.insert(1,'import Syntax.RuleSet')
         from .generator_timeline import harmonic_voices
@@ -219,6 +250,9 @@ def checkSpan (t u : Duration) (bass : Int) (tones : List Int) : Bool :=
     {voices}.all (fun v ↦ (timeline v).all (fun e ↦
       if t < e.start ∧ e.start < u then bassAt e.start bass else true))
 ''')
+        if data.get('section_cadences'):
+            scope.extend(_section_cadences(lines, data, report, _test))
+    if 'track' in data and not data['chorale']:
         for i,row in enumerate(report['harmony']):
             bass = row['analysis']['bass']
             span = f'{_duration(q(row["start"]))} {_duration(q(row["end"]))}'
@@ -437,7 +471,7 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False):
     if 'fingerings' in data:
         python_only.append('string_fingering_search')
     if data.get('section_cadences'):
-        python_only.append('section_cadences')
+        projected.append('section_bounds_and_chord_domains')
     if any('direction' in item.get('relative', {}) for line in data['lines'].values() for item in line):
         python_only.append('relative_transform')
     uncovered = ['domain_optimality','listening']
@@ -531,6 +565,10 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
         rows.append(dict(rule=rule,instances=[instance],count=1,truth=truth,violations=int(not truth),
                          cost=[0,1],declaration=name+'_checked',source=source,generation='hard',expression=expr))
 
+    for i, item in enumerate(report.get('section_cadences', [])):
+        relation(f'section_cadence_{i}', 'section_cadence', dict(section=item['section'], form=item['form']),
+                 item, 'generator_structure.check_section_cadences')
+        rows[-1]['rule']['id'] = 'section_cadence:' + item['section']
     for part, alignment in report.get('lyrics', {}).items():
         index = data['names'].index(part)
         relation(f'lyric_onsets_{index}', 'lyric_onsets', dict(part=part, onsets=[r['onset'] for r in alignment]),

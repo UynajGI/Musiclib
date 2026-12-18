@@ -198,9 +198,9 @@ def _rules(data):
              checker='string_fingering', lean=f'fingering_{i}_checked', reads=['pitch', 'onset', 'duration', 'performance'])
         for i, player in enumerate(data.get('fingerings', {}))] + [
         dict(id='section_cadence:' + name, version=1, scope=name, propagation=True,
-             checker='generator_structure.check_section_cadences', lean=None,
+             checker='generator_structure.check_section_cadences', lean=f'section_cadence_{i}_checked',
              reads=['pitch', 'onset', 'duration', 'harmony'])
-        for name in data.get('section_cadences', {})] + [
+        for i, name in enumerate(data.get('section_cadences', {}))] + [
         dict(id='workload:' + player, version=1, scope=player, propagation=True,
              checker='ensemble.workloads', lean=f'workload_{i}_checked', reads=['onset', 'duration', 'rest', 'performance'])
         for i, player in enumerate(data.get('workloads', {}))] + [

@@ -409,7 +409,6 @@ def _verify(data, score, harmony, performance, cached, dependencies):
         report['section_cadences'] = checks
         issues.extend(item for item in checks if not item['valid'])
         report['status'] = 'failed' if issues else 'passed'
-        report['coverage']['unverified'].append('section_cadences_lean')
     if 'performance' in data:
         report['cues'] = [dict(beat=t,seconds=pair(times[q(t)])) for t in settings['cues']]
         if 'sustain' in settings:

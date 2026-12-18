@@ -75,6 +75,7 @@ def declarations(data, fingerings=None):
     for label in ('phrase', 'contour', 'texture'):
         names.extend(f'{label}_{i}' for i, _ in enumerate(data.get(label + 's', [])))
     names.extend(f'pattern_{i}' for i, e in enumerate(data.get('textures', [])) if e['pattern'])
+    names.extend(f'section_cadence_{i}' for i, _ in enumerate(data.get('section_cadences', {})))
     if 'track' in data and not data['chorale']:
         indices = [data['names'].index(p) for p in harmony_parts(data)]
         if 'pedal_bass' in data:
@@ -575,7 +576,7 @@ def emit(lines, data, score, report, analysis, test):
     species = data.get('first_species')
     witnesses = any(row['status'] == 'feasible' for row in report.get('fingerings', {}).values())
     if not any((structure, data['shares'], ordinary, data.get('densities'), windows, species,
-                data.get('lyrics'), data.get('workloads'), witnesses)):
+                data.get('lyrics'), data.get('workloads'), witnesses, data.get('section_cadences'))):
         return []
     if 'import Syntax.RuleSet' not in lines:
         lines.insert(1, 'import Syntax.RuleSet')
@@ -653,7 +654,7 @@ def emit(lines, data, score, report, analysis, test):
         for name, expr, ok in _structure(data, score, report):
             test(lines, name, expr, ok)
             scope.append(name)
-    if 'track' in data and not data['chorale']:
+    if ordinary or data.get('section_cadences'):
         lines.insert(1, 'import Syntax.Harmony.PartWriting')
         voices = harmonic_voices(data)
         lines.append(_HARMONY.replace('certifiedScore.voices.filterMap',voices+'.filterMap'))
@@ -670,6 +671,7 @@ def pedalOK (v : Voice) (first : Harmony.Analysis) (last : List Int) : Bool :=
 ''')
         for i, row in enumerate(report['harmony']):
             lines.append(f'def analysis{i} : Harmony.Analysis := {analysis(row["analysis"])}')
+    if ordinary:
         for name, expr, ok in _harmony(data, score, report):
             test(lines, name, expr, ok)
             scope.append(name)

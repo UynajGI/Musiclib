@@ -1,9 +1,13 @@
 from copy import deepcopy
 from fractions import Fraction
 import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
-from Services.Composer import Note, Plan, Rest, build_score, section_cadence, solve, verify_plan
+from Services.Composer import (Note, Plan, Rest, audit_generator, build_score, evidence_coverage,
+                               generator_certificate, section_cadence, solve, verify_plan)
 
 
 PARTS = {'top': (60, 76), 'bass': (36, 54)}
@@ -59,6 +63,32 @@ class SectionCadence(unittest.TestCase):
                 self.assertEqual(report['status'], 'failed' if failures else 'passed')
                 self.assertEqual([c['section'] for c in report['section_cadences'] if not c['valid']], failures)
                 self.assertEqual([c['section'] for c in report['violations'] if c['kind'] == 'section_cadence'], failures)
+
+    def test_section_declarations(self):
+        for args in section_cadence_audit_cases():
+            coverage = evidence_coverage(*args)
+            rows = [r for r in coverage['rules'] if r['rule'].get('kind') == 'section_cadence']
+            self.assertEqual(len(rows), 2)
+            self.assertNotIn('section_cadences', coverage['scope']['python_only'])
+            for i, row in enumerate(rows):
+                self.assertEqual(row['declaration'], f'section_cadence_{i}_checked')
+                self.assertEqual(row['truth'], row['instances'][0]['valid'])
+                self.assertEqual(row['expression'].count('closingSpan '), 2)
+                self.assertIn('cadenceOK', row['expression'])
+                self.assertIn(row['expression'], generator_certificate(*args)['source'])
+
+    @unittest.skipUnless(os.environ.get('COMPOSER_LEAN_ROOT'), 'requires built Musiclib')
+    def test_section_kernel(self):
+        from Services.Composer.test_generator_integration import satb
+        root = Path(os.environ['COMPOSER_LEAN_ROOT'])
+        plan = section_cadence(satb(), 'close', 'perfectAuthentic')
+        candidate = solve(plan, max_solutions=1).candidates[0]
+        cases = [*section_cadence_audit_cases(), (plan, candidate.score, candidate.harmony)]
+        with TemporaryDirectory() as directory:
+            for i, args in enumerate(cases):
+                with self.subTest(index=i):
+                    cert = audit_generator(*args, Path(directory) / f'Ending{i}.lean', root)
+                    self.assertIn('ComposerProof.section_cadence_0_checked', cert['axioms'])
 
     def test_pickup_meter_change_modulation_and_held_note(self):
         plan = Plan(key='C major', meter=(2, 4), parts=PARTS, sections=[('q', 1), ('a', 1)],

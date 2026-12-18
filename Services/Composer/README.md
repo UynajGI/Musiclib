@@ -513,7 +513,7 @@ assert verify_plan(plan,candidate.score,candidate.harmony)['status'] == 'passed'
 
 `plan.perform(seed=8, jitter_ms=50, cues=[3], tempi=[(2,120)], velocity={'x':91})` 从第 2 拍起将速度设为每分钟 120 个四分音符，将 x 声部的演奏力度设为 91。拍位从 0 开始。相同拍位在各声部使用同一偏移，幅度不超过 50 毫秒和两侧相邻时间间距的三分之一。曲首、曲尾、变速点和第 3 拍提示点固定。`candidate.evidence['performance']` 记录以秒为单位的有理时间，`candidate.evidence['cues']` 记录提示点。管乐换气按实际秒数检查。演奏层随工程保存，交换格式仍采用谱面时间和原事件力度。
 
-`performance_midi` 按演奏时钟写出变速、力度、起音偏移及延音踏板。`sustain` 按演奏者指定有序且不重叠的拍位区间。踏板端点固定，同一演奏者的各声部同步发送 MIDI CC64。踏板只改变延音效果，指距、手指占用和负荷仍按实际按键时段计算。每四分音符 9600 刻度，报告中的 `max_error_us` 为最大的时间量化误差，单位为微秒。两个时间点合并到同一刻度时拒绝导出。含踏板的工程在交付包中额外保存 `performance.mid` 和 `performance.json`。
+`performance_midi` 按演奏时钟写出变速、力度、起音偏移及延音踏板。弦乐声部指定 `technique='pizzicato'` 后，发声时使用零基 GM 音色 45，休止或声部结束时恢复基础音色。导出报告的 `techniques` 按声部列出映射结果。`unmapped` 表示保留基础音色。`sustain` 按演奏者指定有序且不重叠的拍位区间。踏板端点固定，同一演奏者的各声部同步发送 MIDI CC64。踏板只改变延音效果，指距、手指占用和负荷仍按实际按键时段计算。每四分音符 9600 刻度，报告中的 `max_error_us` 为最大的时间量化误差，单位为微秒。两个时间点合并到同一刻度时拒绝导出。含踏板的工程在交付包中额外保存 `performance.mid` 和 `performance.json`。
 
 ```python
 from pathlib import Path
