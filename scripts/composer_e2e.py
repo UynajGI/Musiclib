@@ -47,7 +47,7 @@ def main() -> None:
         run(folder, shlex.split(export))
         if (folder/'performance-cli.mid').read_bytes() != (folder/'performance-sdk.mid').read_bytes():
             raise ValueError('installed CLI and SDK produced different performance MIDI bytes')
-        for name in ('band', 'movements', 'orchestral', 'media'):
+        for name in ('band', 'movements', 'orchestral', 'media', 'jazz', 'completion', 'modes'):
             command, = re.findall(rf'`python (examples/composer_{name}\.py \d+ [\w.-]+)`', text)
             script, seed, output = shlex.split(command)
             run(folder, ['python','-I',str(root/script),seed,output])

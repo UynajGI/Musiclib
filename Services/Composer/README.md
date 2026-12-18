@@ -175,6 +175,14 @@ assert candidate.harmony == ['IV', 'I']
 assert [e['duration'] for e in candidate.score['voices'][0]] == [[3, 1], [1, 1]]
 ```
 
+### 生成、补全和局部改写
+
+安装 SDK 后，从仓库根目录运行以下示例。每个程序都会保存并重读原生工程。
+
+- `python examples/composer_completion.py 17 completion.json` 用相同规则生成两份不同的三声部谱，再分别固定旋律、低音或和弦补全。`completion.json` 保存固定旋律的原版和第二小节从 IV 改配为 ii 的版本。另四份工程的文件名分别含 `empty`、`alternative`、`bass` 和 `chords`。替换旋律时，第二小节须兼容两种和弦。
+- `python examples/composer_jazz.py 17 jazz.json` 在 Dm7–G7–Cmaj7 上生成旋律，锁定低音后依次替换 G7 小节的旋律文法和钢琴伴奏。可追加 `--bass 50 43 48 --direction 1 --melody-weights 1 6 --piano-weights 1 6` 调整低音、趋近方向和两组权重。
+- `python examples/composer_modes.py 17 modes.json` 在五声音阶和四拍节奏周期上叠加全音程十二音列，把中段的倒影改为逆行倒影。追加 `--mode dorian-v1 --cycle 3 --opening do me --prefix 0 1 3 --form R` 可固定多利亚调式的开头和音列前三个音级，补全后将中段改为逆行。
+
 ### 骨干音变奏
 
 `develop` 默认逐事件核对时值和音高。传入 `anchors` 时，每对序号指定源窗口和目标窗口中的一个实音。序号从零开始，休止占位。使用 `reverse=True` 时先逆行源窗口再编号。一个源音可用于多个目标位置，每个目标位置只允许指定一次。`stretch` 仍决定目标窗口的总长。省略的源事件和自由的目标事件分别记入覆盖表的 `omitted` 和 `free`。
