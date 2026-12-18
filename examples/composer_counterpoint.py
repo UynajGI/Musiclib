@@ -1,9 +1,5 @@
 import argparse
 from pathlib import Path
-import sys
-
-if __name__ == '__main__':
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from Services.Composer import (Note, Plan, Rest, current, in_scale, music_rule, read_project,
                                recheck, solve, verify, verify_plan, windows, write_project)

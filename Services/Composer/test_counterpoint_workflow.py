@@ -13,7 +13,8 @@ class CounterpointWorkflow(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         with TemporaryDirectory() as folder:
-            subprocess.run([sys.executable, counterpoint.__file__, '17', 'counterpoint.json'], cwd=folder, check=True)
+            subprocess.run([sys.executable, '-m', 'examples.composer_counterpoint', '17', Path(folder) / 'counterpoint.json'],
+                           cwd=Path(counterpoint.__file__).resolve().parents[1], check=True)
             cls.projects = {'empty': read_project(Path(folder) / 'counterpoint.empty.json'),
                             'completion': read_project(Path(folder) / 'counterpoint.json')}
 
