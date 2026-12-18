@@ -1,6 +1,7 @@
 from . import composer as c
 from .generator_check import derivations, midi
-from .generator_harmony import cadence_ok, connects, harmony_parts, resolution, track
+from .generator_harmony import (_diatonic, _suspension_events, cadence_ok, connects, harmony_parts,
+                                resolution, suspension_slots, track)
 from .generator_plan import boundary, q, scale, section_bars
 from .generator_structure import phrase_rows, section_span, structural
 
@@ -80,9 +81,12 @@ def declarations(data, fingerings=None):
         indices = [data['names'].index(p) for p in harmony_parts(data)]
         if 'pedal_bass' in data:
             names.append('pedal_bass')
+        suspensions = suspension_slots(data)
         for i in range(1, len(data['track'])):
             if data['functional']:
                 names.append(f'function_{i}')
+            if i in suspensions:
+                names.append(f'suspension_{i}_{data["names"].index(suspensions[i])}')
             names.extend(f'resolution_{i}_{j}' for j in indices)
         if data['cadence']:
             names.append('cadence')
@@ -258,6 +262,31 @@ def cadenceOK (form : Harmony.Cadence) (a b : Harmony.Analysis) (t : Duration)
 '''
 
 
+_SUSPENSION = '''
+def suspensionRelease? (a b : Harmony.Analysis) (t u : Duration) (v : Voice) : Option Duration := do
+  let e ← (timeline v).find? fun e ↦ decide (e.start < t ∧ t < e.stop ∧ e.stop < u)
+  let x ← e.pitch
+  let y ← atBoundary e.stop false v
+  let m : Harmony.Motion := ⟨x, y⟩
+  let tones := (b.kind.tones b.key).map pc
+  if ((a.kind.tones a.key).map pc).contains (pc x) && !(tones.contains (pc x)) &&
+      tones.contains (pc y) && m.stepDown then
+    return e.stop
+  else none
+'''
+
+
+def suspension_at(line, t, stop, a, b):
+    events = [(l, r, e if e['pitch'] else None) for l, r, e in line]
+    _, held, end, target = _suspension_events(events, t, stop)
+    if not held or not target:
+        return held, target, None
+    x, y = midi(held), midi(target)
+    valid = (x % 12 in a['tones'] and x % 12 not in b['tones'] and y % 12 in b['tones']
+             and x - y in (1, 2) and _diatonic(held['pitch']) - _diatonic(target['pitch']) == 1)
+    return held, target, end if valid else None
+
+
 def _grammar_expr(window, cfg, rows):
     roles = dict(C='chord', S='scale', A='approach', R='rest', L='colour', X='anyNote')
     choices = ['[' + ', '.join(f'(.{roles[r]}, {_dur(d)})' for r, d in row['events']) + ']'
@@ -325,6 +354,7 @@ def _harmony(data, score, report):
               and all(midi(e) is None or key<=midi(e) for line in lines.values() for _,_,e in line))
         yield 'pedal_bass', (f'pedalOK {_voice(data,data["pedal_bass"])} analysis0 '
                              f'(fullChord analysis{last} {len(report["harmony"][last]["chord"])})'), ok
+    suspensions = suspension_slots(data)
     for i, (a,b) in enumerate(zip(analyses, analyses[1:]), 1):
         t = q(data['track'][i]['start'])
         pair = f'analysis{i-1} analysis{i}'
@@ -336,8 +366,15 @@ def _harmony(data, score, report):
         for j, line in lines.items():
             left = next((midi(e) for l,r,e in line if l < t <= r), None)
             right = next((midi(e) for l,r,e in line if l <= t < r), None)
-            ok = left is None or resolution(a, b, left, right, data['version'])
-            expr = f'boundaryOK {pair} {_dur(t)} certifiedScore.voices[{j}]'
+            if data['names'][j] == suspensions.get(i):
+                stop = q(data['track'][i]['end'])
+                held, target, release = suspension_at(line, t, stop, a, b)
+                yield f'suspension_{i}_{j}', f'release{i}.isSome', release is not None
+                ok = release is not None and resolution(a, b, midi(held), midi(target), data['version'])
+                expr = f'release{i}.any (fun r ↦ boundaryOK {pair} r certifiedScore.voices[{j}])'
+            else:
+                ok = left is None or resolution(a, b, left, right, data['version'])
+                expr = f'boundaryOK {pair} {_dur(t)} certifiedScore.voices[{j}]'
             yield f'resolution_{i}_{j}', expr, ok
             if j == indices[0] and data['cadence'] and i == len(analyses)-1:
                 expr = f'cadenceOK .{data["cadence"]} {pair} {_dur(t)} certifiedScore.voices[{j}]'
@@ -671,6 +708,12 @@ def pedalOK (v : Voice) (first : Harmony.Analysis) (last : List Int) : Bool :=
 ''')
         for i, row in enumerate(report['harmony']):
             lines.append(f'def analysis{i} : Harmony.Analysis := {analysis(row["analysis"])}')
+    if data.get('suspensions'):
+        lines.append(_SUSPENSION)
+        for i, part in suspension_slots(data).items():
+            row = data['track'][i]
+            lines.append(f'def release{i} := suspensionRelease? analysis{i-1} analysis{i} '
+                         f'{_dur(row["start"])} {_dur(row["end"])} {_voice(data, part)}')
     if ordinary:
         for name, expr, ok in _harmony(data, score, report):
             test(lines, name, expr, ok)

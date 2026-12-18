@@ -6,7 +6,7 @@ import re
 
 from . import composer as c, parallel_proof
 from .generator_check import midi, verify_plan
-from .generator_harmony import analyze, harmony_parts, section_cadence_slots
+from .generator_harmony import analyze, harmony_parts, section_cadence_slots, suspension_slots
 from .generator_plan import Plan, boundary, q
 from .generator_rules import bounds, formal_rules, parallel_rules
 from .generator_structure import fragment, valid_window
@@ -253,6 +253,16 @@ def checkSpan (t u : Duration) (bass : Int) (tones : List Int) : Bool :=
         if data.get('section_cadences'):
             scope.extend(_section_cadences(lines, data, report, _test))
     if 'track' in data and not data['chorale']:
+        suspensions = suspension_slots(data)
+        if suspensions:
+            from .generator_timeline import suspension_at
+            lines.append(f'''
+def suspendedSpan (t u r : Duration) (bass : Int) (tones : List Int) : Bool :=
+  let keys := {voices}.filterMap (sounding t)
+  match keys.filter (fun k ↦ !(tones.contains (k % 12))) with
+  | [k] => checkSpan t r bass (k % 12 :: tones) && checkSpan r u bass tones
+  | _ => false
+''')
         for i,row in enumerate(report['harmony']):
             bass = row['analysis']['bass']
             span = f'{_duration(q(row["start"]))} {_duration(q(row["end"]))}'
@@ -260,7 +270,18 @@ def checkSpan (t u : Duration) (bass : Int) (tones : List Int) : Bool :=
             if data['version'] >= 2:
                 expr = (f'Harmony.Analysis.valid analysis{i} && '
                         f'checkSpan {span} {bass} (fullChord analysis{i} {len(row["chord"])})')
-            valid = not row['outside'] and row['bass'] is not None and all(w['valid'] for w in row['bass_windows'])
+            supported = not row['outside']
+            if i in suspensions:
+                voice = score['voices'][data['names'].index(suspensions[i])]
+                held, _, release = suspension_at(c._time_voice(voice), q(row['start']), q(row['end']),
+                                                 report['harmony'][i-1]['analysis'], row['analysis'])
+                supported = (release is not None and row['outside'] == [midi(held)] and
+                             all(midi(e) % 12 in row['chord'] for p in harmony_parts(data)
+                                 for l, r, e in c._time_voice(score['voices'][data['names'].index(p)])
+                                 if l <= release < r and e['pitch']))
+                expr = (f'Harmony.Analysis.valid analysis{i} && release{i}.any (fun r ↦ '
+                        f'suspendedSpan {span} r {bass} (fullChord analysis{i} {len(row["chord"])}))')
+            valid = supported and row['bass'] is not None and all(w['valid'] for w in row['bass_windows'])
             _test(lines,f'span_{i}',expr,valid)
             scope.append(f'sonority_and_inversion:{i}')
     if data.get('motives'):
@@ -631,6 +652,8 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
             relation('pedal_bass','pedal_bass',dict(part=data['pedal_bass']),
                      dict(events=score['voices'][-1],checks=checks),'generator_harmony.harmony_constraints')
         if data['version'] >= 2:
+            from .generator_timeline import suspension_at
+            suspensions = suspension_slots(data)
             for i in range(1,len(harmony)):
                 boundary_data = dict(beat=data['track'][i]['start'],left=harmony[i-1],right=harmony[i])
                 if data['functional']:
@@ -639,7 +662,17 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
                 for part in harmony_parts(data):
                     j = data['names'].index(part)
                     t = q(boundary_data['beat'])
-                    notes = [e for a,b,e in c._time_voice(score['voices'][j]) if a<=t<=b]
+                    line = c._time_voice(score['voices'][j])
+                    notes = [e for a,b,e in line if a<=t<=b]
+                    if part == suspensions.get(i):
+                        end = data['track'][i]['end']
+                        left, right = report['harmony'][i-1:i+1]
+                        held, target, _ = suspension_at(line, t, q(end), left['analysis'], right['analysis'])
+                        if target:
+                            notes.append(target)
+                        relation(f'suspension_{i}_{j}', 'suspension',
+                                 dict(boundary_data, slot=i, part=part, end=end),
+                                 dict(events=notes, held=held, target=target), 'generator_timeline.suspension_at')
                     relation(f'resolution_{i}_{j}','resolution',dict(boundary_data,part=part),
                              dict(events=notes),'generator_harmony.resolution')
                 if data['cadence'] and i==len(harmony)-1:
