@@ -492,6 +492,8 @@ musiclib-composer export media.json path-midi game.mid
 
 `performance_midi(version, follow_path=True)` 与 `path-midi` 使用同一条 `Plan.media` 路径。每次进入段落时恢复原段的速度，保留段内的速度变化、力度与演奏偏移。踏板在切换处释放，进入下一段时按该段原有的踏板状态重新按下。路径首尾可以截取休止，不能截断发声事件。报告中的 `path_cues` 按播放顺序给出每次提示的路径序号、起音事件、秒数、帧位置和 MIDI 刻度。默认演奏导出仍按原谱顺序播放。
 
+安装 FluidSynth 并设置 `COMPOSER_SOUNDFONT` 指向本地音色库后，运行 `python examples/composer_media_audio.py media.json output-dir`。脚本生成 `game.mid` 和 `game.wav`，按演奏时钟定位段落接缝，测量接缝左右各 5 毫秒的峰值与相邻采样差。`tail_seconds` 记录路径结束后的文件时长，`tail_active_seconds` 记录到最后一个达到活动阈值的采样帧的时长。
+
 `Plan.media` 接收精确帧率 `fps`。每个提示点按声部、四分音符拍数、目标帧序号、允许帧误差传入。该声部须在指定位置发音。提示点和切换段界不加随机时间偏移。切换边 `edges` 指定源段和目标段，可以回到同一段。源段终点和目标段起点均须为事件边界，逐声部比较实音半音值或同时休止。`path` 只允许沿已声明的边行进。`evidence['media']` 中的 `duration` 以秒计，按路径累计每段在原谱速度表下的时长。帧提示以原谱开始为零点。此处检查符号谱接缝，渲染尾音另测。
 
 ```python

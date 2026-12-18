@@ -89,9 +89,11 @@ def verify_musicxml(path, version):
         if len(transposes) != int(shift != 0):
             raise ValueError(f'{location}: unexpected transposition declaration')
         if shift:
-            attrs = part.find('measure/attributes')
-            semitones = int(attrs.findtext('transpose/chromatic', '0'))
-            octaves = int(attrs.findtext('transpose/octave-change', '0'))
+            transpose = part.find('measure[1]/attributes/transpose')
+            if transpose is None:
+                raise ValueError(f'{location}: missing initial transposition')
+            semitones = int(transpose.findtext('chromatic', '0'))
+            octaves = int(transpose.findtext('octave-change', '0'))
             if semitones + 12 * octaves != -shift:
                 raise ValueError(f'{location}: transposition mismatch')
         if len(decoded) != len(line):
