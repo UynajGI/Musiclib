@@ -54,7 +54,8 @@ class RelativeTransform(unittest.TestCase):
                     score['voices'][0][index]['pitch']['alter'] += 1
                 args = plan, score, candidate.harmony
                 coverage = evidence_coverage(*args)
-                rows = {r['rule']['index']: r for r in coverage['rules'] if r['rule']['kind'] == 'relative_transform'}
+                rows = {r['rule']['parameters']['index']: r for r in coverage['rules']
+                        if r['rule']['kind'] == 'relative_transform'}
                 self.assertEqual(set(rows), {0, 2, 3})
                 self.assertEqual({i for i,r in rows.items() if not r['truth']},
                                  set() if index is None else {0, 2} if index == 0 else {index})

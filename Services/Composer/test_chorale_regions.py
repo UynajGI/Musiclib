@@ -96,8 +96,11 @@ class ChoraleRegions(unittest.TestCase):
         plan = Plan(key='F# major', meter=(1, 4), sections=[('A', 1), ('B', 1)], parts=PARTS)
         plan = plan.progression([(1, 'I'), (1, 'I')], keys={'B': 'Gb major'}, chorale=True)
         for part, key in zip('atb', (61, 58, 42)):
-            plan = plan.line(part, [Note(key), Note(key)])
-        split = solve(plan.line('s', [Note(66), Note(66)]))
+            plan = plan.line(part, [Note([key]), Note([key])])
+        fixed = solve(plan.line('s', [Note(66), Note(66)]))
+        self.assertFalse(fixed.feasible)
+        self.assertIn('spelling', {v['kind'] for r in fixed.record['complete'] for v in r['violations']})
+        split = solve(plan.line('s', [Note([66]), Note([66])]))
         self.assertTrue(split.feasible)
         self.assertEqual([e['pitch']['letter'] for e in split.candidates[0].score['voices'][0]], ['F', 'G'])
         held = solve(plan.line('s', [Note(66, 2)]))
