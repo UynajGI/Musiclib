@@ -53,13 +53,15 @@ def _change_pairs(data):
                 yield f'switch_{i}_{j}',i,j,delays[player]
 
 
-def declarations(data):
+def declarations(data, fingerings=None):
     if data['version'] < 2:
         return []
     names = [f'grammar_{i}' for i, _ in enumerate(_hard(data))]
     if 'first_species' in data:
         names.append('first_species')
     names.extend(f'workload_{i}' for i, _ in enumerate(data.get('workloads', {})))
+    names.extend(f'fingering_{i}' for i, player in enumerate(data.get('fingerings', {}))
+                 if fingerings is None or fingerings[player]['status'] == 'feasible')
     names.extend(f'lyric_onsets_{i}' for i, part in enumerate(data['names']) if part in data.get('lyrics', {}))
     names.extend(f'density_{i}' for i,_ in enumerate(data.get('densities', [])))
     if 'media' in data:
@@ -380,6 +382,88 @@ def workloadOK (clock : List (Duration × Duration)) (width limit : Duration) (v
 '''
 
 
+_FINGERING = '''
+structure StringSetup where
+  tuning : List Int
+  positions : List Nat
+  offsets : List Nat
+  compass : Instruments.Band
+  capacity : Nat
+  maxStopped : Nat
+  shift : Duration
+
+structure StringStop where
+  course : Nat
+  position : Nat
+  finger : Nat
+  fret : Nat
+
+def stringMatches (cfg : StringSetup) (n : Instruments.Note) (s : StringStop) : Bool :=
+  let key := n.pitch.chromatic
+  decide (n.start < n.stop ∧ cfg.compass.contains key ∧ 0 < s.course) &&
+  (cfg.tuning[s.course - 1]?).any fun root ↦
+    decide (key = root + s.fret) &&
+    if s.finger = 0 then decide (s.position = 0 ∧ s.fret = 0)
+    else cfg.positions.contains s.position && (cfg.offsets[s.finger - 1]?).any fun d ↦
+      decide (0 < s.position ∧ s.fret = s.position + d)
+
+def stringTogether (cfg : StringSetup) (x y : Instruments.Note × StringStop) : Bool :=
+  let (a, u) := x
+  let (b, v) := y
+  let stopped := u.finger != 0 && v.finger != 0
+  let travel : Nat → Duration := fun d ↦ if d = 0 then 0 else cfg.shift
+  let span := cfg.offsets.getLast?.getD 0
+  (!stopped || decide (Instruments.Strings.Shift travel a b u.position v.position)) &&
+    (decide (¬ a.overlaps b) || (u.course != v.course &&
+      (!stopped || (u.finger != v.finger && decide (Instruments.within span u.fret v.fret)))))
+
+def fingeringOK (cfg : StringSetup) (clock : List (Duration × Duration))
+    (vs : List Voice) (stops : List StringStop) : Bool :=
+  let atTime := fun t : Duration ↦ (clock.find? (fun p ↦ decide (p.1 = t))).map Prod.snd
+  let ns := Instruments.notes ⟨vs⟩
+  let timed : List Instruments.Note := ns.filterMap fun n ↦ do
+    let a ← atTime n.start
+    let b ← atTime n.stop
+    return { n with start := a, stop := b }
+  let rows := timed.zip stops
+  !ns.isEmpty && decide (ns.length = timed.length ∧ ns.length = stops.length) &&
+    decide (rows.Pairwise (fun x y ↦ stringTogether cfg x y = true)) &&
+    rows.all fun (n, s) ↦
+      let held := rows.filter fun r ↦ decide (r.1.active n.start)
+      let stopped := held.filter fun r ↦ r.2.finger != 0
+      stringMatches cfg n s &&
+        decide (held.length ≤ cfg.capacity ∧ stopped.length ≤ cfg.maxStopped)
+'''
+
+
+def _fingering_checks(data, score, report):
+    from .ensemble import performance_times
+    from .string_fingering import _instrument
+    lines = {p: c._time_voice(v) for p, v in zip(data['names'], score['voices'], strict=True)}
+    clock = performance_times(data, lines)
+    for i, (player, cfg) in enumerate(data['fingerings'].items()):
+        result = report['fingerings'][player]
+        if result['status'] != 'feasible':
+            continue
+        parts, model = _instrument(data, player)
+        names = [p for p in data['names'] if p in parts]
+        voices = ', '.join(_voice(data, p) for p in names)
+        notes = [(a, b, e) for p in names for a, b, e in lines[p] if e['pitch'] is not None]
+        points = sorted({t for a, b, _ in notes for t in (a, b)})
+        mapping = ', '.join(f'({_dur(t)}, {_dur(clock[t] * 1000)})' for t in points)
+        stops = []
+        for _, _, event in notes:
+            row = result['assignment'][event['id']]
+            course, pos, finger = row['string'], row['position'], row['finger']
+            fret = midi(event) - cfg['tuning'][course - 1]
+            stops.append(f'⟨{course}, {pos}, {finger}, {fret}⟩')
+        lo, hi = model['range']
+        setup = (f'⟨{list(cfg["tuning"])}, {list(cfg["positions"])}, {list(cfg["finger_offsets"])}, ⟨{lo}, {hi}⟩, '
+                 f'{model["polyphony"]}, {cfg["max_stopped"]}, {_dur(cfg["shift_ms"])}⟩')
+        expr = f'fingeringOK {setup} [{mapping}] [{voices}] [{", ".join(stops)}]'
+        yield f'fingering_{i}', expr, True
+
+
 def _workload_checks(data, score, report):
     from .ensemble import performance_times
     lines = {p: c._time_voice(v) for p, v in zip(data['names'], score['voices'], strict=True)}
@@ -489,8 +573,9 @@ def emit(lines, data, score, report, analysis, test):
     ordinary = 'track' in data and not data['chorale']
     windows = data.get('window_proof')==1
     species = data.get('first_species')
+    witnesses = any(row['status'] == 'feasible' for row in report.get('fingerings', {}).values())
     if not any((structure, data['shares'], ordinary, data.get('densities'), windows, species,
-                data.get('lyrics'), data.get('workloads'))):
+                data.get('lyrics'), data.get('workloads'), witnesses)):
         return []
     if 'import Syntax.RuleSet' not in lines:
         lines.insert(1, 'import Syntax.RuleSet')
@@ -512,6 +597,12 @@ def emit(lines, data, score, report, analysis, test):
     if 'workloads' in data:
         lines.append(_WORKLOAD)
         for name, expr, valid in _workload_checks(data, score, report):
+            test(lines, name, expr, valid)
+            scope.append(name)
+    if witnesses:
+        lines.insert(1, 'import Syntax.Instruments.Strings')
+        lines.append(_FINGERING)
+        for name, expr, valid in _fingering_checks(data, score, report):
             test(lines, name, expr, valid)
             scope.append(name)
     if windows:

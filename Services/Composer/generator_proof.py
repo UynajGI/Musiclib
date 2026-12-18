@@ -12,7 +12,7 @@ from .generator_rules import bounds, formal_rules, parallel_rules
 from .generator_structure import fragment, valid_window
 
 
-def _expected(data):
+def _expected(data, fingerings):
     names = ['form_checked', 'allocation_checked']
     if parallel_rules(data):
         names += [f'pair_{b}_{a}_checked' for a, b in combinations(range(len(data['names'])), 2)]
@@ -33,13 +33,13 @@ def _expected(data):
         names.extend(f'poly_{i}_{j}_checked' for i,j in combinations(range(len(data['names'])),2))
     if data['version'] >= 2:
         from .generator_timeline import declarations
-        names.extend(name + '_checked' for name in declarations(data))
+        names.extend(name + '_checked' for name in declarations(data, fingerings))
     return names
 
 
-def check_coverage(plan, source):
+def check_coverage(plan, source, *, fingerings=None):
     names = re.findall(r'^theorem (\w+)', source, re.MULTILINE)
-    expected = _expected(plan.data)
+    expected = _expected(plan.data, fingerings)
     if sorted(names) != sorted(expected):
         raise ValueError('declaration coverage mismatch: ' + str(sorted(set(expected) ^ set(names))))
     return expected
@@ -360,7 +360,7 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False):
     if 'formal_rules' in report:
         lines.insert(1, 'import Syntax.Phrase.Melody')
         lines.extend(_rule_declarations(data, score, report['formal_rules'], dyad_v1=dyad_v1))
-    if 'bass_checked' in _expected(data):
+    if 'bass_checked' in _expected(data, report.get('fingerings')):
         checks = []
         for row in report['harmony']:
             values, low, root = _ints(row['actual']), row['bass'], row['chord'][0]
@@ -395,13 +395,13 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False):
     library.extend(_library(lines,data,score,report,_test))
     lines.append('end ComposerProof')
     source = '\n'.join(lines) + '\n'
-    expected = check_coverage(plan, source)
+    expected = check_coverage(plan, source, fingerings=report.get('fingerings'))
     projected = ['range']
     if data['version'] == 1 and any(name.startswith('return_') for name in expected):
         projected.append('transformed_events')
     if 'bass_checked' in expected:
         projected.append('actual_bass')
-    if any(name.startswith(('switch_', 'workload_')) for name in expected):
+    if any(name.startswith(('switch_', 'workload_', 'fingering_')) for name in expected):
         projected.append('performance_clock')
     if 'mode_checked' in expected:
         projected.append('native_path_and_cycle')
@@ -435,7 +435,7 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False):
     if 'lyrics' in data:
         python_only.append('lyric_text')
     if 'fingerings' in data:
-        python_only.append('string_fingering')
+        python_only.append('string_fingering_search')
     uncovered = ['domain_optimality','listening']
     if (data['version'] == 1 and not data.get('chorale')) or not data.get('cadence'):
         uncovered.insert(0,'full_cadence')
@@ -546,14 +546,21 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
         rows.append(dict(rule=rule, instances=[load], count=1, truth=truth, expression=expr,
                          violations=int(not truth), cost=[0, 1], declaration=name+'_checked',
                          source='ensemble.workloads', generation='hard'))
-    for player, result in report.get('fingerings', {}).items():
+    for i, player in enumerate(data.get('fingerings', {})):
+        result = report['fingerings'][player]
         rule = dict(id='fingering:' + player, kind='string_fingering', severity='hard',
                     player=player, parameters=data['fingerings'][player])
-        known = result['status'] != 'budget_exhausted'
-        rows.append(dict(rule=rule, instances=[result], count=1, truth=result['status'] == 'feasible' if known else None,
-                         violations=int(result['status'] == 'infeasible_in_domain'), cost=[0, 1], declaration=None,
+        name = f'fingering_{i}'
+        if result['status'] == 'feasible':
+            expr, truth = facts[name]
+            declaration = name + '_checked'
+        else:
+            expr = declaration = None
+            truth = False if result['status'] == 'infeasible_in_domain' else None
+            missing.append(dict(rule=rule['id'], reason=result['status']))
+        rows.append(dict(rule=rule, instances=[result], count=1, truth=truth, expression=expr,
+                         violations=int(truth is False), cost=[0, 1], declaration=declaration,
                          source='string_fingering.check_fingerings', generation='hard'))
-        missing.append(dict(rule=rule['id'], reason='missing_declaration'))
     if 'instrument_changes' in report:
         from .generator_timeline import _change_pairs
         for name,i,j,ms in _change_pairs(data):
@@ -612,8 +619,8 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
 def audit_generator(plan, score, harmony, target, lean_root):
     from .acceptance import audit
     cert = generator_certificate(plan, score, harmony)
-    names = check_coverage(plan, cert['source'])
-    axioms = audit(cert['source'], Path(target), Path(lean_root))
+    names = cert['expected']
+    axioms = audit(cert['source'], Path(target), Path(lean_root), names)
     if set(axioms) != {'ComposerProof.' + x for x in names}:
         raise ValueError('missing axiom report')
     return dict(cert, status='kernel_and_axioms_checked', axioms=axioms)

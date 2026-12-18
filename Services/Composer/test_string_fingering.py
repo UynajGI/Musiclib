@@ -1,8 +1,13 @@
 from copy import deepcopy
 from itertools import product
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
-from Services.Composer import Note, Plan, Rest, build_score, evidence_coverage, solve, string_fingering, verify_plan
+from Services.Composer import (Note, Plan, Rest, acceptance, audit_generator, build_score, check_coverage,
+                               composer, evidence_coverage, generator_certificate, solve, string_fingering,
+                               verify_plan)
 from Services.Composer.generator_check import midi
 
 
@@ -67,8 +72,18 @@ class StringFingering(unittest.TestCase):
                                                       assignment=report['assignment']))
             self.assertEqual(verify_plan(plan, candidate.score, candidate.harmony), candidate.evidence)
             coverage = evidence_coverage(plan, candidate.score, candidate.harmony)
-            self.assertEqual(coverage['compliance'], 'incomplete')
-            self.assertIn('string_fingering', coverage['scope']['python_only'])
+            self.assertEqual(coverage['compliance'], 'passed')
+            self.assertIn('string_fingering_search', coverage['scope']['python_only'])
+            self.assertIn('performance_clock', coverage['scope']['projected'])
+            self.assertIn('fingering_0', coverage['scope']['score'])
+            row, = [r for r in coverage['rules'] if r['rule']['id'] == 'fingering:P']
+            self.assertEqual(row['instances'], [report])
+            self.assertEqual((row['truth'], row['declaration'], row['audit']),
+                             (True, 'fingering_0_checked', 'pending'))
+            cert = generator_certificate(plan, candidate.score, candidate.harmony)
+            self.assertIn(row['expression'], cert['source'])
+            with self.assertRaisesRegex(ValueError, 'coverage mismatch'):
+                check_coverage(plan, cert['source'].replace('theorem fingering_0_checked', 'example'))
         self.assertEqual({midi(c.score['voices'][0][0]) for c in result.candidates}, {57, 61})
         parent = next(c for c in result.candidates if midi(c.score['voices'][0][0]) == 57)
         edit = result.select(parent).reopen(part='x', beats=(3, 4), fields=['pitch'])
@@ -79,6 +94,85 @@ class StringFingering(unittest.TestCase):
         self.assertEqual(verify_plan(edit, candidate.score, candidate.harmony), candidate.evidence)
         self.assertTrue(any(v['kind'] == 'fingering' and v['conflict']['kind'] == 'shift_time'
                             for row in revised.record['complete'] for v in row['violations']))
+
+    def test_certificate_requires_a_witness_per_player(self):
+        plan = plan_for('violin', 'x').tempo(60).perform(seed=3, tempi=[(2, 120)])
+        plan = plan.line('x', [Note(57), Rest(2), Note(61)])
+        candidate, = solve(plan, max_solutions=1).candidates
+        plain = generator_certificate(plan, candidate.score, candidate.harmony)
+        self.assertNotIn('fingering', plain['source'])
+        self.assertNotIn('Syntax.Instruments.Strings', plain['source'])
+        for changes, reason, truth in ((dict(shift_ms=1501), 'infeasible_in_domain', False),
+                                       (dict(max_nodes=1), 'budget_exhausted', None)):
+            constrained = plan.fingering(**dict(VIOLIN, **changes))
+            args = constrained, candidate.score, candidate.harmony
+            cert = generator_certificate(*args)
+            self.assertEqual(cert['source'], plain['source'])
+            coverage = evidence_coverage(*args)
+            row, = [r for r in coverage['rules'] if r['rule']['id'] == 'fingering:P']
+            self.assertEqual((row['truth'], row['audit'], row['declaration']), (truth, 'missing', None))
+            self.assertIn(dict(rule='fingering:P', reason=reason), coverage['missing'])
+            self.assertEqual(coverage['compliance'], 'failed')
+            self.assertEqual(check_coverage(constrained, cert['source'], fingerings=verify_plan(*args)['fingerings']),
+                             cert['expected'])
+
+    def test_mixed_player_witnesses(self):
+        plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'a': (55, 90), 'b': (55, 90)})
+        plan = plan.tempo(120).ensemble({p: dict(instrument='violin', player=p) for p in 'ab'})
+        plan = plan.line('a', [Note(57), Rest(2), Note(61)]).line('b', [Note(55, 4)])
+        candidate, = solve(plan, max_solutions=1).candidates
+        for player in 'ab':
+            plan = plan.fingering(**dict(VIOLIN, player=player))
+        coverage = evidence_coverage(plan, candidate.score, candidate.harmony)
+        rows = {r['rule']['id']: r for r in coverage['rules']}
+        self.assertIsNone(rows['fingering:a']['declaration'])
+        self.assertEqual(rows['fingering:b']['declaration'], 'fingering_1_checked')
+        self.assertIn('[certifiedScore.voices[1]] [⟨1, 0, 0, 0⟩]', rows['fingering:b']['expression'])
+        self.assertNotIn('fingering_0_checked', coverage['declarations'])
+
+    @unittest.skipUnless(os.environ.get('COMPOSER_LEAN_ROOT'), 'requires built Musiclib')
+    def test_fingering_kernel_audit(self):
+        root = Path(os.environ['COMPOSER_LEAN_ROOT'])
+        plan = plan_for('violin', 'x').tempo(60).perform(seed=3, tempi=[(2, 120)])
+        plan = plan.line('x', [Note(57), Rest(2), Note(61)]).fingering(**VIOLIN)
+        candidate, = solve(plan, max_solutions=1).candidates
+        args = plan, candidate.score, candidate.harmony
+        with TemporaryDirectory() as directory:
+            target = Path(directory)
+            cert = audit_generator(*args, target / 'Violin.lean', root)
+            coverage = evidence_coverage(*args, audit=cert)
+            row, = [r for r in coverage['rules'] if r['rule']['id'] == 'fingering:P']
+            self.assertEqual(row['audit'], 'external_report_checked')
+            self.assertEqual(row['axioms'], cert['axioms']['ComposerProof.fingering_0_checked'])
+            changed = deepcopy(candidate.score)
+            changed['voices'][0][0]['pitch']['alter'] += 1
+            mutations = {
+                'Pitch': (composer.lean_score_literal(candidate.score), composer.lean_score_literal(changed)),
+                'Shift': ('NNRat.divNat 1500 1', 'NNRat.divNat 1501 1'),
+                'String': ('⟨1, 2, 1, 2⟩', '⟨0, 2, 1, 2⟩'),
+                'Fret': ('⟨1, 2, 1, 2⟩', '⟨1, 2, 1, 3⟩'),
+                'Position': ('[2, 6], [0, 1]', '[2, 7], [0, 1]'),
+                'Incomplete': (', ⟨1, 6, 1, 6⟩]', ']'),
+            }
+            for label, (before, after) in mutations.items():
+                with self.subTest(label=label):
+                    self.assertIn(before, cert['source'])
+                    source = cert['source'].replace(before, after, 1)
+                    with self.assertRaisesRegex(ValueError, 'Lean failed'):
+                        acceptance.audit(source, target / f'{label}.lean', root, cert['expected'])
+                    log = (target / f'{label}.log').read_text(encoding='utf-8')
+                    self.assertIn('decide', log)
+                    self.assertIn('false', log)
+            guitar = plan_for('guitar', 'ab').line('a', [Note(41), Note(50), Note(44, 2)])
+            guitar = guitar.line('b', [Note(47), Rest(3)]).fingering(**GUITAR)
+            duet, = solve(guitar, max_solutions=1).candidates
+            audit = audit_generator(guitar, duet.score, duet.harmony, target / 'Guitar.lean', root)
+            self.assertIn('⟨3, 0, 0, 0⟩', audit['source'])
+            before = '⟨40, 83⟩, 6, 2,'
+            self.assertIn(before, audit['source'])
+            source = audit['source'].replace(before, '⟨40, 83⟩, 6, 1,', 1)
+            with self.assertRaisesRegex(ValueError, 'Lean failed'):
+                acceptance.audit(source, target / 'Stopped.lean', root, audit['expected'])
 
     def test_shared_player_and_budget(self):
         plan = plan_for('guitar', 'ab').line('a', [Note(41, 4)]).line('b', [Note((42, 47), 4)])
