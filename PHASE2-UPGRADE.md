@@ -218,7 +218,7 @@ I3 的 `8101ee9`（集成提交 `8a560cc`）在 Dm7–G7–Cmaj7 上调用原生
 
 每个模块均提供从空谱生成、给定材料补全和局部改写三种工作流。参数表、规则集和小型风格包采用可版本化数据，避免每加一种曲式就新增一套独立求解器。
 
-`examples/composer_completion.py` 串联三声部空谱生成、固定旋律、低音或和弦补全与局部再和声化。`examples/composer_jazz.py` 在相同七和弦进行上分别替换旋律文法和伴奏模式。`examples/composer_modes.py` 按指定旋法开头与音列前缀补全，保留节奏周期并改写中段音列。三个程序均保存并回读原生工程，参数见 Composer 手册。
+`examples/composer_completion.py` 串联三声部空谱生成、固定旋律、低音或和弦补全与局部再和声化。`examples/composer_jazz.py` 在相同七和弦进行上分别替换旋律文法和伴奏模式。`examples/composer_modes.py` 按指定旋法开头与音列前缀补全，保留节奏周期并改写中段音列。`examples/composer_counterpoint.py` 生成带跨小节延留的二声部卡农，固定答句后补全并局部改写高声部。四个程序均保存并回读原生工程，参数见 Composer 手册。
 
 ## U4 曲式、长程发展与整曲控制
 

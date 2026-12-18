@@ -193,6 +193,7 @@ assert [e['duration'] for e in candidate.score['voices'][0]] == [[3, 1], [1, 1]]
 
 - `python examples/composer_completion.py 17 completion.json` 用相同规则生成两份不同的三声部谱，再分别固定旋律、低音或和弦补全。`completion.json` 保存固定旋律的原版和第二小节从 IV 改配为 ii 的版本。另四份工程的文件名分别含 `empty`、`alternative`、`bass` 和 `chords`。替换旋律时，第二小节须兼容两种和弦。
 - `python examples/composer_jazz.py 17 jazz.json` 在 Dm7–G7–Cmaj7 上生成旋律，锁定低音后依次替换 G7 小节的旋律文法和钢琴伴奏。可追加 `--bass 50 43 48 --direction 1 --melody-weights 1 6 --piano-weights 1 6` 调整低音、趋近方向和两组权重。
+- `python examples/composer_counterpoint.py 17 counterpoint.json` 按六小节固定节奏生成二声部卡农，答句延迟四拍、低八度进入，含跨小节的 4–3 延留。`counterpoint.empty.json` 保存自由生成的谱面，`counterpoint.json` 保存给定低声部补全和只改高声部第五小节的两版。`--answer 52 50 52 55 53` 指定答句。若固定答句没有局部替代解，脚本报告无解并退出。
 - `python examples/composer_modes.py 17 modes.json` 在五声音阶和四拍节奏周期上叠加全音程十二音列，把中段的倒影改为逆行倒影。追加 `--mode dorian-v1 --cycle 3 --opening do me --prefix 0 1 3 --form R` 可固定多利亚调式的开头和音列前三个音级，补全后将中段改为逆行。
 
 ### 骨干音变奏
