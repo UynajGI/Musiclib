@@ -103,7 +103,8 @@ def expand_ensemble(plan, score, harmony, choices, *, doublings=None, lines=None
     if not set(replacements) <= names:
         raise ValueError('replacement requires an existing part')
     for part in replacements:
-        if data['locks'].get(part) or data['edit'] or part in data.get('bindings', {}):
+        if (data['locks'].get(part) or data['edit'] or part in data.get('bindings', {})
+                or any('fixed' in event for event in data['lines'].get(part, []))):
             raise ValueError('cannot replace locked material: ' + part)
     for part, (origin, octaves) in doublings.items():
         if origin not in names or type(octaves) != int:
@@ -116,9 +117,14 @@ def expand_ensemble(plan, score, harmony, choices, *, doublings=None, lines=None
             raise ValueError('cannot change source instrument model: ' + row['instrument'])
         assignments[part] = [{k: v for k, v in row.items() if k != 'model'}]
     assignments.update(choices)
-    # A score snapshot fixes actual events even when the input plan left pitches open.
+    # A new ensemble has no same-size edit parent. Freeze the verified revision instead.
+    if data['edit']:
+        for part in data['names']:
+            data['locks'][part] = ['duration', 'onset', 'pitch', 'rest']
+        data['edit'] = None
     end = boundary(data, data['bars'])
-    data.update(lines={}, rhythms={}, edit=None)
+    meters = data.pop('part_meters', {})
+    data.update(lines={}, rhythms={})
     for part, voice in zip(data['names'], score['voices'], strict=True):
         if part not in replacements:
             data['lines'][part], _ = _bound_material(part, dict(version=1, voices=[voice]), 'exact', end)
@@ -130,6 +136,10 @@ def expand_ensemble(plan, score, harmony, choices, *, doublings=None, lines=None
         expanded = expanded.line(part, music)
     for part, (origin, octaves) in doublings.items():
         expanded = expanded.double(origin, part, octaves=octaves)
+        if origin in meters:
+            meters[part] = meters[origin]
+    if meters:
+        expanded = expanded._update(part_meters=meters)
     result, report = assign_players(expanded, assignments, registry=models, seed=seed,
                                     max_assignments=max_assignments, max_nodes=max_nodes, timeout_ms=timeout_ms)
     report.update(source_sha256=c.digest(score), preserved=sorted(names - set(replacements)),

@@ -9,7 +9,7 @@ import unittest
 from xml.etree import ElementTree
 
 from examples import composer_orchestral as example
-from Services.Composer import Plan, Rest, current, read_project, verify, verify_plan
+from Services.Composer import Note, Plan, Rest, current, read_project, solve, verify, verify_plan
 from Services.Composer.ensemble import expand_ensemble
 
 
@@ -96,6 +96,67 @@ class OrchestralArrangement(unittest.TestCase):
         check = verify_plan(Plan.restore(altered), score, frozen['harmony'])
         self.assertTrue({'return', 'player_conflict:violin1', 'polyphony:violin1', 'player_range:flute1'}
                         <= {row['kind'] for row in check['violations']})
+
+    def test_polymeter_replacement_and_selected_harmony(self):
+        plan = Plan(key='C major', meter=(4, 4), sections=[('A', 3)], parts={'lead': (60, 72)})
+        plan = plan.polymeter('lead', meter=(3, 4), bars=4, rhythms=[[Note(k, 3)] for k in (60, 64, 67, 60)])
+        plan = plan.harmony(['I', 'V']).ensemble({'lead': 'violin'})
+        source = solve(plan, seed=9, max_solutions=1).candidates[0]
+        args = plan, source.score, source.harmony, {'solo': ['flute']}
+        doubling = {'solo': ('lead', 1)}
+        for replacement in (None, {'lead': [Note(62, 3)] * 4}):
+            with self.subTest(replacement=replacement):
+                result, report = expand_ensemble(*args, doublings=doubling, replacements=replacement)
+                self.assertEqual(report['status'], 'feasible')
+                version = current(result.select(result.candidates[0]).commit())
+                frozen = version['spec']['generator']
+                restored = Plan.restore(frozen['plan'])
+                self.assertEqual(restored.part_boundaries('lead'), (0, 3, 6, 9, 12))
+                self.assertEqual(restored.part_boundaries('solo'), restored.part_boundaries('lead'))
+                self.assertEqual(frozen['harmony'], source.harmony)
+                other = ['V' if s == 'I' else 'I' for s in source.harmony]
+                self.assertEqual(verify_plan(plan, source.score, other)['status'], 'passed')
+                self.assertNotEqual(verify_plan(restored, version['score'], other)['status'], 'passed')
+                if replacement:
+                    self.assertEqual(list(map(concert, voices(version)['solo'])), [74] * 4)
+                else:
+                    self.assertEqual(voices(version)['lead'], source.score['voices'][0])
+        with self.assertRaisesRegex(ValueError, 'fill each part bar'):
+            expand_ensemble(*args, doublings=doubling, replacements={'lead': [Note(62, 4)] * 3})
+
+    def test_bound_material_and_edit_locks(self):
+        voice = voices(self.quartet)['viola']
+        material = dict(version=1, voices=[voice])
+        plan = Plan(key='C major', meter=(4, 4), sections=[('A', 4)],
+                    parts={'exact': (48, 67), 'loop': (48, 67), 'free': (60, 72)})
+        plan = plan.bind('exact', score=material).bind('loop', score=dict(version=1, voices=[voice[:2]]), fit='loop')
+        plan = plan.line('free', [Note(duration=4)] * 4).ensemble({'exact': 'viola', 'loop': 'viola', 'free': 'violin'})
+        result = solve(plan, seed=2, max_solutions=1)
+        selected = result.select(result.candidates[0])
+        project = selected.commit()
+        choices = {'solo': ['flute']}
+        doubling = {'solo': ('free', 0)}
+        for part in ('exact', 'loop'):
+            with self.assertRaisesRegex(ValueError, 'locked material: ' + part):
+                expand_ensemble(plan, selected.candidate.score, selected.candidate.harmony, choices,
+                                doublings=doubling, replacements={part: [Note(60, 4)] * 4})
+        edited = selected.reopen(part='free', beats=(0, 4), fields=['pitch'])
+        revision = solve(edited, seed=7, max_solutions=1)
+        parent = current(revision.select(revision.candidates[0]).commit(project))
+        args = edited, parent['score'], parent['spec']['generator']['harmony'], choices
+        with self.assertRaisesRegex(ValueError, 'locked material: free'):
+            expand_ensemble(*args, doublings=doubling, replacements={'free': [Note(60, 4)] * 4})
+        expanded, report = expand_ensemble(*args, doublings=doubling)
+        self.assertEqual(report['status'], 'feasible')
+        version = current(expanded.select(expanded.candidates[0]).commit())
+        frozen = version['spec']['generator']
+        self.assertEqual(version['score']['voices'][:3], parent['score']['voices'])
+        self.assertEqual(frozen['plan']['bindings'], plan.data['bindings'])
+        self.assertEqual(frozen['plan']['locks']['free'], ['duration', 'onset', 'pitch', 'rest'])
+        self.assertEqual(verify(version['score'], version['spec'])['status'], 'passed')
+        with self.assertRaisesRegex(ValueError, 'locked material: free'):
+            expand_ensemble(Plan.restore(frozen['plan']), version['score'], frozen['harmony'], {'wind': ['oboe']},
+                            doublings={'wind': ('free', 0)}, replacements={'free': [Note(60, 4)] * 4})
 
     def test_external_example_and_written_parts(self):
         with TemporaryDirectory() as folder:
