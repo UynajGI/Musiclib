@@ -1,10 +1,10 @@
 from collections import defaultdict
-from itertools import product
+from itertools import groupby, product
 from time import perf_counter
 
 from . import composer as c
 from .generator_harmony import tones, track
-from .generator_plan import Note, Relative, Rest, boundary, pair, q
+from .generator_plan import Note, Plan, Relative, Rest, boundary, pair, q
 
 
 def _model(family, program, low, high, shift, capacity, span, breath, techniques):
@@ -78,6 +78,190 @@ def assign_players(plan, choices, *, registry=None, seed=0, max_assignments=128,
             return None,report
     report['status'] = 'infeasible_in_domain'
     return None,report
+
+
+def _keyboard_notes(data, score):
+    c.validate_score(score)
+    if any(not e.get('id') or 'pitch' not in e for line in score['voices'] for e in line):
+        raise ValueError('source events require ids and explicit pitches or rests')
+    c.score_events(score)
+    if data['edit']:
+        from .generator_check import edit_errors
+        if edit_errors(data, score, data['edit']['harmony']):
+            raise ValueError('score conflicts with plan edit locks')
+    end = boundary(data, data['bars'])
+    notes = []
+    for part, voice in zip(data['names'], score['voices'], strict=True):
+        line = c._time_voice(voice)
+        if line[-1][1] != end:
+            raise ValueError('score duration differs from plan')
+        fields = data['locks'].get(part, [])
+        if fields and part in data['lines']:
+            for (a,b,e), (u,v,item) in zip(line, c._time_voice(data['lines'][part]), strict=True):
+                rest = e['pitch'] is None
+                if (item.get('id') and item['id'] != e['id']
+                        or 'onset' in fields and a != u or 'duration' in fields and b-a != v-u
+                        or ('rest' in fields or 'pitch' in fields) and rest != item['rest']
+                        or 'pitch' in fields and 'pitch' in item and item['pitch'] != e['pitch']
+                        or 'pitch' in fields and not rest and 'domain' in item
+                        and c._midi_pitch(e['pitch']) not in item['domain']):
+                    raise ValueError('score conflicts with plan lock: ' + part)
+        for a,b,e in line:
+            if e.get('tie'):
+                raise ValueError('merge tied segments before keyboard reduction')
+            if e['pitch'] is not None:
+                notes.append((a,b,c._midi_pitch(e['pitch']),part,e))
+    return sorted(notes, key=lambda note: (note[0], note[2]))
+
+
+def _hands(pitch):
+    return ('left','right') if pitch < 60 else ('right','left')
+
+
+def _key_fits(held, pitch, hand, span, capacity):
+    count = 0
+    for key, side in held:
+        if key == pitch:
+            return False
+        if side == hand:
+            count += 1
+            if count >= capacity or abs(pitch-key) > span:
+                return False
+        elif (hand == 'left') != (pitch < key):
+            return False
+    return True
+
+
+def _preserved_hands(notes, span, capacity, bounds):
+    # Released notes cannot affect later choices, so keep one path per held chord.
+    paths = {(): None}
+    for a,b,pitch,part,e in notes:
+        choices = {}
+        if bounds[0] <= pitch <= bounds[1]:
+            for active, path in paths.items():
+                held = tuple((end,key,side) for end,key,side in active if a < end)
+                keys = [(key,side) for _,key,side in held]
+                for hand in _hands(pitch):
+                    if _key_fits(keys, pitch, hand, span, capacity):
+                        choices.setdefault((*held,(b,pitch,hand)), (e['id'],hand,path))
+        if not choices:
+            return None, dict(part=part, event=e['id'], start=pair(a), end=pair(b), concert=pitch,
+                              kind='range' if not bounds[0] <= pitch <= bounds[1] else 'hand_conflict')
+        paths = choices
+    hands = {}
+    path = next(iter(paths.values()))
+    while path:
+        event, hand, path = path
+        hands[event] = hand
+    return hands, None
+
+
+def _keyboard_plan(data, score, assignment, model, player, report):
+    lanes = {}
+    ids = {e['id'] for line in score['voices'] for e in line}
+    performance = data.get('performance', {})
+
+    def gap(line, duration):
+        if duration:
+            name = f'keyboard:rest:{len(ids)}'
+            while name in ids:
+                name += '_'
+            ids.add(name)
+            line.append(dict(id=name, pitch=None, duration=pair(duration)))
+
+    for (a,b,concert,part,e), (pitch,hand) in assignment:
+        targets = (f'{hand}{i}' for i in range(1, report['hand_capacity']+1))
+        target = next(name for name in targets if name not in lanes or lanes[name][0] <= a)
+        stop, line, _ = lanes.get(target, (q(0), [], hand))
+        gap(line, a-stop)
+        octaves = (pitch-concert)//12
+        item = dict(e, pitch=dict(e['pitch'], octave=e['pitch']['octave']+octaves))
+        if part in performance.get('velocity', {}):
+            item['velocity'] = performance['velocity'][part]
+        if 'velocity' in item and (type(item['velocity']) != int or not 1 <= item['velocity'] <= 127):
+            raise ValueError('invalid keyboard note velocity')
+        line.append(item)
+        lanes[target] = b, line, hand
+        report['kept'].append(dict(part=part, event=e['id'], start=pair(a), end=pair(b), concert=concert,
+                                   target=target, hand=hand, pitch=pitch, octaves=octaves))
+    meters = data.get('meters', [])
+    changes = {i: m for i,m in enumerate(meters) if i and m != meters[i-1]}
+    plan = Plan(key=data['key'], meter=data['meter'], sections=data['sections'], meter_changes=changes,
+                pickup=data.get('pickup'), parts={name: model['range'] for name in lanes}).tempo(data['bpm'])
+    if performance:
+        plan = plan.perform(**dict(performance, velocity={}))
+    assignments = {}
+    for name,(stop,line,hand) in lanes.items():
+        gap(line, boundary(data, data['bars'])-stop)
+        plan = plan.bind(name, score=dict(version=1, voices=[line]))
+        assignments[name] = dict(instrument='piano', player=player, hand=hand)
+    return plan.ensemble(assignments, registry={'piano': model})
+
+
+def keyboard_reduction(plan, score, *, preserve=(), hand_span=12, hand_capacity=5, max_octaves=2, player='piano'):
+    data = plan.data
+    if isinstance(preserve, str):
+        preserve = [preserve]
+    if (not isinstance(preserve, (tuple,list,set)) or any(p not in data['names'] for p in preserve)
+            or not isinstance(player, str) or not player or type(hand_span) != int or hand_span < 1
+            or type(hand_capacity) != int or not 1 <= hand_capacity <= 5
+            or type(max_octaves) != int or not 0 <= max_octaves <= 10):
+        raise ValueError('invalid keyboard parts, player, hand limits or octave displacement')
+    required = set(preserve) | {p for p,fields in data['locks'].items() if fields}
+    drums = set(data.get('drum_parts', [])) | {p for p,row in data.get('ensemble', {}).items()
+                                              if row['model']['family'] == 'percussion'}
+    notes = _keyboard_notes(data, score)
+    model = dict(_MODELS['piano'], hand_span=hand_span, polyphony=2*hand_capacity)
+    lo, hi = model['range']
+    report = dict(status='infeasible_in_domain', source_sha256=c.digest(score), player=player,
+                  preserve=sorted(required), hand_span=hand_span, hand_capacity=hand_capacity,
+                  max_octaves=max_octaves, kept=[], omitted=[])
+    for a,b,key,part,e in notes:
+        if part in drums and part in required:
+            return None, dict(report, conflict=dict(kind='preserved_percussion', part=part, event=e['id'],
+                                                   start=pair(a), end=pair(b), concert=key))
+    fixed = [note for note in notes if note[3] not in drums]
+    hands, conflict = _preserved_hands(fixed, hand_span, hand_capacity, model['range'])
+    if conflict:
+        fixed = [note for note in fixed if note[3] in required]
+        hands, conflict = _preserved_hands(fixed, hand_span, hand_capacity, model['range'])
+        if conflict:
+            return None, dict(report, conflict=conflict)
+
+    # Reserve the entire sounding interval, including protected attacks after an optional onset.
+    points = sorted({t for a,b,*_ in notes for t in (a,b)})
+    index = {t:i for i,t in enumerate(points)}
+    held = [[] for _ in points]
+    placed = {}
+    for a,b,key,_,e in fixed:
+        choice = placed[e['id']] = (key, hands[e['id']])
+        for row in held[index[a]:index[b]]:
+            row.append(choice)
+    shifts = sorted(range(-max_octaves, max_octaves+1), key=abs)
+    for _, group in groupby(notes, key=lambda n:n[0]):
+        chord = list(group)
+        while chord:
+            a,b,key,part,e = chord.pop(-1 if len(chord)%2 else 0)
+            if e['id'] in placed:
+                continue
+            rows = held[index[a]:index[b]]
+            pitches = [key+12*s for s in shifts if lo <= key+12*s <= hi]
+            choice = None if part in drums else next(((p,h) for p in pitches for h in _hands(p)
+                if all(_key_fits(row,p,h,hand_span,hand_capacity) for row in rows)), None)
+            if choice is None:
+                reason = 'percussion' if part in drums else 'hand_conflict' if pitches else 'range'
+                report['omitted'].append(dict(part=part, event=e['id'], start=pair(a), end=pair(b),
+                                              concert=key, reason=reason))
+                continue
+            placed[e['id']] = choice
+            for row in rows:
+                row.append(choice)
+    if not placed:
+        return None, dict(report, conflict=dict(kind='player_inactive'))
+    assignment = [(n, placed[n[4]['id']]) for n in notes if n[4]['id'] in placed]
+    reduced = _keyboard_plan(data, score, assignment, model, player, report)
+    report['status'] = 'feasible'
+    return reduced, report
 
 
 def validate_ensemble(data):
