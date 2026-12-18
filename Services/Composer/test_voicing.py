@@ -161,8 +161,74 @@ class FixedOuterVoicing(unittest.TestCase):
         self.assertEqual(result.pitches[1], (64, 60, 60))
         self.assertEqual(result.cost, 4)
 
+    def test_apply_selected_parts_then_edit_and_solve_whole_plan(self):
+        plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)],
+                    parts={'s': (72, 72), 'extra': (76, 79), 'a': (64, 67), 't': (55, 55), 'b': (48, 48)})
+        plan = plan.progression([(1, 'I'), (1, 'I')])
+        top = Note(dict(letter='B', alter=1, octave=4), id='top')
+        plan = plan.line('s', [top, Note(72)]).lock('s', ['pitch', 'duration'])
+        plan = plan.line('b', [Note(48)] * 2).line('a', [Note([64, 67], id='alto'), Note()])
+        plan = plan.rhythm('extra', [[1, 1]]).require(music_rule('high', 'pitch', 'extra', allowed=[79]))
+        original = plan.raw
+        parts = ('s', 'a', 't', 'b')
+        result = solve(plan, fixed_outer=('s', 'b'), parts=parts, require_complete=True)
+        self.assertTrue(result.feasible)
+        self.assertEqual(result.parts, parts)
+        self.assertEqual(result.metrics['scope'], 'selected_parts')
+        pinned = result.apply_to(plan)
+        self.assertEqual(pinned, result.apply_to(pinned))
+        self.assertEqual(pinned.data['lines']['a'][0]['id'], 'alto')
+        self.assertEqual(pinned.data['lines']['s'], plan.data['lines']['s'])
+        self.assertEqual(pinned.data['lines']['b'], plan.data['lines']['b'])
+        self.assertEqual({**pinned.data, 'lines': plan.data['lines']}, plan.data)
+        edited = pinned.tempo(120)
+        whole = composer_solve(edited, max_solutions=None)
+        self.assertEqual(whole.record['stop'], 'exhausted')
+        self.assertEqual(len(whole.candidates), 1)
+        candidate = whole.candidates[0]
+        voices = dict(zip(edited.data['names'], candidate.score['voices'], strict=True))
+        self.assertEqual([voices[name] for name in parts], result.score['voices'])
+        self.assertEqual([midi(event) for event in voices['extra']], [79, 79])
+        self.assertEqual(verify_plan(plan, candidate.score, candidate.harmony)['status'], 'passed')
+        self.assertEqual(plan.raw, original)
+
+    def test_project_rules_can_reject_a_locally_feasible_voicing(self):
+        plan = Plan(key='C major', meter=(1, 4), sections=[('A', 1)],
+                    parts={'s': (72, 72), 'a': (64, 67), 'b': (48, 48)})
+        plan = plan.progression([(1, 'I')]).line('s', [Note(72)]).line('b', [Note(48)])
+        plan = plan.require(music_rule('alto', 'pitch', 'a', allowed=[67]))
+        result = solve(plan, fixed_outer=('s', 'b'), parts=('s', 'a', 'b'))
+        self.assertEqual(result.pitches[1], (64,))
+        self.assertTrue(composer_solve(plan).feasible)
+        self.assertFalse(composer_solve(result.apply_to(plan)).feasible)
+        self.assertNotIn('a', plan.data['lines'])
+
+    def test_apply_rejects_material_and_harmony_conflicts(self):
+        result = solve(cadence(60), fixed_outer=('s', 'b'))
+        target = Plan(key='C major', meter=(2, 4), sections=[('A', 1)],
+                      parts={'s': (72, 79), 'a': (64, 71), 't': (55, 62), 'b': (43, 48)})
+        slots = [(1, 'V'), (1, 'I')]
+        target = target.progression(slots)
+        half = Fraction(1, 2)
+        cases = [target.line('s', [Note(79), Note(72)]), target.line('a', [Note([71]), Note()]),
+                 target.line('t', [Note(None, half), Note(None, 3 * half)]), target.rhythm('a', [[2]]),
+                 target.progression([(1, 'V7'), (1, 'I')]), target.progression(slots, keys={'A': 'G major'}),
+                 target.progression([(half, 'V'), (3 * half, 'I')]), target.progression([(1, ['V', 'V7']), (1, 'I')])]
+        for case in cases:
+            original = case.raw
+            with self.subTest(case=case), self.assertRaises(ValueError):
+                result.apply_to(case)
+            self.assertEqual(case.raw, original)
+        failed = solve(cadence(55), fixed_outer=('s', 'b'))
+        with self.assertRaisesRegex(ValueError, 'infeasible'):
+            failed.apply_to(target)
+        self.assertTrue(composer_solve(result.apply_to(target)).feasible)
+
     def test_rejects_unsupported_inputs(self):
         plan = cadence(60)
+        for parts in (('s', 'b'), ('s', 'a', 'a', 'b'), ('s', 'unknown', 'b')):
+            with self.subTest(parts=parts), self.assertRaisesRegex(ValueError, 'distinct harmonic parts'):
+                solve(plan, fixed_outer=('s', 'b'), parts=parts)
         with self.assertRaisesRegex(ValueError, 'plain fixed-outer-voice plan'):
             solve(plan, fixed_outer=('a', 'b'))
         data = plan.data

@@ -4,7 +4,7 @@ from fractions import Fraction
 from . import composer as c
 from .generator import _bars
 from .generator_check import verify_plan
-from .generator_harmony import analyze, connects, resolution, spelled
+from .generator_harmony import analyze, connects, harmony_parts, resolution, spelled
 from .generator_plan import Note, Plan, event_data, q
 
 
@@ -18,6 +18,39 @@ class VoicingResult:
     score: dict | None
     evidence: dict | None
     metrics: dict
+    parts: tuple[str, ...]
+    keys: tuple[str, ...]
+
+    def apply_to(self, plan: Plan) -> Plan:
+        """Fix the selected pitches in a new Plan. Use Composer.solve to check all constraints."""
+        if not isinstance(plan, Plan):
+            raise TypeError('expected a Composer Plan')
+        if not self.feasible:
+            raise ValueError('cannot apply an infeasible voicing')
+        data = plan.data
+        _check_parts(data, self.parts)
+        if _harmony(data) != (self.spans, self.harmony, self.keys):
+            raise ValueError('voicing requires matching harmony spans, chords and keys')
+        chords = [analyze(k, s) for k, s in zip(self.keys, self.harmony, strict=True)]
+        for part, line in zip(self.parts, self.pitches, strict=True):
+            domains = _domains(data, part, self.spans, fixed=False)
+            for item, domain, pitch, chord in zip(data['lines'][part], domains, line, chords, strict=True):
+                if pitch not in domain:
+                    raise ValueError(f'{part} voicing conflicts with a fixed pitch, domain or range')
+                if 'pitch' not in item:
+                    item.pop('domain', None)
+                    item['pitch'] = spelled(chord, pitch)
+        return Plan.restore(data)
+
+
+def _check_parts(data, parts):
+    if (not isinstance(parts, (tuple, list)) or len(parts) < 3 or not all(isinstance(p, str) for p in parts)
+            or len(set(parts)) != len(parts) or not set(parts) <= set(harmony_parts(data))):
+        raise ValueError('voicing requires at least three distinct harmonic parts')
+    occupied = set(data['rhythms']) | {row['part'] for row in data.get('phrases', ())}
+    occupied.update(row['part'] for row in data.get('textures', ()) if row['pattern'] or row['role'] == 'silent')
+    if occupied.intersection(parts):
+        raise ValueError('voicing conflicts with an existing rhythm source')
 
 
 def _domains(data, part, spans, *, fixed):
@@ -55,22 +88,39 @@ def _voicings(chord, domains):
     return [(*row, bottom) for row in rows]
 
 
-def _prepare(data, fixed_outer):
-    names = data['names']
-    fields = {'version', 'key', 'meter', 'width', 'sections', 'bars', 'names', 'parts', 'chords', 'lines',
-              'bpm', 'track', 'functional', 'meters', 'pickup', 'boundaries'}
-    if (len(names) < 3 or fixed_outer != (names[0], names[-1])
-            or any(data[key] for key in data.keys() - fields)):
-        raise ValueError('expected a plain fixed-outer-voice plan without additional constraints')
+def _harmony(data):
     track = data.get('track')
     if not track or any(len(row['choices']) != 1 for row in track):
         raise ValueError('each harmony span must have one fixed chord')
     spans = tuple((q(row['start']), q(row['end'])) for row in track)
     labels = tuple(row['choices'][0] for row in track)
-    chords = [analyze(row['key'], label) for row, label in zip(track, labels, strict=True)]
+    return spans, labels, tuple(row['key'] for row in track)
+
+
+_PLAIN_FIELDS = {'version', 'key', 'meter', 'width', 'sections', 'bars', 'names', 'parts', 'chords', 'lines',
+                 'bpm', 'track', 'functional', 'meters', 'pickup', 'boundaries'}
+
+
+def _project(data, parts):
+    _check_parts(data, parts)
+    ranges = {part: data['parts'][part] for part in parts}
+    base = Plan(key=data['key'], meter=data['meter'], sections=data['sections'], parts=ranges).data
+    base.update({k: data[k] for k in _PLAIN_FIELDS.intersection(data) - {'names', 'parts', 'lines'}})
+    base['lines'] = {part: data['lines'][part] for part in parts if part in data['lines']}
+    base.update(chorale=False, cadence=None)
+    return Plan.restore(base)
+
+
+def _prepare(data, fixed_outer):
+    names = data['names']
+    if (len(names) < 3 or fixed_outer != (names[0], names[-1])
+            or any(data[key] for key in data.keys() - _PLAIN_FIELDS)):
+        raise ValueError('expected a plain fixed-outer-voice plan without additional constraints')
+    spans, labels, keys = _harmony(data)
+    chords = [analyze(key, label) for key, label in zip(keys, labels, strict=True)]
     domains = [_domains(data, name, spans, fixed=name in fixed_outer) for name in names]
     candidates = [_voicings(chord, slot) for chord, slot in zip(chords, zip(*domains, strict=True), strict=True)]
-    return spans, labels, chords, candidates
+    return spans, labels, keys, chords, candidates
 
 
 def _shortest_path(data, chords, candidates, metrics, omission_cost):
@@ -122,28 +172,35 @@ def _realize(data, pitches, chords):
 
 
 def solve(plan: Plan, *, fixed_outer: tuple[str, str], require_complete: bool = False,
-          omission_cost: int = 0) -> VoicingResult:
-    """Minimize inner semitone motion plus penalties for omitted chord tones."""
+          omission_cost: int = 0, parts: tuple[str, ...] | None = None) -> VoicingResult:
+    """Minimize inner motion and omissions. Explicit parts select a high-to-low subproblem
+    whose feasibility and evidence exclude other voices and project-level constraints.
+    """
     if not isinstance(plan, Plan):
         raise TypeError('expected a Composer Plan')
     if type(require_complete) is not bool:
         raise ValueError('require_complete must be a boolean')
     if type(omission_cost) is not int or omission_cost < 0:
         raise ValueError('omission_cost must be a nonnegative integer')
+    if parts is not None:
+        plan = _project(plan.data, parts)
     data = plan.data
-    spans, labels, chords, candidates = _prepare(data, fixed_outer)
+    names = tuple(data['names'])
+    spans, labels, keys, chords, candidates = _prepare(data, fixed_outer)
     if require_complete:
         for i, chord in enumerate(chords):
             required = set(chord['tones'])
             candidates[i] = [row for row in candidates[i] if {k % 12 for k in row} == required]
     metrics = dict(candidate_counts=list(map(len, candidates)), transition_checks=0,
                    require_complete=require_complete, omission_cost=omission_cost)
+    if parts is not None:
+        metrics['scope'] = 'selected_parts'
     empty = any(not row for row in candidates)
     solution = None if empty else _shortest_path(data, chords, candidates, metrics, omission_cost)
     if solution is None:
         reason = 'empty_harmonic_domain' if empty else 'no_resolved_path'
         return VoicingResult(False, (), spans, labels, None, None, None,
-                             dict(metrics, status='infeasible', reason=reason))
+                             dict(metrics, status='infeasible', reason=reason), names, keys)
     cost, pitches = solution
     score = _realize(data, pitches, chords)
     evidence = verify_plan(plan, score, list(labels))
@@ -157,4 +214,4 @@ def solve(plan: Plan, *, fixed_outer: tuple[str, str], require_complete: bool = 
         raise RuntimeError('inconsistent realized voicing cost')
     return VoicingResult(True, pitches, spans, labels, cost, score, evidence,
                          dict(metrics, status='optimal', composer_search_nodes=0,
-                              inner_motion=movement, omitted_tones=omitted))
+                              inner_motion=movement, omitted_tones=omitted), names, keys)
