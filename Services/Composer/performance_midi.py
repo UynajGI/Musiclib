@@ -4,7 +4,7 @@ from io import BytesIO
 
 from . import composer as c
 from .ensemble import performance_times
-from .generator_check import verify_plan
+from .generator_proof import replay_evidence
 from .generator_plan import Plan, pair, q
 
 
@@ -80,8 +80,8 @@ def _performance_midi(version: dict, *, map_techniques: bool) -> tuple[bytes, di
         raise ValueError('expected a committed Plan with performance settings')
     plan = Plan.restore(gen['plan'])
     data, score = plan.data, version['score']
-    evidence = verify_plan(plan, score, gen['harmony'])
-    if evidence['status'] != 'passed' or evidence != gen['evidence']:
+    evidence, matches = replay_evidence(plan, score, gen)
+    if evidence['status'] != 'passed' or not matches:
         raise ValueError('performance evidence mismatch')
     lines = {p: c._time_voice(line) for p, line in zip(data['names'], score['voices'], strict=True)}
     times = performance_times(data, lines)

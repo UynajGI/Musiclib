@@ -113,6 +113,41 @@ class LegacyEvidence(unittest.TestCase):
         self.assertIn('lyric_onsets_0_checked', names)
         self.assertNotIn('section_cadence_0_checked', names)
 
+    def test_fingering_with_relative_pitch_and_pedal(self):
+        from Services.Composer import Relative, performance_midi, transform
+        from Services.Composer.generator_proof import _certificate
+        from Services.Composer.performance_midi import _performance_midi
+        plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'p': (48, 48), 'v': (55, 64)})
+        repeat = transform([Note(Relative('previous', 1))], transpose=-1)
+        plan = plan.line('p', [Note(48, 4)]).line('v', [Note(57), Rest(2), *repeat])
+        plan = plan.ensemble({'p': dict(instrument='piano', player='keys', hand='left'),
+                              'v': dict(instrument='violin', player='P', technique='pizzicato')})
+        plan = plan.perform(seed=3, sustain={'keys': [(0, 4)]}).fingering(**VIOLIN)
+        result = solve(plan, max_solutions=1)
+        project = result.select(result.candidates[0]).commit()
+        version = c.current(project)
+        frozen = version['spec']['generator']
+        frozen['evidence']['coverage']['unverified'].append(FINGERING)
+        for rule in frozen['record']['rules']:
+            if rule['checker'] == 'string_fingering':
+                rule['lean'] = None
+        resign(version)
+        for missing in (True, False):
+            files = release.freeze(project)
+            midi, report = _performance_midi(version, map_techniques=False)
+            files.update({'performance.mid': midi, 'performance.json': c.canonical(report)})
+            proof = _certificate(plan, version['score'], frozen['harmony'], frozen['evidence'], None,
+                                 fingering_v1=missing, legacy_relative=True)
+            self.assertNotIn('relative_transform', proof['scope']['python_only'])
+            self.assertEqual('fingering_0_checked' in proof['expected'], not missing)
+            archive = delivery(project, files, proof)
+            self.assertEqual(release.replay(archive, None)['status'], 'package-integrity-passed')
+            self.assertEqual(acceptance.package_sources(project, files)['generator_proof'][1], proof['expected'])
+        frozen['evidence']['performance'] = {}
+        resign(version)
+        with self.assertRaisesRegex(ValueError, 'performance evidence mismatch'):
+            performance_midi(version)
+
     def test_reject_resigned_certificates(self):
         for marker in (FINGERING, CADENCE):
             for change in ('downgrade', 'source', 'declaration', 'scope'):
