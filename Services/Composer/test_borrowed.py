@@ -1,5 +1,8 @@
 from copy import deepcopy
 import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
 from Services.Composer import Chord, Note, Plan, build_score, solve, verify_plan
@@ -43,6 +46,14 @@ def borrowed_audit_cases():
 
 
 class Borrowed(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get('COMPOSER_LEAN_ROOT'), 'requires built Musiclib')
+    def test_borrowed_kernel(self):
+        from Services.Composer import audit_generator
+        with TemporaryDirectory() as directory:
+            for i, args in enumerate(borrowed_audit_cases()):
+                with self.subTest(index=i):
+                    audit_generator(*args, Path(directory) / f'Borrowed{i}.lean', Path(os.environ['COMPOSER_LEAN_ROOT']))
+
     def test_parallel_scale_spelling_and_inversion(self):
         self.assertEqual(Chord('borrowed:IV').tones('C major'), [5, 8, 0])
         a = analyze('Db major', 'borrowed:IV7@3')

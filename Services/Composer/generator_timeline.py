@@ -694,7 +694,12 @@ def emit(lines, data, score, report, analysis, test):
     if ordinary or data.get('section_cadences'):
         lines.insert(1, 'import Syntax.Harmony.PartWriting')
         voices = harmonic_voices(data)
-        lines.append(_HARMONY.replace('certifiedScore.voices.filterMap',voices+'.filterMap'))
+        definitions = _HARMONY.replace('certifiedScore.voices.filterMap',voices+'.filterMap')
+        if any(row['analysis'].get('borrowed') for row in report['harmony']):
+            definitions = definitions.replace('    | .natural d _ => [8,10,12]',
+                '    | .borrowed d _ => [8,10,12].map fun n ↦ pc (Harmony.scalePitch (Harmony.parallelKey a.key) (d.val + n))\n'
+                '    | .natural d _ => [8,10,12]')
+        lines.append(definitions)
         if 'pedal_bass' in data:
             lines.append(f'''
 def pedalOK (v : Voice) (first : Harmony.Analysis) (last : List Int) : Bool :=

@@ -1,3 +1,6 @@
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
 from Services.Composer import Note, Plan, build_score, generator_certificate, solve, verify_plan
@@ -45,6 +48,14 @@ def _search_plan(plan):
 
 
 class ChoraleRegions(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get('COMPOSER_LEAN_ROOT'), 'requires built Musiclib')
+    def test_region_kernel(self):
+        from Services.Composer import audit_generator
+        with TemporaryDirectory() as directory:
+            for i, args in enumerate(chorale_region_audit_cases()):
+                with self.subTest(index=i):
+                    audit_generator(*args, Path(directory) / f'Region{i}.lean', Path(os.environ['COMPOSER_LEAN_ROOT']))
+
     def check_scores(self, plan, harmony):
         for name, score, violation in _scores():
             with self.subTest(case=name):

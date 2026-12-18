@@ -126,7 +126,9 @@ def _analysis(a):
     inv = ('root','first','second','third')[a['inversion']]
     size = 'triad' if len(a['tones'])==3 else 'seventh'
     dom = '.V' if size=='triad' else '.V7'
-    if a['applied'] is not None:
+    if a.get('borrowed'):
+        kind = f'.borrowed {a["degree"]} .{size}'
+    elif a['applied'] is not None:
         kind = f'.applied {a["applied"]} {dom}'
     elif a['dominant']:
         kind = f'.primary {dom}'
@@ -176,8 +178,8 @@ def _motive(lines, data, score, item, i, _test):
             right = midi(dst[k][2]) if k < len(dst) else None
             ok = ok and left is not None and right == (left if axis is None else 2*axis-left)+shift
             base = 'p.chromatic' if axis is None else f'({2*axis}) - p.chromatic'
-            tests.append(f'(match {source}[{j}]?, {y}.events[{k}]? with '
-                         f'| some (.note p _), some (.note r _) => decide ({base} + ({shift}) = r.chromatic) '
+            tests.append(f'(match ({source}[{j}]? : Option Event), ({y}.events[{k}]? : Option Event) with '
+                         f'| some (Event.note p _), some (Event.note r _) => decide ({base} + ({shift}) = r.chromatic) '
                          '| _, _ => false)')
         _test(lines,f'motive_{i}',_all(tests),ok)
         return
@@ -238,11 +240,40 @@ def _library(lines,data,score,report,_test):
     scope = []
     if data.get('chorale'):
         lines.insert(1,'import Syntax.Harmony.Score')
-        rows = [f'({_duration(q(r["end"])-q(r["start"]))}, {_analysis(r["analysis"])})' for r in report['harmony']]
+        from .generator_harmony import harmony_windows
+        voices = {p:c._time_voice(line) for p,line in zip(data['names'], score['voices'], strict=True)}
+        windows = list(harmony_windows(data, voices))
+        rows = [f'({_duration(b-a)}, {_analysis(report["harmony"][i]["analysis"])})' for i,a,b in windows]
         lines.append('def harmonicPlan : List (Duration × Harmony.Analysis) := ['+', '.join(rows)+']')
         cadence = data['cadence']
         test = 'Harmony.cadentialScore' if cadence else 'Harmony.checks'
         expr = f'{test} Harmony.chorale certifiedScore harmonicPlan'+(' .'+cadence if cadence else '')
+        if len(windows) != len(data['track']) or len({r['key'] for r in data['track']}) > 1:
+            cuts = ', '.join(_duration(q(r['start'])) for r in data['track'])
+            lines.append(f'def chordStarts : List Duration := [{cuts}]')
+            lines.append('''
+def regionalStepOK (x y : Harmony.Moment Harmony.Analysis) : Bool :=
+  let a := x.label
+  let b := y.label
+  Harmony.voiceLeading Harmony.chorale x.notes y.notes &&
+  if decide (y.start ∈ chordStarts) then
+    Harmony.tendencies a b x.notes y.notes &&
+    if Harmony.sameKey a.key b.key then Harmony.connects a b else
+      match a.kind, b.kind with
+      | .applied _ _, .applied _ _ => false
+      | .applied _ _, _ => (a.kind.target? a.key).any fun p ↦
+          (b.kind.tones b.key).head?.any fun r ↦ p.chromatic % 12 == r.chromatic % 12
+      | _, _ => true
+  else decide (a = b)
+
+def regionalChorale (xs : List (Harmony.Moment Harmony.Analysis)) : Bool :=
+  xs.all (fun x ↦ Harmony.realization Harmony.chorale x.label x.notes) &&
+  Harmony.adjacent regionalStepOK xs
+''')
+            test = 'regionalChorale'
+            closing = (f' && Harmony.endsWithCadence .{cadence} '
+                       '(xs.filter (fun x ↦ decide (x.start ∈ chordStarts)))') if cadence else ''
+            expr = f'(Harmony.readScore certifiedScore harmonicPlan).any (fun xs ↦ regionalChorale xs{closing})'
         failures = {'form_length','spelling','chorale_duration','actual_inversion','chord_tone','register','spacing',
                     'inversion','distribution','function','cadence','resolution','leap','voice_leading','overlap'}
         _test(lines,'chorale',expr,not any(v['kind'] in failures for v in report['violations']))

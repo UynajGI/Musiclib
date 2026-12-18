@@ -84,8 +84,8 @@ def progression(data, slots, keys, cadence, chorale, functional):
         values = list(dict.fromkeys(x.label if isinstance(x, Chord) else x for x in choices))
         for symbol in values:
             a = analyze(key, symbol)
-            if chorale and (len(a['tones']) > 4 or chorale is True and key != data['key']):
-                raise ValueError('chorale requires triads or sevenths, use figured for changing keys')
+            if chorale and len(a['tones']) > 4:
+                raise ValueError('chorale requires triads or sevenths')
         rows.append(dict(start=pair(t), end=pair(stop), choices=values, key=key))
         t = stop
     if t != end:
@@ -369,6 +369,15 @@ def harmony_parts(data):
     return [p for p in data['names'] if p not in data.get('drum_parts',()) and p != data.get('pedal_bass')]
 
 
+def harmony_windows(data, lines):
+    starts = {a for line in lines.values() for a,_,_ in line} if data['chorale'] else set()
+    for i, row in enumerate(data['track']):
+        t, u = q(row['start']), q(row['end'])
+        cuts = [t, *sorted(p for p in starts if t < p < u), u]
+        for a,b in zip(cuts, cuts[1:]):
+            yield i, a, b
+
+
 def harmony_constraints(data, lines):
     suspensions = suspension_slots(data)
     if 'track' not in data:
@@ -390,8 +399,9 @@ def harmony_constraints(data, lines):
                         yield 'pedal_register', [x,y], lambda low,high: low <= high
     lines = harmonic
     before = None
-    for i, row in enumerate(data['track']):
-        t, stop = q(row['start']), q(row['end'])
+    for i, t, stop in harmony_windows(data, lines):
+        row = data['track'][i]
+        attack = t == q(row['start'])
         h = f'h:{i}'
         table = {s: analyze(row['key'], s) for s in row['choices']}
         now = [next((x for a,b,x in line if a <= t < b), None) for line in lines.values()]
@@ -432,13 +442,13 @@ def harmony_constraints(data, lines):
             yield 'distribution', [h,*now], lambda s,*ks,m=table: distributed(m[s],ks)
         if before:
             prev, old, left = before
-            if data['functional']:
+            if attack and data['functional']:
                 yield 'function', [prev,h], lambda s,r,l=left,m=table: connects(l[s],m[r])
-            if data['cadence'] and i == len(data['track'])-1:
+            if attack and data['cadence'] and i == len(data['track'])-1:
                 yield 'cadence', [prev,h,*now[:1]] if now[0] else [prev,h], lambda s,r,k=None,l=left,m=table: (
                     k is not None and cadence_ok(data['cadence'],l[s],m[r],k))
             for x,y in zip(old,now):
-                if x:
+                if x and attack:
                     dest = target if x == held else y
                     yield 'resolution', [prev,h,x]+([dest] if dest else []), lambda s,r,u,v=None,l=left,m=table: resolution(
                         l[s], m[r], u, v, data['version'], chorale=satb)
