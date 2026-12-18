@@ -60,28 +60,32 @@ def _program_files(inputs, program):
 _PEDAL_ONLY_SHA256 = '60c727eabeb98f27cdc3c77c493d11e79b6eb29c3a9e3f073695da1517d7abc6'
 
 
-def _performance_files(version, program_files, archived_report):
+def _performance_files(version, program_files, *, archived_midi):
     from Services.Composer.performance_midi import _performance_midi, performance_midi
     payload, report = performance_midi(version)
-    if archived_report is None or 'techniques' not in report:
+    if archived_midi is None:
         return payload, c.canonical(report)
-    legacy_report = c.canonical({k: v for k, v in report.items() if k != 'techniques'})
-    legacy = archived_report == legacy_report
-    if program_files is not None:
-        source = program_files.get('performance_midi.py', b'')
-        if legacy != (hashlib.sha256(source).hexdigest() == _PEDAL_ONLY_SHA256):
-            raise ValueError('output reconstruction mismatch: performance.json')
-    if legacy:
-        payload, report = _performance_midi(version, map_techniques=False)
-    return payload, c.canonical(report)
+    if 'techniques' in report:
+        legacy = archived_midi[1] == c.canonical({k: v for k, v in report.items() if k != 'techniques'})
+        if program_files is not None:
+            source = program_files.get('performance_midi.py', b'')
+            if legacy != (hashlib.sha256(source).hexdigest() == _PEDAL_ONLY_SHA256):
+                raise ValueError('output reconstruction mismatch: performance.json')
+        if legacy:
+            payload, report = _performance_midi(version, map_techniques=False)
+    expected = payload, c.canonical(report)
+    if archived_midi != expected:
+        name = 'performance.mid' if archived_midi[0] != payload else 'performance.json'
+        raise ValueError('output reconstruction mismatch: ' + name)
+    return expected
 
 
 def freeze(project: dict, *, program_files: dict[str, bytes] | None = None) -> dict[str, bytes]:
-    return _freeze(project, program_files, None, None)
+    return _freeze(project, program_files, None, archived_midi=None)
 
 
-def _freeze(project: dict, program_files: dict[str, bytes] | None, archived_source: bytes | None,
-            archived_performance: bytes | None) -> dict[str, bytes]:
+def _freeze(project: dict, program_files: dict[str, bytes] | None, archived_source: bytes | None, *,
+            archived_midi: tuple[bytes | None, bytes | None] | None) -> dict[str, bytes]:
     version = c.current(project)
     cert = c.certificate_bundle(project)
     files = {'project.json': c.canonical(project), 'certificate.json': c.canonical(cert),
@@ -116,7 +120,7 @@ def _freeze(project: dict, program_files: dict[str, bytes] | None, archived_sour
     plan = spec.get('generator',{}).get('plan',{})
     if plan.get('performance', {}).get('sustain'):
         files['performance.mid'], files['performance.json'] = _performance_files(
-            version, program_files, archived_performance)
+            version, program_files, archived_midi=archived_midi)
     if 'partch' in spec:
         from Services.Composer.microtonal import partch_certificate
         native_proof = partch_certificate(version)
@@ -233,7 +237,8 @@ def replay(path: str | Path, rebuild: str | Path | None) -> dict:
         for name, expected_hash in source_hashes.items():
             if hashlib.sha256(program[name]).hexdigest() != expected_hash:
                 raise ValueError('program source digest mismatch: ' + name)
-    expected = _freeze(project, program, files.get('generator.lean'), files.get('performance.json'))
+    expected = _freeze(project, program, files.get('generator.lean'),
+                       archived_midi=(files.get('performance.mid'), files.get('performance.json')))
     if expected.keys() != files.keys():
         raise ValueError('unexpected or missing delivery outputs')
     for name, data in expected.items():

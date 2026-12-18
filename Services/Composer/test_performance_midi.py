@@ -182,6 +182,9 @@ class PerformanceMidi(unittest.TestCase):
                         {report: files[report].replace(b'"program":45', b'"program":46')}):
             with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
                 replay_files(project, files | changes)
+        for missing in ((midi,), (report,), (midi, report)):
+            with self.subTest(missing=missing), self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
+                replay_files(project, {k: v for k, v in files.items() if k not in missing})
 
     def test_independent_players_cannot_share_incompatible_pedals(self):
         source = piano().ensemble({part: dict(instrument='piano', player=part, hand=hand)
