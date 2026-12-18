@@ -62,7 +62,9 @@ project = result.select(row).commit()
 
 普通模式允许上方声部在和弦内部使用经过音。例如，C 大调原位主和弦上，持续的 C3 低音可以配合上方 C4、D4、E4 进行。若把 D4 降到 B2，实际最低音在这一切片变为 B2，`verify_plan` 会报告 `actual_inversion`，对应的 `span_i_checked` 也会记录失败。
 
-`chorale=True` 采用单调区、三和弦或七和弦、各声部每个时段内持续发声的模型。额外检查拼写、声部排列、重复音、平行进行、超越与外声部同向进入纯音程。`cadence` 可取 `perfectAuthentic`、`imperfectAuthentic`、`half`、`phrygianHalf`、`deceptive`、`plagal`。四声部证书从 `certifiedScore` 调用 `Harmony.cadentialScore` 或 `Harmony.checks`。固定拍号的完整小节使用 `Plan` 版本 2，弱起或变拍使用版本 3，版本 1 保留原证书和重放规则。普通模式的 `span_i_checked` 从实谱检查和弦音和转位，`function_i_checked` 检查启用的功能进行，`resolution_i_j_checked` 读取边界两侧第 j 声部的音，`cadence_checked` 在指定终止时读取末和弦起点的首声部。边界前为休止时无待解决音，须解决的音接休止时判为失败。
+`borrowed:IV` 从同主音的另一调式借用第四级和弦。C 大调中得到 F、A♭、C，`borrowed:IV@1` 以 A♭ 为低音。借用和弦须包含原调音阶以外的音，不能再附加副属目标。
+
+`chorale=True` 支持按段换调和三和弦、七和弦内部的节奏细分。每个声部持续发声，任一声部换音时重新检查四部配置。跨调保持的音须在两侧使用同一拼写。额外检查拼写、声部排列、重复音、平行进行、超越与外声部同向进入纯音程。`cadence` 可取 `perfectAuthentic`、`imperfectAuthentic`、`half`、`phrygianHalf`、`deceptive`、`plagal`。单一调区且无细分时，四声部证书从 `certifiedScore` 调用 `Harmony.cadentialScore` 或 `Harmony.checks`。含换调或细分时，证书用 `Harmony.readScore` 读取发声窗口，逐窗检查配置与声部进行，在和弦边界检查解决音。终止式使用最后两个和弦的起点。固定拍号的完整小节使用 `Plan` 版本 2，弱起或变拍使用版本 3，版本 1 保留原证书和重放规则。普通模式的 `span_i_checked` 从实谱检查和弦音和转位，`function_i_checked` 检查启用的功能进行，`resolution_i_j_checked` 读取边界两侧第 j 声部的音，`cadence_checked` 在指定终止时读取末和弦起点的首声部。边界前为休止时无待解决音，须解决的音接休止时判为失败。
 
 新版证书从 `certifiedScore` 读取事件。Python 先按原产生式和上下文展开候选，Lean 逐叶检查硬文法和乐句的时值、和弦音 C、音阶音 S、趋近音 A、休止 R、指定音级集合 L 和任意实音 X。轮廓、织体、伴奏型和回归各有独立声明。回归把跨段持续音按段界裁切。`phrase` 与同一时段的逐小节文法或织体节奏冲突时会拒绝输入，硬文法与织体节奏也须分开。`test_generator_timeline.audit_cases()` 返回可传给 `audit_generator` 的正反例，`audit_tampering` 只替换正例的谱面再交由内核检查。
 

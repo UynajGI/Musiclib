@@ -80,6 +80,18 @@ class ChoraleRegions(unittest.TestCase):
     def test_regions_and_subdivided_final_cadence(self):
         self.check_scores(chorale_region_plan(), ['I', 'V7', 'I'])
 
+    def test_held_note_across_enharmonic_keys(self):
+        plan = Plan(key='F# major', meter=(1, 4), sections=[('A', 1), ('B', 1)], parts=PARTS)
+        plan = plan.progression([(1, 'I'), (1, 'I')], keys={'B': 'Gb major'}, chorale=True)
+        for part, key in zip('atb', (61, 58, 42)):
+            plan = plan.line(part, [Note(key), Note(key)])
+        split = solve(plan.line('s', [Note(66), Note(66)]))
+        self.assertTrue(split.feasible)
+        self.assertEqual([e['pitch']['letter'] for e in split.candidates[0].score['voices'][0]], ['F', 'G'])
+        held = solve(plan.line('s', [Note(66, 2)]))
+        self.assertFalse(held.feasible)
+        self.assertIn('spelling', {r['rule'] for r in held.record['deletions']})
+
     def test_strict_search(self):
         plan = _search_plan(chorale_region_plan())
         for propagate in (False, True):

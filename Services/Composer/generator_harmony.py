@@ -448,6 +448,8 @@ def harmony_constraints(data, lines):
                 yield 'cadence', [prev,h,*now[:1]] if now[0] else [prev,h], lambda s,r,k=None,l=left,m=table: (
                     k is not None and cadence_ok(data['cadence'],l[s],m[r],k))
             for x,y in zip(old,now):
+                if satb and attack and x == y and row['key'] != data['track'][i-1]['key']:
+                    yield 'spelling', [prev,h,x], lambda s,r,k,l=left,m=table: spelled(l[s],k) == spelled(m[r],k)
                 if x and attack:
                     dest = target if x == held else y
                     yield 'resolution', [prev,h,x]+([dest] if dest else []), lambda s,r,u,v=None,l=left,m=table: resolution(
