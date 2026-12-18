@@ -411,6 +411,11 @@ class _Network:
             self.constraints(p)
         timelines = {p: [(q(self.events[x]['onset']), q(self.events[x]['end']), x if x in self.domains else None)
                          for x in line] for p,line in self.lines.items()}
+        self.path_conflicts = []
+        if d.get('media', {}).get('check_players'):
+            from .ensemble import path_playability, performance_times
+            checks = path_playability(d, timelines, performance_times(d, timelines))
+            self.path_conflicts = [row for row in checks if not row['valid']]
         if 'fingerings' in d:
             from .string_fingering import playable_pitches
             for player, settings in d['fingerings'].items():
@@ -684,7 +689,7 @@ class _Network:
         return all(domains.values())
 
     def failed_rules(self, domains):
-        return [dict(kind=kind, variables=names) for kind, names, test in self.rules
+        return self.path_conflicts + [dict(kind=kind, variables=names) for kind, names, test in self.rules
                 if not test(*(domains[n][0] for n in names))]
 
     def realize(self, domains):
@@ -1018,6 +1023,12 @@ def solve(plan: Plan, *, seed: int = 0, order: str = 'smallest_domain', max_node
                 if all(len(dom[k]) == 1 for k in rhythm):
                     choices = {k: dom[k] for k in rhythm}
                     net = _Network(problem, choices, record)
+                    if net.path_conflicts:
+                        record.setdefault('path_conflicts', []).append(dict(
+                            node=record['nodes'], rhythm={k: v[0] for k, v in choices.items()},
+                            locks=d['locks'], violations=net.path_conflicts))
+                        if propagate:
+                            continue
                     dom = {**net.domains, **supported}
                     if joint:
                         for key,row in net.rows.items():

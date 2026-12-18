@@ -484,15 +484,18 @@ def path_playability(data, lines, times):
     route = {part: [] for part in lines}
     clock = {}
     beat = seconds = q(0)
-    for section in data['media']['path']:
+    steps = []
+    for index, section in enumerate(data['media']['path']):
         start, end = section_span(data, section)
         shift = beat - start
+        steps.append((seconds, seconds + times[end] - times[start], index, section))
         for part, line in lines.items():
             for a, b, event in line:
                 if b <= start or a >= end:
                     continue
                 if event and (a < start or b > end):
-                    return [dict(kind='path_boundary', part=part, section=section, valid=False)]
+                    return [dict(kind='path_boundary', part=part, player=data['ensemble'][part]['player'],
+                                 steps=[dict(index=index, section=section)], event=event, valid=False)]
                 a, b = max(start, a), min(end, b)
                 route[part].append((a + shift, b + shift, event))
                 clock[a + shift] = seconds + times[a] - times[start]
@@ -518,14 +521,22 @@ def path_playability(data, lines, times):
             elapsed = clock[b] - clock[start]
             checks.append(dict(kind='path_breath', part=part, player=player, start=pair(start), stop=pair(b),
                                seconds=pair(elapsed), limit=limit, valid=elapsed <= limit))
+    for row in checks:
+        if row['valid']:
+            continue
+        if row['kind'] == 'path_workload':
+            a, b = q(row['start_ms']) / 1000, q(row['stop_ms']) / 1000
+        elif row['kind'] == 'path_instrument_change':
+            a, b = clock[q(row['stop'])], clock[q(row['start'])]
+        else:
+            a, b = clock[q(row['start'])], clock[q(row['stop'])]
+        row['window_seconds'] = [pair(a), pair(b)]
+        row['steps'] = [dict(index=i, section=name) for x, y, i, name in steps if x < b and a < y]
     return checks
 
 
 def constraints(data, lines):
     times = performance_times(data, lines)
-    if data.get('media', {}).get('check_players'):
-        for row in path_playability(data, lines, times):
-            yield row['kind'] + ':' + (row.get('player') or row['part']), [], lambda ok=row['valid']: ok
     for player, load in workloads(data, lines, times).items():
         yield 'workload:'+player, [], lambda ok=load['valid']: ok
     for change in instrument_changes(data, lines, times):

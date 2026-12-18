@@ -512,6 +512,8 @@ def _verify(data, score, harmony, performance, cached, dependencies):
         if data.get('media', {}).get('check_players'):
             from .ensemble import path_playability
             report['media']['players'] = path_playability(data, timeline, times)
+            issues.extend(dict(row, kind=row['kind'] + ':' + row['player'])
+                          for row in report['media']['players'] if not row['valid'])
         if 'fingerings' in data:
             from .string_fingering import check_fingerings
             report['fingerings'] = check_fingerings(data, lines)

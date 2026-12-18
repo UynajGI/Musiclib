@@ -78,6 +78,18 @@ class MediaWorkflow(unittest.TestCase):
                 plan = plan.workload(player='P', window_ms=8000, max_active_ms=limit)
             result = solve(plan, max_solutions=None)
             picked, = result.candidates
+            paused = solve(plan, max_nodes=2, max_solutions=None, save_state=True)
+            state = json.loads(json.dumps(paused.checkpoint, sort_keys=True))
+            self.assertTrue(state['record']['path_conflicts'])
+            resumed = solve(plan, resume=state, max_solutions=None)
+            self.assertEqual(resumed.record['path_conflicts'], result.record['path_conflicts'])
+            self.assertEqual(resumed.candidates[0].score, picked.score)
+            project = resumed.select(resumed.candidates[0]).commit()
+            with TemporaryDirectory() as folder:
+                path = Path(folder) / 'loop.json'
+                write_project(project, path)
+                frozen = current(read_project(path))['spec']['generator']
+            self.assertEqual(frozen['record']['path_conflicts'], result.record['path_conflicts'])
             self.assertEqual(len(picked.score['voices'][0]), 3)
             self.assertTrue(all(row['valid'] for row in picked.evidence['media']['players']))
             report = verify_plan(plan, held.score, held.harmony)
@@ -102,9 +114,16 @@ class MediaWorkflow(unittest.TestCase):
         check, = [row for row in coverage['rules'] if row['rule']['id'] == 'path_playability']
         self.assertFalse(check['truth'])
         self.assertEqual(check['violations'], 1)
-        self.assertFalse(solve(plan).feasible)
         report = verify_plan(plan, candidate.score, candidate.harmony)
         change, = [row for row in report['media']['players'] if row['kind'] == 'path_instrument_change']
+        self.assertEqual(change['steps'], [dict(index=0, section='B'), dict(index=1, section='A')])
+        self.assertEqual(change['window_seconds'], [[3, 2], [3, 1]])
+        for propagate in (False, True):
+            result = solve(plan, propagate=propagate)
+            self.assertFalse(result.feasible)
+            conflict, = result.record['path_conflicts']
+            self.assertEqual(conflict['violations'], [change])
+            self.assertTrue(conflict['rhythm'])
         self.assertEqual((change['available_ms'], change['required_ms'], change['valid']), ([1500, 1], 1600, False))
         with self.assertRaisesRegex(ValueError, 'media path'):
             base.media(fps=24, edges=[('B', 'A')], check_players=True)

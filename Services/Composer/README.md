@@ -509,7 +509,7 @@ assert result['duration'] == [5,1]
 assert result['cues'][0]['error'] == [60,1001]
 ```
 
-已有 `ensemble` 分配的工程可在 `media` 中指定 `check_players=True`。求解器按照路径中的实际段落顺序检查连续吹奏时长、换乐器间隔和滑动时间窗内的演奏时长。`evidence['media']['players']` 记录各项检查。换乐器间隔取自 `change_ms`，演奏时长上限取自 `workload`。路径上的检查由 Python 执行。
+已有 `ensemble` 分配的工程可在 `media` 中指定 `check_players=True`。求解器按照路径中的实际段落顺序检查连续吹奏时长、换乐器间隔和滑动时间窗内的演奏时长。`evidence['media']['players']` 记录各项检查。换乐器间隔取自 `change_ms`，演奏时长上限取自 `workload`。路径上的检查由 Python 执行。遇到冲突时，`result.record['path_conflicts']` 记录节奏选择、锁定字段和违规原因。`steps` 用从零开始的路径序号区分同一段的多次出现。换气、负荷与换乐器冲突的 `window_seconds` 给出播放时间窗。
 
 ```python
 from Services.Composer import Note, Plan, Rest, solve
