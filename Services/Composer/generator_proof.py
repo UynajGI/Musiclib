@@ -401,7 +401,7 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False):
         projected.append('transformed_events')
     if 'bass_checked' in expected:
         projected.append('actual_bass')
-    if any(name.startswith('switch_') for name in expected):
+    if any(name.startswith(('switch_', 'workload_')) for name in expected):
         projected.append('performance_clock')
     if 'mode_checked' in expected:
         projected.append('native_path_and_cycle')
@@ -432,8 +432,6 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False):
         python_only.extend(['player_assignment','playability','written_pitch'])
     if 'lyrics' in data:
         python_only.append('lyric_text')
-    if 'workloads' in data:
-        python_only.append('workload')
     if 'fingerings' in data:
         python_only.append('string_fingering')
     uncovered = ['domain_optimality','listening']
@@ -538,13 +536,14 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
                          violations=errors, cost=[0, 1], declaration=None,
                          source='generator_check.verify_plan', generation='hard'))
         missing.append(dict(rule=rule['id'], reason='missing_declaration'))
-    for player, load in report.get('workloads', {}).items():
+    for i, (player, load) in enumerate(report.get('workloads', {}).items()):
+        name = f'workload_{i}'
+        expr, truth = facts[name]
         rule = dict(id='workload:' + player, kind='workload', severity='hard',
                     player=player, parameters=data['workloads'][player])
-        rows.append(dict(rule=rule, instances=[load], count=1, truth=load['valid'],
-                         violations=int(not load['valid']), cost=[0, 1], declaration=None,
+        rows.append(dict(rule=rule, instances=[load], count=1, truth=truth, expression=expr,
+                         violations=int(not truth), cost=[0, 1], declaration=name+'_checked',
                          source='ensemble.workloads', generation='hard'))
-        missing.append(dict(rule=rule['id'], reason='missing_declaration'))
     for player, result in report.get('fingerings', {}).items():
         rule = dict(id='fingering:' + player, kind='string_fingering', severity='hard',
                     player=player, parameters=data['fingerings'][player])

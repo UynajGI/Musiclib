@@ -562,7 +562,8 @@ class Ensemble(unittest.TestCase):
         load = candidate.evidence['workloads']['K']
         self.assertEqual((load['start_ms'], load['stop_ms'], load['active_ms']), ([500, 1], [3500, 1], [2500, 1]))
         proof = replay_generator(current(result.select(candidate).commit()), None)
-        self.assertIn('workload', proof['scope']['python_only'])
+        self.assertIn('workload_0_checked', proof['expected'])
+        self.assertIn('performance_clock', proof['scope']['projected'])
         short = limit.workload(player='K', window_ms=3000, max_active_ms=2499)
         self.assertFalse(solve(short).feasible)
         report = verify_plan(short, candidate.score, candidate.harmony)
@@ -570,7 +571,7 @@ class Ensemble(unittest.TestCase):
         coverage = evidence_coverage(short, candidate.score, candidate.harmony)
         row, = [r for r in coverage['rules'] if r['rule']['id'] == 'workload:K']
         self.assertFalse(row['truth'])
-        self.assertIsNone(row['declaration'])
+        self.assertEqual(row['declaration'], 'workload_0_checked')
         for player, window, maximum in [('X', 3, 1), ('K', 3, 4), ('K', 0, 0), ('K', 2, True)]:
             with self.assertRaises(ValueError):
                 base.workload(player=player, window_ms=window, max_active_ms=maximum)

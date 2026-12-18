@@ -483,7 +483,6 @@ def _verify(data, score, harmony, performance, cached, dependencies):
         if 'workloads' in data:
             from .ensemble import workloads
             report['workloads'] = workloads(data, timeline)
-            report['coverage']['unverified'].append('workload_lean')
         if 'fingerings' in data:
             from .string_fingering import check_fingerings
             report['fingerings'] = check_fingerings(data, lines)

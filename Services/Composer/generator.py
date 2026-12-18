@@ -197,8 +197,8 @@ def _rules(data):
              checker='string_fingering', lean=None, reads=['pitch', 'onset', 'duration', 'performance'])
         for player in data.get('fingerings', {})] + [
         dict(id='workload:' + player, version=1, scope=player, propagation=True,
-             checker='ensemble.workloads', lean=None, reads=['onset', 'duration', 'rest', 'performance'])
-        for player in data.get('workloads', {})] + [
+             checker='ensemble.workloads', lean=f'workload_{i}_checked', reads=['onset', 'duration', 'rest', 'performance'])
+        for i, player in enumerate(data.get('workloads', {}))] + [
         dict(id='lyrics:' + part, version=1, scope=part, propagation=True,
              checker='verify_plan', lean=None, reads=['onset', 'rest', 'source'])
         for part in data.get('lyrics', {})]

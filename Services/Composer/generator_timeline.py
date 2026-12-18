@@ -59,6 +59,7 @@ def declarations(data):
     names = [f'grammar_{i}' for i, _ in enumerate(_hard(data))]
     if 'first_species' in data:
         names.append('first_species')
+    names.extend(f'workload_{i}' for i, _ in enumerate(data.get('workloads', {})))
     names.extend(f'lyric_onsets_{i}' for i, part in enumerate(data['names']) if part in data.get('lyrics', {}))
     names.extend(f'density_{i}' for i,_ in enumerate(data.get('densities', [])))
     if 'media' in data:
@@ -366,6 +367,33 @@ def switchOK (clock : List (Duration × Duration)) (gap : Duration) (x y : Voice
 '''
 
 
+_WORKLOAD = '''
+def workloadOK (clock : List (Duration × Duration)) (width limit : Duration) (vs : List Voice) : Bool :=
+  let notes := (vs.flatMap timeline).filter fun e ↦ e.pitch.isSome
+  let cells := (clock.zip (clock.drop 1)).filter fun (p,q) ↦
+    notes.any fun e ↦ decide (e.start ≤ p.1 ∧ q.1 ≤ e.stop)
+  cells.all fun (_,last) ↦
+    let left := last.2 - width
+    let elapsed := cells.foldl (fun total (p,q) ↦
+      total + (min last.2 q.2 - max left p.2)) (0 : Duration)
+    decide (elapsed ≤ limit)
+'''
+
+
+def _workload_checks(data, score, report):
+    from .ensemble import performance_times
+    lines = {p: c._time_voice(v) for p, v in zip(data['names'], score['voices'], strict=True)}
+    clock = performance_times(data, lines)
+    for i, (player, cfg) in enumerate(data['workloads'].items()):
+        parts = [p for p in data['names'] if data['ensemble'][p]['player'] == player]
+        points = sorted({t for p in parts for a, b, _ in lines[p] for t in (a, b)})
+        mapping = ', '.join(f'({_dur(t)}, {_dur(clock[t])})' for t in points)
+        voices = ', '.join(_voice(data, p) for p in parts)
+        width, limit = (q(cfg[k])/1000 for k in ('window_ms', 'max_active_ms'))
+        expr = f'workloadOK [{mapping}] {_dur(width)} {_dur(limit)} [{voices}]'
+        yield f'workload_{i}', expr, report['workloads'][player]['valid']
+
+
 def _change_checks(data,score,report):
     pairs = list(_change_pairs(data))
     if not pairs:
@@ -461,7 +489,8 @@ def emit(lines, data, score, report, analysis, test):
     ordinary = 'track' in data and not data['chorale']
     windows = data.get('window_proof')==1
     species = data.get('first_species')
-    if not any((structure, data['shares'], ordinary, data.get('densities'), windows, species, data.get('lyrics'))):
+    if not any((structure, data['shares'], ordinary, data.get('densities'), windows, species,
+                data.get('lyrics'), data.get('workloads'))):
         return []
     if 'import Syntax.RuleSet' not in lines:
         lines.insert(1, 'import Syntax.RuleSet')
@@ -479,6 +508,11 @@ def emit(lines, data, score, report, analysis, test):
         lines.append(_MEDIA)
         for name,expr,valid in _media_checks(data,report):
             test(lines,name,expr,valid)
+            scope.append(name)
+    if 'workloads' in data:
+        lines.append(_WORKLOAD)
+        for name, expr, valid in _workload_checks(data, score, report):
+            test(lines, name, expr, valid)
             scope.append(name)
     if windows:
         lines.append(_PART_CHECKS)
