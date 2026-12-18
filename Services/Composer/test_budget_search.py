@@ -31,6 +31,14 @@ class SearchTests(unittest.TestCase):
         report = search_sequence(2, branch, max_nodes=4, workers=2)
         self.assertEqual((report['nodes'], report['witness']), (4, [2, 3]))
 
+    def test_dynamic_scheduling_redistributes_budget(self):
+        report = search_sequence(2, branch, max_nodes=3, workers=2, scheduling='dynamic')
+        self.assertEqual((report['status'], report['witness'], report['nodes']), ('feasible', [2, 3], 3))
+        self.assertEqual((report['scheduling'], report['workers']), ('dynamic', 2))
+        self.assertEqual(search_sequence(2, branch, max_nodes=2, workers=2, scheduling='dynamic')['status'], 'max_nodes')
+        with self.assertRaises(ValueError):
+            search_sequence(2, branch, scheduling='adaptive')
+
     def test_small_domains(self):
         for size in (2, 4, 6, 8):
             rows = [(0,) + p for p in permutations(range(1, size))]
@@ -46,10 +54,11 @@ class SearchTests(unittest.TestCase):
             check(0, list(range(24)))
 
     def test_parallel_interval_budget(self):
-        result = interval_series(24, max_nodes=100000, workers=2)
-        self.assertEqual(result['status'], 'feasible')
-        self.assertLessEqual(result['nodes'], 100000)
-        check(0, result['witness'])
+        for scheduling in ('static', 'dynamic'):
+            result = interval_series(24, max_nodes=100000, workers=2, scheduling=scheduling)
+            self.assertEqual(result['status'], 'feasible')
+            self.assertLessEqual(result['nodes'], 100000)
+            check(0, result['witness'])
 
     def test_preferences(self):
         for case in range(1, 6):

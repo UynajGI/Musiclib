@@ -78,7 +78,7 @@ U0 冻结各项目的源码提交、文档版本、依赖、许可证和可执�
 
 U1–U4 的本轮增量包括 13597cb 的材料长度适配与来源复算，07684e9 的词典序目标，以及逐小节节奏域与分段同时发声声部数约束。`test_upgrade.Binding`、`test_upgrade.Objectives` 和 `test_upgrade.Structure` 覆盖工程重读和谱面复验。材料绑定、逐小节节奏与词典序目标由 Python 检查，分段声部数量新增从谱面计算的 Lean 声明。
 
-U5 当前覆盖演奏者占用、基础复音数、键盘同手跨度、管乐时间预算、默认移调和和弦或鼓组伴奏。ad85767 增加演奏者候选试配和八度加倍。演奏层已实现按拍变速、声部力度、提示点和种子控制的同步偏移，交换格式的导出报告列出相应损失。`c053da8` 增加按演奏者设定的最短换乐器间隔。`bfb422f` 在变速、音高规则和换乐器条件下复核了 1500 毫秒边界及 1501 毫秒反例，两组共 12 条声明通过内核与公理检查。证书从谱面提取发声区间，使用 Python 计算的演奏时钟。记录位于 `upgrade.zsmlu3VN/change-bfb422f.bJkWDNkY`。用户注册表的音域限制已测，指法和疲劳尚未建模。U6 报告覆盖既有五类程序规则、乐器活动与音域、同时发声数量。新版计划新增乐器活动、实音音域和同时发声数的 Lean 证书生成，`test_upgrade.window_audit_cases()` 提供一组正例与三组反例。d53d61f 在 218 对四组窗口案例的 20 条声明通过内核与公理审计。0f32458 的合规与违规旋律各通过一次真实审计，22 项篡改记录均被拒绝。adaf32f 通过 141 项 Composer 测试，跳过 1 项，96 份历史包全部重放。ab9d11e 的 9 项 ScoreIO 和 2 项 Composer 交换测试通过。
+U5 当前覆盖演奏者占用、基础复音数、键盘同手跨度、管乐时间预算、默认移调和和弦或鼓组伴奏。ad85767 增加演奏者候选试配和八度加倍。演奏层已实现按拍变速、声部力度、提示点和种子控制的同步偏移，交换格式的导出报告列出相应损失。`c053da8` 增加按演奏者设定的最短换乐器间隔。`bfb422f` 在变速、音高规则和换乐器条件下复核了 1500 毫秒边界及 1501 毫秒反例，两组共 12 条声明通过内核与公理检查。证书从谱面提取发声区间，使用 Python 计算的演奏时钟。记录位于 `upgrade.zsmlu3VN/change-bfb422f.bJkWDNkY`。用户注册表可限制音域。`string_fingering` 可独立复核谱面，也可通过 `Plan.fingering` 将定弦、把位、指距和换把时间条件接入音高域剪枝及成谱候选搜索。指法检查由 Python 执行，证书覆盖表明确记录尚无 Lean 声明。演奏疲劳尚未建模。U6 报告覆盖既有五类程序规则、乐器活动与音域、同时发声数量。新版计划新增乐器活动、实音音域和同时发声数的 Lean 证书生成，`test_upgrade.window_audit_cases()` 提供一组正例与三组反例。d53d61f 在 218 对四组窗口案例的 20 条声明通过内核与公理审计。0f32458 的合规与违规旋律各通过一次真实审计，22 项篡改记录均被拒绝。adaf32f 通过 141 项 Composer 测试，跳过 1 项，96 份历史包全部重放。ab9d11e 的 9 项 ScoreIO 和 2 项 Composer 交换测试通过。
 
 ### 共同任务矩阵
 
@@ -87,24 +87,24 @@ U5 当前覆盖演奏者占用、基础复音数、键盘同手跨度、管乐�
 | 编号 | 上游入口 | Musiclib 入口 | 当前结果和后续验收 |
 | --- | --- | --- | --- |
 | M1 | music21 `note.py`、`duration.py`、`stream` | U1 `Note`、`Rest`、`transform` | `composer_peers.py transform` 已同题检查移调、休止和有理伸缩 |
-| M2 | music21 `stream` 的多级容器 | U1 `Plan.movements`、`span` | `nested` 双方各通过 240 题。材料抽取和逆行待比较 |
-| M3 | music21 `pitch.py`、`instrument.py` | U1、U5 `ensemble`、`exchange` | 已独立还原 32 个实音。待比较等音异名、自定义调律和移调拼写 |
-| M4 | music21 `tie.py`、`musicxml/m21ToXml.py`、`midi/translate.py` | U1、U7 `exchange` | 弱起和变拍已回读。待比较跨界延音、复音轨和损失报告 |
+| M2 | music21 `stream` 的多级容器 | U1 `Plan.movements`、`section_events`、`transform` | `nested` 双方各通过 240 题。另对 240 段四声部巴赫谱例按完整小节抽取、逆行，12745 个事件的音高、时值与位置一致，延音段独立保留 |
+| M3 | music21 `pitch.py`、`instrument.py` | U1、U5 `enharmonic`、`ensemble`、`exchange` | 240 题、3840 个事件的记谱和实音一致。另比较 240 组八度周期调律，含 221 张不同比值表，双方最大音分误差均低于 10⁻¹² |
+| M4 | music21 `tie.py`、`musicxml/m21ToXml.py`、`midi/translate.py` | U1、U7 `exchange` | 240 组 MusicXML 双声部延音双向回读，120 次休止拆分无漏报、误报。另测 240 组四声部 MIDI，960 轨的 1680 个音符起止与同音重奏一致。Composer 保留原轨尾，music21 的两种输出设置均改变部分轨尾 |
 | L1 | MusicLang `write/tonality.py`、`write/chord.py`、`write/note.py` | U1 `Relative`、`resolve_pattern` | `composer_peers.py pattern` 已同题复算四个调区的三和弦位置 |
 | L2 | MusicLang `write/melody.py`、`write/score.py` | U1 `seq`、`sim`、`transform` | `multitrack` 双方各通过 240 题，按声部复算有理时值和休止 |
-| L3 | MusicLang `transform/composing/pattern.py`、`patternator.py` | U3、U5 `texture`、`accompany` | 已测单方伴奏，待比较跨和弦复用及重配器 |
-| L4 | MusicLang `transform/composing/voice_leading.py` | U3 `progression` | 首解基线 240/240 通过，原生 232/240 通过。共同通过题的内声部移动均高于原生 |
+| L3 | MusicLang `transform/composing/pattern.py`、`patternator.py` | U3、U5 `accompany`、`orchestrate` | 240 组三声部音型在原位三和弦上逐和弦重启，并按给定映射重配器。双方各生成 34560 个事件，含 8640 个休止 |
+| L4 | MusicLang `transform/composing/voice_leading.py` | U3 `progression`、`optimize_voicing` | 保留首解基线。新增固定外声部动态规划，支持强制完整和弦和按缺失音级计费。缺音代价为 2 时，共同可行的 232 题内声部移动均值为 13.03 和 18.28 个半音 |
 | I1 | Impro-Visor `lickgen/Grammar.java` 与 `grammars/chord+approach.grammar` | U3 `Grammar.from_improvisor`、`sample` | `composer_grammar_peer.py` 已比较固定子文法和原生单参数递归入口，时长截断单列 |
-| I2 | Impro-Visor `lickgen/LickGen.java`、`NoteChooser.java` | U3 `phrase`、`propose` | 两组和声下三种方法共 768 份实谱通过，包围音待比较 |
+| I2 | Impro-Visor `lickgen/LickGen.java`、`NoteChooser.java` | U3 `phrase`、`propose`、`enclose` | 趋近音覆盖两组和声、三种方法共 768 份实谱。`4887623` 加入包围音，目标随落点和弦变化，可独立指定两侧音程 |
 | I3 | Impro-Visor `style/Style.java` | U3、U5 `accompany`、`weighted_accompaniment` | 已提取原生 swing 三轨，按小节比较固定与带权伴奏型 |
 | S1 | Strasheela `01-AllIntervalSeries.oz` | U3 `all_interval_rows` | `composer_series_peer.py` 已核对固定首音的完整解集，运行成本待统一 |
 | S2 | Strasheela `02-Fuxian-firstSpecies-Counterpoint.oz` | U2、U3 `first_species`、`music_rule` | `composer_fux_peer.py` 双方穷举的 151 条解逐项相同，待扩展定旋律 |
-| S3 | Strasheela `03-FloridCounterpoint-Canon.oz` | U2、U3 `rhythm_map`、`canon` | 待比较未知节奏、多声部模仿和休止窗口 |
-| S4 | Strasheela `04-AutomaticMelodyHarmonsation.oz` | U3 `progression`、`line` | 待固定旋律和和声时段比较和弦选择与声部解决 |
-| S5 | Strasheela `05-MicrotonalChordProgression.oz` | U1、U3 原生调律与和声 | 待接入共同微分音和声域并核对原生音高 |
-| S6 | Strasheela `06-RhythmicalPatterns-BestSolutionSearch.oz` | U2 `prioritize`、`solve` | 待比较未知节奏的最优代价、首次可行时间和搜索预算 |
-| S7 | Strasheela `07-Harmonised-L-system.oz` | U3、U4 `Grammar`、`develop` | 待实现并行重写与和声联合求解，核对每轮材料和变换关系 |
-| S8 | Strasheela `Parallel-Search.oz`、`Heuristic-Constraints.oz` | U2 `solve`、`suggest` | 已测顺序替换与恢复。待比较相同节点预算下的搜索策略和并行调度 |
+| S3 | Strasheela `03-FloridCounterpoint-Canon.oz` | U2、U3 `solve_canon` | 二声部节奏、音高、延迟模仿与经过音联合搜索。五组配置各生成首解，原生程序接受全部五份固定谱面 |
+| S4 | Strasheela `04-AutomaticMelodyHarmonsation.oz` | U3 `harmonise` | 固定大调旋律和时段，枚举和弦标记。三题分别有 2、4、137376 组解，双方解集相同。四声部配音另由 L4 处理 |
+| S5 | Strasheela `05-MicrotonalChordProgression.oz` | U1、U3 `partch_progression` | 72 平均律、Partch 七限和弦、四声部十和弦进行。分别实现原程序的至少两次级进和注释的至多两次跳进两种限制 |
+| S6 | Strasheela `06-RhythmicalPatterns-BestSolutionSearch.oz` | U2 `optimize_rhythm` | 三组原题均达下界，原生 Oz 回验通过。专用优化器和通用搜索的统一同节点预算对照待开发 |
+| S7 | Strasheela `07-Harmonised-L-system.oz` | U3、U4 `parallel_rewrite`、`harmonize_motifs` | 第 0 至 4 轮依次得到 2、5、12、31、79 个动机。第 2 至 4 轮均能配和声，第四轮逆序后双方均无解 |
+| S8 | Strasheela `Parallel-Search.oz`、`Heuristic-Constraints.oz` | U2 `search_sequence`、`interval_series` | 支持偏好排序、顺序搜索和双进程静态分区。原版 `0844909` 在 24 音任务的双进程总预算 10 万节点下耗尽预算。`be4c3be` 加入剩余音程及起始音可达性剪枝。`a5cd5cb` 同预算复算，静态双进程 Musiclib 用 52146 节点得到 Mozart 接受的解，Strasheela 用 59633 节点。工作树新增分批前沿队列以动态回收空闲预算，专项对照记录待补 |
 
 音频输入分析、训练式编曲模型、交互式编辑器和实时演出调度不纳入本轮离线符号生成的共同任务。各上游发行版本和许可证见下表。
 

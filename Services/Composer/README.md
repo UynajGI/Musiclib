@@ -139,14 +139,15 @@ assert rhythm['complete'] and rhythm['improvements'][-1]['cost'] == rhythm['lowe
 
 ### 带节点预算的序列搜索
 
-`search_sequence` 把当前前缀传给候选函数，按 `preference` 得分从高到低尝试下一项。`interval_series` 搜索全音程序列，首音为 0，末音为 `size // 2`，每个音级和每个非零有向音程各用一次。`workers=2` 在首次分支时把总节点预算平分给两个进程，奇数预算多出的一点分给首选分支。自定义回调需可由子进程导入。`max_nodes` 表示预算耗尽，`infeasible` 表示已穷尽搜索域。
+`search_sequence` 把当前前缀传给候选函数，按 `preference` 得分从高到低尝试下一项。`interval_series` 搜索全音程序列，首音为 0，末音为 `size // 2`，每个音级和每个非零有向音程各用一次。`workers=2` 配合默认 `scheduling='static'` 时，在首次分支处对半分配节点预算。`scheduling='dynamic'` 按小批前沿任务分配节点，已穷尽分支未用完的预算会返回队列供其他分支搜索。动态模式仍维护固定的批内任务顺序，结果不依赖进程完成先后。自定义回调需可由子进程导入。`max_nodes` 表示预算耗尽，`infeasible` 表示已穷尽搜索域。
 
 ```python
 from Services.Composer import interval_series, search_sequence
 
 if __name__ == '__main__':
-    row = interval_series(8, max_nodes=10000, workers=2)
+    row = interval_series(8, max_nodes=10000, workers=2, scheduling='dynamic')
     assert row['status'] == 'feasible' and len(set(row['witness'])) == 8
+    assert row['scheduling'] == 'dynamic'
     result = search_sequence(3, lambda prefix: [p for p in (60, 64, 67) if p not in prefix],
                              preference=lambda prefix, pitch: pitch)
     assert result['witness'] == [67, 64, 60]

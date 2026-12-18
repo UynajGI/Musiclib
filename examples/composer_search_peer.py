@@ -191,6 +191,9 @@ def compare(case, program, paths, budget, workers):
         results.update(musiclib=melody(case, budget, True), ascending=melody(case, budget, False))
     else:
         results['musiclib'] = interval_series(24, max_nodes=budget, workers=workers)
+        if workers == 2:
+            results['musiclib_dynamic'] = interval_series(24, max_nodes=budget, workers=workers,
+                                                          scheduling='dynamic')
     for name, result in results.items():
         for part in result['partitions']:
             if part['witness'] is not None:
