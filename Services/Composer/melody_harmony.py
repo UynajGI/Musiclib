@@ -1,8 +1,10 @@
+from collections.abc import Iterator
 from itertools import pairwise
 
 from .composer import _midi_pitch
-from .generator_harmony import analyze
-from .generator_plan import q, scale
+from .generator import compile_plan
+from .generator_harmony import analyze, harmony_parts
+from .generator_plan import Plan, q, scale
 
 
 def _ornament(pitches, i):
@@ -12,17 +14,14 @@ def _ornament(pitches, i):
     return 0 < abs(a-b) <= 2 and 0 < abs(c-b) <= 2 and (a == c or a < b < c or c < b < a)
 
 
-def _domains(data):
+def _domains(data, name):
     key = data['key']
-    if not key.endswith(' major') or len(data['names']) != 1 or 'track' not in data:
+    if not key.endswith(' major') or not data.get('track'):
         raise ValueError('expected a major-key melody and a harmonic track')
-    fields = {'version', 'key', 'meter', 'width', 'sections', 'bars', 'names', 'parts', 'chords', 'lines',
-              'bpm', 'track', 'meters', 'pickup', 'boundaries'}
-    if any(data[k] for k in data.keys() - fields):
-        raise ValueError('expected functional=False and no additional constraints')
-    name = data['names'][0]
+    if name not in harmony_parts(data):
+        raise ValueError('expected a pitched melody part')
     line = data['lines'].get(name)
-    if not line or any(not isinstance(e.get('pitch'), dict) for e in line):
+    if not line or any(e['rest'] or not isinstance(e.get('pitch'), dict) for e in line):
         raise ValueError('expected fixed pitches throughout the melody')
     pitches = [_midi_pitch(e['pitch']) for e in line]
     low, high = data['parts'][name]
@@ -66,18 +65,55 @@ def _connects(left, right):
     return symbol != 'V7' or following == symbol or (next_root - root) % 12 == 5
 
 
-def harmonise(plan):
-    domains = list(_domains(plan.data))
+def _paths(domains):
+    if not all(domains):
+        return
     edges = [{left: [right for right in after if _connects(left, right)] for left in before}
              for before, after in pairwise(domains)]
 
-    def extend(path):
-        if len(path) == len(domains):
-            if path[0][1] == path[-1][1]:
-                yield tuple(item[0] for item in path)
-            return
-        for option in edges[len(path)-1][path[-1]]:
-            yield from extend((*path, option))
+    reachable = [{last: {last[1]} for last in domains[-1]}]
+    for layer in reversed(edges):
+        reachable.append({left: {root for right in choices for root in reachable[-1][right]}
+                          for left, choices in layer.items()})
+    reachable.reverse()
 
-    for first in domains[0]:
-        yield from extend((first,))
+    path = []
+    stack = [iter(domains[0])]
+    while stack:
+        option = next(stack[-1], None)
+        if option is None:
+            stack.pop()
+            if path:
+                path.pop()
+            continue
+        root = path[0][1] if path else option[1]
+        if root not in reachable[len(path)][option]:
+            continue
+        if len(stack) == len(domains):
+            yield tuple(item[0] for item in (*path, option))
+            continue
+        stack.append(iter(edges[len(path)][option]))
+        path.append(option)
+
+
+def harmonise(plan):
+    data = plan.data
+    if len(data['names']) != 1:
+        raise ValueError('expected a major-key melody and a harmonic track')
+    fields = {'version', 'key', 'meter', 'width', 'sections', 'bars', 'names', 'parts', 'chords', 'lines',
+              'bpm', 'track', 'meters', 'pickup', 'boundaries'}
+    if any(data[k] for k in data.keys() - fields):
+        raise ValueError('expected functional=False and no additional constraints')
+    yield from _paths(list(_domains(data, data['names'][0])))
+
+
+def harmonised_plans(plan: Plan, *, melody: str) -> Iterator[Plan]:
+    data = plan.data
+    domains = list(_domains(data, melody))
+    if data['edit'] or any(rule['kind'] == 'harmony_at' for rule in data['controls']):
+        allowed = compile_plan(plan).harmony
+        domains = [[option for option in domain if option[0] in allowed[f'h:{i}']]
+                   for i, domain in enumerate(domains)]
+    for symbols in _paths(domains):
+        track = [dict(slot, choices=[symbol]) for slot, symbol in zip(data['track'], symbols, strict=True)]
+        yield Plan.restore(dict(data, track=track, chords=list(dict.fromkeys(symbols))))
