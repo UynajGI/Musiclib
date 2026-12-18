@@ -115,6 +115,10 @@ print(result.record['status'], verify(version['score'], version['spec'])['status
 
 ### 相对音高的移调与倒影
 
+`Note(66)` 固定为升 F，`Note([66])` 只限定 MIDI 音高，在严格四部中按所在和弦选择拼写。例如从升 F 大调换至降 G 大调时，重新起音可以从升 F 改写为降 G，跨界保持的同一事件只能使用一种拼写。
+
+通过 `line` 指定的材料包含变换参数时，`relative_i_j_checked` 从实谱读取第 i 声部第 j 个事件的起止拍位和音高。音阶与和弦音序列来自上下文投影，前音关系按实谱回溯到最近的发声音。`rhythm_map` 中的候选选择和相对音高关系由 Python 复算。
+
 `Relative('degree', 3)` 取调式第三级，`Relative('chord', 3)` 取起音时和弦的第三个音。`Relative('previous', 2)` 从前一个实音上行两个半音，跳过中间的休止。下例先上移三个半音并将时值减半，再以 MIDI 65 为轴作倒影，最后上移两个半音。倒影使上行两半音变为下行两半音。`resolve_pattern` 在给定和声下直接计算音高，`solve` 可以保留相对音高与和声一起求解。
 
 ```python
@@ -531,6 +535,23 @@ assert row['declaration'] == 'fingering_0_checked' and row['audit'] == 'pending'
 `Plan.fingering` 将指法条件按演奏者保存到工程。同一演奏者的各声部须使用同一种弦乐器。求解器先排除定弦和指距无法产生的音高，再对每份成谱联合分配各声部的指法。遇到占弦、指位或换把冲突时继续搜索。`fingering` 的 `max_nodes` 单独限制每份候选中该演奏者的指法搜索。出现未完成的指法搜索时，外层求解保留已找到的可行候选，并报告 `budget_exhausted`。
 
 Python 负责搜索指法并生成演奏时钟。每位取得可行指法见证的演奏者对应一条 `fingering_i_checked` 声明。Lean 根据实谱、指法分配和传入的演奏时钟核对各音的弦号、把位、指位、同时占用和换把间隔。覆盖表将指法搜索列入 `scope.python_only`，将演奏时钟列入 `scope.projected`。生成声明后，`audit` 为 `pending`。若某位演奏者在给定域内无解或耗尽搜索预算仍未取得见证，覆盖表将该项标为 `missing` 并记录原因，其他演奏者已有的声明保留。
+
+`expand_ensemble` 从已有演奏者分配的实谱扩编。函数核对原谱，保留原和声和未替换声部的音符与休止，再为新声部试配乐器。`lines` 指定新声部材料，`doublings` 指定加倍来源和八度数，`replacements` 改写未锁定、未绑定的原声部。当前入口不接受短语候选域、严格四部或持续低音计划。
+
+```python
+from Services.Composer import Note, Plan, expand_ensemble, solve
+
+plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'solo': (55, 96)})
+plan = plan.line('solo', [Note(60, 4)]).lock('solo', ['pitch']).ensemble({'solo': 'violin'})
+source = solve(plan, max_solutions=1).candidates[0]
+result, report = expand_ensemble(plan, source.score, source.harmony, {'wind': ['clarinet_bb']},
+                                 doublings={'wind': ('solo', 1)})
+assert report['status'] == 'feasible'
+players = result.candidates[0].evidence['players']
+assert [(x['part'], x['concert'], x['written']) for x in players] == [('solo', 60, 60), ('wind', 72, 74)]
+```
+
+安装后运行 `python examples/composer_orchestral.py 17 output`。程序将弦乐四重奏扩为八声部室内乐，再加入铜管、木管和低音提琴，改写双簧管应答。`output` 目录保存三个阶段的工程和 MusicXML 总谱，以及最终的 16 份分谱。追加 `--answer 2 3` 可改变应答所用的两个和弦音。
 
 `keyboard_reduction` 把多声部实谱分配到一位钢琴演奏者的双手。`preserve` 中的声部和带锁定字段的声部按原音高、时值保留。若原音高无法全部容纳，其余音按启发式顺序尝试移八度或省略。每手最多五音，跨度以半音计算。`kept` 和 `omitted` 分别记录保留和省略的源事件。无法保留指定材料时返回 `None` 和冲突位置。连音线片段须先合并，打击乐默认省略。
 

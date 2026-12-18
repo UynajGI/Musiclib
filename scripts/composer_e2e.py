@@ -47,10 +47,27 @@ def main() -> None:
         run(folder, shlex.split(export))
         if (folder/'performance-cli.mid').read_bytes() != (folder/'performance-sdk.mid').read_bytes():
             raise ValueError('installed CLI and SDK produced different performance MIDI bytes')
-        for name in ('band', 'movements'):
-            command, = re.findall(rf'`python (examples/composer_{name}\.py \d+ [\w.-]+\.json)`', text)
+        for name in ('band', 'movements', 'orchestral'):
+            command, = re.findall(rf'`python (examples/composer_{name}\.py \d+ [\w.-]+)`', text)
             script, seed, output = shlex.split(command)
             run(folder, ['python','-I',str(root/script),seed,output])
+            if name == 'orchestral':
+                check_orchestral(folder/output)
+
+
+def check_orchestral(folder: Path) -> None:
+    from xml.etree import ElementTree
+    for stage, count in [('quartet', 4), ('chamber', 8), ('orchestra', 16)]:
+        project = json.loads((folder/f'{stage}.json').read_bytes())
+        version = project['versions'][-1]
+        parts = version['spec']['generator']['plan']['names']
+        score = ElementTree.parse(folder/f'{stage}.musicxml')
+        if len(parts) != count or len(version['score']['voices']) != count or len(score.findall('part')) != count:
+            raise ValueError(f'unexpected ensemble size for {stage}')
+        if stage == 'orchestra':
+            for part in parts:
+                if len(ElementTree.parse(folder/f'{part}.musicxml').findall('part')) != 1:
+                    raise ValueError(f'invalid individual score for {part}')
 
 
 if __name__ == '__main__':

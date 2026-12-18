@@ -332,7 +332,7 @@ U6 随每项功能同步实施，证据扩展不集中拖到最终发布。正�
 | U2 | `test_solver_domains.py` 独立枚举节奏、音高、和声与跨段共享 | 五种求解顺序分别开关传播，核对完整解集、加权和及词典序目标 |
 | U3 | `section_cadence` 为层级段落指定终止式，`suspension` 生成跨和弦延留音 | 分段终止要求两个完整和声时段。延留音限 `figured` 四声部的单个上方声部。严格四部支持按段换调和和弦内细分，各窗口均要求四声部使用和弦音 |
 | U4 | `Plan.develop(anchors=...)` 和 [双乐章工程](examples/composer_movements.py) | 显式指定源音与变奏骨干音的对应关系，允许增删、重排和重复使用来源音 |
-| U5 | [乐队歌曲](examples/composer_band.py)、`keyboard_reduction`、`performance_midi` | 支持桥段改写、主唱歌词、双手分配、变速、延音踏板与弦乐拨奏。缩谱按启发式规则保留非锁定音，未映射奏法沿用基础音色 |
+| U5 | [乐队歌曲](examples/composer_band.py)、[管弦乐扩编](examples/composer_orchestral.py)、`keyboard_reduction`、`performance_midi` | `expand_ensemble` 从四重奏扩至八声部和十六声部，保留原和声与未改写的材料。支持桥段改写、主唱歌词、双手分配、变速、延音踏板与弦乐拨奏。缩谱按启发式规则保留非锁定音，未映射奏法沿用基础音色 |
 | U6 | `evidence_coverage` 和 `audit_generator` | 分段终止、骨干音、延留音和可行弦乐指法各有声明。指法搜索、歌词文本、演奏时钟生成与踏板控制由 Python 处理 |
 | U7 | [SDK 手册](Services/Composer/README.md) 和 `musiclib-composer export` | `performance-midi` 与普通谱面导出分开。库外运行手册并逐字节对照两种演奏版入口 |
 

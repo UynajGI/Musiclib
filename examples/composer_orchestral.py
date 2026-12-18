@@ -2,8 +2,7 @@ import argparse
 from pathlib import Path
 
 from Services.Composer import (Chord, Note, Plan, Rest, bass_on_root, chord_tone_on_downbeat,
-                               current, exchange, read_project, solve, verify_plan, write_project)
-from Services.Composer.ensemble import expand_ensemble
+                               current, exchange, expand_ensemble, read_project, solve, verify_plan, write_project)
 
 
 THEME = (72, 74, 76, 77, 76, 72, 74, 76, 71, 72, 67, 72)
