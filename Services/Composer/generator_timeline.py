@@ -608,10 +608,18 @@ def pathSwitchOK (gap : Duration) (x y : Voice) : Bool :=
 
 
 _PATH_WORKLOAD = '''
+def pathInsert (t : Duration) : List Duration → List Duration
+  | [] => [t]
+  | x :: xs => if t ≤ x then t :: x :: xs else x :: pathInsert t xs
+
+def pathSort : List Duration → List Duration
+  | [] => []
+  | x :: xs => pathInsert x (pathSort xs)
+
 def pathWorkloadOK (width limit : Duration) (vs : List Voice) : Bool :=
   (vs.mapM fun v ↦ pathNotes v 0 pathSections).any fun rows ↦
     let notes := rows.flatten
-    let cuts := (notes.flatMap fun p ↦ [p.1, p.2]).mergeSort (fun a b ↦ decide (a ≤ b))
+    let cuts := pathSort (notes.flatMap fun p ↦ [p.1, p.2])
     let cells := (cuts.zip (cuts.drop 1)).filter fun (a,b) ↦
       decide (a < b) && notes.any fun e ↦ decide (e.1 ≤ a ∧ b ≤ e.2)
     cells.all fun (_,last) ↦
