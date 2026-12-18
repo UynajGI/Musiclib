@@ -151,6 +151,22 @@ class RhythmOptimizationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 solve_rhythm(source, ['song'], [1], [2], unit=1, beats=beats)
 
+    def test_two_windows_before_commit(self):
+        from Services.Composer import reopen
+        plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'x': (60, 60)})
+        result = solve(plan.line('x', [Note()] * 4))
+        parent, = result.candidates
+        edit = result.select(parent).reopen(part='x', beats=(0, 1), fields=['rhythm'])
+        edit = reopen(edit, part='x', beats=(3, 4), fields=['rhythm'])
+        split = optimize_rhythm([1], [2], max_duration=1)
+        first = edit.optimized_rhythm(['x'], split, unit='1/2', beats=(0, 1))
+        second = first.optimized_rhythm(['x'], split, unit='1/2', beats=(3, 4))
+        candidate, = solve(second).candidates
+        voice, = candidate.score['voices']
+        self.assertEqual(voice[2:4], parent.score['voices'][0][1:3])
+        self.assertEqual(len({e['id'] for e in voice}), 6)
+        self.assertEqual([e['duration'] for e in voice[:2]+voice[-2:]], [[1, 2]] * 4)
+
     def test_reject_invalid_witness(self):
         step = dict(voices=[[1, 2, 1, 2], [3, 3]], starts=[[0, 1, 3, 4], [0, 3]], cost=2)
         self.assertEqual(checked([2, 1], [2, 2], step)['distinct'], 4)

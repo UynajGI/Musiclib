@@ -889,8 +889,7 @@ class Plan:
                 raise ValueError('rhythm window is locked')
             if part not in data['lines'] or part in data.get('bindings', {}) or part in data.get('drum_parts', []):
                 raise ValueError('expected a pitched line without a material binding')
-            old = data['edit']['score']['voices'][data['names'].index(part)]
-            for a, b, _ in c._time_voice(old):
+            for a, b, _ in c._time_voice(data['lines'][part]):
                 if a < start < b or a < stop < b:
                     raise ValueError('rhythm window cuts through an event')
 
@@ -914,10 +913,11 @@ class Plan:
                 raise ValueError('rhythm length must match the edit window')
             data = plan.data
             old = data['edit']['score']['voices'][data['names'].index(part)]
+            identities = {(a, b): event['id'] for a, b, event in c._time_voice(old)}
             prefix, suffix = [], []
-            for (a, b, event), item in zip(c._time_voice(old), data['lines'][part], strict=True):
+            for a, b, item in c._time_voice(data['lines'][part]):
                 if b <= start or a >= stop:
-                    kept = dict(item, id=event['id'])
+                    kept = item if item['id'] else dict(item, id=identities[a, b])
                     (prefix if b <= start else suffix).append(kept)
             revision = c.digest([data['edit']['parent'], part, pair(start), pair(stop)])
             middle = [dict(event_data(e), id=f'rhythm:{revision}:{i}') for i, e in enumerate(events)]
