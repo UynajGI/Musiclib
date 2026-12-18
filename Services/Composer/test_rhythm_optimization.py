@@ -2,7 +2,7 @@ from itertools import accumulate, permutations, product
 import unittest
 
 from examples.composer_rhythm_peer import checked, problems, summarize
-from Services.Composer import Note, Plan, optimize_rhythm, solve, verify_plan
+from Services.Composer import Note, Plan, optimize_rhythm, solve, solve_rhythm, verify_plan
 
 
 def minimum(lengths, repetitions, limit, distance):
@@ -99,6 +99,28 @@ class RhythmOptimizationTests(unittest.TestCase):
         for occupied in (plan.line('b', [Note(48, 4)]), plan.rhythm('b', [[4]])):
             with self.assertRaises(ValueError):
                 occupied.optimized_rhythm(parts, result, unit=1, fit='pad')
+
+    def test_joint_search_backtracks_and_shares_budget(self):
+        plan = Plan(key='C major', meter=(3, 4), sections=[('A', 1)], parts={'bass': (48, 55)})
+        plan = plan.progression([(1, 'I'), (2, 'V')], functional=False)
+        first = optimize_rhythm([2], [1], max_duration=2, end_units=3)
+        self.assertFalse(solve(plan.optimized_rhythm(['bass'], first, unit=1)).feasible)
+        result, report = solve_rhythm(plan, ['bass'], [2], [1], unit=1, max_duration=2)
+        self.assertTrue(result.feasible and report['complete'])
+        self.assertEqual(report['improvements'][-1]['voices'], [[1, 2]])
+        self.assertEqual(report['attempts'], 2)
+        self.assertEqual(report['nodes'], 4 + report['score_nodes'])
+        self.assertEqual(result.plan.data['lines']['bass'][0]['duration'], [1, 1])
+        for n in range(1, report['nodes']):
+            bounded, partial = solve_rhythm(plan, ['bass'], [2], [1], unit=1, max_duration=2, max_nodes=n)
+            self.assertIsNone(bounded)
+            self.assertFalse(partial['complete'])
+            self.assertEqual((partial['nodes'], partial['stop']), (n, 'max_nodes'))
+        impossible, final = solve_rhythm(plan, ['bass'], [1], [1], unit=1, max_duration=3)
+        self.assertIsNone(impossible)
+        self.assertTrue(final['complete'])
+        with self.assertRaises(ValueError):
+            solve_rhythm(plan, ['bass'], [1], [1], unit=2)
 
     def test_reject_invalid_witness(self):
         step = dict(voices=[[1, 2, 1, 2], [3, 3]], starts=[[0, 1, 3, 4], [0, 3]], cost=2)

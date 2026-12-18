@@ -844,9 +844,22 @@ class Plan:
         if not isinstance(improvements, list) or not improvements or not isinstance(improvements[-1], dict):
             raise ValueError('expected a feasible rhythm result')
         voices = improvements[-1].get('voices')
+        if not isinstance(voices, list):
+            raise ValueError('expected rhythm voices')
+        self._check_rhythm_parts(parts, len(voices))
+        return self._rhythm_lines(parts, voices, step, fit)
+
+    def _check_rhythm_parts(self, parts, count):
+        data = self.data
         if (not isinstance(parts, (list, tuple)) or not parts or not all(isinstance(p, str) for p in parts)
-                or len(set(parts)) != len(parts) or not isinstance(voices, list) or len(parts) != len(voices)):
+                or len(set(parts)) != len(parts) or len(parts) != count or not set(parts) <= set(data['names'])):
             raise ValueError('expected one distinct part per rhythm voice')
+        occupied = set(data['lines']) | set(data['rhythms']) | {r['part'] for r in data.get('phrases', [])}
+        occupied.update(t['part'] for t in data.get('textures', []) if t['pattern'] or t['role'] == 'silent')
+        if occupied.intersection(parts):
+            raise ValueError('part already has material')
+
+    def _rhythm_lines(self, parts, voices, step, fit):
         end = self.boundaries[-1]
         plan = self
         for index, (part, row) in enumerate(zip(parts, voices)):

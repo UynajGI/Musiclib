@@ -1,9 +1,35 @@
 from itertools import permutations
 from time import perf_counter
 
+from .generator import solve as solve_plan
+from .generator_plan import q
+
 
 def optimize_rhythm(lengths, repetitions, *, max_duration=11, max_distance=8,
                     end_units=None, max_nodes=None, timeout_ms=None):
+    _, report = _optimize(lengths, repetitions, max_duration, max_distance, end_units, max_nodes, timeout_ms, None)
+    return report
+
+
+def solve_rhythm(plan, parts, lengths, repetitions, *, unit, max_duration=11, max_nodes=50000,
+                 timeout_ms=None, seed=0):
+    lengths = tuple(lengths)
+    step = q(unit)
+    if isinstance(unit, bool) or step <= 0 or (end := plan.boundaries[-1] / step).denominator != 1:
+        raise ValueError('rhythm unit must divide the plan duration exactly')
+    if type(max_nodes) is not int or max_nodes <= 0:
+        raise ValueError('expected a positive joint node budget')
+    plan._check_rhythm_parts(parts, len(lengths))
+
+    def complete(rows, remaining, deadline):
+        fixed = plan._rhythm_lines(parts, rows, step, 'exact')
+        return solve_plan(fixed, seed=seed, max_nodes=remaining, max_solutions=1,
+                          cancel=None if deadline is None else lambda: perf_counter() >= deadline)
+
+    return _optimize(lengths, repetitions, max_duration, 0, int(end), max_nodes, timeout_ms, complete)
+
+
+def _optimize(lengths, repetitions, max_duration, max_distance, end_units, max_nodes, timeout_ms, complete):
     lengths, repetitions = tuple(lengths), tuple(repetitions)
     if not lengths or len(lengths) != len(repetitions):
         raise ValueError('provide a pattern length and repetition count for each voice')
@@ -59,8 +85,11 @@ def optimize_rhythm(lengths, repetitions, *, max_duration=11, max_distance=8,
             rows.append((pattern, t, starts))
         catalogs[n, repeats] = rows, by_end, by_onset
 
+    best = None
+    attempts = score_nodes = 0
+
     def search(domains, occupied, cost, target):
-        nonlocal stop
+        nonlocal stop, nodes, attempts, score_nodes, best
         i = min(domains, key=lambda j: domains[j].bit_count())
         choices = domains[i]
         rows = catalogs[voices[i]][0]
@@ -75,12 +104,27 @@ def optimize_rhythm(lengths, repetitions, *, max_duration=11, max_distance=8,
                 continue
             patterns[i] = pattern
             if len(domains) == 1:
+                rows_out = [list(p)*n for p, n in zip(patterns, repetitions)]
+                if complete is not None:
+                    if nodes >= max_nodes:
+                        stop = 'max_nodes'
+                        return
+                    result = complete(rows_out, max_nodes-nodes, deadline)
+                    attempts += 1
+                    score_nodes += result.record['nodes']
+                    nodes += result.record['nodes']
+                    if not result.feasible:
+                        if result.record['status'] == 'budget_exhausted':
+                            reason = result.record['stop']
+                            stop = 'timeout' if reason == 'cancelled' else reason
+                            return
+                        continue
+                    best = result
                 found = perf_counter()
+                improvements.append(dict(cost=new_cost, seconds=found-started, nodes=nodes, voices=rows_out))
                 if deadline is not None and found > deadline:
                     stop = 'timeout'
                     return
-                improvements.append(dict(cost=new_cost, seconds=found-started, nodes=nodes,
-                                         voices=[list(p)*n for p, n in zip(patterns, repetitions)]))
                 if new_cost == lower_bound:
                     stop = 'lower_bound'
                 return
@@ -124,6 +168,9 @@ def optimize_rhythm(lengths, repetitions, *, max_duration=11, max_distance=8,
                 return
 
     solve()
-    return dict(nodes=nodes, seconds=perf_counter()-started, stop=stop or 'exhausted',
-                complete=stop in (None, 'lower_bound'), lower_bound=lower_bound,
-                improvements=improvements)
+    report = dict(nodes=nodes, seconds=perf_counter()-started, stop=stop or 'exhausted',
+                  complete=stop in (None, 'lower_bound'), lower_bound=lower_bound,
+                  improvements=improvements)
+    if complete is not None:
+        report.update(score_nodes=score_nodes, attempts=attempts)
+    return best, report
