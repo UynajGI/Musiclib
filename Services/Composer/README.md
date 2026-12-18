@@ -136,7 +136,60 @@ assert all(e['duration'] == [1, 2] for e in voice)
 assert verify_plan(plan, chosen.score, chosen.harmony)['status'] == 'passed'
 ```
 
+### 独立声部拍号
+
+`polymeter` 按声部小节安排节奏。`meter_changes` 的键为从零开始的声部小节序号，`pickup` 是首小节的实际拍数。总谱与各声部的结束时刻必须相同。和声时段、强拍规则和选区仍按总谱拍位计算。MusicXML 总谱和分谱保留各声部拍号，MIDI 与 LilyPond 的损失报告列出 `part_meters`。
+
+```python
+from Services.Composer import Plan, current, exchange, solve
+
+plan = Plan(key='C major', meter=(4, 4), sections=[('A', 3)], parts={'x': (60, 62), 'b': (48, 48)})
+plan = plan.polymeter('x', meter=(3, 4), bars=4, rhythms=[[1, 2], [3], [2, 1], [3]])
+assert plan.part_boundaries('x') == (0, 3, 6, 9, 12)
+assert plan.part_boundaries('b') == (0, 4, 8, 12)
+result = solve(plan, max_solutions=1)
+version = current(result.select(result.candidates[0]).commit())
+assert 'part_meters' in exchange(version, 'musicxml')[1]['checked']
+```
+
+### 四声部延留音
+
+`chorale='figured'` 时，可在非首和弦中指定一个上方声部延留前一和弦的实音。`slot` 是从零开始的和弦序号。准备音与保持音必须属于同一事件。解决音在新和弦结束前下行一个自然音级，距离为一或两个半音。默认在新和弦中点解决，已有节奏材料时按实际时值检查。
+
+```python
+from Services.Composer import Plan, solve, suspension
+
+plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1)],
+            parts={'s': (76, 77), 'a': (67, 69), 't': (60, 60), 'b': (48, 53)})
+plan = plan.progression([(2, ['I', 'IV']), (2, 'I')], chorale='figured')
+plan = suspension(plan, 's', slot=1)
+candidate = solve(plan, max_solutions=1).candidates[0]
+assert candidate.harmony == ['IV', 'I']
+assert [e['duration'] for e in candidate.score['voices'][0]] == [[3, 1], [1, 1]]
+```
+
+### 骨干音变奏
+
+`develop` 默认逐事件核对时值和音高。传入 `anchors` 时，每对序号指定源窗口和目标窗口中的一个实音。序号从零开始，休止占位。使用 `reverse=True` 时先逆行源窗口再编号。一个源音可用于多个目标位置，每个目标位置只允许指定一次。`stretch` 仍决定目标窗口的总长。省略的源事件和自由的目标事件分别记入覆盖表的 `omitted` 和 `free`。
+
+```python
+from Services.Composer import Note, Plan, evidence_coverage, solve
+
+plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1), ('B', 1)], parts={'x': (60, 72)})
+plan = plan.line('x', [Note(60), Note(62), Note(64), Note(67),
+                       Note(), Note([63, 65], '1/2'), Note(duration='1/2'), Note(), Note()])
+plan = plan.develop('x', (0, 4), at=4, anchors=[(3, 0), (0, 2), (2, 3), (3, 4)], transpose=2)
+result = solve(plan, max_solutions=None)
+assert len(result.candidates) == 2
+picked = result.candidates[0]
+coverage = evidence_coverage(plan, picked.score, picked.harmony)
+mapping = next(r for r in coverage['rules'] if r['rule']['kind'] == 'motive')['instances'][0]
+assert len(mapping['free']) == len(mapping['omitted']) == 1
+```
+
 ### 问句与答句的分段终止式
+
+`section_cadence_i_checked` 以段落边界和和弦候选表为输入，在实谱上核对末尾两个时段的和弦选择、起点实音、各发声窗口的最低音和到达时的旋律音。段末两个和弦的起点均要求所有和声声部的实音属于相应和弦。延留音可安排在这两个时段之外。
 
 `section_cadence` 用段落路径指定终止式。先用 `progression` 设置和声时段，段末须有两个完整落在段内的连续和声时段。下例的问句和答句各占一个 2/4 小节。问句要求半终止，第二拍从 V7 和 V 中选出 V。答句要求完全正格终止，最高声部从 G4 和 C5 中选出主音 C5。
 

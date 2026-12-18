@@ -324,6 +324,18 @@ U6 随每项功能同步实施，证据扩展不集中拖到最终发布。正�
 
 每类至少包含 U0 登记的材料替换、参数变体、成功与失败用例。验收保留当前七类作品和既有交付包，扩展用例与历史回归共同运行。
 
+## 已接入的作曲操作与适用范围
+
+| 模块 | 当前入口与示例 | 范围 |
+| --- | --- | --- |
+| U1 | `transform` 保留相对音高，`Plan.polymeter` 与 `part_boundaries` 设置声部拍号 | 各声部可以独立变拍和弱起，结束时刻一致。总谱和声与强拍规则沿用总谱拍号。MusicXML 保留声部拍号，MIDI 和 LilyPond 记录损失 |
+| U2 | `test_solver_domains.py` 独立枚举节奏、音高、和声与跨段共享 | 五种求解顺序分别开关传播，核对完整解集、加权和及词典序目标 |
+| U3 | `section_cadence` 为层级段落指定终止式，`suspension` 生成跨和弦延留音 | 分段终止要求两个完整和声时段。延留音限 `figured` 四声部的单个上方声部。严格四部仍限单调区与同节奏 |
+| U4 | `Plan.develop(anchors=...)` 和 [双乐章工程](examples/composer_movements.py) | 显式指定源音与变奏骨干音的对应关系，允许增删、重排和重复使用来源音 |
+| U5 | [乐队歌曲](examples/composer_band.py)、`keyboard_reduction`、`performance_midi` | 支持桥段改写、主唱歌词、双手分配、变速、延音踏板与弦乐拨奏。缩谱按启发式规则保留非锁定音，未映射奏法沿用基础音色 |
+| U6 | `evidence_coverage` 和 `audit_generator` | 分段终止、骨干音、延留音和可行弦乐指法各有声明。指法搜索、歌词文本、演奏时钟生成与踏板控制由 Python 处理 |
+| U7 | [SDK 手册](Services/Composer/README.md) 和 `musiclib-composer export` | `performance-midi` 与普通谱面导出分开。库外运行手册并逐字节对照两种演奏版入口 |
+
 ## 实施顺序与并行分工
 
 | 批次 | 工作 | 依赖与完成结果 |
