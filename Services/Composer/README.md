@@ -84,6 +84,18 @@ project = result.select(row).commit()
 
 `plan.bind('lead', score=build_score([[60, 62, None]]), fit='loop')` 将单声部材料按全曲实际长度循环，末次循环在曲尾截断。`fit='crop'` 只裁切较长材料，`fit='pad'` 在较短材料后追加一段休止。材料含延音标记时，先将相连的时值合并再裁切或循环。默认 `fit='exact'` 保留原事件标识并要求总时值相等。其余三种模式给每次出现分配独立标识，原谱保存在 `plan.data['bindings']`，`candidate.evidence['bindings']` 记录源谱摘要、来源事件、循环轮次、实际时值和末音裁切量。重读工程时 Python 根据原谱重算绑定关系。
 
+`diverse_candidates` 从已生成的可行候选中选出多份谱面。先选 `objective` 最小的方案，此后每次选择与已选集合的最小差异最大的方案。差异相同时按 `objective` 和生成顺序选择。每个声部的每个起拍最多计一次差异，比较事件是否存在、结束拍位和拼写音高，计入休止及与窗口相交的延音，忽略事件 ID 和演奏参数。与任一已选方案的差异小于 `min_changes` 时跳过该候选，返回数量可能小于 `limit`。
+
+```python
+from Services.Composer import Note, Plan, diverse_candidates, solve
+
+plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)], parts={'lead': (60, 61)})
+result = solve(plan.line('lead', [Note(), Note()]), max_solutions=None)
+variants = diverse_candidates(result, parts=['lead'], beats=plan.span('A'), limit=3, min_changes=2)
+assert len(variants) == 2
+project = result.select(variants[1]).commit()
+```
+
 安装下节依赖后，在仓库根目录运行以下命令。最后一条命令在已构建 Lean 依赖的 218 或 CI 执行，审计输出目录须为新目录。
 
 ```sh

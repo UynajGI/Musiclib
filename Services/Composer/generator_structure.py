@@ -21,6 +21,48 @@ def section_span(data, section):
     return boundary(data, bars.start), boundary(data, bars.stop)
 
 
+def diverse_candidates(result, *, limit, parts=None, beats=None, min_changes=1):
+    from .composer import _time_voice
+    if type(limit) is not int or limit < 1 or type(min_changes) is not int or min_changes < 1:
+        raise ValueError('expected positive integer limit and min_changes')
+    data = result.plan.data
+    names = data['names']
+    if parts is None:
+        parts = names
+    if (not isinstance(parts, (list, tuple)) or not parts or any(p not in names for p in parts)
+            or len(parts) != len(set(parts))):
+        raise ValueError('expected distinct named parts')
+    indices = [names.index(p) for p in parts]
+    end = boundary(data, data['bars'])
+    start, stop = (q(0), end) if beats is None else map(q, beats)
+    if not 0 <= start < stop <= end:
+        raise ValueError('invalid candidate window')
+
+    def events(candidate):
+        return {(i, a): (b, e['pitch']) for i in indices
+                for a, b, e in _time_voice(candidate.score['voices'][i]) if a < stop and start < b}
+
+    ordered = sorted(result.candidates, key=lambda row: row.objective)
+    if not ordered or limit == 1:
+        return ordered[:limit]
+    selected = [ordered[0]]
+    remaining = [(row, events(row), None) for row in ordered[1:]]
+    while remaining and len(selected) < limit:
+        last = events(selected[-1])
+        eligible = []
+        for row, line, nearest in remaining:
+            distance = sum(last.get(k) != line.get(k) for k in last.keys() | line.keys())
+            nearest = distance if nearest is None else min(nearest, distance)
+            if nearest >= min_changes:
+                eligible.append((row, line, nearest))
+        if not eligible:
+            break
+        best = max(range(len(eligible)), key=lambda i: eligible[i][2])
+        selected.append(eligible.pop(best)[0])
+        remaining = eligible
+    return selected
+
+
 def check_section_cadences(data, frames, harmony_rows):
     part = harmony_parts(data)[0]
     voice = data['names'].index(part)

@@ -52,6 +52,35 @@ class TimeAndSearch(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'exact fit'):
             plan.line('lead', [Note(60)])
 
+    def test_diverse_candidates_by_part_and_window(self):
+        from Services.Composer import diverse_candidates, music_rule
+        plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)], parts={'x': (60, 61), 'y': (48, 49)})
+        plan = plan.line('x', [Note(), Note()]).line('y', [Note(duration=2)])
+        plan = plan.prefer(music_rule('upper', 'pitch', 'x', allowed=[61]), 1)
+        result = solve(plan, max_solutions=None)
+        before = list(result.candidates)
+        a, b = diverse_candidates(result, limit=4, parts=['x'], min_changes=2)
+        self.assertEqual([keys(a), keys(b)], [(61, 61), (60, 60)])
+        self.assertEqual(result.candidates, before)
+        self.assertEqual(current(result.select(b).commit())['score'], b.score)
+        chosen = diverse_candidates(result, limit=8, parts=['x'], beats=(0, 1))
+        self.assertEqual([keys(r)[0] for r in chosen], [61, 60])
+        held = diverse_candidates(result, limit=8, parts=['y'], beats=('1/2', 1))
+        self.assertEqual({keys(r, 1) for r in held}, {(48,), (49,)})
+        for options in (dict(parts=[]), dict(parts=['x', 'x']), dict(parts=['bad']),
+                        dict(beats=(1, 1)), dict(min_changes=False)):
+            with self.assertRaises(ValueError):
+                diverse_candidates(result, limit=2, **options)
+
+    def test_diverse_rhythms_and_rests(self):
+        from Services.Composer import diverse_candidates
+        plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)], parts={'x': (60, 60)})
+        plan = plan.rhythm_map('x', [[[2], [1, 1], [Note(60), Rest()]]])
+        result = solve(plan, max_solutions=None)
+        chosen = diverse_candidates(result, limit=10)
+        self.assertEqual({keys(r) for r in chosen}, {(60,), (60, 60), (60, None)})
+        self.assertEqual(len(diverse_candidates(result, limit=10, min_changes=2)), 2)
+
     def test_half_open_windows(self):
         for length in (1, 2):
             a, b = sim(seq(Note(64, length)), seq(Rest(), Note(48)), fit='pad')
