@@ -11,7 +11,7 @@ import wave
 from examples.composer_microtonal_peer import PARTCH, database, read_source, verify
 from Services.Composer import partch_project, render_partch, verify_partch
 from Services.Composer import composer as c
-from Services.Composer.microtonal import partch_progression
+from Services.Composer.microtonal import partch_progression, rewrite_partch
 
 
 class PartchProgression(unittest.TestCase):
@@ -34,6 +34,73 @@ class PartchProgression(unittest.TestCase):
         for options in (dict(min_steps=10), dict(min_steps=True), dict(min_root_positions=-1), dict(count=1)):
             with self.assertRaises(ValueError):
                 partch_progression(**options)
+
+    def test_complete_partial_degrees(self):
+        fixed = [[418, None, 383, 288], [None, 402, None, 307], [None, 402, None, 288]]
+        rows = partch_progression(count=3, min_root_positions=3, min_steps=0, fixed=fixed)
+        native = verify_partch(c.current(partch_project(rows)))
+        self.assertEqual(native['root_positions'], 3)
+        for row, pins in zip(native['rows'], fixed, strict=True):
+            for degree, expected in zip(row['pitches'], pins, strict=True):
+                if expected is not None:
+                    self.assertEqual(degree, expected)
+
+    def test_impossible_fixed_positions_and_invalid_shapes(self):
+        for fixed in ([], [[None] * 3] * 10, [[True, None, None, None]] * 10, [None] * 10):
+            with self.assertRaisesRegex(ValueError, 'fixed Partch'):
+                partch_progression(fixed=fixed)
+        free = [[None] * 4 for _ in range(39)]
+        final = [418, 402, 383, 288]
+        other = [416, 402, 379, 288]
+        for fixed in (free[:-1] + [[None, None, None, 289]],
+                      [final] + free[1:-1] + [other],
+                      free[:-2] + [[416, 402, 379, 360], final],
+                      free[:-3] + [other, other, final]):
+            self.assertEqual(partch_progression(count=39, fixed=fixed), [])
+
+    def test_rewrite_keeps_events_and_versions(self):
+        original: list[list[int | None]] = [[418, 402, 383, 288], [416, 402, 379, 288], [418, 402, 383, 288]]
+        rows = partch_progression(count=3, min_root_positions=3, min_steps=2, fixed=original)
+        project = partch_project(rows, durations=['1/3', '7/6', '3/2'], bpm=108)
+        previous = deepcopy(c.current(project))
+        revised = rewrite_partch(project, 1, 2, fixed=[[None, 402, None, None]], min_root_positions=3)
+        self.assertEqual(c.current(project), revised)
+        self.assertEqual(c.current(project, previous['version_id']), previous)
+        self.assertEqual(revised['parent'], previous['version_id'])
+        self.assertEqual(c.tempo(revised), 108)
+        native = verify_partch(revised)
+        self.assertEqual(native['durations'], [[1, 3], [7, 6], [3, 2]])
+        self.assertEqual(native['rows'][1]['pitches'][1], 402)
+        self.assertNotEqual(native['rows'][1]['pitches'], original[1])
+        changed = set(revised['operation']['changed_event_ids'])
+        self.assertTrue(changed)
+        self.assertLessEqual(changed, {line[1]['id'] for line in previous['score']['voices']})
+        for before, after in zip(previous['score']['voices'], revised['score']['voices'], strict=True):
+            self.assertEqual(before[0], after[0])
+            self.assertEqual(before[2], after[2])
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'rewrite.json'
+            c.write_project(project, path)
+            restored = c.read_project(path)
+            self.assertEqual(verify_partch(c.current(restored)), native)
+            self.assertEqual(c.current(restored, previous['version_id']), previous)
+
+    def test_unsatisfiable_rewrite_is_atomic(self):
+        rows = partch_progression(count=2, min_root_positions=2, min_steps=0)
+        project = partch_project(rows)
+        before = deepcopy(project)
+        pins = [rows[0]['pitches']]
+        for start, end in ((-1, 1), (0, 0), (0, 3), (True, 2)):
+            with self.assertRaisesRegex(ValueError, 'window'):
+                rewrite_partch(project, start, end)
+        with self.assertRaisesRegex(ValueError, 'no solution'):
+            rewrite_partch(project, 0, 1, fixed=pins)
+        with self.assertRaisesRegex(ValueError, 'no solution'):
+            rewrite_partch(project, 0, 1, fixed=[[None, None, None, 289]], require_change=False)
+        self.assertEqual(project, before)
+        revised = rewrite_partch(project, 0, 1, fixed=pins, require_change=False)
+        self.assertEqual(verify_partch(revised)['rows'], rows)
+        self.assertEqual(revised['operation']['changed_event_ids'], [])
 
     def test_native_project_round_trip_exact_pitch_and_duration(self):
         rows = partch_progression(count=2, min_root_positions=0, min_steps=0)

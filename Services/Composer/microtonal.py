@@ -26,22 +26,94 @@ def _voicings(root, shape):
                 yield notes
 
 
-def partch_progression(*, count: int = 10, min_root_positions: int = 6, min_steps: int = 2) -> list[dict]:
+def _fixed_degrees(fixed, count):
+    if fixed is None:
+        return [[None] * 4 for _ in range(count)]
+    if (not isinstance(fixed, (list, tuple)) or len(fixed) != count
+            or any(not isinstance(row, (list, tuple)) or len(row) != 4
+                   or any(p is not None and type(p) is not int for p in row) for row in fixed)):
+        raise ValueError('expected four fixed Partch degrees or nulls per chord')
+    return fixed
+
+
+def _motion(previous, pitches, root):
+    motion = tuple(abs(a - b) for a, b in zip(previous, pitches, strict=True))
+    if max(motion) > 42 or (motion[-1] > 12 and pitches[-1] % 72 != root):
+        return None
+    return motion
+
+
+def _partch_domains(fixed):
+    choices = {(root, index): sorted(_voicings(root, shape), key=lambda p: p[-1] % 72 != root)
+               for root in _ROOTS for index, shape in enumerate(_CHORDS, 1)}
+    domains = []
+    for i, row in enumerate(fixed):
+        endpoint = i in (0, len(fixed) - 1)
+        pins = [(v, p) for v, p in enumerate(row) if p is not None]
+        options = {}
+        for key, notes in choices.items():
+            if endpoint and key[0] != 0:
+                continue
+            matches = [ps for ps in notes if (not endpoint or ps[-1] % 72 == 0)
+                       and all(ps[v] == p for v, p in pins)]
+            if matches:
+                options[key] = matches
+        if not options:
+            return []
+        domains.append(options)
+
+    endpoints = domains[0].keys() & domains[-1].keys()
+    if not endpoints:
+        return []
+    for i in (0, -1):
+        domains[i] = {key: domains[i][key] for key in endpoints}
+    forced = [next(iter(d)) for d in domains[:-1] if len(d) == 1]
+    if len(set(forced)) != len(forced):
+        return []
+    for options in domains:
+        if len(options) > 1:
+            for key in forced:
+                options.pop(key, None)
+
+    # Propagate an unreachable fixed suffix before exploring any free prefix.
+    for i in reversed(range(len(domains) - 1)):
+        options = domains[i]
+        for key, notes in list(options.items()):
+            following = [(root, ps) for (root, _), group in domains[i + 1].items()
+                         if (root - key[0]) % 72 in _PROGRESSIONS for ps in group]
+            reachable = [ps for ps in notes if any(_motion(ps, nxt, root) for root, nxt in following)]
+            if reachable:
+                options[key] = reachable
+            else:
+                del options[key]
+        if not options:
+            return []
+    return domains
+
+
+def partch_progression(*, count: int = 10, min_root_positions: int = 6, min_steps: int = 2,
+                       fixed: list[list[int | None]] | None = None,
+                       exclude: list[list[int]] | None = None) -> list[dict]:
     if (any(type(n) is not int for n in (count, min_root_positions, min_steps))
             or not 2 <= count <= 2 * len(_ROOTS) + 1 or not 0 <= min_root_positions <= count
             or not 0 <= min_steps < count):
         raise ValueError('invalid progression size or constraints')
-    choices = {(root, index): sorted(_voicings(root, shape), key=lambda p: p[-1] % 72 != root)
-               for root in _ROOTS for index, shape in enumerate(_CHORDS, 1)}
+    fixed = _fixed_degrees(fixed, count)
+    if exclude is not None and any(None in row for row in _fixed_degrees(exclude, count)):
+        raise ValueError('expected a complete Partch progression to exclude')
+    domains = _partch_domains(fixed)
+    if not domains:
+        return []
     path: list[tuple[int, int, tuple[int, ...]]] = []
     used = set()
 
-    def search(positions, steps):
+    def search(positions, steps, changed):
         left = count - len(path)
         if positions + left < min_root_positions or min(steps) + left < min_steps:
             return False
         if left == 0:
-            return True
+            return changed
+        choices = domains[len(path)]
         first = not path
         last = left == 1
         roots = (0,) if first or last else ((path[-1][0] + d) % 72 for d in _PROGRESSIONS)
@@ -54,24 +126,23 @@ def partch_progression(*, count: int = 10, min_root_positions: int = 6, min_step
                     continue
                 for pitches in choices.get(key, ()):
                     grounded = pitches[-1] % 72 == root
-                    if (first or last) and not grounded:
-                        continue
                     updated = steps
                     if not first:
-                        motion = [abs(a - b) for a, b in zip(path[-1][2], pitches, strict=True)]
-                        if max(motion) > 42 or (motion[-1] > 12 and not grounded):
+                        motion = _motion(path[-1][2], pitches, root)
+                        if motion is None:
                             continue
                         updated = tuple(n + (d <= 12) for n, d in zip(steps, motion[:3], strict=True))
+                    different = changed or exclude is None or pitches != tuple(exclude[len(path)])
                     path.append((root, index, pitches))
                     used.add(key)
-                    if search(positions + grounded, updated):
+                    if search(positions + grounded, updated, different):
                         return True
                     path.pop()
                     if not last:
                         used.remove(key)
         return False
 
-    if not search(0, (0, 0, 0)):
+    if not search(0, (0, 0, 0), False):
         return []
     return [dict(root=root, index=index, pitches=list(notes), hz=[_hz(p) for p in notes])
             for root, index, notes in path]
@@ -121,7 +192,7 @@ def _partch_data(rows, durations, bpm):
             or any(isinstance(d, bool) for d in durations)):
         raise ValueError('expected one exact duration per chord')
     lengths = [pair(d) for d in durations]
-    voices = [[], [], [], []]
+    voices: list[list[dict]] = [[], [], [], []]
     for i, (row, duration) in enumerate(zip(rows, lengths, strict=True)):
         for voice, degree, hz in zip(voices, row['pitches'], row['hz'], strict=True):
             midi = (degree + 3) // 6
@@ -131,7 +202,7 @@ def _partch_data(rows, durations, bpm):
     native = dict(edo=72, reference_degree=414, reference_hz=440, projection='12-EDO-nearest-ties-up',
                   rows=rows, durations=lengths, **counts)
     spec = c.empty_spec(rules=[dict(id='tempo', value=bpm)], partch=native)
-    return c.build_score(voices), spec
+    return c.build_score([list(line) for line in voices]), spec
 
 
 def partch_project(rows: list[dict], *, durations=None, bpm: int = 96, title: str = 'Partch 72-EDO') -> dict:
@@ -151,6 +222,28 @@ def verify_partch(version: dict) -> dict:
     except (KeyError, TypeError) as exc:
         raise ValueError('incomplete Partch version') from exc
     return spec['partch']
+
+
+def rewrite_partch(project: dict, start: int, end: int, *, fixed: list[list[int | None]] | None = None,
+                   min_root_positions: int = 0, min_steps: int = 0, require_change: bool = True) -> dict:
+    parent = c.current(project)
+    native = verify_partch(parent)
+    rows = native['rows']
+    if type(start) is not int or type(end) is not int or not 0 <= start < end <= len(rows):
+        raise ValueError('invalid Partch chord window')
+    if type(require_change) is not bool:
+        raise ValueError('require_change must be a boolean')
+    original = [row['pitches'] for row in rows]
+    pins = original.copy()
+    pins[start:end] = _fixed_degrees(fixed, end - start)
+    solved = partch_progression(count=len(rows), min_root_positions=min_root_positions, min_steps=min_steps,
+                                fixed=pins, exclude=original if require_change else None)
+    if not solved:
+        raise ValueError('no solution for Partch rewrite')
+    rewritten = rows[:start] + solved[start:end] + rows[end:]
+    score, spec = _partch_data(rewritten, native['durations'], c.tempo(parent))
+    writable = [dict(event_id=event['id']) for line in parent['score']['voices'] for event in line[start:end]]
+    return c.rewrite(project, score, spec=spec, writable=writable, operation='rewrite_partch')
 
 
 def render_partch(version: dict, output: str | Path) -> dict:
