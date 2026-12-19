@@ -92,6 +92,8 @@ class StudyIntegration(unittest.TestCase):
     def test_reject_changed_training_or_dev(self):
         cases = [('tasks.json', lambda tasks: tasks.pop()),
                  ('registration.json', lambda profile: profile['seeds'].pop()),
+                 ('registration.json', lambda profile: profile['runtime']['source_sha256'].pop(
+                     'Composer/generator_proof.py')),
                  (f'{SEEDS[0]}/initial.json', lambda model: model['starts'].clear()),
                  (f'{SEEDS[0]}/updated.json', lambda model: model['transitions'].clear()),
                  (f'{SEEDS[0]}/feedback.json', lambda rows: rows[0]['feedback'].update(reward=-1)),

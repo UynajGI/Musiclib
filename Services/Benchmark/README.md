@@ -15,7 +15,7 @@ python -m Services.Benchmark.study replay-public public-only
 
 `symbolic-study-v2` 使用 24 条授权合成训练旋律。开发集 12 个母题、隐藏集 6 个母题，各自派生双小节受约束生成、保留首小节续写、跨小节窗口编辑三题。三个领域分别检查旋律级进、C 五声音集与级进的组合、加法节奏与级进的组合。所有任务预先用 Composer 验证可行性。双声部和严格四声部另见 v1 试运行。
 
-`public/registration.json` 固定种子 17、41、103。每个种子以相同的 24 条序列训练初始模型，每道训练题采样一次，按 `batch_reward` 复核，只追加通过且音高序列未重复的样本。每个种子目录保存两套权重、`feedback.json`、`updated-sequences.json` 和 `dev-report.json`。两个检查点在开发集各生成 108 次，逐题平均三个种子的成功差，再对 12 个来源组做 2000 次配对 bootstrap。`public/selection.json` 保存分层分母、改善与退化题及合计成功数，平局保留初始模型。随机单次和至多四次筛选单列，不参与选模。
+`public/registration.json` 固定种子 17、41、103，登记 Python 实现和版本、Benchmark 依赖清单及 Benchmark、Composer、IO 的运行源码摘要。复算会核对这些记录，历史实验应使用当时的源码和环境。每个种子以相同的 24 条序列训练初始模型，每道训练题采样一次，按 `batch_reward` 复核，只追加通过且音高序列未重复的样本。每个种子目录保存两套权重、`feedback.json`、`updated-sequences.json` 和 `dev-report.json`。两个检查点在开发集各生成 108 次，逐题平均三个种子的成功差，再对 12 个来源组做 2000 次配对 bootstrap。`public/selection.json` 保存分层分母、改善与退化题及合计成功数，平局保留初始模型。随机单次和至多四次筛选单列，不参与选模。
 
 私有进程在训练前独立抽取题库种子和题号。选模后只提交种子 17 的选定版本，台账限一次，公开 `summary.json` 只保存选模摘要和隐藏集汇总。保留整个目录供 `replay` 重建训练反馈、重训并核对权重、逐谱复算开发集和隐藏集、核对台账及选模绑定。每次新运行重新抽取隐藏材料。进程隔离用于本地可信实验，外部部署须由独立账户保管 `private/`。本实验复核程序规则，Lean 内核审计另见下文。
 

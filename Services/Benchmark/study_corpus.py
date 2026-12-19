@@ -1,6 +1,8 @@
 """Registered two-bar study and its independent training material."""
 
+import hashlib
 import random
+import sys
 from collections import Counter
 from itertools import product
 
@@ -18,9 +20,22 @@ SEEDS = (17, 41, 103)
 COUNTS = {'train': 24, 'dev': 36, 'test': 18}
 
 
+def _runtime():
+    services = PROFILE.parent.parent
+    sources = {}
+    for package in ('Benchmark', 'Composer', 'IO'):
+        for path in sorted((services / package).glob('*.py')):
+            if not path.name.startswith('test_'):
+                sources[path.relative_to(services).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return {'python': sys.version.split()[0], 'implementation': sys.implementation.name,
+            'source_sha256': sources, 'requirements_sha256': hashlib.sha256(
+                PROFILE.with_name('requirements.txt').read_bytes()).hexdigest()}
+
+
 def registration():
     base = _read(PROFILE)
     return {'schema': 'musiclib.benchmark.study', 'version': 2, 'profile_id': 'symbolic-study-v2',
+            'runtime': _runtime(),
             'counts': COUNTS, 'domains': list(DOMAINS), 'task_types': list(KINDS),
             'seeds': list(SEEDS), 'submission_seed': SEEDS[0], 'random_filter_limit': 4,
             'feedback': 'one_train_sample_per_task_add_distinct_new_passing_voices',
