@@ -44,8 +44,9 @@ def paired_records(initial, updated, groups):
         if (row['request'] != right[key]['request'] or row['request']['task_id'] != key
                 or not row['request']['budget'] or row['task_hash'] != right[key]['task_hash']):
             raise BenchmarkError('checkpoint tasks or budgets differ')
-    return evaluate_pair([left[k]['score']['reward'] for k in left],
-                         [right[k]['score']['reward'] for k in left], groups=[groups[k] for k in left])
+    return {'verification': 'unverified_reported_rewards',
+            **evaluate_pair([left[k]['score']['reward'] for k in left],
+                            [right[k]['score']['reward'] for k in left], groups=[groups[k] for k in left])}
 
 
 def system_summary(rows, name, profile):

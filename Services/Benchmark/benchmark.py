@@ -1024,12 +1024,15 @@ class SymbolicMarkovModel:
             result.append(rng.choices(population, weights=weights, k=1)[0])
         return result
 
-    def save(self, path: str | Path) -> None:
+    def serialize(self) -> str:
         payload = {'schema': 'musiclib.benchmark.symbolic-markov', 'version': 1,
                    'seed': self.seed, 'training_hash': self.training_hash, 'examples': self.examples,
                    'starts': {str(k): v for k, v in self.starts.items()},
                    'transitions': {f'{k[0]}:{k[1]}': dict(v) for k, v in self.transitions.items()}}
-        Path(path).write_text(json.dumps(payload, indent=2) + '\n', encoding='utf-8')
+        return json.dumps(payload, indent=2) + '\n'
+
+    def save(self, path: str | Path) -> None:
+        Path(path).write_text(self.serialize(), encoding='utf-8')
 
     @classmethod
     def load(cls, path: str | Path) -> 'SymbolicMarkovModel':
