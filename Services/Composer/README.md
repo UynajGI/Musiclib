@@ -845,6 +845,10 @@ musiclib-composer benchmark --verify linked.json
 
 ## 独立证书审计
 
+在仓库根目录执行 `python -m examples.composer_rule_matrix` 列出规则的参数、依据、适用前提、搜索参与方式和成谱检查。追加原生工程路径可复算当前版本。`--audit` 接受同一计划和谱面的 `audit_generator` 报告，核对声明、源码和公理。`pending` 表示未提供审计报告，`external_report_checked` 表示原报告与当前输入一致。`unmapped_rules`、`unlinked_scope`、`unlinked_declarations`、`missing_controls` 分别列出未关联的规则、作用域、声明和控制。
+
+`in_scale` 和 `final_degree` 使用工程提供的局部音阶，`chord_tone_on_downbeat` 使用总谱小节线与和弦音集合。Lean 从谱面重读起音、持续发声和末个实音。`melodic_motion` 忽略休止，逐对计算相邻实音的半音距离及加权有理代价。重复控制按序号分别记录。
+
 在 218 或 CI 上用同一版 Musiclib 构建 `Services.IO.ScoreData` 和 `Services.Validation.Check`。在仓库根目录运行以下命令。最后一个参数可以换成一份或多份库外交付包。
 
 ```sh

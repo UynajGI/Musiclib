@@ -38,7 +38,7 @@ jobs:
       - name: Check section search, project migration and ensemble merging
         run: python -m unittest Services.Composer.test_section_search Services.Composer.test_migration Services.Composer.test_ensemble Services.Composer.test_phrase_workflow Services.Composer.test_fux_peer Services.Composer.test_peer_structure
       - name: Check score evidence and peer comparison reports
-        run: python -m unittest Services.Composer.test_generator.Evidence Services.Composer.test_generator_timeline Services.Composer.test_search_peer Services.Composer.test_interchange_peer examples.test_composer_grammar_peer examples.test_composer_oz_peer examples.test_composer_style_peer Services.Composer.test_control_evidence examples.test_composer_rule_matrix
+        run: python -m unittest Services.Composer.test_generator.Evidence Services.Composer.test_generator_timeline Services.Composer.test_search_peer Services.Composer.test_interchange_peer examples.test_composer_grammar_peer examples.test_composer_oz_peer examples.test_composer_style_peer Services.Composer.test_control_evidence examples.test_composer_rule_matrix examples.test_composer_rule_cases
       - name: Check Composer imports and public delivery workflows
         if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.12'
         run: |
