@@ -1340,6 +1340,7 @@ class MeterMap(unittest.TestCase):
         report = verify_plan(edit, bad, changed.harmony)
         incremental = recheck(edit, bad, changed.harmony)
         self.assertEqual(incremental['report'], report)
+        self.assertEqual(incremental['dependencies']['affected_sections'], [['x','A'], ['x','B']])
         self.assertIn(2, [v['bar'] for v in report['violations'] if v['kind']=='downbeat'])
         self.assertIn('expectedBeats : Duration := NNRat.divNat 6 1', generator_certificate(plan, changed.score, changed.harmony)['source'])
 

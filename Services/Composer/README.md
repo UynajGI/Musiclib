@@ -659,6 +659,21 @@ assert piano is not None and solve(piano, max_solutions=1).feasible
 assert all(row['octaves'] == 0 for row in report['kept'] if row['part'] != 'inner')
 ```
 
+`Draft` 保存未确定的材料归属和配器。每份材料是一条带事件编号、长度与全曲相同的单声部谱线。`parts` 按试配顺序列出尚未绑定材料或节奏的声部。每个声部最多接受一份材料。其余声部、和声及节奏由原计划求解。`max_assignments` 计入声部冲突，每次求解共用节点和时间预算。`report['placement']` 记录实际归属，`report['assignment']` 记录配器。
+
+```python
+import json
+from Services.Composer import Draft, Plan, build_score
+
+plan = Plan(key='C major', meter=(2,4), sections=[('A',1)], parts={'high':(60,64),'low':(48,60)})
+theme = build_score([[48,None]])
+draft = Draft(plan, materials={'theme':dict(score=theme,parts=['high','low'])},
+              players={'high':['violin'],'low':['flute','cello']})
+result, report = Draft.restore(json.loads(draft.raw)).solve(seed=17)
+assert report['placement'] == {'theme':'low'} and report['assignment']['low'] == 'cello'
+assert result.candidates[0].score['voices'][1] == theme['voices'][0]
+```
+
 `plan.double('x', 'y', octaves=-1)` 令已有声部 y 低八度加倍 x，保留两者原有材料限制。y 为空时，程序从 x 的固定旋律或显式节奏候选复制时值和休止，再约束每个实音的音程。`result, report = assign_players(plan, {'x':['violin'], 'y':['flute','cello']})` 按列表顺序试配，逐项调用求解器，返回首组可行分配及各次搜索的删值规则与停止原因。将锁定分配写成单元素列表。`max_assignments`、`max_nodes` 和 `timeout_ms` 限制整次搜索。无候选时 `result` 为 `None`，`report['status']` 区分预算耗尽与域内无解。
 
 `accompany` 按当前每个和声时段等分时值，生成和弦 `chord`、分解和弦 `broken`、贯穿全曲的首和弦根音持续音 `pedal`、节奏型 `rhythm`、低音 `bass` 或鼓组 `drums`。和弦型用声部名列表，其余用单声部名。`pattern` 中 0 表示休止，其余为从 1 开始的和弦音序号，鼓组直接用 GM 键号。先设定和声时段，再添加伴奏。

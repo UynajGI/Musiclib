@@ -6,6 +6,73 @@ from Services.Composer import (Note, Plan, Relative, Rest, build_score, current,
                                keyboard_reduction, solve, verify_plan)
 
 
+class DraftAssignment(unittest.TestCase):
+    def setUp(self):
+        from Services.Composer import Draft
+        plan = Plan(key='C major', meter=(2,4), sections=[('A',1)],
+                    parts={'top':(60,64), 'low':(48,64), 'inner':(60,67)})
+        plan = plan.harmony(['I','V']).rhythm('inner', [[Note([60,62],2)], [Rest(),Note()]])
+        plan = plan.lock('low', ['duration','pitch','rest'])
+        self.theme = build_score([[dict(id='theme', pitch=48), dict(id='gap', pitch=None)]])
+        self.materials = {'theme':dict(score=self.theme, parts=['top','low'])}
+        self.players = {'top':['violin'], 'low':['flute','cello'], 'inner':['viola']}
+        self.plan = plan
+        self.draft = Draft(plan, materials=self.materials, players=self.players)
+
+    def test_draft_round_trip_and_search(self):
+        from Services.Composer import Draft, restore_selection
+        snapshot = self.draft.raw
+        restored = Draft.restore(json.loads(snapshot))
+        self.assertEqual(restored.raw, snapshot)
+        self.assertEqual(restored.data['status'], 'draft')
+        self.assertEqual(restored.data['plan'], self.plan.data)
+        self.assertEqual(restored.data['players'], self.players)
+        self.assertEqual(restored.data['materials'], self.materials)
+        result, report = restored.solve(seed=7)
+        self.assertEqual(report['status'], 'feasible')
+        self.assertEqual(report['placement'], {'theme':'low'})
+        self.assertEqual(report['assignment']['low'], 'cello')
+        self.assertEqual(len(report['attempts']), 4)
+        self.assertEqual(report['nodes'], sum(r['nodes'] for r in report['attempts']))
+        chosen, = result.candidates
+        self.assertEqual(chosen.score['voices'][1], self.theme['voices'][0])
+        self.assertEqual(result.plan.data['locks'], self.plan.data['locks'])
+        self.assertEqual(verify_plan(result.plan, chosen.score, chosen.harmony)['status'], 'passed')
+        project = result.select(chosen).commit()
+        self.assertEqual(restore_selection(project).candidate.score, chosen.score)
+        self.assertEqual(restored.raw, snapshot)
+
+    def test_distinct_targets_and_budgets(self):
+        from Services.Composer import Draft
+        high = build_score([[dict(id='first',pitch=64),dict(id='second',pitch=62)]])
+        materials = {**self.materials, 'upper':dict(score=high, parts=['top'])}
+        draft = Draft(self.plan, materials=materials, players=self.players)
+        result, report = draft.solve(max_assignments=1)
+        self.assertIsNone(result)
+        self.assertEqual(report['attempts'][0]['stop'], 'part_collision')
+        self.assertEqual(report['status'], 'budget_exhausted')
+        result, report = draft.solve(max_nodes=1)
+        self.assertIsNone(result)
+        self.assertEqual(report['nodes'], 1)
+        self.assertEqual(report['status'], 'budget_exhausted')
+        result, report = draft.solve()
+        self.assertEqual(report['placement'], {'upper':'top', 'theme':'low'})
+        self.assertEqual(result.candidates[0].score['voices'][0], high['voices'][0])
+        impossible = Draft(self.plan, materials=materials, players={**self.players, 'low':['flute']})
+        result, report = impossible.solve()
+        self.assertIsNone(result)
+        self.assertEqual(report['status'], 'infeasible_in_domain')
+
+    def test_invalid_draft(self):
+        from Services.Composer import Draft
+        for field, value in [('version',2), ('status','complete'), ('players',{})]:
+            with self.assertRaises(ValueError):
+                Draft.restore({**self.draft.data,field:value})
+        for targets in ([], ['inner'], ['top','top'], ['unknown']):
+            with self.assertRaisesRegex(ValueError, 'free target'):
+                Draft(self.plan, materials={'theme':dict(score=self.theme, parts=targets)}, players=self.players)
+
+
 class EnsembleMerge(unittest.TestCase):
     def setUp(self):
         score = build_score([

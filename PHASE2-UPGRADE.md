@@ -98,7 +98,7 @@ U5 当前覆盖演奏者占用、基础复音数、键盘同手跨度、管乐�
 | I2 | Impro-Visor `lickgen/LickGen.java`、`NoteChooser.java` | U3 `phrase`、`propose`、`enclose` | 趋近音覆盖两组和声、三种方法共 768 份实谱。`4887623` 加入包围音。两种落点、四组和弦各取 30 例，五种方法均满足时值、音域、和弦目标和半音解决。对称包围出现次数分别为 Impro-Visor 宽音域 31/240、窄音域 105/240、Composer 趋近音 29/240、显式包围音 `phrase` 与 `propose` 各 240/240。显式指定包围与自由选择趋近音采用不同约束 |
 | I3 | Impro-Visor `style/Style.java` | U3、U5 `accompany`、`weighted_accompaniment` | 已提取原生 swing 三轨，按小节比较固定与带权伴奏型 |
 | S1 | Strasheela `01-AllIntervalSeries.oz` | U3 `all_interval_rows` | `composer_series_peer.py` 已核对固定首音的完整解集，运行成本待统一 |
-| S2 | Strasheela `02-Fuxian-firstSpecies-Counterpoint.oz` | U2、U3 `first_species`、`music_rule` | `composer_fux_peer.py` 三条定旋律分别有 151、182、239 解，音高枚举、完整成谱与 Oz 的解集逐项相同。待统一进程计时范围 |
+| S2 | Strasheela `02-Fuxian-firstSpecies-Counterpoint.oz` | U2、U3 `first_species`、`music_rule` | `composer_fux_peer.py` 三条定旋律分别有 151、182、239 解，音高枚举、完整成谱与 Oz 的解集逐项相同。三题各六轮统一子进程计时和回读，18 轮解集相同 |
 | S3 | Strasheela `03-FloridCounterpoint-Canon.oz` | U2、U3 `solve_canon` | 二声部节奏、音高、延迟模仿与经过音联合搜索。五组配置各生成首解，原生程序接受全部五份固定谱面 |
 | S4 | Strasheela `04-AutomaticMelodyHarmonsation.oz` | U3 `harmonise` | 固定大调旋律和时段，枚举和弦标记。三题分别有 2、4、137376 组解，双方解集相同。`harmonised_plans` 将和弦选择固定在多声部工程中，供 L4 配音和全谱求解使用 |
 | S5 | Strasheela `05-MicrotonalChordProgression.oz` | U1、U3 `partch_progression` | 72 平均律、Partch 七限和弦、四声部十和弦进行。分别实现原程序的至少两次级进和注释的至多两次跳进两种限制。支持部分音级补全、按和弦窗口改写、版本保存、原生频率渲染和交换近似记录 |
@@ -424,6 +424,16 @@ L4 仅对交付结果统一评分，内部搜索目标和迭代预算不同。�
 `path4-615e5e4.3VnhL5JG` 通过 18 项 Python 测试和启用 Lean 审计的 10 项路径测试，覆盖连续吹奏 12 秒、16 秒及中途休止、越界、换乐器、负荷和多演奏者。第 4 版新增边界、换气和路径汇总三条声明，时钟和段界仍由 Python 投影。100 份历史包逐包核对原始摘要并通过双入口复验，`history-v4.jsonl` 与 `14cf17b` 的清单摘要一致。
 
 `package-615e5e4.zLBuXfI6` 的隔离测试检出归档缺少 `Services.IO`。`io-615e5e4.XDvCmG9j` 在源码清单加入分段模块及 MusicXML、LilyPond、MIDI 模块。使用 `python -I -S` 从归档源码分段求解，并对 MusicXML 和 LilyPond 逐音往返。交付测试 12 项中 11 项通过、1 项跳过。
+
+### 固定版本与库外运行
+
+`accept-24d2202.ddAVpt5T` 从提交 `24d2202` 归档。Composer 首轮 444 项中 438 项通过、6 项跳过。单独加载 music21、MusicLang 和 S5 原生报告后，MIDI、拼写、调律、配音及 Partch 五项均通过。合计 443 项通过，外部聊天端点未配置。ScoreIO 首次在无构建缓存的目录运行时首项失败并中止。核对 IO 源码、工具链和依赖清单后复用 218 现有构建，10 项全部通过。Ruff、27 文件 mypy、新环境安装、依赖检查和手册 E2E 通过。归档清单第 14 版拒绝缺少分段或 IO 模块、整组退回旧清单、未知版本和源码摘要不符。
+
+100 个历史包的摘要、交付重建和证书源码入口逐项相符，`history-100.jsonl` 摘要为 `5dac4b2e2301c9edbfe7fb1c3b6f69ee6b147fc3a40cbac176b8a0b6b94a2dcb`。库外用种子 17 新建 sections、media、band 三个工程，逐包复验。`external/audit/audit.json` 记录三包及 9 个领域对照，共 15 份源码、200 条声明通过 Lean 内核与公理审计。
+
+`workflow-e26c707.0zQMjXlt` 对提交 `e26c707` 执行 14 项专项测试，全部通过。五种顺序分别开启和关闭传播，核对序列化恢复的搜索记录与候选，拒绝策略、依赖、版本和随机状态变化。节奏文法与旋律主题覆盖空谱、两组材料补全、局部改写、冲突与谱面篡改。新环境手册 E2E 增加八拍主题续写至 32 小节、改写第 9 至 24 小节、解释、证书和离线重放，执行成功。
+
+`fux-85e0ed9.kZj4m4Gy` 采用 `85e0ed9` 的 S2 程序，开发分支对应 `c5572f7`。单核 CPU 5、8 GiB、每进程 180 秒，三题各交替运行六轮。从启动子进程计至输出读取和解析结束，编译及完整成谱另计。18 轮逐项匹配，超时 0。按原题、first、second 顺序，解数为 151、182、239。Musiclib 音高枚举中位数为 113.2、108.8、114.1 ms，P95 为 119.7、121.2、115.2 ms。Oz 中位数为 796.0、779.9、798.8 ms，P95 为 800.2、792.6、799.8 ms。`wait4` 报告双方各题峰值均为 32256、24768、24768 KiB，包含进程启动开销。三题为已公开的回归样本。
 
 完整同行任务矩阵、音乐生成模块工作流、全局目标、全部正式支持规则覆盖及跨平台最终 CI 仍待验收。
 

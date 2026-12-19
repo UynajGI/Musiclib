@@ -1,5 +1,7 @@
 from collections import defaultdict
+from dataclasses import dataclass
 from itertools import groupby, product
+import json
 from time import perf_counter
 
 from . import composer as c
@@ -53,7 +55,67 @@ def ensemble(data, assignments, registry):
     return rows
 
 
+@dataclass(frozen=True, init=False)
+class Draft:
+    raw: bytes
+
+    def __init__(self, plan: Plan, *, materials: dict, players: dict, registry=None):
+        data = plan.data
+        if data['edit'] or 'ensemble' in data or 'orchestra' in data:
+            raise ValueError('draft requires a plan before revision and instrumentation')
+        names = data['names']
+        if set(players) != set(names) or any(not isinstance(v, (list, tuple)) or not v for v in players.values()):
+            raise ValueError('one nonempty list of player assignments per part required')
+        occupied = set(data['lines']) | set(data['rhythms']) | {row['part'] for row in data.get('phrases', [])}
+        for name, material in materials.items():
+            if not isinstance(name, str) or not name or set(material) != {'score', 'parts'}:
+                raise ValueError('expected named material with score and parts')
+            parts = material['parts']
+            if (not isinstance(parts, (list, tuple)) or not parts or len(set(parts)) != len(parts)
+                    or not set(parts) <= set(names) - occupied):
+                raise ValueError('material requires distinct free target parts')
+            _bound_material(parts[0], material['score'], 'exact', plan.boundaries[-1])
+        frozen = dict(version=1, status='draft', plan=data, materials=materials, players=players,
+                      registry=registry or {})
+        object.__setattr__(self, 'raw', c.canonical(frozen))
+
+    @property
+    def data(self):
+        return json.loads(self.raw)
+
+    @classmethod
+    def restore(cls, data):
+        if (not isinstance(data, dict) or set(data) != {'version','status','plan','materials','players','registry'}
+                or data['version'] != 1 or data['status'] != 'draft'):
+            raise ValueError('invalid draft format')
+        return cls(Plan.restore(data['plan']), materials=data['materials'], players=data['players'], registry=data['registry'])
+
+    def solve(self, *, seed=0, max_assignments=128, max_nodes=50000, timeout_ms=None):
+        data = self.data
+        result, report = _assign(Plan.restore(data['plan']), data['players'], data['registry'], data['materials'],
+                                 seed, max_assignments, max_nodes, timeout_ms)
+        report['draft_sha256'] = c.digest(data)
+        return result, report
+
+
 def assign_players(plan, choices, *, registry=None, seed=0, max_assignments=128, max_nodes=50000, timeout_ms=None):
+    return _assign(plan, choices, registry, {}, seed, max_assignments, max_nodes, timeout_ms)
+
+
+def _placements(plan, materials, names, choices):
+    for targets in product(*(entry['parts'] for entry in materials.values())):
+        placement = dict(zip(materials, targets, strict=True))
+        if len(set(targets)) != len(targets):
+            yield placement, None, None
+            continue
+        fixed = plan
+        for name, part in placement.items():
+            fixed = fixed.bind(part, score=materials[name]['score'])
+        for row in product(*(choices[p] for p in names)):
+            yield placement, fixed, dict(zip(names, row, strict=True))
+
+
+def _assign(plan, choices, registry, materials, seed, max_assignments, max_nodes, timeout_ms):
     from .generator import solve
     names = plan.data['names']
     if set(choices)!=set(names) or any(not isinstance(row,(list,tuple)) or not row for row in choices.values()):
@@ -64,19 +126,26 @@ def assign_players(plan, choices, *, registry=None, seed=0, max_assignments=128,
     started = perf_counter()
     report = dict(seed=seed,max_assignments=max_assignments,max_nodes=max_nodes,timeout_ms=timeout_ms,
                   attempts=[],nodes=0,status='budget_exhausted')
-    for row in product(*(choices[p] for p in names)):
+    for placement, fixed, assignment in _placements(plan, materials, names, choices):
         remaining = None if timeout_ms is None else timeout_ms-int((perf_counter()-started)*1000)
         if len(report['attempts'])>=max_assignments or report['nodes']>=max_nodes or remaining is not None and remaining<=0:
             return None,report
-        assignment = dict(zip(names,row,strict=True))
-        candidate = plan.ensemble(assignment,registry=registry)
+        if fixed is None:
+            report['attempts'].append(dict(placement=placement, nodes=0, stop='part_collision',
+                                           status='infeasible_in_domain', rules=['distinct_parts']))
+            continue
+        candidate = fixed.ensemble(assignment,registry=registry)
         result = solve(candidate,seed=seed,max_solutions=1,max_nodes=max_nodes-report['nodes'],timeout_ms=remaining)
         record = result.record
         report['nodes'] += record['nodes']
         report['attempts'].append(dict(assignment=assignment,nodes=record['nodes'],stop=record['stop'],
                                        status='feasible' if result.feasible else record['status'],
                                        rules=sorted({entry['rule'] for entry in record['deletions']})))
+        if placement:
+            report['attempts'][-1]['placement'] = placement
         if result.feasible:
+            if placement:
+                report['placement'] = placement
             report.update(status='feasible',assignment=assignment)
             return result,report
         if record['status']=='budget_exhausted':
