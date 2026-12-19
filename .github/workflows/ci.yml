@@ -44,7 +44,7 @@ jobs:
         run: |
           python -m pip install ruff==0.11.13 mypy==1.16.1
           python -m ruff check --select F,E9 Services/Composer Services/IO scripts/composer_e2e.py examples
-          python -m mypy --explicit-package-bases --check-untyped-defs --follow-imports=silent --follow-untyped-imports Services/Composer/{__init__,release,comparison,benchmark,weighted_accompaniment,voicing,spelling,rhythm_optimization,melody_harmony,microtonal,lsystem,canon,budget_search,string_fingering,enclosure,performance_midi,section_search}.py scripts/composer_e2e.py examples/{composer_holdout,verify_holdout,composer_movements,composer_orchestral,composer_media,composer_jazz,composer_completion,composer_modes,composer_counterpoint}.py
+          python -m mypy --explicit-package-bases --check-untyped-defs --follow-imports=silent --follow-untyped-imports Services/Composer/{__init__,release,comparison,benchmark,weighted_accompaniment,voicing,spelling,rhythm_optimization,melody_harmony,microtonal,lsystem,canon,budget_search,string_fingering,enclosure,performance_midi,section_search,exchange_evidence}.py scripts/composer_e2e.py examples/{composer_holdout,verify_holdout,composer_movements,composer_orchestral,composer_media,composer_jazz,composer_completion,composer_modes,composer_counterpoint}.py
 
   build:
     runs-on: ubuntu-24.04

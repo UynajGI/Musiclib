@@ -123,10 +123,13 @@ class SearchPeer(unittest.TestCase):
         program = list(programs(Path(os.environ['S8_SOURCE'])))[2]
         source = seeded(program, 1)
         first = native(source, paths, 0, 32)
+        self.assertEqual(first['status'], 'feasible', first)
         short = optimize_native(2, source, paths, first['nodes']-1)
         self.assertEqual(short['status'], 'max_nodes')
         self.assertIsNone(short['best'])
         trial = pair(2, program, paths, 32, 1)
+        for name in ('musiclib', 'strasheela'):
+            self.assertEqual(trial[name]['status'], 'feasible', trial[name])
         self.assertEqual(trial['strasheela']['first']['witness'], first['witness'])
         self.assertEqual(trial['strasheela']['first']['node'], first['nodes'])
         self.assertGreater(trial['musiclib']['oz_replay_seconds'], 0)
@@ -137,6 +140,8 @@ class SearchPeer(unittest.TestCase):
         self.assertEqual(trial['cost_delta']['best'],
                          trial['musiclib']['best']['cost']-trial['strasheela']['best']['cost'])
         seeded_trial = pair(2, program, paths, 32, 1, seed_musiclib=True)
+        for name in ('musiclib', 'strasheela'):
+            self.assertEqual(seeded_trial[name]['status'], 'feasible', seeded_trial[name])
         self.assertEqual(seeded_trial['musiclib']['seed'], 1)
         self.assertEqual(seeded_trial['musiclib']['first']['witness'], melody(2, 32, True, seed=1)['witness'])
         self.assertEqual(seeded_trial['strasheela']['first'], trial['strasheela']['first'])
