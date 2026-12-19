@@ -794,6 +794,16 @@ python -m Services.Composer.comparison --input held.json --output held-results.j
 python -I examples/verify_holdout.py held.json held-results.json
 ```
 
+使用 `--varied` 生成 `paired-eighths-v1` 题集。每类各含 12 个大调和 12 个小调。每组从 1/8 至 15/8 拍中抽取奇数分子的时值，第二个时值补足两拍。旋法材料的前两音也采用这对时值，其余五音各一拍。以下命令重放已公开的第二批题。使用无 `.git` 的源码归档时，运行比较程序前将 `MUSICLIB_ARCHIVE_REVISION` 设为归档对应的完整 40 位 Git 提交号。
+
+```sh
+python examples/composer_holdout.py varied.json --varied --seed 4524425718314780703
+python -m Services.Composer.comparison --input varied.json --output varied-results.json
+python -I examples/verify_holdout.py varied.json varied-results.json
+```
+
+新一轮盲测先冻结代码，再省略 `--seed` 生成题面。求解前逐项比较 `plan_sha256` 与历史计划摘要，记录参与去重的历史题集和重叠数量。仅更换种子仍可能生成相同计划。
+
 `python -m Services.Composer.comparison --input tasks.json --pair musiclib-results.json other-results.json --output paired.json` 对齐两份 `composer-task-results-v1` 结果。每份结果包含 `engine`、`input_sha256`、`max_nodes`、`timeout_ms` 和 `problems`。题目按 `id`、`family`、`plan_sha256` 匹配，每题 `runs` 按种子配对。可行结果须提供 `solutions`、`first`、`best` 和 `witnesses`，每个见证含谱面、和声及精确代价。配对器复核所有见证，保留缺测、无解、超时与失败记录。`cost_delta` 取左侧最优代价减去右侧最优代价，只有双方都通过复核时才计算。
 
 ### 可复算规模测试
