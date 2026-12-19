@@ -4,9 +4,9 @@ import json
 import unittest
 import zipfile
 
-from Services.Composer import (Note, Plan, Rest, acceptance, composer as c, generator_certificate,
-                               release, section_cadence, solve)
-from Services.Composer.generator_proof import replay_generator
+from Services.Composer import (Note, Plan, Rest, acceptance, composer as c, release,
+                               section_cadence, solve, verify_plan)
+from Services.Composer.generator_proof import _certificate, replay_generator
 from Services.Composer.test_section_cadence import ANSWER, QUESTION, period
 from Services.Composer.test_string_fingering import VIOLIN, plan_for
 
@@ -41,12 +41,17 @@ def piece(marker, legacy):
     return project
 
 
-def python_only_proof(project, marker):
+def historical_proof(project, marker):
     version = c.current(project)
     frozen = version['spec']['generator']
     data = dict(frozen['plan'])
+    if marker is None:
+        return _certificate(Plan.restore(data), version['score'], frozen['harmony'], frozen['evidence'], None,
+                            legacy_material=True)
     data.pop('fingerings' if marker == FINGERING else 'section_cadences')
-    proof = generator_certificate(Plan.restore(data), version['score'], frozen['harmony'], legacy_material=True)
+    plan = Plan.restore(data)
+    evidence = verify_plan(plan, version['score'], frozen['harmony'])
+    proof = _certificate(plan, version['score'], frozen['harmony'], evidence, None, legacy_material=True)
     proof['plan_sha256'] = c.digest(frozen['plan'])
     proof['scope']['python_only'].append(marker.removesuffix('_lean'))
     return proof
@@ -80,8 +85,7 @@ class LegacyEvidence(unittest.TestCase):
             with self.subTest(commit=commit, marker=marker):
                 project = piece(marker, legacy)
                 files = release.freeze(project)
-                proof = (replay_generator(c.current(project), None, legacy_material=True) if witness
-                         else python_only_proof(project, marker))
+                proof = historical_proof(project, None if witness else marker)
                 archive = delivery(project, files, proof)
                 self.assertEqual(hashlib.sha256(files['generator.json']).hexdigest(), digest)
                 self.assertEqual(release.replay(archive, None)['status'], 'package-integrity-passed')
@@ -105,7 +109,7 @@ class LegacyEvidence(unittest.TestCase):
                 rule['lean'] = None
         resign(version)
         files = release.freeze(project)
-        proof = python_only_proof(project, CADENCE)
+        proof = historical_proof(project, CADENCE)
         archive = delivery(project, files, proof)
         self.assertEqual(release.replay(archive, None)['status'], 'package-integrity-passed')
         _, names = acceptance.package_sources(project, files)['generator_proof']
@@ -115,7 +119,6 @@ class LegacyEvidence(unittest.TestCase):
 
     def test_fingering_with_relative_pitch_and_pedal(self):
         from Services.Composer import Relative, performance_midi, transform
-        from Services.Composer.generator_proof import _certificate
         from Services.Composer.performance_midi import _performance_midi
         plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'p': (48, 48), 'v': (55, 64)})
         repeat = transform([Note(Relative('previous', 1))], transpose=-1)
@@ -154,7 +157,7 @@ class LegacyEvidence(unittest.TestCase):
                 with self.subTest(marker=marker, change=change):
                     project = piece(marker, change != 'downgrade')
                     files = release.freeze(project)
-                    proof = python_only_proof(project, marker)
+                    proof = historical_proof(project, marker)
                     if change == 'source':
                         proof['source'] = proof['source'].replace(' = true :=', ' = false :=', 1)
                     if change == 'declaration':

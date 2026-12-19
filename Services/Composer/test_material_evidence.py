@@ -7,7 +7,7 @@ import unittest
 from Services.Composer import (Note, Plan, Relative, Rest, acceptance, audit_generator, build_score,
                                check_coverage, composer as c, evidence_coverage, generator_certificate,
                                in_scale, solve, verify_plan)
-from Services.Composer.generator_proof import replay_generator
+from Services.Composer.generator_proof import _certificate, replay_generator
 
 
 def base():
@@ -111,7 +111,8 @@ class MaterialEvidence(unittest.TestCase):
         picked = result.candidates[0]
         version = c.current(result.select(picked).commit())
         for legacy in (False, True):
-            proof = generator_certificate(plan, picked.score, picked.harmony, legacy_material=legacy)
+            proof = (_certificate(plan, picked.score, picked.harmony, picked.evidence, None, legacy_material=True)
+                     if legacy else generator_certificate(plan, picked.score, picked.harmony))
             self.assertEqual('material_0_checked' in proof['expected'], not legacy)
             self.assertIn('control_scale_0_checked', proof['expected'])
             source = proof['source'].encode()

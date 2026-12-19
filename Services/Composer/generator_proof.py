@@ -788,16 +788,17 @@ def playsRoots (v : Voice) : Bool :=
         test(lines, f'root_{i}', f'playsRoots certifiedScore.voices[{i}]', valid)
 
 
-def generator_certificate(plan, score, harmony, *, legacy_material=False):
-    return _certificate(plan, score, harmony, verify_plan(plan, score, harmony), None, legacy_material=legacy_material)
+def generator_certificate(plan, score, harmony):
+    return _certificate(plan, score, harmony, verify_plan(plan, score, harmony), None)
 
 
 def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingering_v1=False,
                  cadence_v1=False, legacy_relative=False, legacy_path=False, legacy_path_workload=False,
                  legacy_path_summary=False, legacy_bass=False, legacy_controls=False, control_rows=None,
-                 legacy_material=False, material_rows=None):
+                 legacy_material=None, material_rows=None):
     legacy_path_summary = legacy_path_summary or legacy_path or legacy_path_workload
-    legacy_material = legacy_material or legacy_controls or legacy_path_summary or legacy_bass
+    if legacy_material is None:
+        legacy_material = legacy_controls or legacy_path_summary or legacy_bass or legacy_relative
     def _test(lines, name, expr, result):
         if facts is not None:
             facts[name] = (expr, result)
@@ -1387,7 +1388,7 @@ def replay_evidence(plan, score, frozen):
     return evidence, c.canonical(evidence) == expected
 
 
-def replay_generator(version, parent, *, archived_source: bytes | None = None, legacy_material=False):
+def replay_generator(version, parent, *, archived_source: bytes | None = None):
     frozen = version['spec']['generator']
     if frozen['version'] != 1 or frozen['identity'] != c.digest([version['version_id'], {k: v for k, v in frozen.items() if k != 'identity'}]):
         raise ValueError('generator version mismatch')
@@ -1425,8 +1426,7 @@ def replay_generator(version, parent, *, archived_source: bytes | None = None, l
     legacy_controls = (archived_source is not None and b'def controlNotes ' not in archived_source
                        and any(_controls(plan.data)))
 
-    if archived_source is not None:
-        legacy_material = b'def materialMatch ' not in archived_source
+    legacy_material = archived_source is not None and b'def materialMatch ' not in archived_source
 
     def reconstruct(**options):
         return _certificate(plan, score, harmony, evidence, None, legacy_controls=legacy_controls,
