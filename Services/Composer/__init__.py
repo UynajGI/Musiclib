@@ -33,7 +33,8 @@ from .generator_harmony import Chord, section_cadence, suspension
 from .generator_plan import resolve_pattern
 from .ensemble import Draft, assign_players, expand_ensemble, keyboard_reduction
 from .performance_midi import performance_midi
-from .weighted_accompaniment import accompaniment_style, styled_accompaniment, weighted_accompaniment
+from .weighted_accompaniment import (accompaniment_style, realize_accompaniment, styled_accompaniment,
+                                    weighted_accompaniment)
 from .string_fingering import string_fingering
 from .generator_rules import music_rule
 
@@ -98,7 +99,7 @@ __all__ = [
     'Realization', 'compile_plan', 'solve', 'reopen', 'restore_selection', 'candidate_function', 'diverse_candidates', 'verify_plan',
     'recheck', 'performance_clock', 'windows', 'generator_certificate', 'audit_generator',
     'check_coverage', 'evidence_coverage', 'music_rule', 'Chord', 'section_cadence', 'suspension', 'assign_players', 'expand_ensemble', 'weighted_accompaniment',
-    'accompaniment_style', 'styled_accompaniment',
+    'accompaniment_style', 'styled_accompaniment', 'realize_accompaniment',
     'VoicingResult', 'optimize_voicing', 'voicing_options', 'enharmonic', 'optimize_rhythm', 'solve_rhythm',
     'harmonise', 'harmonised_plans', 'partch_progression', 'partch_project', 'verify_partch', 'render_partch',
     'partch_certificate', 'rewrite_partch', 'keyboard_reduction', 'performance_midi',

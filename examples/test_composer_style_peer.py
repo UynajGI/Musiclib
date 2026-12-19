@@ -9,7 +9,8 @@ import unittest
 
 from examples.composer_style_peer import (CONTEXTS, accompaniment, compose, measure, measure_styled,
                                           sampled, styled, weight_report)
-from Services.Composer.weighted_accompaniment import accompaniment_style
+from Services.Composer import (Note, Plan, Relative, accompaniment_style, realize_accompaniment,
+                               verify_plan)
 
 
 class StylePeerTest(unittest.TestCase):
@@ -47,6 +48,37 @@ class StylePeerTest(unittest.TestCase):
                 measure([events], context)
         events = [event for event in record['events'] if not (event[0] == 'bass' and event[1] == 0)]
         self.assertEqual(measure([events], context)['bass']['missing_downbeats'], 1)
+
+    def test_direct_realization(self):
+        for context in CONTEXTS.values():
+            for style in ('swing', 'bossa'):
+                direct = styled(17, style, context, direct=True)
+                general = styled(17, style, context)
+                self.assertEqual(direct['plan'], general['plan'])
+                self.assertEqual(direct['draws'], general['draws'])
+                self.assertEqual(direct['harmony'], general['harmony'])
+                self.assertEqual(measure_styled([direct], context), measure_styled([general], context))
+                plan = Plan.restore(direct['plan'])
+                score, harmony = realize_accompaniment(plan)
+                self.assertEqual(score, direct['score'])
+                self.assertEqual(verify_plan(plan, score, harmony)['status'], 'passed')
+                score['voices'][0][0]['pitch']['alter'] += 1
+                self.assertNotEqual(verify_plan(plan, score, harmony)['status'], 'passed')
+                self.assertEqual(realize_accompaniment(plan)[0], direct['score'])
+
+    def test_direct_rejects_unspecified_or_inconsistent_material(self):
+        base = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'bass': (36, 38)})
+        sheet = base.lead_sheet([(4, 'I')])
+        with self.assertRaisesRegex(ValueError, 'fixed lead sheet'):
+            realize_accompaniment(base.lead_sheet([(4, ['I', 'V'])]))
+        with self.assertRaisesRegex(ValueError, 'complete unedited'):
+            realize_accompaniment(sheet)
+        with self.assertRaisesRegex(ValueError, 'fixed pitch'):
+            realize_accompaniment(sheet.line('bass', [Note([36, 37], 4)]))
+        with self.assertRaisesRegex(ValueError, 'in range'):
+            realize_accompaniment(sheet.line('bass', [Note(Relative('chord', 2), 4)]))
+        with self.assertRaisesRegex(ValueError, 'verification failed'):
+            realize_accompaniment(base.lead_sheet([(4, 'I@1')]).line('bass', [Note(36, 4)]))
 
     def test_styled_cycles_have_distinct_repeatable_rhythms(self):
         for context in CONTEXTS.values():

@@ -8,8 +8,8 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
-from Services.Composer import Plan, solve, verify_plan, weighted_accompaniment
-from Services.Composer.weighted_accompaniment import styled_accompaniment
+from Services.Composer import (Plan, realize_accompaniment, solve, styled_accompaniment, verify_plan,
+                               weighted_accompaniment)
 
 
 PPQ = 480
@@ -81,10 +81,16 @@ def sampled(seed, sampling_unit, context):
     return dict(compose(plan, seed, context), draws=draws, plan=plan.data)
 
 
-def styled(seed, style, context):
+def styled(seed, style, context, *, direct=False):
     plan, draws = styled_accompaniment(base_plan(context, styled=True), 'bass', VOICES,
                                        ['ride', 'comp'], style=style, seed=seed)
-    return dict(compose(plan, seed, context), draws=draws, plan=plan.data)
+    if not direct:
+        return dict(compose(plan, seed, context), draws=draws, plan=plan.data)
+    score, harmony = realize_accompaniment(plan)
+    if harmony != context['symbols']:
+        raise ValueError(('unexpected harmony', seed, harmony))
+    return dict(seed=seed, score=score, harmony=harmony, events=score_events(plan, score, context),
+                draws=draws, plan=plan.data)
 
 
 def compose(plan, seed, context):
@@ -94,8 +100,13 @@ def compose(plan, seed, context):
     candidate = result.candidates[0]
     if candidate.harmony != context['symbols'] or verify_plan(plan, candidate.score, candidate.harmony)['status'] != 'passed':
         raise ValueError(('unverified accompaniment', seed, candidate.harmony))
+    return dict(seed=seed, score=candidate.score, harmony=candidate.harmony,
+                events=score_events(plan, candidate.score, context))
+
+
+def score_events(plan, score, context):
     events = []
-    for name, voice in zip(plan.data['names'], candidate.score['voices'], strict=True):
+    for name, voice in zip(plan.data['names'], score['voices'], strict=True):
         part = name if name == 'bass' else 'drums' if name in ('drums', 'ride', 'comp') else 'chords'
         tick = 0
         for event in voice:
@@ -110,7 +121,7 @@ def compose(plan, seed, context):
             tick += int(duration)
         if tick != BAR * len(context['chords']):
             raise ValueError(('wrong score duration', name, tick))
-    return dict(seed=seed, score=candidate.score, harmony=candidate.harmony, events=events)
+    return events
 
 
 def measure(rows, context):
@@ -208,7 +219,10 @@ def main():
     parser.add_argument('--style-file', type=Path, help='native style S-expression, default is My.voc swing')
     parser.add_argument('--composer-style', choices=('swing', 'bossa'), help='add the reusable style-specific accompaniment comparison')
     parser.add_argument('--seed-start', type=int, default=0)
+    parser.add_argument('--direct', action='store_true', help='realize fixed lead sheets without search')
     args = parser.parse_args()
+    if args.direct and not args.composer_style:
+        parser.error('--direct requires --composer-style')
     if args.count < 1:
         parser.error('positive sample count required')
     args.output.mkdir()
@@ -220,7 +234,7 @@ def main():
     (args.output / 'musiclib.json').write_text(json.dumps(dict(plan=plan.data, records=records)), encoding='utf-8')
     weighted = [sampled(i, args.sampling_unit, context) for i in range(args.seed_start, args.seed_start + args.count)]
     (args.output / 'weighted.json').write_text(json.dumps(weighted), encoding='utf-8')
-    styled_records = ([styled(seed, args.composer_style, context)
+    styled_records = ([styled(seed, args.composer_style, context, direct=args.direct)
                        for seed in range(args.seed_start, args.seed_start + args.count)]
                       if args.composer_style else [])
     if args.composer_style:
@@ -267,6 +281,7 @@ def main():
         summary['styled'] = styled_stats
         summary['styled_details'] = [record['draws'] for record in styled_records]
         summary['styled_style'] = args.composer_style
+        summary['styled_realization'] = 'direct' if args.direct else 'solve'
         summary['styled_seed_range'] = [args.seed_start, args.seed_start + args.count]
         summary['styled_total_variation'] = styled_distances
     (args.output / 'summary.json').write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding='utf-8')

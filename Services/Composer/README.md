@@ -544,6 +544,8 @@ candidate, = solve(plan, max_solutions=1).candidates
 assert candidate.harmony == ['I', 'ii']
 ```
 
+`Grammar.from_improvisor(..., random_mode='java')` 按 Java Random 的种子序列和原始双精度权重顺序抽样，单分支也消耗一次随机数。一次拒绝即停止，保留拒绝原因和已生成的终端序列。对照命令使用 `--random-mode java --paired-seeds`。默认模式继续按有理权重抽样，并按尝试预算重试。
+
 `Grammar.from_improvisor` 从文本中读取指定起始符可达的固定长度子文法。`rule` 与 `base` 可跨行，同一行可包含多条规则。分号至行末为注释。`expand` 的每条推导和 `sample` 的记录在 `source_lines` 中按展开顺序保存规则的起始行号，行号从 1 开始。右部可以包含非终结符和 C、S、A、R、L、X 角色，时值支持附点和连音。每个非终结符独立归一化权重。`start='P'` 支持 `(base (P 0) () 1)` 与 `(rule (P Y) (Seg2 (P (- Y 240))) 1)` 形式的单参数尾递归。每四分音符占 120 个时间单位。递减量须为正整数。`limit` 限制编译的剩余时长状态数及推导步数，`depth` 限制递归深度。递归入口允许在目标时长处结束，跨越终点的音符整音舍弃。时长未填满或末尾趋近音未解决时，`sample` 重新抽样并记录拒绝次数。上游演奏参数不参与转换。
 
 `expand()` 枚举可行推导并对保留结果归一化。`sample()` 先按上下文逐步抽样，在时长、事件数、递归深度或趋近音条件不满足时重新抽样，默认最多 64 次。每次推导受 `limit` 限制。返回的 `branch_probability` 是成功分支在拒绝筛选前的精确概率。将选定结果传给 `propose` 后，求解器仍会检查实际音高与和声。冻结工程包含选定的文法，保留原始权重和推导树时需同时保存原文与 `record`。
@@ -698,8 +700,10 @@ assert result.candidates[0].score['voices'][1] == theme['voices'][0]
 
 `accompaniment_style` 返回音型、权重和来源。`styled_accompaniment` 适用于和声边界与小节线对齐的 4/4 拍，分别指定低音、和弦与两条打击乐声部。swing 使用四分音符低音与三连音节奏，bossa 使用根音与五音交替低音和两小节切分节奏。记录保留每小节的抽样值和音型索引，力度由调用方另行设置。
 
+`realize_accompaniment(plan)` 直接生成实谱和所用和弦。输入须为每个时段仅有一个和弦的 `lead_sheet`，每个声部写满固定音、休止或未变换的和弦音序号。程序按起音所在调区拼写和弦音，在声部音域内取符合音级的最低音，随后用 `verify_plan` 复核整份实谱。缺少材料、编辑窗口、锁定、音域冲突或复核失败时抛出 `ValueError`。需要选择八度、求解其他约束或优化代价时用 `solve`。
+
 ```python
-from Services.Composer import Plan, accompaniment_style, styled_accompaniment, solve, verify_plan
+from Services.Composer import Plan, accompaniment_style, realize_accompaniment, styled_accompaniment, solve, verify_plan
 
 base = Plan(key='C major', meter=(4, 4), sections=[('A', 2)],
             parts={'bass': (36, 47), 'a': (60, 71), 'b': (60, 71), 'kit': (35, 81), 'rim': (35, 81)})
@@ -707,6 +711,8 @@ base = base.lead_sheet([(4, 'I'), (4, 'V')])
 for style in ('swing', 'bossa'):
     plan, record = styled_accompaniment(base, 'bass', ['a', 'b'], ['kit', 'rim'], style=style, seed=17)
     assert record['references'] == accompaniment_style(style)['references']
+    score, harmony = realize_accompaniment(plan)
+    assert verify_plan(plan, score, harmony)['status'] == 'passed'
     candidate, = solve(plan, max_solutions=1).candidates
     assert verify_plan(plan, candidate.score, candidate.harmony)['status'] == 'passed'
 ```
@@ -862,9 +868,15 @@ musiclib-composer benchmark --verify linked.json
 
 ## 独立证书审计
 
+旧路径负荷证书使用 `List.mergeSort`。审计先逐字节核对归档源码，在审计副本中用 `List.mergeSort_eq_insertionSort` 改写排序后交给内核判定。`proof_revisions` 用原始摘要索引审计副本摘要 `checked_sha256` 和所用引理。两份摘要均在追加 `#print axioms` 前计算。
+
 在仓库根目录执行 `python -m examples.composer_rule_matrix` 列出规则的参数、依据、适用前提、搜索参与方式和成谱检查。追加原生工程路径可复算当前版本。`--audit` 接受同一计划和谱面的 `audit_generator` 报告，核对声明、源码和公理。`pending` 表示未提供审计报告，`external_report_checked` 表示原报告与当前输入一致。`unmapped_rules`、`unlinked_scope`、`unlinked_declarations`、`missing_controls` 分别列出未关联的规则、作用域、声明和控制。
 
 `in_scale` 和 `final_degree` 使用工程提供的局部音阶，`chord_tone_on_downbeat` 使用总谱小节线与和弦音集合。Lean 从谱面重读起音、持续发声和末个实音。`melodic_motion` 忽略休止，逐对计算相邻实音的半音距离及加权有理代价。重复控制按序号分别记录。
+
+`material` 和 `rhythm` 逐事件核对固定声部和各小节节奏候选的音高、拼写、休止和时值。`edit_lock` 比较父谱与当前实谱的锁定字段、起音及可编辑窗口。事件身份、绑定元数据、小节边界、调区和和弦域由 Python 投影。编辑的和声、声部分配及元数据单列为 `python_only`。缺少必要父谱时报告 `missing_parent_score`。
+
+全休止声部集合没有可检查的音域实例。同一演奏者先后使用三件乐器时，首尾乐器之间没有直接换奏实例。此类缺项标为 `no_applicable_events`，真值与代价均为空。纯弦乐路径的换气声明保留，规则标为 `not_applicable`。和弦符号伴奏的 `lead_sheet` 与普通和声进行的 `sonority_and_inversion` 分开列出。
 
 在 218 或 CI 上用同一版 Musiclib 构建 `Services.IO.ScoreData` 和 `Services.Validation.Check`。在仓库根目录运行以下命令。最后一个参数可以换成一份或多份库外交付包。
 

@@ -4,7 +4,7 @@ from fractions import Fraction
 from itertools import accumulate
 from random import Random
 
-from .generator_harmony import tones, track
+from .generator_harmony import analyze, spelled, tones, track
 from .generator_plan import Note, Relative, Rest, boundary, pair, q
 
 
@@ -137,6 +137,53 @@ def weighted_accompaniment(plan, voices, style, alternatives, *, seed, sampling_
     for name, line in lines.items():
         plan = plan.drum_line(name, line) if style == 'drums' else plan.line(name, line)
     return plan, record
+
+
+def realize_accompaniment(plan):
+    from .generator_check import verify_plan
+
+    data = plan.data
+    if not data.get('lead_sheet') or any(len(span['choices']) != 1 for span in data['track']):
+        raise ValueError('fixed lead sheet required')
+    if data['edit'] or data['locks'] or set(data['lines']) != set(data['names']):
+        raise ValueError('complete unedited lines required')
+    harmony = [span['choices'][0] for span in data['track']]
+    chords = [analyze(span['key'], symbol) for span, symbol in zip(data['track'], harmony, strict=True)]
+    ends = [q(span['end']) for span in data['track']]
+    bars = [boundary(data, i + 1) for i in range(data['bars'])]
+    voices = []
+    for name in data['names']:
+        low, high = data['parts'][name]
+        onset, bar, position = Fraction(0), 0, 0
+        voice = []
+        for item in data['lines'][name]:
+            if onset >= bars[-1] or 'fixed' in item:
+                raise ValueError('expected accompaniment material within the score')
+            if onset >= bars[bar]:
+                bar, position = bisect_right(bars, onset), 0
+            pitch = item.get('pitch')
+            if not item['rest'] and pitch is None:
+                relative = item.get('relative', {})
+                if (relative.get('reference') != 'chord' or relative.get('direction', 1) != 1
+                        or relative.get('offset', 0) != 0):
+                    raise ValueError('expected a fixed pitch or chord position')
+                chord = chords[bisect_right(ends, onset)]
+                degree = relative['value']
+                if not 1 <= degree <= len(chord['tones']):
+                    raise ValueError('invalid chord position')
+                key = low + (chord['tones'][degree - 1] - low) % 12
+                if key > high:
+                    raise ValueError(f'no chord pitch in range for {name} at {onset}')
+                pitch = spelled(chord, key)
+            voice.append(dict(id=item['id'] or f'g:{name}:{bar}:{position}', pitch=pitch, duration=item['duration']))
+            onset += q(item['duration'])
+            position += 1
+        voices.append(voice)
+    score = dict(version=1, voices=voices)
+    report = verify_plan(plan, score, harmony)
+    if report['status'] != 'passed':
+        raise ValueError('accompaniment verification failed', report['violations'])
+    return score, harmony
 
 
 def styled_accompaniment(plan, bass, chords, drums, *, style, seed):

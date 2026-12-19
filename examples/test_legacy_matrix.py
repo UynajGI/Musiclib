@@ -78,6 +78,18 @@ class LegacyEvidenceMatrix(unittest.TestCase):
                 self.assertEqual(report['missing'], [])
                 self.assertEqual(report['rows']['texture']['program'], 'evaluated')
 
+    def test_sustained_rest_in_legacy_and_current_texture(self):
+        plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1), ('B', 1)],
+                    parts={'x': (60, 72), 'bass': (48, 48)}).texture('x', 'B', 'silent')
+        score = build_score([[dict(pitch=None, duration=[4, 1])], [48] * 4])
+        for version in (1, 2):
+            target = Plan.restore(dict(plan.data, version=version))
+            report = rule_matrix(target, score, ['I', 'I'])
+            row, = report['rows']['texture']['checks']
+            self.assertEqual(row['instances'][0]['events'], score['voices'][0])
+            self.assertIs(row['truth'], None if version == 1 else True)
+            self.assertEqual(report['compliance'], 'incomplete' if version == 1 else 'passed')
+
     def test_texture_excludes_events_touching_only_section_endpoints(self):
         plan = Plan(key='C major', meter=(1, 4), sections=[('A', 1), ('B', 1), ('C', 1)],
                     parts={'x': (60, 64)}).texture('x', 'B', 'silent')
