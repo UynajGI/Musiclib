@@ -4,12 +4,7 @@ from io import BytesIO
 import json
 from pathlib import Path
 
-import mido
-import music21 as m21
-
 from examples.composer_tie_peer import cases
-from Services.Composer import Note, Plan, Rest, current, exchange, solve
-from Services.Composer.composer import decode_score
 
 
 def midi_cases():
@@ -22,6 +17,8 @@ def midi_cases():
 
 
 def composer(rows):
+    from Services.Composer import Note, Plan, Rest, current, exchange, solve
+
     parts = {f'v{i}': (36, 84) for i in range(len(rows))}
     plan = Plan(key='C major', meter=(4, 4), sections=[('A', 3)], parts=parts)
     for name, row in zip(parts, rows, strict=True):
@@ -36,6 +33,8 @@ def composer(rows):
 
 
 def music21(rows, delay):
+    import music21 as m21
+
     score = m21.stream.Score()
     for i, row in enumerate(rows):
         part = m21.stream.Part()
@@ -52,6 +51,8 @@ def music21(rows, delay):
 
 
 def wire(data):
+    import mido
+
     midi = mido.MidiFile(file=BytesIO(data))
     tracks = []
     routes = set()
@@ -89,6 +90,8 @@ def wire(data):
 
 
 def composer_read(data):
+    from Services.Composer.composer import decode_score
+
     notes, ends, rests = [], [], []
     for voice in decode_score(data, 'midi')['voices']:
         time = 0
@@ -109,6 +112,8 @@ def composer_read(data):
 
 
 def music21_read(data):
+    import music21 as m21
+
     midi = m21.midi.MidiFile()
     midi.readstr(data)
     score = m21.midi.translate.midiFileToStream(midi, quantizePost=False)
@@ -151,6 +156,8 @@ def check(rows):
 
 
 def main():
+    import music21 as m21
+
     parser = argparse.ArgumentParser()
     parser.add_argument('output', type=Path)
     args = parser.parse_args()

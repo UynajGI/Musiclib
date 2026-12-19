@@ -8,11 +8,6 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
-import music21 as m21
-
-from Services.Composer import Note, Plan, Rest, transform
-from Services.Composer.generator_structure import section_events
-
 
 def score_data(path):
     with ZipFile(path) as archive:
@@ -70,6 +65,9 @@ def reference(rows, start, stop, duration):
 
 
 def composer(rows, lengths, start, stop):
+    from Services.Composer import Note, Plan, Rest, transform
+    from Services.Composer.generator_structure import section_events
+
     groups = {}
     if start:
         groups['before'] = {'intro': start}
@@ -97,7 +95,29 @@ def stream_events(part):
 
 
 def music21(data, start, stop):
-    score = m21.converter.parseData(data, format='musicxml')
+    import music21 as m21
+
+    return extract(m21.converter.parseData(data, format='musicxml'), start, stop)
+
+
+def music21_events(rows, lengths, start, stop):
+    import music21 as m21
+
+    score = m21.stream.Score()
+    for row in rows:
+        part = m21.stream.Part()
+        for index, bar in enumerate(row):
+            measure = m21.stream.Measure(number=index + 1)
+            measure.append([m21.note.Rest(quarterLength=d) if k is None else m21.note.Note(k, quarterLength=d)
+                            for k, d in bar])
+            part.append(measure)
+        score.insert(0, part)
+    return extract(score, start, stop)
+
+
+def extract(score, start, stop):
+    import music21 as m21
+
     selected = score.measures(start, stop, indicesNotNumbers=True)
     excerpt, retrograde = [], []
     for part in selected.parts:
@@ -108,8 +128,9 @@ def music21(data, start, stop):
     return excerpt, retrograde
 
 
-def run():
-    records = []
+def excerpts():
+    import music21 as m21
+
     seen = set()
     for path in sorted(m21.corpus.getComposer('bach')):
         if path.suffix != '.mxl' or (parsed := score_data(path)) is None:
@@ -123,6 +144,12 @@ def run():
         if fingerprint in seen:
             continue
         seen.add(fingerprint)
+        yield path, digest, data, rows, lengths, start, stop, duration, expected
+
+
+def run():
+    records = []
+    for path, digest, data, rows, lengths, start, stop, duration, expected in excerpts():
         results = {'composer': composer(rows, lengths, start, stop), 'music21': music21(data, start, stop)}
         for engine, actual in results.items():
             if actual != expected:
@@ -138,6 +165,8 @@ def run():
 
 
 def main():
+    import music21 as m21
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
     args = parser.parse_args()

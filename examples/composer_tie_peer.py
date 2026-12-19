@@ -6,11 +6,6 @@ from fractions import Fraction
 from itertools import product
 from pathlib import Path
 
-import music21 as m21
-
-from Services.Composer import Note, Plan, Rest, current, exchange, solve
-from Services.Composer.composer import decode_score
-
 
 def cases():
     for key, start, tail in product(range(60, 72), (0, 1, 2, 4, 6), (1, 2, 4, 6)):
@@ -22,6 +17,8 @@ def cases():
 
 
 def composer_xml(rows):
+    from Services.Composer import Note, Plan, Rest, current, exchange, solve
+
     plan = Plan(key='C major', meter=(4, 4), sections=[('A', 3)], parts={'a': (48, 84), 'b': (48, 84)})
     for name, row in zip(('a', 'b'), rows, strict=True):
         events = []
@@ -35,6 +32,8 @@ def composer_xml(rows):
 
 
 def music21_xml(rows):
+    import music21 as m21
+
     part = m21.stream.Part()
     part.append(m21.meter.TimeSignature('4/4'))
     for index, row in enumerate(rows):
@@ -63,6 +62,8 @@ def segments(rows):
 
 
 def music21_rows(score):
+    import music21 as m21
+
     tracks = {}
     for part_index, part in enumerate(score.parts):
         for event in part.recurse().notesAndRests:
@@ -76,6 +77,8 @@ def music21_rows(score):
 
 
 def composer_rows(data):
+    from Services.Composer.composer import decode_score
+
     tracks = []
     for voice in decode_score(data, 'musicxml')['voices']:
         events = []
@@ -91,6 +94,8 @@ def composer_rows(data):
 
 
 def check(rows):
+    import music21 as m21
+
     source = segments(rows)
     merged = []
     for row, fragments in zip(rows, source, strict=True):
@@ -118,6 +123,8 @@ def check(rows):
 
 
 def main():
+    import music21 as m21
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
     args = parser.parse_args()
