@@ -176,6 +176,23 @@ class ExchangeEvidence(unittest.TestCase):
         self.assertEqual(report['compliance'], 'incomplete')
         self.assertEqual(report['missing'], [dict(reason='no_formal_rules')])
 
+    def test_native_all_rest_has_no_applicable_instances(self):
+        target = plan().mode('x', degrees={'Sa': 0, 'Re': 2}, ascending=['Sa', 'Re'],
+                             descending=['Re', 'Sa'], cycle=2, landing='Sa')
+        score = build_score([[None] * 4])
+        for fmt in FORMATS:
+            with self.subTest(fmt=fmt):
+                imported = readback(target, score, fmt)
+                report = exchange_evidence(target, score, ['I'], imported, fmt)
+                row = by_kind(report)['native_path_and_cycle']
+                self.assertEqual((row['status'], row['count']), ('incomplete', 0))
+                self.assertIsNone(row['truth'])
+                self.assertIsNone(row['violations'])
+                self.assertIsNone(row['cost'])
+                self.assertIn('no_applicable_events', row['missing'])
+                self.assertEqual(report['violations'], [])
+                self.assertEqual(report['compliance'], 'incomplete')
+
     def test_no_applicable_notes_and_unknown_format(self):
         target = plan().require(in_scale('x'))
         score = build_score([[None] * 4])

@@ -104,7 +104,7 @@ def _result(row, data, lines, harmony, fmt, rest_loss):
         missing.extend(['source.degree', 'native_tuning'])
         cfg = rule['parameters']
         degrees = cfg['degrees']
-        if not row['instances'] or any(
+        if any(
                 note['key'] % 12 not in degrees.values()
                 or note['landing'] and note['key'] % 12 != degrees[cfg['landing']]
                 for note in row['instances']):
