@@ -1,0 +1,160 @@
+from __future__ import annotations
+
+from . import composer as c
+from .generator_check import _material, midi
+from .generator_harmony import tones
+from .generator_plan import boundary, pair
+from .generator_proof import evidence_coverage
+
+
+_SPELLED = {'parallel-perfect', 'first_species', 'leap-recovery', 'strict_satb', 'polyphony'}
+_SEGMENTED = {'grammar', 'phrase', 'pattern', 'texture', 'motive', 'return', 'relative_transform'}
+_CLOCK = {'workload', 'instrument_change', 'string_fingering', 'path_workload', 'path_instrument_change',
+          'path_breath', 'path_playability', 'frame', 'transition'}
+
+
+def _projection(score, imported):
+    changes = []
+    rests = []
+    if len(score['voices']) != len(imported['voices']):
+        changes.append(dict(field='voice_count', expected=len(score['voices']), actual=len(imported['voices'])))
+    for index, (before, after) in enumerate(zip(score['voices'], imported['voices'])):
+        lines = [c._time_voice(v) for v in (before, after)]
+        for field, (a, b) in (
+            ('concert_pitch', [[midi(e) for _, _, e in line if e['pitch']] for line in lines]),
+            ('onset', [[pair(t) for t, _, e in line if e['pitch']] for line in lines]),
+            ('duration', [[pair(u - t) for t, u, e in line if e['pitch']] for line in lines]),
+            ('end_time', [pair(line[-1][1]) for line in lines]),
+        ):
+            if a != b:
+                changes.append(dict(voice=index, field=field, expected=a, actual=b))
+        gaps = [[(t, u) for t, u, e in line if e['pitch'] is None] for line in lines]
+        if gaps[0] != gaps[1] and not any(x.get('voice') == index for x in changes):
+            rests.append(index)
+    return dict(status='failed' if changes else 'passed', changes=changes, rest_segmentation=rests)
+
+
+def _project_item(item, fmt, missing):
+    result = dict(item)
+    if result.pop('id', None) is not None:
+        missing.add('event_identity')
+    fixed = result.pop('fixed', None)
+    if fixed is not None:
+        missing.add('event_identity')
+        missing.update(set(fixed) - {'id', 'pitch', 'duration'})
+        result['pitch'] = fixed['pitch']
+    if fmt == 'midi' and result.get('pitch'):
+        missing.add('enharmonic_spelling')
+        result['domain'] = [c._midi_pitch(result.pop('pitch'))]
+    return result
+
+
+def _material_result(data, lines, harmony, params, fmt, rest_loss):
+    index = data['names'].index(params['part'])
+    if index in rest_loss:
+        return None, ['rest_segmentation']
+    segment = lines[index]
+    previous = None
+    bar = params['bar']
+    if bar is not None:
+        a, b = boundary(data, bar), boundary(data, bar + 1)
+        if data['version'] >= 2:
+            previous = next((midi(e) for t, _, e in reversed(segment) if t < a and e['pitch']), None)
+        segment = [(t, u, e) for t, u, e in segment if a <= t < b]
+        if data['version'] >= 3 and (not segment or segment[0][0] != a or segment[-1][1] != b):
+            return False, []
+    chords = [tones(data, i, h) for i, h in enumerate(harmony)]
+    unknown: set[str] = set()
+    for choice in params['choices']:
+        missing: set[str] = set()
+        projected = [_project_item(item, fmt, missing) for item in choice]
+        if not _material(projected, segment, chords, data, previous):
+            continue
+        if not missing:
+            return True, []
+        unknown.update(missing)
+    return (None, sorted(unknown)) if unknown else (False, [])
+
+
+def _result(row, data, lines, harmony, fmt, rest_loss):
+    rule = row['rule']
+    kind = rule.get('kind', rule['id'])
+    if kind in ('material', 'rhythm'):
+        return _material_result(data, lines, harmony, rule['parameters'], fmt, rest_loss)
+    missing = []
+    if not row['count']:
+        missing.append('no_applicable_events')
+    elif row['truth'] is None:
+        missing.append('missing_declaration')
+    if kind == 'edit_lock':
+        missing.append('event_identity')
+    if kind == 'native_path_and_cycle':
+        missing.extend(['source.degree', 'native_tuning'])
+    if kind == 'lyric_text':
+        missing.append('source.syllable')
+    if kind in _CLOCK:
+        missing.append('performance_clock')
+    if fmt == 'midi' and kind in _SPELLED:
+        missing.append('enharmonic_spelling')
+    if rest_loss and kind in _SEGMENTED:
+        params = rule.get('parameters', {})
+        part = params.get('part') if isinstance(params, dict) else None
+        if not part or part in [data['names'][i] for i in rest_loss]:
+            missing.append('rest_segmentation')
+    return (None, missing) if missing else (row['truth'], [])
+
+
+def _base(data, lines):
+    total = boundary(data, data['bars'])
+    counts = [line[-1][1] == total for line in lines]
+    keys = [lo <= midi(e) <= hi for part, line in zip(data['names'], lines, strict=True)
+            for lo, hi in [data['parts'][part]] for _, _, e in line if e['pitch']]
+    for kind, declaration, tests in [('form_length', 'form_checked', counts), ('range', 'allocation_checked', keys)]:
+        yield dict(rule=dict(id=kind, kind=kind, severity='hard'), count=len(tests), generation='hard',
+                   declaration=declaration, truth=all(tests) if tests else None, violations=tests.count(False), cost=[0, 1])
+
+
+def exchange_evidence(plan, score, harmony, imported, fmt):
+    if fmt not in ('midi', 'musicxml', 'lilypond'):
+        raise ValueError('unsupported exchange format')
+    c.validate_score(score)
+    c.validate_score(imported)
+    data = plan.data
+    if len(score['voices']) != len(data['names']):
+        raise ValueError('source voice count does not match plan')
+    projection = _projection(score, imported)
+    report = dict(version=1, format=fmt, plan_sha256=c.digest(data), score_sha256=c.digest(score),
+                  imported_sha256=c.digest(imported), harmony=harmony, context=['plan', 'harmony'],
+                  projection=projection, rules=[], missing=[], violations=[], audit='not_run', compliance='failed')
+    if projection['changes']:
+        report['violations'].append(dict(kind='exchange_projection', changes=projection['changes']))
+    if len(imported['voices']) != len(data['names']):
+        report['missing'].append(dict(reason='voice_assignment'))
+        return report
+    # Local references identify decoded events without assuming any original event identity.
+    voices = [[dict(e, id=f'imported:{i}:{j}') for j, e in enumerate(voice)]
+              for i, voice in enumerate(imported['voices'])]
+    lines = [c._time_voice(voice) for voice in voices]
+    coverage = evidence_coverage(plan, dict(version=1, voices=voices), harmony)
+    for row in [*_base(data, lines), *coverage['rules']]:
+        rule = row['rule']
+        truth, missing = _result(row, data, lines, harmony, fmt, projection['rest_segmentation'])
+        failed = truth is False and row['generation'] == 'hard'
+        status = 'incomplete' if missing else 'failed' if failed else 'passed'
+        report['rules'].append(dict(rule=rule, declaration=row['declaration'], generation=row['generation'],
+                                    status=status, missing=missing, truth=truth, count=row['count'],
+                                    violations=None if missing else row['violations'], cost=None if missing else row['cost']))
+        if failed:
+            report['violations'].append(dict(rule=rule['id'], kind=rule.get('kind', rule['id']),
+                                             declaration=row['declaration']))
+        report['missing'].extend(dict(rule=rule['id'], reason=reason, declaration=row['declaration'])
+                                 for reason in missing)
+    for gap in coverage['missing']:
+        if not any(x.get('rule') == gap.get('rule') and x['reason'] == gap['reason'] for x in report['missing']):
+            report['missing'].append(gap)
+    for hit in coverage['violations']:
+        if hit['kind'] in ('harmony_at', 'edit_harmony'):
+            report['violations'].append(hit)
+    if not report['violations']:
+        report['compliance'] = 'incomplete' if report['missing'] else 'passed'
+    return report
