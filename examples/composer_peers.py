@@ -15,7 +15,8 @@ KEYS = 'C Db D Eb E F F# G Ab A Bb B'.split()
 ROMAN = 'I II III IV V VI VII'.split()
 ENGINES = {'transform':('musiclib','music21'),'pattern':('musiclib','musiclang'),
            'nested':('musiclib','music21'),'multitrack':('musiclib','musiclang'),
-           'measures':('musiclib','music21'),'segments':('musiclib','musiclang')}
+           'measures':('musiclib','music21'),'segments':('musiclib','musiclang'),
+           'inversion':('musiclib','music21'),'swap':('musiclib','musiclang')}
 
 
 def digest(data):
@@ -24,17 +25,21 @@ def digest(data):
 
 def inputs(task,seed):
     rng = random.Random(seed)
-    if task in ('nested','multitrack','measures','segments'):
+    if task in ('nested','multitrack','measures','segments','swap'):
         shapes = [['1/3','2/3','1','2'],['3/2','1/2','2'],['1','3'],['4']]
         bars = []
         for i in range(8):
             voices = [[[rng.choice([0,1,2,None]),d] for d in shapes[(i+j)%4]] for j in range(3)]
             bars.append(dict(shift=(seed+5*i)%12,voices=voices))
+        if task=='swap':
+            return dict(seed=seed,bars=bars,swap=[[0,1],[0,2],[1,2]][seed%3])
         return dict(seed=seed,bars=bars)
-    if task=='transform':
+    if task in ('transform','inversion'):
         durations = ['1/3','2/3','1/2','3/2','1','2']
-        return dict(seed=seed,shift=seed%25-12,stretch=['1/2','2','3/2'][seed%3],
-                    events=[[None if rng.randrange(6)==0 else rng.randrange(48,81),rng.choice(durations)] for _ in range(32)])
+        events = [[None if rng.randrange(6)==0 else rng.randrange(48,81),rng.choice(durations)] for _ in range(32)]
+        if task=='inversion':
+            return dict(seed=seed,axis=54+seed%24,events=events)
+        return dict(seed=seed,shift=seed%25-12,stretch=['1/2','2','3/2'][seed%3],events=events)
     regions = []
     for i,degree in enumerate((0,3,4,1)):
         regions.append(dict(root=(seed+5*i)%12,minor=(seed//12+i)%2,degree=degree,
@@ -57,7 +62,7 @@ def expected(task,case):
                 voices.append(events)
             result.append(dict(start=str(4*index),duration='4',voices=voices))
         return result
-    if task in ('nested','multitrack'):
+    if task in ('nested','multitrack','swap'):
         result = [[] for _ in range(3)]
         for index,bar in enumerate(case['bars']):
             for voice,line in enumerate(bar['voices']):
@@ -67,7 +72,12 @@ def expected(task,case):
                     end = t+Fraction(duration)
                     result[voice].append([str(t),str(end),key])
                     t = end
+        if task=='swap':
+            a,b = case['swap']
+            result[a],result[b] = result[b],result[a]
         return result
+    if task=='inversion':
+        return [[None if key is None else 2*case['axis']-key,d] for key,d in case['events']]
     if task=='transform':
         return [[None if key is None else key+case['shift'],str(Fraction(d)*Fraction(case['stretch']))]
                 for key,d in case['events']]
@@ -80,7 +90,11 @@ def expected(task,case):
     return result
 
 
-def multitrack_renderer(engine, *, structured=False):
+def midi(p):
+    return 12*(p['octave']+1)+dict(C=0,D=2,E=4,F=5,G=7,A=9,B=11)[p['letter']]+p['alter']
+
+
+def multitrack_renderer(engine, *, structured=False, swap=False):
     if engine=='music21':
         from music21 import note, stream
         def nested(case):
@@ -124,6 +138,9 @@ def multitrack_renderer(engine, *, structured=False):
                     voices[f'piano__{i}'] = melody
                 segment = chord(**voices)
                 score = segment if score is None else score+segment
+            if swap:
+                left,right = (f'piano__{i}' for i in case['swap'])
+                score = score.replace_instruments(**{left:right,right:left})
             if structured:
                 result = []
                 start = Fraction(0)
@@ -141,6 +158,33 @@ def multitrack_renderer(engine, *, structured=False):
             return result
         return multitrack
     from Services.Composer import Note, Rest, seq, sim, transform
+    if swap:
+        from Services.Composer import Plan, solve
+        def exchanged(case):
+            names = ('x','y','z')
+            bars = case['bars']
+            plan = Plan(key='C major',meter=(4,4),sections=[('A',len(bars))],parts={n:(48,84) for n in names})
+            for i,name in enumerate(names):
+                line = [Rest(Fraction(d)) if k is None else Note((60,64,67)[k]+bar['shift'],Fraction(d))
+                        for bar in bars for k,d in bar['voices'][i]]
+                plan = plan.line(name,line)
+            original = solve(plan,max_solutions=1)
+            selected = original.select(original.candidates[0])
+            a,b = case['swap']
+            child = selected.swap_parts(names[a],names[b],beats=(0,4*len(bars)))
+            score = solve(child,max_solutions=1).candidates[0].score
+            result = []
+            for voice in score['voices']:
+                t = Fraction(0)
+                row = []
+                for event in voice:
+                    end = t+Fraction(*event['duration'])
+                    pitch = event['pitch']
+                    row.append([str(t),str(end),None if pitch is None else midi(pitch)])
+                    t = end
+                result.append(row)
+            return result
+        return exchanged
     def combined(case):
         bars = []
         for bar in case['bars']:
@@ -178,18 +222,24 @@ def multitrack_renderer(engine, *, structured=False):
 
 
 def renderer(engine,task):
-    if task in ('nested','multitrack','measures','segments'):
-        return multitrack_renderer(engine,structured=task in ('measures','segments'))
+    if task in ('nested','multitrack','measures','segments','swap'):
+        return multitrack_renderer(engine,structured=task in ('measures','segments'),swap=task=='swap')
     if engine=='music21':
-        from music21 import note, stream
+        from music21 import interval, note, pitch, stream
         def transpose(case):
             line = stream.Stream()
-            for pitch,d in case['events']:
-                item = note.Rest() if pitch is None else note.Note(pitch)
+            for key,d in case['events']:
+                item = note.Rest() if key is None else note.Note(key)
                 item.duration.quarterLength = Fraction(d)
                 line.append(item)
-            line.transpose(case['shift'],inPlace=True)
-            line.augmentOrDiminish(Fraction(case['stretch']),inPlace=True)
+            if task=='inversion':
+                axis = pitch.Pitch(case['axis'])
+                for event in line.notes:
+                    distance = interval.notesToChromatic(axis,event.pitch)
+                    event.pitch = distance.reverse().transposePitch(axis)
+            else:
+                line.transpose(case['shift'],inPlace=True)
+                line.augmentOrDiminish(Fraction(case['stretch']),inPlace=True)
             return [[None if n.isRest else n.pitch.midi,str(Fraction(n.quarterLength))] for n in line.notesAndRests]
         return transpose
     if engine=='musiclang':
@@ -209,14 +259,15 @@ def renderer(engine,task):
             return result
         return patterns
     from Services.Composer import Note, Rest, Relative, resolve_pattern, transform
-    if task=='transform':
+    if task in ('transform','inversion'):
         def shifted(case):
             line = [Rest(Fraction(d)) if k is None else Note(k,Fraction(d)) for k,d in case['events']]
-            events = transform(line,transpose=case['shift'],stretch=Fraction(case['stretch']))
+            if task=='inversion':
+                events = transform(line,axis=case['axis'])
+            else:
+                events = transform(line,transpose=case['shift'],stretch=Fraction(case['stretch']))
             return [[None if isinstance(n,Rest) else n.pitch,str(n.duration)] for n in events]
         return shifted
-    def midi(p):
-        return 12*(p['octave']+1)+dict(C=0,D=2,E=4,F=5,G=7,A=9,B=11)[p['letter']]+p['alter']
     def resolved(case):
         result = []
         for region in case['regions']:
