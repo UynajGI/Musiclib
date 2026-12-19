@@ -748,6 +748,79 @@ class Structure(unittest.TestCase):
         plain = solve(plan,**options,propagate=False)
         self.assertEqual([c.score for c in plain.candidates],[c.score for c in full.candidates])
 
+    def test_independent_sections_with_bounded_return_backtrack(self):
+        from Services.Composer import parallel_perfect_rule
+
+        parts = {'x': (60, 84), 'y': (48, 72)}
+        rules = [parallel_perfect_rule('palestrina')]
+        form = {'I': {'opening': {'theme': 1, 'development': 2}, 'finale': {'return': 1, 'end': 1}}}
+        plan = Plan.movements(key='C major', meter=(1, 4), parts=parts, movements=form, rules=rules)
+        upper_line = [Note([67, 69], id='theme'), Note(64, id='link'), Note(65, id='bridge'),
+                      Note([67, 69], id='return'), Note(81, id='end')]
+        lower_line = [Note(pitch, id=f'bass{i}') for i, pitch in enumerate((60, 60, 60, 60, 62))]
+        plan = plan.line('x', upper_line).line('y', lower_line)
+        plan = plan.share('x', source='I/opening/theme', target='I/finale/return', fields=['theme'])
+        target_attacks = 5
+        plan = plan.density('x', 'I', minimum=target_attacks, maximum=target_attacks)
+        opening = Plan(key='C major', meter=(1, 4), sections=[('theme', 1), ('development', 2)],
+                       parts=parts, rules=rules)
+        opening = opening.line('x', upper_line[:3]).line('y', lower_line[:3])
+        choices = sorted(solve(opening, max_solutions=None).candidates, key=lambda c: c.assignment['p:theme'])
+        self.assertEqual([c.assignment['p:theme'] for c in choices], [67, 69])
+
+        def compose(backtracks):
+            trace = []
+            for candidate in choices[:backtracks + 1]:
+                theme = candidate.assignment['p:theme']
+                upper, lower = candidate.score['voices']
+                boundary = [upper[-1], lower[-1]]
+                incoming = [event['pitch'] for event in boundary]
+                finale = Plan(key='C major', meter=(1, 4), sections=[('boundary', 1), ('return', 1), ('end', 1)],
+                              parts=parts, rules=rules)
+                finale = finale.line('x', [Note(incoming[0], id=upper[-1]['id']), Note(theme, id='return'), upper_line[-1]])
+                finale = finale.line('y', [Note(incoming[1], id=lower[-1]['id']), *lower_line[3:]])
+                remaining = target_attacks - sum(e['pitch'] is not None for e in upper)
+                finale = finale.density('x', 'return', minimum=remaining - 1, maximum=remaining - 1)
+                result = solve(finale, max_solutions=None)
+                trace.append(dict(theme=theme, frozen=plan.span('I/opening/development'),
+                                  reopened=plan.span('I/opening/theme') if trace else None,
+                                  incoming=boundary, remaining=remaining, stop=result.record['stop']))
+                if not result.candidates:
+                    self.assertTrue(any(d['rule'] == 'parallel-perfect' for d in result.record['deletions']))
+                    continue
+                tail, = result.candidates
+                self.assertEqual([v[0] for v in tail.score['voices']], boundary)
+                return [left + right[1:] for left, right in zip(candidate.score['voices'], tail.score['voices'],
+                                                               strict=True)], trace
+            return None, trace
+
+        blocked, first = compose(0)
+        self.assertIsNone(blocked)
+        self.assertEqual([step['theme'] for step in first], [67])
+        voices, trace = compose(1)
+        self.assertEqual(trace[:1], first)
+        self.assertEqual([step['theme'] for step in trace], [67, 69])
+        self.assertEqual(trace[0]['incoming'], trace[1]['incoming'])
+        self.assertIsNone(trace[0]['reopened'])
+        self.assertEqual(trace[1]['reopened'], (0, 1))
+        self.assertEqual(trace[1]['frozen'], (1, 3))
+        self.assertEqual([step['remaining'] for step in trace], [2, 2])
+        start, stop = trace[1]['frozen']
+        from Services.Composer.composer import _time_voice
+        for old, new in zip(choices[0].score['voices'], voices, strict=True):
+            frozen = [(a, b, e) for a, b, e in _time_voice(old) if a < stop and b > start]
+            self.assertEqual(len(frozen), 2)
+            self.assertEqual(frozen, [(a, b, e) for a, b, e in _time_voice(new) if a < stop and b > start])
+        reference, = solve(plan, order='segmented', max_solutions=None).candidates
+        self.assertEqual(voices, reference.score['voices'])
+        score = dict(reference.score, voices=voices)
+        report = verify_plan(plan, score, reference.harmony)
+        self.assertEqual(report['status'], 'passed')
+        self.assertEqual(report['densities'][0]['attacks'], 5)
+        changed = deepcopy(score)
+        changed['voices'][0][3]['pitch'] = choices[0].score['voices'][0][0]['pitch']
+        self.assertIn('return', [v['kind'] for v in verify_plan(plan, changed, reference.harmony)['violations']])
+
     def test_restore_groups(self):
         plan = Plan.movements(key='C major',meter=(1,4),parts={'x':(60,62)},
                               movements={'I':{'A':{'a':1,'b':2}},'II':{'B':{'a':2}}})
