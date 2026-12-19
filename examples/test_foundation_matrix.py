@@ -3,7 +3,7 @@ from fractions import Fraction
 import unittest
 
 from Services.Composer import Plan, build_score, music_rule, parallel_perfect_rule
-from examples.composer_rule_matrix import rule_matrix
+from examples.matrix_audit import checked_matrix as rule_matrix
 
 
 def _part(meter, bounds):
@@ -34,7 +34,7 @@ class FoundationMatrix(unittest.TestCase):
         for report, valid in ((good, True), (parameter, False), (edited, False)):
             self.assertEqual(report['compliance'], 'passed' if valid else 'failed')
             row = report['rows'][kind]
-            self.assertEqual((row['program'], row['audit']), ('evaluated', 'pending'))
+            self.assertEqual((row['program'], row['audit']), ('evaluated', report['audit']))
             self.assertIn('projected' if kind in ('native_path_and_cycle', 'range') else 'score', row['scope'])
             check, = row['checks']
             self.assertEqual(check['declaration'], declaration)

@@ -49,7 +49,8 @@ class StructureMatrix(unittest.TestCase):
         report = rule_matrix(*args, audit=audit)
         self.assertEqual(report['compliance'], 'failed' if failed else 'passed', report['violations'])
         self.assertEqual(report['audit'], 'external_report_checked' if audit else 'pending')
-        for field in ('missing', 'unmapped_rules', 'unlinked_declarations'):
+        self.assertEqual(report['rows']['attack_count']['scope'], ['score'])
+        for field in ('missing', 'unmapped_rules', 'unlinked_declarations', 'unlinked_scope'):
             self.assertEqual(report[field], [])
         rows = {c['rule']['id']: c for row in report['rows'].values() for c in row['checks']}
         self.assertEqual({name for name, row in rows.items() if row['truth'] is False}, failed)

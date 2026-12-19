@@ -3,7 +3,7 @@ import unittest
 
 from Services.Composer import Plan, build_score
 from Services.Composer.test_path_proof import path_audit_cases
-from examples.composer_rule_matrix import rule_matrix
+from examples.matrix_audit import checked_matrix as rule_matrix
 
 
 _PATH_IDS = {
@@ -36,7 +36,7 @@ class PathMatrix(unittest.TestCase):
         check, = row['checks']
         name = _PATH_IDS[kind]
         self.assertEqual(check['rule']['id'], name)
-        self.assertEqual((check['declaration'], check['audit']), (name + '_checked', 'pending'))
+        self.assertEqual((check['declaration'], check['audit']), (name + '_checked', report['audit']))
         self.assertIn(name, report['scope']['score'])
         self.assertIn('score', row['scope'])
         self.assertNotIn(name + '_checked', report['unlinked_declarations'])
@@ -169,7 +169,7 @@ class PathMatrix(unittest.TestCase):
         report = rule_matrix(plan, _score((60, 4)), ['I'])
         breath = report['rows']['path_breath']
         self.assertEqual((breath['program'], breath['checks']), ('not_applicable', []))
-        self.assertEqual((breath['declaration'], breath['audit']), ('path_breath_checked', 'pending'))
+        self.assertEqual((breath['declaration'], breath['audit']), ('path_breath_checked', report['audit']))
         self.assertIn('score', breath['scope'])
         self.assertNotIn('path_breath_checked', report['unlinked_declarations'])
         self.assertEqual(report['missing'], [])

@@ -5,7 +5,7 @@ from Services.Composer import Note, Plan, build_score, solve
 from Services.Composer.test_path_proof import _plan as switch_plan
 from Services.Composer.test_string_fingering import VIOLIN, plan_for
 from Services.Composer.test_upgrade import window_audit_cases
-from examples.composer_rule_matrix import rule_matrix
+from examples.matrix_audit import checked_matrix as rule_matrix
 
 
 def _switch(delay):
@@ -35,7 +35,7 @@ class EnsembleMatrix(unittest.TestCase):
             self.assertEqual(check['count'], len(check['instances']))
             self.assertEqual(check['cost'], [0, 1])
             if valid or kind != 'string_fingering':
-                self.assertEqual((check['declaration'], check['audit']), (declaration, 'pending'))
+                self.assertEqual((check['declaration'], check['audit']), (declaration, report['audit']))
             else:
                 self.assertEqual((check['declaration'], check['audit']), (None, 'missing'))
                 self.assertIn(dict(rule='fingering:P', reason='infeasible_in_domain'), report['missing'])

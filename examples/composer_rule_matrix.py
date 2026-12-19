@@ -202,6 +202,8 @@ def rule_matrix(plan, score, harmony, *, audit=None):
         aliases['Instruments.Chair.valid:' + part] = 'chair'
     for kind, row in rows.items():
         for check in row['checks']:
+            if kind == 'attack_count':
+                aliases[check['rule']['id'].replace('density_', 'density:')] = kind
             if kind == 'polyphony':
                 left, right = check['rule']['parameters']['parts']
                 aliases[f"Polyphony.PairValid:{plan.data['names'].index(left)}:{plan.data['names'].index(right)}"] = kind
