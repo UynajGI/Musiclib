@@ -607,7 +607,7 @@ def pathSwitchOK (gap : Duration) (x y : Voice) : Bool :=
 '''
 
 
-_PATH_WORKLOAD = '''
+_PATH_SORT = '''
 def pathInsert (t : Duration) : List Duration → List Duration
   | [] => [t]
   | x :: xs => if t ≤ x then t :: x :: xs else x :: pathInsert t xs
@@ -615,11 +615,13 @@ def pathInsert (t : Duration) : List Duration → List Duration
 def pathSort : List Duration → List Duration
   | [] => []
   | x :: xs => pathInsert x (pathSort xs)
+'''
 
+_PATH_LOAD_CHECK = '''
 def pathWorkloadOK (width limit : Duration) (vs : List Voice) : Bool :=
   (vs.mapM fun v ↦ pathNotes v 0 pathSections).any fun rows ↦
     let notes := rows.flatten
-    let cuts := pathSort (notes.flatMap fun p ↦ [p.1, p.2])
+    let cuts := {cuts}
     let cells := (cuts.zip (cuts.drop 1)).filter fun (a,b) ↦
       decide (a < b) && notes.any fun e ↦ decide (e.1 ≤ a ∧ b ≤ e.2)
     cells.all fun (_,last) ↦
@@ -629,8 +631,12 @@ def pathWorkloadOK (width limit : Duration) (vs : List Voice) : Bool :=
       decide (elapsed ≤ limit)
 '''
 
+_PATH_WORKLOAD = _PATH_SORT + _PATH_LOAD_CHECK.format(cuts='pathSort (notes.flatMap fun p ↦ [p.1, p.2])')
+_PATH_WORKLOAD_V1 = _PATH_LOAD_CHECK.format(
+    cuts='(notes.flatMap fun p ↦ [p.1, p.2]).mergeSort (fun a b ↦ decide (a ≤ b))')
 
-def _path_changes(lines, data, score, pairs, test):
+
+def _path_changes(lines, data, score, pairs, test, *, include_workloads):
     from .ensemble import performance_times, workloads
     voices = {p: c._time_voice(v) for p, v in zip(data['names'], score['voices'], strict=True)}
     clock = performance_times(data, voices)
@@ -659,7 +665,7 @@ def _path_changes(lines, data, score, pairs, test):
             b + gap <= t or u + gap <= a for a, b in active[x] for t, u in active[y])
         expr = f'pathSwitchOK {_dur(gap)} {_voice(data, x)} {_voice(data, y)}'
         test(lines, 'path_' + name, expr, valid)
-    if not data.get('workloads'):
+    if not include_workloads or not data.get('workloads'):
         return
     lines.append(_PATH_WORKLOAD)
     route = {p: [(a, b, True) for a, b in spans] for p, spans in active.items()}
@@ -740,7 +746,8 @@ def speciesOK (x y : Voice) (limit lo hi : Nat) : Bool :=
 '''
 
 
-def emit(lines, data, score, report, analysis, test, *, include_relative, include_path_changes):
+def emit(lines, data, score, report, analysis, test, *, include_relative, include_path_changes,
+         include_path_workloads):
     structure = (data.get('phrases') or data.get('textures') or data.get('contours') or
                  any(g['hard'] for g in data['grammars']))
     ordinary = 'track' in data and not data['chorale']
@@ -781,10 +788,11 @@ def emit(lines, data, score, report, analysis, test, *, include_relative, includ
             scope.append(name)
         if include_path_changes and data['media'].get('check_players'):
             pairs = list(_change_pairs(data))
-            if pairs or data.get('workloads'):
-                _path_changes(lines, data, score, pairs, test)
+            if pairs or include_path_workloads and data.get('workloads'):
+                _path_changes(lines, data, score, pairs, test, include_workloads=include_path_workloads)
                 scope.extend('path_' + name for name, *_ in pairs)
-                scope.extend(f'path_workload_{i}' for i, _ in enumerate(data.get('workloads', {})))
+                if include_path_workloads:
+                    scope.extend(f'path_workload_{i}' for i, _ in enumerate(data.get('workloads', {})))
     if 'workloads' in data:
         lines.append(_WORKLOAD)
         for name, expr, valid in _workload_checks(data, score, report):

@@ -169,6 +169,69 @@ class PathProof(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
                     replay_generator(target, None, archived_source=forged)
 
+    def test_archived_path_workloads(self):
+        from Services.Composer import acceptance, release
+        from Services.Composer.generator_timeline import _PATH_WORKLOAD, _PATH_WORKLOAD_V1
+        from Services.Composer.test_legacy_evidence import delivery, resign
+
+        plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'x': (60, 60), 'y': (64, 64)})
+        plan = plan.tempo(60).line('x', [Rest(), Note(60), Rest(2)]).line('y', [Rest(2), Note(64), Rest()])
+        piano = dict(player='K', instrument='piano', hand='right')
+        winds = {'x': dict(player='K', instrument='flute', change_ms=0),
+                 'y': dict(player='K', instrument='clarinet_bb')}
+        # Source and metadata digests from fb20208 deliveries, before pathSort replaced mergeSort.
+        cases = [(1, {'x': piano, 'y': piano},
+                  '6503a761f21bab4bf867651f4d3e3d427d556be87a40d7e7a0c780af29154a49',
+                  'f6791f65dc5231f3453b73c4a7841b43efbc09bf83b7da24d485a321db8f30d1'),
+                 (2, winds,
+                  'f9eb6ee1cdf4fbee0dd13b86f705cc6b3ae0fc1675874b3b481e35d73935e066',
+                  '832dac483a00d7f59934f6586de6e782f1fa2013320e077417ffcb4563cad24c')]
+        for previous, ensemble, source_hash, metadata_hash in cases:
+            with self.subTest(version=previous):
+                target = plan.ensemble(ensemble).media(fps=24, edges=[('A', 'A')], path=['A', 'A'], check_players=True)
+                target = target.workload(player='K', window_ms=4000, max_active_ms=3000)
+                result = solve(target)
+                picked, = result.candidates
+                project = result.select(picked).commit()
+                version = c.current(project)
+                rules = version['spec']['generator']['record']['rules']
+                by_id = {r['id']: r for r in rules}
+                self.assertEqual(by_id['path_playability']['version'], 3)
+                self.assertEqual(by_id['path_workload_0']['lean'], 'path_workload_0_checked')
+                modern = replay_generator(version, None)
+                source = modern['source'].replace(_PATH_WORKLOAD, _PATH_WORKLOAD_V1).encode()
+                self.assertEqual(sha256(source).hexdigest(), source_hash)
+                earlier = _certificate(target, picked.score, picked.harmony, picked.evidence, None,
+                                       legacy_path_workload=True)
+                for archived in (source, earlier['source'].encode()):
+                    with self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
+                        replay_generator(version, None, archived_source=archived)
+                for drop, downgrade in ((True, False), (False, True), (True, True)):
+                    historical = deepcopy(project)
+                    old_version = c.current(historical)
+                    old_rules = old_version['spec']['generator']['record']['rules']
+                    if drop:
+                        old_rules[:] = [r for r in old_rules if r['id'] != 'path_workload_0']
+                    if downgrade:
+                        next(r for r in old_rules if r['id'] == 'path_playability')['version'] = previous
+                    resign(old_version)
+                    if not (drop and downgrade):
+                        with self.assertRaisesRegex(ValueError, 'stale generator verification'):
+                            replay_generator(old_version, None, archived_source=source)
+                proof = replay_generator(old_version, None, archived_source=source)
+                self.assertEqual(proof['source_sha256'], c.digest(source.decode()))
+                self.assertEqual(proof['expected'], modern['expected'])
+                self.assertEqual(replay_generator(old_version, None, archived_source=earlier['source'].encode()), earlier)
+                with self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
+                    replay_generator(old_version, None, archived_source=source + b'\n')
+                files = release.freeze(historical)
+                archive = delivery(historical, files, proof)
+                self.assertEqual(sha256(files['generator.json']).hexdigest(), metadata_hash)
+                self.assertEqual(release.replay(archive, None)['status'], 'package-integrity-passed')
+                self.assertIn('path_workload_0_checked', acceptance.package_sources(historical, files)['generator_proof'][1])
+                with self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
+                    release.replay(delivery(project, release.freeze(project), proof), None)
+
     def test_partial_rule_downgrade_is_rejected(self):
         from Services.Composer.test_legacy_evidence import resign
         result = solve(_plan(1500))

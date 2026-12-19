@@ -438,7 +438,7 @@ def generator_certificate(plan, score, harmony):
 
 
 def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingering_v1=False,
-                 cadence_v1=False, legacy_relative=False, legacy_path=False):
+                 cadence_v1=False, legacy_relative=False, legacy_path=False, legacy_path_workload=False):
     def _test(lines, name, expr, result):
         if facts is not None:
             facts[name] = (expr, result)
@@ -504,14 +504,16 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingerin
     if data['version'] >= 2:
         from .generator_timeline import emit
         library.extend(emit(lines, data, score, report, _analysis, _test,
-                            include_relative=not legacy_relative, include_path_changes=not legacy_path))
+                            include_relative=not legacy_relative, include_path_changes=not legacy_path,
+                            include_path_workloads=not legacy_path_workload))
     library.extend(_library(lines,data,score,report,_test))
     lines.append('end ComposerProof')
     source = '\n'.join(lines) + '\n'
-    if legacy_relative or legacy_path:
+    if legacy_relative or legacy_path or legacy_path_workload:
         expected = [name for name in _expected(data, report.get('fingerings'))
                     if not (legacy_relative and name.startswith('relative_'))
-                    and not (legacy_path and name.startswith(('path_switch_', 'path_workload_')))]
+                    and not (legacy_path and name.startswith(('path_switch_', 'path_workload_')))
+                    and not (legacy_path_workload and name.startswith('path_workload_'))]
         if sorted(re.findall(r'^theorem (\w+)', source, re.MULTILINE)) != sorted(expected):
             raise ValueError('legacy declaration coverage mismatch')
     else:
@@ -868,10 +870,14 @@ def replay_evidence(plan, score, frozen):
     if recorded == c.canonical(rules):
         return evidence, c.canonical(evidence) == expected
     if path:
+        from .generator_timeline import _change_pairs
+        previous_version = 2 if list(_change_pairs(data)) else 1
+        previous = [dict(r,version=previous_version) if r['id']=='path_playability' else r
+                    for r in rules if not r['id'].startswith('path_workload_')]
         legacy = [r for r in rules if r['checker'] != 'ensemble.path_playability']
         legacy.extend(dict(r, version=1) for r in rules
                       if r['checker'] == 'ensemble.path_playability' and r['id'] == 'path_playability')
-        return evidence, recorded == c.canonical(legacy) and c.canonical(evidence) == expected
+        return evidence, recorded in (c.canonical(previous),c.canonical(legacy)) and c.canonical(evidence) == expected
     unverified = evidence['coverage']['unverified']
     if data.get('section_cadences'):
         checker = 'generator_structure.check_section_cadences'
@@ -924,9 +930,18 @@ def replay_generator(version, parent, *, archived_source: bytes | None = None):
     proof = _certificate(plan, score, harmony, evidence, None, cadence_v1=cadence_v1)
     if archived_source is None or archived_source == proof['source'].encode():
         return proof
-    if any(name.startswith('path_switch_') for name in proof['expected']):
-        if any(r['checker'] == 'ensemble.path_playability' and r['id'] == 'path_playability' and r['version'] == 1
-               for r in record['rules']):
+    if any(name.startswith(('path_switch_', 'path_workload_')) for name in proof['expected']):
+        path_version = next(r['version'] for r in record['rules']
+                            if r['checker'] == 'ensemble.path_playability' and r['id'] == 'path_playability')
+        if path_version in (1, 2) and plan.data.get('workloads'):
+            from .generator_timeline import _PATH_WORKLOAD, _PATH_WORKLOAD_V1
+            source = proof['source'].replace(_PATH_WORKLOAD, _PATH_WORKLOAD_V1, 1)
+            if archived_source == source.encode():
+                return dict(proof, source=source, source_sha256=c.digest(source))
+            legacy = _certificate(plan, score, harmony, evidence, None, legacy_path_workload=True)
+            if archived_source == legacy['source'].encode():
+                return legacy
+        if path_version == 1:
             legacy = _certificate(plan, score, harmony, evidence, None, legacy_path=True)
             if archived_source == legacy['source'].encode():
                 return legacy

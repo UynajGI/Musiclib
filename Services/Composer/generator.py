@@ -192,10 +192,13 @@ def _path_rules(data):
     pairs = list(_change_pairs(data))
     rule = dict(scope='media_path', propagation=True, checker='ensemble.path_playability',
                 reads=['onset', 'duration', 'rest', 'performance', 'media'])
-    return [dict(rule, id='path_playability', version=2 if pairs else 1, lean=None)] + [
+    return [dict(rule, id='path_playability', version=3 if data.get('workloads') else 2 if pairs else 1, lean=None)] + [
         dict(rule, id='path_' + name, version=1, lean=f'path_{name}_checked',
              parts=[data['names'][i], data['names'][j]], change_ms=ms)
-        for name, i, j, ms in pairs]
+        for name, i, j, ms in pairs] + [
+        dict(rule,id=f'path_workload_{i}',version=1,lean=f'path_workload_{i}_checked',
+             player=player,parameters=parameters)
+        for i,(player,parameters) in enumerate(data.get('workloads',{}).items())]
 
 
 def _rules(data):
