@@ -234,6 +234,12 @@ def main():
         parser.error('positive sample count, batch size and finite timeout required')
     if args.seed_start < 0 or args.seed_start + args.count > 2**63:
         parser.error('expected nonnegative Java long seeds')
+    if args.compare:
+        reference = json.loads((args.compare/'inputs.json').read_text(encoding='utf-8'))
+        if reference.get('random_mode') != args.random_mode:
+            parser.error('comparison requires the same random mode')
+        if (reference['first'], reference['count']) != (args.seed_start, args.count):
+            parser.error('comparison requires the same sample indices')
     os.sched_setaffinity(0, {args.cpu})
     args.root, args.output = args.root.resolve(), args.output.resolve()
     args.classpath = os.pathsep.join(str(Path(p).resolve()) for p in args.classpath.split(os.pathsep))

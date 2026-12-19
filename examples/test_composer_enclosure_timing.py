@@ -1,4 +1,8 @@
 import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
 import unittest
 
 from examples.composer_enclosure_peer import random_source_variant
@@ -20,6 +24,23 @@ class EnclosureTiming(unittest.TestCase):
         self.assertIn('new Random((long) (Math.random() * 0x1.0p48))', adapted)
         self.assertIn('NoteChooser.java.adapted', adapted_patch)
         self.assertNotEqual(native_patch, adapted_patch)
+
+    def test_compare_rejects_different_modes_or_samples_before_generation(self):
+        with TemporaryDirectory() as folder:
+            reference = Path(folder)
+            output = reference / 'repeat'
+            inputs = dict(first=0, count=30, random_mode='adapted')
+            (reference/'inputs.json').write_text(json.dumps(inputs), encoding='utf-8')
+            command = [sys.executable, '-m', 'examples.composer_enclosure_timing', str(reference), str(output),
+                       '--java', 'java', '--javac', 'javac', '--classpath', '.', '--cpu', '0', '--compare', folder]
+            for options, reason in [([], 'same random mode'),
+                                    (['--random-mode', 'adapted', '--count', '1'], 'same sample indices'),
+                                    (['--random-mode', 'adapted', '--seed-start', '1'], 'same sample indices')]:
+                with self.subTest(options=options):
+                    result = subprocess.run(command + options, capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertIn(reason, result.stderr)
+                    self.assertFalse(output.exists())
 
     def test_out_of_register_timeout_and_not_run_remain_in_denominator(self):
         events = [[57, 120], [None, 120], [52, 60], [46, 60], [47, 60], [48, 60]]
