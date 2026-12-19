@@ -67,7 +67,7 @@ def cases(rng, index, *, varied=False):
     if varied:
         for note,duration in zip(notes[:2],(short,long),strict=True):
             note['duration'] = [duration.numerator,duration.denominator]
-    material = build_score([notes])
+    material = build_score([list(notes)])
     modal = Plan(key=key,meter=(7,4),sections=[('A',1)],parts={'x':(root,root+11)})
     yield 'mode', modal.bind('x',score=material).mode('x',degrees=degrees,ascending=list(degrees),
                                                      descending=list(reversed(degrees)),cycle=7,landing='0')

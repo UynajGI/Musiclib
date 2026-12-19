@@ -186,6 +186,54 @@ class Comparison(unittest.TestCase):
                 changed['rules'][0]['allowed'][0] += 1
             reject(indices, [dict(tasks[0], plan=changed, plan_sha256=digest(changed)), *tasks[1:]], 'tonality mismatch')
 
+    def test_varied_holdout_keys_and_modal_rhythm(self):
+        from random import Random
+        from examples.composer_holdout import cases, digest
+        from examples.verify_holdout import check, expected, signature
+        from Services.Composer.comparison import _solve
+
+        rng = Random(391)
+        tasks = []
+        keys = set()
+        modes = set()
+        for index in range(24):
+            group = {family:plan.data for family,plan in cases(rng,index,varied=True)}
+            self.assertEqual(len(group),12)
+            keys.add(group['generate']['key'])
+            for family,plan in group.items():
+                tasks.append(dict(id=f'held-{family}-{index}',family=family,plan=plan,
+                                  plan_sha256=digest(plan),seeds=rng.sample(range(1000,10000000),10)))
+            target, = dict(expected(group,index))['mode']
+            row = _solve(dict(plan=group['mode'],family='mode'),index,50000,30000)
+            witness, = row['witnesses']
+            self.assertEqual(signature(witness),target)
+            line, = target[0]
+            modes.add(tuple(p-line[0][0] for p,d in line))
+            self.assertEqual(line[0][1].denominator,8)
+            self.assertEqual(line[0][1]+line[1][1],2)
+            self.assertEqual(sum(d for p,d in line),7)
+        self.assertEqual(len(keys),24)
+        self.assertEqual(len(modes),7)
+        self.assertEqual(len({t['plan_sha256'] for t in tasks}),288)
+        bundle = dict(problems=tasks,sha256=digest(tasks),rhythm_profile='paired-eighths-v1')
+        for change in ('missing','unknown','indices','modal'):
+            with self.subTest(change=change):
+                bad = deepcopy(bundle)
+                if change=='missing':
+                    del bad['rhythm_profile']
+                elif change=='unknown':
+                    bad['rhythm_profile'] = 'unknown'
+                elif change=='indices':
+                    bad['indices'] = list(range(1,25))
+                else:
+                    task = next(t for t in bad['problems'] if t['family']=='mode')
+                    line_data = task['plan']['lines']['x']
+                    line_data[0]['duration'],line_data[1]['duration'] = line_data[1]['duration'],line_data[0]['duration']
+                    task['plan_sha256'] = digest(task['plan'])
+                    bad['sha256'] = digest(bad['problems'])
+                with self.assertRaisesRegex(ValueError,'rhythm'):
+                    check(bad,dict(input_sha256=bad['sha256'],problems=[]))
+
     def test_lexicographic_witness_verification(self):
         from Services.Composer.comparison import _checked_run, _solve
         plan = Plan(key='C major',meter=(1,4),sections=[('A',1)],parts={'x':(60,61)})
