@@ -316,7 +316,7 @@ def compare(task,reports,start,count):
         for seed,row in zip(range(start,start+count),report['rows'],strict=True):
             case = inputs(task,seed)
             if (case!=row['case'] or row['passed']!=(row.get('output')==expected(task,case))
-                    or type(row['elapsed_ns'])!=int or row['elapsed_ns']<0):
+                    or type(row['elapsed_ns']) is not int or row['elapsed_ns']<0):
                 raise ValueError(f'invalid peer witness at {seed}')
     pairs = [dict(seed=a['case']['seed'],passed=a['passed'] and b['passed'],delta_ns=a['elapsed_ns']-b['elapsed_ns'])
              for a,b in zip(reports[0]['rows'],reports[1]['rows'],strict=True)]
