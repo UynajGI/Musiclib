@@ -228,8 +228,8 @@ def replay(path: str | Path, rebuild: str | Path | None) -> dict:
             version = runtime['source_manifest_version']
             if type(version) is not int or version not in (14, 15):
                 raise ValueError('unsupported frozen source manifest version')
-            expected = GENERATOR_V14_SOURCES if version == 14 else PROGRAM_SOURCES
-            if not isinstance(source_hashes, dict) or set(source_hashes) - {'caller.py'} != set(expected):
+            expected_sources = GENERATOR_V14_SOURCES if version == 14 else PROGRAM_SOURCES
+            if not isinstance(source_hashes, dict) or set(source_hashes) - {'caller.py'} != set(expected_sources):
                 raise ValueError('incomplete frozen source manifest')
         elif isinstance(source_hashes, str):
             source_hashes = {'work_program.py':source_hashes}
