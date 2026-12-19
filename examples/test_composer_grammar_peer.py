@@ -6,7 +6,7 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-from examples.composer_grammar_peer import attempt, compare, native
+from examples.composer_grammar_peer import attempt, compare, composer_batch, native
 from Services.Composer import Grammar
 
 
@@ -40,6 +40,23 @@ class GrammarPeerTest(unittest.TestCase):
         self.assertEqual(summary['musiclib_cuts'], {'length_or_events': 4})
         self.assertEqual(trials[0]['native_cut'], 'length')
         self.assertEqual(summary['rejection_difference']['musiclib_minus_native'], 0.75)
+
+    def test_composer_batch_keeps_full_denominator(self):
+        text = '(rule (Seg2) (C2) 1.0)'
+        seeds = [53, 19, 7]
+        grammar = Grammar.from_improvisor(text, start='Seg2', length=2, version='test', depth=16)
+        rows, process = composer_batch(text, 'Seg2', 2, 'test', seeds, 30)
+        self.assertEqual(process['returncode'], 0, process['stderr'])
+        self.assertEqual(rows, [attempt(grammar, seed) for seed in seeds])
+        self.assertGreater(process['seconds'], 0)
+        for source, limit, status in [(text, 1e-9, 'timeout'), ('', 30, 'failed')]:
+            rows, process = composer_batch(source, 'Seg2', 2, 'test', seeds, limit)
+            self.assertEqual([r['seed'] for r in rows], seeds)
+            self.assertEqual([r['status'] for r in rows], [status, 'not_run', 'not_run'])
+            self.assertEqual(process['timed_out'], status == 'timeout')
+            summary, _, _, _ = compare([['C2']] * 3, rows, 2, True)
+            self.assertEqual(summary['musiclib_unsuccessful_rate'], 1)
+            self.assertEqual(summary['musiclib_rejected'], 0)
 
     def test_malformed_input_fails(self):
         record = attempt(Grammar.bar(2, [[1, 'unknown']]), 0)

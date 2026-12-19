@@ -7,8 +7,11 @@ import json
 from pathlib import Path
 from random import Random
 import re
+import os
 import subprocess
-from tempfile import TemporaryDirectory
+import sys
+from tempfile import TemporaryDirectory, TemporaryFile
+from time import perf_counter
 
 from Services.Composer import Grammar
 
@@ -48,6 +51,59 @@ class Sample {
 '''
 
 
+def run_batch(cmd, timeout):
+    process = dict(returncode=None, timeout_seconds=timeout, timed_out=False, stdout='', stderr='', peak_rss_kib=None)
+    linux = sys.platform.startswith('linux') and hasattr(os, 'pidfd_open')
+    if linux:
+        from examples.composer_fux_peer import wait_child
+    with TemporaryFile() as stdout, TemporaryFile() as stderr:
+        start = perf_counter()
+        try:
+            with subprocess.Popen(cmd, stdout=stdout, stderr=stderr, start_new_session=linux) as child:
+                if linux:
+                    process['timed_out'], process['peak_rss_kib'] = wait_child(child, start + timeout)
+                else:
+                    try:
+                        child.wait(timeout=max(0, timeout - (perf_counter() - start)))
+                    except subprocess.TimeoutExpired:
+                        child.kill()
+                        child.wait()
+                        process['timed_out'] = True
+                process['returncode'] = child.returncode
+        except OSError as exc:
+            process['stderr'] = str(exc)
+        process['seconds'] = perf_counter() - start
+        stdout.seek(0)
+        stderr.seek(0)
+        process['stdout'] = stdout.read().decode('utf-8', errors='replace')
+        process['stderr'] += stderr.read().decode('utf-8', errors='replace')
+    return process
+
+
+def composer_worker(path):
+    request = json.loads(Path(path).read_bytes())
+    seeds = request.pop('seeds')
+    grammar = Grammar.from_improvisor(**request)
+    for seed in seeds:
+        print(json.dumps(attempt(grammar, seed), separators=(',', ':')), flush=True)
+
+
+def composer_batch(text, start, beats, version, seeds, timeout):
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / 'request.json'
+        save(path, dict(text=text, start=start, length=beats, version=version, depth=16, seeds=list(seeds)))
+        code = 'from examples.composer_grammar_peer import composer_worker; import sys; composer_worker(sys.argv[1])'
+        process = run_batch([sys.executable, '-c', code, str(path)], timeout)
+    rows = [json.loads(line) for line in process['stdout'].split('\n')[:-1]]
+    if len(rows) > len(seeds) or any(row['seed'] != seeds[i] for i, row in enumerate(rows)):
+        raise ValueError('unexpected Composer sample order')
+    if len(rows) < len(seeds):
+        status = 'timeout' if process['timed_out'] else 'failed'
+        rows.append(dict(status=status, seed=seeds[len(rows)], error='Composer batch interrupted'))
+        rows.extend(dict(status='not_run', seed=seed) for seed in seeds[len(rows):])
+    return rows, process
+
+
 def native(java, classpath, source, beats, count, recursive, seeds, timeout):
     with TemporaryDirectory() as folder:
         driver = Path(folder) / 'Sample.java'
@@ -66,14 +122,7 @@ def native(java, classpath, source, beats, count, recursive, seeds, timeout):
             seed_file = Path(folder) / 'seeds.txt'
             seed_file.write_text('\n'.join(map(str, seeds)), encoding='ascii')
             cmd.append(str(seed_file))
-        process = dict(returncode=None, timeout_seconds=timeout, timed_out=False, stdout='', stderr='')
-        try:
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-            process.update(returncode=result.returncode, stdout=result.stdout, stderr=result.stderr)
-        except subprocess.TimeoutExpired as exc:
-            process.update(timed_out=True, stdout=(exc.stdout or b'').decode(), stderr=(exc.stderr or b'').decode())
-        except OSError as exc:
-            process['stderr'] = str(exc)
+        process = run_batch(cmd, timeout)
         samples = []
         for line in process['stdout'].splitlines():
             if line.startswith('sample=(') and line.endswith(')'):
@@ -204,12 +253,13 @@ def main():
     parser.add_argument('--java', required=True)
     parser.add_argument('--classpath', required=True)
     parser.add_argument('--count', type=int, default=5000, help='attempts per engine and duration, including rejections')
-    parser.add_argument('--native-timeout', type=float, default=180, help='Java batch wall-clock limit in seconds, including source compilation')
+    parser.add_argument('--batch-timeout', '--native-timeout', type=float, default=180,
+                        help='wall-clock seconds per engine and batch, including process startup')
     parser.add_argument('--recursive', action='store_true')
     parser.add_argument('--paired-seeds', action='store_true', help='reset OpenJDK Math.random before each Grammar.run')
     parser.add_argument('--seed', type=int, default=0, help='seed for drawing trial seeds, or first Composer seed in independent mode')
     args = parser.parse_args()
-    if args.count < 1 or not 0 < args.native_timeout < float('inf'):
+    if args.count < 1 or not 0 < args.batch_timeout < float('inf'):
         parser.error('positive sample count and finite positive native timeout required')
     text = args.grammar.read_text(encoding='utf-8')
     version = hashlib.sha256(text.encode()).hexdigest()
@@ -219,19 +269,20 @@ def main():
     args.output.mkdir()
     for beats in ((3, 4, 8) if args.recursive else (2, 4)):
         start = 'P' if args.recursive else f'Seg{beats}'
-        grammar = Grammar.from_improvisor(text, start=start, length=beats, version=version, depth=16)
         foreign, process = native(args.java, args.classpath, text, beats, args.count, args.recursive,
-                                  seeds if args.paired_seeds else None, args.native_timeout)
+                                  seeds if args.paired_seeds else None, args.batch_timeout)
         save(args.output / f'native{beats}.json', foreign)
         save(args.output / f'native-process{beats}.json', process)
-        records = [attempt(grammar, seed) for seed in seeds]
+        records, worker = composer_batch(text, start, beats, version, seeds, args.batch_timeout)
+        save(args.output / f'musiclib-process{beats}.json', worker)
         save(args.output / f'musiclib{beats}.json', records)
         summary, trials, left, right = compare(foreign, records, beats, args.paired_seeds)
         summary.update(beats=beats, start=start, version=version, seed=args.seed, paired_seeds=args.paired_seeds,
                        seed_scope=('OpenJDK 21 Math.random internal Random reseeded before Grammar.run via --add-opens. '
                                    'Impro-Visor source unchanged. Java and Python use different RNG algorithms.'
                                    if args.paired_seeds else 'Unmodified native Math.random without seed control.'),
-                       timeout_scope='Java batch includes source compilation. Interrupted slot recorded, remaining slots not_run.',
+                       batch_timeout_seconds=args.batch_timeout,
+                       timeout_scope='Both processes include startup and output, Java includes source compilation. Interrupted slot recorded, remaining slots not_run.',
                        composer_scope='One Grammar.sample attempt per seed, bounded by depth, events and expansion steps.')
         save(args.output / f'trials{beats}.json', trials)
         save(args.output / f'distribution{beats}.json', dict(summary, native=left, musiclib=right))
