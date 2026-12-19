@@ -4,7 +4,7 @@ import unittest
 
 from Services.Composer import (Grammar, Note, Plan, Relative, Rest, acceptance, bass_on_root,
                                build_score, check_coverage, composer as c, current,
-                               generator_certificate, learn_style, solve)
+                               evidence_coverage, generator_certificate, learn_style, solve)
 from Services.Composer.generator_proof import replay_generator
 
 
@@ -70,9 +70,49 @@ def audit_tampering(directory, lean_root):
 
 
 class GeneratorTimeline(unittest.TestCase):
-    def test_structure_rule_coverage(self):
-        from Services.Composer import evidence_coverage
+    def assert_failed_rules(self, args, expected):
+        coverage = evidence_coverage(*args)
+        self.assertEqual(coverage['missing'], [])
+        self.assertEqual(coverage['compliance'], 'failed' if expected else 'passed')
+        self.assertEqual({row['declaration'] for row in coverage['rules'] if row['truth'] is False},
+                         {name + '_checked' for name in expected})
+        for row in coverage['rules']:
+            self.assertIn(row['declaration'], coverage['declarations'])
+            self.assertIsNotNone(row['truth'])
 
+    def test_single_parameter_changes(self):
+        cases = audit_cases()
+        for group, index, changes, expected in [
+            ('grammars', 0, dict(productions={'bar': [[1, 'R(3)']]}), {'grammar_0', 'grammar_1'}),
+            ('phrases', 0, dict(colours=[1]), {'phrase_0'}),
+            ('contours', 0, dict(ending=4), {'contour_0'}),
+            ('textures', 3, dict(role='accompaniment'), {'texture_3'}),
+            ('textures', 1, dict(pattern=[1, 3, 0]), {'pattern_1'}),
+            ('shares', 0, dict(transpose=1), {'return_0'}),
+        ]:
+            with self.subTest(group=group, index=index):
+                plan, score, harmony = cases['sustain' if group == 'shares' else 'structure']
+                data = plan.data
+                item = data[group][index]
+                item.get('grammar', item).update(changes)
+                self.assert_failed_rules((Plan.restore(data), score, harmony), expected)
+
+    def test_single_score_changes(self):
+        plan, score, harmony = audit_cases()['structure']
+        self.assert_failed_rules((plan, score, harmony), set())
+        for part, index, pitch, expected in [(0, 2, 69, 'phrase_0'), (0, 5, 65, 'contour_0'),
+                                              (3, 0, 60, 'texture_3'), (1, 1, 53, 'pattern_1')]:
+            with self.subTest(rule=expected):
+                changed = deepcopy(score)
+                changed['voices'][part][index]['pitch'] = build_score([[pitch]])['voices'][0][0]['pitch']
+                self.assert_failed_rules((plan, changed, harmony), {expected})
+        changed = deepcopy(score)
+        bass = changed['voices'][2]
+        bass[0]['duration'] = [2, 1]
+        bass.insert(1, dict(bass[0], duration=[1, 1], id='split'))
+        self.assert_failed_rules((plan, changed, harmony), {'grammar_0'})
+
+    def test_structure_rule_coverage(self):
         cases = audit_cases()
         for label in ('structure','structure_bad'):
             coverage = evidence_coverage(*cases[label])
