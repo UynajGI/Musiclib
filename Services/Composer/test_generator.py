@@ -463,7 +463,9 @@ class Evidence(unittest.TestCase):
     def test_projection_checks(self):
         good = generator_certificate(self.plan, self.score, self.harmony)
         self.assertEqual(good['program'], 'passed')
-        self.assertEqual(good['scope']['projected'], ['range', 'actual_bass'])
+        self.assertEqual(good['scope']['projected'], ['range', 'root_schedule'])
+        self.assertIn('actual_bass', good['scope']['score'])
+        self.assertIn('root_1_checked', good['expected'])
         self.assertIn('return:0', good['scope']['score'])
         cases = [('form', 'form_length', 0, 1, 'duration', [1, 2]),
                  ('allocation', 'range', 0, 1, 'pitch', c._pitch_from_midi(73)),
@@ -482,6 +484,28 @@ class Evidence(unittest.TestCase):
         for name in good['expected']:
             with self.assertRaisesRegex(ValueError, 'coverage mismatch'):
                 check_coverage(self.plan, good['source'].replace('theorem ' + name, 'theorem removed'))
+
+    def test_root_onsets_downbeats_and_legacy_replay(self):
+        from Services.Composer.generator_proof import _certificate, replay_generator
+        plan = Plan(key='C major', meter=(2, 4), sections=[('A', 2)],
+                    parts={'lead': (60, 72), 'bass': (43, 55)}).require(bass_on_root())
+        score = build_score([[60, 64, 67, 71], [48, 50, 43, 43]])
+        proof = generator_certificate(plan, score, ['I', 'V'])
+        self.assertIn('rootSchedule.all lowestIsRoot) = true', proof['source'])
+        self.assertIn('playsRoots certifiedScore.voices[1]) = false', proof['source'])
+        tied = build_score([[60, 64, 67, 71], [dict(pitch=48, duration=[4, 1])]])
+        proof = generator_certificate(plan, tied, ['I', 'V'])
+        self.assertIn('playsRoots certifiedScore.voices[1]) = false', proof['source'])
+        result = solve(plan, max_solutions=1)
+        version = current(result.select(result.candidates[0]).commit())
+        score, harmony = version['score'], version['spec']['generator']['harmony']
+        old = _certificate(plan, score, harmony, verify_plan(plan, score, harmony), None, legacy_bass=True)
+        self.assertEqual(old['scope']['projected'], ['range', 'actual_bass'])
+        self.assertNotIn('root_1_checked', old['expected'])
+        source = old['source'].encode()
+        self.assertEqual(replay_generator(version, None, archived_source=source), old)
+        with self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
+            replay_generator(version, None, archived_source=source + b'\n')
 
     def test_native_path_and_cycle(self):
         score = build_score([[dict(pitch=k, source=dict(degree=d)) for k, d in [(60, 'Sa'), (62, 'Re'), (60, 'Sa')]]])

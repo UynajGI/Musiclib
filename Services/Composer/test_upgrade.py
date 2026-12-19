@@ -400,14 +400,14 @@ class Coverage(unittest.TestCase):
         from Services.Composer import bass_on_root, build_score, evidence_coverage
         p = Plan(key='C major',meter=(2,4),sections=[('A',1)],parts={'hi':(55,74),'bass':(45,59)})
         p = p.require(bass_on_root()).orchestrate({'hi':'flute','bass':'cello'}).polyphony()
-        for notes, failed in [([[64,67],[48,48]],set()), ([[60,62],[48,50]],{'poly_0_1'}),
-                              ([[55,55],[48,48]],{'chair_0'}), ([[64,64],[52,52]],{'bass'})]:
+        for notes, failed in [([[64,67],[48,48]],set()), ([[60,62],[48,50]],{'poly_0_1','root_1'}),
+                              ([[55,55],[48,48]],{'chair_0'}), ([[64,64],[52,52]],{'bass','root_1'})]:
             result = evidence_coverage(p,build_score(notes),['I'])
             rows = {r['rule']['id']:r for r in result['rules']}
-            self.assertEqual(set(rows),{'chair_0','chair_1','poly_0_1','bass'})
+            self.assertEqual(set(rows),{'chair_0','chair_1','poly_0_1','bass','root_1'})
             self.assertEqual({name for name,r in rows.items() if not r['truth']},failed)
             self.assertEqual(result['compliance'],'failed' if failed else 'passed')
-            self.assertEqual(rows['bass']['evidence'],'projection')
+            self.assertEqual(rows['bass']['evidence'],'direct')
             self.assertEqual({r['declaration'] for r in rows.values()},
                              set(result['declarations'])-{'form_checked','allocation_checked'})
 

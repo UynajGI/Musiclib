@@ -12,6 +12,11 @@ from .generator_rules import bounds, formal_rules, parallel_rules
 from .generator_structure import fragment, valid_window
 
 
+def _root_parts(data):
+    parts = {x['part'] for x in data['controls'] if x['kind'] == 'root'}
+    return [(i, part) for i, part in enumerate(data['names']) if part in parts]
+
+
 def _expected(data, fingerings):
     names = ['form_checked', 'allocation_checked']
     if parallel_rules(data):
@@ -19,6 +24,7 @@ def _expected(data, fingerings):
     names.extend(f'rule_{i}_checked' for i, _ in enumerate(formal_rules(data)))
     if any(x['kind'] == 'root' for x in data['controls']):
         names.append('bass_checked')
+        names.extend(f'root_{i}_checked' for i,part in _root_parts(data))
     if data['native']:
         names.append('mode_checked')
     names.extend(f'return_{i}_checked' for i in range(len(data['shares'])))
@@ -433,13 +439,50 @@ def _rule_declarations(data, score, results, *, dyad_v1):
     return lines
 
 
+def _bass_proof(lines, data, report, test):
+    from .generator_harmony import track
+    from .generator_timeline import harmonic_voices
+    if 'import Syntax.RuleSet' not in lines:
+        lines.insert(1, 'import Syntax.RuleSet')
+    spans = track(data)
+    roots = [f'({_duration(q(span["start"]))}, {row["chord"][0]})'
+             for span,row in zip(spans,report['harmony'],strict=True)]
+    bars = [_duration(boundary(data,i)) for i in range(data['bars'])]
+    lines.append(f'''
+def rootSchedule : List (Duration × Int) := [{', '.join(roots)}]
+
+def rootAt (t : Duration) : Option Int :=
+  (rootSchedule.reverse.find? fun r ↦ decide (r.1 ≤ t)).map Prod.snd
+
+def rootSounding (t : Duration) (v : Voice) : Option Int := do
+  let e ← (timeline v).find? fun e ↦ decide (e.start ≤ t ∧ t < e.stop)
+  return (← e.pitch).chromatic
+
+def lowestIsRoot (r : Duration × Int) : Bool :=
+  let ks := {harmonic_voices(data)}.filterMap (rootSounding r.1)
+  ks.any fun k ↦ k % 12 == r.2 && ks.all (fun j ↦ decide (k ≤ j))
+
+def playsRoots (v : Voice) : Bool :=
+  (timeline v).all (fun e ↦ e.pitch.all fun p ↦ rootAt e.start == some (p.chromatic % 12)) &&
+    [{', '.join(bars)}].all (fun t ↦ (rootSounding t v).any fun k ↦ rootAt t == some (k % 12))
+''')
+    failed = {v['part'] for v in report['violations'] if v['kind']=='root'}
+    test(lines, 'bass', 'rootSchedule.all lowestIsRoot',
+         not any(v['kind']=='actual_bass' for v in report['violations']))
+    for i,part in _root_parts(data):
+        valid = part not in failed
+        if data['version']==1 and q(report['totals'][i])!=boundary(data,data['bars']):
+            valid = False
+        test(lines, f'root_{i}', f'playsRoots certifiedScore.voices[{i}]', valid)
+
+
 def generator_certificate(plan, score, harmony):
     return _certificate(plan, score, harmony, verify_plan(plan, score, harmony), None)
 
 
 def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingering_v1=False,
                  cadence_v1=False, legacy_relative=False, legacy_path=False, legacy_path_workload=False,
-                 legacy_path_summary=False):
+                 legacy_path_summary=False, legacy_bass=False):
     legacy_path_summary = legacy_path_summary or legacy_path or legacy_path_workload
     def _test(lines, name, expr, result):
         if facts is not None:
@@ -474,7 +517,9 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingerin
     if 'formal_rules' in report:
         lines.insert(1, 'import Syntax.Phrase.Melody')
         lines.extend(_rule_declarations(data, score, report['formal_rules'], dyad_v1=dyad_v1))
-    if 'bass_checked' in _expected(data, report.get('fingerings')):
+    if _root_parts(data) and not legacy_bass:
+        _bass_proof(lines, data, report, _test)
+    elif _root_parts(data):
         checks = []
         for row in report['harmony']:
             values, low, root = _ints(row['actual']), row['bass'], row['chord'][0]
@@ -511,8 +556,9 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingerin
     library.extend(_library(lines,data,score,report,_test))
     lines.append('end ComposerProof')
     source = '\n'.join(lines) + '\n'
-    if legacy_relative or legacy_path_summary:
+    if legacy_relative or legacy_path_summary or legacy_bass:
         expected = [name for name in _expected(data, report.get('fingerings'))
+                    if not (legacy_bass and name.startswith('root_'))
                     if not (legacy_path_summary and name in ('path_playability_checked', 'path_boundary_checked', 'path_breath_checked'))
                     if not (legacy_relative and name.startswith('relative_'))
                     and not (legacy_path and name.startswith(('path_switch_', 'path_workload_')))
@@ -525,7 +571,10 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingerin
     if data['version'] == 1 and any(name.startswith('return_') for name in expected):
         projected.append('transformed_events')
     if 'bass_checked' in expected:
-        projected.append('actual_bass')
+        projected.append('actual_bass' if legacy_bass else 'root_schedule')
+        if not legacy_bass:
+            library.append('actual_bass')
+            library.extend('root:'+part for _,part in _root_parts(data))
     path_loads = any(name.startswith('path_workload_') for name in expected)
     path_changes = 'path_playability_checked' in expected or path_loads or any(name.startswith('path_switch_') for name in expected)
     if path_changes or any(name.startswith(('switch_', 'workload_', 'fingering_')) for name in expected):
@@ -659,9 +708,16 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
                 if not transitions:
                     missing.append(dict(rule=rule['id'], parts=parts, reason='no_applicable_events'))
     if 'bass_checked' in cert['expected']:
-        checked('bass', 'actual_bass', dict(parts=harmony_parts(data)), report['harmony'],
-                'generator_check.verify_plan', sum(v['kind']=='actual_bass' for v in report['violations']),
-                evidence='projection')
+        from .generator_harmony import track
+        schedule = [dict(start=span['start'], root=row['chord'][0])
+                    for span,row in zip(track(data), report['harmony'], strict=True)]
+        checked('bass', 'actual_bass', dict(parts=harmony_parts(data), schedule=schedule), report['harmony'],
+                'generator_check.verify_plan', sum(v['kind']=='actual_bass' for v in report['violations']))
+        for i,part in _root_parts(data):
+            params = dict(part=part, schedule=schedule, downbeats=[list(boundary(data,j).as_integer_ratio())
+                                                                 for j in range(data['bars'])])
+            checked(f'root_{i}', 'root', params, score['voices'][i], 'generator_check.verify_plan',
+                    int(not facts[f'root_{i}'][1]))
     if data['native']:
         checked('mode', 'native_path_and_cycle', data['native'], report['native'], 'generator_check._native',
                 sum(not event['valid'] for event in report['native']), evidence='projection')
@@ -1017,33 +1073,39 @@ def replay_generator(version, parent, *, archived_source: bytes | None = None):
                          legacy_path_summary=path_version in (1, 2, 3))
     if archived_source is None or archived_source == proof['source'].encode():
         return proof
+    legacy_bass = bool(_root_parts(plan.data)) and b'def rootSchedule ' not in archived_source
+    if legacy_bass:
+        proof = _certificate(plan, score, harmony, evidence, None, cadence_v1=cadence_v1,
+                             legacy_path_summary=path_version in (1, 2, 3), legacy_bass=True)
+        if archived_source == proof['source'].encode():
+            return proof
     if path_version is not None:
         if path_version in (1, 2) and plan.data.get('workloads'):
             from .generator_timeline import _PATH_WORKLOAD, _PATH_WORKLOAD_V1
             source = proof['source'].replace(_PATH_WORKLOAD, _PATH_WORKLOAD_V1, 1)
             if archived_source == source.encode():
                 return dict(proof, source=source, source_sha256=c.digest(source))
-            legacy = _certificate(plan, score, harmony, evidence, None, legacy_path_workload=True)
+            legacy = _certificate(plan, score, harmony, evidence, None, legacy_bass=legacy_bass, legacy_path_workload=True)
             if archived_source == legacy['source'].encode():
                 return legacy
         if path_version == 1:
-            legacy = _certificate(plan, score, harmony, evidence, None, legacy_path=True)
+            legacy = _certificate(plan, score, harmony, evidence, None, legacy_bass=legacy_bass, legacy_path=True)
             if archived_source == legacy['source'].encode():
                 return legacy
         raise ValueError('generator certificate reconstruction mismatch: path checks')
     relative = any(name.startswith('relative_') for name in proof['expected'])
     if relative:
-        legacy = _certificate(plan, score, harmony, evidence, None, cadence_v1=cadence_v1, legacy_relative=True)
+        legacy = _certificate(plan, score, harmony, evidence, None, legacy_bass=legacy_bass, cadence_v1=cadence_v1, legacy_relative=True)
         if archived_source == legacy['source'].encode():
             return legacy
     # The first fingering witness predates its registration in the search record.
     if 'string_fingering_lean' in unverified:
-        legacy = _certificate(plan, score, harmony, evidence, None, fingering_v1=True, legacy_relative=relative)
+        legacy = _certificate(plan, score, harmony, evidence, None, legacy_bass=legacy_bass, fingering_v1=True, legacy_relative=relative)
         if archived_source == legacy['source'].encode():
             return legacy
     rules = evidence.get('formal_rules', [])
     if frozen['plan']['version'] == 1 and rules and all(row['rule']['kind'] != 'sonority' for row in rules):
-        legacy = _certificate(plan, score, harmony, evidence, None, dyad_v1=True)
+        legacy = _certificate(plan, score, harmony, evidence, None, legacy_bass=legacy_bass, dyad_v1=True)
         if archived_source == legacy['source'].encode():
             return legacy
     names = re.findall(r'^theorem (\w+)', archived_source.decode(), re.MULTILINE)
