@@ -337,13 +337,9 @@ class _JavaRandom:
         self.state = (self.state * self._multiplier + 11) & self._mask
         return self.state >> (48 - bits)
 
-    def choose(self, options, source_weights):
-        weights = tuple(tuple(w) if isinstance(w, list) else w for _, w, _ in options)
-        offsets, probabilities = _java_table(weights, tuple(source_weights[i] for i, _, _ in options))
+    def choose(self, offsets):
         draw = ((self._next(26) << 27) + self._next(27)) / (1 << 53) * offsets[-1]
-        index = min(bisect_right(offsets, draw), len(options) - 1)
-        i, _, body = options[index]
-        return i, probabilities[index], body
+        return min(bisect_right(offsets, draw), len(offsets) - 1)
 
 
 class _SampleRejected(ValueError):
@@ -536,6 +532,8 @@ class Grammar:
             ([self.start], [], [], Fraction(1), [0], Fraction(0))]
         rows, steps = [], 0
         cuts: Counter[str] = Counter()
+        source_weights = self.java_weights if rng is not None else None
+        tables: dict[str, tuple] = {}
         while pending:
             steps += 1
             if steps > self.limit:
@@ -576,21 +574,44 @@ class Grammar:
             if level >= self.depth:
                 cuts['depth'] += 1
                 continue
+            if source_weights is not None:
+                if head not in tables:
+                    choices = self.productions[head]
+                    indices, weights = [], []
+                    for i, option in enumerate(choices):
+                        w = option[0]
+                        if len(option) > 2:
+                            if q(w) <= 0:
+                                raise ValueError('positive production weight required')
+                            if any(context.get(k) != v for k, v in option[2].items()):
+                                continue
+                        indices.append(i)
+                        weights.append(tuple(w) if isinstance(w, list) else w)
+                    offsets, probabilities = _java_table(tuple(weights), tuple(source_weights[head][i] for i in indices))
+                    tables[head] = indices, offsets, probabilities, len(choices) - len(indices)
+                indices, offsets, probabilities, skipped = tables[head]
+                if skipped:
+                    cuts['context'] += skipped
+                if not indices:
+                    continue
+                index = rng.choose(offsets)
+                i = indices[index]
+                parts = self.productions[head][i][1].split()
+                tree.append([head, i, level])
+                pending.append((parts + tail, events, tree, weight * probabilities[index],
+                                [level + 1] * len(parts) + rest, elapsed))
+                continue
             options = []
-            java = rng is not None and self.java_weights is not None
             for i, option in enumerate(self.productions[head]):
                 w, body, *condition = option
-                if not java or condition:
-                    w = q(w)
-                    if w <= 0:
-                        raise ValueError('positive production weight required')
+                w = q(w)
+                if w <= 0:
+                    raise ValueError('positive production weight required')
                 if condition and any(context.get(k) != v for k, v in condition[0].items()):
                     cuts['context'] += 1
                     continue
                 options.append((i,w,body))
-            if options and rng is not None and self.java_weights is not None:
-                options = [rng.choose(options, self.java_weights[head])]
-            elif options and rng is not None:
+            if options and rng is not None:
                 bounds = _tickets(tuple(w for _, w, _ in options))
                 index = bisect_right(bounds, rng.randrange(bounds[-1]))
                 i, _, body = options[index]

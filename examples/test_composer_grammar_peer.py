@@ -54,6 +54,21 @@ class GrammarPeerTest(unittest.TestCase):
             self.assertEqual(trace['events'], [['R', [2, 1]]])
         self.assertEqual(attempt(a, 0), first)
 
+    def test_java_sampling_reuses_only_matching_context(self):
+        grammar = Grammar(2, {'bar': [[1, 'x x']], 'x': [[1, 'R(1)', {'rest': True}],
+                                                        [1, 'C(1)', {'rest': False}]]},
+                          java_weights={'bar': [1.0], 'x': [1.0, 1.0]})
+        for rest, role in [(False, 'C'), (True, 'R'), (False, 'C')]:
+            _, trace = grammar.sample(seed=7, context={'rest': rest})
+            self.assertEqual(trace['events'], [[role, [1, 1]], [role, [1, 1]]])
+            self.assertEqual(trace['cuts'], {'context': 2})
+            self.assertEqual(trace['branch_probability'], [1, 1])
+        with self.assertRaisesRegex(ValueError, "'context': 2"):
+            grammar.sample(seed=7)
+        grammar.productions['x'][0][0] = 0
+        with self.assertRaisesRegex(ValueError, 'positive production weight'):
+            grammar.sample(seed=7, context={'rest': False})
+
     def test_comparison_reports_disagreement_and_missing_trajectories(self):
         source = '(rule (Seg2) (R4 C2) 1.0)'
         rows, process = composer_batch(source, 'Seg2', 2, 'test', [0, 1, 2, 3], 30, random_mode='java')
