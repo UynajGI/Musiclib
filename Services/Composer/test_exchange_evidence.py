@@ -7,7 +7,7 @@ import unittest
 from Services.Composer import (Note, Plan, Rest, build_score, chord_tone_on_downbeat, current, exchange,
                                final_degree, in_scale, melodic_motion, music_rule, solve)
 from Services.Composer.composer import decode_score, import_score
-from Services.Composer.exchange_evidence import exchange_evidence
+from Services.Composer import exchange_evidence
 
 
 FORMATS = ('musicxml', 'lilypond', 'midi')

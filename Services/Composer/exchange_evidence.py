@@ -4,7 +4,6 @@ from . import composer as c
 from .generator_check import _material, midi
 from .generator_harmony import tones
 from .generator_plan import boundary, pair
-from .generator_proof import evidence_coverage
 
 
 _SPELLED = {'parallel-perfect', 'first_species', 'leap-recovery', 'strict_satb', 'polyphony'}
@@ -115,6 +114,8 @@ def _base(data, lines):
 
 
 def exchange_evidence(plan, score, harmony, imported, fmt):
+    from .generator_proof import evidence_coverage
+
     if fmt not in ('midi', 'musicxml', 'lilypond'):
         raise ValueError('unsupported exchange format')
     c.validate_score(score)

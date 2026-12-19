@@ -864,7 +864,28 @@ musiclib-composer benchmark --tasks linked --sizes 32x4 --rewrite-bar 16 --rewri
 musiclib-composer benchmark --verify linked.json
 ```
 
-`p95_first_feasible_s` 按最近秩统计通过全曲复验的首解耗时。`p95_segment_rewrite_s` 统计选定段内改写的耗时。`p95_rewrite_s` 包含该段求解和将修改应用到全曲后执行增量复核的时间。`rewrite.whole` 单独记录全谱复验时间、增量复核时间、变更事件、依赖关系和谱面摘要。两种检查的完整报告须一致。`p95_elapsed_s` 覆盖所有尝试，包含题面构造、改写与复验。`peak_bytes` 为 Python 跟踪内存峰值。Linux 与 macOS 的 `process_peak_bytes` 记录进程启动以来的常驻内存峰值，逐样本测量时每个样本单独启动进程。通过 Git 归档运行时用环境变量 `MUSICLIB_ARCHIVE_REVISION` 指定归档的完整提交哈希。上游软件比较和跨段依赖仍待测量。
+`p95_first_feasible_s` 按最近秩统计通过全曲复验的首解耗时。`p95_segment_rewrite_s` 统计选定段内改写的耗时。`p95_rewrite_s` 包含该段求解和将修改应用到全曲后执行增量复核的时间。`rewrite.whole` 单独记录全谱复验时间、增量复核时间、变更事件、依赖关系和谱面摘要。两种检查的完整报告须一致。`p95_elapsed_s` 覆盖所有尝试，包含题面构造、改写与复验。`peak_bytes` 为 Python 跟踪内存峰值。Linux 与 macOS 的 `process_peak_bytes` 记录进程启动以来的常驻内存峰值，逐样本测量时每个样本单独启动进程。通过 Git 归档运行时用环境变量 `MUSICLIB_ARCHIVE_REVISION` 指定归档的完整提交哈希。`solve` 默认启用 `trace_memory=True`。若已由外部进程测量峰值 RSS，可设 `trace_memory=False`，此时 `peak_bytes` 返回 `None`。求解器保留调用者已经启动的 `tracemalloc` 会话。
+
+## 导出后逐条复核
+
+`exchange_evidence` 以原计划和和声为上下文，核对回导谱的声部数、实音、起音、时值和结束时刻，再逐条重算可核实的规则与软代价。`rules` 中的 `passed`、`failed`、`incomplete` 分别表示通过、违规和缺项。原生事件标识、演奏时钟、原生音级与 MIDI 丢失的音名拼写等按规则列入 `missing`。回导谱使用独立编号，原生工程保留完整证据。此接口执行程序检查，`audit` 为 `not_run`。
+
+```python
+from Services.Composer import Plan, build_score, exchange, exchange_evidence, in_scale
+from Services.Composer.composer import decode_score
+
+plan = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'x': (48, 78)})
+plan = plan.require(in_scale('x'))
+score = build_score([[60, None, 64, None]])
+spec = dict(rules=[dict(id='meter', value=[4, 4])], generator=dict(plan=plan.data, harmony=['I']))
+for fmt in ('musicxml', 'lilypond', 'midi'):
+    raw, _ = exchange(dict(score=score, spec=spec), fmt)
+    decoded = decode_score(raw, fmt)
+    report = exchange_evidence(plan, score, ['I'], decoded, fmt)
+    assert report['compliance'] == 'passed'
+    decoded['voices'][0][0]['pitch']['alter'] += 1
+    assert exchange_evidence(plan, score, ['I'], decoded, fmt)['compliance'] == 'failed'
+```
 
 ## 独立证书审计
 

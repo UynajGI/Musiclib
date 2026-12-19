@@ -37,6 +37,7 @@ from .weighted_accompaniment import (accompaniment_style, realize_accompaniment,
                                     weighted_accompaniment)
 from .string_fingering import string_fingering
 from .generator_rules import music_rule
+from .exchange_evidence import exchange_evidence
 
 from importlib import import_module
 from typing import TYPE_CHECKING
@@ -98,7 +99,7 @@ __all__ = [
     'Draft', 'SectionResult', 'SectionState', 'solve_sections',
     'Realization', 'compile_plan', 'solve', 'reopen', 'restore_selection', 'candidate_function', 'diverse_candidates', 'verify_plan',
     'recheck', 'performance_clock', 'windows', 'generator_certificate', 'audit_generator',
-    'check_coverage', 'evidence_coverage', 'music_rule', 'Chord', 'section_cadence', 'suspension', 'assign_players', 'expand_ensemble', 'weighted_accompaniment',
+    'check_coverage', 'evidence_coverage', 'exchange_evidence', 'music_rule', 'Chord', 'section_cadence', 'suspension', 'assign_players', 'expand_ensemble', 'weighted_accompaniment',
     'accompaniment_style', 'styled_accompaniment', 'realize_accompaniment',
     'VoicingResult', 'optimize_voicing', 'voicing_options', 'enharmonic', 'optimize_rhythm', 'solve_rhythm',
     'harmonise', 'harmonised_plans', 'partch_progression', 'partch_project', 'verify_partch', 'render_partch',
