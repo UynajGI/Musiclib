@@ -65,7 +65,7 @@ def _optimize(lengths, repetitions, max_duration, max_distance, end_units, max_n
         return not stop
 
     def catalog(n, repeats):
-        rows: list[tuple[tuple[int, ...], int, list[int]]] = []
+        rows: list[tuple[int, ...]] = []
         by_end: dict[int, int] = {}
         by_onset: dict[int, int] = {}
         for pattern in permutations(range(max_duration, 0, -1), n):
@@ -74,16 +74,14 @@ def _optimize(lengths, repetitions, max_duration, max_distance, end_units, max_n
             if end_units is not None and sum(pattern) * repeats != end_units:
                 continue
             bit = 1 << len(rows)
-            starts = []
             t = 0
             for _ in range(repeats):
                 for duration in pattern:
                     if t:
-                        starts.append(t)
                         by_onset[t] = by_onset.get(t, 0) | bit
                     t += duration
             by_end[t] = by_end.get(t, 0) | bit
-            rows.append((pattern, t, starts))
+            rows.append(pattern)
         catalogs[n, repeats] = rows, by_end, by_onset
 
     best = None
@@ -99,7 +97,14 @@ def _optimize(lengths, repetitions, max_duration, max_distance, end_units, max_n
                 return
             bit = choices & -choices
             choices ^= bit
-            pattern, end, starts = rows[bit.bit_length()-1]
+            pattern = rows[bit.bit_length()-1]
+            starts = []
+            end = 0
+            for _ in range(repetitions[i]):
+                for duration in pattern:
+                    if end:
+                        starts.append(end)
+                    end += duration
             new_cost = cost + sum(t in occupied for t in starts)
             if new_cost > target:
                 continue
