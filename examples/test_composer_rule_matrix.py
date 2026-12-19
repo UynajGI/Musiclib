@@ -21,7 +21,9 @@ class RuleMatrix(unittest.TestCase):
         for name, row in rows.items():
             for key in ('parameters', 'basis', 'requires', 'search', 'extraction', 'support'):
                 self.assertTrue(row[key], (name, key))
-        for kind in ('edit_lock', 'string_fingering_search', 'sustain_pedal', 'production_expansion'):
+        for kind in ('material', 'rhythm', 'edit_lock'):
+            self.assertEqual(rows[kind]['support'], 'certificate')
+        for kind in ('edit_harmony', 'string_fingering_search', 'sustain_pedal', 'production_expansion'):
             self.assertEqual(rows[kind]['support'], 'python_only')
         self.assertEqual(rows['domain_optimality']['support'], 'uncovered')
 

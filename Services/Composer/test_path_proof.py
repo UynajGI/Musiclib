@@ -321,7 +321,17 @@ class PathProof(unittest.TestCase):
                 archive = delivery(historical, files, proof)
                 self.assertEqual(sha256(files['generator.json']).hexdigest(), metadata_hash)
                 self.assertEqual(release.replay(archive, None)['status'], 'package-integrity-passed')
-                self.assertIn('path_workload_0_checked', acceptance.package_sources(historical, files)['generator_proof'][1])
+                original, expected = acceptance.package_sources(historical, files)['generator_proof']
+                self.assertIn('path_workload_0_checked', expected)
+                migrated = acceptance.audit_source(original)
+                self.assertIn('List.mergeSort_eq_insertionSort', migrated)
+                self.assertEqual(acceptance.audit_source(modern['source']), modern['source'])
+                tactic = ('by\n  unfold pathWorkloadOK\n  simp only [List.mergeSort_eq_insertionSort '
+                          '(· ≤ · : Duration → Duration → Prop)]\n  decide +kernel')
+                self.assertEqual(migrated.replace(tactic, 'by decide +kernel'), original)
+                if root := os.environ.get('COMPOSER_LEAN_ROOT'):
+                    with TemporaryDirectory() as tmp:
+                        acceptance.audit(migrated, Path(tmp) / 'Historical.lean', Path(root), expected)
                 with self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
                     release.replay(delivery(project, release.freeze(project), proof), None)
 

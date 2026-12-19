@@ -124,6 +124,15 @@ def audit(source, target, lean_root, expected=None):
     return axioms
 
 
+def audit_source(source):
+    from .generator_timeline import _PATH_WORKLOAD_V1
+    if _PATH_WORKLOAD_V1 not in source:
+        return source
+    return re.sub(r'^(    \(pathWorkloadOK .* := by) decide \+kernel$',
+                  r'\1\n  unfold pathWorkloadOK\n  simp only [List.mergeSort_eq_insertionSort (· ≤ · : Duration → Duration → Prop)]\n  decide +kernel',
+                  source, flags=re.MULTILINE)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('output',type=Path)
@@ -147,13 +156,20 @@ def main():
             record[label] = key
             sources[key] = (source, names)
         records.append(record)
+    revisions = {}
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        checks = {k: pool.submit(audit, source, args.output / (k + '.lean'), args.lean_root, names)
-                  for k, (source, names) in sources.items()}
+        checks = {}
+        for key, (source, names) in sources.items():
+            checked = audit_source(source)
+            if checked != source:
+                (args.output / (key + '.original.lean')).write_bytes(source.encode())
+                revisions[key] = dict(checked_sha256=hashlib.sha256(checked.encode()).hexdigest(),
+                                      lemma='List.mergeSort_eq_insertionSort')
+            checks[key] = pool.submit(audit, checked, args.output / (key + '.lean'), args.lean_root, names)
         proofs = {k:task.result() for k,task in checks.items()}
     summary = dict(packages=len(records),domain_cases=len(domains),sources=len(proofs),
                    declarations=sum(map(len,proofs.values())))
-    report = dict(summary=summary,packages=records,domain=domains,axioms=proofs)
+    report = dict(summary=summary,packages=records,domain=domains,axioms=proofs,proof_revisions=revisions)
     (args.output/'audit.json').write_bytes(c.canonical(report))
     print(json.dumps(summary))
 
