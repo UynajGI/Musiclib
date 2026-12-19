@@ -485,6 +485,7 @@ def path_playability(data, lines, times):
     clock = {}
     beat = seconds = q(0)
     steps = []
+    boundaries = []
     for index, section in enumerate(data['media']['path']):
         start, end = section_span(data, section)
         shift = beat - start
@@ -494,21 +495,27 @@ def path_playability(data, lines, times):
                 if b <= start or a >= end:
                     continue
                 if event and (a < start or b > end):
-                    return [dict(kind='path_boundary', part=part, player=data['ensemble'][part]['player'],
-                                 steps=[dict(index=index, section=section)], event=event, valid=False)]
+                    boundaries.append(dict(kind='path_boundary', part=part, player=data['ensemble'][part]['player'],
+                                           steps=[dict(index=index, section=section)], event=event, valid=False))
+                    continue
                 a, b = max(start, a), min(end, b)
                 route[part].append((a + shift, b + shift, event))
                 clock[a + shift] = seconds + times[a] - times[start]
                 clock[b + shift] = seconds + times[b] - times[start]
         beat += end - start
         seconds += times[end] - times[start]
+    invalid_parts = {row['part'] for row in boundaries}
+    invalid_players = {row['player'] for row in boundaries}
     checks = [dict(kind='path_workload', player=player, **row)
-              for player, row in workloads(data, route, clock).items()]
-    checks.extend(dict(kind='path_instrument_change', **row) for row in instrument_changes(data, route, clock))
+              for player, row in workloads(data, route, clock).items() if player not in invalid_players]
+    checks.extend(dict(kind='path_instrument_change', **row) for row in instrument_changes(data, route, clock)
+                  if row['from_part'] not in invalid_parts and row['to_part'] not in invalid_parts)
     players = defaultdict(list)
     for part, cfg in data['ensemble'].items():
         players[cfg['player']].extend((a, b, part) for a, b, event in route[part] if event)
     for player, notes in players.items():
+        if player in invalid_players:
+            continue
         last = instrument = None
         for a, b, part in sorted(notes):
             cfg = data['ensemble'][part]
@@ -532,7 +539,7 @@ def path_playability(data, lines, times):
             a, b = clock[q(row['start'])], clock[q(row['stop'])]
         row['window_seconds'] = [pair(a), pair(b)]
         row['steps'] = [dict(index=i, section=name) for x, y, i, name in steps if x < b and a < y]
-    return checks
+    return boundaries + checks
 
 
 def constraints(data, lines):

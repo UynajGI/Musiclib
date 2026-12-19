@@ -736,10 +736,11 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
                          source='ensemble.workloads', generation='hard'))
         if data.get('media', {}).get('check_players'):
             checks = report['media']['players']
-            instance = next((r for r in checks if r['kind'] == 'path_workload' and r['player'] == player), None)
+            boundaries = [r for r in checks if r['kind'] == 'path_boundary' and r['player'] == player]
+            instance = dict(player=player, boundary=boundaries) if boundaries else next(
+                r for r in checks if r['kind'] == 'path_workload' and r['player'] == player)
             parameters = dict(player=player, path=data['media']['path'], **data['workloads'][player])
-            relation(f'path_workload_{i}', 'path_workload', parameters, instance or dict(boundary=checks),
-                     'ensemble.path_playability')
+            relation(f'path_workload_{i}', 'path_workload', parameters, instance, 'ensemble.path_playability')
     for i, player in enumerate(data.get('fingerings', {})):
         result = report['fingerings'][player]
         rule = dict(id='fingering:' + player, kind='string_fingering', severity='hard',
@@ -768,8 +769,13 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
                 changes = [row for row in report['media']['players'] if row['kind'] == 'path_instrument_change'
                            and {row['from_part'], row['to_part']} == set(parts)]
                 parameters = dict(player=player, parts=parts, change_ms=ms, path=data['media']['path'])
+                crossings = [row for row in report['media']['players'] if row['kind'] == 'path_boundary'
+                             and row['part'] in parts]
                 relation('path_' + name, 'path_instrument_change', parameters,
-                         dict(events=instance['events'], changes=changes), 'ensemble.path_playability')
+                         dict(events=instance['events'], changes=changes, boundary=crossings), 'ensemble.path_playability')
+                if not changes and not crossings:
+                    rows[-1].update(instances=[], count=0, truth=None, cost=None, violations=0)
+                    missing.append(dict(rule='path_' + name, reason='no_applicable_events'))
     for i,item in enumerate(report['returns']):
         relation(f'return_{i}','return',item['link'],item,'generator_check.verify_plan')
     for i,item in enumerate(report.get('densities',[])):

@@ -169,6 +169,61 @@ class PathProof(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
                     replay_generator(target, None, archived_source=forged)
 
+    def test_no_instrument_change_on_selected_path(self):
+        plan = _plan(1500).media(fps=24, edges=[('A', 'A')], path=['A', 'A'], check_players=True)
+        candidate, = solve(plan).candidates
+        coverage = evidence_coverage(plan, candidate.score, candidate.harmony)
+        switch, = [r for r in coverage['rules'] if r['rule']['id'] == 'path_switch_0_1']
+        self.assertEqual((switch['instances'], switch['count'], switch['truth'], switch['cost']), ([], 0, None, None))
+        self.assertIn(dict(rule='path_switch_0_1', reason='no_applicable_events'), coverage['missing'])
+
+    def test_path_boundary_keeps_other_player_checks(self):
+        base = Plan(key='C major', meter=(4, 4), sections=[('A', 1), ('B', 1)],
+                    parts={'x': (60, 60), 'y': (64, 64), 'z': (67, 67),
+                           'w': (72, 72), 'v': (70, 70)})
+        base = base.tempo(60).line('x', [Note(60, 5), Rest(3)])
+        base = base.line('y', [Note(64, 4), Rest(4)])
+        base = base.line('z', [Rest(4), Note(67, 4)])
+        base = base.line('w', [Note(72), Rest(7)])
+        base = base.line('v', [Rest(4), Note(70), Rest(3)])
+        base = base.ensemble({'x': dict(player='P', instrument='flute'),
+                              'y': dict(player='Q', instrument='piano', hand='right'),
+                              'z': dict(player='Q', instrument='piano', hand='left'),
+                              'w': dict(player='R', instrument='violin', change_ms=1500),
+                              'v': dict(player='R', instrument='flute')})
+        candidate, = solve(base).candidates
+        target = base.workload(player='Q', window_ms=8000, max_active_ms=7999)
+        target = target.media(fps=24, edges=[('A', 'B')], path=['A', 'B'], check_players=True)
+        report = verify_plan(target, candidate.score, candidate.harmony)
+        checks = report['media']['players']
+        kinds = {(row['kind'], row.get('player')) for row in checks}
+        self.assertIn(('path_boundary', 'P'), kinds)
+        load, = [row for row in checks if row['kind'] == 'path_workload']
+        self.assertEqual(load['player'], 'Q')
+        self.assertFalse(load['valid'])
+        change, = [row for row in checks if row['kind'] == 'path_instrument_change']
+        self.assertEqual(change['player'], 'R')
+        self.assertTrue(change['valid'])
+        coverage = evidence_coverage(target, candidate.score, candidate.harmony)
+        rows = {row['rule']['id']: row for row in coverage['rules']}
+        self.assertFalse(rows['path_workload_0']['truth'])
+        self.assertEqual(rows['path_workload_0']['instances'][0]['player'], 'Q')
+        switch, = [row for row in rows.values() if row['rule']['kind'] == 'path_instrument_change']
+        self.assertTrue(switch['truth'])
+        self.assertEqual(switch['instances'][0]['changes'][0]['player'], 'R')
+        self.assertTrue(any(item['rule'] == 'path_playability' and item['reason'] == 'missing_declaration'
+                            for item in coverage['missing']))
+        if os.environ.get('COMPOSER_LEAN_ROOT'):
+            with TemporaryDirectory() as tmp:
+                audit = audit_generator(target, candidate.score, candidate.harmony, Path(tmp) / 'PathBoundary.lean',
+                                        Path(os.environ['COMPOSER_LEAN_ROOT']))
+                checked = evidence_coverage(target, candidate.score, candidate.harmony, audit=audit)
+                self.assertEqual(checked['audit'], 'external_report_checked')
+                rows = {row['rule']['id']: row for row in checked['rules']}
+                self.assertFalse(rows['path_workload_0']['truth'])
+                switch, = [row for row in rows.values() if row['rule']['kind'] == 'path_instrument_change']
+                self.assertTrue(switch['truth'])
+
     def test_archived_path_workloads(self):
         from Services.Composer import acceptance, release
         from Services.Composer.generator_timeline import _PATH_WORKLOAD, _PATH_WORKLOAD_V1
