@@ -38,6 +38,22 @@ class GrammarPeerTest(unittest.TestCase):
         self.assertEqual(rejected['tree'][-1], ['Seg2', 1, 1])
         self.assertEqual(rejected['attempts'], 1)
 
+    def test_java_draw_tables_preserve_probabilities_and_local_bodies(self):
+        def load(first, second, terminal):
+            text = f'(rule (line) (R2) {first})\n(rule (line) ({terminal}2) {second})'
+            return Grammar.from_improvisor(text, start='line', length=2, version='table', random_mode='java')
+
+        a, b, c = load(1, 3, 'C'), load(3, 1, 'C'), load(1, 3, 'R')
+        first = attempt(a, 0)
+        self.assertEqual(first['events'], [['C', [2, 1]]])
+        self.assertEqual(first['branch_probability'], [3, 4])
+        for grammar, branch in ((b, 0), (c, 1)):
+            trace = attempt(grammar, 0)
+            self.assertEqual(trace['tree'], [['line', branch, 0]])
+            self.assertEqual(trace['branch_probability'], [3, 4])
+            self.assertEqual(trace['events'], [['R', [2, 1]]])
+        self.assertEqual(attempt(a, 0), first)
+
     def test_comparison_reports_disagreement_and_missing_trajectories(self):
         source = '(rule (Seg2) (R4 C2) 1.0)'
         rows, process = composer_batch(source, 'Seg2', 2, 'test', [0, 1, 2, 3], 30, random_mode='java')

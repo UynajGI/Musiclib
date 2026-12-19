@@ -314,6 +314,16 @@ def _terminal(token):
     return None
 
 
+@lru_cache(maxsize=512)
+def _java_table(weights, source_weights):
+    exact = tuple(q(w) for w in weights)
+    if any(w <= 0 for w in exact):
+        raise ValueError('positive production weight required')
+    total = sum(exact)
+    # Grammar.findRule adds doubles in source order, independently of the exact trace probabilities.
+    return tuple(accumulate(source_weights)), tuple(w / total for w in exact)
+
+
 class _JavaRandom:
     _multiplier = 0x5DEECE66D
     _mask = (1 << 48) - 1
@@ -325,8 +335,13 @@ class _JavaRandom:
         self.state = (self.state * self._multiplier + 11) & self._mask
         return self.state >> (48 - bits)
 
-    def next_double(self):
-        return ((self._next(26) << 27) + self._next(27)) / (1 << 53)
+    def choose(self, options, source_weights):
+        weights = tuple(tuple(w) if isinstance(w, list) else w for _, w, _ in options)
+        offsets, probabilities = _java_table(weights, tuple(source_weights[i] for i, _, _ in options))
+        draw = ((self._next(26) << 27) + self._next(27)) / (1 << 53) * offsets[-1]
+        index = min(bisect_right(offsets, draw), len(options) - 1)
+        i, _, body = options[index]
+        return i, probabilities[index], body
 
 
 class _SampleRejected(ValueError):
@@ -524,13 +539,14 @@ class Grammar:
             if steps > self.limit:
                 raise ValueError('grammar expansion budget exceeded')
             tokens, events, tree, weight, levels, elapsed = pending.pop()
-            if last is not None:
-                last.update(tree=tree, events=events, random_mode='java')
-                if elapsed > length and self.truncate:
-                    last['events'] = events[:-1]
+            if elapsed > length:
+                if last is not None and self.truncate:
+                    events = events[:-1]
                     cuts['length'] += 1
-                    continue
-            if len(events) > self.max_events or elapsed > length:
+                else:
+                    cuts['length_or_events'] += 1
+                continue
+            if len(events) > self.max_events:
                 cuts['length_or_events'] += 1
                 continue
             if not tokens or self.truncate and elapsed == length:
@@ -559,24 +575,22 @@ class Grammar:
                 cuts['depth'] += 1
                 continue
             options = []
+            java = rng is not None and self.java_weights is not None
             for i, option in enumerate(self.productions[head]):
                 w, body, *condition = option
-                w = q(w)
-                if w <= 0:
-                    raise ValueError('positive production weight required')
+                if not java or condition:
+                    w = q(w)
+                    if w <= 0:
+                        raise ValueError('positive production weight required')
                 if condition and any(context.get(k) != v for k, v in condition[0].items()):
                     cuts['context'] += 1
                     continue
                 options.append((i,w,body))
-            if rng is not None and options:
+            if options and rng is not None and self.java_weights is not None:
+                options = [rng.choose(options, self.java_weights[head])]
+            elif options and rng is not None:
                 bounds = _tickets(tuple(w for _, w, _ in options))
-                if self.java_weights is None:
-                    index = bisect_right(bounds, rng.randrange(bounds[-1]))
-                else:
-                    # Grammar.findRule accumulates doubles in source order, including singleton rules.
-                    offsets = list(accumulate(self.java_weights[head][j] for j, _, _ in options))
-                    draw = rng.next_double() * offsets[-1]
-                    index = min(bisect_right(offsets, draw), len(options) - 1)
+                index = bisect_right(bounds, rng.randrange(bounds[-1]))
                 i, _, body = options[index]
                 width = bounds[index] - (bounds[index-1] if index else 0)
                 options = [(i, Fraction(width, bounds[-1]), body)]
@@ -584,6 +598,8 @@ class Grammar:
                 parts = body.split()
                 pending.append((parts + tail, events, tree + [[head, i, level]], weight * w,
                                 [level + 1] * len(parts) + rest, elapsed))
+        if last is not None and not rows:
+            last.update(tree=tree, events=events, random_mode='java')
         return rows,cuts
 
 
