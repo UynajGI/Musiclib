@@ -104,6 +104,23 @@ class StudyIntegration(unittest.TestCase):
                 with self.assertRaisesRegex(BenchmarkError, 'preflight bank changed'):
                     _validate_inputs(self.public, self.private)
 
+    def test_private_audit_rejects_transposed_feedback(self):
+        held = _read(self.private / 'inputs.json')
+        prefix = next(t['input']['score'] for t in held if t['task_type'] == 'continuation')
+        for event in prefix['voices'][0]:
+            event['pitch']['octave'] += 1
+
+        with TemporaryDirectory(dir=self.private) as temp:
+            for seed in SEEDS:
+                relative = Path(str(seed)) / 'feedback.json'
+                rows = _read(self.public / relative)
+                if seed == SEEDS[0]:
+                    accepted = next(item for item in rows if item['added'])
+                    accepted['output']['score'] = prefix
+                _write(Path(temp) / relative, rows)
+            with self.assertRaisesRegex(BenchmarkError, 'duplicates'):
+                _validate_inputs(Path(temp), self.private)
+
     def test_private_audit_binding(self):
         for filename, change in [('ledger.json', lambda data: data['submissions'][0].update(model_hash='other')),
                                  ('inputs.json', lambda tasks: tasks.pop()),
