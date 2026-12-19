@@ -72,6 +72,18 @@ class MaterialEvidence(unittest.TestCase):
         other = build_score([[60, None, 64, 64], [dict(pitch=60, duration=[2, 1]), 64, 67]])
         self.assertEqual(self.checked(plan, other)['rules'][1]['instances'][0]['matches'], [0])
 
+    def test_single_rhythm_violation(self):
+        plan = base().rhythm('x', [[Note([60, 62]), Rest()]])
+        for key, valid in [(60, True), (61, False)]:
+            report = self.checked(plan, build_score([[key, None, 62, None]]))
+            self.assertEqual(report['compliance'], 'passed' if valid else 'failed')
+            first, second = report['rules']
+            self.assertEqual(first['declaration'], 'rhythm_0_0_checked')
+            self.assertEqual((first['count'], first['truth'], first['violations']), (1, valid, int(not valid)))
+            instance, = first['instances']
+            self.assertEqual(instance['matches'], [0] if valid else [])
+            self.assertEqual((second['truth'], second['violations']), (True, 0))
+
     def test_empty_bar_and_pickup(self):
         plan = Plan(key='C major', meter=(2, 4), pickup=1, sections=[('A', 2)], parts={'x': (48, 78)})
         plan = plan.rhythm_map('x', [[[Rest()]], [[2]]])
@@ -88,10 +100,13 @@ class MaterialEvidence(unittest.TestCase):
         line[0]['pitch'] = None
         self.assertEqual(self.checked(plan, changed)['compliance'], 'passed')
         for field in ('rest', 'pitch'):
-            locked = self.checked(plan.lock('x', [field]), changed)
-            row, = locked['rules']
-            self.assertFalse(row['truth'])
-            self.assertEqual(row['instances'][0]['fields'], [field])
+            target = plan.lock('x', [field])
+            for candidate, valid in [(score, True), (changed, False)]:
+                locked = self.checked(target, candidate)
+                row, = locked['rules']
+                self.assertEqual(row['declaration'], 'edit_lock_0_checked')
+                self.assertEqual((row['count'], row['truth'], row['violations']), (2, valid, int(not valid)))
+                self.assertEqual([item['fields'] for item in row['instances']], [[] if valid else [field], []])
         line[0]['id'] = 'new'
         self.assertEqual(self.checked(plan, changed)['compliance'], 'passed')
         self.assertEqual(self.checked(plan.lock('x', ['duration']), changed)['rules'][0]['violations'], 2)

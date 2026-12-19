@@ -49,6 +49,20 @@ class ControlEvidence(unittest.TestCase):
             self.assertIn(row['rule']['id'], report['scope']['score'])
             self.assertIn(row['declaration'], report['declarations'])
 
+    def test_minimal_motion_cost(self):
+        plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)], parts={'x': (48, 78)})
+        for key, weight, cost in [(60, (2, 3), [0, 1]), (61, (2, 3), [2, 3]), (61, (1, 2), [1, 2])]:
+            with self.subTest(key=key, weight=weight):
+                target = plan.prefer(melodic_motion('x'), weight)
+                report = self.checked(target, build_score([[60, key]]), ['I'])
+                self.assertEqual(report['compliance'], 'passed')
+                row, = report['rules']
+                instance, = row['instances']
+                self.assertEqual(row['declaration'], 'control_motion_0_checked')
+                self.assertEqual((row['count'], row['truth'], row['violations']), (1, True, 0))
+                self.assertEqual(instance['raw_cost'], key - 60)
+                self.assertEqual(row['cost'], cost)
+
     def test_local_key_at_onset_and_last_sounding_note(self):
         plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1), ('B', 1)], parts={'x': (48, 78)})
         plan = plan.progression([(2, 'I'), (2, 'I')], keys={'B': 'D major'}, functional=False)

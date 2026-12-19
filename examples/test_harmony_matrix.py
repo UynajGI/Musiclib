@@ -118,6 +118,23 @@ class HarmonyMatrix(unittest.TestCase):
         self.assertNotIn('function_1', report['scope']['score'])
         self.assertIn('resolution_1_0', rows)
 
+    def test_harmony_parameter_changes_isolate_function_and_resolution(self):
+        for name, top, original, changed in [
+            ('function_1', [67, 72], ['V', 'I'], ['V', 'IV@2']),
+            ('resolution_1_0', [71, 67], ['iii@1', 'I'], ['V', 'I']),
+        ]:
+            with self.subTest(declaration=name):
+                score = build_score([top, [55, 48]])
+                before = _pair().progression([(1, symbol) for symbol in original])
+                after = _pair().progression([(1, symbol) for symbol in changed])
+                good, valid = self.checked(before, score, original, set())
+                bad, invalid = self.checked(after, score, changed, {name})
+                self.assertEqual(good['score_sha256'], bad['score_sha256'])
+                self.assertNotEqual(good['plan_sha256'], bad['plan_sha256'])
+                self.assertEqual(valid[name]['declaration'], invalid[name]['declaration'])
+                self.assertEqual((valid[name]['count'], invalid[name]['count']), (1, 1))
+                self.assertTrue(invalid['resolution_1_1']['truth'])
+
     def test_global_and_section_cadence(self):
         plan = _pair().progression([(1, 'V'), (1, 'I')], cadence='perfectAuthentic')
         both = section_cadence(plan, 'A', 'perfectAuthentic')
