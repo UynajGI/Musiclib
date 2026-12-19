@@ -3,6 +3,7 @@ import json
 import unittest
 
 from Services.Composer import Plan, solve, verify_plan, weighted_accompaniment
+from Services.Composer.weighted_accompaniment import accompaniment_style, styled_accompaniment
 
 
 class WeightedAccompanimentTests(unittest.TestCase):
@@ -139,6 +140,49 @@ class WeightedAccompanimentTests(unittest.TestCase):
         for voice, letters in zip(chords, ['CFGG', 'EABB', 'GCDD'], strict=True):
             self.assertEqual([e['pitch'] is None for e in voice], [False, True, False, True, False, False])
             self.assertEqual([e['pitch']['letter'] for e in voice if e['pitch']], list(letters))
+
+    def test_style_specific_accompaniment_replay_and_meter(self):
+        for style in ('swing', 'bossa'):
+            base = Plan(key='G major', meter=(4, 4), sections=[('A', 3)],
+                        parts={'bass': (36, 47), 'root': (45, 69), 'third': (45, 69),
+                               'fifth': (45, 69), 'seventh': (45, 69), 'ride': (35, 81), 'comp': (35, 81)})
+            base = base.progression([(4, symbol) for symbol in ('ii7', 'V7', 'I7')], functional=False)
+            plan, record = styled_accompaniment(base, 'bass', ['root', 'third', 'fifth', 'seventh'],
+                                                ['ride', 'comp'], style=style, seed=54091)
+            replay, repeated = styled_accompaniment(base, 'bass', ['root', 'third', 'fifth', 'seventh'],
+                                                    ['ride', 'comp'], style=style, seed=54091)
+            self.assertEqual((plan.data, record), (replay.data, repeated))
+            self.assertEqual(record['style'], style)
+            self.assertEqual([len(record['tracks'][part]['choices']) for part in record['tracks']], [3] * 4)
+            self.assertEqual(plan.data['bars'], 3)
+            self.assertEqual(record['tracks']['bass']['cycle'][0]['patterns'][0],
+                             [[1, [3, 2]], [3, [1, 2]], [1, [3, 2]], [3, [1, 2]]]
+                             if style == 'bossa' else
+                             [[1, [1, 1]], [2, [1, 1]], [3, [1, 1]], [2, [1, 1]]])
+            for role in record['tracks'].values():
+                for phase in role['cycle']:
+                    for pattern in phase['patterns']:
+                        self.assertEqual(sum(Fraction(*units) for _, units in pattern), 4)
+        with self.assertRaisesRegex(ValueError, 'swing or bossa'):
+            accompaniment_style('latin')
+        with self.assertRaisesRegex(ValueError, 'two percussion voices'):
+            styled_accompaniment(base, 'bass', ['root'], ['ride'], style='bossa', seed=1)
+        with self.assertRaisesRegex(ValueError, '4/4 bars'):
+            nonstandard = Plan(key='G major', meter=(3, 4), sections=[('A', 1)], parts={'bass': (36, 47),
+                                  'root': (45, 69), 'ride': (35, 81), 'comp': (35, 81)})
+            styled_accompaniment(nonstandard, 'bass', ['root'], ['ride', 'comp'], style='swing', seed=1)
+
+    def test_style_changes_reproduce_from_records(self):
+        plan = Plan(key='C major', meter=(4, 4), sections=[('A', 2)],
+                    parts={'bass': (36, 47), 'a': (60, 71), 'b': (60, 71), 'kit': (35, 81), 'rim': (35, 81)})
+        plan = plan.progression([(4, 'I'), (4, 'V')], functional=False)
+        for style in ('swing', 'bossa'):
+            changed, record = styled_accompaniment(plan, 'bass', ['a', 'b'], ['kit', 'rim'], style=style, seed=17)
+            saved = json.loads(json.dumps(record))
+            replay, repeated = styled_accompaniment(plan, 'bass', ['a', 'b'], ['kit', 'rim'],
+                                                    style=saved['style'], seed=saved['seed'])
+            self.assertEqual((changed.data, record), (replay.data, repeated))
+            self.assertEqual(saved['references'], record['references'])
 
     def test_invalid_alternatives_rejected_before_selection(self):
         base = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'a': (35, 81), 'b': (35, 81)})

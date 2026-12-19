@@ -7,7 +7,9 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-from examples.composer_style_peer import CONTEXTS, accompaniment, compose, measure, sampled, weight_report
+from examples.composer_style_peer import (CONTEXTS, accompaniment, compose, measure, measure_styled,
+                                          sampled, styled, weight_report)
+from Services.Composer.weighted_accompaniment import accompaniment_style
 
 
 class StylePeerTest(unittest.TestCase):
@@ -45,6 +47,21 @@ class StylePeerTest(unittest.TestCase):
                 measure([events], context)
         events = [event for event in record['events'] if not (event[0] == 'bass' and event[1] == 0)]
         self.assertEqual(measure([events], context)['bass']['missing_downbeats'], 1)
+
+    def test_styled_cycles_have_distinct_repeatable_rhythms(self):
+        for context in CONTEXTS.values():
+            swing = [styled(seed, 'swing', context) for seed in range(54091, 54095)]
+            bossa = [styled(seed, 'bossa', context) for seed in range(54091, 54095)]
+            swing_stats, bossa_stats = measure_styled(swing, context), measure_styled(bossa, context)
+            self.assertEqual(swing_stats['bass']['notes'], bossa_stats['bass']['notes'])
+            self.assertEqual(swing_stats['bass']['root_downbeats'], 12)
+            self.assertEqual(bossa_stats['bass']['root_downbeats'], 12)
+            self.assertEqual(swing_stats['bass']['unspecified_velocity'], swing_stats['bass']['notes'])
+            self.assertNotEqual(swing_stats['drums']['duration_ticks'], bossa_stats['drums']['duration_ticks'])
+            self.assertEqual(swing[0], styled(54091, 'swing', context))
+            self.assertEqual(bossa[0], styled(54091, 'bossa', context))
+        self.assertIn('references', accompaniment_style('swing'))
+        self.assertIn('references', accompaniment_style('bossa'))
 
     @unittest.skipUnless(all(os.environ.get(key) for key in ('IMPROVISOR_ROOT', 'IMPROVISOR_CLASSPATH',
                                                              'IMPROVISOR_JAVA', 'IMPROVISOR_BOSSA')),

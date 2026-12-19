@@ -9,6 +9,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from Services.Composer import Plan, solve, verify_plan, weighted_accompaniment
+from Services.Composer.weighted_accompaniment import styled_accompaniment
 
 
 PPQ = 480
@@ -56,8 +57,9 @@ ALTERNATIVES = {
 }
 
 
-def base_plan(context):
-    parts = {'bass': (31, 47), **{name: (45, 69) for name in VOICES}, 'drums': (35, 81)}
+def base_plan(context, *, styled=False):
+    percussion = {'ride': (35, 81), 'comp': (35, 81)} if styled else {'drums': (35, 81)}
+    parts = {'bass': (31, 47), **{name: (45, 69) for name in VOICES}, **percussion}
     plan = Plan(key=context['key'], meter=(4, 4), sections=[('A', len(context['chords']))], parts=parts)
     return plan.progression([(4, s) for s in context['symbols']], functional=False)
 
@@ -78,6 +80,12 @@ def sampled(seed, sampling_unit, context):
     return dict(compose(plan, seed, context), draws=draws, plan=plan.data)
 
 
+def styled(seed, style, context):
+    plan, draws = styled_accompaniment(base_plan(context, styled=True), 'bass', VOICES,
+                                       ['ride', 'comp'], style=style, seed=seed)
+    return dict(seed=seed, draws=draws, plan=plan.data)
+
+
 def compose(plan, seed, context):
     result = solve(plan, seed=seed, max_solutions=1, timeout_ms=5000)
     if not result.feasible:
@@ -87,7 +95,7 @@ def compose(plan, seed, context):
         raise ValueError(('unverified accompaniment', seed, candidate.harmony))
     events = []
     for name, voice in zip(plan.data['names'], candidate.score['voices'], strict=True):
-        part = name if name in ('bass', 'drums') else 'chords'
+        part = name if name == 'bass' else 'drums' if name in ('drums', 'ride', 'comp') else 'chords'
         tick = 0
         for event in voice:
             pitch = event['pitch']
@@ -183,6 +191,55 @@ def weight_report(source, records):
                       'Composer patterns and weights remain manually configured across both native styles.')
 
 
+def measure_styled(records, context):
+    stats = {part: dict(notes=0, onsets=0, onsets_per_bar=Counter(), onset_ticks_in_bar=Counter(),
+                        duration_ticks=Counter(), velocities=Counter(), unspecified_velocity=0) for part in PATTERNS}
+    stats['bass'].update(root_downbeats=0, chord_tones=0, downbeats=0, missing_downbeats=0)
+    stats['chords'].update(chord_tones=0)
+    stats['drums'].update(keys=Counter())
+    for record in records:
+        attacks = {part: [set() for _ in context['chords']] for part in PATTERNS}
+        for role, role_record in record['draws']['tracks'].items():
+            part = 'bass' if role == 'bass' else 'chords' if role == 'chord' else 'drums'
+            voices = role_record['voices']
+            for choice in role_record['choices']:
+                cells = role_record['cycle'][choice['phase']]['patterns'][choice['index']]
+                offset = 0
+                for value, fraction in cells:
+                    duration = Fraction(*fraction) * PPQ
+                    if duration.denominator != 1:
+                        raise ValueError(('style duration outside MIDI grid', role, fraction))
+                    ticks = int(duration)
+                    if value:
+                        for voice in voices:
+                            stats[part]['notes'] += 1
+                            stats[part]['duration_ticks'][ticks] += 1
+                            stats[part]['unspecified_velocity'] += 1
+                        attacks[part][choice['bar']].add(offset)
+                        if part == 'bass':
+                            bar = choice['bar']
+                            stats[part]['chord_tones'] += 1
+                            if offset == 0:
+                                stats[part]['downbeats'] += 1
+                                stats[part]['root_downbeats'] += value == 1
+                        elif part == 'chords':
+                            stats[part]['chord_tones'] += len(voices)
+                        else:
+                            stats[part]['keys'][value] += len(voices)
+                    offset += ticks
+                if offset != BAR:
+                    raise ValueError(('style bar does not fill 4/4', role, offset))
+        for part, bars in attacks.items():
+            for bar, ticks in enumerate(bars):
+                if part == 'bass' and 0 not in ticks:
+                    stats[part]['missing_downbeats'] += 1
+                stats[part]['onsets'] += len(ticks)
+                stats[part]['onset_ticks_in_bar'].update(ticks)
+                if ticks:
+                    stats[part]['onsets_per_bar'][len(ticks)] += 1
+    return stats
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('root', type=Path, help='Impro-Visor checkout')
@@ -193,6 +250,8 @@ def main():
     parser.add_argument('--sampling-unit', choices=('bar', 'harmony'), default='bar')
     parser.add_argument('--context', choices=tuple(CONTEXTS), default='C')
     parser.add_argument('--style-file', type=Path, help='native style S-expression, default is My.voc swing')
+    parser.add_argument('--composer-style', choices=('swing', 'bossa'), help='add the reusable style-specific accompaniment comparison')
+    parser.add_argument('--seed-start', type=int, default=0)
     args = parser.parse_args()
     if args.count < 1:
         parser.error('positive sample count required')
@@ -201,10 +260,15 @@ def main():
     foreign = native(args, context)
     (args.output / 'native.json').write_text(json.dumps(foreign), encoding='utf-8')
     plan = accompaniment(context)
-    records = [compose(plan, i, context) for i in range(args.count)]
+    records = [compose(plan, seed, context) for seed in range(args.count)]
     (args.output / 'musiclib.json').write_text(json.dumps(dict(plan=plan.data, records=records)), encoding='utf-8')
-    weighted = [sampled(i, args.sampling_unit, context) for i in range(args.count)]
+    weighted = [sampled(i, args.sampling_unit, context) for i in range(args.seed_start, args.seed_start + args.count)]
     (args.output / 'weighted.json').write_text(json.dumps(weighted), encoding='utf-8')
+    styled_records = ([styled(seed, args.composer_style, context)
+                       for seed in range(args.seed_start, args.seed_start + args.count)]
+                      if args.composer_style else [])
+    if args.composer_style:
+        (args.output / 'styled.json').write_text(json.dumps(styled_records), encoding='utf-8')
     style_source = args.style_file if args.style_file else args.root / 'vocab/My.voc'
     source = style_source.read_text(encoding='utf-8')
     resources = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in
@@ -234,6 +298,21 @@ def main():
                 distance = sum(abs(a[k] / na - b[k] / nb) for k in a.keys() | b.keys()) / 2
                 distances[group][part][metric] = distance
     summary['total_variation'] = distances
+    if styled_records:
+        styled_stats = measure_styled(styled_records, context)
+        styled_distances = {}
+        for part in PATTERNS:
+            styled_distances[part] = {}
+            for metric in ('onsets_per_bar', 'onset_ticks_in_bar', 'duration_ticks'):
+                a, b = summary['native'][part][metric], styled_stats[part][metric]
+                na, nb = sum(a.values()), sum(b.values())
+                styled_distances[part][metric] = sum(abs(a[k] / na - b[k] / nb)
+                                                      for k in a.keys() | b.keys()) / 2
+        summary['styled'] = styled_stats
+        summary['styled_details'] = [record['draws'] for record in styled_records]
+        summary['styled_style'] = args.composer_style
+        summary['styled_seed_range'] = [args.seed_start, args.seed_start + args.count]
+        summary['styled_total_variation'] = styled_distances
     (args.output / 'summary.json').write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding='utf-8')
     print(json.dumps({k: summary[k] for k in ('native', 'musiclib', 'weighted')}))
 

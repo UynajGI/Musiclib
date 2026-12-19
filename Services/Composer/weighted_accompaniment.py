@@ -1,9 +1,49 @@
 from bisect import bisect_right
+from copy import deepcopy
+from fractions import Fraction
 from itertools import accumulate
 from random import Random
 
 from .generator_harmony import tones, track
 from .generator_plan import Note, Relative, Rest, boundary, pair, q
+
+
+_STYLE_CYCLES = {
+    'swing': {
+        'bass': [[(1, [1, 2, 3, 2]), (1, [1, 3, 2, 3])]],
+        'chord': [[(1, [(1, 4)]), (1, [(1, 2), (1, 2)]),
+                   (1, [(0, 1), (1, 2), (0, 1)]),
+                   (1, [(1, Fraction(5, 3)), (1, Fraction(1, 3)), (0, 2)])]],
+        'pulse': [[(1, [(51, 1), (51, Fraction(2, 3)), (51, Fraction(1, 3)),
+                        (51, 1), (51, Fraction(2, 3)), (51, Fraction(1, 3))])]],
+        'accent': [[(1, [0, 44, 0, 44])]],
+    },
+    'bossa': {
+        'bass': [[(1, [(1, Fraction(3, 2)), (3, Fraction(1, 2)),
+                       (1, Fraction(3, 2)), (3, Fraction(1, 2))])]],
+        'chord': [[(1, [(1, Fraction(3, 2)), (1, Fraction(3, 2)), (1, 1)]),
+                   (1, [(1, 4)])],
+                  [(1, [(0, 1), (1, Fraction(3, 2)), (1, Fraction(3, 2))]),
+                   (1, [(1, 2), (1, 2)])]],
+        'pulse': [[(1, [(42, Fraction(1, 2))] * 8)]],
+        'accent': [[(1, [(37, Fraction(3, 2)), (37, Fraction(3, 2)), (37, 1)])],
+                   [(1, [(0, 1), (37, Fraction(3, 2)), (37, Fraction(3, 2))])]],
+    },
+}
+
+_STYLE_REFERENCES = {
+    'swing': ['https://jazzacademyteacherstoolkit.com/building-a-swing-feel',
+              'https://percussion.byu.edu/jazz-style'],
+    'bossa': ['https://jazznightschool.org/pages/basic-bossa-nova-groove-for-drummers',
+              'https://bnedrumlessons.com.au/wp-content/uploads/2023/04/Bossa-Nova.pdf'],
+}
+
+
+def accompaniment_style(style):
+    if style not in _STYLE_CYCLES:
+        raise ValueError('expected swing or bossa accompaniment style')
+    return dict(style=style, meter=[4, 4], weights='equal across declared variants',
+                cycles=deepcopy(_STYLE_CYCLES[style]), references=_STYLE_REFERENCES[style][:])
 
 
 def _pattern(cells, style, width, size):
@@ -97,3 +137,60 @@ def weighted_accompaniment(plan, voices, style, alternatives, *, seed, sampling_
     for name, line in lines.items():
         plan = plan.drum_line(name, line) if style == 'drums' else plan.line(name, line)
     return plan, record
+
+
+def styled_accompaniment(plan, bass, chords, drums, *, style, seed):
+    profile = accompaniment_style(style)
+    if type(seed) is not int:
+        raise ValueError('integer seed required')
+    if not isinstance(chords, (tuple, list)) or not chords:
+        raise ValueError('nonempty chord voices required')
+    if not isinstance(drums, (tuple, list)) or len(drums) != 2:
+        raise ValueError('two percussion voices required for pulse and accent')
+    names = [bass, *chords, *drums]
+    if any(name not in plan.data['names'] for name in names) or len(set(names)) != len(names):
+        raise ValueError('distinct named bass, chord and percussion voices required')
+    spans = [(boundary(plan.data, i), boundary(plan.data, i + 1)) for i in range(plan.data['bars'])]
+    meter = plan.data['meter']
+    if len(meter) != 2 or q(meter[0]) * 4 / q(meter[1]) != 4 or any(end - start != 4 for start, end in spans):
+        raise ValueError('4/4 bars required for accompaniment style')
+    harmony = track(plan.data)
+    edges = {point for span in spans for point in span}
+    if any(q(span[key]) not in edges for span in harmony for key in ('start', 'end')):
+        raise ValueError('bar-aligned harmony required for accompaniment style')
+    width = min(len(tones(plan.data, i, chord)) for i, span in enumerate(harmony) for chord in span['choices'])
+    roles = {'bass': [bass], 'chord': list(chords), 'pulse': [drums[0]], 'accent': [drums[1]]}
+    rng = Random(seed)
+    records = {}
+    for role, voices in roles.items():
+        kind = role if role in ('bass', 'chord') else 'drums'
+        cycle = []
+        for alternatives in profile['cycles'][role]:
+            weights = [weight for weight, _ in alternatives]
+            patterns = [_pattern(cells, kind, width, len(voices)) for _, cells in alternatives]
+            if any(sum(q(units) for _, units in pattern) != 4 for pattern in patterns):
+                raise ValueError('style pattern must cover four beats')
+            cycle.append(dict(weights=weights, patterns=patterns))
+        lines = {voice: [] for voice in voices}
+        choices = []
+        for bar, (start, end) in enumerate(spans):
+            phase = bar % len(cycle)
+            weights = cycle[phase]['weights']
+            draw = rng.randrange(sum(weights))
+            index = bisect_right(list(accumulate(weights)), draw)
+            pattern = cycle[phase]['patterns'][index]
+            choices.append(dict(bar=bar, phase=phase, start=pair(start), end=pair(end), index=index, draw=draw))
+            for value, units in pattern:
+                for position, line in enumerate(lines.values()):
+                    if not value:
+                        line.append(Rest(q(units)))
+                        continue
+                    pitch = value if kind == 'drums' else Relative('chord', value + position)
+                    line.append(Note(pitch, q(units)))
+        for voice, line in lines.items():
+            plan = plan.drum_line(voice, line) if kind == 'drums' else plan.line(voice, line)
+        records[role] = dict(voices=voices, cycle=cycle, choices=choices)
+    return plan, dict(style=style, seed=seed, references=profile['references'], tracks=records,
+                      scope='Four-beat bars and bar-aligned harmony. Two percussion voices retain simultaneous layers. '
+                            'Fixed pedagogical rhythm variants with equal weights. Symbolic durations and unspecified velocity. '
+                            'No chromatic bass approach, chord anticipation across bars or dynamic shaping.')
