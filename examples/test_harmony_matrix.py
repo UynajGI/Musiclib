@@ -68,6 +68,24 @@ class HarmonyMatrix(unittest.TestCase):
         self.assertEqual(report['score_sha256'], other['score_sha256'])
         self.assertNotEqual(report['plan_sha256'], other['plan_sha256'])
 
+    def test_actual_bass_plan_parameter_tamper_keeps_declaration(self):
+        base = Plan(key='C major', meter=(2, 4), sections=[('A', 1)],
+                    parts={'top': (40, 79), 'bass': (40, 79)})
+        plan = base.require(bass_on_root('bass'))
+        score = build_score([[64, 67], [48, 48]])
+        harmony = ['I']
+        report, rows = self.checked(plan, score, harmony, set())
+        changed_data = plan.data
+        changed_data['key'] = 'G major'
+        changed = Plan.restore(changed_data)
+        changed_report, changed_rows = self.checked(changed, score, harmony, {'bass', 'root_1'})
+        self.assertEqual(report['score_sha256'], changed_report['score_sha256'])
+        self.assertNotEqual(report['plan_sha256'], changed_report['plan_sha256'])
+        self.assertEqual(changed_rows['bass']['declaration'], 'bass_checked')
+        self.assertEqual(changed_rows['bass']['rule']['parameters']['schedule'][0]['root'], 7)
+        self.assertEqual(changed_rows['bass']['instances'][0]['bass'], 48)
+        self.assertEqual(changed_rows['bass']['instances'][0]['outside'], [64, 48])
+
     def test_inversion_and_bass_window(self):
         score = build_score([[67, 67], [52, 52]])
         plan = _pair().progression([(2, 'I@1')])
@@ -162,6 +180,23 @@ class HarmonyMatrix(unittest.TestCase):
         self.checked(*cases['root'], failed={'pedal_bass', 'material_1'})
         self.checked(*cases['register'], failed={'pedal_bass'})
         self.checked(*cases['inversion'], failed={'material_0', 'span_1', 'function_1', 'function_2', 'resolution_2_0'})
+
+    def test_pedal_bass_plan_parameter_tamper_keeps_declaration(self):
+        plan, score, harmony = pedal_audit_cases()['pedal']
+        report, rows = self.checked(plan, score, harmony, set())
+        changed_data = plan.data
+        changed_data['track'][-1]['key'] = 'G major'
+        changed = Plan.restore(changed_data)
+        changed_report, changed_rows = self.checked(
+            changed, score, harmony, {'material_0', 'span_2', 'pedal_bass', 'function_2'})
+        self.assertEqual(report['score_sha256'], changed_report['score_sha256'])
+        self.assertNotEqual(report['plan_sha256'], changed_report['plan_sha256'])
+        row = changed_rows['pedal_bass']
+        self.assertEqual(row['declaration'], 'pedal_bass_checked')
+        self.assertEqual(row['rule']['parameters'], {'part': 'pedal'})
+        self.assertEqual(row['instances'][0]['checks'][1]['kind'], 'pedal_return')
+        self.assertFalse(row['instances'][0]['checks'][1]['valid'])
+        self.assertEqual(row['violations'], 1)
 
     def test_tampered_certificate_scope_parameters_and_score(self):
         plan = _pair().progression([(1, 'V'), (1, 'I')], cadence='perfectAuthentic')
