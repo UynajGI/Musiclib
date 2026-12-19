@@ -43,7 +43,8 @@ GENERATOR_V11_SOURCES = GENERATOR_V10_SOURCES + ('enclosure.py',)
 GENERATOR_V12_SOURCES = GENERATOR_V11_SOURCES + ('native_audio.py',)
 GENERATOR_V13_SOURCES = GENERATOR_V12_SOURCES + ('performance_midi.py',)
 IO_SOURCES = ('Services/IO/musicxml.py', 'Services/IO/lilypond.py', 'Services/IO/midi.py')
-PROGRAM_SOURCES = GENERATOR_V13_SOURCES + ('section_search.py',) + IO_SOURCES
+GENERATOR_V14_SOURCES = GENERATOR_V13_SOURCES + ('section_search.py',) + IO_SOURCES
+PROGRAM_SOURCES = GENERATOR_V14_SOURCES + ('exchange_evidence.py',)
 
 
 def _program_files(inputs, program):
@@ -54,7 +55,7 @@ def _program_files(inputs, program):
         sources['caller.py'] = Path(program).read_text(encoding='utf-8').encode()
     materials = c.canonical(json.loads((root / 'materials.json').read_bytes()))
     hashes = {name: hashlib.sha256(data).hexdigest() for name, data in sources.items()}
-    runtime = dict(_environment(), source_manifest_version=14, source_sha256=hashes)
+    runtime = dict(_environment(), source_manifest_version=15, source_sha256=hashes)
     return {**sources, 'inputs.json': c.canonical(inputs), 'defaults.json': materials,
             'runtime.json': c.canonical(runtime)}
 
@@ -225,9 +226,10 @@ def replay(path: str | Path, rebuild: str | Path | None) -> dict:
         source_hashes = runtime.get('source_sha256')
         if 'source_manifest_version' in runtime:
             version = runtime['source_manifest_version']
-            if type(version) is not int or version != 14:
+            if type(version) is not int or version not in (14, 15):
                 raise ValueError('unsupported frozen source manifest version')
-            if not isinstance(source_hashes, dict) or set(source_hashes) - {'caller.py'} != set(PROGRAM_SOURCES):
+            expected = GENERATOR_V14_SOURCES if version == 14 else PROGRAM_SOURCES
+            if not isinstance(source_hashes, dict) or set(source_hashes) - {'caller.py'} != set(expected):
                 raise ValueError('incomplete frozen source manifest')
         elif isinstance(source_hashes, str):
             source_hashes = {'work_program.py':source_hashes}

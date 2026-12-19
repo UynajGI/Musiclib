@@ -20,7 +20,7 @@ class Delivery(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)/'package.zip'
             current = set(release.PROGRAM_SOURCES)
-            self.assertEqual(runtime.pop('source_manifest_version'), 14)
+            self.assertEqual(runtime.pop('source_manifest_version'), 15)
             cases = [
                 (set(release.GENERATOR_V13_SOURCES), True),
                 (current - {'performance_midi.py'}, False),
@@ -54,13 +54,13 @@ class Delivery(unittest.TestCase):
         project = c.generate('song', count=1)
         program = release._program_files({'family':'song'}, None)
         current = set(release.PROGRAM_SOURCES)
-        cases = [({name}, 14, 'incomplete frozen source manifest')
-                 for name in ('section_search.py', *release.IO_SOURCES)]
+        cases = [({name}, 15, 'incomplete frozen source manifest')
+                 for name in ('section_search.py', 'exchange_evidence.py', *release.IO_SOURCES)]
         cases.extend([
-            (current - set(release.GENERATOR_V13_SOURCES), 14, 'incomplete frozen source manifest'),
+            (current - set(release.GENERATOR_V13_SOURCES), 15, 'incomplete frozen source manifest'),
             (set(), None, 'unsupported frozen source manifest version'),
-            (set(), 15, 'unsupported frozen source manifest version'),
-            (set(), 14, 'program source digest mismatch: Services/IO/musicxml.py'),
+            (set(), 16, 'unsupported frozen source manifest version'),
+            (set(), 15, 'program source digest mismatch: Services/IO/musicxml.py'),
         ])
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'package.zip'
@@ -72,7 +72,7 @@ class Delivery(unittest.TestCase):
                     for name in removed:
                         del snapshot[name]
                         del runtime['source_sha256'][name]
-                    if not removed and version == 14:
+                    if not removed and version == 15:
                         snapshot['Services/IO/musicxml.py'] += b'\n'
                     snapshot['runtime.json'] = c.canonical(runtime)
                     with zipfile.ZipFile(path, 'w') as archive:
@@ -80,6 +80,21 @@ class Delivery(unittest.TestCase):
                             archive.writestr(name, data)
                     with self.assertRaisesRegex(ValueError, message):
                         release.replay(path, None)
+
+    def test_previous_versioned_source_manifest(self):
+        project = c.generate('song', count=1)
+        sources = release._program_files({'family': 'song'}, None)
+        sources.pop('exchange_evidence.py')
+        runtime = json.loads(sources['runtime.json'])
+        runtime['source_manifest_version'] = 14
+        runtime['source_sha256'].pop('exchange_evidence.py')
+        sources['runtime.json'] = c.canonical(runtime)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'package.zip'
+            with zipfile.ZipFile(path, 'w') as archive:
+                for name, data in release.freeze(project, program_files=sources).items():
+                    archive.writestr(name, data)
+            self.assertEqual(release.replay(path, None)['status'], 'package-integrity-passed')
 
     def test_section_search_from_frozen_sources(self):
         import subprocess
@@ -90,6 +105,7 @@ class Delivery(unittest.TestCase):
             files = release._read_delivery(path)
             sources = json.loads(files['runtime.json'])['source_sha256']
             self.assertIn('section_search.py', sources)
+            self.assertIn('exchange_evidence.py', sources)
             root = Path(folder) / 'Services' / 'Composer'
             root.mkdir(parents=True)
             self.assertEqual(set(sources), set(release.PROGRAM_SOURCES))
@@ -108,11 +124,14 @@ sections = {name: Plan(sections=[(name,1)],**settings).line('x',[Note(k)])
             for name,k in [('A',60),('B',62)]}
 result = solve_sections(whole, sections, max_backtracks=0)
 assert result.record['stop']=='verified' and result.evidence['status']=='passed'
-from Services.Composer import export_score
+from Services.Composer import exchange_evidence, export_score
 from Services.Composer.composer import decode_score, score_without_ids
 for fmt in ('musicxml', 'lilypond'):
     restored = decode_score(export_score(result.score, fmt), fmt)
     assert restored == score_without_ids(result.score), (fmt, restored)
+    evidence = exchange_evidence(whole, result.score, result.harmony, restored, fmt)
+    assert evidence['projection']['status'] == 'passed', evidence
+    assert evidence['violations'] == [], evidence
 '''
             subprocess.run([sys.executable,'-I','-S','-c',program,folder],cwd=folder,check=True)
 
