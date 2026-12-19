@@ -40,6 +40,16 @@ def expected(case):
     return result
 
 
+def symbolic_tuning(case):
+    from Services.Composer.native_audio import native_tuning
+    tune = native_tuning(dict(tonic=case['tonic'], degree_set=range(12), ratios=case['ratios']))
+    result = []
+    for letter, alter, octave in case['notes']:
+        hz, cents = tune(dict(letter=letter, alter=alter, octave=octave))
+        result.append(dict(pitch=[letter, alter, octave], hz=hz, cents=cents))
+    return result
+
+
 def musiclib_renderer():
     from Services.Composer import build_score
     from Services.Composer.native_audio import native_mode
@@ -110,7 +120,8 @@ def run(engine, start, count):
     else:
         release = next(line.split('"')[1] for line in (Path(__file__).resolve().parents[1] / 'pyproject.toml')
                        .read_text().splitlines() if line.startswith('version = '))
-        render = musiclib_renderer()
+        render = symbolic_tuning
+        audio = musiclib_renderer()
     rows = []
     for seed in range(start, start + count):
         case = inputs(seed)
@@ -119,19 +130,35 @@ def run(engine, start, count):
         try:
             row['output'] = render(case)
             row['elapsed_ns'] = perf_counter_ns() - t
-            row['max_errors'] = errors(engine, case, row['output'])
+        except Exception as error:
+            row.update(elapsed_ns=perf_counter_ns() - t, error=repr(error))
+        rows.append(row)
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    for row in rows:
+        if 'error' in row:
+            continue
+        try:
+            if engine == 'musiclib':
+                t = perf_counter_ns()
+                measured = audio(row['case'])
+                row['audio_ns'] = perf_counter_ns() - t
+                for target, event in zip(row['output'], measured, strict=True):
+                    if any(event[k] != value for k, value in target.items()):
+                        raise ValueError('native audio target differs from symbolic tuning')
+                    target['measured_hz'] = event['measured_hz']
+            row['max_errors'] = errors(engine, row['case'], row['output'])
             row['passed'] = True
         except Exception as error:
-            row.setdefault('elapsed_ns', perf_counter_ns() - t)
             row['error'] = repr(error)
-        rows.append(row)
     return dict(task='tuning', engine=engine, version=release, python=platform.python_version(),
-                start=start, count=count, rows=rows, peak_rss=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+                start=start, count=count, rows=rows, timing='symbolic_tuning', peak_rss=peak)
 
 
 def compare(reports, start, count):
     summary = []
     for engine, report in zip(ENGINES, reports, strict=True):
+        if report.get('timing') != 'symbolic_tuning':
+            raise ValueError('incompatible tuning timing')
         if (report['task'], report['engine'], report['start'], report['count']) != ('tuning', engine, start, count):
             raise ValueError('mismatched tuning report')
         maxima = {}
@@ -141,6 +168,8 @@ def compare(reports, start, count):
                 raise ValueError(f'invalid tuning witness at {seed}')
             if row['passed'] is False and 'error' in row:
                 continue
+            if engine == 'musiclib' and (type(row.get('audio_ns')) is not int or row['audio_ns'] < 0):
+                raise ValueError('invalid audio duration')
             peaks = errors(engine, case, row['output'])
             if row['passed'] is not True or row['max_errors'] != peaks:
                 raise ValueError(f'invalid tuning result at {seed}')

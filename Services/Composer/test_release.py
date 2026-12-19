@@ -20,8 +20,10 @@ class Delivery(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)/'package.zip'
             current = set(release.PROGRAM_SOURCES)
+            self.assertEqual(runtime.pop('source_manifest_version'), 14)
             cases = [
-                (current, True),
+                (set(release.GENERATOR_V13_SOURCES), True),
+                (current - {'performance_midi.py'}, False),
                 (current - {'budget_search.py'}, False),
                 (current - {'string_fingering.py'}, False),
                 (current - {'canon.py', 'string_fingering.py'}, False),
@@ -47,6 +49,72 @@ class Delivery(unittest.TestCase):
                 else:
                     with self.assertRaisesRegex(ValueError,'source manifest'):
                         release.replay(path,None)
+
+    def test_versioned_source_manifest(self):
+        project = c.generate('song', count=1)
+        program = release._program_files({'family':'song'}, None)
+        current = set(release.PROGRAM_SOURCES)
+        cases = [({name}, 14, 'incomplete frozen source manifest')
+                 for name in ('section_search.py', *release.IO_SOURCES)]
+        cases.extend([
+            (current - set(release.GENERATOR_V13_SOURCES), 14, 'incomplete frozen source manifest'),
+            (set(), None, 'unsupported frozen source manifest version'),
+            (set(), 15, 'unsupported frozen source manifest version'),
+            (set(), 14, 'program source digest mismatch: Services/IO/musicxml.py'),
+        ])
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'package.zip'
+            for removed, version, message in cases:
+                with self.subTest(removed=removed, version=version):
+                    snapshot = program.copy()
+                    runtime = json.loads(snapshot['runtime.json'])
+                    runtime['source_manifest_version'] = version
+                    for name in removed:
+                        del snapshot[name]
+                        del runtime['source_sha256'][name]
+                    if not removed and version == 14:
+                        snapshot['Services/IO/musicxml.py'] += b'\n'
+                    snapshot['runtime.json'] = c.canonical(runtime)
+                    with zipfile.ZipFile(path, 'w') as archive:
+                        for name, data in release.freeze(project, program_files=snapshot).items():
+                            archive.writestr(name, data)
+                    with self.assertRaisesRegex(ValueError, message):
+                        release.replay(path, None)
+
+    def test_section_search_from_frozen_sources(self):
+        import subprocess
+        import sys
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'package.zip'
+            release.package(c.generate('song', count=1), path, inputs=dict(family='song'))
+            files = release._read_delivery(path)
+            sources = json.loads(files['runtime.json'])['source_sha256']
+            self.assertIn('section_search.py', sources)
+            root = Path(folder) / 'Services' / 'Composer'
+            root.mkdir(parents=True)
+            self.assertEqual(set(sources), set(release.PROGRAM_SOURCES))
+            for name in release.PROGRAM_SOURCES:
+                target = (Path(folder) if name.startswith('Services/') else root) / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(files[name])
+            (root / 'materials.json').write_bytes(files['defaults.json'])
+            program = '''
+import sys
+sys.path.insert(0, sys.argv[1])
+from Services.Composer import Note, Plan, solve_sections
+settings = dict(key='C major',meter=(1,4),parts={'x':(60,72)})
+whole = Plan(sections=[('A',1),('B',1)],**settings).line('x',[Note(60),Note(62)])
+sections = {name: Plan(sections=[(name,1)],**settings).line('x',[Note(k)])
+            for name,k in [('A',60),('B',62)]}
+result = solve_sections(whole, sections, max_backtracks=0)
+assert result.record['stop']=='verified' and result.evidence['status']=='passed'
+from Services.Composer import export_score
+from Services.Composer.composer import decode_score, score_without_ids
+for fmt in ('musicxml', 'lilypond'):
+    restored = decode_score(export_score(result.score, fmt), fmt)
+    assert restored == score_without_ids(result.score), (fmt, restored)
+'''
+            subprocess.run([sys.executable,'-I','-S','-c',program,folder],cwd=folder,check=True)
 
     def test_rerun_from_inputs(self):
         options = dict(backend_name='probability', seed=17, count=2)

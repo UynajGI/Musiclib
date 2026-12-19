@@ -41,17 +41,20 @@ GENERATOR_V9_SOURCES = GENERATOR_V8_SOURCES + ('canon.py',)
 GENERATOR_V10_SOURCES = GENERATOR_V9_SOURCES + ('budget_search.py', 'string_fingering.py')
 GENERATOR_V11_SOURCES = GENERATOR_V10_SOURCES + ('enclosure.py',)
 GENERATOR_V12_SOURCES = GENERATOR_V11_SOURCES + ('native_audio.py',)
-PROGRAM_SOURCES = GENERATOR_V12_SOURCES + ('performance_midi.py',)
+GENERATOR_V13_SOURCES = GENERATOR_V12_SOURCES + ('performance_midi.py',)
+IO_SOURCES = ('Services/IO/musicxml.py', 'Services/IO/lilypond.py', 'Services/IO/midi.py')
+PROGRAM_SOURCES = GENERATOR_V13_SOURCES + ('section_search.py',) + IO_SOURCES
 
 
 def _program_files(inputs, program):
     root = Path(__file__).parent
-    sources = {name: (root / name).read_text(encoding='utf-8').encode() for name in PROGRAM_SOURCES}
+    sources = {name: ((root.parents[1] if name in IO_SOURCES else root) / name).read_text(encoding='utf-8').encode()
+               for name in PROGRAM_SOURCES}
     if program is not None:
         sources['caller.py'] = Path(program).read_text(encoding='utf-8').encode()
     materials = c.canonical(json.loads((root / 'materials.json').read_bytes()))
-    runtime = dict(_environment(), source_sha256={name: hashlib.sha256(data).hexdigest()
-                                                  for name, data in sources.items()})
+    hashes = {name: hashlib.sha256(data).hexdigest() for name, data in sources.items()}
+    runtime = dict(_environment(), source_manifest_version=14, source_sha256=hashes)
     return {**sources, 'inputs.json': c.canonical(inputs), 'defaults.json': materials,
             'runtime.json': c.canonical(runtime)}
 
@@ -220,14 +223,20 @@ def replay(path: str | Path, rebuild: str | Path | None) -> dict:
             raise ValueError('incomplete frozen program')
         runtime = json.loads(files['runtime.json'])
         source_hashes = runtime.get('source_sha256')
-        if isinstance(source_hashes, str):
+        if 'source_manifest_version' in runtime:
+            version = runtime['source_manifest_version']
+            if type(version) is not int or version != 14:
+                raise ValueError('unsupported frozen source manifest version')
+            if not isinstance(source_hashes, dict) or set(source_hashes) - {'caller.py'} != set(PROGRAM_SOURCES):
+                raise ValueError('incomplete frozen source manifest')
+        elif isinstance(source_hashes, str):
             source_hashes = {'work_program.py':source_hashes}
         elif not isinstance(source_hashes, dict) or set(source_hashes) - {'caller.py'} not in (
                 set(LEGACY_SOURCES), set(GENERATOR_V1_SOURCES), set(GENERATOR_V2_SOURCES),
                 set(GENERATOR_V3_SOURCES), set(GENERATOR_V4_SOURCES), set(GENERATOR_V5_SOURCES),
                 set(GENERATOR_V6_SOURCES), set(GENERATOR_V7_SOURCES), set(GENERATOR_V8_SOURCES),
                 set(GENERATOR_V9_SOURCES), set(GENERATOR_V10_SOURCES), set(GENERATOR_V11_SOURCES),
-                set(GENERATOR_V12_SOURCES), set(PROGRAM_SOURCES)):
+                set(GENERATOR_V12_SOURCES), set(GENERATOR_V13_SOURCES), set(PROGRAM_SOURCES)):
             raise ValueError('incomplete frozen source manifest')
         source_names = tuple(sorted(source_hashes))
         names = (*source_names, *fixed_names)

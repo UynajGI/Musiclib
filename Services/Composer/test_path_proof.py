@@ -30,6 +30,29 @@ def path_audit_cases():
 
 
 class PathProof(unittest.TestCase):
+    def test_breath_limit_and_rest_on_repeated_route(self):
+        base = Plan(key='C major', meter=(4, 4), sections=[('A', 1)], parts={'x': (60, 60)})
+        base = base.tempo(60).perform(seed=1).ensemble({'x': dict(instrument='flute', player='P')})
+        for steps, notes, peak in [(3, [Note(60, 4)], 12), (4, [Note(60, 4)], 16),
+                                   (4, [Note(60), Rest(2), Note(60)], 2)]:
+            with self.subTest(steps=steps, peak=peak), TemporaryDirectory() as tmp:
+                source = base.line('x', notes)
+                candidate, = solve(source).candidates
+                plan = source.media(fps=24, edges=[('A', 'A')], path=['A'] * steps, check_players=True)
+                args = plan, candidate.score, candidate.harmony
+                self.assertEqual(solve(plan).feasible, peak <= 12)
+                audit = None
+                if os.environ.get('COMPOSER_LEAN_ROOT'):
+                    audit = audit_generator(*args, Path(tmp) / 'Air.lean', Path(os.environ['COMPOSER_LEAN_ROOT']))
+                coverage = evidence_coverage(*args, audit=audit)
+                rows = {r['rule']['id']: r for r in coverage['rules']}
+                self.assertEqual(max(r['seconds'] for r in rows['path_breath']['instances']), [peak, 1])
+                for name in ('path_breath', 'path_playability'):
+                    self.assertEqual(rows[name]['truth'], peak <= 12)
+                    self.assertEqual(rows[name]['declaration'], name + '_checked')
+                    self.assertIn('pathPlayerAirOK', rows[name]['expression'])
+                self.assertTrue(rows['path_boundary']['truth'])
+
     def test_repeated_section_and_tempo_change(self):
         for label, args in path_audit_cases().items():
             with self.subTest(case=label), TemporaryDirectory() as tmp:
@@ -40,7 +63,8 @@ class PathProof(unittest.TestCase):
                 self.assertIn('path_switch_0_1', cert['scope']['score'])
                 self.assertIn('performance_clock', cert['scope']['projected'])
                 self.assertIn('media_path_section_bounds', cert['scope']['projected'])
-                self.assertTrue({'path_boundary', 'path_breath', 'path_workload'} <= set(cert['scope']['python_only']))
+                self.assertTrue({'path_boundary','path_breath','path_playability'} <= set(cert['scope']['score']))
+                self.assertNotIn('path_playability', cert['scope']['python_only'])
                 self.assertIn('inWindow a b v', cert['source'])
                 self.assertIn('pathNotes v (offset + (finish - start)) steps', cert['source'])
                 audit = None
@@ -49,7 +73,10 @@ class PathProof(unittest.TestCase):
                 coverage = evidence_coverage(*args, audit=audit)
                 rows = {r['rule']['id']: r for r in coverage['rules']}
                 self.assertTrue(rows['switch_0_1']['truth'])
-                self.assertIsNone(rows['path_playability']['declaration'])
+                self.assertEqual(rows['path_playability']['declaration'], 'path_playability_checked')
+                self.assertEqual(rows['path_playability']['truth'], valid)
+                self.assertTrue(rows['path_breath']['truth'])
+                self.assertTrue(rows['path_boundary']['truth'])
                 row = rows['path_switch_0_1']
                 self.assertEqual(row['rule']['kind'], 'path_instrument_change')
                 self.assertEqual(row['declaration'], 'path_switch_0_1_checked')
@@ -133,14 +160,14 @@ class PathProof(unittest.TestCase):
                          '4589a3ca064a9167ef4d251de66e5b0b85812b3a39e40a72d3f5eace4d2bbb61')
         rules = version['spec']['generator']['record']['rules']
         summary, = [r for r in rules if r['id'] == 'path_playability']
-        self.assertEqual((summary['version'], summary['lean']), (2, None))
+        self.assertEqual((summary['version'], summary['lean']), (4, 'path_playability_checked'))
         pair, = [r for r in rules if r['id'] == 'path_switch_0_1']
         self.assertEqual(pair['lean'], 'path_switch_0_1_checked')
         with self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
             replay_generator(version, None, archived_source=source)
         historical = deepcopy(version)
         frozen = historical['spec']['generator']
-        frozen['record']['rules'] = [dict(r, version=1) if r['id'] == 'path_playability' else r
+        frozen['record']['rules'] = [dict(r, version=1, lean=None) if r['id'] == 'path_playability' else r
                                      for r in rules if r['id'] != 'path_switch_0_1']
         from Services.Composer.test_legacy_evidence import resign
         resign(historical)
@@ -211,8 +238,9 @@ class PathProof(unittest.TestCase):
         switch, = [row for row in rows.values() if row['rule']['kind'] == 'path_instrument_change']
         self.assertTrue(switch['truth'])
         self.assertEqual(switch['instances'][0]['changes'][0]['player'], 'R')
-        self.assertTrue(any(item['rule'] == 'path_playability' and item['reason'] == 'missing_declaration'
-                            for item in coverage['missing']))
+        self.assertFalse(rows['path_boundary']['truth'])
+        self.assertFalse(rows['path_playability']['truth'])
+        self.assertEqual(rows['path_playability']['declaration'], 'path_playability_checked')
         if os.environ.get('COMPOSER_LEAN_ROOT'):
             with TemporaryDirectory() as tmp:
                 audit = audit_generator(target, candidate.score, candidate.harmony, Path(tmp) / 'PathBoundary.lean',
@@ -251,10 +279,20 @@ class PathProof(unittest.TestCase):
                 version = c.current(project)
                 rules = version['spec']['generator']['record']['rules']
                 by_id = {r['id']: r for r in rules}
-                self.assertEqual(by_id['path_playability']['version'], 3)
+                self.assertEqual(by_id['path_playability']['version'], 4)
                 self.assertEqual(by_id['path_workload_0']['lean'], 'path_workload_0_checked')
                 modern = replay_generator(version, None)
-                source = modern['source'].replace(_PATH_WORKLOAD, _PATH_WORKLOAD_V1).encode()
+                self.assertIn('path_playability_checked', modern['expected'])
+                v3 = _certificate(target, picked.score, picked.harmony, picked.evidence, None,
+                                  legacy_path_summary=True)
+                old = deepcopy(version)
+                old_summary = next(r for r in old['spec']['generator']['record']['rules'] if r['id']=='path_playability')
+                old_summary.update(version=3, lean=None)
+                resign(old)
+                self.assertEqual(replay_generator(old, None, archived_source=v3['source'].encode()), v3)
+                with self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
+                    replay_generator(version, None, archived_source=v3['source'].encode())
+                source = v3['source'].replace(_PATH_WORKLOAD, _PATH_WORKLOAD_V1).encode()
                 self.assertEqual(sha256(source).hexdigest(), source_hash)
                 earlier = _certificate(target, picked.score, picked.harmony, picked.evidence, None,
                                        legacy_path_workload=True)
@@ -268,14 +306,14 @@ class PathProof(unittest.TestCase):
                     if drop:
                         old_rules[:] = [r for r in old_rules if r['id'] != 'path_workload_0']
                     if downgrade:
-                        next(r for r in old_rules if r['id'] == 'path_playability')['version'] = previous
+                        next(r for r in old_rules if r['id'] == 'path_playability').update(version=previous, lean=None)
                     resign(old_version)
                     if not (drop and downgrade):
                         with self.assertRaisesRegex(ValueError, 'stale generator verification'):
                             replay_generator(old_version, None, archived_source=source)
                 proof = replay_generator(old_version, None, archived_source=source)
                 self.assertEqual(proof['source_sha256'], c.digest(source.decode()))
-                self.assertEqual(proof['expected'], modern['expected'])
+                self.assertEqual(proof['expected'], v3['expected'])
                 self.assertEqual(replay_generator(old_version, None, archived_source=earlier['source'].encode()), earlier)
                 with self.assertRaisesRegex(ValueError, 'reconstruction mismatch'):
                     replay_generator(old_version, None, archived_source=source + b'\n')

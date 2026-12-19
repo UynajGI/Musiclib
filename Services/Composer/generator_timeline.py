@@ -112,6 +112,7 @@ def declarations(data, fingerings=None):
         if data['media'].get('check_players'):
             names.extend('path_' + name for name, *_ in _change_pairs(data))
             names.extend(f'path_workload_{i}' for i, _ in enumerate(data.get('workloads', {})))
+            names.extend(['path_boundary', 'path_breath', 'path_playability'])
     if data.get('window_proof')==1:
         names.extend(f'layers_{i}' for i,_ in enumerate(data.get('layers',[])))
         if 'ensemble' in data:
@@ -636,7 +637,52 @@ _PATH_WORKLOAD_V1 = _PATH_LOAD_CHECK.format(
     cuts='(notes.flatMap fun p ↦ [p.1, p.2]).mergeSort (fun a b ↦ decide (a ≤ b))')
 
 
-def _path_changes(lines, data, score, pairs, test, *, include_workloads):
+_PATH_BREATH = '''
+abbrev PathNote := Duration × Duration × Nat × Nat × Duration
+
+def pathInsertNote (n : PathNote) : List PathNote → List PathNote
+  | [] => [n]
+  | x :: xs =>
+    if n.1 < x.1 ∨ (n.1 = x.1 ∧ (n.2.1 < x.2.1 ∨
+        (n.2.1 = x.2.1 ∧ n.2.2.1 ≤ x.2.2.1))) then n :: x :: xs
+    else x :: pathInsertNote n xs
+
+def pathAirOK (start last : Duration) (instrument : Nat) : List PathNote → Bool
+  | [] => true
+  | (a, b, _, inst, limit) :: rest =>
+    let reset := decide (instrument ≠ inst ∨ last < a)
+    let onset := if reset then a else start
+    decide (limit = 0 ∨ b ≤ onset + limit) &&
+      pathAirOK onset (if reset then b else max last b) inst rest
+
+def pathPlayerAirOK (parts : List (Voice × Nat × Nat × Duration)) : Bool :=
+  let groups := parts.mapM fun (v, rank, inst, limit) ↦ do
+    let notes ← pathNotes v 0 pathSections
+    return notes.map fun (a, b) ↦ (a, b, rank, inst, limit)
+  match groups with
+  | none => true
+  | some rows => pathAirOK 0 0 0 (rows.flatten.foldr pathInsertNote [])
+'''
+
+
+def _path_summary(lines, data, checks, expressions, test):
+    lines.append(_PATH_BREATH)
+    players = {}
+    instruments = sorted({cfg['instrument'] for cfg in data['ensemble'].values()})
+    for rank, part in enumerate(sorted(data['names'])):
+        cfg = data['ensemble'][part]
+        instrument = instruments.index(cfg['instrument']) + 1
+        limit = cfg['model']['breath_seconds'] or 0
+        players.setdefault(cfg['player'], []).append(f'({_voice(data, part)}, {rank}, {instrument}, {_dur(limit)})')
+    boundary = 'certifiedScore.voices.all fun v ↦ (pathNotes v 0 pathSections).isSome'
+    air = ' && '.join('pathPlayerAirOK [' + ', '.join(parts) + ']' for parts in players.values())
+    test(lines, 'path_boundary', boundary, not any(r['kind']=='path_boundary' for r in checks))
+    test(lines, 'path_breath', air, all(r['valid'] for r in checks if r['kind']=='path_breath'))
+    expr = ' && '.join(f'({term})' for term in [boundary, air, *expressions])
+    test(lines, 'path_playability', expr, all(r['valid'] for r in checks))
+
+
+def _path_changes(lines, data, score, pairs, test, *, include_workloads, checks):
     from .ensemble import performance_times, workloads
     voices = {p: c._time_voice(v) for p, v in zip(data['names'], score['voices'], strict=True)}
     clock = performance_times(data, voices)
@@ -658,6 +704,7 @@ def _path_changes(lines, data, score, pairs, test, *, include_workloads):
                     crossing.add(part)
                 active[part].append((offset + clock[a] - clock[start], offset + clock[b] - clock[start]))
         offset += clock[stop] - clock[start]
+    expressions = []
     for name, i, j, ms in pairs:
         x, y = data['names'][i], data['names'][j]
         gap = q(ms) / 1000
@@ -665,18 +712,21 @@ def _path_changes(lines, data, score, pairs, test, *, include_workloads):
             b + gap <= t or u + gap <= a for a, b in active[x] for t, u in active[y])
         expr = f'pathSwitchOK {_dur(gap)} {_voice(data, x)} {_voice(data, y)}'
         test(lines, 'path_' + name, expr, valid)
-    if not include_workloads or not data.get('workloads'):
-        return
-    lines.append(_PATH_WORKLOAD)
-    route = {p: [(a, b, True) for a, b in spans] for p, spans in active.items()}
-    seconds = {t: t for spans in active.values() for span in spans for t in span}
-    loads = workloads(data, route, seconds)
-    for i, (player, cfg) in enumerate(data['workloads'].items()):
-        parts = [p for p in voices if data['ensemble'][p]['player'] == player]
-        refs = ', '.join(_voice(data, p) for p in parts)
-        width, limit = (q(cfg[k]) / 1000 for k in ('window_ms', 'max_active_ms'))
-        expr = f'pathWorkloadOK {_dur(width)} {_dur(limit)} [{refs}]'
-        test(lines, f'path_workload_{i}', expr, crossing.isdisjoint(parts) and loads[player]['valid'])
+        expressions.append(expr)
+    if include_workloads and data.get('workloads'):
+        lines.append(_PATH_WORKLOAD)
+        route = {p: [(a, b, True) for a, b in spans] for p, spans in active.items()}
+        seconds = {t: t for spans in active.values() for span in spans for t in span}
+        loads = workloads(data, route, seconds)
+        for i, (player, cfg) in enumerate(data['workloads'].items()):
+            parts = [p for p in voices if data['ensemble'][p]['player'] == player]
+            refs = ', '.join(_voice(data, p) for p in parts)
+            width, limit = (q(cfg[k]) / 1000 for k in ('window_ms', 'max_active_ms'))
+            expr = f'pathWorkloadOK {_dur(width)} {_dur(limit)} [{refs}]'
+            test(lines, f'path_workload_{i}', expr, crossing.isdisjoint(parts) and loads[player]['valid'])
+            expressions.append(expr)
+    if checks is not None:
+        _path_summary(lines, data, checks, expressions, test)
 
 
 _MEDIA = '''
@@ -747,7 +797,7 @@ def speciesOK (x y : Voice) (limit lo hi : Nat) : Bool :=
 
 
 def emit(lines, data, score, report, analysis, test, *, include_relative, include_path_changes,
-         include_path_workloads):
+         include_path_workloads, include_path_summary):
     structure = (data.get('phrases') or data.get('textures') or data.get('contours') or
                  any(g['hard'] for g in data['grammars']))
     ordinary = 'track' in data and not data['chorale']
@@ -788,8 +838,11 @@ def emit(lines, data, score, report, analysis, test, *, include_relative, includ
             scope.append(name)
         if include_path_changes and data['media'].get('check_players'):
             pairs = list(_change_pairs(data))
-            if pairs or include_path_workloads and data.get('workloads'):
-                _path_changes(lines, data, score, pairs, test, include_workloads=include_path_workloads)
+            if include_path_summary or pairs or include_path_workloads and data.get('workloads'):
+                _path_changes(lines, data, score, pairs, test, include_workloads=include_path_workloads,
+                              checks=report['media']['players'] if include_path_summary else None)
+                if include_path_summary:
+                    scope.extend(['path_boundary', 'path_breath', 'path_playability'])
                 scope.extend('path_' + name for name, *_ in pairs)
                 if include_path_workloads:
                     scope.extend(f'path_workload_{i}' for i, _ in enumerate(data.get('workloads', {})))

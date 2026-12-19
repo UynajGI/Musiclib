@@ -56,6 +56,50 @@ class DrumLines(unittest.TestCase):
 
 
 class FirstSpecies(unittest.TestCase):
+    def test_pitch_enumeration(self):
+        from itertools import product
+        from Services.Composer import first_species_rows
+        from Services.Composer.generator_check import midi
+
+        cf = [60, 62, 60]
+        domains = [[48, 53, 60, 67, 72], [64, 65, 66, 69, 71], [48, 60, 67, 72]]
+        base = Plan(key='C major', meter=(3,4), sections=[('a',1)], parts={'cp':(48,72),'cf':(60,62)})
+        base = base.line('cf', [Note(k) for k in cf]).line('cp', [Note(d) for d in domains])
+        for motion, limit in [((0,24),3), ((2,2),2), ((3,7),2), ((0,24),1), ((25,30),3)]:
+            plan = base.first_species('cp', cantus='cf', motion=motion, max_perfect=limit)
+            scores = solve(plan, max_solutions=None, propagate=False)
+            self.assertEqual(scores.record['stop'], 'exhausted')
+            expected = sorted(list(map(midi, c.score['voices'][0])) for c in scores.candidates)
+            result = first_species_rows(cf, domains, motion=motion, max_perfect=limit, max_solutions=None)
+            self.assertEqual((result['stop'],result['complete']), ('exhausted',True))
+            self.assertEqual(result['rows'], expected)
+            for row in product(*domains):
+                single = first_species_rows(cf, [[k] for k in row], motion=motion, max_perfect=limit)
+                self.assertEqual(single['rows'], [list(row)] if list(row) in expected else [])
+
+    def test_pitch_budgets_and_domains(self):
+        from Services.Composer import first_species_rows
+
+        args = dict(cantus=[60,62,60], domains=[[72,67,72],range(65,72),[67,72]],
+                    motion=(0,24), max_perfect=3, max_solutions=None)
+        full = first_species_rows(**args)
+        self.assertGreater(len(full['rows']), 1)
+        self.assertEqual(full['rows'], sorted(map(list,set(map(tuple,full['rows'])))))
+        first = first_species_rows(**dict(args,max_solutions=1))
+        self.assertEqual((first['stop'],first['complete'],first['rows']), ('max_solutions',False,full['rows'][:1]))
+        for n in (0, 1, first['nodes'], full['nodes']-1):
+            partial = first_species_rows(**args,max_nodes=n)
+            self.assertEqual((partial['stop'],partial['complete'],partial['nodes']), ('max_nodes',False,n))
+            self.assertEqual(partial['rows'],full['rows'][:len(partial['rows'])])
+        self.assertEqual(first_species_rows(**args,max_nodes=full['nodes']),full)
+        for change in (dict(cantus=[60]),dict(cantus=[60,True,60]),dict(cantus=[60,128,60]),
+                       dict(domains=[[72],[71]]),dict(domains=[[72],[],[72]]),dict(domains=[[72],[True],[72]]),
+                       dict(domains=[[72],[71],[-1]]),dict(max_perfect=False),dict(max_perfect=-1),
+                       dict(motion=(1,0)),dict(motion=(0,True)),dict(motion=(1,)),dict(max_nodes=-1),
+                       dict(max_nodes=False),dict(max_solutions=0),dict(max_solutions=True)):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                first_species_rows(**dict(args,**change))
+
     def test_restore_requires_both_hard_rules(self):
         p = Plan(key='C major',meter=(3,4),sections=[('a',1)],parts={'cp':(65,76),'cf':(60,62)})
         p = p.line('cf',[Note(60),Note(62),Note(60)]).line('cp',[Note(72),Note(71),Note(72)])
@@ -1158,6 +1202,37 @@ class Search(unittest.TestCase):
 
 
 class Binding(unittest.TestCase):
+    def test_tied_material_fit_and_provenance(self):
+        from Services.Composer import build_score
+        notes = [dict(pitch=60, duration=[2,3], velocity=67, tie=t) for t in ('start','continue','stop')]
+        source = build_score([notes+[None]])
+        before = deepcopy(source)
+        ids = [e['id'] for e in source['voices'][0][:3]]
+        for mode, beats, durations in [('loop',4,[[2,1],[1,1],[1,1]]), ('crop',1,[[1,1]])]:
+            base = Plan(key='C major',meter=(beats,4),sections=[('A',1)],parts={'x':(60,65)})
+            plan = base.bind('x',score=source,fit=mode)
+            result = solve(Plan.restore(json.loads(plan.raw)))
+            c = result.candidates[0]
+            line = c.score['voices'][0]
+            self.assertEqual([e['duration'] for e in line],durations)
+            self.assertFalse(any('tie' in e for e in line))
+            self.assertEqual(line[-1]['velocity'],67)
+            mapping = c.evidence['bindings']['x']['events']
+            self.assertEqual(mapping[-1]['source_ids'],ids)
+            self.assertEqual(mapping[-1]['trimmed'],[1,1])
+            self.assertEqual(mapping[-1]['cycle'],int(mode=='loop'))
+            replay_generator(current(result.select(c).commit()),None)
+            bad = plan.data
+            bad['bindings']['x']['events'][0]['source_ids'].pop()
+            with self.assertRaisesRegex(ValueError,'material binding'):
+                Plan.restore(bad)
+        self.assertEqual(source,before)
+        base = Plan(key='C major',meter=(4,4),sections=[('A',1)],parts={'x':(60,65)})
+        for row in ([notes[0]], [notes[2]], [notes[0],None], [notes[0],dict(notes[2],pitch=61)],
+                    [dict(notes[0],pitch=None),dict(notes[2],pitch=None)], [notes[0],dict(notes[2],velocity=68)]):
+            with self.subTest(row=row), self.assertRaisesRegex(ValueError,'source tie'):
+                base.bind('x',score=build_score([row]),fit='loop')
+
     def test_adapt_and_replay(self):
         from Services.Composer import build_score
         base = Plan(key='C major',meter=(2,4),sections=[('A',2)],parts={'x':(60,65),'y':(60,65)},

@@ -60,6 +60,13 @@ def integer(node):
     return int(value)
 
 
+def written_interval(shift):
+    octaves, semitones = divmod(abs(shift), 12)
+    sign = 1 if shift >= 0 else -1
+    steps = (0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6)[semitones]
+    return sign * octaves, sign * steps, sign * semitones
+
+
 def transpose_pitch(pitch, steps, semitones):
     letters = 'CDEFGAB'
     natural = (0,2,4,5,7,9,11)

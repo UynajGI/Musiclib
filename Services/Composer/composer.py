@@ -34,7 +34,8 @@ def digest(value: Any) -> str:
 
 
 def rational(value: Any) -> Fraction:
-    if not isinstance(value, (list, tuple)) or len(value) != 2 or any(type(x) is not int for x in value) or value[1] <= 0:
+    if (not isinstance(value, (list, tuple)) or len(value) != 2
+            or type(value[0]) is not int or type(value[1]) is not int or value[1] <= 0):
         raise ValueError("duration/time must be a [numerator, positive denominator] pair")
     return Fraction(value[0], value[1])
 
@@ -106,13 +107,14 @@ def score_without_ids(score: dict) -> dict:
 def score_events(score: dict) -> dict[str, tuple[int, int, dict]]:
     result = {}
     for vi, voice in enumerate(score["voices"]):
-        cursor = Fraction(0)
         for ei, event in enumerate(voice):
-            eid = event.setdefault("id", event_id())
+            if 'id' not in event:
+                event['id'] = event_id()
+            eid = event['id']
             if eid in result:
                 raise ValueError(f"duplicate event id: {eid}")
             result[eid] = (vi, ei, event)
-            cursor += rational(event["duration"])
+            rational(event['duration'])
     return result
 
 
@@ -491,6 +493,8 @@ def _item_matches(item: dict, event: dict) -> bool:
 def conflicts(spec: dict, score: dict) -> list[dict]:
     result = []
     index = score_events(score)
+    if not spec['controls']['locked'] and not spec['controls']['hard']:
+        return result
     locations = {e['id']: (vi, start) for vi, line in enumerate(score['voices']) for start, _, e in _time_voice(line)}
     def location(eid):
         if eid not in locations:
@@ -603,9 +607,9 @@ def _time_voice(voice: list[dict]) -> list[tuple[Fraction, Fraction, dict]]:
     cursor = Fraction(0)
     out = []
     for event in voice:
-        duration = rational(event["duration"])
-        out.append((cursor, cursor + duration, event))
-        cursor += duration
+        stop = cursor + rational(event["duration"])
+        out.append((cursor, stop, event))
+        cursor = stop
     return out
 
 
@@ -647,20 +651,24 @@ def _parallel_perfect(score: dict, segments: list[dict] | None = None) -> list[d
                 left,right,event = voice[indices[vi]]
                 if left<=a and b<=right and event.get('pitch'):
                     active.append((vi,indices[vi],event['pitch']))
-            windows.append((a, active))
-        for previous, current in zip(windows, windows[1:]):
-            prior_map = {vi: (ei, pitch) for vi, ei, pitch in previous[1]}
-            current_map = {vi: (ei, pitch) for vi, ei, pitch in current[1]}
-            for vi in sorted(prior_map.keys() & current_map.keys()):
-                for vj in sorted(x for x in prior_map.keys() & current_map.keys() if x > vi):
-                    left0, right0 = prior_map[vi][1], prior_map[vj][1]
-                    left1, right1 = current_map[vi][1], current_map[vj][1]
-                    quality = _parallel_quality(left0,right0,left1,right1)
-                    if quality is not None:
-                        findings.append(dict(kind='parallel-perfect', start=[current[0].numerator, current[0].denominator],
-                            voices=[vi, vj], events=[prior_map[vi][0], prior_map[vj][0],
-                                                     current_map[vi][0], current_map[vj][0]],
-                            quality=list(quality)))
+            windows.append(([a.numerator, a.denominator], {vi: (ei, pitch) for vi, ei, pitch in active}))
+        findings.extend(_parallel_windows(windows))
+    return findings
+
+
+def _parallel_windows(windows):
+    from itertools import combinations
+    findings = []
+    previous = {}
+    for start, current in windows:
+        moving = [vi for vi in current if vi in previous and current[vi][0] != previous[vi][0]]
+        for vi, vj in combinations(moving, 2):
+            quality = _parallel_quality(previous[vi][1], previous[vj][1], current[vi][1], current[vj][1])
+            if quality is not None:
+                findings.append(dict(kind='parallel-perfect', start=list(start), voices=[vi, vj],
+                                     events=[previous[vi][0], previous[vj][0], current[vi][0], current[vj][0]],
+                                     quality=list(quality)))
+        previous = current
     return findings
 
 
@@ -739,6 +747,8 @@ def _verify_rules(score: dict, spec: dict) -> tuple[list[dict], dict]:
     """Evaluate explicit musical and media rules against final score events."""
     errors: list[dict] = []
     evidence: dict = {}
+    if not spec.get('rules'):
+        return errors, evidence
     timed = [_time_voice(voice) for voice in score['voices']]
     known = {'quartet', 'meter', 'tempo', 'form', 'sample-family', 'sections', 'motif-return',
              'pitch-class-set', 'prime-row', 'chord-bass', 'lyrics-alignment', 'cue-timing',
@@ -1522,9 +1532,8 @@ def rewrite(project: dict, score: dict, *, writable: list[dict], spec: dict | No
                    rational(s['start']) <= row[1] < row[2] <= rational(s['end'])) for s in writable)
     outside = {key for key in changed for table in (left, right)
                if key in table and not permitted(key, table[key])}
-    outside.update(key for key in changed if key in {s['target']['event_id'] for s in parent['spec']['controls']['locked']})
     if outside:
-        raise ValueError(f"rewrite changed locked/out-of-scope events: {sorted(outside)}")
+        raise ValueError(f"rewrite changed out-of-scope events: {sorted(outside)}")
     actual_spec = copy.deepcopy(spec or parent['spec'])
     validate_spec(actual_spec)
     if actual_spec.get('family') != parent['spec'].get('family'):
@@ -1979,20 +1988,18 @@ def export_version(version: dict, fmt: str) -> bytes:
             attributes.find('divisions').text = str(divisions)
             shift = instruments(version)[vi].get('written_shift',0)
             if shift:
-                octaves, semitones = divmod(abs(shift),12)
-                sign = 1 if shift > 0 else -1
-                steps = (0,1,1,2,2,3,4,4,5,5,6,6)[semitones]
+                octaves, steps, semitones = _io_module('musicxml').written_interval(shift)
                 transpose = ET.SubElement(attributes,'transpose')
-                ET.SubElement(transpose,'diatonic').text = str(-sign*steps)
-                ET.SubElement(transpose,'chromatic').text = str(-sign*semitones)
+                ET.SubElement(transpose,'diatonic').text = str(-steps)
+                ET.SubElement(transpose,'chromatic').text = str(-semitones)
                 if octaves:
-                    ET.SubElement(transpose,'octave-change').text = str(-sign*octaves)
+                    ET.SubElement(transpose,'octave-change').text = str(-octaves)
             originals = first.findall('note')
             for note in originals:
                 first.remove(note)
             for (a,b,event),original in zip(_time_voice(version['score']['voices'][vi]), originals, strict=True):
                 if shift and event['pitch']:
-                    written = _io_module('musicxml').transpose_pitch(event['pitch'],sign*(7*octaves+steps),shift)
+                    written = _io_module('musicxml').transpose_pitch(event['pitch'],7*octaves+steps,shift)
                     for tag,field in [('step','letter'),('alter','alter'),('octave','octave')]:
                         original.find('pitch/'+tag).text = str(written[field])
                 cursor = a

@@ -9,7 +9,10 @@ import random
 import statistics
 from time import perf_counter_ns
 
-from composer_peers import KEYS, ROMAN, digest
+if __package__:
+    from .composer_peers import KEYS, ROMAN, digest
+else:
+    from composer_peers import KEYS, ROMAN, digest
 
 
 PARTS = ('s', 'a', 't', 'b')
@@ -213,7 +216,36 @@ def paired_mean(deltas):
     return dict(mean=statistics.fmean(deltas), bootstrap95=[means[49], means[1949]])
 
 
-def compare(reports, start, count):
+def resolved_comparison(reports, budget_ms):
+    if type(budget_ms) is not int or budget_ms <= 0:
+        raise ValueError('positive per-case budget in milliseconds required')
+    if [r['engine'] for r in reports] != ['musiclib-dp', 'musiclang']:
+        raise ValueError('resolved comparison requires musiclib-dp and musiclang')
+    rows = []
+    for left, right in zip(*(r['rows'] for r in reports), strict=True):
+        pair = dict(seed=left['case']['seed'])
+        for engine, row in zip(('musiclib-dp', 'musiclang'), (left, right), strict=True):
+            check = row['check']
+            failures = list(check['violations'])
+            if check.get('unresolved'):
+                failures.append('resolution')
+            if row['elapsed_ns'] > budget_ms * 1_000_000:
+                failures.append('deadline')
+            pair[engine] = dict(passed=not failures, violations=failures,
+                                cost=None if failures else check['inner_cost'])
+        rows.append(pair)
+    summary = {}
+    for engine in ('musiclib-dp', 'musiclang'):
+        summary[engine] = dict(passed=sum(row[engine]['passed'] for row in rows),
+                               violations=Counter(v for row in rows for v in row[engine]['violations']))
+    deltas = [row['musiclib-dp']['cost'] - row['musiclang']['cost'] for row in rows
+              if row['musiclib-dp']['passed'] and row['musiclang']['passed']]
+    return dict(budget_ms=budget_ms, objective='minimum_sum_absolute_inner_semitone_motion',
+                require_complete=False, count=len(rows), both=len(deltas), summary=summary,
+                inner_cost=paired_mean(deltas), higher=sum(d > 0 for d in deltas), pairs=rows)
+
+
+def compare(reports, start, count, *, budget_ms=None):
     engines = tuple(report.get('engine') for report in reports)
     order = ('musiclib-weighted', 'musiclib-complete', 'musiclib-dp', 'musiclib', 'musiclang')
     if len(engines) != 2 or any(e not in order for e in engines) or order.index(engines[0]) >= order.index(engines[1]):
@@ -252,8 +284,11 @@ def compare(reports, start, count):
                   inner_cost=paired_mean(deltas), lower=sum(d < 0 for d in deltas), equal=deltas.count(0),
                   higher=sum(d > 0 for d in deltas),
                   mean_inner={e: statistics.fmean(p[e]['inner_cost'] for p in both) if both else None for e in engines})
-    return dict(task='voicing', hashes=list(map(digest, reports)), summary=list(map(summarize, reports)),
-                paired=paired, pairs=pairs)
+    result = dict(task='voicing', hashes=list(map(digest, reports)), summary=list(map(summarize, reports)),
+                  paired=paired, pairs=pairs)
+    if budget_ms is not None:
+        result['resolved'] = resolved_comparison(reports, budget_ms)
+    return result
 
 
 def main():
@@ -263,11 +298,15 @@ def main():
     parser.add_argument('--reports', type=Path, nargs=2, metavar=('LEFT', 'RIGHT'))
     parser.add_argument('--start', type=int, default=0)
     parser.add_argument('--count', type=int, default=240)
+    parser.add_argument('--budget-ms', type=int, help='score resolved outputs delivered within this per-case deadline')
     args = parser.parse_args()
+    if args.budget_ms is not None and (args.engine != 'compare' or args.budget_ms <= 0):
+        parser.error('positive --budget-ms is for comparison only')
     if args.count < 1 or args.start < 0 or args.start + args.count > 2**32 or (args.engine == 'compare') != bool(args.reports):
         parser.error('expected uint32 seeds, positive count and two reports for comparison only')
     if args.engine == 'compare':
-        result = compare([json.loads(p.read_bytes()) for p in args.reports], args.start, args.count)
+        result = compare([json.loads(p.read_bytes()) for p in args.reports], args.start, args.count,
+                         budget_ms=args.budget_ms)
         summary = result['summary']
         print(json.dumps(result['paired']))
     else:

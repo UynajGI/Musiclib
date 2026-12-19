@@ -3,8 +3,8 @@ from itertools import groupby, product
 from time import perf_counter
 
 from . import composer as c
-from .generator_harmony import tones, track
-from .generator_plan import Note, Plan, Relative, Rest, _bound_material, boundary, harmony_at, pair, q
+from .generator_harmony import slot, tones, track
+from .generator_plan import Note, Plan, Relative, Rest, _bound_material, boundary, harmony_at, pair, q, rhythm_options
 
 
 def _model(family, program, low, high, shift, capacity, span, breath, techniques):
@@ -85,21 +85,61 @@ def assign_players(plan, choices, *, registry=None, seed=0, max_assignments=128,
     return None,report
 
 
-def expand_ensemble(plan, score, harmony, choices, *, doublings=None, lines=None, replacements=None,
-                    registry=None, seed=0, max_assignments=128, max_nodes=50000, timeout_ms=None):
+def _verify_source(plan, score, harmony):
     from .generator_check import verify_plan
+    source = verify_plan(plan, score, harmony)
+    if source['status'] != 'passed':
+        raise ValueError(f"invalid source score: check plan locks and constraints: {source['violations']}")
+
+
+def _merge_line(target, origins, voices, end, ids):
+    notes = sorted((a, b, part, e) for part in origins for a, b, e in c._time_voice(voices[part])
+                   if e['pitch'] is not None)
+    line, mapping = [], []
+
+    def append(event):
+        name = f'merge:{target}:{len(line)}'
+        while name in ids:
+            name += '_'
+        ids.add(name)
+        line.append(dict(event, id=name))
+        return name
+
+    stop = q(0)
+    for a, b, part, event in notes:
+        if a < stop:
+            last = mapping[-1]
+            return None, mapping, dict(kind='merge_overlap', target=target, start=pair(a), end=pair(min(b, stop)),
+                                        parts=[last['part'], part], events=[last['event'], event['id']])
+        if a > stop:
+            append(dict(pitch=None, duration=pair(a-stop)))
+        mapping.append(dict(part=part, event=event['id'], target_event=append(event), start=pair(a), end=pair(b)))
+        stop = b
+    if stop < end:
+        append(dict(pitch=None, duration=pair(end-stop)))
+    return line, mapping, None
+
+
+def expand_ensemble(plan, score, harmony, choices, *, doublings=None, lines=None, replacements=None, merges=None,
+                    registry=None, seed=0, max_assignments=128, max_nodes=50000, timeout_ms=None):
     data = plan.data
     if 'ensemble' not in data or data.get('phrases') or data.get('chorale') or data.get('pedal_bass'):
         raise ValueError('expected ensemble without phrase domains, strict chorale or pedal bass')
-    source = verify_plan(plan, score, harmony)
-    if source['status'] != 'passed':
-        raise ValueError(f"invalid source score: {source['violations']}")
+    _verify_source(plan, score, harmony)
     doublings, lines, replacements = doublings or {}, lines or {}, replacements or {}
+    merges = {} if merges is None else merges
     names = set(data['names'])
-    if (not choices or names.intersection(choices) or set(choices) != set(doublings) | set(lines)
-            or set(doublings).intersection(lines) or any(not isinstance(p, str) or not p for p in choices)
+    if (not isinstance(merges, dict) or not choices or names.intersection(choices)
+            or set(choices) != set(doublings) | set(lines) | set(merges)
+            or len(choices) != len(doublings) + len(lines) + len(merges)
+            or any(not isinstance(p, str) or not p for p in choices)
             or any(not isinstance(row, (list, tuple)) or not row for row in choices.values())):
-        raise ValueError('each new part needs one line or doubling and a list of assignments')
+        raise ValueError('each new part needs one line, doubling or merge and a list of assignments')
+    for part, origins in merges.items():
+        if (not isinstance(origins, (list, tuple)) or len(origins) < 2
+                or any(not isinstance(p, str) or p not in names or p in replacements for p in origins)
+                or len(set(origins)) != len(origins)):
+            raise ValueError('merge requires distinct, unchanged source parts: ' + part)
     if not set(replacements) <= names:
         raise ValueError('replacement requires an existing part')
     for part in replacements:
@@ -126,7 +166,20 @@ def expand_ensemble(plan, score, harmony, choices, *, doublings=None, lines=None
     meters = data.pop('part_meters', {})
     controls = data['controls']
     data.update(lines={}, rhythms={}, controls=[r for r in controls if r['kind'] != 'part_downbeat'])
-    for part, voice in zip(data['names'], score['voices'], strict=True):
+    voices = dict(zip(data['names'], score['voices'], strict=True))
+    changes = dict(source_sha256=c.digest(score), preserved=sorted(names - set(replacements)),
+                   replaced=sorted(replacements), added=list(choices))
+    if merges:
+        ids = set(c.score_events(score))
+        changes['merged'] = {}
+        for target, origins in merges.items():
+            line, mapping, conflict = _merge_line(target, origins, voices, end, ids)
+            if conflict:
+                return None, dict(changes, status='infeasible_in_domain', conflict=conflict, attempts=[], nodes=0,
+                                  seed=seed, max_assignments=max_assignments, max_nodes=max_nodes, timeout_ms=timeout_ms)
+            voices[target] = line
+            changes['merged'][target] = mapping
+    for part, voice in voices.items():
         if part not in replacements:
             data['lines'][part], _ = _bound_material(part, dict(version=1, voices=[voice]), 'exact', end)
     data['names'].extend(choices)
@@ -144,17 +197,78 @@ def expand_ensemble(plan, score, harmony, choices, *, doublings=None, lines=None
     expanded = expanded.require(harmony_at(list(range(len(harmony)))) == harmony)
     result, report = assign_players(expanded, assignments, registry=models, seed=seed,
                                     max_assignments=max_assignments, max_nodes=max_nodes, timeout_ms=timeout_ms)
-    report.update(source_sha256=c.digest(score), preserved=sorted(names - set(replacements)),
-                  replaced=sorted(replacements), added=list(choices))
+    report.update(changes)
     return result, report
 
 
-def _keyboard_notes(data, score):
+def _match_chords(data, items, line, choices):
+    for item, (a, _, event) in zip(items, line, strict=True):
+        relative = item.get('relative', {})
+        if relative.get('reference') != 'chord' or event['pitch'] is None:
+            continue
+        i = slot(data, a)
+        key = c._midi_pitch(event['pitch'])
+        ref = Relative(**relative)
+        choices[i] = [s for s in choices[i] if ref.matches(key, tones(data, i, s))]
+
+
+def _source_harmony(data, score):
+    choices = [span['choices'] for span in track(data)]
+    for row in data['controls']:
+        if row['kind'] == 'harmony_at':
+            for i, symbol in zip(row['bars'], row['values'], strict=True):
+                choices[i] = [s for s in choices[i] if s == symbol]
+    for part, voice in zip(data['names'], score['voices'], strict=True):
+        if not data['locks'].get(part) or part not in data['lines']:
+            continue
+        _match_chords(data, data['lines'][part], c._time_voice(voice), choices)
+    if not all(choices):
+        raise ValueError('invalid source score: harmony conflicts with plan locks')
+    return choices
+
+
+def _check_locked_rhythm(data, part, line, choices):
+    from .generator_check import _material
+    cursor, previous = 0, None
+    for bar in range(data['bars']):
+        stop = boundary(data, bar+1)
+        begin = cursor
+        while cursor < len(line) and line[cursor][0] < stop:
+            cursor += 1
+        segment = line[begin:cursor]
+        for row in rhythm_options(data, part, bar):
+            if len(row) != len(segment):
+                continue
+            possible = choices.copy()
+            _match_chords(data, row, segment, possible)
+            if not all(possible):
+                continue
+            chords = [tones(data, i, symbols[0]) for i, symbols in enumerate(possible)]
+            if _material(row, segment, chords, data, previous):
+                break
+        else:
+            raise ValueError(f'score conflicts with rhythm lock: {part} bar {bar}')
+        if data['version'] >= 2:
+            for _, _, event in segment:
+                if event['pitch'] is not None:
+                    previous = c._midi_pitch(event['pitch'])
+
+
+def _keyboard_notes(plan, data, score, harmony):
     c.validate_score(score)
     if any(not e.get('id') or 'pitch' not in e for line in score['voices'] for e in line):
         raise ValueError('source events require ids and explicit pitches or rests')
     c.score_events(score)
-    if data['edit']:
+    chords = []
+    if harmony is None:
+        choices = _source_harmony(data, score)
+        if all(len(row) == 1 for row in choices):
+            harmony = [row[0] for row in choices]
+        else:
+            chords = [tones(data, i, row[0]) for i, row in enumerate(choices)]
+    if harmony is not None:
+        _verify_source(plan, score, harmony)
+    elif data['edit']:
         from .generator_check import edit_errors
         if edit_errors(data, score, data['edit']['harmony']):
             raise ValueError('score conflicts with plan edit locks')
@@ -164,17 +278,13 @@ def _keyboard_notes(data, score):
         line = c._time_voice(voice)
         if line[-1][1] != end:
             raise ValueError('score duration differs from plan')
-        fields = data['locks'].get(part, [])
-        if fields and part in data['lines']:
-            for (a,b,e), (u,v,item) in zip(line, c._time_voice(data['lines'][part]), strict=True):
-                rest = e['pitch'] is None
-                if (item.get('id') and item['id'] != e['id']
-                        or 'onset' in fields and a != u or 'duration' in fields and b-a != v-u
-                        or ('rest' in fields or 'pitch' in fields) and rest != item['rest']
-                        or 'pitch' in fields and 'pitch' in item and item['pitch'] != e['pitch']
-                        or 'pitch' in fields and not rest and 'domain' in item
-                        and c._midi_pitch(e['pitch']) not in item['domain']):
-                    raise ValueError('score conflicts with plan lock: ' + part)
+        items = data['lines'].get(part, [])
+        if harmony is None and data['locks'].get(part) and part in data['rhythms']:
+            _check_locked_rhythm(data, part, line, choices)
+        if harmony is None and items and (data['locks'].get(part) or any('fixed' in item for item in items)):
+            from .generator_check import _material
+            if not _material(items, line, chords, data):
+                raise ValueError('score conflicts with plan lock or bound material: ' + part)
         for a,b,e in line:
             if e.get('tie'):
                 raise ValueError('merge tied segments before keyboard reduction')
@@ -272,7 +382,8 @@ def _keyboard_plan(data, score, assignment, model, player, report):
     return plan
 
 
-def keyboard_reduction(plan, score, *, preserve=(), hand_span=12, hand_capacity=5, max_octaves=2, player='piano'):
+def keyboard_reduction(plan, score, *, preserve=(), hand_span=12, hand_capacity=5, max_octaves=2, player='piano',
+                       harmony=None):
     data = plan.data
     if isinstance(preserve, str):
         preserve = [preserve]
@@ -284,7 +395,11 @@ def keyboard_reduction(plan, score, *, preserve=(), hand_span=12, hand_capacity=
     required = set(preserve) | {p for p,fields in data['locks'].items() if fields}
     drums = set(data.get('drum_parts', [])) | {p for p,row in data.get('ensemble', {}).items()
                                               if row['model']['family'] == 'percussion'}
-    notes = _keyboard_notes(data, score)
+    notes = _keyboard_notes(plan, data, score, harmony)
+    if data['edit']:
+        from .generator_check import edit_fields
+        required.update(part for a, b, _, part, _ in notes
+                        if not {'onset', 'duration', 'pitch', 'rest'} <= edit_fields(data, part, a, b))
     model = dict(_MODELS['piano'], hand_span=hand_span, polyphony=2*hand_capacity)
     lo, hi = model['range']
     report = dict(status='infeasible_in_domain', source_sha256=c.digest(score), player=player,

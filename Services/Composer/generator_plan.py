@@ -14,6 +14,8 @@ from .generator_rules import species_rules, validate_rules, weighted
 
 
 def q(x):
+    if type(x) is Fraction:
+        return x
     if isinstance(x, (tuple, list)):
         return c.rational(x)
     if isinstance(x, (int, str, Fraction)):
@@ -629,6 +631,35 @@ def section_bars(data, section):
     raise ValueError('unknown section: ' + section)
 
 
+def _merge_source_ties(source):
+    merged, chains = [], {}
+    active = None
+    for event in source:
+        tie = event.get('tie')
+        if active is None:
+            if tie is None or tie is False:
+                merged.append(event)
+                continue
+            if tie != 'start' or event['pitch'] is None:
+                raise ValueError('invalid source tie start')
+            active = event.copy()
+            del active['tie']
+            chains[active['id']] = [active['id']]
+            continue
+        if tie not in ('continue', 'stop') or event['pitch'] != active['pitch']:
+            raise ValueError('invalid source tie continuation')
+        if any(k in event and active.get(k) != event[k] for k in ('velocity', 'articulation')):
+            raise ValueError('conflicting source tie performance')
+        active['duration'] = pair(q(active['duration']) + q(event['duration']))
+        chains[active['id']].append(event['id'])
+        if tie == 'stop':
+            merged.append(active)
+            active = None
+    if active is not None:
+        raise ValueError('unterminated source tie')
+    return merged, chains
+
+
 def _bound_material(part, score, fit, target):
     c.validate_score(score)
     if len(score['voices']) != 1 or fit not in ('exact','crop','loop','pad'):
@@ -642,8 +673,9 @@ def _bound_material(part, score, fit, target):
         raise ValueError(f'{fit} fit: expected {target}, got {length}')
     if fit == 'exact' and length != target:
         raise ValueError(f'exact fit: expected {target}, got {length}, difference {length-target}')
+    chains = {}
     if target != length and fit in ('crop','loop') and any(e.get('tie') for e in source):
-        raise ValueError('resolve source ties before cropping or looping')
+        source, chains = _merge_source_ties(source)
     remaining = target
     items, mapping = [], []
     while remaining:
@@ -656,6 +688,8 @@ def _bound_material(part, score, fit, target):
                           rest=fixed['pitch'] is None,fixed=fixed))
         mapping.append(dict(id=fixed['id'],source=e['id'],cycle=None if padding else cycle,
                             duration=pair(duration),trimmed=pair(q(e['duration'])-duration)))
+        if e['id'] in chains:
+            mapping[-1]['source_ids'] = chains[e['id']][:]
         remaining -= duration
     return items, dict(fit=fit,source=score,source_sha256=c.digest(score),source_length=pair(length),
                        target_length=pair(target),events=mapping)

@@ -27,6 +27,16 @@ class Spelling(unittest.TestCase):
             with self.subTest(instrument=case['instrument']):
                 self.assertEqual(render(case), expected(case))
 
+    @unittest.skipUnless(find_spec('resource'), 'requires process memory statistics')
+    def test_symbolic_spelling_and_xml_roundtrip(self):
+        report = run('musiclib', 700, 5)
+        self.assertEqual(report['timing'], 'symbolic_spelling')
+        for row in report['rows']:
+            self.assertTrue(row['passed'], row.get('error'))
+            self.assertEqual(row['xml_output'], row['output'])
+            self.assertGreater(row['xml_ns'], 0)
+            self.assertGreater(row['elapsed_ns'], 0)
+
     @unittest.skipUnless(find_spec('music21'), 'requires music21')
     def test_peer_and_corruption(self):
         reports = [run(engine, 700, 5) for engine in ('musiclib', 'music21')]

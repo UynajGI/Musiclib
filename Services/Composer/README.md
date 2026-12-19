@@ -74,6 +74,8 @@ project = result.select(row).commit()
 
 `plan.first_species('cp', cantus='cf', motion=(15,30), max_perfect=4)` 采用 Strasheela 第一类对位示例的音程规则。两声部至少各有两个音，起止时间逐音相同，全程无休止。`motion` 限定对位声部相邻音高差绝对值的总和，单位为半音，包含上下限。`max_perfect` 限定完全协和音程的个数。首尾音程、同向进入完全协和音程、旋律音程和纵向协和均从实谱复核。音阶及终止前变化音由调用方通过 `music_rule` 指定，完整实例见 `examples/composer_fux_peer.py`。
 
+仅枚举固定定旋律上逐音对齐的音高时，调用 `first_species_rows([60,62,60], [[67,72],[69,71],[72]], motion=(2,2), max_perfect=2, max_solutions=None)`，得到 `rows=[[72,71,72]]`。第二个参数按位置提供非空 MIDI 音高域，单元素域可固定音高。每个出栈的前缀计一个节点，包含空前缀和完整解。默认 `max_nodes=50000`、`max_solutions=1`。`stop` 记录 `max_nodes`、`max_solutions` 或 `exhausted`，`complete` 表示搜索栈已清空。需要其他乐理规则、成谱和证书时使用 `solve(plan)`。
+
 `polyphony()` 检查共同发声时段的平行纯音程和不协和音，支持经过音、辅助音、倚音、延留音、先现音和逸音。证书逐对调用 `Polyphony.inspectPair` 和 `parallelTimes`。`texture` 按段指定 `melody`、`bass`、`accompaniment` 或 `silent`，伴奏型以从 1 开始的和弦音序号表示，0 为休止。`orchestrate` 为每个声部指定 `violin`、`viola`、`cello`、`flute` 之一，可用 `('viola','pizzicato')` 选择奏法。`Instruments.Chair.valid` 按声部检查实际谱面。MIDI 导出使用对应的 GM 音色编号 40、41、42、73。
 
 `learn_style(score, license='CC0', version='1', harmony=['I','V'], width=2, phrases=[2])` 按每小节两拍统计和声、拍位、相邻音程、句首、句尾和句长。`phrases` 指定分句起拍，休止也触发分句。求解器按整段乐句或小节节奏候选中连续实音的长度，取训练频数的平均值降序排列，同分时保留原顺序。`plan.style(model, enabled=False)` 关闭模型排序。比较可行集合时使用 `max_solutions=None` 并确认两次搜索都耗尽有限域。`record['deletions']` 中 `phase='rhythm'` 的记录给出节奏定值前的时段支持剪枝，可与 `propagate=False` 对照。证书源码生成与 Lean 内核审计分别记录，包复验从版本工程重新生成源码与声明清单。
@@ -82,7 +84,7 @@ project = result.select(row).commit()
 
 对已登记的软规则，`plan.prioritize('cadence', ['range', 'motion'])` 先最小化 `cadence` 的有理数代价，再最小化 `range` 与各声部 `motion` 的加权和。每个软规则标识必须出现一次。`candidate.objective` 返回按优先级排列的元组，`candidate.cost` 仍给出全部加权代价之和。`result.best_explored` 对已探索候选按元组排序，未指定优先级时按总和排序。确认有限域最优需要 `result.record['status'] == 'optimal_in_domain'`。
 
-`plan.bind('lead', score=build_score([[60, 62, None]]), fit='loop')` 将单声部材料按全曲实际长度循环，末次循环在曲尾截断。`fit='crop'` 只裁切较长材料，`fit='pad'` 在较短材料后追加一段休止。材料含延音标记时，先将相连的时值合并再裁切或循环。默认 `fit='exact'` 保留原事件标识并要求总时值相等。其余三种模式给每次出现分配独立标识，原谱保存在 `plan.data['bindings']`，`candidate.evidence['bindings']` 记录源谱摘要、来源事件、循环轮次、实际时值和末音裁切量。重读工程时 Python 根据原谱重算绑定关系。
+`plan.bind('lead', score=build_score([[60, 62, None]]), fit='loop')` 将单声部材料按全曲实际长度循环，末次循环在曲尾截断。`fit='crop'` 只裁切较长材料，`fit='pad'` 在较短材料后追加一段休止。裁切或循环改变总长度时，先合并同一拼写音高的 `tie='start'`、零个或多个 `continue` 和 `stop`。`source_ids` 按顺序保留整条延音线的来源标识，`trimmed` 以合并后的时值计算。延音链不完整、音高变化或力度与奏法冲突时拒绝绑定。默认 `fit='exact'` 保留原事件标识并要求总时值相等。其余三种模式给每次出现分配独立标识，原谱保存在 `plan.data['bindings']`，`candidate.evidence['bindings']` 记录源谱摘要、来源事件、循环轮次、实际时值和末音裁切量。重读工程时 Python 根据原谱重算绑定关系。
 
 `diverse_candidates` 从已生成的可行候选中选出多份谱面。先选 `objective` 最小的方案，此后每次选择与已选集合的最小差异最大的方案。差异相同时按 `objective` 和生成顺序选择。每个声部的每个起拍最多计一次差异，比较事件是否存在、结束拍位和拼写音高，计入休止及与窗口相交的延音，忽略事件 ID 和演奏参数。与任一已选方案的差异小于 `min_changes` 时跳过该候选，返回数量可能小于 `limit`。
 
@@ -146,6 +148,8 @@ print(result.record['status'], verify(version['score'], version['spec'])['status
 `max_solutions` 限制收集的可行解数。遇到 `budget_exhausted` 时，`best_explored` 仅比较已检查的候选，`record['unexplored']` 保存未搜索分支。`generator.json` 的 `scope` 分列直接核对成谱、核对投影、仅经 Python 检查及未覆盖的性质。
 
 `solve(plan, order='segmented')` 先选择各段节奏，再选择和声与音高。两个阶段均按段落顺序搜索，段内优先处理剩余取值最少的变量。所有段落共用约束网络和回溯栈，后段无解时可重选前段取值。`record['section_boundaries']` 记录每次跨段时两侧的事件、和声、待解约束和跨段共享关系。同一边界的多条记录对应不同搜索分支。
+
+`solve_sections(whole, {'A': opening, 'B': ending}, max_backtracks=2, max_nodes=50000)` 按有序分区逐段求解。各段提供独立的 `Plan` 或接收 `SectionState` 返回 `Plan` 的函数。段界须对齐和声时段，声部顺序和调区须与全曲一致，显式事件标识须全曲唯一。`incoming` 传递前段末事件，`previous_key`、`previous_chord` 和 `key` 标识调区及和声边界，`themes` 和 `remaining` 记录共享主题和剩余音头数。所有段共用节点预算，恢复一次局部搜索计一次回溯。`record['attempts']` 逐次登记冻结前缀、重开范围与冲突。拼谱通过 `verify_plan` 后才返回 `score`。无解结论限于各段构造函数提供的候选域。
 
 ### 相对音高的移调与倒影
 
@@ -573,7 +577,7 @@ assert result['duration'] == [5,1]
 assert result['cues'][0]['error'] == [60,1001]
 ```
 
-已有 `ensemble` 分配的工程可在 `media` 中指定 `check_players=True`。求解器按照路径中的实际段落顺序检查连续吹奏时长、换乐器间隔和滑动时间窗内的演奏时长。`evidence['media']['players']` 记录各项检查。换乐器间隔取自 `change_ms`，演奏时长上限取自 `workload`。`path_switch_i_j_checked` 从实谱提取同一演奏者所用不同乐器的发声区间，按播放顺序展开重复段落，逐对核对换乐器间隔。`path_workload_i_checked` 以同一演奏者所有声部的发声区间并集为依据，逐个滑动时间窗检查累计演奏时长。段落边界与演奏时钟由 Python 提供。连续吹奏和全局跨界检查仍由 Python 复算。遇到冲突时，`result.record['path_conflicts']` 记录节奏选择、锁定字段和违规原因。`steps` 用从零开始的路径序号区分同一段的多次出现。换气、负荷与换乐器冲突的 `window_seconds` 给出播放时间窗。
+已有 `ensemble` 分配的工程可在 `media` 中指定 `check_players=True`。求解器按照路径中的实际段落顺序检查连续吹奏时长、换乐器间隔和滑动时间窗内的演奏时长。`evidence['media']['players']` 记录各项检查。换乐器间隔取自 `change_ms`，演奏时长上限取自 `workload`。`path_switch_i_j_checked` 从实谱提取同一演奏者所用不同乐器的发声区间，按播放顺序展开重复段落，逐对核对换乐器间隔。`path_workload_i_checked` 以同一演奏者所有声部的发声区间并集为依据，逐个滑动时间窗检查累计演奏时长。段落边界与演奏时钟由 Python 提供。第 4 版路径规则用 `path_boundary_checked` 核对有声事件是否跨越选段边界，用 `path_breath_checked` 按演奏者合并各声部的连续发音，休止或换乐器时重新计时。`path_playability_checked` 汇总边界、换气、换乐器和负荷条件。跨界声部所属演奏者的换气检查跳过，边界条件判为假。覆盖表对无适用事件的规则记录未判定。遇到冲突时，`result.record['path_conflicts']` 记录节奏选择、锁定字段和违规原因。`steps` 用从零开始的路径序号区分同一段的多次出现。换气、负荷与换乐器冲突的 `window_seconds` 给出播放时间窗。
 
 ```python
 from Services.Composer import Note, Plan, Rest, solve
@@ -624,7 +628,7 @@ assert row['declaration'] == 'fingering_0_checked' and row['audit'] == 'pending'
 
 Python 负责搜索指法并生成演奏时钟。每位取得可行指法见证的演奏者对应一条 `fingering_i_checked` 声明。Lean 根据实谱、指法分配和传入的演奏时钟核对各音的弦号、把位、指位、同时占用和换把间隔。覆盖表将指法搜索列入 `scope.python_only`，将演奏时钟列入 `scope.projected`。生成声明后，`audit` 为 `pending`。若某位演奏者在给定域内无解或耗尽搜索预算仍未取得见证，覆盖表将该项标为 `missing` 并记录原因，其他演奏者已有的声明保留。
 
-`expand_ensemble` 从已有演奏者分配的实谱扩编。函数核对原谱，保留原和声和未替换声部的音符与休止，再为新声部试配乐器。`lines` 指定新声部材料，`doublings` 指定加倍来源和八度数，`replacements` 改写未锁定、未绑定的原声部。当前入口不接受短语候选域、严格四部或持续低音计划。
+`expand_ensemble` 从已有演奏者分配的实谱扩编。函数核对原谱，保留原和声和未替换声部的音符与休止，再为新声部试配乐器。`lines` 指定新声部材料，`doublings` 指定加倍来源和八度数，`replacements` 改写未锁定、未绑定的原声部。`merges={'wind':['a','b']}` 将两个来源声部按起拍合入新增的单声部，保留原声部和源事件映射，空隙及曲尾补休止。发声重叠时，`merge_overlap` 列出冲突区间和两条源事件。当前入口不接受短语候选域、严格四部或持续低音计划。
 
 ```python
 from Services.Composer import Note, Plan, expand_ensemble, solve
@@ -641,7 +645,7 @@ assert [(x['part'], x['concert'], x['written']) for x in players] == [('solo', 6
 
 安装后运行 `python examples/composer_orchestral.py 17 output`。程序将弦乐四重奏扩为八声部室内乐，再加入铜管、木管和低音提琴，改写双簧管应答。`output` 目录保存三个阶段的工程和 MusicXML 总谱，以及最终的 16 份分谱。追加 `--answer 2 3` 可改变应答所用的两个和弦音。
 
-`keyboard_reduction` 把多声部实谱分配到一位钢琴演奏者的双手。`preserve` 中的声部和带锁定字段的声部按原音高、时值保留。若原音高无法全部容纳，其余音按启发式顺序尝试移八度或省略。每手最多五音，跨度以半音计算。`kept` 和 `omitted` 分别记录保留和省略的源事件。无法保留指定材料时返回 `None` 和冲突位置。连音线片段须先合并，打击乐默认省略。
+`keyboard_reduction` 把多声部实谱分配到一位钢琴演奏者的双手。传入 `harmony=candidate.harmony` 时先复验原谱。省略时按和声条件及锁定音高推断，若仍有多个候选和弦，仅检查材料和编辑锁。`preserve` 中的声部和带锁定字段的声部按原音高、时值保留。若原音高无法全部容纳，其余音按启发式顺序尝试移八度或省略。每手最多五音，跨度以半音计算。`kept` 和 `omitted` 分别记录保留和省略的源事件。无法保留指定材料时返回 `None` 和冲突位置。连音线片段须先合并，打击乐默认省略。
 
 ```python
 from Services.Composer import Note, Plan, keyboard_reduction, solve
@@ -706,7 +710,7 @@ musiclib-composer export performance-project.json performance-midi performance-c
 
 `exchange(current(project), fmt)` 返回导出字节和损失报告，`export` 命令输出同一份 JSON 报告。程序重读交换文件，核对每个声部的实音、起音、发声时长和结束时刻。MusicXML 总谱与分谱记录弱起、拍号变化及移调乐器的记谱音。跨小节音按小节线拆分，回读时按同声部、连续时间和同音高合并延音线。跨小节休止按小节拆分。MIDI 超过 15 个声部时使用多个端口，鼓组使用各端口的第 10 通道。播放端需要支持 MIDI 端口路由。MIDI 和 LilyPond 省略变化节拍，MIDI 的微秒/拍量化记入损失报告。演奏者、原生调律与规则信息请从工程读取。带新编制或节拍表的交付包另存 `projection.json`。
 
-带 `window_proof=1` 的新版计划为每个乐器声部生成 `player_i_checked` 声明，核对声部包含实音且全部实音在该乐器音域内。`layers_i_checked` 在段首和每个事件起止点按左闭右开区间核对同时发声数量。`Services.Composer.test_upgrade.window_audit_cases()` 提供可传给 `audit_generator` 的正例和音域越界、声部减少、声部全休止三个反例。指定 `change_ms` 后，`switch_i_j_checked` 检查同一演奏者使用不同乐器的两声部，按实谱发声事件逐对核对间隔。`scope.projected` 中的 `performance_clock` 指明证书采用 Python 提供的拍位与秒数映射。演奏者冲突、同手跨度、换气和时钟生成由 Python 检查。
+带 `window_proof=1` 的新版计划为每个乐器声部生成 `player_i_checked` 声明，核对声部包含实音且全部实音在该乐器音域内。`layers_i_checked` 在段首和每个事件起止点按左闭右开区间核对同时发声数量。`Services.Composer.test_upgrade.window_audit_cases()` 提供可传给 `audit_generator` 的正例和音域越界、声部减少、声部全休止三个反例。指定 `change_ms` 后，`switch_i_j_checked` 检查同一演奏者使用不同乐器的两声部，按实谱发声事件逐对核对间隔。`scope.projected` 中的 `performance_clock` 指明证书采用 Python 提供的拍位与秒数映射。普通谱面的演奏者冲突、同手跨度与换气由 Python 检查。媒体路径规则第 4 版另以 `path_breath_checked` 核对按实际播放顺序展开的连续吹奏时间，时钟和段界由 Python 提供。
 
 ### 组合乐理规则
 
@@ -757,6 +761,8 @@ python Services/Composer/portfolio.py _out/portfolio-probability --backend proba
 `portfolio.py` 每次使用新目录，依次运行四重奏、长篇、歌曲、旋法、序列、影视、游戏七类作品的原材料与替换材料。每个后端共 14 项。`summary.json` 汇总每项的生成、修订、全曲复验时间和 Python 内存峰值。各项另存 `negative.json`、初版与修订版交付包、重放结果和证书源码。任一失败时脚本返回非零状态。
 
 [公理设计与验收](DESIGN.md) 记录了实验的样本范围、对照矩阵和测量方法。`experiments.py` 输出本次测量，发布时将其与 Git 提交号一同保存。`test_workflows.py` 检查 CLI 和 SDK 的四重奏流程。`test_repertoire.py` 检查材料替换、同题改写、越界及证据失效。`test_release.py` 检查离线重建、排名和包内文件。`test_composer.py` 检查项目和格式的兼容性。
+
+带输入的交付包在 `runtime.json` 中记录 `source_manifest_version=14` 和逐文件 SHA-256。源码包括 `section_search.py` 及 `Services/IO/` 下的 MusicXML、LilyPond 和 MIDI 模块。`replay` 复核完整清单、源码摘要和重建结果，并按历史清单读取无版本号的旧包。`rerun` 要求本地源码、输入、依赖和 Python 版本与打包时一致。MIDI 读写需要安装 `mido`。
 
 ### 固定输入的小规模任务集
 

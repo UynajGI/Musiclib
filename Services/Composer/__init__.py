@@ -31,7 +31,7 @@ from .generator_plan import (
 )
 from .generator_harmony import Chord, section_cadence, suspension
 from .generator_plan import resolve_pattern
-from .generator_structure import diverse_candidates
+from .generator_structure import diverse_candidates, first_species_rows
 from .repertoire import all_interval_rows
 from .ensemble import assign_players, expand_ensemble, keyboard_reduction
 from .performance_midi import performance_midi
@@ -49,12 +49,14 @@ from .enclosure import enclose
 from .generator_rules import music_rule
 from .generator import Problem, Result, Realization, compile_plan, solve, reopen, restore_selection, candidate_function
 from .generator_check import verify_plan, recheck, performance_clock, windows
+from .section_search import SectionResult, SectionState, solve_sections
 from .generator_proof import generator_certificate, audit_generator, check_coverage, evidence_coverage
 
 __all__ = [
     'Plan', 'Note', 'Rest', 'Relative', 'Grammar', 'seq', 'sim', 'repeat', 'transform',
-    'extract_pattern', 'resolve_pattern', 'all_interval_rows', 'harmony_at', 'in_scale', 'bass_on_root', 'final_degree',
+    'extract_pattern', 'resolve_pattern', 'all_interval_rows', 'first_species_rows', 'harmony_at', 'in_scale', 'bass_on_root', 'final_degree',
     'chord_tone_on_downbeat', 'melodic_motion', 'learn_style', 'Problem', 'Result',
+    'SectionResult', 'SectionState', 'solve_sections',
     'Realization', 'compile_plan', 'solve', 'reopen', 'restore_selection', 'candidate_function', 'diverse_candidates', 'verify_plan',
     'recheck', 'performance_clock', 'windows', 'generator_certificate', 'audit_generator',
     'check_coverage', 'evidence_coverage', 'music_rule', 'Chord', 'section_cadence', 'suspension', 'assign_players', 'expand_ensemble', 'weighted_accompaniment',

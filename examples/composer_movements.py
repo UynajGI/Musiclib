@@ -5,8 +5,11 @@ import json
 from pathlib import Path
 from time import perf_counter
 
-from Services.Composer import (Note, Plan, build_score, current, learn_style, read_project,
-                               recheck, reopen, solve, verify, verify_plan, write_project)
+from Services.Composer import (Note, Plan, build_score, current, diverse_candidates, learn_style,
+                               read_project, recheck, reopen, solve, verify, verify_plan, write_project)
+from Services.Composer.composer import _time_voice
+from Services.Composer.generator_check import midi
+from Services.Composer.generator_plan import boundary, pair, q
 
 
 SECTIONS = [
@@ -48,6 +51,63 @@ def composition(seed: int) -> tuple[Plan, list[list[list[Note]]]]:
     plan = plan.tempo(96).perform(seed=seed, tempi=[(256, 120)])
     return plan.media(fps=24, cues=[('lead', 256, 3840, 0), ('lead', 384, 5376, 0)],
                       edges=[('II/coda', 'II/coda')], path=['II/coda', 'II/coda']), bars
+
+
+def lead_events(plan, score):
+    line = _time_voice(score['voices'][plan.data['names'].index('lead')])
+    if not line or line[-1][1] != plan.span(None)[1]:
+        raise ValueError('unexpected lead duration')
+    return [(a, b, midi(event)) for a, b, event in line]
+
+
+def window(line, start, stop):
+    return {a - start: (b - a, pitch) for a, b, pitch in line if a < stop and start < b}
+
+
+def changed_onsets(left, right):
+    return sorted(t for t in left.keys() | right.keys() if left.get(t) != right.get(t))
+
+
+def material_stats(plan, score):
+    data = plan.data
+    line = lead_events(plan, score)
+    seen = set()
+    repeated = Fraction(0)
+    for i in range(data['bars']):
+        a, b = boundary(data, i), boundary(data, i + 1)
+        signature = (b - a, tuple(window(line, a, b).items()))
+        if signature in seen:
+            repeated += b - a
+        seen.add(signature)
+    theme = window(line, *plan.span('I/theme'))
+    development = window(line, *plan.span('I/development'))
+    returned = window(line, *plan.span('II/return'))
+    return dict(expanded_beats=pair(line[-1][1]), distinct_bars=len(seen),
+                repeated_bars=data['bars'] - len(seen), repeated_beats=pair(repeated),
+                development_changes=len(changed_onsets(theme, development)),
+                return_changes=len(changed_onsets(theme, returned)))
+
+
+def development_choices(selected, seed):
+    plan = selected.result.plan
+    start, stop = plan.span('I/development')
+    motive, = plan.data['motives']
+    free = q(motive['at']) + (q(motive['end']) - q(motive['start'])) * q(motive['stretch'])
+    if not start <= free < stop:
+        raise ValueError('expected development after the transformed motive')
+    edit = selected.reopen(part='lead', beats=(free, stop), fields=['pitch'])
+    result = solve(edit, seed=seed, max_solutions=2)
+    choices = diverse_candidates(result, parts=['lead'], beats=(free, stop), limit=2)
+    if len(choices) != 2:
+        raise ValueError('expected distinct development candidates')
+    for choice in choices:
+        if verify_plan(plan, choice.score, choice.harmony)['status'] != 'passed':
+            raise ValueError('development candidate failed the original plan')
+    left, right = (window(lead_events(plan, c.score), start, stop) for c in choices)
+    changes = [start + t for t in changed_onsets(left, right)]
+    if not changes or changes[0] < free:
+        raise ValueError('expected changes beyond the transformed motive')
+    return dict(changed_onsets=list(map(pair, changes)), changes=len(changes))
 
 
 def timeline(line):
@@ -100,8 +160,9 @@ def run(seed, path):
     result = solve(plan, seed=seed, order='segmented', max_solutions=2)
     if len(result.candidates) != 2 or result.candidates[0].score == result.candidates[1].score:
         raise ValueError(f'expected two scores, stop={result.record["stop"]}')
-    selected = result.select(result.candidates[0])
+    selected = result.select(result.best_explored[0])
     project = selected.commit()
+    candidates = development_choices(selected, seed)
     parent = deepcopy(current(project))
     generated = perf_counter()
     edit = selected.reopen(part='lead', beats=(2, 4), fields=['pitch'])
@@ -128,10 +189,17 @@ def run(seed, path):
     saved = read_project(path)
     if len(saved['versions']) != 3 or saved != json.loads(json.dumps(project)):
         raise ValueError('project round trip failed')
+    materials = []
     for version in saved['versions']:
         if verify(version['score'], version['spec'])['status'] != 'passed':
             raise ValueError('saved version failed verification')
+        definition = Plan.restore(version['spec']['generator']['plan'])
+        stats = material_stats(definition, version['score'])
+        if stats['return_changes'] or not stats['development_changes']:
+            raise ValueError('expected a full theme return and a distinct development')
+        materials.append(stats)
     return dict(seed=seed, events=[len(v) for v in candidate.score['voices']], theme=affected, rhythm=local,
+                materials=materials, development_candidates=candidates,
                 rejected=failures, versions=[v['score_sha256'] for v in saved['versions']],
                 generate_s=generated-start, theme_s=theme-generated, rhythm_s=rewritten-theme,
                 total_s=perf_counter()-start)

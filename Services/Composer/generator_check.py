@@ -11,7 +11,10 @@ from .generator_structure import arrangement, counterpoint, instruments, pattern
 
 
 def windows(score):
-    voices = [c._time_voice(v) for v in score['voices']]
+    return _windows([c._time_voice(v) for v in score['voices']])
+
+
+def _windows(voices):
     points = sorted({x for line in voices for a, b, _ in line for x in (a, b)})
     indices = [0] * len(voices)
     rows = []
@@ -31,9 +34,13 @@ def windows(score):
 
 
 def performance_clock(score, bpm):
+    return _performance_clock([c._time_voice(line) for line in score['voices']], bpm)
+
+
+def _performance_clock(voices, bpm):
     return [dict(id=e['id'], voice=i, start=pair(60 * a / bpm), stop=pair(60 * b / bpm),
                  velocity=e.get('velocity', 80), pitch=e['pitch'])
-            for i, line in enumerate(score['voices']) for a, b, e in c._time_voice(line)]
+            for i, line in enumerate(voices) for a, b, e in line]
 
 
 def section_at(data, bar):
@@ -192,7 +199,6 @@ def _verify(data, score, harmony, performance, cached, dependencies):
     c.validate_score(score)
     if any(not e.get('id') for line in score['voices'] for e in line):
         raise ValueError('missing event id')
-    c.score_events(score)
     spans = track(data)
     if len(score['voices']) != len(data['names']) or len(harmony) != len(spans):
         raise ValueError('part or harmony count mismatch')
@@ -205,8 +211,9 @@ def _verify(data, score, harmony, performance, cached, dependencies):
                         reused_instances=0, recomputed_instances=0)
     issues = list(base['violations']) + edit_errors(data, score, harmony)
     chords = [tones(data,i,h) for i,h in enumerate(harmony)]
-    lines = {p: c._time_voice(v) for p, v in zip(data['names'], score['voices'])}
-    frames = windows(score)
+    voices = [c._time_voice(v) for v in score['voices']]
+    lines = dict(zip(data['names'], voices, strict=True))
+    frames = _windows(voices)
     totals = [pair(line[-1][1]) for line in lines.values()]
     expected = boundary(data, data['bars'])
     if any(q(x) != expected for x in totals):
@@ -360,7 +367,7 @@ def _verify(data, score, harmony, performance, cached, dependencies):
                       velocity=settings['velocity'].get(part,e.get('velocity',64)))
                  for i,(part,line) in enumerate(lines.items()) for a,b,e in line]
     else:
-        clock = performance_clock(score, data['bpm'])
+        clock = _performance_clock(voices, data['bpm'])
     if performance is not None and performance != clock:
         issues.append(dict(kind='performance'))
     if any(type(x['velocity']) != int or not 1 <= x['velocity'] <= 127 for x in clock):
@@ -398,9 +405,12 @@ def _verify(data, score, harmony, performance, cached, dependencies):
         raw = sum(abs(y - x) for x, y in zip(keys, keys[1:]))
         terms.append(dict(preference_id='motion', part=pref['part'], unit='semitone', raw_cost=raw,
                           weight=pref['weight'], exact_cost=pair(q(pref['weight']) * raw)))
+    parallels = c._parallel_windows(
+        (frame['start'], {note['voice']: (note['index'], voices[note['voice']][note['index']][2]['pitch'])
+                          for note in frame['active']}) for frame in frames)
     report = dict(version=1, plan_sha256=c.digest(data), score_sha256=c.digest(score), status='failed' if issues else 'passed',
                 violations=issues, terms=terms, exact_cost=pair(c._cost(terms)), form=boundaries, totals=totals,
-                windows=frames, parallels=c._parallel_perfect(score), harmony=harmony_rows, returns=shared,
+                windows=frames, parallels=parallels, harmony=harmony_rows, returns=shared,
                 grammar=derivation, allocation=allocation, native=path, performance=clock,
                 coverage=dict(program='whole_score', lean='pending', unverified=['listening', 'four_voice_cadence']))
     if any(rule['kind'] == 'part_downbeat' for rule in data['controls']):

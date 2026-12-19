@@ -438,7 +438,9 @@ def generator_certificate(plan, score, harmony):
 
 
 def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingering_v1=False,
-                 cadence_v1=False, legacy_relative=False, legacy_path=False, legacy_path_workload=False):
+                 cadence_v1=False, legacy_relative=False, legacy_path=False, legacy_path_workload=False,
+                 legacy_path_summary=False):
+    legacy_path_summary = legacy_path_summary or legacy_path or legacy_path_workload
     def _test(lines, name, expr, result):
         if facts is not None:
             facts[name] = (expr, result)
@@ -505,12 +507,13 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingerin
         from .generator_timeline import emit
         library.extend(emit(lines, data, score, report, _analysis, _test,
                             include_relative=not legacy_relative, include_path_changes=not legacy_path,
-                            include_path_workloads=not legacy_path_workload))
+                            include_path_workloads=not legacy_path_workload, include_path_summary=not legacy_path_summary))
     library.extend(_library(lines,data,score,report,_test))
     lines.append('end ComposerProof')
     source = '\n'.join(lines) + '\n'
-    if legacy_relative or legacy_path or legacy_path_workload:
+    if legacy_relative or legacy_path_summary:
         expected = [name for name in _expected(data, report.get('fingerings'))
+                    if not (legacy_path_summary and name in ('path_playability_checked', 'path_boundary_checked', 'path_breath_checked'))
                     if not (legacy_relative and name.startswith('relative_'))
                     and not (legacy_path and name.startswith(('path_switch_', 'path_workload_')))
                     and not (legacy_path_workload and name.startswith('path_workload_'))]
@@ -524,7 +527,7 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingerin
     if 'bass_checked' in expected:
         projected.append('actual_bass')
     path_loads = any(name.startswith('path_workload_') for name in expected)
-    path_changes = path_loads or any(name.startswith('path_switch_') for name in expected)
+    path_changes = 'path_playability_checked' in expected or path_loads or any(name.startswith('path_switch_') for name in expected)
     if path_changes or any(name.startswith(('switch_', 'workload_', 'fingering_')) for name in expected):
         projected.append('performance_clock')
     if path_changes:
@@ -558,7 +561,7 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingerin
         python_only.append('material_binding')
     if 'ensemble' in data:
         python_only.extend(['player_assignment','playability','written_pitch'])
-    if data.get('media', {}).get('check_players'):
+    if legacy_path_summary and data.get('media', {}).get('check_players'):
         python_only.append('path_playability')
         if path_changes:
             python_only.extend(['path_boundary', 'path_breath'])
@@ -667,12 +670,29 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
                              generation='hard',expression=expr))
     if data.get('media', {}).get('check_players'):
         checks = report['media']['players']
-        errors = sum(not row['valid'] for row in checks)
-        rule = dict(id='path_playability', kind='path_playability', severity='hard', parameters=data['media']['path'])
-        rows.append(dict(rule=rule, instances=checks, count=len(checks), truth=not errors if checks else None,
-                         violations=errors, cost=[0, 1] if checks else None, declaration=None,
-                         source='ensemble.path_playability', generation='hard'))
-        missing.append(dict(rule='path_playability', reason='missing_declaration' if checks else 'no_applicable_events'))
+        from .generator_structure import section_span
+        path = data['media']['path']
+        boundaries = []
+        for index, section in enumerate(path):
+            start, stop = section_span(data, section)
+            for part, voice in zip(data['names'], score['voices'], strict=True):
+                for a, b, event in c._time_voice(voice):
+                    if event['pitch'] is not None and a < stop and start < b:
+                        boundaries.append(dict(index=index, section=section, part=part, event=event['id'],
+                                               valid=start <= a and b <= stop))
+        breaths = [r for r in checks if r['kind'] == 'path_breath']
+        for name, instances in [('path_boundary', boundaries), ('path_breath', breaths),
+                                ('path_playability', checks)]:
+            if name == 'path_breath' and not any(p['model']['breath_seconds'] for p in data['ensemble'].values()):
+                continue
+            expr, truth = facts[name]
+            errors = sum(not row['valid'] for row in instances)
+            rule = dict(id=name, kind=name, severity='hard', parameters=path)
+            rows.append(dict(rule=rule, instances=instances, count=len(instances), truth=truth if instances else None,
+                             violations=errors, cost=[0, 1] if instances else None, declaration=name+'_checked',
+                             source='ensemble.path_playability', generation='hard', expression=expr))
+            if not instances:
+                missing.append(dict(rule=name, reason='no_applicable_events'))
 
     def relation(name, kind, parameters, instance, source):
         expr,truth = facts[name]
@@ -878,12 +898,14 @@ def replay_evidence(plan, score, frozen):
     if path:
         from .generator_timeline import _change_pairs
         previous_version = 2 if list(_change_pairs(data)) else 1
-        previous = [dict(r,version=previous_version) if r['id']=='path_playability' else r
-                    for r in rules if not r['id'].startswith('path_workload_')]
-        legacy = [r for r in rules if r['checker'] != 'ensemble.path_playability']
-        legacy.extend(dict(r, version=1) for r in rules
-                      if r['checker'] == 'ensemble.path_playability' and r['id'] == 'path_playability')
-        return evidence, recorded in (c.canonical(previous),c.canonical(legacy)) and c.canonical(evidence) == expected
+        def historical(version):
+            return c.canonical([dict(r, version=version, lean=None) if r['id']=='path_playability' else r
+                                for r in rules if not (version < 3 and r['id'].startswith('path_workload_'))
+                                and not (version < 2 and r['id'].startswith('path_switch_'))])
+        versions = {1, previous_version}
+        if data.get('workloads'):
+            versions.add(3)
+        return evidence, any(recorded == historical(v) for v in versions) and c.canonical(evidence) == expected
     unverified = evidence['coverage']['unverified']
     if data.get('section_cadences'):
         checker = 'generator_structure.check_section_cadences'
@@ -933,12 +955,15 @@ def replay_generator(version, parent, *, archived_source: bytes | None = None):
         check_assignment(plan, record, frozen['assignment'], frozen['mapping'], score, harmony)
     unverified = evidence['coverage']['unverified']
     cadence_v1 = 'section_cadences_lean' in unverified
-    proof = _certificate(plan, score, harmony, evidence, None, cadence_v1=cadence_v1)
-    if archived_source is None or archived_source == proof['source'].encode():
-        return proof
-    if any(name.startswith(('path_switch_', 'path_workload_')) for name in proof['expected']):
+    path_version = None
+    if plan.data.get('media', {}).get('check_players'):
         path_version = next(r['version'] for r in record['rules']
                             if r['checker'] == 'ensemble.path_playability' and r['id'] == 'path_playability')
+    proof = _certificate(plan, score, harmony, evidence, None, cadence_v1=cadence_v1,
+                         legacy_path_summary=path_version in (1, 2, 3))
+    if archived_source is None or archived_source == proof['source'].encode():
+        return proof
+    if path_version is not None:
         if path_version in (1, 2) and plan.data.get('workloads'):
             from .generator_timeline import _PATH_WORKLOAD, _PATH_WORKLOAD_V1
             source = proof['source'].replace(_PATH_WORKLOAD, _PATH_WORKLOAD_V1, 1)

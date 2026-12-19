@@ -192,7 +192,7 @@ def _path_rules(data):
     pairs = list(_change_pairs(data))
     rule = dict(scope='media_path', propagation=True, checker='ensemble.path_playability',
                 reads=['onset', 'duration', 'rest', 'performance', 'media'])
-    return [dict(rule, id='path_playability', version=3 if data.get('workloads') else 2 if pairs else 1, lean=None)] + [
+    return [dict(rule, id='path_playability', version=4, lean='path_playability_checked')] + [
         dict(rule, id='path_' + name, version=1, lean=f'path_{name}_checked',
              parts=[data['names'][i], data['names'][j]], change_ms=ms)
         for name, i, j, ms in pairs] + [
@@ -677,6 +677,14 @@ class _Network:
                 values = domains[name]
                 if support is not None:
                     kept = [v for v in values if keys[name][v] in support[name]]
+                elif len(names) == 1:
+                    kept = [v for v in values if predicate(v)]
+                elif len(names) == 2 and names[0] != names[1]:
+                    left, right = names
+                    if name == left:
+                        kept = [v for v in values if any(predicate(v, w) for w in domains[right])]
+                    else:
+                        kept = [v for v in values if any(predicate(w, v) for w in domains[left])]
                 else:
                     kept = []
                     for value in values:
@@ -716,8 +724,10 @@ class _Network:
                 item = e['item']
                 i = slot(self.data,q(e['onset']))
                 pitch = None if item['rest'] else self.pitch(x,domains[x][0],harmony[i])
-                event = item.get('fixed', dict(id=e['id'], pitch=pitch, duration=item['duration']))
-                event = deepcopy(event)
+                if 'fixed' in item:
+                    event = deepcopy(item['fixed'])
+                else:
+                    event = dict(id=e['id'], pitch=None if pitch is None else pitch.copy(), duration=item['duration'].copy())
                 if lyrics and pitch is not None and 'fixed' not in item and q(e['onset']) in lyrics:
                     event['source'] = dict(syllable=lyrics[q(e['onset'])])
                 events.append(event)

@@ -49,6 +49,25 @@ def expected(case):
     return dict(written=written, sounding=concert, to_sounding=-semitones, diatonic=-steps)
 
 
+def symbolic_spelling(case):
+    from Services.Composer.ensemble import _MODELS
+    from Services.Composer.spelling import enharmonic
+    from Services.IO.musicxml import transpose_pitch, written_interval
+
+    shift = _MODELS[case['instrument']]['written_shift']
+    octaves, steps, _ = written_interval(shift)
+    steps += 7 * octaves
+    written, sounding = [], []
+    for letter, alter, octave, direction in case['notes']:
+        source = dict(letter=letter, alter=alter, octave=octave)
+        for pitch in (source, enharmonic(source, direction=direction)):
+            note = transpose_pitch(pitch, steps, shift)
+            original = transpose_pitch(note, -steps, -shift)
+            written.append([note['letter'], note['alter'], note['octave']])
+            sounding.append([original['letter'], original['alter'], original['octave']])
+    return dict(written=written, sounding=sounding, to_sounding=-shift, diatonic=-steps)
+
+
 def musiclib_renderer():
     from Services.Composer import Plan, build_score, exchange
     from Services.Composer.composer import decode_score
@@ -108,7 +127,8 @@ def run(engine, start, count):
     else:
         release = next(line.split('"')[1] for line in (Path(__file__).resolve().parents[1] / 'pyproject.toml')
                        .read_text().splitlines() if line.startswith('version = '))
-        render = musiclib_renderer()
+        render = symbolic_spelling
+        exchange = musiclib_renderer()
     rows = []
     for seed in range(start, start + count):
         case = inputs(seed)
@@ -119,17 +139,36 @@ def run(engine, start, count):
         except Exception as error:
             row = dict(elapsed_ns=perf_counter_ns() - t, error=repr(error), passed=False)
         rows.append(dict(case=case, **row))
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    if engine == 'musiclib':
+        for row in rows:
+            if 'error' in row:
+                continue
+            t = perf_counter_ns()
+            try:
+                row['xml_output'] = exchange(row['case'])
+                row['xml_ns'] = perf_counter_ns() - t
+                row['passed'] = row['passed'] and row['output'] == row['xml_output']
+            except Exception as error:
+                row.update(xml_ns=perf_counter_ns() - t, passed=False, error=repr(error))
     return dict(task='spelling', engine=engine, version=release, python=platform.python_version(),
-                start=start, count=count, rows=rows, peak_rss=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+                start=start, count=count, rows=rows, timing='symbolic_spelling', peak_rss=peak)
 
 
 def compare(reports, start, count):
     for engine, report in zip(ENGINES, reports, strict=True):
+        if report.get('timing') != 'symbolic_spelling':
+            raise ValueError('incompatible spelling timing')
         if (report['task'], report['engine'], report['start'], report['count']) != ('spelling', engine, start, count):
             raise ValueError('mismatched spelling report')
         for seed, row in zip(range(start, start + count), report['rows'], strict=True):
             case = inputs(seed)
-            if (row['case'] != case or row['passed'] is not (row.get('output') == expected(case))
+            valid = row.get('output') == expected(case)
+            if engine == 'musiclib' and 'output' in row:
+                if type(row.get('xml_ns')) is not int or row['xml_ns'] < 0:
+                    raise ValueError('invalid MusicXML duration')
+                valid = valid and row.get('xml_output') == row['output']
+            if (row['case'] != case or row['passed'] is not valid
                     or type(row['elapsed_ns']) is not int or row['elapsed_ns'] < 0):
                 raise ValueError(f'invalid spelling witness at {seed}')
     pairs = [dict(seed=a['case']['seed'], passed=a['passed'] and b['passed'], delta_ns=a['elapsed_ns'] - b['elapsed_ns'])

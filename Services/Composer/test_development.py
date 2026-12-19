@@ -4,8 +4,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from Services.Composer import (Note, Plan, Rest, audit_generator, current, evidence_coverage,
-                               solve, verify_plan)
+from examples.composer_movements import development_choices, material_stats
+from Services.Composer import (Note, Plan, Rest, audit_generator, build_score, current,
+                               evidence_coverage, solve, verify_plan)
 from Services.Composer.generator_check import midi, recheck
 from Services.Composer.generator_proof import replay_generator
 
@@ -19,6 +20,51 @@ def variation():
 
 
 class Development(unittest.TestCase):
+    def test_repetition_without_development(self):
+        plan = Plan.movements(key='C major', meter=(4, 4), parts={'lead': (60, 72)},
+                              movements={'I': {'theme': {'a': 16}, 'development': {'a': 16}},
+                                         'II': {'return': {'a': 16}, 'coda': {'a': 80}}})
+        source = build_score([[60, 64, None, 67]])
+        plan = plan.bind('lead', score=source, fit='loop')
+        plan = plan.share('lead', source='I/theme', target='II/return', fields=['theme'])
+        candidate, = solve(plan, max_solutions=1).candidates
+        self.assertEqual(verify_plan(plan, candidate.score, candidate.harmony)['status'], 'passed')
+        self.assertEqual(material_stats(plan, candidate.score),
+                         dict(expanded_beats=[512, 1], distinct_bars=1, repeated_bars=127,
+                              repeated_beats=[508, 1], development_changes=0, return_changes=0))
+
+    def test_development_candidates_and_return(self):
+        base = Plan.movements(key='C major', meter=(4, 4), parts={'lead': (60, 72)},
+                              movements={'I': {'theme': {'a': 1}, 'development': {'a': 1}},
+                                         'II': {'return': {'a': 1}, 'coda': {'a': 1}}})
+        theme = [60, 62, 64, 67]
+        for last in (67, [67, 69]):
+            pitches = theme + [62, 64, 64, last] + theme
+            plan = base.line('lead', [Note(p) for p in pitches] + [Note([60, 62], 4)])
+            plan = plan.share('lead', source='I/theme', target='II/return', fields=['theme'])
+            plan = plan.develop('lead', (0, 2), at=4, transpose=2)
+            result = solve(plan, max_solutions=None)
+            parent = next(c for c in result.candidates if midi(c.score['voices'][0][7]) == 67)
+            selected = result.select(parent)
+            project = selected.commit()
+            if last == 67:
+                self.assertEqual(len(result.candidates), 2)
+                with self.assertRaisesRegex(ValueError, 'distinct development'):
+                    development_choices(selected, 17)
+                continue
+            self.assertEqual(development_choices(selected, 17), dict(changes=1, changed_onsets=[[7, 1]]))
+            version = current(project)
+            original = Plan.restore(version['spec']['generator']['plan'])
+            stats = material_stats(original, version['score'])
+            self.assertEqual((stats['development_changes'], stats['return_changes']), (2, 0))
+            wrong = deepcopy(version['score'])
+            wrong['voices'][0][9]['pitch']['alter'] += 1
+            self.assertEqual(material_stats(original, wrong)['return_changes'], 1)
+            edit = selected.reopen(part='lead', beats=original.span('II/return'), fields=['pitch'])
+            report = verify_plan(edit, wrong, parent.harmony)
+            self.assertIn('return', {v['kind'] for v in report['violations']})
+            self.assertEqual(recheck(edit, wrong, parent.harmony)['report'], report)
+
     def test_restore_selection_across_processes(self):
         import subprocess
         import sys

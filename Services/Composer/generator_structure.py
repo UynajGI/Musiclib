@@ -172,6 +172,73 @@ def media_constraints(data, lines):
                 yield f'transition_{i}',[before[0],after[0]],lambda x,y: x==y
 
 
+def _species_boundary(x, y):
+    return x - y in (-12, 0, 7, 12)
+
+
+def _species_perfect(x, y):
+    return abs(x - y) in (0, 7, 12)
+
+
+def _species_direct(p, q, r, s):
+    return not _species_perfect(r, s) or (r - p) * (s - q) <= 0
+
+
+def first_species_rows(cantus, domains, *, motion, max_perfect, max_nodes=50000, max_solutions=1):
+    from .generator_rules import species_rules
+
+    if (not isinstance(cantus, (list, tuple)) or len(cantus) < 2
+            or any(type(k) is not int or not 0 <= k <= 127 for k in cantus)
+            or not isinstance(domains, (list, tuple)) or len(domains) != len(cantus)):
+        raise ValueError('expected a fixed cantus and one pitch domain per note')
+    if (not isinstance(motion, (list, tuple)) or len(motion) != 2
+            or any(type(k) is not int for k in motion) or not 0 <= motion[0] <= motion[1]
+            or type(max_perfect) is not int or max_perfect < 0):
+        raise ValueError('invalid first species configuration')
+    if (type(max_nodes) is not int or max_nodes < 0 or max_solutions is not None
+            and (type(max_solutions) is not int or max_solutions < 1)):
+        raise ValueError('invalid search budget')
+    vertical, melodic = species_rules('cp', 'cf')
+    gaps, moves = set(vertical['allowed']), set(melodic['allowed'])
+    last = len(cantus) - 1
+    choices = []
+    for i, (fixed, domain) in enumerate(zip(cantus, domains)):
+        if (not isinstance(domain, (tuple, list, range)) or not domain
+                or any(type(k) is not int or not 0 <= k <= 127 for k in domain)):
+            raise ValueError('expected nonempty MIDI pitch domains')
+        choices.append(sorted({k for k in domain if k - fixed in gaps
+                               and (0 < i < last or _species_boundary(k, fixed))}, reverse=True))
+    lo, hi = motion
+    max_move = max(moves)
+    rows = []
+    stack = [([], 0, 0)]
+    nodes = 0
+    while stack:
+        if max_solutions is not None and len(rows) >= max_solutions:
+            stop = 'max_solutions'
+            break
+        if nodes >= max_nodes:
+            stop = 'max_nodes'
+            break
+        row, distance, perfect = stack.pop()
+        nodes += 1
+        i = len(row)
+        if i == len(cantus):
+            rows.append(row)
+            continue
+        for k in choices[i]:
+            step = k - row[-1] if row else 0
+            if row and (step not in moves or not _species_direct(row[-1], cantus[i-1], k, cantus[i])):
+                continue
+            total = distance + abs(step)
+            count = perfect + _species_perfect(k, cantus[i])
+            if total <= hi and total + (last - i) * max_move >= lo and count <= max_perfect:
+                stack.append((row + [k], total, count))
+    else:
+        stop = 'exhausted'
+    return dict(rows=rows, nodes=nodes, stop=stop, complete=not stack)
+
+
 def first_species(cfg, lines):
     part, cantus = lines[cfg['part']], lines[cfg['cantus']]
     if (len(part)<2 or len(part)!=len(cantus)
@@ -180,13 +247,13 @@ def first_species(cfg, lines):
         return
     pairs = [(x,y) for (_,_,x),(_,_,y) in zip(part,cantus)]
     for edge in (pairs[0],pairs[-1]):
-        yield 'species_boundary', list(edge), lambda x,y: x-y in (-12,0,7,12)
+        yield 'species_boundary', list(edge), _species_boundary
     for (a,b),(x,y) in zip(pairs,pairs[1:]):
-        yield 'species_direct', [a,b,x,y], lambda p,q,r,s: abs(r-s) not in (0,7,12) or (r-p)*(s-q)<=0
+        yield 'species_direct', [a,b,x,y], _species_direct
     lo,hi = cfg['motion']
     yield 'species_motion', [x for x,_ in pairs], lambda *xs: lo<=sum(abs(a-b) for a,b in zip(xs,xs[1:]))<=hi
     yield 'species_perfect', [k for pair in pairs for k in pair], lambda *xs: sum(
-        abs(x-y) in (0,7,12) for x,y in zip(xs[::2],xs[1::2]))<=cfg['max_perfect']
+        _species_perfect(x,y) for x,y in zip(xs[::2],xs[1::2]))<=cfg['max_perfect']
 
 
 def structural(data, lines):

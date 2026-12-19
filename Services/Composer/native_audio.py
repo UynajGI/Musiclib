@@ -35,9 +35,22 @@ def measure(path, start, end):
     return RATE * (len(crossings)-1)/(crossings[-1]-crossings[0])
 
 
+def native_tuning(rule):
+    tonic = rule['tonic']
+    f0 = 440 * 2 ** ((tonic - 69) / 12)
+    ratios = {pc: Fraction(*ratio) for pc, ratio in zip(rule['degree_set'], rule['ratios'])}
+
+    def tune(pitch):
+        distance = _midi_pitch(pitch) - tonic
+        octave, pc = divmod(distance, 12)
+        hz = f0 * 2**octave * ratios[pc]
+        return hz, 1200 * math.log2(hz / f0) - 100 * distance
+
+    return tune
+
+
 def native_mode(version, output, bpm, rule):
-    f0 = 440 * 2 ** ((rule['tonic'] - 69) / 12)
-    ratios = {pc:Fraction(*ratio) for pc,ratio in zip(rule['degree_set'],rule['ratios'])}
+    tune = native_tuning(rule)
     frame = lambda beat: round(beat*60*RATE/bpm)
     tracks, measurements = [], []
     for vi, line in enumerate(version['score']['voices']):
@@ -45,12 +58,10 @@ def native_mode(version, output, bpm, rule):
         samples = array('h')
         targets = []
         for a,b,e in _time_voice(line):
-            midi = _midi_pitch(e['pitch'])
-            octave, pc = divmod(midi-rule['tonic'],12)
-            hz = f0 * 2**octave * ratios[pc]
+            hz, cents = tune(e['pitch'])
             start,end = frame(a),frame(b)
             targets.append(dict(event_id=e['id'],start=start,end=end,target_hz=hz,
-                                exchange_error_cents=100*(midi-rule['tonic'])-1200*math.log2(hz/f0)))
+                                exchange_error_cents=-cents))
             n = end-start
             samples.extend(round(9000*math.sin(2*math.pi*hz*i/RATE)*min(1,i/128,(n-1-i)/128)) for i in range(n))
         write_pcm(path, samples)

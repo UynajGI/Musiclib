@@ -101,6 +101,24 @@ class TimeAndSearch(unittest.TestCase):
             self.assertEqual([(w['start'], w['end'], w['pairs']) for w in frames if w['pairs']],
                              [] if length == 1 else [([1, 1], [2, 1], [[0, 1]])])
 
+    def test_retimed_score_recomputes_all_projections(self):
+        from Services.Composer import performance_clock
+        plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)], parts={'x': (60, 74), 'y': (48, 62)})
+        plan = plan.line('x', [Note(67), Note(69)]).line('y', [Note(60), Note(62)])
+        row, = solve(plan).candidates
+        score = deepcopy(row.score)
+        self.assertTrue(row.evidence['parallels'])
+        score['voices'][1][0]['duration'] = [2, 3]
+        score['voices'][1][1]['duration'] = [4, 3]
+        report = verify_plan(plan, score, row.harmony)
+        self.assertEqual(report['windows'], windows(score))
+        self.assertEqual(report['performance'], performance_clock(score, plan.data['bpm']))
+        self.assertEqual(report['parallels'], [])
+        self.assertEqual(len(report['windows']), 3)
+        score['voices'][0][0]['id'] = score['voices'][1][0]['id']
+        with self.assertRaisesRegex(ValueError, 'duplicate event id'):
+            verify_plan(plan, score, row.harmony)
+
     def test_two_bars_and_locked_fifth(self):
         for rule, weight in rules():
             plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1), ('B', 1)],

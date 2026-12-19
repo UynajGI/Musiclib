@@ -20,6 +20,16 @@ class TuningPeer(unittest.TestCase):
             with self.assertRaises(ValueError):
                 errors('musiclib', case, line)
 
+    @unittest.skipUnless(find_spec('resource'), 'requires process memory statistics')
+    def test_symbolic_tuning_and_audio_measurement(self):
+        report = run('musiclib', 700, 2)
+        self.assertEqual(report['timing'], 'symbolic_tuning')
+        for row in report['rows']:
+            self.assertTrue(row['passed'], row.get('error'))
+            self.assertLess(row['max_errors']['audio_cents'], 1)
+            self.assertGreater(row['elapsed_ns'], 0)
+            self.assertGreater(row['audio_ns'], 0)
+
     @unittest.skipUnless(find_spec('music21'), 'requires music21')
     def test_reject_changed_witness(self):
         reports = [run(engine, 700, 2) for engine in ('musiclib', 'music21')]

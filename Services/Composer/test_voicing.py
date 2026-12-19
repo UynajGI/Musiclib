@@ -45,6 +45,30 @@ class FixedOuterVoicing(unittest.TestCase):
             self.assertTrue(all(high > low for high, low in pairwise(row)))
         return result
 
+    def test_peer_resolution_and_deadline(self):
+        from importlib.util import find_spec
+        if not find_spec('musiclang') or not find_spec('resource'):
+            self.skipTest('requires MusicLang and process memory statistics')
+        from examples.composer_voicing_peer import compare, run
+        reports = [run(engine, 0, 12) for engine in ('musiclib-dp', 'musiclang')]
+        baseline = compare(reports, 0, 12)
+        self.assertNotIn('resolved', baseline)
+        result = compare(reports, 0, 12, budget_ms=10000)
+        self.assertEqual(result['paired'], baseline['paired'])
+        strict = result['resolved']
+        self.assertEqual(strict['summary']['musiclib-dp']['passed'], 12)
+        self.assertGreater(strict['summary']['musiclang']['violations']['resolution'], 0)
+        self.assertLess(strict['both'], baseline['paired']['both'])
+        self.assertEqual(strict['higher'], 0)
+        boundary = reports[0]['rows'][0]
+        boundary['elapsed_ns'] = 100000000
+        self.assertTrue(compare(reports, 0, 12, budget_ms=100)['resolved']['pairs'][0]['musiclib-dp']['passed'])
+        boundary['elapsed_ns'] += 1
+        late = compare(reports, 0, 12, budget_ms=100)['resolved']['pairs'][0]['musiclib-dp']
+        self.assertEqual(late, dict(passed=False, violations=['deadline'], cost=None))
+        with self.assertRaisesRegex(ValueError, 'positive per-case budget'):
+            compare(reports, 0, 12, budget_ms=0)
+
     def test_complete_chords_against_exhaustive(self):
         plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)],
                     parts={'s': (74, 79), 'a': (64, 71), 't': (53, 62), 'b': (43, 48)})
