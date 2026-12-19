@@ -59,8 +59,8 @@ end
     return dict(distinct=values[0], process_seconds=elapsed)
 
 
-def oz_search(prefix, lengths, repetitions, build, engine, modules, budget_ms):
-    program = prefix + '''
+def oz_program(prefix, budget_ms):
+    return prefix + '''
 Script = {SDistro.makeSearchScript Problem unit(order:size value:min)}
 Budget = ''' + str(budget_ms) + '''
 Started = {Property.get 'time.total'}
@@ -88,7 +88,14 @@ thread {Time.delay Budget} {Engine stop} end
 {Application.exit 0}
 end
 '''
-    data, elapsed = run_oz(program, build, engine, 30 + budget_ms / 1000, modules)
+
+
+def oz_search(prefix, lengths, repetitions, build, engine, modules, budget_ms):
+    data, elapsed = run_oz(oz_program(prefix, budget_ms), build, engine, 30 + budget_ms / 1000, modules)
+    return dict(unpack(data, lengths, repetitions, budget_ms), process_seconds=elapsed)
+
+
+def unpack(data, lengths, repetitions, budget_ms):
     if len(data) < 2 or data[-2] not in (0, 2):
         raise ValueError('missing native search termination')
     total = sum(n * r for n, r in zip(lengths, repetitions, strict=True))
@@ -109,7 +116,7 @@ end
             steps.append(dict(seconds=row[1]/1000, cost=total-row[2], starts=starts, voices=voices))
     complete = data[-2] == 2
     return dict(complete=complete, stop='exhausted' if complete else 'timeout',
-                seconds=data[-1]/1000, process_seconds=elapsed, improvements=steps)
+                seconds=data[-1]/1000, improvements=steps)
 
 
 def checked(lengths, repetitions, step, *, max_duration=11, max_distance=8):

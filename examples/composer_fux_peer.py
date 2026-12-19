@@ -163,7 +163,7 @@ def wait_child(child, deadline):
         os.close(fd)
 
 
-def measure(command, cwd, env, timeout, cantus):
+def measure_process(command, cwd, env, timeout, parse):
     rows = None
     error = None
     with TemporaryFile() as stdout, TemporaryFile() as stderr:
@@ -179,12 +179,11 @@ def measure(command, cwd, env, timeout, cantus):
         stdout.seek(0)
         stderr.seek(0)
         output = stdout.read() + stderr.read()
-        if cantus is not None and not child.returncode and not timed_out:
+        if parse is not None and not child.returncode and not timed_out:
             try:
-                keys = list(map(int, output.removeprefix(b'> od -An -N2 -i /dev/random\n').split()))
-                rows = [keys[i:i+11] for i in range(0, len(keys), 11)]
-            except ValueError as exc:
-                error = str(exc)
+                rows = parse(output.removeprefix(b'> od -An -N2 -i /dev/random\n'))
+            except (ValueError, KeyError, TypeError, IndexError, StopIteration) as exc:
+                error = repr(exc)
         seconds = perf_counter() - start
     record = dict(seconds=seconds, peak_rss_kib=peak, returncode=child.returncode,
                   output_bytes=len(output), status='ok')
@@ -194,7 +193,15 @@ def measure(command, cwd, env, timeout, cantus):
         record.update(status='failed', error=output[-800:].decode(errors='replace'))
     elif error:
         record.update(status='invalid', error=error)
-    elif rows is not None:
+    return record, rows if record['status'] == 'ok' else None
+
+
+def measure(command, cwd, env, timeout, cantus):
+    def parse(output):
+        keys = list(map(int, output.split()))
+        return [keys[i:i+11] for i in range(0, len(keys), 11)]
+    record, rows = measure_process(command, cwd, env, timeout, parse if cantus is not None else None)
+    if rows is not None:
         try:
             rows = checked(rows, cantus)
         except ValueError as exc:

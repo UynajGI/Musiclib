@@ -142,10 +142,14 @@ def native(model, spec, pinned, args):
     from examples.composer_series_peer import run_oz
     result, elapsed = run_oz(_program(model, spec, pinned), args.build.resolve(), args.engine.resolve(),
                              args.timeout, args.modules.resolve())
+    return unpack(result, spec), elapsed
+
+
+def unpack(result, spec):
     if len(result) != 3 * sum(spec.counts):
         raise ValueError('missing original score')
     notes = [(t, t + d, k) for t, d, k in zip(*[iter(result)] * 3, strict=True)]
-    return (notes[:spec.counts[0]], notes[spec.counts[0]:]), elapsed
+    return notes[:spec.counts[0]], notes[spec.counts[0]:]
 
 
 def compare(model, spec, args):

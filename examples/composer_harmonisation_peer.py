@@ -1,5 +1,6 @@
 import argparse
 from hashlib import sha256
+from itertools import islice
 import json
 from pathlib import Path
 import re
@@ -41,7 +42,7 @@ define
         yield prefix, melody, int(width)
 
 
-def strasheela(prefix, melody, width, search, args):
+def oz_program(prefix, melody, width, search):
     notes = ' '.join(f'{d}#{p}' for d, p in melody)
     program = prefix + '''
 proc {Rows Xs}
@@ -58,8 +59,10 @@ end
 {Application.exit 0}
 end
 '''
-    packed, elapsed = run_oz(program, args.build.resolve(), args.engine.resolve(), args.timeout, args.modules.resolve())
-    count = sum(d for d, _ in melody) // width
+    return program
+
+
+def unpack(packed, count):
     rows = []
     for number in packed:
         row = []
@@ -70,7 +73,7 @@ end
         if number != 1:
             raise ValueError('unexpected chord count')
         rows.append(tuple(reversed(row)))
-    return rows, elapsed
+    return rows
 
 
 def check_solutions(melody, width, rows):
@@ -100,21 +103,34 @@ def check_solutions(melody, width, rows):
             raise ValueError(('invalid nonchord notes', row, outside))
 
 
-def compare(prefix, melody, width, args):
+def solve_rows(melody, width, search):
     bars = sum(d for d, _ in melody) // width
-    search = 'one' if args.first_long and bars > 4 else 'all'
-    native, seconds = strasheela(prefix, melody, width, search, args)
     plan = Plan(key='C major', meter=(width, 4), sections=[('A', bars)], parts={'melody': (0, 127)})
     plan = plan.line('melody', [Note(p, d) for d, p in melody])
     plan = plan.progression([(width, list(SYMBOLS.values()))] * bars, functional=False)
-    started = perf_counter()
-    rows = sorted(harmonise(plan))
-    elapsed = perf_counter() - started
+    choices = harmonise(plan)
+    return list(islice(choices, 1)) if search == 'one' else sorted(choices)
+
+
+def validate(melody, width, search, rows):
+    if not rows or len(set(rows)) != len(rows) or (search == 'one' and len(rows) != 1):
+        raise ValueError('empty, duplicate or excess solutions')
     check_solutions(melody, width, rows)
-    if not native or len(set(rows)) != len(rows) or len(set(native)) != len(native):
-        raise ValueError('empty native result or duplicate solutions')
-    if (search == 'all' and sorted(native) != rows) or (search == 'one' and native[0] not in rows):
-        raise ValueError(('different harmonisations', bars, len(native), len(rows), native[0]))
+
+
+def compare(prefix, melody, width, args):
+    bars = sum(d for d, _ in melody) // width
+    search = 'one' if args.first_long and bars > 4 else 'all'
+    program = oz_program(prefix, melody, width, search)
+    packed, seconds = run_oz(program, args.build.resolve(), args.engine.resolve(), args.timeout, args.modules.resolve())
+    native = unpack(packed, bars)
+    started = perf_counter()
+    rows = solve_rows(melody, width, search)
+    elapsed = perf_counter() - started
+    for solutions in (native, rows):
+        validate(melody, width, search, solutions)
+    if search == 'all' and sorted(native) != rows:
+        raise ValueError(('different harmonisations', bars, len(native), len(rows)))
     return dict(bars=bars, melody=melody, width=width, strasheela_search=search, strasheela_count=len(native),
                 musiclib_count=len(rows), strasheela_seconds=seconds, musiclib_seconds=elapsed,
                 musiclib_sha256=sha256(json.dumps(rows, separators=(',', ':')).encode()).hexdigest(),

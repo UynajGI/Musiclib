@@ -118,6 +118,13 @@ end
 '''
 
 
+def unpack(data):
+    if len(data) != 100:
+        raise ValueError(f'expected 10 chords, received {len(data)} fields')
+    return [dict(root=data[i], index=data[i+1], pitches=data[i+2:i+6], hz=[n / 1e6 for n in data[i+6:i+10]])
+            for i in range(0, 100, 10)]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('source', type=Path)
@@ -140,10 +147,7 @@ def main():
         with args.output.with_suffix(f'.{name}.oz').open('x', encoding='utf-8') as output:
             output.write(program)
         data, seconds = run_oz(program, args.build, args.engine, 90, args.modules)
-        if len(data) != 100:
-            raise ValueError(f'expected 10 chords, received {len(data)} fields')
-        native = [dict(root=data[i], index=data[i+1], pitches=data[i+2:i+6], hz=[n / 1e6 for n in data[i+6:i+10]])
-                  for i in range(0, 100, 10)]
+        native = unpack(data)
         summary = dict(musiclib=verify(musiclib, intervals), oz=verify(native, intervals))
         if any(min(row['upper_steps']) < minimum for row in summary.values()):
             raise ValueError('insufficient steps for the selected variant')

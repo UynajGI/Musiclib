@@ -87,7 +87,7 @@ end
     return result, elapsed
 
 
-def native(program, paths, generation, reverse, timeout, witness=None):
+def oz_program(program, generation, reverse, witness=None):
     symbols = '{MyLSystemMotifs unit(n:' + str(generation) + ')}'
     if reverse:
         symbols = '{Reverse ' + symbols + '}'
@@ -108,20 +108,31 @@ in
 end
 '''
     target = 'Constrained' if witness is not None else 'Problem'
-    data, elapsed = call(script + '''
+    return script + '''
 case {SDistro.searchOne ''' + target + ''' Aux.myDistribution}
 of [S] then {ShowScore S}
 [] nil then {System.show 0}
 end
-''', paths, timeout)
+{Application.exit 0}
+end
+'''
+
+
+def native(program, paths, generation, reverse, timeout, witness=None):
+    build, engine, modules = paths
+    data, elapsed = run_oz(oz_program(program, generation, reverse, witness), build, engine, timeout, modules)
+    return dict(unpack(data), seconds=elapsed)
+
+
+def unpack(data):
     if data == [0]:
-        return dict(status='infeasible', seconds=elapsed)
+        return dict(status='infeasible')
     iterator = iter(data)
     chords = [[next(iterator) for _ in range(5)] for _ in range(next(iterator))]
     notes = [[next(iterator) for _ in range(3)] for _ in range(next(iterator))]
     if list(iterator):
         raise ValueError('trailing native witness data')
-    return dict(status='feasible', chords=chords, notes=notes, seconds=elapsed)
+    return dict(status='feasible', chords=chords, notes=notes)
 
 
 def rewrite(m):
