@@ -69,20 +69,48 @@ class StylePeer {
             throw new IllegalStateException("missing note release");
     }
 
+    static java.util.Random generator(Class<?> owner, String name) throws Exception {
+        var field = owner.getDeclaredField(name);
+        field.setAccessible(true);
+        return (java.util.Random) field.get(null);
+    }
+
     public static void main(String[] args) throws Exception {
         Style style = loadStyle(Path.of(args[0]), args[2]);
         int count = Integer.parseInt(args[1]);
+        Long first = Long.getLong("musiclib.seedStart");
+        java.util.Random[] generators = first == null ? null : new java.util.Random[] {
+            generator(Style.class, "gen"),
+            generator(imp.style.stylePatterns.BassPattern.class, "gen"),
+            generator(Class.forName("java.lang.Math$RandomNumberGeneratorHolder"), "randomNumberGenerator")
+        };
         for (int i = 0; i < count; i++) {
+            long start = System.nanoTime();
+            if (first != null) {
+                var streams = new java.util.Random(first + i);
+                for (var rng : generators) rng.setSeed(streams.nextLong());
+            }
             ChordPart chords = new ChordPart();
             for (int j = 3; j < args.length; j++) chords.addChord(args[j], 4 * Constants.BEAT);
             MidiSequence seq = new MidiSequence(480);
+            long modeled = System.nanoTime();
             long end = style.render(seq, 0, chords, 0, chords.size(), Transposition.none,
                     true, Constants.ENDSCORE, false);
-            StringJoiner events = new StringJoiner(",", "sample=" + i + " " + end + " [", "]");
+            long rendered = System.nanoTime();
+            StringJoiner events = new StringJoiner(",", "[", "]");
             notes(events, seq.getBassTrack(), "bass");
             notes(events, seq.getChordTrack(), "chords");
             for (Track track : seq.getDrumTracks()) if (track != null) notes(events, track, "drums");
-            System.out.println(events);
+            if (first == null) {
+                System.out.println("sample=" + i + " " + end + " " + events);
+                continue;
+            }
+            String encoded = events.toString();
+            long done = System.nanoTime();
+            System.out.println("timed={\"seed\":" + (first + i) + ",\"ticks\":" + end
+                    + ",\"model_ns\":" + (modeled - start) + ",\"render_ns\":" + (rendered - modeled)
+                    + ",\"encode_ns\":" + (done - rendered) + ",\"total_ns\":" + (done - start)
+                    + ",\"events\":" + encoded + "}");
         }
     }
 }
