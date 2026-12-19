@@ -53,6 +53,11 @@ class StylePeerTest(unittest.TestCase):
             swing = [styled(seed, 'swing', context) for seed in range(54091, 54095)]
             bossa = [styled(seed, 'bossa', context) for seed in range(54091, 54095)]
             swing_stats, bossa_stats = measure_styled(swing, context), measure_styled(bossa, context)
+            for records, stats in [(swing, swing_stats), (bossa, bossa_stats)]:
+                for row in records:
+                    self.assertEqual(row['harmony'], context['symbols'])
+                    self.assertEqual(len(row['score']['voices']), 7)
+                self.assertEqual(stats['chords']['notes'], stats['chords']['chord_tones'])
             self.assertEqual(swing_stats['bass']['notes'], bossa_stats['bass']['notes'])
             self.assertEqual(swing_stats['bass']['root_downbeats'], 12)
             self.assertEqual(bossa_stats['bass']['root_downbeats'], 12)

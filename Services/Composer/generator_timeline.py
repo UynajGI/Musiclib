@@ -122,7 +122,7 @@ def declarations(data, fingerings=None):
         names.extend(f'{label}_{i}' for i, _ in enumerate(data.get(label + 's', [])))
     names.extend(f'pattern_{i}' for i, e in enumerate(data.get('textures', [])) if e['pattern'])
     names.extend(f'section_cadence_{i}' for i, _ in enumerate(data.get('section_cadences', {})))
-    if 'track' in data and not data['chorale']:
+    if 'track' in data and not data['chorale'] and not data.get('lead_sheet'):
         indices = [data['names'].index(p) for p in harmony_parts(data)]
         if 'pedal_bass' in data:
             names.append('pedal_bass')
@@ -931,7 +931,7 @@ def pedalOK (v : Voice) (first : Harmony.Analysis) (last : List Int) : Bool :=
             row = data['track'][i]
             lines.append(f'def release{i} := suspensionRelease? analysis{i-1} analysis{i} '
                          f'{_dur(row["start"])} {_dur(row["end"])} {_voice(data, part)}')
-    if ordinary:
+    if ordinary and not data.get('lead_sheet'):
         for name, expr, ok in _harmony(data, score, report):
             test(lines, name, expr, ok)
             scope.append(name)

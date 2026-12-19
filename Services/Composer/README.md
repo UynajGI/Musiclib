@@ -694,6 +694,8 @@ assert result.candidates[0].score['voices'][1] == theme['voices'][0]
 
 `weighted_accompaniment(plan, 'kit', 'drums', [(3, [36, 42, 38, 42]), (1, [(51, 2), 42, 38])], seed=17)` 返回新工程和抽样记录。默认每小节按正整数权重选择一次音型，传入 `sampling_unit='harmony'` 时改为逐和声时段抽样。`(键号, 单位数)` 指定正有理数相对时值，单个整数占一个单位。每次用相应时段的实际长度折算，和弦声部共享一次抽样。`bass` 与 `chord` 的音高按起音处的和弦解析。抽样记录含种子、候选和每小节的抽样值与索引。
 
+`Plan.lead_sheet` 接受与 `progression` 相同的和弦时段和调区。每个时段起点的最低音符合指定转位，时段内每个有音高的声部都使用和弦音，跨和弦延音须同时属于两侧和弦。低音可以在时段内移动。和弦符号模式不指定声部间的倾向音解决和功能连接。`progression` 仍逐窗口检查转位，并检查换和弦时的倾向音解决。
+
 `accompaniment_style` 返回音型、权重和来源。`styled_accompaniment` 适用于和声边界与小节线对齐的 4/4 拍，分别指定低音、和弦与两条打击乐声部。swing 使用四分音符低音与三连音节奏，bossa 使用根音与五音交替低音和两小节切分节奏。记录保留每小节的抽样值和音型索引，力度由调用方另行设置。
 
 ```python
@@ -701,7 +703,7 @@ from Services.Composer import Plan, accompaniment_style, styled_accompaniment, s
 
 base = Plan(key='C major', meter=(4, 4), sections=[('A', 2)],
             parts={'bass': (36, 47), 'a': (60, 71), 'b': (60, 71), 'kit': (35, 81), 'rim': (35, 81)})
-base = base.progression([(4, 'I'), (4, 'V')], functional=False)
+base = base.lead_sheet([(4, 'I'), (4, 'V')])
 for style in ('swing', 'bossa'):
     plan, record = styled_accompaniment(base, 'bass', ['a', 'b'], ['kit', 'rim'], style=style, seed=17)
     assert record['references'] == accompaniment_style(style)['references']

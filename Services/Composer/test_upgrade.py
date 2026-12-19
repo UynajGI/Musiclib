@@ -855,7 +855,8 @@ class Media(unittest.TestCase):
         self.assertEqual(report['media']['duration'],[5,1])
         self.assertEqual(report['media']['cues'][0]['actual'],[60000,1001])
         self.assertEqual(report['media']['cues'][0]['error'],[60,1001])
-        self.assertEqual(len(evidence_coverage(plan,score,harmony)['rules']),3)
+        kinds = [row['rule']['kind'] for row in evidence_coverage(plan,score,harmony)['rules']]
+        self.assertCountEqual(kinds, ['frame', 'transition', 'transition', 'material', 'material'])
         self.assertEqual(verify_plan(*cases['seam'])['status'],'failed')
         self.assertEqual(verify_plan(*cases['late'])['status'],'failed')
         self.assertFalse(solve(cases['late'][0]).feasible)
@@ -889,7 +890,10 @@ class Structure(unittest.TestCase):
         report = verify_plan(plan,bad,chosen.harmony)
         self.assertIn('sounding_parts',[v['kind'] for v in report['violations']])
         proof = replay_generator(current(result.select(chosen).commit()),None)
-        self.assertIn('rhythm_map',proof['scope']['python_only'])
+        self.assertNotIn('rhythm_map',proof['scope']['python_only'])
+        self.assertIn('rhythm_boundaries', proof['scope']['projected'])
+        self.assertEqual([name for name in proof['expected'] if name.startswith('rhythm_')],
+                         [f'rhythm_1_{bar}_checked' for bar in range(3)])
         self.assertIn('layers_0_checked',proof['expected'])
         self.assertIn('layers_1_checked',proof['expected'])
         with self.assertRaisesRegex(ValueError,'bar 0'):

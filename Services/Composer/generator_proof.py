@@ -325,6 +325,12 @@ def checkSpan (t u : Duration) (bass : Int) (tones : List Int) : Bool :=
     {voices}.all (fun v ↦ (timeline v).all (fun e ↦
       if t < e.start ∧ e.start < u then bassAt e.start bass else true))
 ''')
+        if data.get('lead_sheet'):
+            lines.append(f'''
+def leadSheetSpan (t u : Duration) (bass : Int) (tones : List Int) : Bool :=
+  bassAt t bass && {voices}.all fun v ↦ (timeline v).all fun e ↦
+    if e.start < u ∧ t < e.stop then e.pitch.all (fun p ↦ tones.contains (p.chromatic % 12)) else true
+''')
         if data.get('section_cadences'):
             scope.extend(_section_cadences(lines, data, report, _test))
     if 'track' in data and not data['chorale']:
@@ -343,8 +349,9 @@ def suspendedSpan (t u r : Duration) (bass : Int) (tones : List Int) : Bool :=
             span = f'{_duration(q(row["start"]))} {_duration(q(row["end"]))}'
             expr = f'checkSpan {span} {bass} {_ints(row["chord"])}'
             if data['version'] >= 2:
+                predicate = 'leadSheetSpan' if data.get('lead_sheet') else 'checkSpan'
                 expr = (f'Harmony.Analysis.valid analysis{i} && '
-                        f'checkSpan {span} {bass} (fullChord analysis{i} {len(row["chord"])})')
+                        f'{predicate} {span} {bass} (fullChord analysis{i} {len(row["chord"])})')
             supported = not row['outside']
             if i in suspensions:
                 voice = score['voices'][data['names'].index(suspensions[i])]
@@ -358,7 +365,7 @@ def suspendedSpan (t u r : Duration) (bass : Int) (tones : List Int) : Bool :=
                         f'suspendedSpan {span} r {bass} (fullChord analysis{i} {len(row["chord"])}))')
             valid = supported and row['bass'] is not None and all(w['valid'] for w in row['bass_windows'])
             _test(lines,f'span_{i}',expr,valid)
-            scope.append(f'sonority_and_inversion:{i}')
+            scope.append(f'lead_sheet:{i}' if data.get('lead_sheet') else f'sonority_and_inversion:{i}')
     if data.get('motives'):
         if 'import Syntax.RuleSet' not in lines:
             lines.insert(1,'import Syntax.RuleSet')
@@ -1279,13 +1286,14 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
         relation('chorale', 'strict_satb', dict(parts=data['names'], cadence=data['cadence']),
                  dict(windows=intervals, checks=report['part_writing']), 'generator_harmony.harmony_constraints')
     if 'track' in data and not data['chorale']:
+        kind = 'lead_sheet' if data.get('lead_sheet') else 'sonority_and_inversion'
         for i,item in enumerate(report['harmony']):
-            relation(f'span_{i}','sonority_and_inversion',data['track'][i],item,'generator_harmony.harmony_constraints')
+            relation(f'span_{i}',kind,data['track'][i],item,'generator_harmony.harmony_constraints')
         if 'pedal_bass' in data:
             checks = [r for r in report['part_writing'] if r['kind'].startswith('pedal_')]
             relation('pedal_bass','pedal_bass',dict(part=data['pedal_bass']),
                      dict(events=score['voices'][-1],checks=checks),'generator_harmony.harmony_constraints')
-        if data['version'] >= 2:
+        if data['version'] >= 2 and not data.get('lead_sheet'):
             from .generator_timeline import suspension_at
             suspensions = suspension_slots(data)
             for i in range(1,len(harmony)):

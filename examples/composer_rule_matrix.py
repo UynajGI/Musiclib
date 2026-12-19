@@ -3,7 +3,8 @@ import json
 from pathlib import Path
 
 from Services.Composer import Plan, current, evidence_coverage, read_project
-from Services.Composer.generator_plan import boundary, pair
+from Services.Composer.generator_check import midi
+from Services.Composer.generator_plan import boundary, pair, q
 
 
 def _spec(package, parameters, basis, requires, search, extraction, support='certificate'):
@@ -53,6 +54,8 @@ def catalog():
                       '检查实音起点与小节线上持续的音'),
         'sonority_and_inversion': _spec('U3', 'start end key choices', '和弦构成与转位', '普通和声轨', hard,
                                         '按时段提取同时发声的音及最低音'),
+        'lead_sheet': _spec('U3', 'start end key choices', '和弦符号伴奏', '给定和弦时段', hard,
+                            '核对每段起点最低音与全部重叠实音的和弦归属'),
         'pedal_bass': _spec('U3', 'part', '持续低音', '指定低音声部', hard, '提取低音事件及和声关系'),
         'function': _spec('U3', 'beat left right', '功能和声连接', '启用功能和声且有相邻时段', hard,
                           '核对边界实音及两侧和声分析'),
@@ -64,7 +67,7 @@ def catalog():
         'polyphony': _spec('U3', 'parts meter meters pickup', '声部对位关系', '两个声部有共同发声窗口', hard, '提取共同发声声部对'),
         'strict_satb': _spec('U3', 'parts cadence', '严格四部和声', '四声部与分段和声', hard,
                               '按共同发声窗口提取四声部、调性及和声'),
-        'first_species': _spec('U3', 'part cantus', '第一类对位', '指定定旋律和对位声部', hard,
+        'first_species': _spec('U3', 'part cantus motion max_perfect', '第一类对位', '指定定旋律和对位声部', hard,
                                 '检查逐音对应、音程与首尾条件'),
         'native_path_and_cycle': _spec('U3', 'degrees ascending descending cycle landing', '旋法路径与周期落点',
                                        '原生音级标记', hard, '投影音级、时刻、实音和允许的后继集合'),
@@ -153,15 +156,22 @@ def catalog():
 
 
 def _base_rows(data, score, coverage, audit):
-    for kind, declaration, params, count in [
-        ('form_length', 'form_checked', dict(expected=pair(boundary(data, data['bars']))), len(score['voices'])),
-        ('range', 'allocation_checked', data['parts'], sum(e['pitch'] is not None for v in score['voices'] for e in v)),
+    totals = []
+    keys = []
+    for part, voice in zip(data['names'], score['voices'], strict=True):
+        totals.append(dict(part=part, total=pair(sum(q(e['duration']) for e in voice))))
+        keys.extend(dict(part=part, index=i, id=e['id'], key=midi(e))
+                    for i, e in enumerate(voice) if e['pitch'] is not None)
+    for kind, declaration, params, instances in [
+        ('form_length', 'form_checked', dict(expected=pair(boundary(data, data['bars']))), totals),
+        ('range', 'allocation_checked', data['parts'], keys),
     ]:
         if declaration not in coverage['declarations']:
             continue
         hits = [v for v in coverage['violations'] if v['kind'] == kind]
+        count = len(instances)
         yield dict(rule=dict(id=kind, kind=kind, parameters=params, severity='hard'), generation='hard',
-                   count=count, truth=not hits if count else None, violations=len(hits), cost=[0, 1] if count else None,
+                   instances=instances, count=count, truth=not hits if count else None, violations=len(hits), cost=[0, 1] if count else None,
                    declaration=declaration, audit=coverage['audit'], source='generator_check.verify_plan', findings=hits,
                    axioms=audit['axioms']['ComposerProof.' + declaration] if audit is not None else None)
 
@@ -218,9 +228,15 @@ def rule_matrix(plan, score, harmony, *, audit=None):
         row['audit'] = next(iter(statuses)) if len(statuses) == 1 else 'mixed'
         row['program'] = 'evaluated' if all(c['count'] and c['truth'] is not None for c in checks) else 'incomplete'
     missing_controls = [r for r in plan.data['controls'] if not rows.get(r['kind'], {}).get('checks')]
+    missing = list(coverage['missing'])
+    if rows['range']['program'] == 'incomplete':
+        missing.append(dict(rule='range', reason='no_applicable_events'))
+    compliance = coverage['compliance']
+    if compliance == 'passed' and missing:
+        compliance = 'incomplete'
     return dict(version=1, plan_sha256=coverage['plan_sha256'], score_sha256=coverage['score_sha256'], harmony=harmony,
-                rows=rows, scope=scopes, compliance=coverage['compliance'], audit=coverage['audit'],
-                violations=coverage['violations'], missing=coverage['missing'], missing_controls=missing_controls,
+                rows=rows, scope=scopes, compliance=compliance, audit=coverage['audit'],
+                violations=coverage['violations'], missing=missing, missing_controls=missing_controls,
                 unmapped_rules=unmapped, unlinked_scope=unlinked_scope,
                 unlinked_declarations=sorted(set(coverage['declarations']) - linked))
 

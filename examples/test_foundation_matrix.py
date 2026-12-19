@@ -92,6 +92,7 @@ class FoundationMatrix(unittest.TestCase):
         for check, expected, actual in ((changed, [4, 1], [3, 1]), (bad, [3, 1], [5, 2])):
             finding, = check['findings']
             self.assertEqual((finding['expected'], finding['actual']), (expected, [actual]))
+            self.assertEqual(check['instances'], [dict(part='x', total=actual)])
 
     def test_range_includes_both_limits_and_ignores_rests(self):
         plan = _part((3, 4), (60, 72))
@@ -107,6 +108,19 @@ class FoundationMatrix(unittest.TestCase):
         check, = silent['rows']['range']['checks']
         self.assertEqual((check['count'], check['truth'], check['cost']), (0, None, None))
         self.assertEqual(silent['rows']['range']['program'], 'incomplete')
+        self.assertIn(dict(rule='range', reason='no_applicable_events'), silent['missing'])
+        self.assertEqual([(x['part'], x['index'], x['key']) for x in good['instances']], [('x', 0, 60), ('x', 2, 72)])
+
+    def test_base_instances_keep_voice_and_event_identity(self):
+        score = build_score([[60, 62], [None, dict(pitch=48, duration=[1, 2])]])
+        rows = rule_matrix(_pair(), score, ['I'])['rows']
+        form, = rows['form_length']['checks']
+        pitches, = rows['range']['checks']
+        self.assertEqual((form['count'], pitches['count']), (2, 3))
+        self.assertCountEqual([(item['part'], item['total']) for item in form['instances']],
+                              [('hi', [2, 1]), ('bass', [3, 2])])
+        self.assertCountEqual([(item['part'], item['index'], item['key']) for item in pitches['instances']],
+                              [('hi', 0, 60), ('hi', 1, 62), ('bass', 1, 48)])
 
     def test_parallel_perfect_at_shared_attack_and_weight_tampering(self):
         base = _pair()

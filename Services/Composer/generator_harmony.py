@@ -408,6 +408,13 @@ def harmony_constraints(data, lines):
         sounding = [x for x in now if x]
         points = {t} | {a for line in lines.values() for a,_,_ in line if t<a<stop}
         held, target, distribution_at = None, None, t
+        if data.get('lead_sheet'):
+            yield 'actual_inversion', [h, *sounding], lambda s, *ks, m=table: bool(ks) and min(ks) % 12 == m[s]['bass']
+            for line in lines.values():
+                for a, b, x in line:
+                    if x and a < stop and t < b:
+                        yield 'chord_tone', [h, x], lambda s, k, m=table: k % 12 in m[s]['tones']
+            continue
         if i in suspensions:
             line = lines[suspensions[i]]
             _, held, distribution_at, target = _suspension_events(line, t, stop)

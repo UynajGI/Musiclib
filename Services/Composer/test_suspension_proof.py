@@ -91,8 +91,14 @@ class SuspensionProof(unittest.TestCase):
     def test_ordinary_source_unchanged(self):
         plan = progression('figured').line('s', [Note(77, 2), Note(76, 2)])
         candidate, = solve(plan).candidates
-        cert = generator_certificate(plan, candidate.score, candidate.harmony)
+        from Services.Composer.generator_proof import _certificate, verify_plan
+
+        args = plan, candidate.score, candidate.harmony
+        cert = _certificate(*args, verify_plan(*args), None, legacy_material=True)
         self.assertEqual(cert['source_sha256'], '59a7cf1e4200a6b095be27a31182922dbd7f9423e47811b3db3004a5d03955bf')
+        current = generator_certificate(*args)
+        self.assertEqual(current['source_sha256'], '97971e593806c0750679874aa07985f7b23fa9a00e75d8d2c12977c15ee528f6')
+        self.assertEqual(set(current['expected']) - set(cert['expected']), {'material_0_checked'})
 
     @unittest.skipUnless(os.environ.get('COMPOSER_LEAN_ROOT'), 'requires built Musiclib')
     def test_suspension_kernel(self):

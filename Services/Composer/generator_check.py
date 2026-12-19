@@ -246,10 +246,16 @@ def _verify(data, score, harmony, performance, cached, dependencies):
         if 'track' in data:
             harmony_rows[-1].update(start=pair(pos), end=spans[i]['end'], analysis=analyze(spans[i]['key'],symbol))
             expected_bass = harmony_rows[-1]['analysis']['bass']
+            if data.get('lead_sheet'):
+                harmony_rows[-1]['outside'] = [midi(e) for part in data['names'] if part in harmonic
+                                               for a, b, e in lines[part] if a < q(spans[i]['end']) and pos < b
+                                               and midi(e) is not None and midi(e) % 12 not in chords[i]]
             bass_windows = []
             for frame in frames:
                 start,stop = max(pos,q(frame['start'])),min(q(spans[i]['end']),q(frame['end']))
                 if start>=stop:
+                    continue
+                if data.get('lead_sheet') and start != pos:
                     continue
                 low = min((e['key'] for e in frame['active'] if data['names'][e['voice']] in harmonic),default=None)
                 bass_windows.append(dict(start=pair(start),end=pair(stop),bass=low,expected=expected_bass,

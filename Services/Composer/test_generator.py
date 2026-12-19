@@ -512,7 +512,8 @@ class Evidence(unittest.TestCase):
         plan = Plan.from_score(score).mode('v0', degrees={'Sa': 0, 'Re': 2, 'alt': 0}, ascending=['Sa', 'Re'],
                                            descending=['Re', 'Sa', 'alt'], cycle=2, landing='Sa')
         proof = generator_certificate(plan, score, ['I'])
-        self.assertEqual(proof['scope']['projected'], ['range', 'native_path_and_cycle'])
+        self.assertEqual(proof['scope']['projected'], ['range', 'material_event_identity_and_metadata',
+                                                      'native_path_and_cycle'])
         self.assertEqual(proof['program'], 'passed')
         self.assertIn('mode_checked', proof['expected'])
         for i, value in [(1, 'Sa'), (2, 'alt')]:

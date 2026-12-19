@@ -173,6 +173,35 @@ class WeightedAccompanimentTests(unittest.TestCase):
                                    parts={'bass': (36, 47), 'root': (45, 69), 'ride': (35, 81), 'comp': (35, 81)})
                 styled_accompaniment(nonstandard, 'bass', ['root'], ['ride', 'comp'], style='swing', seed=1)
 
+    def test_lead_sheet_bass_and_chord_membership(self):
+        import os
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from Services.Composer import audit_generator, build_score
+        from examples.composer_rule_matrix import rule_matrix
+
+        base = Plan(key='C major', meter=(2, 4), sections=[('A', 2)], parts={'bass': (36, 59)})
+        slots = [(2, 'I'), (2, 'V')]
+        plan = base.lead_sheet(slots)
+        harmony = ['I', 'V']
+        walking = build_score([[48, 52, 43, 47]])
+        self.assertEqual(verify_plan(plan.progression(slots, functional=False), walking, harmony)['status'], 'failed')
+        for target, score, expected in [
+                (plan, walking, [True, True]),
+                (base.lead_sheet([(2, 'I@1'), (2, 'V')]), walking, [False, True]),
+                (plan, build_score([[48, 53, 43, 47]]), [False, True]),
+                (plan, build_score([[48, dict(pitch=52, duration=[2, 1]), 47]]), [True, False])]:
+            with self.subTest(expected=expected), TemporaryDirectory() as tmp:
+                audit = None
+                if root := os.environ.get('COMPOSER_LEAN_ROOT'):
+                    audit = audit_generator(target, score, harmony, Path(tmp) / 'Sheet.lean', Path(root))
+                matrix = rule_matrix(target, score, harmony, audit=audit)
+                self.assertEqual([c['truth'] for c in matrix['rows']['lead_sheet']['checks']], expected)
+                self.assertEqual(matrix['compliance'], 'passed' if all(expected) else 'failed')
+                self.assertFalse(matrix['unlinked_scope'] or matrix['unlinked_declarations'])
+        with self.assertRaisesRegex(ValueError, 'lead sheet'):
+            Plan.restore(dict(plan.data, functional=True))
+
     def test_style_changes_reproduce_from_records(self):
         plan = Plan(key='C major', meter=(4, 4), sections=[('A', 2)],
                     parts={'bass': (36, 47), 'a': (60, 71), 'b': (60, 71), 'kit': (35, 81), 'rim': (35, 81)})

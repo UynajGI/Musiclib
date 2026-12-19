@@ -877,6 +877,11 @@ class Plan:
             items, record = _bound_material(part,binding['source'],binding['fit'],target)
             if record != binding or items != data['lines'][part]:
                 raise ValueError('inconsistent material binding')
+        if 'lead_sheet' in data:
+            if (data['lead_sheet'] is not True or data['version'] < 2 or not data.get('track')
+                    or any(data.get(k) for k in ('chorale', 'figured', 'pedal_bass', 'suspensions', 'functional',
+                                                  'cadence', 'section_cadences'))):
+                raise ValueError('lead sheet requires chord symbols without part-writing constraints')
         if 'drum_parts' in data:
             drums = data['drum_parts']
             if (data['version'] < 2 or not isinstance(drums,list) or not drums
@@ -987,7 +992,12 @@ class Plan:
 
     def progression(self, slots, *, keys=None, cadence=None, chorale=False, functional=True):
         from .generator_harmony import progression
-        return self._update(**progression(self.data, slots, keys or {}, cadence, chorale, functional))
+        data = self.data
+        data.pop('lead_sheet', None)
+        return Plan.restore({**data, **progression(data, slots, keys or {}, cadence, chorale, functional)})
+
+    def lead_sheet(self, slots, *, keys=None):
+        return self.progression(slots, keys=keys, functional=False)._update(lead_sheet=True)
 
     def harmony(self, choices, unit='bar'):
         if unit != 'bar' or not choices:

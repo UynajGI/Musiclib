@@ -61,7 +61,8 @@ def base_plan(context, *, styled=False):
     percussion = {'ride': (35, 81), 'comp': (35, 81)} if styled else {'drums': (35, 81)}
     parts = {'bass': (31, 47), **{name: (45, 69) for name in VOICES}, **percussion}
     plan = Plan(key=context['key'], meter=(4, 4), sections=[('A', len(context['chords']))], parts=parts)
-    return plan.progression([(4, s) for s in context['symbols']], functional=False)
+    slots = [(4, s) for s in context['symbols']]
+    return plan.lead_sheet(slots) if styled else plan.progression(slots, functional=False)
 
 
 def accompaniment(context):
@@ -83,7 +84,7 @@ def sampled(seed, sampling_unit, context):
 def styled(seed, style, context):
     plan, draws = styled_accompaniment(base_plan(context, styled=True), 'bass', VOICES,
                                        ['ride', 'comp'], style=style, seed=seed)
-    return dict(seed=seed, draws=draws, plan=plan.data)
+    return dict(compose(plan, seed, context), draws=draws, plan=plan.data)
 
 
 def compose(plan, seed, context):
@@ -192,52 +193,7 @@ def weight_report(source, records):
 
 
 def measure_styled(records, context):
-    stats = {part: dict(notes=0, onsets=0, onsets_per_bar=Counter(), onset_ticks_in_bar=Counter(),
-                        duration_ticks=Counter(), velocities=Counter(), unspecified_velocity=0) for part in PATTERNS}
-    stats['bass'].update(root_downbeats=0, chord_tones=0, downbeats=0, missing_downbeats=0)
-    stats['chords'].update(chord_tones=0)
-    stats['drums'].update(keys=Counter())
-    for record in records:
-        attacks = {part: [set() for _ in context['chords']] for part in PATTERNS}
-        for role, role_record in record['draws']['tracks'].items():
-            part = 'bass' if role == 'bass' else 'chords' if role == 'chord' else 'drums'
-            voices = role_record['voices']
-            for choice in role_record['choices']:
-                cells = role_record['cycle'][choice['phase']]['patterns'][choice['index']]
-                offset = 0
-                for value, fraction in cells:
-                    duration = Fraction(*fraction) * PPQ
-                    if duration.denominator != 1:
-                        raise ValueError(('style duration outside MIDI grid', role, fraction))
-                    ticks = int(duration)
-                    if value:
-                        for voice in voices:
-                            stats[part]['notes'] += 1
-                            stats[part]['duration_ticks'][ticks] += 1
-                            stats[part]['unspecified_velocity'] += 1
-                        attacks[part][choice['bar']].add(offset)
-                        if part == 'bass':
-                            bar = choice['bar']
-                            stats[part]['chord_tones'] += 1
-                            if offset == 0:
-                                stats[part]['downbeats'] += 1
-                                stats[part]['root_downbeats'] += value == 1
-                        elif part == 'chords':
-                            stats[part]['chord_tones'] += len(voices)
-                        else:
-                            stats[part]['keys'][value] += len(voices)
-                    offset += ticks
-                if offset != BAR:
-                    raise ValueError(('style bar does not fill 4/4', role, offset))
-        for part, bars in attacks.items():
-            for bar, ticks in enumerate(bars):
-                if part == 'bass' and 0 not in ticks:
-                    stats[part]['missing_downbeats'] += 1
-                stats[part]['onsets'] += len(ticks)
-                stats[part]['onset_ticks_in_bar'].update(ticks)
-                if ticks:
-                    stats[part]['onsets_per_bar'][len(ticks)] += 1
-    return stats
+    return measure([record['events'] for record in records], context)
 
 
 def main():
