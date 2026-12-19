@@ -46,7 +46,7 @@ def python_only_proof(project, marker):
     frozen = version['spec']['generator']
     data = dict(frozen['plan'])
     data.pop('fingerings' if marker == FINGERING else 'section_cadences')
-    proof = generator_certificate(Plan.restore(data), version['score'], frozen['harmony'])
+    proof = generator_certificate(Plan.restore(data), version['score'], frozen['harmony'], legacy_material=True)
     proof['plan_sha256'] = c.digest(frozen['plan'])
     proof['scope']['python_only'].append(marker.removesuffix('_lean'))
     return proof
@@ -80,7 +80,7 @@ class LegacyEvidence(unittest.TestCase):
             with self.subTest(commit=commit, marker=marker):
                 project = piece(marker, legacy)
                 files = release.freeze(project)
-                proof = (replay_generator(c.current(project), None) if witness
+                proof = (replay_generator(c.current(project), None, legacy_material=True) if witness
                          else python_only_proof(project, marker))
                 archive = delivery(project, files, proof)
                 self.assertEqual(hashlib.sha256(files['generator.json']).hexdigest(), digest)
