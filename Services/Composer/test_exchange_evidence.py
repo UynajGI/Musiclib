@@ -71,7 +71,12 @@ class ExchangeEvidence(unittest.TestCase):
                 self.assertEqual(report['violations'], [])
                 imported['voices'][0][0]['pitch'] = dict(letter='D', alter=0, octave=4)
                 changed = exchange_evidence(target, score, ['I'], imported, fmt)
-                self.assertIs(by_kind(changed)['material']['truth'], False)
+                violation = by_kind(changed)['material']
+                self.assertIs(violation['truth'], False)
+                self.assertEqual((violation['status'], violation['violations']), ('failed', 1))
+                self.assertIn('event_identity', violation['missing'])
+                self.assertEqual(violation['instances'][0]['events'][0], changed['events'][0]['id'])
+                self.assertEqual(changed['events'][0]['key'], 62)
                 self.assertEqual(changed['compliance'], 'failed')
         xml = readback(target, score, 'musicxml')
         xml['voices'][0][0]['pitch'] = dict(letter='C', alter=1, octave=4)
@@ -132,6 +137,38 @@ class ExchangeEvidence(unittest.TestCase):
             self.assertEqual(report['violations'], [])
             self.assertEqual(rows['leap-recovery']['missing'], ['enharmonic_spelling'] if fmt == 'midi' else [])
             self.assertEqual(report['compliance'], 'incomplete' if fmt == 'midi' else 'passed')
+
+    def test_missing_clock_and_merged_rests_do_not_mask_visible_violations(self):
+        target = Plan(key='C major', meter=(4, 4), sections=[('A', 1), ('B', 1)],
+                      parts={'x': (48, 78), 'y': (48, 78)}).tempo(120)
+        target = target.media(fps=25, cues=[('x', 0, 0, 0)], edges=[('A', 'B')])
+        score = build_score([[60, 60, 60, None, None, 62, 62, 62], [64] * 8])
+        imported = readback(target, score, 'midi')
+        report = exchange_evidence(target, score, ['I', 'I'], imported, 'midi')
+        self.assertEqual(by_kind(report)['transition']['missing'], ['rest_segmentation'])
+        self.assertEqual(report['compliance'], 'incomplete')
+        score['voices'][1][4]['pitch']['alter'] = 1
+        score['voices'][0][0]['pitch'] = None
+        imported = readback(target, score, 'midi')
+        invalid = exchange_evidence(target, score, ['I', 'I'], imported, 'midi')
+        self.assertEqual(invalid['projection']['status'], 'passed')
+        self.assertEqual(invalid['compliance'], 'failed')
+        rows = by_kind(invalid)
+        self.assertEqual(rows['frame']['status'], 'failed')
+        self.assertIn('performance_clock', rows['frame']['missing'])
+        self.assertEqual(rows['transition']['status'], 'failed')
+
+    def test_midi_chord_violation_despite_missing_spelling(self):
+        target = Plan(key='C major', meter=(2, 4), sections=[('A', 1)], parts={p: (40, 79) for p in 'satb'})
+        target = target.progression([(1, 'V'), (1, 'I')], chorale=True, cadence='perfectAuthentic')
+        score = build_score([[71, 72], [67, 63], [62, 60], [55, 48]])
+        imported = readback(target, score, 'midi')
+        result = exchange_evidence(target, score, ['V', 'I'], imported, 'midi')
+        row = by_kind(result)['strict_satb']
+        self.assertEqual(row['missing'], ['enharmonic_spelling'])
+        self.assertEqual(row['status'], 'failed')
+        self.assertTrue(any(c['kind'] == 'chord_tone' and not c['valid'] for c in row['instances'][0]['checks']))
+        self.assertEqual(result['compliance'], 'failed')
 
     def test_no_formal_rules_preserves_missing_status(self):
         score = build_score([[60, 62, 64, 67]])

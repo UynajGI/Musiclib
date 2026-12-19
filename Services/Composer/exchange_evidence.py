@@ -3,13 +3,13 @@ from __future__ import annotations
 from . import composer as c
 from .generator_check import _material, midi
 from .generator_harmony import tones
-from .generator_plan import boundary, pair
+from .generator_plan import boundary, pair, q
 
 
-_SPELLED = {'parallel-perfect', 'first_species', 'leap-recovery', 'strict_satb', 'polyphony'}
-_SEGMENTED = {'grammar', 'phrase', 'pattern', 'texture', 'motive', 'return', 'relative_transform'}
+_SPELLED = {'parallel-perfect', 'leap-recovery', 'strict_satb', 'polyphony'}
+_SEGMENTED = {'grammar', 'phrase', 'pattern', 'motive', 'return', 'relative_transform'}
 _CLOCK = {'workload', 'instrument_change', 'string_fingering', 'path_workload', 'path_instrument_change',
-          'path_breath', 'path_playability', 'frame', 'transition'}
+          'path_breath', 'path_playability', 'frame'}
 
 
 def _projection(score, imported):
@@ -64,15 +64,17 @@ def _material_result(data, lines, harmony, params, fmt, rest_loss):
             return False, []
     chords = [tones(data, i, h) for i, h in enumerate(harmony)]
     unknown: set[str] = set()
+    lost: set[str] = set()
     for choice in params['choices']:
         missing: set[str] = set()
         projected = [_project_item(item, fmt, missing) for item in choice]
         if not _material(projected, segment, chords, data, previous):
+            lost.update(missing)
             continue
         if not missing:
             return True, []
         unknown.update(missing)
-    return (None, sorted(unknown)) if unknown else (False, [])
+    return (None, sorted(unknown)) if unknown else (False, sorted(lost))
 
 
 def _result(row, data, lines, harmony, fmt, rest_loss):
@@ -85,16 +87,40 @@ def _result(row, data, lines, harmony, fmt, rest_loss):
         missing.append('no_applicable_events')
     elif row['truth'] is None:
         missing.append('missing_declaration')
+    if kind == 'transition' and rest_loss and row['truth'] is False:
+        edge, = row['instances']
+        for index, voice in enumerate(edge['voices']):
+            if voice['valid']:
+                continue
+            lost = index in rest_loss and any(
+                e['pitch'] is None and (a < q(edge['end']) < b or a < q(edge['start']) < b)
+                for a, b, e in lines[index])
+            if not lost:
+                return False, []
+        missing.append('rest_segmentation')
     if kind == 'edit_lock':
         missing.append('event_identity')
     if kind == 'native_path_and_cycle':
         missing.extend(['source.degree', 'native_tuning'])
+        cfg = rule['parameters']
+        degrees = cfg['degrees']
+        if not row['instances'] or any(
+                note['key'] % 12 not in degrees.values()
+                or note['landing'] and note['key'] % 12 != degrees[cfg['landing']]
+                for note in row['instances']):
+            return False, missing
     if kind == 'lyric_text':
         missing.append('source.syllable')
     if kind in _CLOCK:
         missing.append('performance_clock')
+        if row['truth'] is False:
+            return False, missing
     if fmt == 'midi' and kind in _SPELLED:
         missing.append('enharmonic_spelling')
+        if kind == 'strict_satb' and any(
+                not check['valid'] and check['kind'] in ('actual_inversion', 'chord_tone', 'distribution', 'cadence')
+                for item in row['instances'] for check in item['checks']):
+            return False, missing
     if rest_loss and kind in _SEGMENTED:
         params = rule.get('parameters', {})
         part = params.get('part') if isinstance(params, dict) else None
@@ -105,12 +131,19 @@ def _result(row, data, lines, harmony, fmt, rest_loss):
 
 def _base(data, lines):
     total = boundary(data, data['bars'])
-    counts = [line[-1][1] == total for line in lines]
-    keys = [lo <= midi(e) <= hi for part, line in zip(data['names'], lines, strict=True)
-            for lo, hi in [data['parts'][part]] for _, _, e in line if e['pitch']]
-    for kind, declaration, tests in [('form_length', 'form_checked', counts), ('range', 'allocation_checked', keys)]:
+    totals, keys = [], []
+    for part, line in zip(data['names'], lines, strict=True):
+        totals.append(dict(part=part, expected=pair(total), actual=pair(line[-1][1]), valid=line[-1][1] == total))
+        lo, hi = data['parts'][part]
+        for _, _, event in line:
+            key = midi(event)
+            if key is not None:
+                keys.append(dict(part=part, event=event['id'], key=key, bounds=[lo, hi], valid=lo <= key <= hi))
+    for kind, declaration, tests in [('form_length', 'form_checked', totals), ('range', 'allocation_checked', keys)]:
+        errors = sum(not t['valid'] for t in tests)
         yield dict(rule=dict(id=kind, kind=kind, severity='hard'), count=len(tests), generation='hard',
-                   declaration=declaration, truth=all(tests) if tests else None, violations=tests.count(False), cost=[0, 1])
+                   declaration=declaration, instances=tests, truth=not errors if tests else None,
+                   violations=errors, cost=[0, 1])
 
 
 def exchange_evidence(plan, score, harmony, imported, fmt):
@@ -136,15 +169,32 @@ def exchange_evidence(plan, score, harmony, imported, fmt):
     voices = [[dict(e, id=f'imported:{i}:{j}') for j, e in enumerate(voice)]
               for i, voice in enumerate(imported['voices'])]
     lines = [c._time_voice(voice) for voice in voices]
+    report['events'] = [dict(id=e['id'], part=part, onset=pair(a), duration=pair(b - a), key=midi(e),
+                             spelling=e['pitch'] if fmt != 'midi' else None)
+                        for part, line in zip(data['names'], lines, strict=True) for a, b, e in line]
     coverage = evidence_coverage(plan, dict(version=1, voices=voices), harmony)
     for row in [*_base(data, lines), *coverage['rules']]:
         rule = row['rule']
         truth, missing = _result(row, data, lines, harmony, fmt, projection['rest_segmentation'])
         failed = truth is False and row['generation'] == 'hard'
-        status = 'incomplete' if missing else 'failed' if failed else 'passed'
+        status = 'failed' if failed else 'incomplete' if missing else 'passed'
+        kind = rule.get('kind', rule['id'])
+        instances = row['instances']
+        if missing and kind in ('material', 'rhythm'):
+            instances = [dict(events=item['events'], valid=truth) for item in instances]
+        elif missing and kind == 'native_path_and_cycle':
+            instances = [{k: item[k] for k in ('id', 'onset', 'key', 'landing')} for item in instances]
+        elif missing and kind == 'edit_lock':
+            instances = [dict(event=e['id']) for e in report['events'] if e['part'] == rule['parameters']['part']]
+        elif truth is None:
+            instances = [{k: v for k, v in item.items() if k != 'valid'} for item in instances]
+        violations = int(not truth) if missing and failed else row['violations']
         report['rules'].append(dict(rule=rule, declaration=row['declaration'], generation=row['generation'],
-                                    status=status, missing=missing, truth=truth, count=row['count'],
-                                    violations=None if missing else row['violations'], cost=None if missing else row['cost']))
+                                    status=status, missing=missing, truth=truth, count=len(instances),
+                                    instances=instances, source=row.get('source', 'imported.events'),
+                                    context='plan_clock' if kind in _CLOCK else 'plan',
+                                    violations=violations if truth is not None else None,
+                                    cost=row['cost'] if truth is not None else None))
         if failed:
             report['violations'].append(dict(rule=rule['id'], kind=rule.get('kind', rule['id']),
                                              declaration=row['declaration']))
