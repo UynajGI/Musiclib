@@ -323,7 +323,7 @@ def _java_table(weights, source_weights):
         raise ValueError('positive production weight required')
     total = sum(exact)
     # Grammar.findRule adds doubles in source order, independently of the exact trace probabilities.
-    return tuple(accumulate(source_weights)), tuple(w / total for w in exact)
+    return tuple(accumulate(source_weights)), tuple(pair(w / total) for w in exact)
 
 
 class _JavaRandom:
@@ -534,6 +534,7 @@ class Grammar:
         cuts: Counter[str] = Counter()
         source_weights = self.java_weights if rng is not None else None
         tables: dict[str, tuple] = {}
+        numerator = denominator = 1
         while pending:
             steps += 1
             if steps > self.limit:
@@ -557,6 +558,8 @@ class Grammar:
                 if roles.rstrip('R').endswith('A'):
                     cuts['approach_without_target'] += 1
                     continue
+                if source_weights is not None:
+                    weight = Fraction(numerator, denominator)
                 row = dict(events=events, tree=tree, weight=pair(weight))
                 if self.source_lines is not None:
                     row['source_lines'] = [n for name, i, _ in tree for n in self.source_lines[name][i]]
@@ -598,8 +601,11 @@ class Grammar:
                 i = indices[index]
                 parts = self.productions[head][i][1].split()
                 tree.append([head, i, level])
-                pending.append((parts + tail, events, tree, weight * probabilities[index],
-                                [level + 1] * len(parts) + rest, elapsed))
+                # Java sampling follows one branch, so the exact probability needs reduction only once.
+                top, bottom = probabilities[index]
+                numerator *= top
+                denominator *= bottom
+                pending.append((parts + tail, events, tree, weight, [level + 1] * len(parts) + rest, elapsed))
                 continue
             options = []
             for i, option in enumerate(self.productions[head]):
