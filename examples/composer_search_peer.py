@@ -182,9 +182,36 @@ def check(case, row):
     return periodic + 2*sum(100-2*abs(x-y) for x,y in zip(row,CONTOUR,strict=True))
 
 
-def melody(case, budget, guided):
+def _guided_order(case, seed):
+    if seed is None:
+        return partial(preference, case)
+    if type(seed) is not int or seed < 1:
+        raise ValueError('expected a positive Musiclib seed')
+    key = str(seed).encode('ascii')
+    if len(key) > 64:
+        key = hashlib.sha256(key).digest()
+
+    def order(prefix, x):
+        score, _ = preference(case, prefix, x)
+        tie = 0
+        if case == 2:
+            # Leave room for three distinct pitches per position in the four-note cycle.
+            tie = -abs(x-prefix[-4]) if len(prefix) >= 4 else min([3, *(abs(x-y) for y in prefix)])
+        if case == 1:
+            tie = min(0, x-36-(6-len(prefix)))
+        if case == 5:
+            start = len(prefix) % 4
+            remaining = [x+y-MOTIF[start] for y in MOTIF[start:]]
+            tie = min(0, min(remaining)-36, 84-max(remaining))
+        rank = hashlib.blake2b(bytes((*prefix, x)), key=key, digest_size=8).digest()
+        return score, tie, rank
+
+    return order
+
+
+def melody(case, budget, guided, *, seed=None):
     return search_sequence(7 if case == 1 else 12, partial(candidates, case), max_nodes=budget,
-                           preference=partial(preference, case) if guided else None)
+                           preference=_guided_order(case, seed) if guided else None)
 
 
 SCORE_CEILING = {1: 600, 2: 2000, 3: 3200, 4: 1100, 5: 900}
@@ -211,7 +238,7 @@ def ranked(case, budget, nodes, complete, rows):
                 first=improvements[0] if seen else None, best=improvements[-1] if seen else None)
 
 
-def optimize_musiclib(case, budget):
+def optimize_musiclib(case, budget, *, seed=None):
     length = 7 if case == 1 else 12
     def order(prefix, x):
         score, tie = preference(case, prefix, x)
@@ -219,9 +246,12 @@ def optimize_musiclib(case, budget):
             return score, min(abs(x-y) for y in prefix), tie
         return score, 0, tie
 
+    initial = _guided_order(case, seed)
     result = optimize_sequence(length, partial(candidates, case), max_nodes=budget,
                                cost=lambda row: SCORE_CEILING[case]-check(case, row),
-                               preference=partial(preference, case), continuation_preference=order)
+                               preference=initial, continuation_preference=order if seed is None else initial)
+    if seed is not None:
+        result['seed'] = seed
     for step in result['improvements']:
         step['score'] = SCORE_CEILING[case]-step['cost']
     return result
@@ -272,11 +302,12 @@ def replay(case, program, paths, witness):
     return result['seconds']
 
 
-def compare(case, program, paths, budget, workers):
+def compare(case, program, paths, budget, workers, *, musiclib_seed=None):
     searches = dict(strasheela=partial(run_partitioned, partial(native, program, paths),
                                        max_nodes=budget, workers=workers))
     if case:
-        searches.update(musiclib=partial(melody, case, budget, True), ascending=partial(melody, case, budget, False))
+        searches.update(musiclib=partial(melody, case, budget, True, seed=musiclib_seed),
+                        ascending=partial(melody, case, budget, False))
     else:
         searches['musiclib'] = partial(interval_series, 24, max_nodes=budget, workers=workers)
         if workers == 2:
@@ -307,9 +338,9 @@ def seeded(program, seed):
     return program.replace(marker, '{GUtils.setRandomGeneratorSeed '+str(seed)+'}')
 
 
-def pair(case, program, paths, budget, seed):
+def pair(case, program, paths, budget, seed, *, seed_musiclib=False):
     source = seeded(program, seed)
-    jobs = [('musiclib', partial(optimize_musiclib, case, budget)),
+    jobs = [('musiclib', partial(optimize_musiclib, case, budget, seed=seed if seed_musiclib else None)),
             ('strasheela', partial(optimize_native, case, source, paths, budget))]
     if seed % 2 == 0:
         jobs.reverse()
@@ -351,6 +382,8 @@ def main():
         parser.add_argument('--'+name, type=Path, required=True)
     parser.add_argument('--optimization-nodes', type=int, default=4096)
     parser.add_argument('--seeds', type=int, nargs='+', default=list(range(1, 11)))
+    parser.add_argument('--seed-musiclib', action='store_true',
+                        help='Use each paired seed to break equal-cost Musiclib pitch choices.')
     args = parser.parse_args()
     if args.optimization_nodes < 0 or min(args.seeds) < 1 or len(set(args.seeds)) != len(args.seeds):
         parser.error('expected nonnegative node budget and distinct positive seeds')
@@ -358,9 +391,11 @@ def main():
     cases, pairs = [], []
     for case, program in enumerate(programs(args.source)):
         if case:
-            baseline = compare(case, seeded(program, args.seeds[0]), paths, 32, 1)
+            baseline = compare(case, seeded(program, args.seeds[0]), paths, 32, 1,
+                               musiclib_seed=args.seeds[0] if args.seed_musiclib else None)
             cases.append(dict(baseline, seed=args.seeds[0]))
-            pairs.extend(pair(case, program, paths, args.optimization_nodes, seed) for seed in args.seeds)
+            pairs.extend(pair(case, program, paths, args.optimization_nodes, seed,
+                              seed_musiclib=args.seed_musiclib) for seed in args.seeds)
         else:
             for budget in (16, 100000, 200000):
                 for workers in (1, 2):
