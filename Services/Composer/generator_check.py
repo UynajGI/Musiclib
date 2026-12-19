@@ -204,18 +204,23 @@ def _verify(data, score, harmony, performance, cached, dependencies):
     if len(score['voices']) != len(data['names']) or len(harmony) != len(spans):
         raise ValueError('part or harmony count mismatch')
     spec = c.empty_spec(rules=parallel_rules(data))
-    old, fresh = cached.get('windows', {}), {}
-    base = c._verify_base(score, spec, None, False, old, fresh)
-    reused = len(old.keys() & fresh.keys())
-    dependencies.update(reused_windows=reused, recomputed_windows=len(fresh)-reused,
-                        invalidated_windows=len(old)-reused, rechecked_rules=[], reused_rules=[],
-                        reused_instances=0, recomputed_instances=0)
-    issues = list(base['violations']) + edit_errors(data, score, harmony)
-    chords = [tones(data,i,h) for i,h in enumerate(harmony)]
     voices = [c._time_voice(v) for v in score['voices']]
+    if 'windows' in cached:
+        old, fresh = cached['windows'], {}
+        base = c._verify_base(score, spec, None, False, old, fresh)
+        reused = len(old.keys() & fresh.keys())
+        dependencies.update(reused_windows=reused, recomputed_windows=len(fresh)-reused,
+                            invalidated_windows=len(old)-reused)
+        totals, issues, terms = base['voice_duration'], base['violations'], base['preference_costs']
+    else:
+        durations, issues, _ = c._verify_timeline(score, spec, voices)
+        totals = [pair(t) for t in durations]
+        terms = c.preference_cost(spec, score)
+    issues.extend(edit_errors(data, score, harmony))
+    chords = [tones(data,i,h) for i,h in enumerate(harmony)]
     lines = dict(zip(data['names'], voices, strict=True))
     frames = _windows(voices)
-    totals = [pair(line[-1][1]) for line in lines.values()]
+    dependencies.update(rechecked_rules=[], reused_rules=[], reused_instances=0, recomputed_instances=0)
     expected = boundary(data, data['bars'])
     if any(q(x) != expected for x in totals):
         issues.append(dict(kind='form_length', expected=pair(expected), actual=totals))
@@ -380,7 +385,6 @@ def _verify(data, score, harmony, performance, cached, dependencies):
         issues.append(dict(kind='performance'))
     if any(type(x['velocity']) != int or not 1 <= x['velocity'] <= 127 for x in clock):
         issues.append(dict(kind='velocity'))
-    terms = list(base['preference_costs'])
     results = []
     for rule in formal_rules(data):
         rule_lines = {p: [(a, b, e if e['pitch'] is not None else None) for a, b, e in lines[p]]

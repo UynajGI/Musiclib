@@ -967,15 +967,21 @@ def _verify(score, spec, segments, quartet, cached, fresh):
     return report
 
 
-def _verify_base(score, spec, segments, quartet, cached, fresh):
-    validate_score(score); validate_spec(spec)
+def _verify_timeline(score, spec, voices):
+    validate_spec(spec)
     violations = conflicts(spec, score)
-    voices = [_time_voice(v) for v in score["voices"]]
     totals = [voice[-1][1] for voice in voices]
     if len(set(totals)) > 1:
         violations.append({"kind": "ensemble_duration_mismatch", "voice_durations": [[x.numerator, x.denominator] for x in totals]})
     rule_violations, rule_evidence = verify_rules(score, spec)
     violations.extend(rule_violations)
+    return totals, violations, rule_evidence
+
+
+def _verify_base(score, spec, segments, quartet, cached, fresh):
+    validate_score(score)
+    voices = [_time_voice(v) for v in score["voices"]]
+    totals, violations, rule_evidence = _verify_timeline(score, spec, voices)
     quartet = quartet or any(r.get('id') == 'quartet' for r in spec['rules'])
     if quartet:
         for vi, voice in enumerate(voices):
