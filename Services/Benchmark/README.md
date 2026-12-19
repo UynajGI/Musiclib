@@ -2,6 +2,23 @@
 
 首版 `symbolic-music-v1` 对受约束生成、续写和局部修改进行逐谱复核。输入采用 Composer `Plan` 与带事件 ID 的规范谱面。训练侧提供监督微调样本、偏好对和批量奖励。评测侧保存原始响应、程序检查、证书和投影损失，按开发集结果选择检查点，再独立执行隐藏测试。验收数据见 [第三阶段记录](../../PHASE3.md#实施记录)。
 
+## 复现扩展实验
+
+使用下节的 Python 环境，在仓库根目录执行。`run` 和 `public` 各自要求新目录。`public` 和 `replay-public` 可以独立完成公开训练、选模与复算。
+
+```sh
+python -m Services.Benchmark.study run study-v2
+python -m Services.Benchmark.study replay study-v2
+python -m Services.Benchmark.study public public-only
+python -m Services.Benchmark.study replay-public public-only
+```
+
+`symbolic-study-v2` 使用 24 条授权合成训练旋律。开发集 12 个母题、隐藏集 6 个母题，各自派生双小节受约束生成、保留首小节续写、跨小节窗口编辑三题。三个领域分别检查旋律级进、C 五声音集与级进的组合、加法节奏与级进的组合。所有任务预先用 Composer 验证可行性。双声部和严格四声部另见 v1 试运行。
+
+`public/registration.json` 固定种子 17、41、103。每个种子以相同的 24 条序列训练初始模型，每道训练题采样一次，按 `batch_reward` 复核，只追加通过且音高序列未重复的样本。每个种子目录保存两套权重、`feedback.json`、`updated-sequences.json` 和 `dev-report.json`。两个检查点在开发集各生成 108 次，逐题平均三个种子的成功差，再对 12 个来源组做 2000 次配对 bootstrap。`public/selection.json` 保存分层分母、改善与退化题及合计成功数，平局保留初始模型。随机单次和至多四次筛选单列，不参与选模。
+
+私有进程在训练前独立抽取题库种子和题号。选模后只提交种子 17 的选定版本，台账限一次，公开 `summary.json` 只保存选模摘要和隐藏集汇总。保留整个目录供 `replay` 重建训练反馈、重训并核对权重、逐谱复算开发集和隐藏集、核对台账及选模绑定。每次新运行重新抽取隐藏材料。进程隔离用于本地可信实验，外部部署须由独立账户保管 `private/`。本实验复核程序规则，Lean 内核审计另见下文。
+
 ## 复现试运行
 
 在仓库根目录执行。验收使用 Python 3.12、仓库指定的 Lean 工具链和已构建的 Musiclib。新环境先执行 `lake build`。`pilot` 和 `reference` 须使用新目录。
@@ -61,7 +78,7 @@ python Services/Benchmark/cli.py full-acceptance --tasks DATA/tasks.json --test-
 
 `acceptance` 的候选数组每项含 `task_id`、`candidate` 和可选的 `candidate_id`、`format`，每道题须有且仅有一份响应。`full-acceptance` 只接收训练候选，另用 `--tasks` 指定 train/dev 任务。序列数组每行形如 `{"task_id":"train-1","pitches":[64,67]}`，须与该题通过复核的有声声部逐音一致。初始模型用前半序列，更新模型用全部序列。命令写出开发集报告和冻结清单，独立提交由审计方执行。
 
-`CallableAdapter` 在进程内调用，`CommandAdapter` 使用标准输入输出交换 JSON。两者接收相同的题面、规则、锁定条件和预算，返回内联谱面。`Benchmark.run` 按运行 ID 归档每次调用、重试、耗时、模型版本、配置和评分。每题预算 120 秒，适配器异常至多重试一次。进程内调用按返回后的累计耗时判定超时。提供 `usage.completion_tokens` 或 `usage.output_tokens` 时核验 4096 个令牌的上限。符号采样器直接输出事件。`compare-checkpoints` 接收两组运行记录及题号到来源组的映射，按题号、题目摘要和请求预算配对。
+`CallableAdapter` 在进程内调用，`CommandAdapter` 使用标准输入输出交换 JSON。两者接收相同的题面、规则、锁定条件和预算，返回内联谱面。`Benchmark.run` 按运行 ID 归档每次调用、重试、耗时、模型版本、配置和评分。每题预算 120 秒，适配器异常至多重试一次。进程内调用按返回后的累计耗时判定超时。提供 `usage.completion_tokens` 或 `usage.output_tokens` 时核验 4096 个令牌的上限。符号采样器直接输出事件。`compare-checkpoints` 接收两组运行记录及题号到来源组的映射，按题号、题目摘要和请求预算配对。该命令直接采用记录中的奖励，输出标记为 `unverified_reported_rewards`。需要逐谱复核的比较使用 `study replay`。
 
 题面可通过 `input.allowed_pitches` 逐声部指定可写音符的 MIDI 音高集合，`input.durations` 指定各声部共用的时值序列。续写题可以给全谱时值或只给续写部分的时值。评分器从最终谱面复核这两项条件。SFT 导出保存评分时的规范谱面和事件 ID。
 

@@ -1,0 +1,115 @@
+import unittest
+from collections import Counter
+from contextlib import contextmanager
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from Services.Benchmark.benchmark import BenchmarkError, digest, validate_corpus
+from Services.Benchmark.cli import _read, _write
+from Services.Benchmark.study import _worker, run
+from Services.Benchmark.study_corpus import COUNTS, SEEDS, public_tasks
+from Services.Benchmark.study_training import public_study
+from Services.Composer.composer import build_score
+
+
+@contextmanager
+def altered(path, change):
+    original = path.read_bytes()
+    data = _read(path)
+    change(data)
+    try:
+        _write(path, data)
+        yield
+    finally:
+        path.write_bytes(original)
+
+
+class StudyIntegration(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        temp = TemporaryDirectory()
+        cls.addClassCleanup(temp.cleanup)
+        cls.root = Path(temp.name) / 'study'
+        cls.public = cls.root / 'public'
+        cls.private = cls.root / 'private'
+        cls.first = cls.public / str(SEEDS[0])
+        cls.summary = run(cls.root, replay=False)
+        cls.selection = _read(cls.public / 'selection.json')
+
+    def test_registered_groups_and_feedback(self):
+        self.assertEqual(run(self.root, replay=True), self.summary)
+        self.assertEqual(self.selection['interval']['n'], COUNTS['dev'])
+        self.assertEqual(self.selection['interval']['groups'], 12)
+        self.assertEqual(self.selection['runs_per_checkpoint'], COUNTS['dev'] * len(SEEDS))
+        self.assertEqual(self.selection['submission_seed'], SEEDS[0])
+        self.assertEqual(len(self.selection['strata']), 9)
+        scores = self.selection['successes']
+        self.assertEqual(self.summary['selected'], 'updated' if scores['updated'] > scores['initial'] else 'initial')
+        samples = _read(self.public / 'initial-sequences.json')
+        self.assertEqual(len(samples), COUNTS['train'])
+        for seed in SEEDS:
+            folder = self.public / str(seed)
+            feedback = _read(folder / 'feedback.json')
+            updated = _read(folder / 'updated-sequences.json')
+            self.assertEqual(updated[:len(samples)], samples)
+            self.assertEqual(len(feedback), len(samples))
+            self.assertGreater(len(updated), len(samples))
+            self.assertEqual(len({tuple(row['pitches']) for row in updated}), len(updated))
+            self.assertEqual([item['candidate_id'] for item in feedback if item['added']],
+                             [item['candidate_id'] for item in updated[len(samples):]])
+            self.assertTrue(all(item['feedback']['reward'] == 1 for item in feedback if item['added']))
+
+    def test_held_out_material_and_single_submission(self):
+        bank = _read(self.private / 'bank.json')
+        private_values = [str(bank['bank_seed']), *bank['ids']]
+        for path in [self.root / 'summary.json', *self.public.rglob('*.json')]:
+            text = path.read_text(encoding='utf-8')
+            self.assertFalse(any(value in text for value in private_values))
+        held = _read(self.private / 'inputs.json')
+        self.assertEqual(len(held), COUNTS['test'])
+        self.assertTrue(all('target' not in task for task in held))
+        self.assertEqual(set(Counter(t['source_group'] for t in held).values()), {3})
+        with self.assertRaises(BenchmarkError):
+            _worker(self.root, 'submit', digest(self.selection))
+        self.assertEqual(len(_read(self.private / 'ledger.json')['submissions']), 1)
+        with self.assertRaises(FileExistsError):
+            run(self.root, replay=False)
+
+    def test_reject_changed_training_or_dev(self):
+        cases = [('tasks.json', lambda tasks: tasks.pop()),
+                 ('registration.json', lambda profile: profile['seeds'].pop()),
+                 (f'{SEEDS[0]}/initial.json', lambda model: model['starts'].clear()),
+                 (f'{SEEDS[0]}/updated.json', lambda model: model['transitions'].clear()),
+                 (f'{SEEDS[0]}/feedback.json', lambda rows: rows[0]['feedback'].update(reward=-1)),
+                 (f'{SEEDS[0]}/updated-sequences.json', lambda rows: rows.pop()),
+                 (f'{SEEDS[0]}/dev-report.json', lambda report: report['results'].pop()),
+                 (f'{SEEDS[0]}/dev-report.json', lambda report: report['results'][0]['systems']['updated']['score'].update(reward=-1))]
+        for filename, change in cases:
+            with self.subTest(filename=filename), altered(self.public / filename, change):
+                with self.assertRaises(BenchmarkError):
+                    public_study(self.public, replay=True)
+        missing = self.first.with_name('removed-seed')
+        self.first.rename(missing)
+        try:
+            with self.assertRaises(FileNotFoundError):
+                public_study(self.public, replay=True)
+        finally:
+            missing.rename(self.first)
+
+    def test_private_audit_binding(self):
+        for filename, change in [('ledger.json', lambda data: data['submissions'][0].update(model_hash='other')),
+                                 ('inputs.json', lambda tasks: tasks.pop()),
+                                 ('frozen-test-manifest.json', lambda data: data.update(submission_limit=2)),
+                                 ('audit/hidden-test-1.json', lambda data: data['records'].pop())]:
+            with self.subTest(filename=filename), altered(self.private / filename, change):
+                with self.assertRaises(BenchmarkError):
+                    _worker(self.root, 'audit', digest(self.selection))
+        with self.assertRaises(BenchmarkError):
+            _worker(self.root, 'audit', 'wrong-selection')
+
+    def test_transposed_training_subsequence_in_prefix(self):
+        tasks = public_tasks()
+        prefix = next(task for task in tasks if task['task_type'] == 'continuation')
+        prefix['input']['score'] = build_score([[76, 77, 79, 77]])
+        with self.assertRaisesRegex(BenchmarkError, 'duplicates'):
+            validate_corpus(tasks)
