@@ -44,7 +44,8 @@ def expected(group, index):
     yield 'meter', {((((a,x+1),(None,width-1)),),i*2,0)}
     mode = index%7
     steps = (2,2,1,2,2,2,1)*2
-    yield 'mode', {((tuple((a+sum(steps[mode:mode+j]),1) for j in range(7)),),i,0)}
+    durations = (x,y,1,1,1,1,1) if x.denominator==8 else (1,)*7
+    yield 'mode', {((tuple((a+sum(steps[mode:mode+j]),d) for j,d in enumerate(durations)),),i,0)}
     yield 'exchange', {((line,((None,x),(b-12,y))),i,0)}
 
 
@@ -56,6 +57,9 @@ def check(bundle, report):
     if (not isinstance(indices, list) or len(indices) != 24
             or any(type(i) is not int or not 0 <= i < 240 for i in indices) or len(set(indices)) != 24):
         raise ValueError('invalid holdout group indices')
+    varied = 'rhythm_profile' in bundle
+    if varied and (bundle['rhythm_profile']!='paired-eighths-v1' or set(indices)!=set(range(24))):
+        raise ValueError('invalid holdout rhythm profile or key coverage')
     groups: dict[int, dict[str, dict]] = {i: {} for i in indices}
     seen = set()
     tonics = 'C Db D Eb E F F# G Ab A Bb B'.split()
@@ -80,6 +84,13 @@ def check(bundle, report):
                 'transform', 'orchestrate', 'accompany', 'meter', 'mode', 'exchange'}
     if any(group.keys() != families for group in groups.values()):
         raise ValueError('incomplete task collection')
+    for group in groups.values():
+        x,y = (F(*item['duration']) for item in group['generate']['rhythms']['x'][0])
+        if x+y!=2 or min(x,y)<=0 or (x.denominator==8)!=varied:
+            raise ValueError('holdout rhythm profile mismatch')
+        durations = tuple(F(*e['duration']) for e in group['mode']['lines']['x'])
+        if durations!=((x,y,1,1,1,1,1) if varied else (1,)*7):
+            raise ValueError('holdout modal rhythm mismatch')
     targets = {f'held-{family}-{i}':values for i,g in groups.items() for family,values in expected(g,i)}
     if len(tasks)!=len(targets) or {p['id'] for p in tasks} != set(targets):
         raise ValueError('incomplete task collection')

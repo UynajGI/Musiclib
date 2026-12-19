@@ -15,7 +15,7 @@ def digest(value):
     return hashlib.sha256(data).hexdigest()
 
 
-def cases(rng, index):
+def cases(rng, index, *, varied=False):
     k = index % 12
     root = 60 + k
     tonic = 'C Db D Eb E F F# G Ab A Bb B'.split()[k]
@@ -23,7 +23,10 @@ def cases(rng, index):
     third = 4 if index < 12 else 3
     distance = rng.choice([2, third, 5, 7])
     other = root + distance
-    short = rng.choice([Fraction(1,2), Fraction(3,2), Fraction(2,3)])
+    if varied:
+        short = Fraction(rng.randrange(1,16,2),8)
+    else:
+        short = rng.choice([Fraction(1,2), Fraction(3,2), Fraction(2,3)])
     long = 2-short
     common = dict(key=key, meter=(2,4), sections=[('A',1)])
     solo = Plan(**common, parts={'x':(root,root+7)})
@@ -60,8 +63,11 @@ def cases(rng, index):
     mode = index%7
     steps = [(semitones[(mode+i)%7]-semitones[mode])%12 for i in range(7)]
     degrees = {str(i):(root+s)%12 for i,s in enumerate(steps)}
-    material = build_score([[dict(id=f'step-{i}',pitch=root+s,source=dict(degree=str(i)))
-                             for i,s in enumerate(steps)]])
+    notes = [dict(id=f'step-{i}',pitch=root+s,source=dict(degree=str(i))) for i,s in enumerate(steps)]
+    if varied:
+        for note,duration in zip(notes[:2],(short,long),strict=True):
+            note['duration'] = [duration.numerator,duration.denominator]
+    material = build_score([notes])
     modal = Plan(key=key,meter=(7,4),sections=[('A',1)],parts={'x':(root,root+11)})
     yield 'mode', modal.bind('x',score=material).mode('x',degrees=degrees,ascending=list(degrees),
                                                      descending=list(reversed(degrees)),cycle=7,landing='0')
@@ -73,16 +79,19 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('output',type=Path)
     parser.add_argument('--seed',type=int)
+    parser.add_argument('--varied',action='store_true',help='vary paired durations in all twelve families across 24 keys')
     args = parser.parse_args()
     seed = args.seed if args.seed is not None else randbits(64)
     rng = Random(seed)
     problems = []
     for index in rng.sample(range(24),24):
-        for family,plan in cases(rng,index):
+        for family,plan in cases(rng,index,varied=args.varied):
             problems.append(dict(id=f'held-{family}-{index}',family=family,plan=plan.data,
                                  plan_sha256=digest(plan.data),seeds=rng.sample(range(1000,10000000),10)))
     bundle = dict(schema='composer-tasks-v1',source='composer_holdout',generator_seed=seed,
                   problems=problems,sha256=digest(problems))
+    if args.varied:
+        bundle['rhythm_profile'] = 'paired-eighths-v1'
     with args.output.open('x',encoding='utf-8') as output:
         json.dump(bundle,output,ensure_ascii=False)
     print(seed,len(problems),bundle['sha256'])
