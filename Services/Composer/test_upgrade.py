@@ -8,6 +8,24 @@ from Services.Composer import (Note, Plan, Rest, chord_tone_on_downbeat, compile
 from Services.Composer.generator_proof import replay_generator
 
 
+class PublicImports(unittest.TestCase):
+    def test_all_exports_resolve_and_keep_function_aliases(self):
+        import Services.Composer as sdk
+        from Services.Composer import canon, voicing
+
+        self.assertEqual(len(sdk.__all__), len(set(sdk.__all__)))
+        self.assertLessEqual(set(sdk.__all__), set(dir(sdk)))
+        for name in sdk.__all__:
+            with self.subTest(name=name):
+                value = getattr(sdk, name)
+                self.assertTrue(callable(value))
+                self.assertIs(getattr(sdk, name), value)
+        self.assertIs(sdk.solve_canon, canon.solve)
+        self.assertIs(sdk.optimize_voicing, voicing.solve)
+        with self.assertRaises(AttributeError):
+            getattr(sdk, 'unknown_export')
+
+
 def drum_audit_cases():
     from Services.Composer import build_score
     plan = Plan(key='C major',meter=(4,4),sections=[('A',2)],

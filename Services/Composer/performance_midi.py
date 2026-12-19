@@ -4,7 +4,6 @@ from io import BytesIO
 
 from . import composer as c
 from .ensemble import performance_times
-from .generator_proof import replay_evidence
 from .generator_plan import Plan, pair, q
 
 
@@ -123,6 +122,7 @@ def performance_midi(version: dict, *, follow_path: bool = False) -> tuple[bytes
 
 def _performance_midi(version: dict, *, map_techniques: bool, follow_path: bool) -> tuple[bytes, dict]:
     import mido
+    from .generator_proof import replay_evidence
 
     gen = version['spec'].get('generator')
     if not gen or 'performance' not in gen['plan']:

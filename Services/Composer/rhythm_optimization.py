@@ -1,9 +1,6 @@
 from itertools import permutations
 from time import perf_counter
 
-from .generator import solve as solve_plan
-from .generator_plan import q
-
 
 def optimize_rhythm(lengths, repetitions, *, max_duration=11, max_distance=8,
                     end_units=None, max_nodes=None, timeout_ms=None):
@@ -13,6 +10,9 @@ def optimize_rhythm(lengths, repetitions, *, max_duration=11, max_distance=8,
 
 def solve_rhythm(plan, parts, lengths, repetitions, *, unit, max_duration=11, max_nodes=50000,
                  timeout_ms=None, seed=0, beats=None):
+    from .generator import solve as solve_plan
+    from .generator_plan import q
+
     lengths = tuple(lengths)
     step = q(unit)
     if type(max_nodes) is not int or max_nodes <= 0:

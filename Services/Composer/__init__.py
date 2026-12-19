@@ -31,26 +31,64 @@ from .generator_plan import (
 )
 from .generator_harmony import Chord, section_cadence, suspension
 from .generator_plan import resolve_pattern
-from .generator_structure import diverse_candidates, first_species_rows
-from .repertoire import all_interval_rows
 from .ensemble import Draft, assign_players, expand_ensemble, keyboard_reduction
 from .performance_midi import performance_midi
 from .weighted_accompaniment import weighted_accompaniment
-from .voicing import VoicingResult, solve as optimize_voicing, voicing_options
-from .spelling import enharmonic
-from .rhythm_optimization import optimize_rhythm, solve_rhythm
-from .melody_harmony import harmonise, harmonised_plans
-from .microtonal import partch_certificate, partch_progression, partch_project, render_partch, rewrite_partch, verify_partch
-from .lsystem import Motif, apply_motifs, harmonize_motifs, parallel_rewrite
-from .canon import Canon, CanonResult, solve as solve_canon
-from .budget_search import interval_series, optimize_sequence, search_sequence
 from .string_fingering import string_fingering
-from .enclosure import enclose
 from .generator_rules import music_rule
-from .generator import Problem, Result, Realization, compile_plan, solve, reopen, restore_selection, candidate_function
-from .generator_check import verify_plan, recheck, performance_clock, windows
-from .section_search import SectionResult, SectionState, solve_sections
-from .generator_proof import generator_certificate, audit_generator, check_coverage, evidence_coverage
+
+from importlib import import_module
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .generator_structure import diverse_candidates, first_species_rows
+    from .repertoire import all_interval_rows
+    from .voicing import VoicingResult, solve as optimize_voicing, voicing_options
+    from .spelling import enharmonic
+    from .rhythm_optimization import optimize_rhythm, solve_rhythm
+    from .melody_harmony import harmonise, harmonised_plans
+    from .microtonal import partch_certificate, partch_progression, partch_project, render_partch, rewrite_partch, verify_partch
+    from .lsystem import Motif, apply_motifs, harmonize_motifs, parallel_rewrite
+    from .canon import Canon, CanonResult, solve as solve_canon
+    from .budget_search import interval_series, optimize_sequence, search_sequence
+    from .enclosure import enclose
+    from .generator import Problem, Result, Realization, compile_plan, solve, reopen, restore_selection, candidate_function
+    from .generator_check import verify_plan, recheck, performance_clock, windows
+    from .section_search import SectionResult, SectionState, solve_sections
+    from .generator_proof import generator_certificate, audit_generator, check_coverage, evidence_coverage
+
+
+_LAZY = {name: module for module, names in {
+    'generator_structure': ('diverse_candidates', 'first_species_rows'),
+    'repertoire': ('all_interval_rows',),
+    'voicing': ('VoicingResult', 'optimize_voicing', 'voicing_options'),
+    'spelling': ('enharmonic',),
+    'rhythm_optimization': ('optimize_rhythm', 'solve_rhythm'),
+    'melody_harmony': ('harmonise', 'harmonised_plans'),
+    'microtonal': ('partch_certificate', 'partch_progression', 'partch_project', 'render_partch', 'rewrite_partch', 'verify_partch'),
+    'lsystem': ('Motif', 'apply_motifs', 'harmonize_motifs', 'parallel_rewrite'),
+    'canon': ('Canon', 'CanonResult', 'solve_canon'),
+    'budget_search': ('interval_series', 'optimize_sequence', 'search_sequence'),
+    'enclosure': ('enclose',),
+    'generator': ('Problem', 'Result', 'Realization', 'compile_plan', 'solve', 'reopen', 'restore_selection', 'candidate_function'),
+    'generator_check': ('verify_plan', 'recheck', 'performance_clock', 'windows'),
+    'section_search': ('SectionResult', 'SectionState', 'solve_sections'),
+    'generator_proof': ('generator_certificate', 'audit_generator', 'check_coverage', 'evidence_coverage'),
+}.items() for name in names}
+
+
+def __getattr__(name: str):
+    if name not in _LAZY:
+        raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
+    module = import_module('.' + _LAZY[name], __name__)
+    value = getattr(module, 'solve' if name in ('solve_canon', 'optimize_voicing') else name)
+    globals()[name] = value
+    return value
+
+
+def __dir__():
+    return sorted(set(globals()) | _LAZY.keys())
+
 
 __all__ = [
     'Plan', 'Note', 'Rest', 'Relative', 'Grammar', 'seq', 'sim', 'repeat', 'transform',

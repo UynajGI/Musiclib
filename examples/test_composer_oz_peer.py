@@ -19,10 +19,13 @@ class OzPeer(unittest.TestCase):
         for task, case in cases:
             with self.subTest(task=task):
                 cmd = peer.python_command(task, case)
-                cmd[2] += '; print(json.dumps(sorted(m for m in sys.modules if m.startswith("examples."))))'
+                cmd[2] += '; print(json.dumps(sorted(sys.modules)))'
                 lines = subprocess.check_output(cmd, cwd=peer.ROOT, text=True, timeout=10).splitlines()
                 self.assertEqual(len(lines), 2)
-                self.assertEqual(json.loads(lines[-1]), ['examples.composer_oz_peer'])
+                loaded = json.loads(lines[-1])
+                self.assertEqual([m for m in loaded if m.startswith('examples.')], ['examples.composer_oz_peer'])
+                for module in ('generator', 'generator_proof', 'budget_search'):
+                    self.assertNotIn('Services.Composer.' + module, loaded)
 
     def test_first_long_and_exhaustive_modes(self):
         case = dict(melody=[[4, 60]] * 23, width=4, bars=23, search='one')
