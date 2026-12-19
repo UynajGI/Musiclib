@@ -110,6 +110,21 @@ class FirstSpecies(unittest.TestCase):
 
 
 class Comparison(unittest.TestCase):
+    def test_lexicographic_witness_verification(self):
+        from Services.Composer.comparison import _checked_run, _solve
+        plan = Plan(key='C major',meter=(1,4),sections=[('A',1)],parts={'x':(60,61)})
+        plan = plan.prefer(music_rule('tonic','pitch','x',allowed=[60]),F(1,3))
+        plan = plan.prefer(music_rule('upper','pitch','x',allowed=[61]),10).prioritize('tonic','upper')
+        row = _solve(dict(plan=plan.data,family='generate'),0,50000,30000)
+        checked = _checked_run(plan,json.loads(json.dumps(row)))
+        self.assertTrue(checked['feasible'])
+        self.assertEqual(checked['best_objective'],[[0,1],[10,1]])
+        self.assertEqual(checked['best_cost'],[10,1])
+        row['best'] = min(row['witnesses'],key=lambda w:F(*w['cost']))
+        self.assertEqual(_checked_run(plan,row)['status'],'invalid_cost')
+        row['witnesses'][0]['objective'] = [[999,1]]
+        self.assertEqual(_checked_run(plan,row)['status'],'invalid_witness')
+
     def test_paired_verification(self):
         from Services.Composer.comparison import freeze, run, pair_results
         bundle = freeze(variants=1,seeds=1)
@@ -963,6 +978,25 @@ class Objectives(unittest.TestCase):
 
 
 class Search(unittest.TestCase):
+    def test_cli_rejects_empty_checkpoint(self):
+        import subprocess
+        import sys
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            plan = Plan(key='C major',meter=(1,4),sections=[('A',1)],parts={'x':(60,60)})
+            (root/'plan.json').write_text(json.dumps(plan.data),encoding='utf-8')
+            (root/'checkpoint.json').write_text('null',encoding='utf-8')
+            output = root/'piece.json'
+            ran = subprocess.run([sys.executable,'-m','Services.Composer.cli','solve',
+                                  str(root/'plan.json'),str(output),'--resume',str(root/'checkpoint.json')],
+                                 capture_output=True,text=True)
+            self.assertEqual(ran.returncode,2,ran.stdout)
+            self.assertIn('checkpoint object',ran.stderr)
+            self.assertFalse(output.exists())
+
     def setUp(self):
         base = Plan(key='C major', meter=(2,4), sections=[('A',1)], parts={'x':(60,64)})
         self.plan = base.rhythm('x', [[Note([60,62],2)], [Note([60,62]),Note([61,63])]])

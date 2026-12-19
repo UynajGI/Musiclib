@@ -47,7 +47,7 @@ from .budget_search import interval_series, search_sequence
 from .string_fingering import string_fingering
 from .enclosure import enclose
 from .generator_rules import music_rule
-from .generator import Problem, Result, Realization, compile_plan, solve, reopen, candidate_function
+from .generator import Problem, Result, Realization, compile_plan, solve, reopen, restore_selection, candidate_function
 from .generator_check import verify_plan, recheck, performance_clock, windows
 from .generator_proof import generator_certificate, audit_generator, check_coverage, evidence_coverage
 
@@ -55,7 +55,7 @@ __all__ = [
     'Plan', 'Note', 'Rest', 'Relative', 'Grammar', 'seq', 'sim', 'repeat', 'transform',
     'extract_pattern', 'resolve_pattern', 'all_interval_rows', 'harmony_at', 'in_scale', 'bass_on_root', 'final_degree',
     'chord_tone_on_downbeat', 'melodic_motion', 'learn_style', 'Problem', 'Result',
-    'Realization', 'compile_plan', 'solve', 'reopen', 'candidate_function', 'diverse_candidates', 'verify_plan',
+    'Realization', 'compile_plan', 'solve', 'reopen', 'restore_selection', 'candidate_function', 'diverse_candidates', 'verify_plan',
     'recheck', 'performance_clock', 'windows', 'generator_certificate', 'audit_generator',
     'check_coverage', 'evidence_coverage', 'music_rule', 'Chord', 'section_cadence', 'suspension', 'assign_players', 'expand_ensemble', 'weighted_accompaniment',
     'VoicingResult', 'optimize_voicing', 'voicing_options', 'enharmonic', 'optimize_rhythm', 'solve_rhythm',

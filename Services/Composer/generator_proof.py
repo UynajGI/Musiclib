@@ -678,7 +678,28 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
         rows.append(dict(rule=rule,instances=[instance],count=1,truth=truth,violations=int(not truth),
                          cost=[0,1],declaration=name+'_checked',source=source,generation='hard',expression=expr))
 
-    from .generator_timeline import relative_events
+    from .generator_timeline import _hard, relative_events
+    from .generator_structure import section_span
+    for i, (part, bar, entry, choices) in enumerate(_hard(data)):
+        start, stop = boundary(data,bar), boundary(data,bar+1)
+        voice = score['voices'][data['names'].index(part)]
+        events = [e for _,_,e in fragment(c._time_voice(voice),start,stop)]
+        relation(f'grammar_{i}','grammar',dict(part=part,bar=bar,grammar=entry['grammar']),
+                 dict(events=events,alternatives=choices),'generator_check.derivations')
+        if not events or not choices:
+            missing.append(dict(rule=f'grammar_{i}',reason='no_applicable_events'))
+    for kind in ('phrase','contour','texture'):
+        for i, entry in enumerate(data.get(kind+'s',[])):
+            start, stop = section_span(data,entry['section'])
+            voice = score['voices'][data['names'].index(entry['part'])]
+            events = [e for _,_,e in fragment(c._time_voice(voice),start,stop)]
+            instance = dict(start=[start.numerator,start.denominator],end=[stop.numerator,stop.denominator],
+                            events=events)
+            relation(f'{kind}_{i}',kind,entry,instance,'generator_structure.structural')
+            if not events:
+                missing.append(dict(rule=f'{kind}_{i}',reason='no_applicable_events'))
+            if kind=='texture' and entry['pattern']:
+                relation(f'pattern_{i}','pattern',entry,instance,'generator_structure.structural')
     for name, part, j, a, b, cfg in relative_events(data):
         voice = score['voices'][data['names'].index(part)]
         relation(name, 'relative_transform', dict(part=part, index=j, **cfg),

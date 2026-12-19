@@ -867,6 +867,35 @@ class Selection:
         return project
 
 
+def restore_selection(project):
+    from .generator_proof import replay_generator
+
+    selected = c.current(project)
+    versions = project['versions']
+    ids = [version['version_id'] for version in versions]
+    if len(ids)!=len(set(ids)):
+        raise ValueError('duplicate project version')
+    seen = set()
+    version = selected
+    while True:
+        if version['version_id'] in seen:
+            raise ValueError('cyclic project parent')
+        seen.add(version['version_id'])
+        parent_id = version['parent']
+        parent = c.current(project,parent_id) if parent_id is not None else None
+        replay_generator(version,parent)
+        if parent is None:
+            break
+        version = parent
+    frozen = deepcopy(selected['spec']['generator'])
+    candidate = Realization(deepcopy(selected['score']),frozen['harmony'],frozen['evidence'],
+                            frozen['mapping'],frozen['assignment'])
+    candidate._identity = frozen['identity']
+    candidate._version = selected['version_id']
+    result = Result(Plan.restore(frozen['plan']),[candidate],frozen['record'],{})
+    return result.select(candidate)
+
+
 def reopen(plan, *, part, beats, fields):
     data = plan.data
     if not data['edit']:

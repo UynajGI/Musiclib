@@ -19,6 +19,62 @@ def variation():
 
 
 class Development(unittest.TestCase):
+    def test_restore_selection_across_processes(self):
+        import subprocess
+        import sys
+        from Services.Composer import read_project, restore_selection, write_project
+
+        plan = Plan(key='C major',meter=(1,4),sections=[('A',1),('B',1)],parts={'x':(60,64)})
+        plan = plan.line('x',[Note(60),Note([62,64])])
+        result = solve(plan,max_solutions=None)
+        project = result.select(result.candidates[0]).commit()
+        with TemporaryDirectory() as directory:
+            path = Path(directory)/'piece.json'
+            write_project(project,path)
+            program = '''
+import sys
+from Services.Composer import current, music_rule, read_project, restore_selection, solve, write_project
+project = read_project(sys.argv[1])
+selected = restore_selection(project)
+edit = selected.reopen(part='x',beats=(1,2),fields=['pitch'])
+original = current(project)['score']['voices'][0][1]['pitch']
+from Services.Composer.composer import _midi_pitch
+replacement = 64 if _midi_pitch(original)==62 else 62
+edit = edit.require(music_rule('changed','pitch','x',allowed=[replacement]),section='B')
+result = solve(edit,max_solutions=1)
+result.select(result.candidates[0]).commit(project)
+write_project(project,sys.argv[1])
+'''
+            ran = subprocess.run([sys.executable,'-c',program,str(path)],capture_output=True,text=True)
+            self.assertEqual(ran.returncode,0,ran.stderr)
+            revised = read_project(path)
+        parent,child = revised['versions']
+        self.assertEqual(parent,project['versions'][0])
+        self.assertEqual(child['parent'],parent['version_id'])
+        self.assertEqual(child['score']['voices'][0][0],parent['score']['voices'][0][0])
+        self.assertNotEqual(child['score']['voices'][0][1]['pitch'],parent['score']['voices'][0][1]['pitch'])
+        self.assertEqual(replay_generator(child,parent)['program'],'passed')
+        snapshot = deepcopy(revised)
+        restored = restore_selection(revised)
+        restored.candidate.score['voices'][0][0]['pitch']['octave'] += 1
+        self.assertEqual(revised,snapshot)
+        from Services.Composer.composer import digest
+        bad = deepcopy(revised)
+        frozen = current(bad)['spec']['generator']
+        frozen['assignment'] = {}
+        frozen['identity'] = digest([child['version_id'],{k:v for k,v in frozen.items() if k!='identity'}])
+        bad['versions'][-1]['spec_sha256'] = digest(bad['versions'][-1]['spec'])
+        with self.assertRaisesRegex(ValueError,'decision|assignment'):
+            restore_selection(bad)
+        bad = deepcopy(revised)
+        bad['versions'][0]['parent'] = child['version_id']
+        with self.assertRaises(ValueError):
+            restore_selection(bad)
+        bad = deepcopy(revised)
+        bad['versions'].append(deepcopy(parent))
+        with self.assertRaisesRegex(ValueError,'duplicate'):
+            restore_selection(bad)
+
     def test_recombine_and_edit(self):
         plan = variation()
         for propagate in (True, False):

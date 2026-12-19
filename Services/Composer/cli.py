@@ -87,6 +87,8 @@ def main(argv: list[str] | None = None) -> int:
             from Services.Composer import Plan, solve
             plan = Plan.restore(json.loads(Path(args.plan).read_bytes()))
             saved = json.loads(Path(args.resume).read_bytes()) if args.resume else None
+            if args.resume and not isinstance(saved,dict):
+                raise ValueError('resume requires a checkpoint object; null has no remaining search')
             result = solve(plan, order=args.order, seed=args.seed, max_nodes=args.nodes,
                            max_solutions=args.solutions, resume=saved, save_state=bool(args.checkpoint))
             if args.checkpoint:

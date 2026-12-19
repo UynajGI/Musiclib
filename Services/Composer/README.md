@@ -96,6 +96,28 @@ assert len(variants) == 2
 project = result.select(variants[1]).commit()
 ```
 
+`restore_selection(project)` 从原生工程当前版本恢复已选候选。恢复时核对版本摘要、生成器身份、全部祖先版本、实谱规则和赋值记录。恢复后的候选独立持有数据，后续调用 `reopen` 开放选区，再将新候选 `commit(project)` 写入父工程。保存和重新读取工程后可重复这一流程。搜索耗尽时断点为 `null`，CLI 显式指定该断点会报错，继续搜索需要未耗尽的断点对象。
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from Services.Composer import Note, Plan, read_project, restore_selection, solve, write_project
+
+plan = Plan(key='C major', meter=(1, 4), sections=[('A', 1), ('B', 1)], parts={'lead': (60, 64)})
+result = solve(plan.line('lead', [Note(60), Note([62, 64])]), max_solutions=1)
+project = result.select(result.best_explored[0]).commit()
+with TemporaryDirectory() as directory:
+    path = Path(directory) / 'piece.json'
+    write_project(project, path)
+    project = read_project(path)
+    selected = restore_selection(project)
+    edit = selected.reopen(part='lead', beats=(1, 2), fields=['pitch'])
+    result = solve(edit, max_solutions=1)
+    result.select(result.best_explored[0]).commit(project)
+    write_project(project, path)
+    assert len(read_project(path)['versions']) == 2
+```
+
 安装下节依赖后，在仓库根目录运行以下命令。最后一条命令在已构建 Lean 依赖的 218 或 CI 执行，审计输出目录须为新目录。
 
 ```sh

@@ -70,6 +70,25 @@ def audit_tampering(directory, lean_root):
 
 
 class GeneratorTimeline(unittest.TestCase):
+    def test_structure_rule_coverage(self):
+        from Services.Composer import evidence_coverage
+
+        cases = audit_cases()
+        for label in ('structure','structure_bad'):
+            coverage = evidence_coverage(*cases[label])
+            kinds = {'grammar','phrase','contour','texture','pattern'}
+            rows = [r for r in coverage['rules'] if r['rule']['kind'] in kinds]
+            self.assertEqual({r['rule']['kind'] for r in rows},kinds)
+            self.assertEqual(coverage['missing'],[])
+            self.assertEqual(coverage['compliance'],'failed' if label.endswith('_bad') else 'passed')
+            self.assertTrue(all(r['declaration'] in coverage['declarations'] for r in rows))
+            if label=='structure':
+                self.assertTrue(all(r['truth'] is True for r in rows))
+            else:
+                self.assertTrue(any(r['truth'] is False for r in rows))
+            self.assertTrue(all(r['instances'][0]['events'] for r in rows))
+            self.assertTrue(all(r['audit']=='pending' for r in rows))
+
     def test_examples(self):
         expected = {'dominant':['cadence','resolution_1_0','resolution_1_1'],
                     'minor':['resolution_1_0'], 'modulation':['function_1'],

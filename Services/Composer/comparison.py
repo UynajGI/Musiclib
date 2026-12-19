@@ -167,18 +167,24 @@ def _checked_run(plan,row):
     if (not witnesses or row.get('first')!=witnesses[0] or row.get('best') not in witnesses
             or row.get('solutions')!=len(witnesses)):
         return dict(summary,status='invalid_witness')
-    costs = []
+    objectives = []
     try:
         for witness in witnesses:
             evidence = verify_plan(plan,witness['score'],witness['harmony'])
             if evidence['status']!='passed' or evidence['exact_cost']!=witness['cost']:
                 return dict(summary,status='invalid_witness')
-            costs.append(c.rational(witness['cost']))
-        if min(costs)!=c.rational(row['best']['cost']):
+            objective = evidence.get('objective',[evidence['exact_cost']])
+            if 'objective' in witness and witness['objective']!=objective:
+                return dict(summary,status='invalid_witness')
+            objectives.append(tuple(map(c.rational,objective)))
+        best_index = witnesses.index(row['best'])
+        if min(objectives)!=objectives[best_index]:
             return dict(summary,status='invalid_cost')
     except (KeyError,ValueError,IndexError,TypeError,ZeroDivisionError):
         return dict(summary,status='invalid_witness')
     return dict(summary,feasible=True,first_cost=row['first']['cost'],best_cost=row['best']['cost'],
+                first_objective=[[v.numerator,v.denominator] for v in objectives[0]],
+                best_objective=[[v.numerator,v.denominator] for v in objectives[best_index]],
                 distinct=len({c.digest([w['score'],w['harmony']]) for w in witnesses}))
 
 
