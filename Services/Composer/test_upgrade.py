@@ -1080,6 +1080,27 @@ class Structure(unittest.TestCase):
 
 
 class LocalGrammar(unittest.TestCase):
+    def test_weighted_sampling_keeps_exact_tickets_and_branch_times(self):
+        from random import Random
+        from Services.Composer import Grammar
+
+        options = [[[1, 3], 'C(1/3) C(2/3)'], [[1, 2], 'R(1)'], [[1, 6], 'C(1/2)']]
+        grammar = Grammar.bar(1, options)
+        self.assertEqual([row['probability'] for row in grammar.expand()], [[2, 5], [3, 5]])
+        for seed in range(24):
+            ticket = Random(seed).randrange(6)
+            if ticket == 5:
+                with self.assertRaisesRegex(ValueError, 'length'):
+                    grammar.sample(seed=seed, attempts=1)
+                continue
+            _, trace = grammar.sample(seed=seed, attempts=1)
+            index = int(ticket >= 2)
+            self.assertEqual(trace['tree'], [['bar', index, 0]])
+            self.assertEqual(trace['branch_probability'], options[index][0])
+        options[1][0] = [0, 1]
+        with self.assertRaisesRegex(ValueError, 'positive production weight'):
+            grammar.sample(seed=1)
+
     def test_bounded_sampling(self):
         from Services.Composer import Grammar
         grammar = Grammar(4,{'bar':[[1,'beat beat beat beat']],

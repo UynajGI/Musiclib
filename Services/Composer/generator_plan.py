@@ -7,7 +7,9 @@ from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from fractions import Fraction
-from itertools import chain
+from functools import lru_cache
+from itertools import accumulate, chain
+from math import lcm
 
 from . import composer as c
 from .generator_rules import species_rules, validate_rules, weighted
@@ -298,6 +300,20 @@ def _grammar_forms(text):
         raise ValueError(f'unclosed grammar form at line {first}')
 
 
+@lru_cache(maxsize=256)
+def _tickets(weights):
+    denominator = lcm(*(w.denominator for w in weights))
+    return tuple(accumulate(w.numerator * (denominator // w.denominator) for w in weights))
+
+
+@lru_cache(maxsize=512)
+def _terminal(token):
+    match = re.fullmatch(r'([CSARLX])\((\d+(?:/\d+)?)\)', token)
+    if match and (duration := q(match[2])) > 0:
+        return match[1], duration
+    return None
+
+
 @dataclass(frozen=True)
 class Grammar:
     length: object
@@ -461,19 +477,19 @@ class Grammar:
     def _derive(self,context,rng):
         if self.direction not in (-1, 1) or min(self.depth, self.max_events, self.limit) <= 0:
             raise ValueError('invalid grammar bounds')
-        pending = [([self.start], [], [], Fraction(1), [0])]
+        length = q(self.length)
+        pending = [([self.start], [], [], Fraction(1), [0], Fraction(0))]
         rows, cuts, steps = [], Counter(), 0
         while pending:
             steps += 1
             if steps > self.limit:
                 raise ValueError('grammar expansion budget exceeded')
-            tokens, events, tree, weight, levels = pending.pop()
-            elapsed = sum(q(d) for _, d in events)
-            if len(events) > self.max_events or elapsed > q(self.length):
+            tokens, events, tree, weight, levels, elapsed = pending.pop()
+            if len(events) > self.max_events or elapsed > length:
                 cuts['length_or_events'] += 1
                 continue
-            if not tokens or self.truncate and elapsed == q(self.length):
-                if elapsed != q(self.length):
+            if not tokens or self.truncate and elapsed == length:
+                if elapsed != length:
                     cuts['length'] += 1
                     continue
                 roles = ''.join(r for r, _ in events)
@@ -487,9 +503,10 @@ class Grammar:
                 continue
             head, *tail = tokens
             level, *rest = levels
-            m = re.fullmatch(r'([CSARLX])\((\d+(?:/\d+)?)\)', head)
-            if m and q(m[2]) > 0:
-                pending.append((tail, events + [[m[1], pair(m[2])]], tree, weight, rest))
+            terminal = _terminal(head)
+            if terminal:
+                role, duration = terminal
+                pending.append((tail, events + [[role, pair(duration)]], tree, weight, rest, elapsed + duration))
                 continue
             if head not in self.productions:
                 raise ValueError('unknown grammar token: ' + head)
@@ -499,26 +516,23 @@ class Grammar:
             options = []
             for i, option in enumerate(self.productions[head]):
                 w, body, *condition = option
-                if q(w) <= 0:
+                w = q(w)
+                if w <= 0:
                     raise ValueError('positive production weight required')
                 if condition and any(context.get(k) != v for k, v in condition[0].items()):
                     cuts['context'] += 1
                     continue
-                options.append((i,q(w),body))
+                options.append((i,w,body))
             if rng is not None and options:
-                from math import lcm
-                denominator = lcm(*(w.denominator for _,w,_ in options))
-                total = sum(int(w*denominator) for _,w,_ in options)
-                ticket = rng.randrange(total)
-                for i,w,body in options:
-                    ticket -= int(w*denominator)
-                    if ticket<0:
-                        options = [(i,w*denominator/total,body)]
-                        break
+                bounds = _tickets(tuple(w for _, w, _ in options))
+                index = bisect_right(bounds, rng.randrange(bounds[-1]))
+                i, _, body = options[index]
+                width = bounds[index] - (bounds[index-1] if index else 0)
+                options = [(i, Fraction(width, bounds[-1]), body)]
             for i,w,body in reversed(options):
                 parts = body.split()
                 pending.append((parts + tail, events, tree + [[head, i, level]], weight * w,
-                                [level + 1] * len(parts) + rest))
+                                [level + 1] * len(parts) + rest, elapsed))
         return rows,cuts
 
 
