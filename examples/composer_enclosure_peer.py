@@ -26,10 +26,10 @@ SEEDED_RANDOM_SOURCE = 'new Random((long) (Math.random() * 0x1.0p48))'
 
 
 def random_source_variant(original, mode):
+    if mode == 'native':
+        return original, '# random_mode=native\n# no source patch applied\n'
     if original.count(RANDOM_SOURCE) != 1:
         raise ValueError('unexpected NoteChooser random source')
-    if mode == 'native':
-        return original, '# random_mode=native\\n# no source patch applied\\n'
     if mode != 'adapted':
         raise ValueError('expected native or adapted random mode')
     adapted = original.replace(RANDOM_SOURCE, SEEDED_RANDOM_SOURCE)
@@ -41,18 +41,21 @@ def random_source_variant(original, mode):
 def compile_driver(args):
     driver = Path(__file__).with_name('LickPeer.java').resolve()
     source = args.root / 'src/imp/lickgen/NoteChooser.java'
-    original = source.read_text(encoding='utf-8')
+    original = source.read_bytes().decode('utf-8')
     selected, patch = random_source_variant(original, args.random_mode)
-    adapted = args.output / source.name
-    adapted.write_text(selected, encoding='utf-8')
     patch_path = args.output / 'NoteChooser.random-source.patch'
-    patch_path.write_text(patch, encoding='utf-8')
-    subprocess.run([args.javac, '-proc:none', '-cp', args.classpath, '-d', args.output, adapted, driver], check=True)
+    patch_path.write_bytes(patch.encode())
+    sources = [driver]
+    if args.random_mode == 'adapted':
+        adapted = args.output / source.name
+        adapted.write_bytes(selected.encode())
+        sources.append(adapted)
+    subprocess.run([args.javac, '-proc:none', '-cp', args.classpath, '-d', args.output, *sources], check=True)
     args.random_patch = patch_path
     args.random_source = source
     args.random_source_sha256 = hashlib.sha256(original.encode()).hexdigest()
     args.random_compiled_sha256 = hashlib.sha256(selected.encode()).hexdigest()
-    return [driver, source, adapted, patch_path, args.output/'LickPeer.class', args.output/'imp/lickgen/NoteChooser.class']
+    return [*sources, source, patch_path, args.output/'LickPeer.class']
 
 
 def native_body(pattern, narrow):
@@ -62,6 +65,7 @@ def native_body(pattern, narrow):
 def native_command(args, home, body, first, count, *contexts):
     return [args.java, '-Djava.awt.headless=true', '-Duser.home=' + str(home), '-XX:ActiveProcessorCount=1',
             '--add-opens=java.base/java.lang=ALL-UNNAMED', '-Dmusiclib.seedStart=' + str(first),
+            '-Dmusiclib.seedRandom=' + str(args.random_mode == 'adapted').lower(),
             '-cp', str(args.output.resolve()) + os.pathsep + args.classpath, 'LickPeer', str(args.root.resolve()),
             str(count), *map(str, REGISTER), body, *contexts]
 

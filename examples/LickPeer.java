@@ -50,8 +50,9 @@ class LickPeer extends LickGen {
         int low = Integer.parseInt(args[2]), high = Integer.parseInt(args[3]);
         Polylist rhythm = Polylist.PolylistFromString("(slope -6 6 " + args[4] + ")");
         Long first = Long.getLong("musiclib.seedStart");
+        boolean seedRandom = Boolean.getBoolean("musiclib.seedRandom");
         Random generator = null;
-        if (first != null) {
+        if (first != null && seedRandom) {
             var holder = Class.forName("java.lang.Math$RandomNumberGeneratorHolder");
             var field = holder.getDeclaredField("randomNumberGenerator");
             field.setAccessible(true);
