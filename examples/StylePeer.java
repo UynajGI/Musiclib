@@ -9,6 +9,8 @@ import imp.util.Preferences;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.StringJoiner;
 import javax.sound.midi.MidiEvent;
 import javax.sound.midi.ShortMessage;
@@ -17,7 +19,7 @@ import polya.Polylist;
 import polya.Tokenizer;
 
 class StylePeer {
-    static Style loadSwing(Path root) throws Exception {
+    static Style loadStyle(Path root, String file) throws Exception {
         Path vocab = Path.of(System.getProperty("user.home"), Directories.improHome, "vocab");
         Files.createDirectories(vocab);
         Files.copy(root.resolve("vocab/My.prefs"), vocab.resolve("My.prefs"));
@@ -33,31 +35,53 @@ class StylePeer {
             }
             new Advisor(rules.reverse());
         }
-        return Style.getStyle("swing");
-    }
-
-    static void attacks(StringJoiner events, Track track, String part) {
-        for (int i = 0; i < track.size(); i++) {
-            MidiEvent event = track.get(i);
-            if (event.getMessage() instanceof ShortMessage note
-                    && note.getCommand() == ShortMessage.NOTE_ON && note.getData2() > 0)
-                events.add("[\"" + part + "\"," + event.getTick() + "," + note.getData1() + "]");
+        if ("-".equals(file)) return Style.getStyle("swing");
+        try (InputStream stream = Files.newInputStream(Path.of(file))) {
+            Object item = new Tokenizer(stream).nextSexp();
+            if (!(item instanceof Polylist rule) || !"style".equals(rule.first()))
+                throw new IllegalArgumentException("style form required");
+            return Style.makeStyle(rule.rest());
         }
     }
 
+    static void notes(StringJoiner events, Track track, String part) {
+        var active = new HashMap<Integer, ArrayDeque<MidiEvent>>();
+        for (int i = 0; i < track.size(); i++) {
+            MidiEvent event = track.get(i);
+            if (!(event.getMessage() instanceof ShortMessage note)) continue;
+            boolean onset = note.getCommand() == ShortMessage.NOTE_ON && note.getData2() > 0;
+            boolean release = note.getCommand() == ShortMessage.NOTE_OFF
+                    || note.getCommand() == ShortMessage.NOTE_ON && note.getData2() == 0;
+            if (!onset && !release) continue;
+            int key = note.getChannel() * 128 + note.getData1();
+            var queue = active.computeIfAbsent(key, ignored -> new ArrayDeque<>());
+            if (onset) {
+                queue.addLast(event);
+                continue;
+            }
+            if (queue.isEmpty()) throw new IllegalStateException("unmatched note release");
+            MidiEvent start = queue.removeFirst();
+            ShortMessage attack = (ShortMessage) start.getMessage();
+            events.add("[\"" + part + "\"," + start.getTick() + "," + note.getData1() + ","
+                    + (event.getTick() - start.getTick()) + "," + attack.getData2() + "]");
+        }
+        if (active.values().stream().anyMatch(queue -> !queue.isEmpty()))
+            throw new IllegalStateException("missing note release");
+    }
+
     public static void main(String[] args) throws Exception {
-        Style swing = loadSwing(Path.of(args[0]));
+        Style style = loadStyle(Path.of(args[0]), args[2]);
         int count = Integer.parseInt(args[1]);
         for (int i = 0; i < count; i++) {
             ChordPart chords = new ChordPart();
-            for (int j = 2; j < args.length; j++) chords.addChord(args[j], 4 * Constants.BEAT);
+            for (int j = 3; j < args.length; j++) chords.addChord(args[j], 4 * Constants.BEAT);
             MidiSequence seq = new MidiSequence(480);
-            long end = swing.render(seq, 0, chords, 0, chords.size(), Transposition.none,
+            long end = style.render(seq, 0, chords, 0, chords.size(), Transposition.none,
                     true, Constants.ENDSCORE, false);
             StringJoiner events = new StringJoiner(",", "sample=" + i + " " + end + " [", "]");
-            attacks(events, seq.getBassTrack(), "bass");
-            attacks(events, seq.getChordTrack(), "chords");
-            for (Track track : seq.getDrumTracks()) if (track != null) attacks(events, track, "drums");
+            notes(events, seq.getBassTrack(), "bass");
+            notes(events, seq.getChordTrack(), "chords");
+            for (Track track : seq.getDrumTracks()) if (track != null) notes(events, track, "drums");
             System.out.println(events);
         }
     }
