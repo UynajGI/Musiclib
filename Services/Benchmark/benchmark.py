@@ -171,8 +171,8 @@ def _midi_projection(raw: dict) -> tuple[dict, dict]:
     voices, track_map = [], []
     names = [('C', 0), ('C', 1), ('D', 0), ('E', -1), ('E', 0), ('F', 0),
              ('F', 1), ('G', 0), ('A', -1), ('A', 0), ('B', -1), ('B', 0)]
-    for track in tracks:
-        track_index = track['track']
+    for midi_track in tracks:
+        track_index = midi_track['track']
         events, cursor = [], 0
         for note in sorted(by_track[track_index], key=lambda x: (x['start'], x['end'])):
             if note['start'] < cursor:
@@ -183,12 +183,12 @@ def _midi_projection(raw: dict) -> tuple[dict, dict]:
             pitch = {'letter': letter, 'alter': alter, 'octave': note['key'] // 12 - 1}
             events.append({'pitch': pitch, 'duration': [note['end'] - note['start'], 480]})
             cursor = note['end']
-        end_tick = track['end_tick']
+        end_tick = midi_track['end_tick']
         if end_tick > cursor:
             events.append({'pitch': None, 'duration': [end_tick - cursor, 480]})
         if events:
             voices.append(events)
-            track_map.append({'voice': len(voices) - 1, 'track': track_index, 'channel': track['channel']})
+            track_map.append({'voice': len(voices) - 1, 'track': track_index, 'channel': midi_track['channel']})
     if not voices:
         raise BenchmarkError('MIDI tracks contain no positive-duration event')
     return build_score(voices), {'source_format': 'midi', 'ppqn': 480, 'track_map': track_map,
