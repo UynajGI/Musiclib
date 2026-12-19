@@ -61,7 +61,7 @@ def catalog():
         'resolution': _spec('U3', 'beat part left right', '倾向音解决', '相邻和声及参与声部', hard,
                             '提取边界两侧事件和适用的延留解决音'),
         'cadence': _spec('U3', 'form left right', '全曲终止式', '指定终止与末两段和声', hard, '核对末两和声及落点'),
-        'polyphony': _spec('U3', 'parts', '声部对位关系', '两个声部有共同发声窗口', hard, '提取共同发声声部对'),
+        'polyphony': _spec('U3', 'parts meter meters pickup', '声部对位关系', '两个声部有共同发声窗口', hard, '提取共同发声声部对'),
         'strict_satb': _spec('U3', 'parts cadence', '严格四部和声', '四声部与分段和声', hard,
                               '按共同发声窗口提取四声部、调性及和声'),
         'first_species': _spec('U3', 'part cantus', '第一类对位', '指定定旋律和对位声部', hard,
@@ -83,7 +83,7 @@ def catalog():
         'texture': _spec('U5', 'part section role', '声部织体角色', '指定角色与片段', hard, '提取段内事件'),
         'pattern': _spec('U5', 'part section pattern', '伴奏节奏型', '指定伴奏模式', '展开模式并约束候选',
                          '按小节对照模式和实际事件'),
-        'chair': _spec('U5', 'part range', '固定乐器音域', '指定固定配器', hard, '逐声部提取实音'),
+        'chair': _spec('U5', 'part desk technique', '固定乐器音域', '指定固定配器', hard, '逐声部提取实音'),
         'active_and_in_range': _spec('U5', 'part range', '乐器活动与音域', '有乐器模型', hard,
                                      '检查至少一个实音并核对音域'),
         'lyric_onsets': _spec('U5', 'part onsets', '歌词起音对齐', '有歌词对位', hard, '核对歌词位置与实际起音'),
@@ -182,10 +182,19 @@ def rule_matrix(plan, score, harmony, *, audit=None):
         rows[kind]['checks'].append(check)
         if check['declaration']:
             linked.add(check['declaration'])
+    if 'path_breath_checked' in coverage['declarations'] and not any(
+            cfg['model']['breath_seconds'] for cfg in plan.data['ensemble'].values()):
+        rows['path_breath'].update(program='not_applicable', declaration='path_breath_checked', audit=coverage['audit'])
+        linked.add('path_breath_checked')
     scopes = coverage['scope']
     aliases = dict.fromkeys(('Harmony.cadentialScore', 'Harmony.checks', 'regionalChorale'), 'strict_satb')
+    for part in plan.data['names']:
+        aliases['Instruments.Chair.valid:' + part] = 'chair'
     for kind, row in rows.items():
         for check in row['checks']:
+            if kind == 'polyphony':
+                left, right = check['rule']['parameters']['parts']
+                aliases[f"Polyphony.PairValid:{plan.data['names'].index(left)}:{plan.data['names'].index(right)}"] = kind
             rule = check['rule']
             if rule.get('kind') in ('pitch', 'vertical', 'melodic', 'sonority', 'leap-recovery'):
                 aliases['rule:' + rule['id']] = kind

@@ -91,6 +91,25 @@ class RuleMatrix(unittest.TestCase):
             self.assertEqual(report['rows'][kind]['program'], 'evaluated')
             self.assertEqual(report['rows'][kind]['audit'], 'pending')
         self.assertEqual(len(report['rows']['chair']['checks']), 2)
+        self.assertEqual(report['unlinked_scope'], [])
+        self.assertIn('score', report['rows']['polyphony']['scope'])
+        self.assertEqual(report['rows']['polyphony']['checks'][0]['rule']['parameters']['meter'], [2, 4])
+
+    def test_material_and_edit_projections(self):
+        from Services.Composer.test_material_evidence import revision
+
+        plan = self.plan.line('hi', [Note(64), Note(67)]).rhythm_map('bass', [[[1, 1]]])
+        material = rule_matrix(plan, build_score([[64, 67], [48, 48]]), ['I'])
+        edit, score = revision()
+        locked = rule_matrix(edit, score, ['I', 'I'])
+        for report, kinds in [(material, ('material', 'rhythm')), (locked, ('edit_lock',))]:
+            self.assertEqual(report['unlinked_declarations'], [])
+            self.assertEqual(report['unlinked_scope'], [])
+            for kind in kinds:
+                self.assertEqual(report['rows'][kind]['program'], 'evaluated')
+                self.assertTrue(report['rows'][kind]['checks'][0]['truth'])
+        self.assertEqual(material['rows']['rhythm_boundaries']['scope'], ['projected'])
+        self.assertEqual(locked['rows']['edit_event_identity']['scope'], ['projected'])
 
     def test_lyrics_and_saved_project(self):
         plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)], parts={'song': (60, 72)})

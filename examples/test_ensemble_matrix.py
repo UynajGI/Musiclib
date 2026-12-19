@@ -175,6 +175,8 @@ class EnsembleMatrix(unittest.TestCase):
         absent = checks['switch_0_2']
         self.assertEqual(absent['count'], 0)
         self.assertIsNone(absent['truth'])
+        self.assertIsNone(absent['cost'])
+        self.assertEqual(report['compliance'], 'incomplete')
         self.assertEqual(absent['instances'], [])
         self.assertIn(dict(rule='switch_0_2', reason='no_applicable_events'), report['missing'])
         for name, source, target in [('switch_0_1', 'x', 'y'), ('switch_1_2', 'y', 'z')]:

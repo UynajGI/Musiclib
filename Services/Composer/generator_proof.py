@@ -1037,7 +1037,8 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
                 previous = notes
             if data.get('polyphony'):
                 name = f'poly_{i}_{j}'
-                checked(name, 'polyphony', dict(parts=parts), simultaneous, 'generator_structure.counterpoint',
+                meter = {key: data[key] for key in ('meter', 'meters', 'pickup') if key in data}
+                checked(name, 'polyphony', dict(parts=parts, **meter), simultaneous, 'generator_structure.counterpoint',
                         int(not facts[name][1]))
             if parallels:
                 name = f'pair_{j}_{i}'
@@ -1134,19 +1135,14 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
                     if event['pitch'] is not None and a < stop and start < b:
                         boundaries.append(dict(index=index, section=section, part=part, event=event['id'],
                                                valid=start <= a and b <= stop))
+        path_players = {data['ensemble'][r['part']]['player'] for r in boundaries}
         breaths = [r for r in checks if r['kind'] == 'path_breath']
+        applicable = [r for r in checks if r['kind'] != 'path_workload' or r['player'] in path_players]
         for name, instances in [('path_boundary', boundaries), ('path_breath', breaths),
-                                ('path_playability', checks)]:
+                                ('path_playability', applicable or boundaries)]:
             if name == 'path_breath' and not any(p['model']['breath_seconds'] for p in data['ensemble'].values()):
                 continue
-            expr, truth = facts[name]
-            errors = sum(not row['valid'] for row in instances)
-            rule = dict(id=name, kind=name, severity='hard', parameters=path)
-            rows.append(dict(rule=rule, instances=instances, count=len(instances), truth=truth if instances else None,
-                             violations=errors, cost=[0, 1] if instances else None, declaration=name+'_checked',
-                             source='ensemble.path_playability', generation='hard', expression=expr))
-            if not instances:
-                missing.append(dict(rule=name, reason='no_applicable_events'))
+            checked(name, name, path, instances, 'ensemble.path_playability', sum(not r['valid'] for r in instances))
 
     def relation(name, kind, parameters, instance, source):
         expr,truth = facts[name]
@@ -1214,7 +1210,9 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
             instance = dict(player=player, boundary=boundaries) if boundaries else next(
                 r for r in checks if r['kind'] == 'path_workload' and r['player'] == player)
             parameters = dict(player=player, path=data['media']['path'], **data['workloads'][player])
-            relation(f'path_workload_{i}', 'path_workload', parameters, instance, 'ensemble.path_playability')
+            name = f'path_workload_{i}'
+            checked(name, 'path_workload', parameters, [instance] if player in path_players else [],
+                    'ensemble.path_playability', int(not facts[name][1]) if player in path_players else 0)
     for i, player in enumerate(data.get('fingerings', {})):
         result = report['fingerings'][player]
         rule = dict(id='fingering:' + player, kind='string_fingering', severity='hard',
@@ -1237,19 +1235,19 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
             player = data['ensemble'][parts[0]]['player']
             instance = dict(events=[e for e in report['players'] if e['part'] in parts],
                             changes=[e for e in report['instrument_changes'] if {e['from_part'],e['to_part']}==set(parts)])
-            relation(name,'instrument_change',dict(player=player,parts=parts,change_ms=ms),instance,
-                     'ensemble.instrument_changes')
+            parameters = dict(player=player, parts=parts, change_ms=ms)
+            checked(name, 'instrument_change', parameters, [instance] if instance['changes'] else [],
+                    'ensemble.instrument_changes', int(not facts[name][1]) if instance['changes'] else 0)
             if data.get('media', {}).get('check_players'):
                 changes = [row for row in report['media']['players'] if row['kind'] == 'path_instrument_change'
                            and {row['from_part'], row['to_part']} == set(parts)]
-                parameters = dict(player=player, parts=parts, change_ms=ms, path=data['media']['path'])
                 crossings = [row for row in report['media']['players'] if row['kind'] == 'path_boundary'
                              and row['part'] in parts]
-                relation('path_' + name, 'path_instrument_change', parameters,
-                         dict(events=instance['events'], changes=changes, boundary=crossings), 'ensemble.path_playability')
-                if not changes and not crossings:
-                    rows[-1].update(instances=[], count=0, truth=None, cost=None, violations=0)
-                    missing.append(dict(rule='path_' + name, reason='no_applicable_events'))
+                path_name = 'path_' + name
+                path_instance = dict(events=instance['events'], changes=changes, boundary=crossings)
+                checked(path_name, 'path_instrument_change', dict(parameters, path=data['media']['path']),
+                        [path_instance] if changes or crossings else [], 'ensemble.path_playability',
+                        int(not facts[path_name][1]) if changes or crossings else 0)
     for i,item in enumerate(report['returns']):
         relation(f'return_{i}','return',item['link'],item,'generator_check.verify_plan')
     for i,item in enumerate(report.get('densities',[])):
