@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from Services.Benchmark.benchmark import BenchmarkError, digest, validate_corpus
 from Services.Benchmark.cli import _read, _write
 from Services.Benchmark.study import _validate_inputs, _worker, run
-from Services.Benchmark.study_corpus import COUNTS, SEEDS, hidden_tasks, public_tasks
+from Services.Benchmark.study_corpus import COUNTS, SEEDS, hidden_tasks, preflight, public_tasks
 from Services.Benchmark.study_training import public_study
 from Services.Composer.composer import build_score
 
@@ -22,6 +22,20 @@ def altered(path, change):
         yield
     finally:
         path.write_bytes(original)
+
+
+class StudyCorpusRegression(unittest.TestCase):
+    def test_seed_123_bar_boundary_windows(self):
+        public = public_tasks()
+        held = hidden_tasks(123, [str(i) for i in range(18)])
+        for task in public:
+            self.assertNotIn([3, 1], task['input']['durations'])
+        for task in held:
+            rhythm = task['input']['durations']
+            self.assertEqual(len(rhythm), 8)
+            for start in range(5):
+                self.assertIn([3, 1], rhythm[start:start + 4])
+        preflight(public + held, 'test')
 
 
 class StudyIntegration(unittest.TestCase):
