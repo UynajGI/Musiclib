@@ -3,6 +3,7 @@ from collections import Counter
 from fractions import Fraction
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -19,25 +20,44 @@ TONES = {'C': (0, 4, 7), 'Dm': (2, 5, 9), 'G': (7, 11, 2)}
 PATTERNS = {'boundary': 'C4 X8 A8 C4 R4', 'internal': 'C4 R4 C8 X8 A8 C8'}
 
 
-def native(args, pattern, narrow):
+def compile_driver(args):
     driver = Path(__file__).with_name('LickPeer.java').resolve()
-    # LickPeer wraps the argument in (slope -6 6 ...). Narrow only the target search.
-    body = pattern.replace(' A8', ') (slope -1 1 A8') if narrow else pattern
+    source = args.root / 'src/imp/lickgen/NoteChooser.java'
+    original = source.read_text(encoding='utf-8')
+    if original.count('new Random()') != 1:
+        raise ValueError('unexpected NoteChooser random source')
+    adapted = args.output / source.name
+    adapted.write_text(original.replace('new Random()', 'new Random((long) (Math.random() * 0x1.0p48))'),
+                       encoding='utf-8')
+    subprocess.run([args.javac, '-proc:none', '-cp', args.classpath, '-d', args.output, adapted, driver], check=True)
+    return [driver, source, adapted, args.output/'LickPeer.class', args.output/'imp/lickgen/NoteChooser.class']
+
+
+def native_body(pattern, narrow):
+    return pattern.replace(' A8', ') (slope -1 1 A8') if narrow else pattern
+
+
+def native_command(args, home, body, first, count, *contexts):
+    return [args.java, '-Djava.awt.headless=true', '-Duser.home=' + str(home), '-XX:ActiveProcessorCount=1',
+            '--add-opens=java.base/java.lang=ALL-UNNAMED', '-Dmusiclib.seedStart=' + str(first),
+            '-cp', str(args.output.resolve()) + os.pathsep + args.classpath, 'LickPeer', str(args.root.resolve()),
+            str(count), *map(str, REGISTER), body, *contexts]
+
+
+def native(args, pattern, narrow):
+    body = native_body(pattern, narrow)
     with TemporaryDirectory() as home:
-        command = [args.java, '-Djava.awt.headless=true', '-Duser.home=' + home, '--class-path',
-                   args.classpath, str(driver), str(args.root.resolve()), str(args.count),
-                   *map(str, REGISTER), body, *CONTEXTS]
-        result = subprocess.run(command, capture_output=True, text=True, timeout=180)
-        if result.returncode:
-            raise RuntimeError(result.stderr[-1500:])
+        command = native_command(args, home, body, args.seed_start, args.count, *CONTEXTS)
+        result = subprocess.run(command, capture_output=True, text=True, timeout=180, check=True)
     rows = {key: [] for key in CONTEXTS}
     for line in result.stdout.splitlines():
-        if not line.startswith('sample='):
+        if not line.startswith('timed='):
             continue
-        key, index, events = line[7:].split(' ', 2)
-        if int(index) != len(rows[key]):
+        row = json.loads(line[6:])
+        key = row['context']
+        if row['seed'] != args.seed_start + len(rows[key]):
             raise ValueError('missing or duplicate native sample')
-        rows[key].append(json.loads(events))
+        rows[key].append(row['events'])
     if any(len(series) != args.count for series in rows.values()):
         raise ValueError('wrong sample count')
     return f'(slope -6 6 {body})', rows
@@ -76,11 +96,11 @@ def inspect(context, pattern, events):
         return 'count'
     start = 0
     for token, (key, duration) in zip(tokens, events, strict=True):
-        if type(duration) != int or duration != 480 // int(token[1:]):
+        if type(duration) is not int or duration != 480 // int(token[1:]):
             return 'duration'
         if (key is None) != (token[0] == 'R'):
             return 'rest'
-        if key is not None and (type(key) != int or not REGISTER[0] <= key <= REGISTER[1]):
+        if key is not None and (type(key) is not int or not REGISTER[0] <= key <= REGISTER[1]):
             return 'register'
         if token[0] == 'C' and key % 12 not in TONES[names[start // 240]]:
             return 'chord'
@@ -130,13 +150,17 @@ def main():
     parser.add_argument('output', type=Path)
     parser.add_argument('--java', required=True)
     parser.add_argument('--classpath', required=True)
+    parser.add_argument('--javac')
+    parser.add_argument('--seed-start', type=int, default=0)
     parser.add_argument('--count', type=int, default=30)
     args = parser.parse_args()
-    if args.count < 1:
-        parser.error('positive count required')
+    if args.count < 1 or args.seed_start < 0 or args.seed_start + args.count > 2**63:
+        parser.error('expected a positive count and nonnegative Java long seeds')
+    args.javac = args.javac or str(Path(args.java).with_name('javac'))
     args.output.mkdir()
+    compile_driver(args)
     digest = hashlib.sha256((args.root / 'src/imp/lickgen/LickGen.java').read_bytes()).hexdigest()
-    summary = dict(count_per_context=args.count, register=REGISTER, slots_per_beat=120, chord_slots=240,
+    summary = dict(count_per_context=args.count, seed_start=args.seed_start, register=REGISTER, slots_per_beat=120, chord_slots=240,
                    lickgen_sha256=digest, patterns=PATTERNS, native_patterns={}, stats={})
     for name, pattern in PATTERNS.items():
         stats = {}
@@ -146,7 +170,7 @@ def main():
                 summary['native_patterns'][f'{name}-{method}'] = body
                 lines = records
             else:
-                records = {key: [compose(key, pattern, method, seed) for seed in range(args.count)]
+                records = {key: [compose(key, pattern, method, seed) for seed in range(args.seed_start, args.seed_start + args.count)]
                            for key in CONTEXTS}
                 lines = {key: [row['events'] for row in rows] for key, rows in records.items()}
             (args.output / f'{name}-{method}.json').write_text(json.dumps(records), encoding='utf-8')
