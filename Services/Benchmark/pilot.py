@@ -94,7 +94,7 @@ def prepare(root):
     cycle = rng.sample([3, 3, 2], 3)
     prefix = [rng.randrange(51, 55), rng.randrange(65, 70), rng.randrange(55, 60), rng.randrange(60, 65)]
     parent = rng.sample([60, 62, 64, 67, 69, 72, 74, 76], 5) + [61]
-    held = [example('held-' + str(seed + i), 'test', kind, domain, plan, ['I'], rules, seed + i, notes, durations)
+    held = [example('held-' + secrets.token_hex(16), 'test', kind, domain, plan, ['I'], rules, i, notes, durations)
             for i, (kind, domain, plan, rules, notes, durations) in enumerate([
                 ('constrained_generation', rhythm, melody(8, (50, 68), cycle), ['range'], None, [[n, 1] for n in cycle]),
                 ('continuation', western, melody(7, (48, 74)), ['range'], prefix, None),
