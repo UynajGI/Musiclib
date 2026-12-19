@@ -850,6 +850,31 @@ Python 接口为 `from Services.Composer import release`，再调用 `release.pa
 
 ## 四重奏
 
+安装后可以在库外从八拍主题续写。`prepare` 保留主题事件，`continue_piece` 补成 32 小节四重奏，`rewrite-middle` 只改写第 9 至 24 小节。
+
+```python
+from pathlib import Path
+import json
+from Services.Composer import build_score
+
+theme = build_score([[74,78,76,81,79,78,76,74]])
+Path('theme.json').write_text(json.dumps(theme), encoding='utf-8')
+```
+
+```sh
+musiclib-composer prepare 'D 大调弦乐四重奏，4/4 拍，32 小节，96 BPM' --score theme.json --output prefix.json
+musiclib-composer continue_piece prefix.json continued.json --seed 17 --count 2 --select c2
+musiclib-composer rewrite-middle continued.json revised.json
+musiclib-composer verify revised.json
+musiclib-composer explain revised.json --event q3-e033 --brief
+musiclib-composer certificate revised.json --output revised-cert.json
+musiclib-composer replay revised.json revised-cert.json
+musiclib-composer package revised.json revised.zip
+musiclib-composer replay-package revised.zip --rebuild quartet-proof
+```
+
+以下命令在仓库根目录从文字规格创建四重奏。
+
 ```sh
 python Services/Composer/cli.py prepare 'D 大调弦乐四重奏，4/4 拍，32 小节，每分钟 96 个四分音符' --output _out/spec.json
 python Services/Composer/cli.py generate quartet-32 _out/q.json --spec _out/spec.json --backend constraint --seed 17 --count 2 --select c2

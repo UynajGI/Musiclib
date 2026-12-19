@@ -43,6 +43,23 @@ def main() -> None:
         for snippet in snippets:
             if snippet != caller:
                 run(folder, ['python','-I','-c',snippet])
+        quartet, = (s for s in shell if ' continue_piece ' in s)
+        for command in quartet.splitlines():
+            run(folder, shlex.split(command))
+        theme = json.loads((folder/'theme.json').read_bytes())['voices'][0]
+        continued = json.loads((folder/'continued.json').read_bytes())
+        revised = json.loads((folder/'revised.json').read_bytes())
+        before = continued['versions'][-1]['score']['voices']
+        after = revised['versions'][-1]['score']['voices']
+        if before[0][:len(theme)] != theme or [len(line) for line in before] != [128]*4:
+            raise ValueError('quartet continuation changed theme or produced an incomplete score')
+        if revised['versions'][:-1] != continued['versions'] or before == after:
+            raise ValueError('quartet revision changed parent history or preserved the entire score')
+        if any(a[:32]+a[96:] != b[:32]+b[96:] for a,b in zip(before, after, strict=True)):
+            raise ValueError('quartet revision changed events outside bars 9–24')
+        proof = folder/'quartet-proof'/'ComposerProof.lean'
+        if not proof.is_file() or not proof.stat().st_size:
+            raise ValueError('quartet replay did not rebuild the Lean certificate')
         export, = (s for s in shell if ' performance-midi ' in s)
         run(folder, shlex.split(export))
         if (folder/'performance-cli.mid').read_bytes() != (folder/'performance-sdk.mid').read_bytes():

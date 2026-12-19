@@ -1181,8 +1181,12 @@ class Search(unittest.TestCase):
         self.assertEqual(delta['dependencies']['reused_instances'], 3)
 
     def test_resume(self):
-        for order in ('melody_first','harmony_first','segmented'):
-            options = dict(seed=7, order=order, max_solutions=None)
+        from itertools import product
+        from Services.Composer.composer import digest
+
+        orders = ('melody_first','harmony_first','segmented','left_to_right','smallest_domain')
+        for order, propagate in product(orders, (True, False)):
+            options = dict(seed=7, order=order, propagate=propagate, max_solutions=None)
             full = solve(self.plan, **options)
             paused = solve(self.plan, **options, max_nodes=4, save_state=True)
             state = json.loads(json.dumps(paused.checkpoint, sort_keys=True))
@@ -1193,6 +1197,16 @@ class Search(unittest.TestCase):
                 solve(self.plan.tempo(80), **options, resume=state)
             with self.assertRaisesRegex(ValueError,'checkpoint'):
                 solve(self.plan, **dict(options,seed=8), resume=state)
+            other_order = orders[(orders.index(order) + 1) % len(orders)]
+            for change in (dict(order=other_order), dict(propagate=not propagate)):
+                with self.assertRaisesRegex(ValueError, 'checkpoint problem or strategy'):
+                    solve(self.plan, **{**options, **change}, resume=state)
+            for field, value in [('version', 2), ('links', [['A', 'B', {}]])]:
+                invalid = dict(state, **{field: value})
+                del invalid['checksum']
+                invalid['checksum'] = digest(invalid)
+                with self.assertRaisesRegex(ValueError, 'checkpoint'):
+                    solve(self.plan, **options, resume=invalid)
             state['random'][1][1] += 1
             with self.assertRaisesRegex(ValueError,'checkpoint'):
                 solve(self.plan, **options, resume=state)
@@ -1323,8 +1337,10 @@ class MeterMap(unittest.TestCase):
         self.assertEqual(replay_generator(current(project), current(project,'v1'))['program'], 'passed')
         bad = deepcopy(changed.score)
         bad['voices'][0][1]['pitch']['letter'] = 'D'
-        violations = verify_plan(edit, bad, changed.harmony)['violations']
-        self.assertIn(2, [v['bar'] for v in violations if v['kind']=='downbeat'])
+        report = verify_plan(edit, bad, changed.harmony)
+        incremental = recheck(edit, bad, changed.harmony)
+        self.assertEqual(incremental['report'], report)
+        self.assertIn(2, [v['bar'] for v in report['violations'] if v['kind']=='downbeat'])
         self.assertIn('expectedBeats : Duration := NNRat.divNat 6 1', generator_certificate(plan, changed.score, changed.harmony)['source'])
 
     def test_rhythm_alternatives(self):
