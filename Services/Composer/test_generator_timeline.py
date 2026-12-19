@@ -1,8 +1,10 @@
 from copy import deepcopy
+import os
 from pathlib import Path
+import tempfile
 import unittest
 
-from Services.Composer import (Grammar, Note, Plan, Relative, Rest, acceptance, bass_on_root,
+from Services.Composer import (Grammar, Note, Plan, Relative, Rest, acceptance, audit_generator, bass_on_root,
                                build_score, check_coverage, composer as c, current,
                                evidence_coverage, generator_certificate, learn_style, solve)
 from Services.Composer.generator_proof import replay_generator
@@ -79,6 +81,22 @@ class GeneratorTimeline(unittest.TestCase):
         for row in coverage['rules']:
             self.assertIn(row['declaration'], coverage['declarations'])
             self.assertIsNotNone(row['truth'])
+
+    def test_density_and_layers_do_not_change_contour_or_texture_truth(self):
+        plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)], parts={'x': (60, 67)})
+        plan = plan.texture('x', 'A', 'melody').contour('x', 'A', peak=1)
+        score = build_score([[60, 62]])
+        for candidate, expected in [
+            (plan.density('x', 'A', minimum=2, maximum=2), set()),
+            (plan.density('x', 'A', minimum=1, maximum=1), {'density_0'}),
+            (plan.layers('A', minimum=0, maximum=0), {'layers_0'}),
+        ]:
+            with self.subTest(expected=expected), tempfile.TemporaryDirectory() as tmp:
+                args = candidate, score, ['I']
+                self.assert_failed_rules(args, expected)
+                if root := os.environ.get('COMPOSER_LEAN_ROOT'):
+                    audit = audit_generator(*args, Path(tmp) / 'Independent.lean', Path(root))
+                    self.assertEqual(audit['program'], 'failed' if expected else 'passed')
 
     def test_single_parameter_changes(self):
         cases = audit_cases()
