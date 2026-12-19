@@ -35,6 +35,15 @@ class StudyCorpusRegression(unittest.TestCase):
             path.write_bytes(b'first\r\nchanged\r\n')
             self.assertNotEqual(_text_hash(path), expected)
 
+    def test_cross_split_duplicates_for_diagnostic_seeds(self):
+        public = public_tasks()
+        ids = [str(i) for i in range(COUNTS['test'])]
+        for seed in range(100, 160):
+            with self.subTest(seed=seed):
+                result = validate_corpus(public + hidden_tasks(seed, ids))
+                self.assertEqual(result['tasks'], sum(COUNTS.values()))
+                self.assertEqual(result['near_duplicate_pairs'], [])
+
     def test_seed_123_bar_boundary_windows(self):
         public = public_tasks()
         held = hidden_tasks(123, [str(i) for i in range(18)])
