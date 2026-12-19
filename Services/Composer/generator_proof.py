@@ -1152,8 +1152,13 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
             checked(name, name, path, instances, 'ensemble.path_playability', sum(not r['valid'] for r in instances))
 
     def relation(name, kind, parameters, instance, source):
-        expr,truth = facts[name]
         rule = dict(id=name,kind=kind,parameters=parameters,severity='hard')
+        if name not in facts:
+            missing.append(dict(rule=name, reason='missing_declaration', declaration=name+'_checked'))
+            rows.append(dict(rule=rule,instances=[instance],count=1,truth=None,violations=0,cost=None,
+                             declaration=None,source=source,generation='hard'))
+            return
+        expr,truth = facts[name]
         rows.append(dict(rule=rule,instances=[instance],count=1,truth=truth,violations=int(not truth),
                          cost=[0,1],declaration=name+'_checked',source=source,generation='hard',expression=expr))
 
