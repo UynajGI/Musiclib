@@ -27,8 +27,9 @@ def _prepare(private):
     preflight(public_tasks() + held, 'test')
     _write(private / 'bank.json', bank)
     _write(private / 'inputs.json', held)
-    _write(private / 'bank-manifest.json', _bank_record(bank, held))
-    return {'n': len(held)}
+    record = _bank_record(bank, held)
+    _write(private / 'bank-manifest.json', record)
+    return {'n': len(held), 'bank_commitment': digest(record)}
 
 
 def _validate_inputs(public, private):
@@ -64,21 +65,25 @@ def _audit(private, manifest, model):
         raise BenchmarkError('ledger differs from selected checkpoint')
     for record in audit['records']:
         attempts = record['attempts']
-        if (any(a['status'] == 'adapter_error' or a['attempt'] != i or a['elapsed_seconds'] < 0
-                for i, a in enumerate(attempts, 1)) or (attempts[-1]['status'] == 'returned'
-                and digest(model.generate(record['request'])) != record['response_hash'])):
+        if (attempts[-1]['status'] == 'adapter_error'
+                or any(a['attempt'] != i or a['elapsed_seconds'] < 0 for i, a in enumerate(attempts, 1))
+                or any(a['elapsed_seconds'] > b['elapsed_seconds'] for a, b in zip(attempts, attempts[1:]))
+                or (attempts[-1]['status'] == 'returned'
+                    and digest(model.generate(record['request'])) != record['response_hash'])):
             raise BenchmarkError('hidden response differs from selected checkpoint')
     return replay['summary']
 
 
-def _private(root, action, selection_hash):
+def _private(root, action, binding):
     public, private = root / 'public', root / 'private'
     if action == 'prepare':
         return _prepare(private)
     selection = _read(public / 'selection.json')
-    if digest(selection) != selection_hash or selection['submission_seed'] != SEEDS[0]:
+    if digest(selection) != binding['selection_hash'] or selection['submission_seed'] != SEEDS[0]:
         raise BenchmarkError('frozen selection changed')
     bank_record = _validate_inputs(public, private)
+    if digest(bank_record) != binding['bank_commitment']:
+        raise BenchmarkError('private bank differs from pre-training commitment')
     if selection['profile_hash'] != bank_record['profile_hash']:
         raise BenchmarkError('study configuration changed after preflight')
     profile = registration()
@@ -90,7 +95,8 @@ def _private(root, action, selection_hash):
     if model.metadata() != selection['bindings'][str(SEEDS[0])]['models'][selected]:
         raise BenchmarkError('selected checkpoint changed')
     manifest = {'model_hash': model.metadata()['model_hash'], 'configuration_hash': digest(config),
-                'configuration': config, 'selection_hash': selection_hash, 'submission_limit': 1, **bank_record}
+                'configuration': config, 'selection_hash': binding['selection_hash'],
+                'bank_commitment': binding['bank_commitment'], 'submission_limit': 1, **bank_record}
     frozen = private / 'frozen-test-manifest.json'
     if action == 'submit' and not frozen.exists():
         with frozen.open('x', encoding='utf-8') as stream:
@@ -104,29 +110,31 @@ def _private(root, action, selection_hash):
     return _audit(private, manifest, model)
 
 
-def _worker(root, action, selection_hash):
+def _worker(root, action, binding):
     process = subprocess.run([sys.executable, '-B', '-m', 'Services.Benchmark.study', '_worker', str(root)],
-                             input=json.dumps([action, selection_hash]), text=True, capture_output=True)
+                             input=json.dumps([action, binding]), text=True, capture_output=True)
     if process.returncode:
         raise BenchmarkError(f'private study {action} failed')
     result = json.loads(process.stdout)
-    fields = {'n'} if action == 'prepare' else {'submission', 'n', 'successes', 'success_rate'}
+    fields = {'n', 'bank_commitment'} if action == 'prepare' else {'submission', 'n', 'successes', 'success_rate'}
     if set(result) != fields or result['n'] != COUNTS['test']:
         raise BenchmarkError('invalid private summary')
     return result
 
 
 def run(root, *, replay):
-    if not replay:
+    if replay:
+        commitment = _read(root / 'summary.json')['bank_commitment']
+    else:
         root.mkdir(parents=True, exist_ok=False)
-        _worker(root, 'prepare', None)
+        commitment = _worker(root, 'prepare', None)['bank_commitment']
     selection = public_study(root / 'public', replay=replay)
-    selection_hash = digest(selection)
+    binding = {'selection_hash': digest(selection), 'bank_commitment': commitment}
     if not replay:
-        test = _worker(root, 'submit', selection_hash)
-        _write(root / 'summary.json', {'selection_hash': selection_hash, 'test': test})
-    verified = _worker(root, 'audit', selection_hash)
-    if _read(root / 'summary.json') != {'selection_hash': selection_hash, 'test': verified}:
+        test = _worker(root, 'submit', binding)
+        _write(root / 'summary.json', {**binding, 'test': test})
+    verified = _worker(root, 'audit', binding)
+    if _read(root / 'summary.json') != {**binding, 'test': verified}:
         raise BenchmarkError('held-out summary changed')
     return {'selected': selection['selected'], 'submission_seed': SEEDS[0], 'successes': selection['successes'],
             'runs_per_checkpoint': selection['runs_per_checkpoint'], 'interval': selection['interval'], 'test': verified}

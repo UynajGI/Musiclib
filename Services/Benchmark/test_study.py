@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 
 from Services.Benchmark.benchmark import BenchmarkError, digest, validate_corpus
 from Services.Benchmark.cli import _read, _write
-from Services.Benchmark.study import _validate_inputs, _worker, run
+from Services.Benchmark.study import _bank_record, _private, _validate_inputs, _worker, run
 from Services.Benchmark.study_corpus import COUNTS, SEEDS, _text_hash, hidden_tasks, preflight, public_tasks
 from Services.Benchmark.study_training import public_study
 from Services.Composer.composer import build_score
@@ -59,6 +59,8 @@ class StudyIntegration(unittest.TestCase):
         cls.first = cls.public / str(SEEDS[0])
         cls.summary = run(cls.root, replay=False)
         cls.selection = _read(cls.public / 'selection.json')
+        cls.binding = {'selection_hash': digest(cls.selection),
+                       'bank_commitment': digest(_read(cls.private / 'bank-manifest.json'))}
 
     def test_registered_groups_and_feedback(self):
         self.assertEqual(run(self.root, replay=True), self.summary)
@@ -94,7 +96,7 @@ class StudyIntegration(unittest.TestCase):
         self.assertTrue(all('target' not in task for task in held))
         self.assertEqual(set(Counter(t['source_group'] for t in held).values()), {3})
         with self.assertRaises(BenchmarkError):
-            _worker(self.root, 'submit', digest(self.selection))
+            _worker(self.root, 'submit', self.binding)
         self.assertEqual(len(_read(self.private / 'ledger.json')['submissions']), 1)
         with self.assertRaises(FileExistsError):
             run(self.root, replay=False)
@@ -135,6 +137,11 @@ class StudyIntegration(unittest.TestCase):
             with altered(self.private / 'inputs.json', lambda tasks: tasks.__setitem__(slice(None), replacement)):
                 with self.assertRaisesRegex(BenchmarkError, 'preflight bank changed'):
                     _validate_inputs(self.public, self.private)
+                record = _bank_record(_read(path), replacement)
+                with altered(self.private / 'bank-manifest.json', lambda data: data.update(record)):
+                    for action in ('submit', 'audit'):
+                        with self.subTest(action=action), self.assertRaisesRegex(BenchmarkError, 'pre-training commitment'):
+                            _private(self.root, action, self.binding)
 
     def test_private_audit_rejects_transposed_feedback(self):
         held = _read(self.private / 'inputs.json')
@@ -160,9 +167,10 @@ class StudyIntegration(unittest.TestCase):
                                  ('audit/hidden-test-1.json', lambda data: data['records'].pop())]:
             with self.subTest(filename=filename), altered(self.private / filename, change):
                 with self.assertRaises(BenchmarkError):
-                    _worker(self.root, 'audit', digest(self.selection))
-        with self.assertRaises(BenchmarkError):
-            _worker(self.root, 'audit', 'wrong-selection')
+                    _worker(self.root, 'audit', self.binding)
+        for key in self.binding:
+            with self.subTest(key=key), self.assertRaises(BenchmarkError):
+                _worker(self.root, 'audit', {**self.binding, key: 'changed'})
 
     def test_transposed_training_subsequence_in_prefix(self):
         tasks = public_tasks()

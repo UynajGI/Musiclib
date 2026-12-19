@@ -57,10 +57,14 @@ def _feedback(corpus, train, initial, samples, seed):
     return evidence, additions
 
 
+def _adapter_failed(row):
+    return any(run['calls'][-1]['status'] == 'adapter_error' for system in row['systems'].values()
+               for run in system.get('attempts', [system]))
+
+
 def _run_dev(path, dev, systems, profile, seed):
     rows = [_dev_rows(task, systems, profile, seed + task['seed']) for task in dev]
-    if any(call['status'] == 'adapter_error' for row in rows for system in row['systems'].values()
-           for run in system.get('attempts', [system]) for call in run['calls']):
+    if any(_adapter_failed(row) for row in rows):
         _write(path.with_name('dev-incomplete.json'), rows)
         raise BenchmarkError('adapter failure during study')
     summary = {name: system_summary(rows, name, profile) for name in rows[0]['systems']}
@@ -74,9 +78,7 @@ def _verify_dev(report, dev, systems, profile, seed):
     replay_dev(report, dev)
     for task, row in zip(dev, report['results'], strict=True):
         records = row['systems']
-        if task['task_id'] != row['task_id'] or any(
-                call['status'] == 'adapter_error' for system in records.values()
-                for run in system.get('attempts', [system]) for call in run['calls']):
+        if task['task_id'] != row['task_id'] or _adapter_failed(row):
             raise BenchmarkError('incomplete or reordered study results')
         for name, adapter in systems.items():
             run = records[name]
