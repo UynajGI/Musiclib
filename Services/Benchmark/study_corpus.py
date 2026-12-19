@@ -5,7 +5,7 @@ from collections import Counter
 from itertools import product
 
 from Services.Composer.composer import build_score
-from Services.Composer.generator_plan import Plan
+from Services.Composer.generator_plan import Plan, in_scale, scale
 from .baselines import composer_candidate
 from .benchmark import BenchmarkError, add_composer_rule, audit_candidate, digest, make_task, validate_corpus
 from .cli import _read
@@ -69,6 +69,8 @@ def _task(split, domain, index, name, kind, notes, bars):
     plan = Plan(key='C major', meter=(sum(bars[0]), 4), sections=[('A', len(bars))],
                 parts={'lead': bounds}).harmony(['I']).rhythm('lead', bars)
     rules = ['range']
+    if domain == WESTERN:
+        plan = plan.require(in_scale('lead'))
     if domain == MODAL:
         plan = pentatonic(plan)
         rules.append('pentatonic')
@@ -113,14 +115,15 @@ def hidden_tasks(bank_seed, ids):
     rng = random.Random(bank_seed)
     names = iter(ids)
     tasks = []
+    collections = {WESTERN: scale('C major'), MODAL: (0, 2, 4, 7, 9), RHYTHMIC: range(12)}
     for domain in DOMAINS:
-        pitches = [n for n in range(55, 77) if domain != MODAL or n % 12 in (0, 2, 4, 7, 9)]
+        pitches = [n for n in range(55, 77) if n % 12 in collections[domain]]
         for i in range(2):
             notes = [rng.choice([n for n in pitches if 60 + 7*i <= n <= 64 + 7*i])]
             for _ in range(7):
                 notes.append(rng.choice([n for n in pitches if 0 < abs(n - notes[-1]) <= 2]))
-            first = rng.sample([3, 1, 1, i + 1], 4)
-            second = rng.sample([2, 2, i + 1, 1], 4)
+            first = rng.sample([2, 1, i + 1], 3) + [3]
+            second = [3] + rng.sample([2, 1, i + 1], 3)
             tasks.extend(_task('test', domain, i, next(names), kind, notes, [first, second]) for kind in KINDS)
     return tasks
 
