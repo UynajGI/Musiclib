@@ -86,8 +86,12 @@ class EnsembleMatrix(unittest.TestCase):
     def test_chair_range_endpoints_and_empty_desk(self):
         plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)], parts={'x': (40, 100)})
         violin = plan.orchestrate({'x': 'violin'})
-        self.check_tampering('chair', 'chair_0_checked', violin, build_score([[55, 96]]), ['I'],
+        score = build_score([[55, 96]])
+        self.check_tampering('chair', 'chair_0_checked', violin, score, ['I'],
                              plan.orchestrate({'x': 'viola'}), build_score([[55, 97]]))
+        report = rule_matrix(violin, score, ['I'])
+        self.assertIn('score', report['rows']['chair']['scope'])
+        self.assertNotIn(dict(scope='score', name='Instruments.Chair.valid:x'), report['unlinked_scope'])
         for notes in ([54, 96], [None, None]):
             with self.subTest(notes=notes):
                 row, = rule_matrix(violin, build_score([notes]), ['I'])['rows']['chair']['checks']
@@ -167,12 +171,15 @@ class EnsembleMatrix(unittest.TestCase):
         score = build_score([[60, None, None, None, None, None], [None, None, 62, None, None, None],
                              [None, None, None, None, 64, None]])
         report = rule_matrix(plan, score, ['I'])
-        checks = report['rows']['instrument_change']['checks']
-        events = {check['rule']['id']: [change for item in check['instances'] for change in item['changes']]
-                  for check in checks}
-        self.assertEqual(events['switch_0_2'], [])
+        checks = {row['rule']['id']: row for row in report['rows']['instrument_change']['checks']}
+        absent = checks['switch_0_2']
+        self.assertEqual(absent['count'], 0)
+        self.assertIsNone(absent['truth'])
+        self.assertEqual(absent['instances'], [])
+        self.assertIn(dict(rule='switch_0_2', reason='no_applicable_events'), report['missing'])
         for name, source, target in [('switch_0_1', 'x', 'y'), ('switch_1_2', 'y', 'z')]:
-            change, = events[name]
+            self.assertIs(checks[name]['truth'], True)
+            change, = checks[name]['instances'][0]['changes']
             self.assertEqual((change['from_part'], change['to_part'], change['available_ms']),
                              (source, target, [1000, 1]))
 
