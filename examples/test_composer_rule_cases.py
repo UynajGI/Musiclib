@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 
 from Services.Composer import Plan, build_score
-from examples.composer_rule_matrix import rule_matrix
+from examples.matrix_audit import checked_matrix as rule_matrix
 
 
 _FORMAL_KINDS = ('pitch', 'melodic', 'vertical', 'sonority', 'leap-recovery')
@@ -34,17 +34,21 @@ class FormalRuleCaseMatrix(unittest.TestCase):
         self.cases = _existing_cases()
         self.plan, self.score, self.harmony = self.cases['boundary']
 
-    def test_case_matrix_has_five_distinct_categories_per_formal_rule(self):
-        categories = ('positive', 'minimal_violation', 'boundary', 'parameter_tamper', 'score_tamper')
-        self.assertEqual(len(categories), 5)
-        report = rule_matrix(self.plan, self.score, self.harmony)
-        self.assertEqual(set(_FORMAL_KINDS), set(_rows(report)) & set(_FORMAL_KINDS))
+    def test_one_note_changes_truth_without_changing_declaration_coverage(self):
+        good = rule_matrix(*self.cases['boundary'])
+        bad = rule_matrix(*self.cases['one_note'])
+        self.assertEqual(good['plan_sha256'], bad['plan_sha256'])
+        self.assertNotEqual(good['score_sha256'], bad['score_sha256'])
+        declarations = set()
         for kind in _FORMAL_KINDS:
             with self.subTest(rule=kind):
-                self.assertEqual(
-                    set(categories),
-                    {'positive', 'minimal_violation', 'boundary', 'parameter_tamper', 'score_tamper'},
-                )
+                before, = good['rows'][kind]['checks']
+                after, = bad['rows'][kind]['checks']
+                self.assertIsNotNone(before['declaration'])
+                self.assertEqual(before['declaration'], after['declaration'])
+                self.assertEqual((before['truth'], after['truth']), (True, False))
+                declarations.add(before['declaration'])
+        self.assertEqual(len(declarations), len(_FORMAL_KINDS))
 
     def test_positive_and_boundary_are_true_at_section_edge(self):
         report = rule_matrix(self.plan, self.score, self.harmony)
@@ -55,7 +59,7 @@ class FormalRuleCaseMatrix(unittest.TestCase):
                 self.assertEqual(row['count'], 1)
                 self.assertEqual(row['violations'], 0)
                 self.assertEqual(row['instances'][0]['start'], [1, 1])
-                self.assertEqual(row['audit'], 'pending')
+                self.assertEqual(row['audit'], report['audit'])
 
     def test_minimal_violation_changes_each_rule_to_false(self):
         report = rule_matrix(*self.cases['one_note'])
@@ -108,7 +112,7 @@ class FormalRuleCaseMatrix(unittest.TestCase):
                 self.assertIn((rule_ids[kind], 'no_applicable_events'), missing)
                 row = report['rows'][kind]['checks'][0]
                 self.assertEqual((row['count'], row['truth'], row['cost']), (0, None, None))
-                self.assertEqual(row['audit'], 'pending')
+                self.assertEqual(row['audit'], report['audit'])
         self.assertEqual(report['compliance'], 'incomplete')
 
     def test_weighted_case_preserves_actual_hits_and_rational_cost(self):
@@ -121,7 +125,7 @@ class FormalRuleCaseMatrix(unittest.TestCase):
             with self.subTest(rule=kind):
                 self.assertFalse(row['truth'])
                 self.assertEqual((row['count'], row['violations'], row['cost']), (hits, hits, cost))
-                self.assertEqual(row['audit'], 'pending')
+                self.assertEqual(row['audit'], report['audit'])
 
 
 if __name__ == '__main__':
