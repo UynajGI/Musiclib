@@ -3,7 +3,7 @@ from .generator_check import derivations, midi
 from .generator_harmony import (_diatonic, _suspension_events, cadence_ok, connects, harmony_parts,
                                 resolution, suspension_slots, track)
 from .generator_plan import boundary, part_downbeats, q, scale, section_bars
-from .generator_structure import phrase_rows, section_span, structural
+from .generator_structure import contour_constraints, phrase_rows, section_span, texture_constraints
 
 
 def _dur(t):
@@ -358,20 +358,18 @@ def _structure(data, score, report):
     values = {'p:'+e['id']: midi(e) for line in score['voices'] for e in line}
     values.update({f'h:{i}': row['symbol'] for i,row in enumerate(report['harmony'])})
 
-    def valid(group, item):
-        subset = dict(data, orchestra={}, motives=[], contours=[], textures=[])
-        subset[group] = [item]
-        return all(test(*(values[x] for x in names)) for _, names, test in structural(subset, timeline))
+    def valid(constraints, item):
+        return all(test(*(values[x] for x in names)) for _, names, test in constraints(data, timeline, [item]))
 
     for i, entry in enumerate(data.get('contours', [])):
         w = _window(data, entry['part'], entry['section'])
         peak = 'none' if entry['peak'] is None else f'(some {_dur(entry["peak"])})'
         ending = 'none' if entry['ending'] is None else f'(some {entry["ending"]-1})'
-        yield f'contour_{i}', f'checkContour {w} {peak} {ending}', valid('contours', entry)
+        yield f'contour_{i}', f'checkContour {w} {peak} {ending}', valid(contour_constraints, entry)
     for i, entry in enumerate(data.get('textures', [])):
         p, section = entry['part'], entry['section']
         w = _window(data, p, section)
-        yield f'texture_{i}', f'textureOK {w} .{entry["role"]}', valid('textures', entry)
+        yield f'texture_{i}', f'textureOK {w} .{entry["role"]}', valid(texture_constraints, entry)
         order = entry['pattern']
         if not order:
             continue

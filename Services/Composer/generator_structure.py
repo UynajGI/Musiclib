@@ -295,7 +295,13 @@ def structural(data, lines):
         for a,b,x in notes:
             ok = not (cfg['technique']=='flutter' and b-a<1 or cfg['technique']=='pizzicato' and b-a>2)
             yield 'instrument', [x], lambda k,l=lo,h=hi,o=ok: o and l <= k <= h
-    for entry in data.get('textures',[]):
+    yield from texture_constraints(data, lines, data.get('textures', []))
+    yield from _motives(data, lines)
+    yield from contour_constraints(data, lines, data.get('contours', []))
+
+
+def texture_constraints(data, lines, entries):
+    for entry in entries:
         p, role = entry['part'], entry['role']
         t,u = section_span(data,entry['section'])
         row = [(a,b,x) for a,b,x in lines[p] if a<u and t<b]
@@ -317,6 +323,9 @@ def structural(data, lines):
                 for i,span in enumerate(track(data)):
                     if max(a,t,q(span['start']))<min(b,u,q(span['end'])):
                         yield 'texture_bass',[x,f'h:{i}'],lambda k,s,i=i: k%12==bass_pc(data,i,s)
+
+
+def _motives(data, lines):
     for i,link in enumerate(data.get('motives',[])):
         t,u,v = map(q,(link['start'],link['end'],link['at']))
         dur = u-t
@@ -341,7 +350,10 @@ def structural(data, lines):
         for (_,_,x),(_,_,y) in matches:
             if x:
                 yield 'motive',[x,y],lambda k,l,n=link['transpose'],axis=link['axis']: l==(k if axis is None else 2*axis-k)+n
-    for entry in data.get('contours',[]):
+
+
+def contour_constraints(data, lines, entries):
+    for entry in entries:
         p = entry['part']
         start,end = section_span(data,entry['section'])
         contour_notes = [(a,x) for a,_,x in lines[p] if x and start<=a<end]

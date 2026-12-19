@@ -616,6 +616,60 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
         audit_status = 'external_report_checked'
     rows = []
     missing = []
+    def checked(name, kind, parameters, instances, source, errors, *, evidence='direct'):
+        expr, truth = facts[name]
+        rule = dict(id=name, kind=kind, parameters=parameters, severity='hard')
+        rows.append(dict(rule=rule, instances=instances, count=len(instances), truth=truth if instances else None,
+                         violations=errors, cost=[0, 1] if instances else None, declaration=name+'_checked',
+                         source=source, generation='hard', expression=expr, evidence=evidence))
+        if not instances:
+            missing.append(dict(rule=name, reason='no_applicable_events'))
+
+    parallels = parallel_rules(data)
+    if parallels and len(data['names']) < 2:
+        missing.append(dict(rule='parallel-perfect', reason='no_voice_pairs'))
+    if parallels or data.get('polyphony'):
+        for i,j in combinations(range(len(data['names'])), 2):
+            parts = [data['names'][i], data['names'][j]]
+            simultaneous = []
+            transitions = []
+            previous = []
+            for window in report['windows']:
+                notes = [note for note in window['active'] if note['voice'] in (i,j)]
+                if len(notes) == 2:
+                    simultaneous.append(dict(start=window['start'], end=window['end'], notes=notes))
+                    if len(previous) == 2 and all(a['index'] != b['index'] for a,b in zip(previous, notes)):
+                        transitions.append(dict(start=window['start'], before=previous, after=notes))
+                previous = notes
+            if data.get('polyphony'):
+                name = f'poly_{i}_{j}'
+                checked(name, 'polyphony', dict(parts=parts), simultaneous, 'generator_structure.counterpoint',
+                        int(not facts[name][1]))
+            if parallels:
+                name = f'pair_{j}_{i}'
+                hits = [hit for hit in report['parallels'] if hit['voices'] == [i,j]]
+                rule = dict(parallels[0], parts=parts)
+                weight = c._parallel_weight(rule)
+                cost = len(hits)*weight if weight is not None else 0
+                rows.append(dict(rule=rule, instances=transitions, count=len(transitions), findings=hits,
+                                 violations=len(hits), truth=not hits if transitions else None,
+                                 cost=[cost.numerator,cost.denominator] if transitions else None,
+                                 declaration=name+'_checked', source='composer._parallel_windows',
+                                 generation=rule['severity'], evidence='direct'))
+                if not transitions:
+                    missing.append(dict(rule=rule['id'], parts=parts, reason='no_applicable_events'))
+    if 'bass_checked' in cert['expected']:
+        checked('bass', 'actual_bass', dict(parts=harmony_parts(data)), report['harmony'],
+                'generator_check.verify_plan', sum(v['kind']=='actual_bass' for v in report['violations']),
+                evidence='projection')
+    if data['native']:
+        checked('mode', 'native_path_and_cycle', data['native'], report['native'], 'generator_check._native',
+                sum(not event['valid'] for event in report['native']), evidence='projection')
+    if 'orchestra' in data:
+        for i,part in enumerate(data['names']):
+            name = f'chair_{i}'
+            checked(name, 'chair', dict(data['orchestra'][part], part=part), score['voices'][i],
+                    'generator_structure.structural', int(not facts[name][1]))
     for i,item in enumerate(report.get('formal_rules',[])):
         rule = item['rule']
         tests = item['checks']

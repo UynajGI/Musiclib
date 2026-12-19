@@ -376,6 +376,55 @@ def window_audit_cases():
 
 
 class Coverage(unittest.TestCase):
+    def test_pair_evidence_and_cost(self):
+        from Services.Composer import build_score, evidence_coverage, parallel_perfect_rule
+        plan = Plan(key='C major',meter=(2,4),sections=[('A',1)],parts={'hi':(60,74),'bass':(45,59)})
+        hard = plan.require(parallel_perfect_rule('palestrina'))
+        soft = plan.prefer(parallel_perfect_rule('chorale'),F(2,3))
+        moving = build_score([[60,62],[48,50]])
+        for p, status, cost in [(hard,'failed',[0,1]),(soft,'passed',[2,3])]:
+            result = evidence_coverage(p,moving,['I'])
+            row, = result['rules']
+            self.assertEqual((row['declaration'],row['count'],row['truth']),('pair_1_0_checked',1,False))
+            self.assertEqual((result['compliance'],row['cost'],row['violations']),(status,cost,1))
+            self.assertEqual(row['findings'][0]['start'],[1,1])
+        good = evidence_coverage(hard,build_score([[60,62],[48,48]]),['I'])
+        self.assertTrue(good['rules'][0]['truth'])
+        for lines in ([[60,None],[48,50]],[[60,62],[dict(pitch=48,duration=[2,1])]]):
+            empty = evidence_coverage(hard,build_score(lines),['I'])
+            self.assertEqual(empty['compliance'],'incomplete')
+            self.assertIsNone(empty['rules'][0]['truth'])
+            self.assertIsNone(empty['rules'][0]['cost'])
+
+    def test_chairs_polyphony_and_actual_bass(self):
+        from Services.Composer import bass_on_root, build_score, evidence_coverage
+        p = Plan(key='C major',meter=(2,4),sections=[('A',1)],parts={'hi':(55,74),'bass':(45,59)})
+        p = p.require(bass_on_root()).orchestrate({'hi':'flute','bass':'cello'}).polyphony()
+        for notes, failed in [([[64,67],[48,48]],set()), ([[60,62],[48,50]],{'poly_0_1'}),
+                              ([[55,55],[48,48]],{'chair_0'}), ([[64,64],[52,52]],{'bass'})]:
+            result = evidence_coverage(p,build_score(notes),['I'])
+            rows = {r['rule']['id']:r for r in result['rules']}
+            self.assertEqual(set(rows),{'chair_0','chair_1','poly_0_1','bass'})
+            self.assertEqual({name for name,r in rows.items() if not r['truth']},failed)
+            self.assertEqual(result['compliance'],'failed' if failed else 'passed')
+            self.assertEqual(rows['bass']['evidence'],'projection')
+            self.assertEqual({r['declaration'] for r in rows.values()},
+                             set(result['declarations'])-{'form_checked','allocation_checked'})
+
+    def test_modal_path_evidence(self):
+        from Services.Composer import build_score, evidence_coverage
+        p = Plan(key='C major',meter=(2,4),sections=[('A',1)],parts={'hi':(60,74)})
+        score = build_score([[dict(pitch=60,source=dict(degree='a')),dict(pitch=62,source=dict(degree='b'))]])
+        for cycle, truth in [(2,True),(1,False)]:
+            modal = p.mode('hi',degrees={'a':0,'b':2},ascending=['a','b'],descending=['b','a'],
+                           cycle=cycle,landing='a')
+            row, = evidence_coverage(modal,score,['I'])['rules']
+            self.assertEqual((row['declaration'],row['truth'],row['count']),('mode_checked',truth,2))
+            self.assertEqual(row['instances'][1]['landing'],not truth)
+        empty = evidence_coverage(modal,build_score([[None,None]]),['I'])
+        self.assertEqual(empty['missing'],[dict(rule='mode',reason='no_applicable_events')])
+        self.assertIsNone(empty['rules'][0]['truth'])
+
     def test_external_report_validation(self):
         from Services.Composer import evidence_coverage
         args = window_audit_cases()['players']
