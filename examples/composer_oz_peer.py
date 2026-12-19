@@ -2,6 +2,7 @@ import argparse
 from collections import Counter
 from dataclasses import asdict
 import hashlib
+from importlib import import_module
 import json
 import os
 from pathlib import Path
@@ -9,75 +10,81 @@ from statistics import median
 import sys
 from tempfile import TemporaryDirectory
 
-from examples import composer_canon_peer as canon
-from examples import composer_harmonisation_peer as harmony
-from examples import composer_lsystem_peer as lsystem
-from examples import composer_microtonal_peer as micro
-from examples import composer_rhythm_peer as rhythm
-from examples.composer_fux_peer import measure_process, oz_environment, statistics
-
 
 ROOT = Path(__file__).resolve().parents[1]
-TASKS = {'S3': canon, 'S4': harmony, 'S5': micro, 'S6': rhythm, 'S7': lsystem}
+TASKS = {'S3': 'canon', 'S4': 'harmonisation', 'S5': 'microtonal', 'S6': 'rhythm', 'S7': 'lsystem'}
 SIDES = ('musiclib', 'oz')
+AUX = '09e6ac736009e8aa926c83ef9eead978e5d0c5688319b66a15807d5c338f8bd5'
+
+
+def task_module(task):
+    return import_module(f'examples.composer_{TASKS[task]}_peer')
 
 
 def problems(task, source, args):
+    peer = task_module(task)
     if task == 'S3':
-        text = micro.read_source(source, canon.SOURCE)
+        raw = source.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != peer.SOURCE:
+            raise ValueError('unexpected Strasheela canon source')
+        text = raw.decode('latin1')
         model = text[text.index('proc {Canon Args MyScore}'):text.index('%% Call solver')]
-        for name, spec in canon.CASES.items():
-            yield dict(name=name, spec=asdict(spec), max_nodes=args.nodes), canon._program(model, spec, None)
+        for name, spec in peer.CASES.items():
+            yield dict(name=name, spec=asdict(spec), max_nodes=args.nodes), peer._program(model, spec, None)
     elif task == 'S4':
-        cases = list(harmony.examples(source))
+        cases = list(peer.examples(source))
         if len(cases) != 3:
             raise ValueError('expected three harmonisation examples')
         for i, (prefix, melody, width) in enumerate(cases, 1):
             bars = sum(d for d, _ in melody) // width
             search = 'one' if bars > 4 else 'all'
             case = dict(name=str(i), melody=melody, width=width, bars=bars, search=search)
-            yield case, harmony.oz_program(prefix, melody, width, search)
+            yield case, peer.oz_program(prefix, melody, width, search)
     elif task == 'S5':
-        text = micro.read_source(source, micro.SOURCE)
-        aux = micro.read_source(source.parent / 'AuxDefs/AuxDefs.oz', harmony.AUX)
+        text = peer.read_source(source, peer.SOURCE)
+        aux = peer.read_source(source.parent / 'AuxDefs/AuxDefs.oz', AUX)
         db = source.parents[1] / 'contributions/anders/HarmonisedScore/source/databases/Partch.oz'
-        intervals, _ = micro.database(micro.read_source(db, micro.PARTCH))
-        base = micro.native_program(text, aux)
+        intervals, _ = peer.database(peer.read_source(db, peer.PARTCH))
+        base = peer.native_program(text, aux)
         for name, minimum in [('default', 2), ('max_two_skips', 7)]:
             program = base if minimum == 2 else base.replace('{MakeScript unit}',
                                                               '{MakeScript unit(maxMelodicSkipsPerVoice:7)}')
             yield dict(name=name, min_steps=minimum, intervals=intervals), program
     elif task == 'S6':
-        for i, (body, lengths, repetitions) in enumerate(rhythm.problems(source.read_bytes()), 1):
+        for i, (body, lengths, repetitions) in enumerate(peer.problems(source.read_bytes()), 1):
             case = dict(name=str(i), lengths=lengths, repetitions=repetitions, budget_ms=args.budget_ms,
                         lower_bound=len(lengths)-1)
-            yield case, rhythm.oz_program(rhythm.oz_prefix(body, lengths, repetitions), args.budget_ms)
+            yield case, peer.oz_program(peer.oz_prefix(body, lengths, repetitions), args.budget_ms)
     elif task == 'S7':
-        prefix = lsystem.prefix(source)
+        prefix = peer.prefix(source)
         for n, reverse in ((2, False), (3, False), (4, True), (4, False)):
             case = dict(name=str(n) + ('_reverse' if reverse else ''), generation=n, reverse=reverse)
-            yield case, lsystem.oz_program(prefix, n, reverse)
+            yield case, peer.oz_program(prefix, n, reverse)
 
 
 def motifs(case):
-    axiom = (lsystem.Motif('down', 2, True), lsystem.Motif('repeat', 3, False))
-    sequence = lsystem.parallel_rewrite(axiom, lsystem.rewrite, case['generation'])[-1]
+    peer = task_module('S7')
+    axiom = (peer.Motif('down', 2, True), peer.Motif('repeat', 3, False))
+    sequence = peer.parallel_rewrite(axiom, peer.rewrite, case['generation'])[-1]
     return sequence[::-1] if case['reverse'] else sequence
 
 
 def solve(task, case):
-    if task == 'S3':
-        result = canon.solve(canon.CASES[case['name']], max_nodes=case['max_nodes'])
-        return dict(status=result.status, nodes=result.nodes, rhythms=result.rhythms,
-                    notes=canon.extract(result.score) if result.status == 'solved' else None)
-    if task == 'S4':
-        return harmony.solve_rows(case['melody'], case['width'], case['search'])
     if task == 'S5':
-        return micro.partch_progression(min_steps=case['min_steps'])
+        from Services.Composer import partch_progression
+        return partch_progression(min_steps=case['min_steps'])
     if task == 'S6':
-        return rhythm.optimize_rhythm(case['lengths'], case['repetitions'], timeout_ms=case['budget_ms'])
+        from Services.Composer import optimize_rhythm
+        return optimize_rhythm(case['lengths'], case['repetitions'], timeout_ms=case['budget_ms'])
+    peer = task_module(task)
+    if task == 'S3':
+        result = peer.solve(peer.CASES[case['name']], max_nodes=case['max_nodes'])
+        return dict(status=result.status, nodes=result.nodes, rhythms=result.rhythms,
+                    notes=peer.extract(result.score) if result.status == 'solved' else None)
+    if task == 'S4':
+        return peer.solve_rows(case['melody'], case['width'], case['search'])
     if task == 'S7':
-        score = lsystem.harmonize_motifs(motifs(case))
+        score = peer.harmonize_motifs(motifs(case))
         return dict(status='feasible', **score) if score else dict(status='infeasible')
     raise ValueError(task)
 
@@ -89,37 +96,39 @@ def python_command(task, case):
 
 
 def parse_oz(task, case, output):
+    peer = task_module(task)
     data = list(map(int, output.split()))
     if task == 'S3':
-        return dict(status='solved', notes=canon.unpack(data, canon.CASES[case['name']]))
+        return dict(status='solved', notes=peer.unpack(data, peer.CASES[case['name']]))
     if task == 'S4':
-        return harmony.unpack(data, case['bars'])
+        return peer.unpack(data, case['bars'])
     if task == 'S5':
-        return micro.unpack(data)
+        return peer.unpack(data)
     if task == 'S6':
-        return rhythm.unpack(data, case['lengths'], case['repetitions'], case['budget_ms'])
+        return peer.unpack(data, case['lengths'], case['repetitions'], case['budget_ms'])
     if task == 'S7':
-        return lsystem.unpack(data)
+        return peer.unpack(data)
     raise ValueError(task)
 
 
 def verify(task, case, result):
+    peer = task_module(task)
     if task == 'S3':
         if result['status'] != 'solved':
             raise ValueError(result['status'])
         lines = [[tuple(note) for note in line] for line in result['notes']]
-        return dict(feasible=True, **canon.check(canon.CASES[case['name']], lines))
+        return dict(feasible=True, **peer.check(peer.CASES[case['name']], lines))
     if task == 'S4':
         rows = sorted(map(tuple, result))
-        harmony.validate(case['melody'], case['width'], case['search'], rows)
+        peer.validate(case['melody'], case['width'], case['search'], rows)
         return dict(feasible=True, count=len(rows))
     if task == 'S5':
-        summary = micro.verify(result, case['intervals'])
+        summary = peer.verify(result, case['intervals'])
         if min(summary['upper_steps']) < case['min_steps']:
             raise ValueError('insufficient steps for variant')
         return dict(feasible=True, **summary)
     if task == 'S6':
-        summary = rhythm.summarize(case['lengths'], case['repetitions'], result)
+        summary = peer.summarize(case['lengths'], case['repetitions'], result)
         if summary['best'] is None:
             return dict(feasible=False, **summary)
         return dict(feasible=True, optimal=summary['best']['cost'] == case['lower_bound'], **summary)
@@ -128,12 +137,13 @@ def verify(task, case, result):
             return dict(feasible=False)
         if case['reverse'] or result['status'] != 'feasible':
             raise ValueError('unexpected feasibility')
-        lsystem.check(motifs(case), result)
+        peer.check(motifs(case), result)
         return dict(feasible=True, chords=len(result['chords']), notes=len(result['notes']))
     raise ValueError(task)
 
 
 def measured(task, case, command, timeout):
+    from examples.composer_fux_peer import measure_process
     record, result = measure_process(*command[:3], timeout, command[3])
     if record['status'] != 'ok':
         return record
@@ -161,6 +171,7 @@ def match(task, case, pair):
 
 
 def summarize(rounds):
+    from examples.composer_fux_peer import statistics
     summary = {}
     for name in SIDES:
         rows = [pair[name] for pair in rounds]
@@ -172,6 +183,7 @@ def summarize(rounds):
 
 
 def paired(task, case, program, args):
+    from examples.composer_fux_peer import measure_process, oz_environment
     env = oz_environment(args.build, args.engine, args.modules)
     rounds = []
     with TemporaryDirectory() as folder:
@@ -195,7 +207,7 @@ def paired(task, case, program, args):
                 costs = [pair[name]['check']['best']['cost'] for name in SIDES]
                 pair['musiclib_minus_oz_cost'] = costs[0]-costs[1]
             rounds.append(pair)
-    return dict(task=task, source_sha256=TASKS[task].SOURCE, case=case, compile=compilation,
+    return dict(task=task, source_sha256=task_module(task).SOURCE, case=case, compile=compilation,
                 program_sha256=hashlib.sha256(program.encode()).hexdigest(), rounds=rounds,
                 summary=summarize(rounds))
 

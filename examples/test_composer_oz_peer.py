@@ -12,6 +12,18 @@ class OzPeer(unittest.TestCase):
         cmd = (peer.python_command(task, case), peer.ROOT, None, json.loads)
         return peer.measured(task, case, cmd, timeout)
 
+    def test_task_specific_subprocess_imports(self):
+        import subprocess
+        cases = [('S5', dict(min_steps=2)),
+                 ('S6', dict(lengths=[2, 3], repetitions=[2, 2], budget_ms=1000))]
+        for task, case in cases:
+            with self.subTest(task=task):
+                cmd = peer.python_command(task, case)
+                cmd[2] += '; print(json.dumps(sorted(m for m in sys.modules if m.startswith("examples."))))'
+                lines = subprocess.check_output(cmd, cwd=peer.ROOT, text=True, timeout=10).splitlines()
+                self.assertEqual(len(lines), 2)
+                self.assertEqual(json.loads(lines[-1]), ['examples.composer_oz_peer'])
+
     def test_first_long_and_exhaustive_modes(self):
         case = dict(melody=[[4, 60]] * 23, width=4, bars=23, search='one')
         first = self.local('S4', case)
