@@ -1176,7 +1176,11 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
         for i, entry in enumerate(data.get(kind+'s',[])):
             start, stop = section_span(data,entry['section'])
             voice = score['voices'][data['names'].index(entry['part'])]
-            events = [e for _,_,e in fragment(c._time_voice(voice),start,stop)]
+            timeline = c._time_voice(voice)
+            if kind == 'texture':
+                events = [event for onset, end, event in timeline if onset < stop and start < end]
+            else:
+                events = [event for _, _, event in fragment(timeline, start, stop)]
             instance = dict(start=[start.numerator,start.denominator],end=[stop.numerator,stop.denominator],
                             events=events)
             relation(f'{kind}_{i}',kind,entry,instance,'generator_structure.structural')

@@ -63,6 +63,30 @@ class LegacyEvidenceMatrix(unittest.TestCase):
         self.assertEqual((row['audit'], category['program'], category['scope']),
                          ('missing', 'incomplete', ['python_only']))
 
+    def test_texture_uses_sustains_crossing_section_start(self):
+        score = build_score([[dict(pitch=60, duration=[2, 1])]])
+        for role, expected, compliance in (('melody', True, 'passed'), ('silent', False, 'failed')):
+            with self.subTest(role=role):
+                plan = Plan(key='C major', meter=(1, 4), sections=[('A', 1), ('B', 1)],
+                            parts={'x': (60, 64)}).texture('x', 'B', role)
+                report = rule_matrix(plan, score, ['I', 'I'])
+                row, = report['rows']['texture']['checks']
+                self.assertEqual(report['compliance'], compliance)
+                self.assertIs(row['truth'], expected)
+                self.assertEqual(row['count'], 1)
+                self.assertEqual(row['instances'][0]['events'], score['voices'][0])
+                self.assertEqual(report['missing'], [])
+                self.assertEqual(report['rows']['texture']['program'], 'evaluated')
+
+    def test_texture_excludes_events_touching_only_section_endpoints(self):
+        plan = Plan(key='C major', meter=(1, 4), sections=[('A', 1), ('B', 1), ('C', 1)],
+                    parts={'x': (60, 64)}).texture('x', 'B', 'silent')
+        score = build_score([[60, None, 64]])
+        report = rule_matrix(plan, score, ['I'] * 3)
+        row, = report['rows']['texture']['checks']
+        self.assertEqual(report['compliance'], 'passed')
+        self.assertEqual(row['instances'], [dict(start=[1, 1], end=[2, 1], events=score['voices'][0][1:2])])
+
     def test_current_structure_declaration_still_reports_checked_truth(self):
         plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)], parts={'x': (60, 72)})
         plan = plan.texture('x', 'A', 'melody')
