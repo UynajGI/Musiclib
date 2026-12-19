@@ -1180,6 +1180,37 @@ class Search(unittest.TestCase):
         self.assertEqual(delta['dependencies']['recomputed_instances'], 1)
         self.assertEqual(delta['dependencies']['reused_instances'], 3)
 
+    def test_two_resumes_after_solution_limits(self):
+        from itertools import product
+        from Services.Composer.generator_check import midi
+        plan = Plan(key='C major',meter=(2,4),sections=[('A',1),('B',1)],parts={'x':(60,61)})
+        plan = plan.rhythm('x',[[2],[1,1]]).share('x',source='A',target='B',fields=['theme'])
+        plan = plan.prefer(music_rule('tonic','pitch','x',allowed=[60]),F(1,3))
+        expected = {keys: F(2*keys.count(61),3) for n in (1,2) for keys in product((60,61),repeat=n)}
+        orders = ('melody_first','harmony_first','segmented','left_to_right','smallest_domain')
+        for order, propagate in product(orders, (True,False)):
+            with self.subTest(order=order,propagate=propagate):
+                options = dict(order=order,propagate=propagate,seed=7)
+                full = solve(plan,**options,max_solutions=None)
+                state = None
+                for limit in (1,2):
+                    partial = solve(plan,**options,max_solutions=limit,resume=state,save_state=True)
+                    self.assertEqual(partial.record['stop'],'max_solutions')
+                    self.assertEqual(partial.candidates,full.candidates[:limit])
+                    state = json.loads(json.dumps(partial.checkpoint,sort_keys=True))
+                final = solve(plan,**options,max_solutions=None,resume=state)
+                self.assertEqual(final.record,full.record)
+                self.assertEqual(final.candidates,full.candidates)
+                self.assertEqual(final.record['stop'],'exhausted')
+                self.assertEqual(len(final.candidates),len(expected))
+                actual = {}
+                for row in final.candidates:
+                    pitches = tuple(map(midi, row.score['voices'][0]))
+                    half = len(pitches)//2
+                    self.assertEqual(pitches[:half],pitches[half:])
+                    actual[pitches[:half]] = row.cost
+                self.assertEqual(actual,expected)
+
     def test_resume(self):
         from itertools import product
         from Services.Composer.composer import digest
