@@ -32,6 +32,18 @@ class Interchange(unittest.TestCase):
             self.assertEqual(peer.summary(report['reports'][name])['failures'], {'validation': 1})
 
     @unittest.skipUnless(find_spec('music21') and find_spec('mido'), 'requires music21 and mido')
+    def test_prebuilt(self):
+        result = peer.run('midi-prebuilt', 2, 30)
+        self.assertEqual(result['passed'], 2)
+        self.assertEqual(result['cases'], peer.materials('midi', 2))
+        self.assertEqual(result['stats']['musiclib']['end_matches'], 2)
+        for report in result['reports'].values():
+            for row in report['rows']:
+                self.assertGreater(row['prepare_ns'], 0)
+                self.assertGreater(row['elapsed_ns'], 0)
+                self.assertNotIn('losses', row['output'])
+
+    @unittest.skipUnless(find_spec('music21') and find_spec('mido'), 'requires music21 and mido')
     def test_same_wire_bytes(self):
         for task in ('musicxml', 'midi'):
             with self.subTest(task=task):

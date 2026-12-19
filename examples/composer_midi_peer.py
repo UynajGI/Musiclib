@@ -32,7 +32,14 @@ def composer(rows):
     return exchange(version, 'midi')
 
 
-def music21(rows, delay):
+def composer_score(rows):
+    from Services.Composer import build_score
+
+    score = build_score([[dict(pitch=key, duration=[b - a, 2]) for key, a, b in row] for row in rows])
+    return score, [dict(program=i) for i in range(len(rows))]
+
+
+def music21_score(rows):
     import music21 as m21
 
     score = m21.stream.Score()
@@ -47,7 +54,13 @@ def music21(rows, delay):
             event.quarterLength = Fraction(b - a, 2)
             part.insert(Fraction(a, 2), event)
         score.insert(0, part)
-    return m21.midi.translate.streamToMidiFile(score, addEndDelay=delay).writestr()
+    return score
+
+
+def music21(rows, delay):
+    import music21 as m21
+
+    return m21.midi.translate.streamToMidiFile(music21_score(rows), addEndDelay=delay).writestr()
 
 
 def wire(data):

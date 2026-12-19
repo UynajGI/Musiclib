@@ -30,7 +30,7 @@ def encode(obj):
 
 def materials(task, count):
     if task != 'excerpt':
-        cases = midi.midi_cases() if task == 'midi' else xml.cases()
+        cases = xml.cases() if task == 'musicxml' else midi.midi_cases()
         return [dict(rows=rows) for rows in islice(cases, count)]
     return [dict(score=path.name, xml_sha256=digest, rows=rows, lengths=lengths, start=start, stop=stop)
             for path, digest, _, rows, lengths, start, stop, _, _ in islice(bach.excerpts(), count)]
@@ -48,6 +48,13 @@ def arguments(operation, case):
 def renderer(task, operation, engine):
     local = engine == 'musiclib'
     import_module('Services.Composer.composer' if local else 'music21')
+    if task == 'midi-prebuilt':
+        if local:
+            from Services.Composer import export_score
+            return lambda score, parts: export_score(score, 'midi', 120, parts=parts)
+        from music21.midi.translate import streamToMidiFile
+        delay = engine == 'music21_delay'
+        return lambda score: streamToMidiFile(score, addEndDelay=delay).writestr()
     if task == 'excerpt':
         return bach.composer if local else bach.music21_events
     if task == 'midi':
@@ -75,15 +82,25 @@ def worker(task, operation, engine):
             print(encode(dict(error='upstream')), flush=True)
             continue
         args = arguments(operation, case)
+        timing = {}
+        if task == 'midi-prebuilt':
+            begin = perf_counter_ns()
+            try:
+                args = midi.composer_score(*args) if engine == 'musiclib' else (midi.music21_score(*args),)
+            except Exception as exc:
+                print(encode(dict(error='prepare', detail=repr(exc))), flush=True)
+                continue
+            timing['prepare_ns'] = perf_counter_ns() - begin
         start = perf_counter_ns()
         try:
             output = render(*args)
             elapsed = perf_counter_ns() - start
             if operation == 'write':
-                data, report = output
-                output = dict(data=b64encode(data).decode(), sha256=sha256(data).hexdigest(),
-                              losses=report.get('losses', []))
-            row = dict(elapsed_ns=elapsed, output=output)
+                data, report = (output, None) if task == 'midi-prebuilt' else output
+                output = dict(data=b64encode(data).decode(), sha256=sha256(data).hexdigest())
+                if report is not None:
+                    output['losses'] = report.get('losses', [])
+            row = dict(elapsed_ns=elapsed, output=output, **timing)
         except Exception as exc:
             row = dict(elapsed_ns=perf_counter_ns() - start, error='exception', detail=repr(exc))
         print(encode(row), flush=True)
@@ -166,9 +183,28 @@ def check_midi(rows, writer, source):
     ends = [track['end'] for track in tracks]
     source['ends'] = ends
     source['end_matches'] = ends == [row[-1][2] for row in rows]
-    if writer == 'musiclib' and (not source['end_matches'] or 'rest_segmentation' not in source['losses']):
-        raise ValueError('MIDI losses')
+    if writer == 'musiclib' and not source['end_matches']:
+        raise ValueError('MIDI track ends')
     return expected
+
+
+def prebuilt(cases, timeout):
+    reports = {}
+    stats = {}
+    for writer in (*ENGINES, 'music21_delay'):
+        report = measure('midi-prebuilt', 'write', writer, cases, timeout)
+        reports[writer] = report
+        matches = 0
+        for case, row in zip(cases, report['rows'], strict=True):
+            if 'error' in row:
+                continue
+            try:
+                check_midi(case['rows'], writer, row['output'])
+                matches += row['output']['end_matches']
+            except Exception as exc:
+                row.update(error='validation', detail=repr(exc))
+        stats[writer] = dict(end_matches=matches)
+    return reports, stats
 
 
 def exchange(task, cases, timeout):
@@ -189,6 +225,8 @@ def exchange(task, cases, timeout):
             try:
                 rows = cases[index]['rows']
                 expected = (check_midi if task == 'midi' else check_xml)(rows, writer, source)
+                if task == 'midi' and writer == 'musiclib' and 'rest_segmentation' not in source['losses']:
+                    raise ValueError('MIDI losses')
             except Exception as exc:
                 exported['rows'][index].update(error='validation', detail=repr(exc))
                 for report in readers.values():
@@ -219,7 +257,12 @@ def run(task, count, timeout):
             raise ValueError('incomplete corpus')
     except Exception as exc:
         return dict(task=task, count=count, passed=0, error='materials', detail=repr(exc))
-    reports, stats = excerpts(cases, timeout) if task == 'excerpt' else exchange(task, cases, timeout)
+    if task == 'excerpt':
+        reports, stats = excerpts(cases, timeout)
+    elif task == 'midi-prebuilt':
+        reports, stats = prebuilt(cases, timeout)
+    else:
+        reports, stats = exchange(task, cases, timeout)
     passed = sum(all('error' not in r['rows'][i] for r in reports.values()) for i in range(count))
     return dict(task=task, count=count, passed=passed, stats=stats, timeout_s=timeout,
                 summary={name: summary(report) for name, report in reports.items()}, cases=cases, reports=reports)
@@ -233,7 +276,7 @@ def main():
     import resource
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('task', choices=['excerpt', 'musicxml', 'midi'])
+    parser.add_argument('task', choices=['excerpt', 'musicxml', 'midi', 'midi-prebuilt'])
     parser.add_argument('output', type=Path)
     parser.add_argument('--count', type=int, default=240)
     parser.add_argument('--timeout', type=int, default=180)
