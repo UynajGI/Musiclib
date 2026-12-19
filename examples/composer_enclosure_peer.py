@@ -21,6 +21,10 @@ TONES = {'C': (0, 4, 7), 'Dm': (2, 5, 9), 'G': (7, 11, 2)}
 PATTERNS = {'boundary': 'C4 X8 A8 C4 R4', 'internal': 'C4 R4 C8 X8 A8 C8'}
 
 
+SEED_SCOPE = {
+    'native': 'Java uses original random sources. Sample indices label trials and seed Python only.',
+    'adapted': 'Each sample seeds Python, Math.random and NoteChooser.',
+}
 RANDOM_SOURCE = 'new Random()'
 SEEDED_RANDOM_SOURCE = 'new Random((long) (Math.random() * 0x1.0p48))'
 
@@ -177,6 +181,7 @@ def main():
     parser.add_argument('--java', required=True)
     parser.add_argument('--classpath', required=True)
     parser.add_argument('--javac')
+    parser.add_argument('--random-mode', choices=SEED_SCOPE, default='native')
     parser.add_argument('--seed-start', type=int, default=0)
     parser.add_argument('--count', type=int, default=30)
     args = parser.parse_args()
@@ -187,6 +192,7 @@ def main():
     compile_driver(args)
     digest = hashlib.sha256((args.root / 'src/imp/lickgen/LickGen.java').read_bytes()).hexdigest()
     summary = dict(count_per_context=args.count, seed_start=args.seed_start, register=REGISTER, slots_per_beat=120, chord_slots=240,
+                   random_mode=args.random_mode, seed_scope=SEED_SCOPE[args.random_mode],
                    lickgen_sha256=digest, patterns=PATTERNS, native_patterns={}, stats={})
     for name, pattern in PATTERNS.items():
         stats = {}

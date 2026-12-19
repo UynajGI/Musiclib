@@ -12,7 +12,7 @@ import sys
 from time import monotonic, perf_counter_ns, sleep
 
 from examples.composer_enclosure_peer import (
-    CHORDS, CONTEXTS, PATTERNS, REGISTER, compile_driver, compose, inspect, melody,
+    CHORDS, CONTEXTS, PATTERNS, REGISTER, SEED_SCOPE, compile_driver, compose, inspect, melody,
     native_body, native_command, plan_for, verify_plan,
 )
 
@@ -228,7 +228,7 @@ def main():
     parser.add_argument('--batch-size', type=int, default=10)
     parser.add_argument('--timeout', type=float, default=180)
     parser.add_argument('--compare', type=Path)
-    parser.add_argument('--random-mode', choices=('native', 'adapted'), default='native')
+    parser.add_argument('--random-mode', choices=SEED_SCOPE, default='native')
     args = parser.parse_args()
     if min(args.count, args.batch_size, args.timeout) <= 0 or not isfinite(args.timeout):
         parser.error('positive sample count, batch size and finite timeout required')
@@ -241,15 +241,16 @@ def main():
     sources = compile_driver(args) + [Path(__file__).resolve(), Path(__file__).with_name('composer_enclosure_peer.py'),
                                       args.root/'src/imp/lickgen/LickGen.java', args.root/'vocab/My.voc',
                                       args.root/'vocab/My.prefs', args.root/'grammars/chord+approach.grammar']
-    sources.extend(p for path in args.classpath.split(os.pathsep)
-                   if (p := Path(path)/'imp/lickgen/LickGen.class').is_file())
+    sources.extend(p for path in [args.output, *args.classpath.split(os.pathsep)]
+                   for name in ('LickGen.class', 'NoteChooser.class')
+                   if (p := Path(path)/'imp/lickgen'/name).is_file())
     meta = dict(first=args.seed_start, count=args.count, batch_size=args.batch_size, cpu=args.cpu, timeout=args.timeout,
                 random_mode=args.random_mode, random_source_patch=str(args.random_patch),
                 random_source_sha256=args.random_source_sha256, random_compiled_sha256=args.random_compiled_sha256,
                 patterns=PATTERNS, contexts=CONTEXTS, register=REGISTER, classpath=args.classpath,
-                sha256={str(p): digest(p) for p in sources}, seed_scope='Math.random and NoteChooser per sample',
+                sha256={str(p): digest(p) for p in sources}, seed_scope=SEED_SCOPE[args.random_mode],
                 failure_denominator='Every requested seed remains in outcomes, including failed, invalid, timeout and not_run.',
-                difference='Musiclib minus Java. Paired percentile bootstrap by seed, 10000 draws, RNG seed 0',
+                difference='Musiclib minus Java. Paired percentile bootstrap by sample index, 10000 draws, RNG seed 0',
                 timing='All timed samples including out-of-range. Common checks outside sample time.')
     (args.output/'inputs.json').write_text(json.dumps(meta, indent=2), encoding='utf-8')
     batches = []
