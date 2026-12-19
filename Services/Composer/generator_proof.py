@@ -6,8 +6,8 @@ import re
 
 from . import composer as c, parallel_proof
 from .generator_check import midi, verify_plan
-from .generator_harmony import analyze, harmony_parts, section_cadence_slots, suspension_slots
-from .generator_plan import Plan, boundary, q
+from .generator_harmony import analyze, harmony_parts, local_key, section_cadence_slots, slot, suspension_slots, track
+from .generator_plan import Plan, boundary, pair, q, scale
 from .generator_rules import bounds, formal_rules, parallel_rules
 from .generator_structure import fragment, valid_window
 
@@ -17,11 +17,20 @@ def _root_parts(data):
     return [(i, part) for i, part in enumerate(data['names']) if part in parts]
 
 
+def _controls(data):
+    for i, rule in enumerate(data['controls']):
+        if rule['kind'] in ('scale', 'final', 'downbeat'):
+            yield f'control_{rule["kind"]}_{i}', rule
+    for i, pref in enumerate(data['preferences']):
+        yield f'control_motion_{i}', pref
+
+
 def _expected(data, fingerings):
     names = ['form_checked', 'allocation_checked']
     if parallel_rules(data):
         names += [f'pair_{b}_{a}_checked' for a, b in combinations(range(len(data['names'])), 2)]
     names.extend(f'rule_{i}_checked' for i, _ in enumerate(formal_rules(data)))
+    names.extend(name + '_checked' for name, _ in _controls(data))
     if any(x['kind'] == 'root' for x in data['controls']):
         names.append('bass_checked')
         names.extend(f'root_{i}_checked' for i,part in _root_parts(data))
@@ -439,8 +448,127 @@ def _rule_declarations(data, score, results, *, dyad_v1):
     return lines
 
 
+_CONTROL_DEFS = '''
+def controlNotes (v : Voice) : List (Duration × Int) :=
+  (timeline v).filterMap fun e ↦ e.pitch.map fun p ↦ (e.start, p.chromatic)
+
+def controlScale (scales : List (Duration × List Int)) (degree : Option Nat)
+    (v : Voice) : List Bool :=
+  let notes := controlNotes v
+  let xs := if degree.isSome then notes.getLast?.toList else notes
+  xs.map fun x ↦
+    (scales.reverse.find? fun s ↦ decide (s.1 ≤ x.1)).any fun s ↦
+      match degree with
+      | none => s.2.contains (x.2 % 12)
+      | some i => s.2[i - 1]? == some (x.2 % 12)
+
+def controlDownbeats (beats : List (Duration × List Int)) (v : Voice) : List Bool :=
+  beats.map fun b ↦
+    ((timeline v).find? fun e ↦ decide (e.start ≤ b.1 ∧ b.1 < e.stop)).any fun e ↦
+      e.pitch.any fun p ↦ b.2.contains (p.chromatic % 12)
+
+def controlMotion (v : Voice) : List Nat :=
+  let keys := (controlNotes v).map Prod.snd
+  keys.zipWith (fun x y ↦ (y - x).natAbs) keys.tail
+'''
+
+
+def _control_domains(rows, key):
+    return '[' + ', '.join(f'({_duration(q(r["start"]))}, {r[key]})' for r in rows) + ']'
+
+
+def _control_checks(data, score, report):
+    terms = iter(t for t in report['terms'] if t.get('preference_id') == 'motion' and t['unit'] == 'semitone')
+    for name, rule in _controls(data):
+        part, kind = rule['part'], rule['kind']
+        index = data['names'].index(part)
+        voice = f'certifiedScore.voices[{index}]'
+        line = c._time_voice(score['voices'][index])
+        notes = [(a, e) for a, _, e in line if midi(e) is not None]
+        params = dict(part=part)
+        instances = []
+        if kind == 'motion':
+            term = next(terms)
+            params.update(weight=rule['weight'], unit=term['unit'])
+            for (_, x), (t, y) in zip(notes, notes[1:]):
+                instances.append(dict(events=[x['id'], y['id']], start=pair(t), raw_cost=abs(midi(y) - midi(x))))
+            yield name, kind, params, instances, f'controlMotion {voice}', term
+            continue
+        if kind == 'downbeat':
+            beats = []
+            cursor = 0
+            for bar in range(int(bool(data.get('pickup'))), data['bars']):
+                t = boundary(data, bar)
+                i = slot(data, t)
+                chord = report['harmony'][i]['chord']
+                beats.append(dict(bar=bar, start=pair(t), slot=i, chord=chord))
+                while cursor < len(line) and line[cursor][1] <= t:
+                    cursor += 1
+                event = line[cursor][2] if cursor < len(line) else None
+                k = midi(event) if event else None
+                instances.append(dict(beats[-1], event=event['id'] if event else None, key=k,
+                                      valid=k is not None and k % 12 in chord))
+            params.update(grid='score', downbeats=beats)
+            expr = f'controlDownbeats {_control_domains(beats, "chord")} {voice}'
+        else:
+            scales: list[dict] = []
+            for span in track(data):
+                if not scales or scales[-1]['key'] != span['key']:
+                    scales.append(dict(start=span['start'], key=span['key'], scale=scale(span['key'])))
+            params.update(scales=scales)
+            degree = 'none'
+            if kind == 'final':
+                params.update(degree=rule['degree'])
+                degree = f'(some {rule["degree"]})'
+                notes = notes[-1:]
+            for t, event in notes:
+                key = local_key(data, t)
+                allowed = scale(key)
+                if kind == 'final':
+                    allowed = [allowed[rule['degree'] - 1]]
+                k = midi(event)
+                instances.append(dict(event=event['id'], start=pair(t), key=k, local_key=key, allowed=allowed,
+                                      valid=k % 12 in allowed))
+            expr = f'controlScale {_control_domains(scales, "scale")} {degree} {voice}'
+        yield name, kind, params, instances, expr, None
+
+
+def _control_proof(lines, data, score, report, rows):
+    if 'import Syntax.RuleSet' not in lines:
+        lines.insert(1, 'import Syntax.RuleSet')
+    lines.append(_CONTROL_DEFS)
+    for name, kind, params, instances, expr, term in _control_checks(data, score, report):
+        declaration = name + '_checked'
+        lines.extend([f'def {name} := {expr}', f'theorem {declaration} :'])
+        if term is not None:
+            distances = [r['raw_cost'] for r in instances]
+            weight, cost = q(params['weight']), q(term['exact_cost'])
+            lines.extend([f'    {name} = {distances} ∧ {name}.sum = {term["raw_cost"]} ∧',
+                          f'    {name}.sum * {weight.numerator} * {cost.denominator} = '
+                          f'{cost.numerator} * {weight.denominator} := by decide +kernel'])
+            errors = 0
+            truth = sum(distances) == term['raw_cost'] and sum(distances) * weight == cost
+            severity = 'soft'
+        else:
+            values = [r['valid'] for r in instances]
+            errors = values.count(False) + int(kind == 'final' and not values)
+            truth = errors == 0
+            verdict = f'{name} == [true]' if kind == 'final' else f'{name}.all id'
+            lines.extend([f'    {name} = {str(values).lower()} ∧',
+                          f'    ({verdict}) = {str(truth).lower()} := by decide +kernel'])
+            severity = 'hard'
+        if rows is not None:
+            rule = dict(id=name, kind=kind, parameters=params, severity=severity)
+            row = dict(rule=rule, instances=instances, count=len(instances), violations=errors,
+                       truth=truth if instances or errors else None, declaration=declaration,
+                       source='generator_check.verify_plan', generation=severity, evidence='direct', expression=expr,
+                       cost=[0, 1] if instances else None)
+            if term is not None:
+                row.update(raw_cost=term['raw_cost'], cost=term['exact_cost'] if instances else None)
+            rows.append(row)
+
+
 def _bass_proof(lines, data, report, test):
-    from .generator_harmony import track
     from .generator_timeline import harmonic_voices
     if 'import Syntax.RuleSet' not in lines:
         lines.insert(1, 'import Syntax.RuleSet')
@@ -482,7 +610,7 @@ def generator_certificate(plan, score, harmony):
 
 def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingering_v1=False,
                  cadence_v1=False, legacy_relative=False, legacy_path=False, legacy_path_workload=False,
-                 legacy_path_summary=False, legacy_bass=False):
+                 legacy_path_summary=False, legacy_bass=False, legacy_controls=False, control_rows=None):
     legacy_path_summary = legacy_path_summary or legacy_path or legacy_path_workload
     def _test(lines, name, expr, result):
         if facts is not None:
@@ -517,6 +645,9 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingerin
     if 'formal_rules' in report:
         lines.insert(1, 'import Syntax.Phrase.Melody')
         lines.extend(_rule_declarations(data, score, report['formal_rules'], dyad_v1=dyad_v1))
+    controls = [] if legacy_controls else list(_controls(data))
+    if controls:
+        _control_proof(lines, data, score, report, control_rows)
     if _root_parts(data) and not legacy_bass:
         _bass_proof(lines, data, report, _test)
     elif _root_parts(data):
@@ -556,8 +687,9 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingerin
     library.extend(_library(lines,data,score,report,_test))
     lines.append('end ComposerProof')
     source = '\n'.join(lines) + '\n'
-    if legacy_relative or legacy_path_summary or legacy_bass:
+    if legacy_relative or legacy_path_summary or legacy_bass or legacy_controls:
         expected = [name for name in _expected(data, report.get('fingerings'))
+                    if not (legacy_controls and name.startswith('control_'))
                     if not (legacy_bass and name.startswith('root_'))
                     if not (legacy_path_summary and name in ('path_playability_checked', 'path_boundary_checked', 'path_breath_checked'))
                     if not (legacy_relative and name.startswith('relative_'))
@@ -568,6 +700,11 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingerin
     else:
         expected = check_coverage(plan, source, fingerings=report.get('fingerings'))
     projected = ['range']
+    library.extend(name for name, _ in controls)
+    if any(rule['kind'] in ('scale', 'final') for _, rule in controls):
+        projected.append('local_scale_domains')
+    if any(rule['kind'] == 'downbeat' for _, rule in controls):
+        projected.append('score_boundaries_and_chord_domains')
     if data['version'] == 1 and any(name.startswith('return_') for name in expected):
         projected.append('transformed_events')
     if 'bass_checked' in expected:
@@ -655,7 +792,8 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
     data = plan.data
     report = verify_plan(plan,score,harmony)
     facts: dict[str, tuple[str, bool]] = {}
-    cert = _certificate(plan,score,harmony,report,facts)
+    control_rows: list[dict] = []
+    cert = _certificate(plan,score,harmony,report,facts,control_rows=control_rows)
     audit_status = 'pending'
     if audit is not None:
         if (not isinstance(audit, dict) or audit.get('status') != 'kernel_and_axioms_checked'
@@ -708,7 +846,6 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
                 if not transitions:
                     missing.append(dict(rule=rule['id'], parts=parts, reason='no_applicable_events'))
     if 'bass_checked' in cert['expected']:
-        from .generator_harmony import track
         schedule = [dict(start=span['start'], root=row['chord'][0])
                     for span,row in zip(track(data), report['harmony'], strict=True)]
         checked('bass', 'actual_bass', dict(parts=harmony_parts(data), schedule=schedule), report['harmony'],
@@ -970,6 +1107,10 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
                 if data['cadence'] and i==len(harmony)-1:
                     relation('cadence','cadence',dict(boundary_data,form=data['cadence']),
                              report['harmony'][i-1:i+1],'generator_harmony.cadence_ok')
+    rows.extend(control_rows)
+    for row in control_rows:
+        if not row['count']:
+            missing.append(dict(rule=row['rule']['id'], reason='no_applicable_events'))
     for row in rows:
         declaration = row['declaration']
         row['audit'] = 'missing' if not declaration else audit_status
@@ -1069,13 +1210,18 @@ def replay_generator(version, parent, *, archived_source: bytes | None = None):
     if plan.data.get('media', {}).get('check_players'):
         path_version = next(r['version'] for r in record['rules']
                             if r['checker'] == 'ensemble.path_playability' and r['id'] == 'path_playability')
-    proof = _certificate(plan, score, harmony, evidence, None, cadence_v1=cadence_v1,
-                         legacy_path_summary=path_version in (1, 2, 3))
+    legacy_controls = (archived_source is not None and b'def controlNotes ' not in archived_source
+                       and any(_controls(plan.data)))
+
+    def reconstruct(**options):
+        return _certificate(plan, score, harmony, evidence, None, legacy_controls=legacy_controls, **options)
+
+    proof = reconstruct(cadence_v1=cadence_v1, legacy_path_summary=path_version in (1, 2, 3))
     if archived_source is None or archived_source == proof['source'].encode():
         return proof
     legacy_bass = bool(_root_parts(plan.data)) and b'def rootSchedule ' not in archived_source
     if legacy_bass:
-        proof = _certificate(plan, score, harmony, evidence, None, cadence_v1=cadence_v1,
+        proof = reconstruct(cadence_v1=cadence_v1,
                              legacy_path_summary=path_version in (1, 2, 3), legacy_bass=True)
         if archived_source == proof['source'].encode():
             return proof
@@ -1085,27 +1231,27 @@ def replay_generator(version, parent, *, archived_source: bytes | None = None):
             source = proof['source'].replace(_PATH_WORKLOAD, _PATH_WORKLOAD_V1, 1)
             if archived_source == source.encode():
                 return dict(proof, source=source, source_sha256=c.digest(source))
-            legacy = _certificate(plan, score, harmony, evidence, None, legacy_bass=legacy_bass, legacy_path_workload=True)
+            legacy = reconstruct(legacy_bass=legacy_bass, legacy_path_workload=True)
             if archived_source == legacy['source'].encode():
                 return legacy
         if path_version == 1:
-            legacy = _certificate(plan, score, harmony, evidence, None, legacy_bass=legacy_bass, legacy_path=True)
+            legacy = reconstruct(legacy_bass=legacy_bass, legacy_path=True)
             if archived_source == legacy['source'].encode():
                 return legacy
         raise ValueError('generator certificate reconstruction mismatch: path checks')
     relative = any(name.startswith('relative_') for name in proof['expected'])
     if relative:
-        legacy = _certificate(plan, score, harmony, evidence, None, legacy_bass=legacy_bass, cadence_v1=cadence_v1, legacy_relative=True)
+        legacy = reconstruct(legacy_bass=legacy_bass, cadence_v1=cadence_v1, legacy_relative=True)
         if archived_source == legacy['source'].encode():
             return legacy
     # The first fingering witness predates its registration in the search record.
     if 'string_fingering_lean' in unverified:
-        legacy = _certificate(plan, score, harmony, evidence, None, legacy_bass=legacy_bass, fingering_v1=True, legacy_relative=relative)
+        legacy = reconstruct(legacy_bass=legacy_bass, fingering_v1=True, legacy_relative=relative)
         if archived_source == legacy['source'].encode():
             return legacy
     rules = evidence.get('formal_rules', [])
     if frozen['plan']['version'] == 1 and rules and all(row['rule']['kind'] != 'sonority' for row in rules):
-        legacy = _certificate(plan, score, harmony, evidence, None, legacy_bass=legacy_bass, dyad_v1=True)
+        legacy = reconstruct(legacy_bass=legacy_bass, dyad_v1=True)
         if archived_source == legacy['source'].encode():
             return legacy
     names = re.findall(r'^theorem (\w+)', archived_source.decode(), re.MULTILINE)
