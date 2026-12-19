@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 from Services.Composer import Grammar
 
 
-JAVA = '''
+JAVA = r'''
 import imp.lickgen.Grammar;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -37,14 +37,18 @@ class Sample {
         }
         for (int i = 0; i < count; i++) {
             if (generator != null) generator.setSeed(seeds[i]);
-            System.out.println("sample=" + grammar.run(0, length, null, false, true, length));
+            try {
+                System.out.println("sample=" + grammar.run(0, length, null, false, true, length));
+            } catch (Exception | StackOverflowError error) {
+                System.out.println("failure=" + error.toString().replace((char) 10, ' ').replace((char) 13, ' '));
+            }
         }
     }
 }
 '''
 
 
-def native(java, classpath, source, beats, count, recursive, seeds):
+def native(java, classpath, source, beats, count, recursive, seeds, timeout):
     with TemporaryDirectory() as folder:
         driver = Path(folder) / 'Sample.java'
         driver.write_text(JAVA, encoding='utf-8')
@@ -62,13 +66,27 @@ def native(java, classpath, source, beats, count, recursive, seeds):
             seed_file = Path(folder) / 'seeds.txt'
             seed_file.write_text('\n'.join(map(str, seeds)), encoding='ascii')
             cmd.append(str(seed_file))
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
-        if result.returncode:
-            raise RuntimeError(result.stderr[-1200:])
-        samples = [s[8:-1].split() for s in result.stdout.splitlines() if s.startswith('sample=(') and s.endswith(')')]
-        if len(samples) != count:
-            raise ValueError('missing native samples: ' + result.stdout[:240])
-        return samples
+        process = dict(returncode=None, timeout_seconds=timeout, timed_out=False, stdout='', stderr='')
+        try:
+            result = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+            process.update(returncode=result.returncode, stdout=result.stdout, stderr=result.stderr)
+        except subprocess.TimeoutExpired as exc:
+            process.update(timed_out=True, stdout=(exc.stdout or b'').decode(), stderr=(exc.stderr or b'').decode())
+        except OSError as exc:
+            process['stderr'] = str(exc)
+        samples = []
+        for line in process['stdout'].splitlines():
+            if line.startswith('sample=(') and line.endswith(')'):
+                samples.append(dict(status='raw', tokens=line[8:-1].split()))
+            elif line.startswith('failure='):
+                samples.append(dict(status='failed', error=line[8:]))
+        if len(samples) > count:
+            raise ValueError('too many native samples')
+        if len(samples) < count:
+            status = 'timeout' if process['timed_out'] else 'failed'
+            samples.append(dict(status=status, error='native batch interrupted', process_record=True))
+            samples.extend(dict(status='not_run', error='native batch interrupted') for _ in range(count - len(samples)))
+        return samples, process
 
 
 def decoded(token):
@@ -85,15 +103,13 @@ def decoded(token):
 
 def attempt(grammar, seed):
     try:
-        return grammar.sample(seed=seed, attempts=1)[1]
-    except ValueError as exc:
+        return dict(grammar.sample(seed=seed, attempts=1)[1], status='accepted')
+    except Exception as exc:
         prefix = 'grammar sampling budget exhausted: '
-        if not str(exc).startswith(prefix):
-            raise
-        cuts = literal_eval(str(exc).removeprefix(prefix))
-        if len(cuts) != 1 or sum(cuts.values()) != 1:
-            raise
-        return dict(version=grammar.version, seed=seed, attempts=1, cuts=cuts, error=str(exc))
+        cuts = literal_eval(str(exc).removeprefix(prefix)) if str(exc).startswith(prefix) else {}
+        status = 'rejected' if len(cuts) == 1 and sum(cuts.values()) == 1 else 'failed'
+        return dict(version=grammar.version, seed=seed, attempts=1, cuts=cuts, status=status,
+                    error=f'{type(exc).__name__}: {exc}')
 
 
 def rejection(row, beats):
@@ -109,10 +125,12 @@ def distribution(rows):
     return {str(k): v for k, v in sorted(counts.items())}
 
 
-def rejection_difference(trials, paired):
+def rejection_difference(trials, paired, outcome):
     count = len(trials)
-    native_flags = [int(t['native_cut'] is not None) for t in trials]
-    musiclib_flags = [int(t['musiclib_cut'] is not None) for t in trials]
+    native_flags = [int(t['native_status'] != 'accepted' if outcome == 'unsuccessful'
+                        else t['native_status'] == outcome) for t in trials]
+    musiclib_flags = [int(t['musiclib_status'] != 'accepted' if outcome == 'unsuccessful'
+                          else t['musiclib_status'] == outcome) for t in trials]
     differences = [m - n for m, n in zip(musiclib_flags, native_flags, strict=True)]
     seed, repetitions = 538, 4000
     rng = Random(seed)
@@ -129,33 +147,48 @@ def rejection_difference(trials, paired):
 
 def compare(foreign, records, beats, paired):
     valid, ours, trials = [], [], []
-    for index, (tokens, record) in enumerate(zip(foreign, records, strict=True)):
-        row = [decoded(t) for t in tokens]
-        left_cut = rejection(row, beats)
-        if left_cut is None:
-            valid.append(row)
-        right_cut = None
-        if 'error' in record:
+    for index, (raw, record) in enumerate(zip(foreign, records, strict=True)):
+        raw = raw if isinstance(raw, dict) else dict(status='raw', tokens=raw)
+        left_status, left_cut = raw['status'], None
+        if left_status == 'raw':
+            try:
+                row = [decoded(t) for t in raw['tokens']]
+                left_cut = rejection(row, beats)
+                left_status = 'rejected' if left_cut else 'accepted'
+                if left_status == 'accepted':
+                    valid.append(row)
+            except (ValueError, ZeroDivisionError):
+                left_status, left_cut = 'failed', 'invalid_terminal'
+        right_status, right_cut = record['status'], None
+        if right_status == 'rejected':
             right_cut, = record['cuts']
-        else:
+        elif right_status == 'accepted':
             events = [(role, Fraction(*dur)) for role, dur in record['events']]
-            if rejection(events, beats) is not None:
-                raise ValueError(('invalid accepted derivation', record['seed']))
-            ours.append(events)
+            right_cut = rejection(events, beats)
+            if right_cut:
+                right_status = 'failed'
+            else:
+                ours.append(events)
         trials.append(dict(index=index, native_seed=record['seed'] if paired else None,
-                           musiclib_seed=record['seed'], native_cut=left_cut, musiclib_cut=right_cut))
+                           musiclib_seed=record['seed'], native_cut=left_cut, musiclib_cut=right_cut,
+                           native_status=left_status, musiclib_status=right_status))
     left, right = distribution(valid), distribution(ours)
     distance = None
     if valid and ours:
         distance = sum(abs(left.get(k, 0) / len(valid) - right.get(k, 0) / len(ours))
                        for k in sorted(left.keys() | right.keys())) / 2
-    summary = dict(total_variation=distance, rejection_difference=rejection_difference(trials, paired))
+    summary = dict(total_variation=distance, rejection_difference=rejection_difference(trials, paired, 'rejected'),
+                   unsuccessful_difference=rejection_difference(trials, paired, 'unsuccessful'))
     for engine in ('native', 'musiclib'):
-        cuts = Counter(t[engine + '_cut'] for t in trials if t[engine + '_cut'] is not None)
+        cuts = Counter(t[engine + '_cut'] for t in trials
+                       if t[engine + '_status'] == 'rejected')
+        outcomes = Counter(t[engine + '_status'] for t in trials)
         summary[engine + '_samples'] = len(trials)
+        summary[engine + '_outcomes'] = dict(outcomes)
         summary[engine + '_cuts'] = dict(cuts)
         summary[engine + '_rejected'] = cuts.total()
         summary[engine + '_rejection_rate'] = cuts.total() / len(trials)
+        summary[engine + '_unsuccessful_rate'] = 1 - outcomes['accepted'] / len(trials)
     return summary, trials, left, right
 
 
@@ -171,12 +204,13 @@ def main():
     parser.add_argument('--java', required=True)
     parser.add_argument('--classpath', required=True)
     parser.add_argument('--count', type=int, default=5000, help='attempts per engine and duration, including rejections')
+    parser.add_argument('--native-timeout', type=float, default=180, help='Java batch wall-clock limit in seconds, including source compilation')
     parser.add_argument('--recursive', action='store_true')
     parser.add_argument('--paired-seeds', action='store_true', help='reset OpenJDK Math.random before each Grammar.run')
     parser.add_argument('--seed', type=int, default=0, help='seed for drawing trial seeds, or first Composer seed in independent mode')
     args = parser.parse_args()
-    if args.count < 1:
-        parser.error('positive sample count required')
+    if args.count < 1 or not 0 < args.native_timeout < float('inf'):
+        parser.error('positive sample count and finite positive native timeout required')
     text = args.grammar.read_text(encoding='utf-8')
     version = hashlib.sha256(text.encode()).hexdigest()
     # Consecutive Java seeds correlate strongly on the first draw.
@@ -186,13 +220,19 @@ def main():
     for beats in ((3, 4, 8) if args.recursive else (2, 4)):
         start = 'P' if args.recursive else f'Seg{beats}'
         grammar = Grammar.from_improvisor(text, start=start, length=beats, version=version, depth=16)
-        foreign = native(args.java, args.classpath, text, beats, args.count, args.recursive,
-                         seeds if args.paired_seeds else None)
+        foreign, process = native(args.java, args.classpath, text, beats, args.count, args.recursive,
+                                  seeds if args.paired_seeds else None, args.native_timeout)
         save(args.output / f'native{beats}.json', foreign)
+        save(args.output / f'native-process{beats}.json', process)
         records = [attempt(grammar, seed) for seed in seeds]
         save(args.output / f'musiclib{beats}.json', records)
         summary, trials, left, right = compare(foreign, records, beats, args.paired_seeds)
-        summary.update(beats=beats, start=start, version=version, seed=args.seed, paired_seeds=args.paired_seeds)
+        summary.update(beats=beats, start=start, version=version, seed=args.seed, paired_seeds=args.paired_seeds,
+                       seed_scope=('OpenJDK 21 Math.random internal Random reseeded before Grammar.run via --add-opens. '
+                                   'Impro-Visor source unchanged. Java and Python use different RNG algorithms.'
+                                   if args.paired_seeds else 'Unmodified native Math.random without seed control.'),
+                       timeout_scope='Java batch includes source compilation. Interrupted slot recorded, remaining slots not_run.',
+                       composer_scope='One Grammar.sample attempt per seed, bounded by depth, events and expansion steps.')
         save(args.output / f'trials{beats}.json', trials)
         save(args.output / f'distribution{beats}.json', dict(summary, native=left, musiclib=right))
         print(json.dumps(summary), flush=True)

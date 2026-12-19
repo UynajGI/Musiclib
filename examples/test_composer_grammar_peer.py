@@ -6,7 +6,7 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-from examples.composer_grammar_peer import attempt, compare
+from examples.composer_grammar_peer import attempt, compare, native
 from Services.Composer import Grammar
 
 
@@ -42,10 +42,33 @@ class GrammarPeerTest(unittest.TestCase):
         self.assertEqual(summary['rejection_difference']['musiclib_minus_native'], 0.75)
 
     def test_malformed_input_fails(self):
-        with self.assertRaisesRegex(ValueError, 'unknown grammar token'):
-            attempt(Grammar.bar(2, [[1, 'unknown']]), 0)
+        record = attempt(Grammar.bar(2, [[1, 'unknown']]), 0)
+        self.assertEqual(record['status'], 'failed')
+        self.assertIn('unknown grammar token', record['error'])
+        summary, _, _, _ = compare([['C2']], [record], 2, True)
+        self.assertEqual(summary['musiclib_outcomes'], {'failed': 1})
+        self.assertEqual(summary['musiclib_rejected'], 0)
+        self.assertEqual(summary['musiclib_unsuccessful_rate'], 1)
         with self.assertRaises(ValueError):
             compare([['C2']], [], 2, True)
+
+    @unittest.skipUnless(all(os.environ.get(key) for key in ('IMPROVISOR_GRAMMAR', 'IMPROVISOR_CLASSPATH',
+                                                             'IMPROVISOR_JAVA')), 'requires Impro-Visor and OpenJDK')
+    def test_native_timeout_and_process_failure(self):
+        source = Path(os.environ['IMPROVISOR_GRAMMAR']).read_text()
+        for classpath, timeout, status in ((os.environ['IMPROVISOR_CLASSPATH'], 1e-9, 'timeout'),
+                                           ('/missing/improvisor/classes', 180, 'failed')):
+            rows, process = native(os.environ['IMPROVISOR_JAVA'], classpath, source, 2, 3, False, None, timeout)
+            self.assertEqual([r['status'] for r in rows], [status, 'not_run', 'not_run'])
+            self.assertEqual(process['timed_out'], status == 'timeout')
+            if status == 'failed':
+                self.assertNotEqual(process['returncode'], 0)
+                self.assertTrue(process['stderr'])
+            records = [attempt(Grammar.bar(2, [[1, 'C(2)']]), seed) for seed in range(3)]
+            summary, _, _, _ = compare(rows, records, 2, False)
+            self.assertEqual(summary['native_outcomes'], {status: 1, 'not_run': 2})
+            self.assertEqual(summary['native_rejected'], 0)
+            self.assertEqual(summary['native_unsuccessful_rate'], 1)
 
     @unittest.skipUnless(all(os.environ.get(key) for key in ('IMPROVISOR_GRAMMAR', 'IMPROVISOR_CLASSPATH',
                                                              'IMPROVISOR_JAVA')), 'requires Impro-Visor and OpenJDK')
