@@ -16,7 +16,8 @@ ROMAN = 'I II III IV V VI VII'.split()
 ENGINES = {'transform':('musiclib','music21'),'pattern':('musiclib','musiclang'),
            'nested':('musiclib','music21'),'multitrack':('musiclib','musiclang'),
            'measures':('musiclib','music21'),'segments':('musiclib','musiclang'),
-           'inversion':('musiclib','music21'),'swap':('musiclib','musiclang')}
+           'inversion':('musiclib','music21'),'swap':('musiclib','musiclang'),
+           'swap_material':('musiclib','musiclang')}
 
 
 def digest(data):
@@ -25,13 +26,13 @@ def digest(data):
 
 def inputs(task,seed):
     rng = random.Random(seed)
-    if task in ('nested','multitrack','measures','segments','swap'):
+    if task in ('nested','multitrack','measures','segments','swap','swap_material'):
         shapes = [['1/3','2/3','1','2'],['3/2','1/2','2'],['1','3'],['4']]
         bars = []
         for i in range(8):
             voices = [[[rng.choice([0,1,2,None]),d] for d in shapes[(i+j)%4]] for j in range(3)]
             bars.append(dict(shift=(seed+5*i)%12,voices=voices))
-        if task=='swap':
+        if task in ('swap','swap_material'):
             return dict(seed=seed,bars=bars,swap=[[0,1],[0,2],[1,2]][seed%3])
         return dict(seed=seed,bars=bars)
     if task in ('transform','inversion'):
@@ -48,6 +49,8 @@ def inputs(task,seed):
 
 
 def expected(task,case):
+    if task=='swap_material':
+        return expected('swap',case)
     if task in ('measures','segments'):
         result = []
         for index,bar in enumerate(case['bars']):
@@ -209,6 +212,11 @@ def multitrack_renderer(engine, *, structured=False, swap=False):
                 start += t
             return result
         score = sim(*(seq(*line) for line in zip(*bars,strict=True)))
+        if 'swap' in case:
+            a,b = case['swap']
+            parts = list(score)
+            parts[a],parts[b] = parts[b],parts[a]
+            score = sim(*parts)
         result = []
         for voice in score:
             t = Fraction(0)
@@ -222,6 +230,8 @@ def multitrack_renderer(engine, *, structured=False, swap=False):
 
 
 def renderer(engine,task):
+    if task=='swap_material':
+        return multitrack_renderer(engine,swap=engine=='musiclang')
     if task in ('nested','multitrack','measures','segments','swap'):
         return multitrack_renderer(engine,structured=task in ('measures','segments'),swap=task=='swap')
     if engine=='music21':
