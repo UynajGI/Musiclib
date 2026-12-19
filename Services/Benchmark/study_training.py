@@ -129,6 +129,14 @@ def public_study(root, *, replay):
     if not replay:
         root.mkdir(parents=True, exist_ok=False)
     profile = registration()
+    if replay:
+        saved = _read(root / 'registration.json').get('runtime', {})
+        current = profile['runtime']
+        if saved != current:
+            before, after = saved.get('source_sha256', {}), current['source_sha256']
+            changes = [key for key in sorted(before.keys() | after.keys()) if before.get(key) != after.get(key)]
+            changes.extend(key for key in current if key != 'source_sha256' and saved.get(key) != current[key])
+            raise BenchmarkError('study runtime version mismatch: ' + ', '.join(changes or ['registration.json']))
     _archive(root / 'registration.json', profile, replay)
     _archive(root / 'tasks.json', public_tasks(), replay)
     tasks = _read(root / 'tasks.json')

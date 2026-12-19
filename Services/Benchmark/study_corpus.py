@@ -20,16 +20,20 @@ SEEDS = (17, 41, 103)
 COUNTS = {'train': 24, 'dev': 36, 'test': 18}
 
 
+def _text_hash(path):
+    normalized = path.read_text(encoding='utf-8').encode('utf-8')
+    return hashlib.sha256(normalized).hexdigest()
+
+
 def _runtime():
     services = PROFILE.parent.parent
     sources = {}
     for package in ('Benchmark', 'Composer', 'IO'):
         for path in sorted((services / package).glob('*.py')):
             if not path.name.startswith('test_'):
-                sources[path.relative_to(services).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+                sources[path.relative_to(services).as_posix()] = _text_hash(path)
     return {'python': sys.version.split()[0], 'implementation': sys.implementation.name,
-            'source_sha256': sources, 'requirements_sha256': hashlib.sha256(
-                PROFILE.with_name('requirements.txt').read_bytes()).hexdigest()}
+            'source_sha256': sources, 'requirements_sha256': _text_hash(PROFILE.with_name('requirements.txt'))}
 
 
 def registration():

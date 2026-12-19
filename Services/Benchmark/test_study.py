@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from Services.Benchmark.benchmark import BenchmarkError, digest, validate_corpus
 from Services.Benchmark.cli import _read, _write
 from Services.Benchmark.study import _validate_inputs, _worker, run
-from Services.Benchmark.study_corpus import COUNTS, SEEDS, hidden_tasks, preflight, public_tasks
+from Services.Benchmark.study_corpus import COUNTS, SEEDS, _text_hash, hidden_tasks, preflight, public_tasks
 from Services.Benchmark.study_training import public_study
 from Services.Composer.composer import build_score
 
@@ -25,6 +25,16 @@ def altered(path, change):
 
 
 class StudyCorpusRegression(unittest.TestCase):
+    def test_source_hash_normalizes_line_endings(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'checker.py'
+            path.write_bytes(b'first\nsecond\n')
+            expected = _text_hash(path)
+            path.write_bytes(b'first\r\nsecond\r\n')
+            self.assertEqual(_text_hash(path), expected)
+            path.write_bytes(b'first\r\nchanged\r\n')
+            self.assertNotEqual(_text_hash(path), expected)
+
     def test_seed_123_bar_boundary_windows(self):
         public = public_tasks()
         held = hidden_tasks(123, [str(i) for i in range(18)])
@@ -89,11 +99,17 @@ class StudyIntegration(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             run(self.root, replay=False)
 
+    def test_report_changed_checker_version(self):
+        def change_checker(profile):
+            profile['runtime']['source_sha256'].pop('Composer/generator_proof.py')
+
+        with altered(self.public / 'registration.json', change_checker):
+            with self.assertRaisesRegex(BenchmarkError, 'version mismatch.*Composer/generator_proof'):
+                public_study(self.public, replay=True)
+
     def test_reject_changed_training_or_dev(self):
         cases = [('tasks.json', lambda tasks: tasks.pop()),
                  ('registration.json', lambda profile: profile['seeds'].pop()),
-                 ('registration.json', lambda profile: profile['runtime']['source_sha256'].pop(
-                     'Composer/generator_proof.py')),
                  (f'{SEEDS[0]}/initial.json', lambda model: model['starts'].clear()),
                  (f'{SEEDS[0]}/updated.json', lambda model: model['transitions'].clear()),
                  (f'{SEEDS[0]}/feedback.json', lambda rows: rows[0]['feedback'].update(reward=-1)),
