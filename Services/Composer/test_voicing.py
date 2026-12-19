@@ -69,6 +69,45 @@ class FixedOuterVoicing(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'positive per-case budget'):
             compare(reports, 0, 12, budget_ms=0)
 
+    def test_peer_candidate_budget(self):
+        from importlib.util import find_spec
+        if not find_spec('musiclang') or not find_spec('resource'):
+            self.skipTest('requires MusicLang and process memory statistics')
+        from examples.composer_voicing_peer import BUDGET_PAIRS, CANDIDATE_LIMIT, compare, run
+        for reference, solver in BUDGET_PAIRS.items():
+            with self.subTest(solver=solver):
+                reports = [run(engine, 0, 12) for engine in (solver, reference)]
+                result = compare(reports, 0, 12)
+                paired = result['paired']
+                self.assertEqual(paired['best'], paired['final'])
+                self.assertGreater(paired['final']['both'], 0)
+                self.assertEqual(paired['final']['higher'], 0)
+                self.assertEqual(paired['candidate_limit'], CANDIDATE_LIMIT)
+                self.assertEqual(paired['writable'], ['a.pitch', 't.pitch'])
+                for p in result['pairs']:
+                    self.assertLessEqual(p[solver]['candidates'], 1)
+                    self.assertEqual(p[reference]['candidates'], CANDIDATE_LIMIT)
+                    for engine in (solver, reference):
+                        final = p[engine]['final']
+                        if not final['passed']:
+                            self.assertIsNone(p[engine]['first_feasible'])
+                            self.assertIsNone(final['cost'])
+                            continue
+                        if solver == 'musiclib-complete':
+                            self.assertEqual(final['complete_triads'], 8)
+                        weight = 2 if solver == 'musiclib-weighted' else 0
+                        self.assertEqual(final['cost'], final['inner_motion'] + weight * final['omitted_tones'])
+                        self.assertLessEqual(final['cost'], p[engine]['first_feasible']['cost'])
+                trace = reports[1]['rows'][0]['search']['candidates']
+                trace[1][0][0] += 1
+                with self.assertRaisesRegex(ValueError, 'fixed voice'):
+                    compare(reports, 0, 12)
+                trace.pop()
+                with self.assertRaisesRegex(ValueError, 'candidate budget'):
+                    compare(reports, 0, 12)
+                with self.assertRaisesRegex(ValueError, 'matching objectives'):
+                    compare(reports, 0, 12, budget_ms=250)
+
     def test_complete_chords_against_exhaustive(self):
         plan = Plan(key='C major', meter=(2, 4), sections=[('A', 1)],
                     parts={'s': (74, 79), 'a': (64, 71), 't': (53, 62), 'b': (43, 48)})

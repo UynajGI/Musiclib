@@ -35,6 +35,17 @@ OBJECTIVES = {
 }
 
 
+BUDGET_PAIRS = {'musiclang-motion': 'musiclib-dp', 'musiclang-weighted': 'musiclib-weighted',
+                'musiclang-complete': 'musiclib-complete'}
+CANDIDATE_LIMIT = 101
+for reference, solver in BUDGET_PAIRS.items():
+    # Six triad steps cover two octaves from any initial chord tone.
+    CONFIG[reference] = dict(CONFIG['musiclang'], max_iter=CANDIDATE_LIMIT - 1, max_norm=6,
+                             evaluation='resolved_voicing', require_complete=CONFIG[solver].get('require_complete', False),
+                             omission_cost=CONFIG[solver].get('omission_cost', 0))
+    OBJECTIVES[reference] = OBJECTIVES[solver]
+
+
 def inputs(seed):
     rng = random.Random(seed)
     tonic = seed % 12
@@ -49,10 +60,48 @@ def inputs(seed):
     return dict(seed=seed, key=KEYS[tonic] + ' major', slots=slots)
 
 
-def musiclang_renderer():
+def _lines(pitches):
+    return [[[str(i), str(i + 1), pitch] for i, pitch in enumerate(line)] for line in pitches]
+
+
+def _pitches(output):
+    return [[event[2] for event in line] for line in output]
+
+
+def _resolved(case, output, config):
+    check = evaluate(case, output)
+    failures = list(check['violations'])
+    if 'inner_cost' not in check:
+        return dict(passed=False, violations=failures, cost=None)
+    omitted = sum(len(set(slot['pcs']) - {event[2] % 12 for event in events})
+                  for slot, events in zip(case['slots'], zip(*output, strict=True), strict=True))
+    if check['unresolved']:
+        failures.append('resolution')
+    if config.get('require_complete') and omitted:
+        failures.append('incomplete')
+    cost = check['inner_cost'] + config.get('omission_cost', 0) * omitted
+    return dict(passed=not failures, violations=failures, cost=None if failures else cost,
+                inner_motion=check['inner_cost'], omitted_tones=omitted, complete_triads=check['complete_triads'])
+
+
+def _rank(check):
+    if check['passed']:
+        return (0, check['cost'])
+    return (len(check['violations']), check['omitted_tones'] if 'incomplete' in check['violations'] else 0,
+            check['inner_motion'])
+
+
+def musiclang_renderer(engine='musiclang'):
     from musiclang import Score, Tonality
     from musiclang.library import I, II, III, IV, V, VI, b0, b1, b2
     from musiclang.transform import VoiceLeading
+
+    class ResolvedVoiceLeading(VoiceLeading):
+        def eval_solution(self, dvals):
+            matrix = (self.get_pitch_solution(dvals) + 60).tolist()
+            pitches = [matrix[self.instruments.index(f'piano__{i}')] for i in range(4)]
+            self.trace.append(pitches)
+            return _rank(_resolved(self.case, _lines(pitches), CONFIG[engine]))
 
     def render(case):
         key = Tonality(KEYS.index(case['key'].split()[0]), 'M')
@@ -68,13 +117,24 @@ def musiclang_renderer():
                     raise ValueError('different chord pitch classes')
                 voices[f'piano__{i}'] = note.o(shift)
             chords.append(chord(**voices))
-        optimizer = VoiceLeading(seed=case['seed'], **CONFIG['musiclang'])
+        if engine == 'musiclang':
+            optimizer = VoiceLeading(seed=case['seed'], **CONFIG['musiclang'])
+        else:
+            options = {key: CONFIG[engine][key] for key in CONFIG['musiclang']}
+            optimizer = ResolvedVoiceLeading(seed=case['seed'], **options)
+            optimizer.case, optimizer.trace = case, []
         result = optimizer.optimize(Score(chords))
         lines = {f'piano__{i}': [] for i in range(4)}
         for event in result.to_sequence().itertuples():
             pitch = None if event.silence else 60 + int(event.pitch)
             lines[event.instrument].append([str(event.start), str(event.end), pitch])
-        return list(lines.values()), dict(stop='max_iter')
+        output = list(lines.values())
+        if engine == 'musiclang':
+            return output, dict(stop='max_iter')
+        # VoiceLeading 0.26.0 rechecks the incumbent after the last proposal.
+        if len(optimizer.trace) != CANDIDATE_LIMIT + 1 or optimizer.trace.pop() != _pitches(output):
+            raise ValueError('unexpected MusicLang evaluation trace')
+        return output, dict(stop='max_iter', candidates=optimizer.trace)
     return render
 
 
@@ -163,6 +223,13 @@ def evaluate(case, output):
                 unresolved=unresolved, motion=motion, inner_cost=sum(motion[1:3]), total_cost=sum(motion))
 
 
+def _check(engine, case, output):
+    check = evaluate(case, output)
+    if engine in BUDGET_PAIRS:
+        check.update(_resolved(case, output, CONFIG[engine]))
+    return check
+
+
 def metadata(engine, start, count):
     return dict(task='voicing', engine=engine, objective=OBJECTIVES[engine], config=CONFIG[engine],
                 start=start, count=count, parts=list(PARTS), ranges=list(map(list, RANGES)),
@@ -171,11 +238,11 @@ def metadata(engine, start, count):
 
 def run(engine, start, count):
     import resource
-    if engine == 'musiclang':
-        release = version(engine)
+    if engine == 'musiclang' or engine in BUDGET_PAIRS:
+        release = version('musiclang')
         if release != '0.26.0':
             raise ValueError('expected MusicLang 0.26.0')
-        render = musiclang_renderer()
+        render = musiclang_renderer(engine)
     else:
         import tomllib
         project = Path(__file__).resolve().parents[1] / 'pyproject.toml'
@@ -190,7 +257,7 @@ def run(engine, start, count):
         except Exception as exc:
             output, search = None, dict(stop='error', error=repr(exc))
         elapsed = perf_counter_ns() - begin
-        rows.append(dict(case=case, output=output, search=search, elapsed_ns=elapsed, check=evaluate(case, output)))
+        rows.append(dict(case=case, output=output, search=search, elapsed_ns=elapsed, check=_check(engine, case, output)))
     return dict(**metadata(engine, start, count), version=release, python=platform.python_version(),
                 peak_rss=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, rows=rows)
 
@@ -245,29 +312,92 @@ def resolved_comparison(reports, budget_ms):
                 inner_cost=paired_mean(deltas), higher=sum(d > 0 for d in deltas), pairs=rows)
 
 
+def _budget_row(engine, row):
+    case, output, search = row['case'], row['output'], row['search']
+    config = CONFIG[engine]
+    final = _resolved(case, output, config)
+    if output is None:
+        if search['stop'] not in ('error', 'infeasible'):
+            raise ValueError('missing final output')
+        return dict(candidates=0, first=None, first_feasible=None, best=None, final=final)
+    if engine not in BUDGET_PAIRS:
+        if not final['passed'] or search.get('cost') != final['cost']:
+            raise ValueError('invalid dynamic programming result')
+        first = dict(index=1, **final)
+        return dict(candidates=1, first=first, first_feasible=first, best=first, final=final,
+                    transition_checks=search['transition_checks'])
+    trace = search['candidates']
+    slots = case['slots']
+    initial = [[slot['soprano'], *slot['initial_inner'], slot['bass']] for slot in slots]
+    if (search['stop'] != 'max_iter' or len(trace) != CANDIDATE_LIMIT
+            or trace[0] != list(map(list, zip(*initial, strict=True)))):
+        raise ValueError('invalid initial voicing or candidate budget')
+    checks = []
+    for i, pitches in enumerate(trace, 1):
+        check = _resolved(case, _lines(pitches), config)
+        if ('inner_motion' not in check or pitches[0] != trace[0][0] or pitches[-1] != trace[0][-1]
+                or 'chord' in check['violations']):
+            raise ValueError('invalid pitch trace or changed fixed voice')
+        checks.append(dict(index=i, **check))
+    winner = min(checks, key=_rank)
+    if output != _lines(trace[winner['index'] - 1]):
+        raise ValueError('final voicing differs from incumbent')
+    return dict(candidates=len(checks), first=checks[0], first_feasible=next((c for c in checks if c['passed']), None),
+                best=winner if winner['passed'] else None, final=final)
+
+
+def _budget_comparison(reports):
+    left, right = engines = [r['engine'] for r in reports]
+    pairs = []
+    for rows in zip(*(r['rows'] for r in reports), strict=True):
+        pair = {engine: _budget_row(engine, row) for engine, row in zip(engines, rows, strict=True)}
+        pairs.append(dict(seed=rows[0]['case']['seed'], delta_ns=rows[0]['elapsed_ns'] - rows[1]['elapsed_ns'], **pair))
+    paired = dict(direction=f'{left} - {right}', objective=OBJECTIVES[left], candidate_limit=CANDIDATE_LIMIT,
+                  candidate_unit='complete_voicing_including_initial_and_repeated_proposals',
+                  writable=['a.pitch', 't.pitch'], require_complete=CONFIG[left].get('require_complete', False),
+                  omission_cost=CONFIG[left].get('omission_cost', 0), require_resolution=True)
+    for phase in ('first', 'first_feasible', 'best', 'final'):
+        costs = {e: [(p[e][phase] or {}).get('cost') for p in pairs] for e in engines}
+        joined = list(zip(costs[left], costs[right], strict=True))
+        both = [(a, b) for a, b in joined if a is not None and b is not None]
+        deltas = [a - b for a, b in both]
+        paired[phase] = dict(passed={e: sum(c is not None for c in costs[e]) for e in engines}, both=len(both),
+                             feasibility=paired_mean([(a is not None) - (b is not None) for a, b in joined]),
+                             mean_cost=[statistics.fmean(c) for c in zip(*both, strict=True)],
+                             cost=paired_mean(deltas), higher=sum(d > 0 for d in deltas), equal=deltas.count(0))
+    return dict(task='voicing', hashes=list(map(digest, reports)), summary=list(map(summarize, reports)),
+                paired=paired, pairs=pairs)
+
+
 def compare(reports, start, count, *, budget_ms=None):
     engines = tuple(report.get('engine') for report in reports)
     order = ('musiclib-weighted', 'musiclib-complete', 'musiclib-dp', 'musiclib', 'musiclang')
-    if len(engines) != 2 or any(e not in order for e in engines) or order.index(engines[0]) >= order.index(engines[1]):
+    matched = len(engines) == 2 and engines[1] in BUDGET_PAIRS
+    if matched:
+        if engines[0] != BUDGET_PAIRS[engines[1]] or budget_ms is not None:
+            raise ValueError('expected matching objectives and candidate budget only')
+        if not reports[0].get('python') or reports[0]['python'] != reports[1].get('python'):
+            raise ValueError('mismatched Python versions')
+    elif len(engines) != 2 or any(e not in order for e in engines) or order.index(engines[0]) >= order.index(engines[1]):
         raise ValueError('expected two distinct engines in this order: ' + ', '.join(order))
     for engine, report in zip(engines, reports, strict=True):
         if any(report.get(key) != value for key, value in metadata(engine, start, count).items()):
             raise ValueError('mismatched peer run')
-        if engine == 'musiclang' and report.get('version') != '0.26.0':
+        if (engine == 'musiclang' or engine in BUDGET_PAIRS) and report.get('version') != '0.26.0':
             raise ValueError('wrong MusicLang release')
         for seed, row in zip(range(start, start + count), report['rows'], strict=True):
             case = inputs(seed)
-            check = evaluate(case, row['output'])
+            check = _check(engine, case, row['output'])
             if check['passed'] and CONFIG[engine].get('algorithm') == 'dynamic_programming':
-                omitted = sum(len(set(slot['pcs']) - {event[2] % 12 for event in events})
-                              for slot, events in zip(case['slots'], zip(*row['output'], strict=True), strict=True))
-                cost = check['inner_cost'] + CONFIG[engine].get('omission_cost', 0) * omitted
-                if (row['search']['stop'] != 'optimal' or row['search'].get('cost') != cost
-                        or check['unresolved'] or CONFIG[engine].get('require_complete') and omitted):
+                resolved = _resolved(case, row['output'], CONFIG[engine])
+                if (row['search']['stop'] != 'optimal' or row['search'].get('cost') != resolved['cost']
+                        or not resolved['passed']):
                     raise ValueError(f'invalid optimized voicing at {seed}')
             if (digest(case) != digest(row['case']) or digest(row['check']) != digest(check)
                     or type(row['elapsed_ns']) is not int or row['elapsed_ns'] < 0):
                 raise ValueError(f'invalid peer witness at {seed}')
+    if matched:
+        return _budget_comparison(reports)
     left_name, right_name = engines
     pairs = []
     for left, right in zip(*(report['rows'] for report in reports), strict=True):
