@@ -12,7 +12,8 @@ from tempfile import TemporaryDirectory
 from time import perf_counter
 
 from examples.composer_series_peer import run_oz
-from Services.Composer.budget_search import _walk, interval_series, run_partitioned, search_sequence
+from Services.Composer import interval_series, optimize_sequence, search_sequence
+from Services.Composer.budget_search import run_partitioned
 
 
 SOURCES = {
@@ -212,26 +213,18 @@ def ranked(case, budget, nodes, complete, rows):
 
 def optimize_musiclib(case, budget):
     length = 7 if case == 1 else 12
-    walk = partial(_walk, length, partial(candidates, case))
-    stack = [((), None)]
-    nodes = 0
-    rows = []
-
     def order(prefix, x):
         score, tie = preference(case, prefix, x)
-        if case == 2 and rows and prefix:
-            # With distinct pitches, spread tied choices to leave room for later cycles.
+        if case == 2 and prefix:
             return score, min(abs(x-y) for y in prefix), tie
         return score, 0, tie
 
-    while stack and nodes < budget:
-        if rows:
-            stack.append(stack.pop(0))
-        report, stack = walk(order, 0, budget-nodes, stack)
-        nodes += report['nodes']
-        if report['witness'] is not None:
-            rows.append((nodes, report['witness']))
-    return ranked(case, budget, nodes, not stack, rows)
+    result = optimize_sequence(length, partial(candidates, case), max_nodes=budget,
+                               cost=lambda row: SCORE_CEILING[case]-check(case, row),
+                               preference=partial(preference, case), continuation_preference=order)
+    for step in result['improvements']:
+        step['score'] = SCORE_CEILING[case]-step['cost']
+    return result
 
 
 def optimize_native(case, program, paths, budget):

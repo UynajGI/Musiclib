@@ -1,7 +1,7 @@
 from itertools import permutations
 import unittest
 
-from Services.Composer import interval_series, search_sequence
+from Services.Composer import interval_series, optimize_sequence, search_sequence
 from Services.Composer.budget_search import _row_choices
 from examples.composer_search_peer import check, melody
 
@@ -27,6 +27,34 @@ class SearchTests(unittest.TestCase):
         for kwargs in ({'max_nodes': -1}, {'workers': 0}, {'max_nodes': True}):
             with self.assertRaises(ValueError):
                 search_sequence(2, branch, **kwargs)
+
+    def test_optimize_sequence_retains_first_and_exhausts_once(self):
+        def choices(prefix):
+            return [k for k in (60, 62, 67) if k not in prefix]
+        visited = []
+        def cost(row):
+            visited.append(row)
+            return sum(abs(a-b) for a,b in zip(row, (67, 62, 60)))
+        report = optimize_sequence(3, choices, cost=cost, continuation_preference=lambda prefix,x: x)
+        self.assertEqual(report['stop'], 'exhausted')
+        self.assertEqual(report['solutions'], 6)
+        self.assertCountEqual(visited, permutations((60, 62, 67)))
+        self.assertEqual(report['first']['witness'], search_sequence(3, choices)['witness'])
+        self.assertEqual(report['best']['cost'], 0)
+        self.assertEqual(report['best']['witness'], [67, 62, 60])
+        for budget in range(report['nodes']+1):
+            partial = optimize_sequence(3, choices, cost=cost, max_nodes=budget,
+                                        continuation_preference=lambda prefix,x: x)
+            trace = [step for step in report['improvements'] if step['node'] <= budget]
+            self.assertEqual(partial['improvements'], trace)
+            self.assertEqual(partial['nodes'], budget)
+            self.assertEqual(partial['stop'], 'max_nodes' if budget < report['nodes'] else 'exhausted')
+            self.assertEqual(partial['best'], trace[-1] if trace else None)
+        impossible = optimize_sequence(3, dead_ends, cost=cost)
+        self.assertEqual((impossible['status'],impossible['solutions']), ('infeasible',0))
+        for size,limit in [(True,5),(0,5),(2,-1),(2,False)]:
+            with self.assertRaises(ValueError):
+                optimize_sequence(size, choices, cost=cost, max_nodes=limit)
 
     def test_partitions(self):
         report = search_sequence(2, branch, max_nodes=3, workers=2)

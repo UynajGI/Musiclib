@@ -385,6 +385,18 @@ if __name__ == '__main__':
     assert result['witness'] == [67, 64, 60]
 ```
 
+`optimize_sequence` 在单进程内延续首解搜索，按 `cost` 对完整序列求最小值。每找到一个解，优先探索最早推迟的分支。`continuation_preference` 控制首解后新展开的节点，省略时沿用 `preference`。`first` 和 `best` 分别记录首解和已经找到的最低代价解。`improvements` 只保留首解和严格改善代价的步骤。`stop='max_nodes'` 表示尚有分支，`stop='exhausted'` 表示搜索完成。
+
+```python
+from Services.Composer import optimize_sequence
+
+result = optimize_sequence(3, lambda prefix: [p for p in (60, 62, 67) if p not in prefix],
+                           cost=lambda row: abs(row[-1] - 60), max_nodes=32)
+assert result['first']['cost'] == 7
+assert result['best']['cost'] == 0
+assert result['stop'] == 'exhausted' and result['solutions'] == 6
+```
+
 ### 二声部卡农
 
 `solve_canon` 在 C 大调内搜索两条旋律的节奏和音高。四分音符等于 4 个时间单位，`delay` 是答句进入前的休止长度，`imitate` 指定模仿音符数，`transpose` 以半音计。节点预算计入可行的时值选择和尝试的音高。`status` 区分 `solved`、`infeasible` 和 `node_limit`。`evidence` 复核生成计划中的时值、音域和模仿关系，经过音及对位窗口另由 `examples/composer_canon_peer.py` 检查。

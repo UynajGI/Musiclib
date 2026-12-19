@@ -110,6 +110,33 @@ def search_sequence(length, candidates, *, preference=None, max_nodes=50000, wor
     return dict(report, scheduling=scheduling, workers=workers)
 
 
+def optimize_sequence(length, candidates, *, cost, preference=None, continuation_preference=None, max_nodes=50000):
+    if type(length) is not int or length < 1:
+        raise ValueError('expected a positive sequence length')
+    _validate_budget(max_nodes, 1)
+    started = perf_counter()
+    stack: _Frontier = [((), None)]
+    improvements: list[dict] = []
+    nodes = solutions = 0
+    while stack and nodes < max_nodes:
+        if solutions:
+            stack.append(stack.pop(0))
+        order = continuation_preference if solutions and continuation_preference is not None else preference
+        report, stack = _walk(length, candidates, order, 0, max_nodes-nodes, stack)
+        nodes += report['nodes']
+        witness = report['witness']
+        if witness is None:
+            break
+        solutions += 1
+        value = cost(tuple(witness))
+        if not improvements or value < improvements[-1]['cost']:
+            improvements.append(dict(node=nodes, witness=witness, cost=value))
+    return dict(status='feasible' if solutions else 'max_nodes' if stack else 'infeasible',
+                stop='max_nodes' if stack else 'exhausted', nodes=nodes, max_nodes=max_nodes,
+                solutions=solutions, improvements=improvements, wall_seconds=perf_counter()-started,
+                first=improvements[0] if solutions else None, best=improvements[-1] if solutions else None)
+
+
 def _row_choices(size, prefix):
     if not prefix:
         return (0,)

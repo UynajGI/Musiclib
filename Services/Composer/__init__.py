@@ -43,7 +43,7 @@ from .melody_harmony import harmonise, harmonised_plans
 from .microtonal import partch_certificate, partch_progression, partch_project, render_partch, rewrite_partch, verify_partch
 from .lsystem import Motif, apply_motifs, harmonize_motifs, parallel_rewrite
 from .canon import Canon, CanonResult, solve as solve_canon
-from .budget_search import interval_series, search_sequence
+from .budget_search import interval_series, optimize_sequence, search_sequence
 from .string_fingering import string_fingering
 from .enclosure import enclose
 from .generator_rules import music_rule
@@ -64,7 +64,7 @@ __all__ = [
     'harmonise', 'harmonised_plans', 'partch_progression', 'partch_project', 'verify_partch', 'render_partch',
     'partch_certificate', 'rewrite_partch', 'keyboard_reduction', 'performance_midi',
     'Motif', 'apply_motifs', 'harmonize_motifs', 'parallel_rewrite',
-    'Canon', 'CanonResult', 'solve_canon', 'interval_series', 'search_sequence', 'string_fingering', 'enclose',
+    'Canon', 'CanonResult', 'solve_canon', 'interval_series', 'search_sequence', 'optimize_sequence', 'string_fingering', 'enclose',
     "arrange",
     "build_score",
     "compare",
