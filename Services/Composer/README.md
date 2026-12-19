@@ -760,6 +760,10 @@ print(len(result.candidates), result.best_explored[0].cost)
 
 `evidence_coverage(plan, score, harmony)` 复算上述五类组合规则、同时发声声部数、乐器活动与音域、主题回归、动机变换、起音数、媒体提示和接缝。普通和声轨逐时段列出和弦音与转位，另列持续低音、功能连接、声部解决和终止条件。`rules` 中每项单列 `audit`，旧计划缺少相应声明时报告 `missing_declaration`。报告保留规则与作用域、事件、命题真值、违反数、有理代价及声明名。缺少规则或适用事件时 `compliance` 为 `incomplete`，空规则实例的 `truth` 与 `cost` 为 `None`。存在硬违规时 `compliance` 为 `failed`。软规则违反计入代价。历史求解器保留原有休止窗口语义。`audit_generator` 实际运行 Lean 并检查公理，通过后返回 `kernel_and_axioms_checked`。向 `evidence_coverage` 传入 `audit=` 时，程序核对计划、谱面、和声、证书源码、声明集合和逐声明的公理名单，拒绝重复公理。核对通过时整体和相应规则的 `audit` 为 `external_report_checked`，此操作不重新运行 Lean。未提供审计时 `audit` 为 `pending`。
 
+`bass_on_root(part)` 产生两类声明。`bass_checked` 在每个和声时段起点读取实际发声的有音高声部，检查最低音的音级。`root_i_checked` 读取指定声部的每个起音和小节首拍，包括延续到下一小节的音。和声时段与根音表由 Python 提供，两个判定都在 Lean 中读取 `certifiedScore`。旧包的 `actual_bass` 投影证书仍按原始版本重建。
+
+`pair_j_i_checked` 按声部对登记平行纯音程的相邻变化、违规位置和精确代价。没有两声部同时更换发声事件的窗口时，该项标为 `no_applicable_events`。`poly_i_j_checked` 检查复调中的平行运动与不协和音解决，`chair_i_checked` 检查声部活动、乐器音域和演奏技法。`mode_checked` 使用 Python 提取的音级路径、周期位置与可达音级。轮廓、织体、起音数和同时发声数各自判定。
+
 ## 在 218 复验
 
 以下命令在同一提交的仓库根目录执行。使用 Python 3.10 或更新版本。依赖包括仓库的谱面交换模块、mido 和 z3-solver。
