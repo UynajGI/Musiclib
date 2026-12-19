@@ -97,7 +97,7 @@ U5 当前覆盖演奏者占用、基础复音数、键盘同手跨度、管乐�
 | I1 | Impro-Visor `lickgen/Grammar.java` 与 `grammars/chord+approach.grammar` | U3 `Grammar.from_improvisor`、`sample` | `composer_grammar_peer.py` 已比较固定子文法和原生单参数递归入口，时长截断单列 |
 | I2 | Impro-Visor `lickgen/LickGen.java`、`NoteChooser.java` | U3 `phrase`、`propose`、`enclose` | 趋近音覆盖两组和声、三种方法共 768 份实谱。`4887623` 加入包围音。两种落点、四组和弦各取 30 例，五种方法均满足时值、音域、和弦目标和半音解决。对称包围出现次数分别为 Impro-Visor 宽音域 31/240、窄音域 105/240、Composer 趋近音 29/240、显式包围音 `phrase` 与 `propose` 各 240/240。显式指定包围与自由选择趋近音采用不同约束 |
 | I3 | Impro-Visor `style/Style.java` | U3、U5 `accompany`、`weighted_accompaniment` | 已提取原生 swing 三轨，按小节比较固定与带权伴奏型 |
-| S1 | Strasheela `01-AllIntervalSeries.oz` | U3 `all_interval_rows` | `composer_series_peer.py` 已核对固定首音的完整解集，运行成本待统一 |
+| S1 | Strasheela `01-AllIntervalSeries.oz` | U3 `all_interval_rows` | 固定首音的完整解集为 3856 条。`07bca64` 上交替执行六轮，每轮逐项匹配，双方均无超时。进程计时与首次脚本失败见下文 S1 记录 |
 | S2 | Strasheela `02-Fuxian-firstSpecies-Counterpoint.oz` | U2、U3 `first_species`、`music_rule` | `composer_fux_peer.py` 三条定旋律分别有 151、182、239 解，音高枚举、完整成谱与 Oz 的解集逐项相同。三题各六轮统一子进程计时和回读，18 轮解集相同 |
 | S3 | Strasheela `03-FloridCounterpoint-Canon.oz` | U2、U3 `solve_canon` | 二声部节奏、音高、延迟模仿与经过音联合搜索。五组配置各生成首解，原生程序接受全部五份固定谱面 |
 | S4 | Strasheela `04-AutomaticMelodyHarmonsation.oz` | U3 `harmonise` | 固定大调旋律和时段，枚举和弦标记。三题分别有 2、4、137376 组解，双方解集相同。`harmonised_plans` 将和弦选择固定在多声部工程中，供 L4 配音和全谱求解使用 |
@@ -453,6 +453,19 @@ L4 仅对交付结果统一评分，内部搜索目标和迭代预算不同。�
 `structure-aeee471.tlV4XH67` 保存 `measures`、`segments` 的题面、输出与配对报告。每题核对八小节的起点、长度、三个声部的局部起音、时值、休止和音高。`operations-8b14dd7.tRgN9DXC` 保存 `inversion`、`swap` 的同类报告。半音倒影覆盖 24 个轴，music21 使用反向半音音程。换轨轮换三对声部，按绝对起止和音高核对三条谱线。
 
 `swap` 的中位数和 P95 均高于参考。Musiclib 执行首次求解、`Selection.swap_parts` 和子计划重解，MusicLang 执行 `replace_instruments` 后读取序列。`recheck-bc685a3.ssWBxl4j/swap.prof` 中 12 题的 24 次 `solve` 合计占 96.1%。`bc685a3` 重算四份配对报告，结果一致。`verified-3f9168d.pZKRYMAv` 核对脚本和测试的 Git 文件标识后，两个文件通过 Ruff，三套环境分别通过 5 项集成测试。
+
+### S1 全音程序列的进程计时
+
+218 的 `independent-07bca64.Un7MTKeJ` 保存两批测量。首批 `s1-paired-qn986dss` 的 Python 启动命令含未转义换行，六次均在求解前报语法错误，Oz 六次正常退出。首批有效配对为 0/6。
+
+修正启动命令后，`s1-verified-9h8kw6ob` 在 CPU 5、单线程、8 GiB 虚拟内存上限下交替执行六轮，每个进程限时 180 秒。从启动进程计时至读取输出并解析成十二音序列，随后独立检查音级、音程、首尾、重复和完整解集。两侧 12 份原始输出逐份复算，每份均为相同的 3856 条解。有效配对 6/6，超时 0。Oz 编译另计 78.092 ms。
+
+| 实现 | 中位数（ms） | P95（ms） | 进程峰值 RSS（KiB） |
+| --- | ---: | ---: | ---: |
+| Musiclib | 366.546 | 376.354 | 29952 |
+| Strasheela / Oz | 6680.940 | 6743.136 | 29952 |
+
+`wait4` 的 RSS 包含进程启动开销。两端的计时只覆盖固定首音的公开枚举题。`report.json` 的 SHA-256 为 `2dfcaa93a9d7977b9f7a86900aba55fefaab41df675adffd27ac69b37b20b297`。
 
 ### `b0e8b6b` 专项验收
 
