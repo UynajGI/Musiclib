@@ -5,9 +5,9 @@ from pathlib import Path
 import re
 
 from . import composer as c, parallel_proof
-from .generator_check import midi, verify_plan
+from .generator_check import _material, edit_fields, midi, verify_plan
 from .generator_harmony import analyze, harmony_parts, local_key, section_cadence_slots, slot, suspension_slots, track
-from .generator_plan import Plan, boundary, pair, q, scale
+from .generator_plan import Plan, boundary, pair, q, rhythm_options, scale
 from .generator_rules import bounds, formal_rules, parallel_rules
 from .generator_structure import fragment, valid_window
 
@@ -25,12 +25,24 @@ def _controls(data):
         yield f'control_motion_{i}', pref
 
 
+def _material_rules(data):
+    for i, part in enumerate(data['names']):
+        if part in data['lines']:
+            yield f'material_{i}', i, part, None
+        if part in data['rhythms']:
+            for bar in range(data['bars']):
+                yield f'rhythm_{i}_{bar}', i, part, bar
+        if data['edit']:
+            yield f'edit_lock_{i}', i, part, None
+
+
 def _expected(data, fingerings):
     names = ['form_checked', 'allocation_checked']
     if parallel_rules(data):
         names += [f'pair_{b}_{a}_checked' for a, b in combinations(range(len(data['names'])), 2)]
     names.extend(f'rule_{i}_checked' for i, _ in enumerate(formal_rules(data)))
     names.extend(name + '_checked' for name, _ in _controls(data))
+    names.extend(name + '_checked' for name, *_ in _material_rules(data))
     if any(x['kind'] == 'root' for x in data['controls']):
         names.append('bass_checked')
         names.extend(f'root_{i}_checked' for i,part in _root_parts(data))
@@ -448,6 +460,178 @@ def _rule_declarations(data, score, results, *, dyad_v1):
     return lines
 
 
+_MATERIAL_DEFS = '''
+abbrev MaterialTest := Duration × (Option Int → TimedEvent → Bool)
+
+def materialMatch : Option Int → List TimedEvent → List MaterialTest → Bool
+  | _, [], [] => true
+  | prev, e :: es, (d, test) :: ts =>
+    decide (e.event.duration = d) && test prev e &&
+      materialMatch ((e.pitch.map SpelledPitch.chromatic).or prev) es ts
+  | _, _, _ => false
+
+def rhythmMatch (v : Voice) (a b : Duration) (carry exact : Bool)
+    (choices : List (List MaterialTest)) : Bool :=
+  let es := timeline v
+  let xs := es.filter fun e ↦ decide (a ≤ e.start ∧ e.start < b)
+  let prev := if carry then
+      ((es.filter fun e ↦ decide (e.start < a)).filterMap fun e ↦
+        e.pitch.map SpelledPitch.chromatic).getLast?
+    else none
+  (!exact || (xs.head?.any fun e ↦ decide (e.start = a)) &&
+    (xs.getLast?.any fun e ↦ decide (e.stop = b))) && choices.any (materialMatch prev xs)
+'''
+
+
+_EDIT_DEFS = '''
+abbrev EditWindow := Duration × Duration × List Nat
+
+def editOpen (ws : List EditWindow) (locked : List Nat) (e : TimedEvent) (field : Nat) : Bool :=
+  !locked.contains field && ws.any fun w ↦
+    decide (w.1 ≤ e.start ∧ e.stop ≤ w.2.1) && w.2.2.contains field
+
+def editMatch (ws : List EditWindow) (locked beforeIds afterIds : List Nat)
+    (before after : Voice) : Bool :=
+  let xs := timeline before
+  let ys := timeline after
+  let old := beforeIds.zip xs
+  let curr := afterIds.zip ys
+  let writable := editOpen ws locked
+  let whole := fun e ↦ [0, 1, 2, 3].all (writable e)
+  decide (beforeIds.length = xs.length ∧ afterIds.length = ys.length) &&
+    (old.all fun (i, x) ↦
+      match curr.find? (fun p ↦ p.1 == i) with
+      | none => whole x
+      | some (_, y) =>
+        let can := fun j ↦ writable x j && writable y j
+        (decide (x.start = y.start) || can 0) &&
+        (decide (x.event.duration = y.event.duration) || can 1) &&
+        (decide (x.pitch = y.pitch) || can 2) &&
+        (x.pitch.isSome == y.pitch.isSome || can 3)) &&
+    curr.all fun (i, y) ↦ beforeIds.contains i || whole y
+'''
+
+
+def _material_test(item, voice, scales, chords):
+    duration = _duration(q(item['duration']))
+    tests = []
+    if item.get('id') or 'fixed' in item:
+        def metadata(e):
+            return {k: v for k, v in e.items() if k not in ('pitch', 'duration')}
+        indices = [i for i, e in enumerate(voice) if (not item.get('id') or e['id'] == item['id'])
+                   and ('fixed' not in item or metadata(e) == metadata(item['fixed']))]
+        tests.append(f'({indices} : List Nat).contains e.index')
+    if item['rest']:
+        tests.append('e.pitch.isNone')
+    elif 'pitch' in item:
+        p = item['pitch']
+        letter = c.safe_lean_identifier(p['letter'])
+        tests.append(f'decide (e.pitch = some ⟨.{letter}, {p["alter"]}, {p["octave"]}⟩)')
+    elif 'domain' in item:
+        tests.append(f'e.pitch.any (fun p ↦ {_ints(item["domain"])}.contains p.chromatic)')
+    elif 'relative' in item:
+        rel = item['relative']
+        direction, offset = rel.get('direction', 1), rel.get('offset', 0)
+        if rel['reference'] == 'previous':
+            tests.append(f'e.pitch.any (fun p ↦ prev.any fun x ↦ decide (p.chromatic - x = ({direction * rel["value"]})))')
+        else:
+            choices = scales if rel['reference'] == 'degree' else chords
+            tests.append(f'e.pitch.any (fun p ↦ let k := ({direction}) * (p.chromatic - ({offset})); '
+                         f'decide (0 ≤ k ∧ k ≤ 127) && (({choices} : List (Duration × List Int)).reverse.find? '
+                         f'(fun s ↦ decide (s.1 ≤ e.start))).any (fun s ↦ s.2[{rel["value"] - 1}]? == some (k % 12)))')
+    else:
+        tests.append('e.pitch.isSome')
+    prev = 'prev' if item.get('relative', {}).get('reference') == 'previous' else '_'
+    return f'({duration}, fun {prev} e ↦ {_all(tests)})'
+
+
+_EDIT_FIELDS = ('onset', 'duration', 'pitch', 'rest')
+
+
+def _edit_check(data, score, part, i):
+    old = data['edit']['score']['voices'][i]
+    new = score['voices'][i]
+    keys = {e['id']: j for j, e in enumerate(old + new)}
+    before, after = ([keys[e['id']] for e in line] for line in (old, new))
+    fields = data['locks'].get(part, [])
+    windows = [w for w in data['edit']['windows'] if w['part'] == part]
+    def codes(names):
+        return [j for j, field in enumerate(_EDIT_FIELDS) if field in names]
+    slots = [f'({_duration(q(w["start"]))}, {_duration(q(w["end"]))}, {codes(w["fields"])})' for w in windows]
+    expr = (f'editMatch [{", ".join(slots)}] {codes(fields)} {before} {after} '
+            f'parentScore.voices[{i}] certifiedScore.voices[{i}]')
+    x, y = ({e['id']: (a, b, e) for a, b, e in c._time_voice(line)} for line in (old, new))
+    checks = []
+    for eid in keys:
+        if eid in x and eid in y:
+            a, b, p = x[eid]
+            u, v, r = y[eid]
+            allowed = edit_fields(data, part, a, b) & edit_fields(data, part, u, v)
+            changed = {k for k in ('pitch', 'duration') if p[k] != r[k]}
+            if a != u:
+                changed.add('onset')
+            if (p['pitch'] is None) != (r['pitch'] is None):
+                changed.add('rest')
+        else:
+            a, b, _ = (x if eid in x else y)[eid]
+            allowed = edit_fields(data, part, a, b)
+            changed = set(_EDIT_FIELDS)
+        checks.append(dict(event=eid, allowed=sorted(allowed), fields=sorted(changed - allowed), valid=changed <= allowed))
+    return expr, dict(part=part, locks=fields, windows=windows), checks
+
+
+def _material_proof(lines, data, score, report, rules, test, rows):
+    if 'import Syntax.RuleSet' not in lines:
+        lines.insert(1, 'import Syntax.RuleSet')
+    lines.append(_MATERIAL_DEFS)
+    if data['edit']:
+        lines.append(f'def parentScore : Score := {c.lean_score_literal(data["edit"]["score"])}')
+        lines.append(_EDIT_DEFS)
+    chords = [row['chord'] for row in report['harmony']]
+    spans = track(data)
+    scales = _control_domains([dict(start=s['start'], pcs=scale(s['key'])) for s in spans], 'pcs')
+    tones = _control_domains([dict(start=s['start'], pcs=k) for s, k in zip(spans, chords, strict=True)], 'pcs')
+    for name, i, part, bar in rules:
+        voice = score['voices'][i]
+        line = c._time_voice(voice)
+        target = f'certifiedScore.voices[{i}]'
+        if name.startswith('edit_lock_'):
+            expr, params, checks = _edit_check(data, score, part, i)
+            valid = all(x['valid'] for x in checks)
+            test(lines, name, expr, valid)
+            if rows is not None:
+                rows.append((name, 'edit_lock', params, checks, 'generator_check.edit_errors'))
+            continue
+        previous = None
+        exact = True
+        if bar is None:
+            options = [data['lines'][part]]
+            segment = line
+            kind = 'material'
+        else:
+            kind = 'rhythm'
+            a, b = boundary(data, bar), boundary(data, bar + 1)
+            segment = [(u, v, e) for u, v, e in line if a <= u < b]
+            options = rhythm_options(data, part, bar)
+            if data['version'] >= 2:
+                previous = next((midi(e) for u, _, e in reversed(line) if u < a and e['pitch']), None)
+            if data['version'] >= 3:
+                exact = bool(segment and segment[0][0] == a and segment[-1][1] == b)
+        matches = [j for j, items in enumerate(options) if exact and _material(items, segment, chords, data, previous)]
+        specs = ['[' + ', '.join(_material_test(item, voice, scales, tones) for item in items) + ']'
+                 for items in options]
+        if bar is None:
+            expr = f'materialMatch none (timeline {target}) {specs[0]}'
+        else:
+            expr = (f'rhythmMatch {target} {_duration(a)} {_duration(b)} {str(data["version"] >= 2).lower()} '
+                    f'{str(data["version"] >= 3).lower()} [{", ".join(specs)}]')
+        test(lines, name, expr, bool(matches))
+        if rows is not None:
+            params = dict(part=part, bar=bar, choices=options)
+            checks = [dict(events=[e['id'] for _, _, e in segment], matches=matches, valid=bool(matches))]
+            rows.append((name, kind, params, checks, 'generator_check._material'))
+
+
 _CONTROL_DEFS = '''
 def controlNotes (v : Voice) : List (Duration × Int) :=
   (timeline v).filterMap fun e ↦ e.pitch.map fun p ↦ (e.start, p.chromatic)
@@ -604,14 +788,16 @@ def playsRoots (v : Voice) : Bool :=
         test(lines, f'root_{i}', f'playsRoots certifiedScore.voices[{i}]', valid)
 
 
-def generator_certificate(plan, score, harmony):
-    return _certificate(plan, score, harmony, verify_plan(plan, score, harmony), None)
+def generator_certificate(plan, score, harmony, *, legacy_material=False):
+    return _certificate(plan, score, harmony, verify_plan(plan, score, harmony), None, legacy_material=legacy_material)
 
 
 def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingering_v1=False,
                  cadence_v1=False, legacy_relative=False, legacy_path=False, legacy_path_workload=False,
-                 legacy_path_summary=False, legacy_bass=False, legacy_controls=False, control_rows=None):
+                 legacy_path_summary=False, legacy_bass=False, legacy_controls=False, control_rows=None,
+                 legacy_material=False, material_rows=None):
     legacy_path_summary = legacy_path_summary or legacy_path or legacy_path_workload
+    legacy_material = legacy_material or legacy_controls or legacy_path_summary or legacy_bass
     def _test(lines, name, expr, result):
         if facts is not None:
             facts[name] = (expr, result)
@@ -648,6 +834,9 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingerin
     controls = [] if legacy_controls else list(_controls(data))
     if controls:
         _control_proof(lines, data, score, report, control_rows)
+    materials = [] if legacy_material else list(_material_rules(data))
+    if materials:
+        _material_proof(lines, data, score, report, materials, _test, material_rows)
     if _root_parts(data) and not legacy_bass:
         _bass_proof(lines, data, report, _test)
     elif _root_parts(data):
@@ -687,8 +876,9 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingerin
     library.extend(_library(lines,data,score,report,_test))
     lines.append('end ComposerProof')
     source = '\n'.join(lines) + '\n'
-    if legacy_relative or legacy_path_summary or legacy_bass or legacy_controls:
+    if legacy_relative or legacy_path_summary or legacy_bass or legacy_controls or legacy_material:
         expected = [name for name in _expected(data, report.get('fingerings'))
+                    if not (legacy_material and name.startswith(('material_', 'rhythm_', 'edit_lock_')))
                     if not (legacy_controls and name.startswith('control_'))
                     if not (legacy_bass and name.startswith('root_'))
                     if not (legacy_path_summary and name in ('path_playability_checked', 'path_boundary_checked', 'path_breath_checked'))
@@ -701,6 +891,19 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingerin
         expected = check_coverage(plan, source, fingerings=report.get('fingerings'))
     projected = ['range']
     library.extend(name for name, _ in controls)
+    library.extend(name for name, *_ in materials)
+    if materials:
+        if data['rhythms']:
+            projected.append('rhythm_boundaries')
+        if data['edit']:
+            projected.append('edit_event_identity')
+        items = [r for line in data['lines'].values() for r in line]
+        items.extend(r for p in data['rhythms'] for b in range(data['bars'])
+                     for line in rhythm_options(data, p, b) for r in line)
+        if any(r.get('id') or 'fixed' in r for r in items):
+            projected.append('material_event_identity_and_metadata')
+        if any(r.get('relative', {}).get('reference') in ('degree', 'chord') for r in items):
+            projected.append('material_scale_and_chord_domains')
     if any(rule['kind'] in ('scale', 'final') for _, rule in controls):
         projected.append('local_scale_domains')
     if any(rule['kind'] == 'downbeat' for _, rule in controls):
@@ -739,8 +942,10 @@ def _certificate(plan, score, harmony, report, facts, *, dyad_v1=False, fingerin
         python_only.extend(['figure_resolution','figure_motion','figure_spacing','figure_distribution'])
     if 'layers' in data and not (data['version']>=2 and data.get('window_proof')==1):
         python_only.append('sounding_parts')
-    if any(isinstance(domain,dict) for domain in data['rhythms'].values()):
+    if legacy_material and any(isinstance(domain,dict) for domain in data['rhythms'].values()):
         python_only.append('rhythm_map')
+    if materials and data['edit']:
+        python_only.extend(['edit_harmony', 'edit_part_assignment', 'edit_event_metadata'])
     if data.get('priorities'):
         python_only.append('lexicographic_objective')
     if data.get('bindings'):
@@ -793,7 +998,8 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
     report = verify_plan(plan,score,harmony)
     facts: dict[str, tuple[str, bool]] = {}
     control_rows: list[dict] = []
-    cert = _certificate(plan,score,harmony,report,facts,control_rows=control_rows)
+    material_rows: list[tuple] = []
+    cert = _certificate(plan,score,harmony,report,facts,control_rows=control_rows,material_rows=material_rows)
     audit_status = 'pending'
     if audit is not None:
         if (not isinstance(audit, dict) or audit.get('status') != 'kernel_and_axioms_checked'
@@ -1107,6 +1313,12 @@ def evidence_coverage(plan, score, harmony, *, audit=None):
                 if data['cadence'] and i==len(harmony)-1:
                     relation('cadence','cadence',dict(boundary_data,form=data['cadence']),
                              report['harmony'][i-1:i+1],'generator_harmony.cadence_ok')
+    for name, kind, params, instances, source in material_rows:
+        checked(name, kind, params, instances, source, sum(not x['valid'] for x in instances))
+    if not data['edit']:
+        for part, fields in data['locks'].items():
+            if fields:
+                missing.append(dict(rule='edit_lock', part=part, fields=fields, reason='missing_parent_score'))
     rows.extend(control_rows)
     for row in control_rows:
         if not row['count']:
@@ -1175,7 +1387,7 @@ def replay_evidence(plan, score, frozen):
     return evidence, c.canonical(evidence) == expected
 
 
-def replay_generator(version, parent, *, archived_source: bytes | None = None):
+def replay_generator(version, parent, *, archived_source: bytes | None = None, legacy_material=False):
     frozen = version['spec']['generator']
     if frozen['version'] != 1 or frozen['identity'] != c.digest([version['version_id'], {k: v for k, v in frozen.items() if k != 'identity'}]):
         raise ValueError('generator version mismatch')
@@ -1213,8 +1425,12 @@ def replay_generator(version, parent, *, archived_source: bytes | None = None):
     legacy_controls = (archived_source is not None and b'def controlNotes ' not in archived_source
                        and any(_controls(plan.data)))
 
+    if archived_source is not None:
+        legacy_material = b'def materialMatch ' not in archived_source
+
     def reconstruct(**options):
-        return _certificate(plan, score, harmony, evidence, None, legacy_controls=legacy_controls, **options)
+        return _certificate(plan, score, harmony, evidence, None, legacy_controls=legacy_controls,
+                            legacy_material=legacy_material, **options)
 
     proof = reconstruct(cadence_v1=cadence_v1, legacy_path_summary=path_version in (1, 2, 3))
     if archived_source is None or archived_source == proof['source'].encode():
