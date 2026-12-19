@@ -110,6 +110,38 @@ class FirstSpecies(unittest.TestCase):
 
 
 class Comparison(unittest.TestCase):
+    def test_holdout_group_identity(self):
+        from random import Random
+        from examples.composer_holdout import cases, digest
+        from examples.verify_holdout import check
+
+        rng = Random(391)
+        indices = list(range(12)) + list(range(24, 36))
+        tasks = [dict(id=f'held-{family}-{i}', family=family, plan=plan.data, plan_sha256=digest(plan.data),
+                      seeds=rng.sample(range(1000, 10000000), 10))
+                 for i in indices for family, plan in cases(rng, i)]
+
+        def reject(ids, problems, error):
+            checksum = digest(problems)
+            with self.assertRaisesRegex(ValueError, error):
+                check(dict(indices=ids, problems=problems, sha256=checksum), dict(input_sha256=checksum, problems=[]))
+
+        for invalid in (indices[:-1], indices[1:] + [25], indices[1:] + [True],
+                        indices[1:] + [-1], indices[1:] + [240], None):
+            reject(invalid, tasks, 'group indices')
+        reject(indices, tasks[1:], 'incomplete task collection')
+        reject(indices, tasks[:-1] + [tasks[0]], 'invalid holdout task group')
+        reject(indices, [dict(tasks[0], family='other'), *tasks[1:]], 'invalid holdout task group')
+        duplicate = dict(tasks[12], plan=tasks[0]['plan'], plan_sha256=tasks[0]['plan_sha256'])
+        reject(indices, tasks[:12] + [duplicate] + tasks[13:], 'duplicate holdout plan')
+        for field in ('key', 'root'):
+            changed = deepcopy(tasks[0]['plan'])
+            if field == 'key':
+                changed['key'] = 'C minor'
+            else:
+                changed['rules'][0]['allowed'][0] += 1
+            reject(indices, [dict(tasks[0], plan=changed, plan_sha256=digest(changed)), *tasks[1:]], 'tonality mismatch')
+
     def test_lexicographic_witness_verification(self):
         from Services.Composer.comparison import _checked_run, _solve
         plan = Plan(key='C major',meter=(1,4),sections=[('A',1)],parts={'x':(60,61)})

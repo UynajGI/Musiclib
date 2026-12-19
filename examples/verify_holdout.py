@@ -54,17 +54,28 @@ def check(bundle, report):
         raise ValueError('task collection digest mismatch')
     indices = bundle.get('indices', list(range(24)))
     if (not isinstance(indices, list) or len(indices) != 24
-            or any(type(i) is not int or i < 0 for i in indices) or len(set(indices)) != 24):
+            or any(type(i) is not int or not 0 <= i < 240 for i in indices) or len(set(indices)) != 24):
         raise ValueError('invalid holdout group indices')
     groups: dict[int, dict[str, dict]] = {i: {} for i in indices}
+    seen = set()
+    tonics = 'C Db D Eb E F F# G Ab A Bb B'.split()
     for task in tasks:
-        if digest(task['plan']) != task['plan_sha256']:
+        plan = task['plan']
+        if digest(plan) != task['plan_sha256']:
             raise ValueError('plan digest mismatch')
         family = task['family']
         index = int(task['id'].rsplit('-', 1)[-1])
         if index not in groups or task['id'] != f'held-{family}-{index}' or family in groups[index]:
             raise ValueError('invalid holdout task group')
-        groups[index][family] = task['plan']
+        if task['plan_sha256'] in seen:
+            raise ValueError('duplicate holdout plan')
+        seen.add(task['plan_sha256'])
+        key = tonics[index % 12] + (' major' if index < 12 else ' minor')
+        root = 60 + index % 12
+        if (plan['key'] != key or plan['parts']['x'][0] != root
+                or (family == 'generate' and plan['rules'][0]['allowed'][0] != root)):
+            raise ValueError('holdout group tonality mismatch')
+        groups[index][family] = plan
     families = {'generate', 'joint', 'harmonize', 'counterpoint', 'continue', 'rewrite',
                 'transform', 'orchestrate', 'accompany', 'meter', 'mode', 'exchange'}
     if any(group.keys() != families for group in groups.values()):
