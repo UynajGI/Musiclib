@@ -5,7 +5,7 @@ from itertools import accumulate
 from random import Random
 
 from .generator_harmony import analyze, spelled, tones, track
-from .generator_plan import Note, Relative, Rest, boundary, pair, q
+from .generator_plan import Note, Plan, Relative, Rest, boundary, event_data, pair, q
 
 
 _STYLE_CYCLES = {
@@ -195,17 +195,20 @@ def styled_accompaniment(plan, bass, chords, drums, *, style, seed):
     if not isinstance(drums, (tuple, list)) or len(drums) != 2:
         raise ValueError('two percussion voices required for pulse and accent')
     names = [bass, *chords, *drums]
-    if any(name not in plan.data['names'] for name in names) or len(set(names)) != len(names):
+    data = plan.data
+    if any(name not in data['names'] for name in names) or len(set(names)) != len(names):
         raise ValueError('distinct named bass, chord and percussion voices required')
-    spans = [(boundary(plan.data, i), boundary(plan.data, i + 1)) for i in range(plan.data['bars'])]
-    meters = plan.data.get('meters', [plan.data['meter']])
+    if any(name in data['lines'] or name in data['rhythms'] for name in names):
+        raise ValueError('part already has material')
+    spans = [(boundary(data, i), boundary(data, i + 1)) for i in range(data['bars'])]
+    meters = data.get('meters', [data['meter']])
     if any(tuple(meter) != (4, 4) for meter in meters) or any(end - start != 4 for start, end in spans):
         raise ValueError('4/4 bars required for accompaniment style')
-    harmony = track(plan.data)
+    harmony = track(data)
     edges = {point for span in spans for point in span}
     if any(q(span[key]) not in edges for span in harmony for key in ('start', 'end')):
         raise ValueError('bar-aligned harmony required for accompaniment style')
-    width = min(len(tones(plan.data, i, chord)) for i, span in enumerate(harmony) for chord in span['choices'])
+    width = min(len(tones(data, i, chord)) for i, span in enumerate(harmony) for chord in span['choices'])
     roles = {'bass': [bass], 'chord': list(chords), 'pulse': [drums[0]], 'accent': [drums[1]]}
     rng = Random(seed)
     records = {}
@@ -235,9 +238,10 @@ def styled_accompaniment(plan, bass, chords, drums, *, style, seed):
                     pitch = value if kind == 'drums' else Relative('chord', value + position)
                     line.append(Note(pitch, q(units)))
         for voice, line in lines.items():
-            plan = plan.drum_line(voice, line) if kind == 'drums' else plan.line(voice, line)
+            data['lines'][voice] = [event_data(event) for event in line]
         records[role] = dict(voices=voices, cycle=cycle, choices=choices)
-    return plan, dict(style=style, seed=seed, references=profile['references'], tracks=records,
+    data['drum_parts'] = [*data.get('drum_parts', ()), *drums]
+    return Plan.restore(data), dict(style=style, seed=seed, references=profile['references'], tracks=records,
                       scope='Four-beat bars and bar-aligned harmony. Two percussion voices retain simultaneous layers. '
                             'Fixed pedagogical rhythm variants with equal weights. Symbolic durations and unspecified velocity. '
                             'No chromatic bass approach, chord anticipation across bars or dynamic shaping.')

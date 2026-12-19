@@ -10,6 +10,7 @@ import re
 import uuid
 from dataclasses import dataclass
 from fractions import Fraction
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -33,11 +34,14 @@ def digest(value: Any) -> str:
     return hashlib.sha256(canonical(value)).hexdigest()
 
 
+_time_fraction = lru_cache(maxsize=1024)(Fraction)
+
+
 def rational(value: Any) -> Fraction:
     if (not isinstance(value, (list, tuple)) or len(value) != 2
             or type(value[0]) is not int or type(value[1]) is not int or value[1] <= 0):
         raise ValueError("duration/time must be a [numerator, positive denominator] pair")
-    return Fraction(value[0], value[1])
+    return _time_fraction(value[0], value[1])
 
 
 def event_id() -> str:

@@ -14,6 +14,17 @@ class WeightedAccompanimentTests(unittest.TestCase):
         self.assertEqual(verify_plan(plan, candidate.score, candidate.harmony)['status'], 'passed')
         return candidate.score['voices']
 
+    def test_style_preserves_existing_material_and_rejects_overwrite(self):
+        base = Plan(key='C major', meter=(4, 4), sections=[('A', 1)],
+                    parts={'bass': (36, 47), 'a': (60, 71), 'kit': (35, 81), 'rim': (35, 81), 'solo': (72, 83)})
+        base = base.lead_sheet([(4, 'I')]).accompany('solo', 'bass', pattern=[1])
+        args = ('bass', ['a'], ['kit', 'rim'])
+        plan, _ = styled_accompaniment(base, *args, style='swing', seed=13)
+        self.assertEqual(plan.data['lines']['solo'], base.data['lines']['solo'])
+        self.assertEqual(plan.data['drum_parts'], ['kit', 'rim'])
+        with self.assertRaisesRegex(ValueError, 'already has material'):
+            styled_accompaniment(plan, *args, style='bossa', seed=13)
+
     def test_drum_downbeats_with_harmony(self):
         plan = Plan(key='C major', meter=(4, 4), sections=[('A', 2)], parts={'kit': (35, 81), 'bass': (43, 48)})
         plan = plan.progression([(4, 'V'), (4, 'I')]).accompany('bass', 'bass', pattern=[1])

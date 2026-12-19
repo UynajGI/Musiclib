@@ -38,7 +38,8 @@ def performance_clock(score, bpm):
 
 
 def _performance_clock(voices, bpm):
-    return [dict(id=e['id'], voice=i, start=pair(60 * a / bpm), stop=pair(60 * b / bpm),
+    times = {t: pair(60 * t / bpm) for t in {x for line in voices for a, b, _ in line for x in (a, b)}}
+    return [dict(id=e['id'], voice=i, start=times[a][:], stop=times[b][:],
                  velocity=e.get('velocity', 80), pitch=e['pitch'])
             for i, line in enumerate(voices) for a, b, e in line]
 
@@ -246,16 +247,15 @@ def _verify(data, score, harmony, performance, cached, dependencies):
         if 'track' in data:
             harmony_rows[-1].update(start=pair(pos), end=spans[i]['end'], analysis=analyze(spans[i]['key'],symbol))
             expected_bass = harmony_rows[-1]['analysis']['bass']
+            end = q(spans[i]['end'])
             if data.get('lead_sheet'):
-                harmony_rows[-1]['outside'] = [midi(e) for part in data['names'] if part in harmonic
-                                               for a, b, e in lines[part] if a < q(spans[i]['end']) and pos < b
-                                               and midi(e) is not None and midi(e) % 12 not in chords[i]]
+                harmony_rows[-1]['outside'] = [k for part in data['names'] if part in harmonic
+                                               for a, b, e in lines[part] if a < end and pos < b
+                                               and (k := midi(e)) is not None and k % 12 not in chords[i]]
             bass_windows = []
-            for frame in frames:
-                start,stop = max(pos,q(frame['start'])),min(q(spans[i]['end']),q(frame['end']))
+            for frame in frames[cursor:cursor + 1] if data.get('lead_sheet') else frames:
+                start,stop = max(pos,q(frame['start'])),min(end,q(frame['end']))
                 if start>=stop:
-                    continue
-                if data.get('lead_sheet') and start != pos:
                     continue
                 low = min((e['key'] for e in frame['active'] if data['names'][e['voice']] in harmonic),default=None)
                 bass_windows.append(dict(start=pair(start),end=pair(stop),bass=low,expected=expected_bass,
@@ -306,6 +306,8 @@ def _verify(data, score, harmony, performance, cached, dependencies):
                 issues.append(dict(kind=kind, part=part))
             if kind == 'root' and any(midi(e) % 12 != chords[slot(data,a)][0] for a, e in sounding):
                 issues.append(dict(kind=kind, part=part))
+        if not (controls or part in data['rhythms'] or data.get('textures') or data['grammars']):
+            continue
         cursor = 0
         previous_key = None
         for bar in range(data['bars']):

@@ -211,6 +211,8 @@ def event_data(e):
             if not all(type(k) == int for k in p):
                 raise ValueError('MIDI domain expected')
             item['domain'] = list(dict.fromkeys(k for k in p if 0 <= k <= 127))
+        elif type(p) is int:
+            item['pitch'] = c._pitch_from_midi(p)
         elif p is not None:
             item['pitch'] = c.build_score([[p]])['voices'][0][0]['pitch']
     return item
