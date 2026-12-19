@@ -7,7 +7,8 @@ from tempfile import TemporaryDirectory
 from Services.Benchmark.benchmark import BenchmarkError, digest, validate_corpus
 from Services.Benchmark.cli import _read, _write
 from Services.Benchmark.study import _bank_record, _private, _validate_inputs, _worker, run
-from Services.Benchmark.study_corpus import COUNTS, SEEDS, _text_hash, hidden_tasks, preflight, public_tasks
+from Services.Benchmark.study_corpus import (COUNTS, SEEDS, _text_hash, hidden_tasks, preflight,
+                                             public_tasks, registration)
 from Services.Benchmark.study_training import public_study
 from Services.Composer.composer import build_score
 
@@ -35,6 +36,14 @@ class StudyCorpusRegression(unittest.TestCase):
             path.write_bytes(b'first\r\nchanged\r\n')
             self.assertNotEqual(_text_hash(path), expected)
 
+    def test_registration_covers_checker_sources(self):
+        sources = registration()['runtime']['source_sha256']
+        services = Path(__file__).resolve().parents[1]
+        for name in ('Benchmark/benchmark.py', 'Composer/generator_check.py',
+                     'Composer/generator_plan.py', 'Composer/generator_proof.py'):
+            with self.subTest(source=name):
+                self.assertEqual(sources[name], _text_hash(services / name))
+
     def test_cross_split_duplicates_for_diagnostic_seeds(self):
         public = public_tasks()
         ids = [str(i) for i in range(COUNTS['test'])]
@@ -47,6 +56,7 @@ class StudyCorpusRegression(unittest.TestCase):
     def test_seed_123_bar_boundary_windows(self):
         public = public_tasks()
         held = hidden_tasks(123, [str(i) for i in range(18)])
+        self.assertEqual(validate_corpus(public + held)['near_duplicate_pairs'], [])
         for task in public:
             self.assertNotIn([3, 1], task['input']['durations'])
         for task in held:
