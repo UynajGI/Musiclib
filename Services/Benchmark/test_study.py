@@ -6,8 +6,8 @@ from tempfile import TemporaryDirectory
 
 from Services.Benchmark.benchmark import BenchmarkError, digest, validate_corpus
 from Services.Benchmark.cli import _read, _write
-from Services.Benchmark.study import _worker, run
-from Services.Benchmark.study_corpus import COUNTS, SEEDS, public_tasks
+from Services.Benchmark.study import _validate_inputs, _worker, run
+from Services.Benchmark.study_corpus import COUNTS, SEEDS, hidden_tasks, public_tasks
 from Services.Benchmark.study_training import public_study
 from Services.Composer.composer import build_score
 
@@ -95,6 +95,14 @@ class StudyIntegration(unittest.TestCase):
                 public_study(self.public, replay=True)
         finally:
             missing.rename(self.first)
+
+    def test_reject_replaced_bank_even_when_inputs_regenerated(self):
+        path = self.private / 'bank.json'
+        with altered(path, lambda bank: bank.update(bank_seed=bank['bank_seed'] + 1)):
+            replacement = hidden_tasks(**_read(path))
+            with altered(self.private / 'inputs.json', lambda tasks: tasks.__setitem__(slice(None), replacement)):
+                with self.assertRaisesRegex(BenchmarkError, 'preflight bank changed'):
+                    _validate_inputs(self.public, self.private)
 
     def test_private_audit_binding(self):
         for filename, change in [('ledger.json', lambda data: data['submissions'][0].update(model_hash='other')),

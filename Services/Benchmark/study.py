@@ -15,6 +15,11 @@ from .study_corpus import COUNTS, SEEDS, hidden_tasks, preflight, public_tasks, 
 from .study_training import public_study
 
 
+def _bank_record(bank, held):
+    return {'bank_hash': digest(bank), 'profile_hash': digest(registration()),
+            'test_task_hashes': {task['task_id']: digest(task) for task in held}}
+
+
 def _prepare(private):
     private.mkdir(mode=0o700)
     bank = {'bank_seed': secrets.randbits(128), 'ids': [secrets.token_hex(16) for _ in range(COUNTS['test'])]}
@@ -22,6 +27,7 @@ def _prepare(private):
     preflight(public_tasks() + held, 'test')
     _write(private / 'bank.json', bank)
     _write(private / 'inputs.json', held)
+    _write(private / 'bank-manifest.json', _bank_record(bank, held))
     return {'n': len(held)}
 
 
@@ -30,6 +36,9 @@ def _validate_inputs(public, private):
     held = _read(private / 'inputs.json')
     if len(bank['ids']) != COUNTS['test'] or digest(held) != digest(hidden_tasks(**bank)):
         raise BenchmarkError('hidden inputs changed')
+    record = _bank_record(bank, held)
+    if _read(private / 'bank-manifest.json') != record:
+        raise BenchmarkError('preflight bank changed')
     tasks = public_tasks()
     train = {task['task_id']: task for task in tasks if task['split'] == 'train'}
     for seed in SEEDS:
@@ -37,7 +46,7 @@ def _validate_inputs(public, private):
             if item['added']:
                 tasks.append(dict(train[item['task_id']], task_id=item['candidate_id'], target=item['output']['score']))
     validate_corpus(tasks + held)
-    return held
+    return record
 
 
 def _audit(private, manifest, model):
@@ -69,7 +78,9 @@ def _private(root, action, selection_hash):
     selection = _read(public / 'selection.json')
     if digest(selection) != selection_hash or selection['submission_seed'] != SEEDS[0]:
         raise BenchmarkError('frozen selection changed')
-    held = _validate_inputs(public, private)
+    bank_record = _validate_inputs(public, private)
+    if selection['profile_hash'] != bank_record['profile_hash']:
+        raise BenchmarkError('study configuration changed after preflight')
     profile = registration()
     config = {key: profile[key] for key in ('profile_id', 'decoding', 'budgets')} | {'seed': SEEDS[0]}
     selected = selection['selected']
@@ -79,9 +90,7 @@ def _private(root, action, selection_hash):
     if model.metadata() != selection['bindings'][str(SEEDS[0])]['models'][selected]:
         raise BenchmarkError('selected checkpoint changed')
     manifest = {'model_hash': model.metadata()['model_hash'], 'configuration_hash': digest(config),
-                'configuration': config, 'selection_hash': selection_hash, 'submission_limit': 1,
-                'bank_hash': digest(_read(private / 'bank.json')),
-                'test_task_hashes': {task['task_id']: digest(task) for task in held}}
+                'configuration': config, 'selection_hash': selection_hash, 'submission_limit': 1, **bank_record}
     frozen = private / 'frozen-test-manifest.json'
     if action == 'submit' and not frozen.exists():
         with frozen.open('x', encoding='utf-8') as stream:
