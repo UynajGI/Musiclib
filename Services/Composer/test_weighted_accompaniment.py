@@ -186,12 +186,15 @@ class WeightedAccompanimentTests(unittest.TestCase):
         harmony = ['I', 'V']
         walking = build_score([[48, 52, 43, 47]])
         self.assertEqual(verify_plan(plan.progression(slots, functional=False), walking, harmony)['status'], 'failed')
+        inverted = base.lead_sheet([(2, 'I@1'), (2, 'V')])
+        self.assertIn(dict(kind='harmony_at', bar=0), verify_plan(inverted, walking, harmony)['violations'])
         for target, score, expected in [
                 (plan, walking, [True, True]),
-                (base.lead_sheet([(2, 'I@1'), (2, 'V')]), walking, [False, True]),
+                (inverted, walking, [False, True]),
                 (plan, build_score([[48, 53, 43, 47]]), [False, True]),
                 (plan, build_score([[48, dict(pitch=52, duration=[2, 1]), 47]]), [True, False])]:
             with self.subTest(expected=expected), TemporaryDirectory() as tmp:
+                harmony = [row['choices'][0] for row in target.data['track']]
                 audit = None
                 if root := os.environ.get('COMPOSER_LEAN_ROOT'):
                     audit = audit_generator(target, score, harmony, Path(tmp) / 'Sheet.lean', Path(root))

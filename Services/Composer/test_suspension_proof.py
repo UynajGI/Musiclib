@@ -98,7 +98,8 @@ class SuspensionProof(unittest.TestCase):
         self.assertEqual(cert['source_sha256'], '59a7cf1e4200a6b095be27a31182922dbd7f9423e47811b3db3004a5d03955bf')
         current = generator_certificate(*args)
         self.assertEqual(current['source_sha256'], '97971e593806c0750679874aa07985f7b23fa9a00e75d8d2c12977c15ee528f6')
-        self.assertEqual(set(current['expected']) - set(cert['expected']), {'material_0_checked'})
+        self.assertEqual(set(current['expected']) - set(cert['expected']),
+                         {f'material_{i}_checked' for i in range(4)})
 
     @unittest.skipUnless(os.environ.get('COMPOSER_LEAN_ROOT'), 'requires built Musiclib')
     def test_suspension_kernel(self):
