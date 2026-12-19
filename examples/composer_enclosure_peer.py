@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
+from time import perf_counter_ns
 
 from Services.Composer import Grammar, Note, Plan, enclose, solve, verify_plan
 from Services.Composer.generator_check import midi
@@ -93,10 +94,13 @@ def inspect(context, pattern, events):
     return 'up' if target > second else 'down'
 
 
-def compose(context, pattern, method, seed):
+def compose(context, pattern, method, seed, *, timings_ns=None):
+    started = perf_counter_ns()
     direction = 1 if seed % 2 == 0 else -1
     plan = plan_for(context, pattern, method, direction)
-    result = solve(plan, seed=seed, max_solutions=1, timeout_ms=3000)
+    modeled = perf_counter_ns()
+    result = solve(plan, seed=seed, max_solutions=1, timeout_ms=3000, trace_memory=False)
+    solved = perf_counter_ns()
     if not result.feasible:
         raise ValueError((context, method, seed, result.record['stop']))
     candidate = result.candidates[0]
@@ -109,6 +113,8 @@ def compose(context, pattern, method, seed):
     if (events[target][0] - events[target - 1][0] != direction or
             status not in (('single', 'up', 'down') if method == 'approach' else ('up', 'down'))):
         raise ValueError((context, method, seed, events, status))
+    if timings_ns is not None:
+        timings_ns.update(model=modeled - started, solve=solved - modeled, verify=perf_counter_ns() - solved)
     return dict(seed=seed, direction=direction, score=candidate.score, harmony=harmony, events=events)
 
 

@@ -1001,7 +1001,8 @@ def _restore_search(checkpoint, problem, record, rng):
 def solve(plan: Plan, *, seed: int = 0, order: str = 'smallest_domain', max_nodes: int = 50000,
           max_solutions: int | None = 4, suggest: Callable[[Mapping, str], Iterable] | None = None,
           timeout_ms: int | None = None, propagate: bool = True, resume: dict | None = None,
-          save_state: bool = False, cancel: Callable[[], bool] | None = None) -> Result:
+          save_state: bool = False, cancel: Callable[[], bool] | None = None,
+          trace_memory: bool = True) -> Result:
     if suggest is not None and (save_state or resume is not None):
         raise ValueError('checkpoint requires a deterministic built-in strategy')
     if order not in ('smallest_domain', 'left_to_right', 'harmony_first', 'segmented', 'melody_first'):
@@ -1009,7 +1010,7 @@ def solve(plan: Plan, *, seed: int = 0, order: str = 'smallest_domain', max_node
     if max_nodes < 0 or max_solutions is not None and max_solutions < 1:
         raise ValueError('invalid budget')
     begin = perf_counter()
-    owned = not tracemalloc.is_tracing()
+    owned = trace_memory and not tracemalloc.is_tracing()
     if owned:
         tracemalloc.start()
     try:
@@ -1188,7 +1189,7 @@ def solve(plan: Plan, *, seed: int = 0, order: str = 'smallest_domain', max_node
         for deletion in record['deletions']:
             counts[deletion['rule']] += len(deletion['removed'])
         metrics.update(elapsed_s=perf_counter() - begin, nodes=record['nodes'], deleted=dict(counts),
-                       complete=len(record['complete']), peak_bytes=tracemalloc.get_traced_memory()[1],
+                       complete=len(record['complete']), peak_bytes=tracemalloc.get_traced_memory()[1] if trace_memory else None,
                        budget_exhaustions=int(bounded))
         checkpoint = _checkpoint(problem, record, stack, answers, rng) if stack and save_state else None
         return Result(plan, answers, record, metrics, checkpoint)
