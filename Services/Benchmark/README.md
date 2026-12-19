@@ -23,7 +23,9 @@ python -m Services.Benchmark.study replay-public public-only
 
 重放 `15cd720` 和 `cd7b76e` 的 v1 归档时，使用提交 `cd7b76e` 的历史检查器及相应环境，在该版本的仓库根目录执行下方两条 `replay` 命令。将 `pilot` 替换为对应的归档目录。逐谱核对包含 `certificate` 和 `audit`，跨版本生成的证书差异会使复算失败。
 
-在仓库根目录执行。验收使用 Python 3.12、仓库指定的 Lean 工具链和已构建的 Musiclib。新环境先执行 `lake build`。`pilot` 和 `reference` 须使用新目录。
+在 218 的隔离目录中使用 `cd7b76e` 检查器复算后，`15cd720` 和 `cd7b76e` 两套归档的开发集均有 7/7 题与原记录一致，选模结果均为 `initial`，隐藏集均有 3/3 题与原记录一致。每套归档的 28 个文件在复算前后摘要均未变化。
+
+新建试运行时，在仓库根目录执行以下命令。验收使用 Python 3.12、仓库指定的 Lean 工具链和已构建的 Musiclib。新环境先执行 `lake build`。`pilot` 和 `reference` 须使用新目录。
 
 ```sh
 python -m pip install -r Services/IO/requirements.txt -r Services/Composer/requirements.txt -r Services/Benchmark/requirements.txt
