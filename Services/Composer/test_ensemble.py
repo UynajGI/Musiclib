@@ -42,6 +42,46 @@ class DraftAssignment(unittest.TestCase):
         self.assertEqual(restore_selection(project).candidate.score, chosen.score)
         self.assertEqual(restored.raw, snapshot)
 
+    def test_independent_scores_with_the_same_ids(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from Services.Composer import Draft, read_project, restore_selection, write_project
+
+        high = build_score([[dict(pitch=64, velocity=61, source={'label':'A'}),dict(id='keep',pitch=62)]])
+        low = build_score([[48, None]])
+        materials = {'upper':dict(score=high,parts=['top']), 'lower':dict(score=low,parts=['low'])}
+        before = deepcopy(materials)
+        draft = Draft(self.plan, materials=materials, players=self.players)
+        result, report = draft.solve()
+        candidate, = result.candidates
+        top, bass, _ = candidate.score['voices']
+        self.assertNotEqual(top[0]['id'], bass[0]['id'])
+        self.assertEqual(top[1], high['voices'][0][1])
+        self.assertEqual(bass[1], low['voices'][0][1])
+        self.assertEqual(materials, before)
+        self.assertEqual(Draft.restore(draft.data).solve()[0].candidates, result.candidates)
+        with TemporaryDirectory() as folder:
+            path = Path(folder)/'draft.json'
+            write_project(result.select(candidate).commit(), path)
+            restored = restore_selection(read_project(path)).candidate
+        for name, part in report['placement'].items():
+            line = restored.score['voices'][self.plan.data['names'].index(part)]
+            for event, source in zip(line, before[name]['score']['voices'][0], strict=True):
+                self.assertEqual(dict(event, id=source['id']), source)
+                item = restored.mapping['p:'+event['id']]['item']
+                self.assertEqual(item['origin'], [dict(material=name, source=source['id'])])
+
+    def test_reserved_rhythm_and_generated_ids(self):
+        from Services.Composer import Draft
+        plan = self.plan.rhythm('inner', [[Note(62,2,id='reserved')]])
+        score = build_score([[dict(id='reserved',pitch=48),dict(id='g:top:0:0',pitch=50)]])
+        draft = Draft(plan, materials={'bass':dict(score=score,parts=['low'])}, players=self.players)
+        result, _ = draft.solve()
+        top, low, inner = result.candidates[0].score['voices']
+        self.assertEqual(top[0]['id'], 'g:top:0:0')
+        self.assertEqual(inner[0]['id'], 'reserved')
+        self.assertTrue(all(e['id'].startswith('draft:') for e in low))
+
     def test_distinct_targets_and_budgets(self):
         from Services.Composer import Draft
         high = build_score([[dict(id='first',pitch=64),dict(id='second',pitch=62)]])

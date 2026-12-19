@@ -1,4 +1,4 @@
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from itertools import groupby, product
 import json
@@ -102,7 +102,35 @@ def assign_players(plan, choices, *, registry=None, seed=0, max_assignments=128,
     return _assign(plan, choices, registry, {}, seed, max_assignments, max_nodes, timeout_ms)
 
 
-def _placements(plan, materials, names, choices):
+def _draft_lines(plan, materials, seed):
+    from .generator import compile_plan
+    problem = compile_plan(plan, seed=seed)
+    reserved = {item['id'] or f'g:{key[2:]}:{index}'
+                for key, options in problem.rhythm.items() for option in options
+                for index, item in enumerate(option['items'])}
+    counts = Counter(e['id'] for m in materials.values() for e in m['score']['voices'][0])
+    used = reserved.union(counts)
+    lines = {}
+    for name, material in materials.items():
+        items, _ = _bound_material(material['parts'][0], material['score'], 'exact', plan.boundaries[-1])
+        for item in items:
+            source = item['id']
+            origin = dict(material=name, source=source)
+            item['origin'] = [origin]
+            if counts[source] == 1 and source not in reserved:
+                continue
+            identity = 'draft:' + c.digest(origin)
+            while identity in used:
+                identity += '_'
+            used.add(identity)
+            item['id'] = identity
+            item['fixed'] = dict(item['fixed'], id=identity)
+        lines[name] = items
+    return lines
+
+
+def _placements(plan, materials, names, choices, seed):
+    lines = _draft_lines(plan, materials, seed) if materials else {}
     for targets in product(*(entry['parts'] for entry in materials.values())):
         placement = dict(zip(materials, targets, strict=True))
         if len(set(targets)) != len(targets):
@@ -110,7 +138,7 @@ def _placements(plan, materials, names, choices):
             continue
         fixed = plan
         for name, part in placement.items():
-            fixed = fixed.bind(part, score=materials[name]['score'])
+            fixed = fixed._line(part, lines[name])
         for row in product(*(choices[p] for p in names)):
             yield placement, fixed, dict(zip(names, row, strict=True))
 
@@ -126,7 +154,7 @@ def _assign(plan, choices, registry, materials, seed, max_assignments, max_nodes
     started = perf_counter()
     report = dict(seed=seed,max_assignments=max_assignments,max_nodes=max_nodes,timeout_ms=timeout_ms,
                   attempts=[],nodes=0,status='budget_exhausted')
-    for placement, fixed, assignment in _placements(plan, materials, names, choices):
+    for placement, fixed, assignment in _placements(plan, materials, names, choices, seed):
         remaining = None if timeout_ms is None else timeout_ms-int((perf_counter()-started)*1000)
         if len(report['attempts'])>=max_assignments or report['nodes']>=max_nodes or remaining is not None and remaining<=0:
             return None,report

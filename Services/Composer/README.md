@@ -659,7 +659,7 @@ assert piano is not None and solve(piano, max_solutions=1).feasible
 assert all(row['octaves'] == 0 for row in report['kept'] if row['part'] != 'inner')
 ```
 
-`Draft` 保存未确定的材料归属和配器。每份材料是一条带事件编号、长度与全曲相同的单声部谱线。`parts` 按试配顺序列出尚未绑定材料或节奏的声部。每个声部最多接受一份材料。其余声部、和声及节奏由原计划求解。`max_assignments` 计入声部冲突，每次求解共用节点和时间预算。`report['placement']` 记录实际归属，`report['assignment']` 记录配器。
+`Draft` 保存未确定的材料归属和配器。每份材料是一条带事件编号、长度与全曲相同的单声部谱线。`parts` 按试配顺序列出尚未绑定材料或节奏的声部。每个声部最多接受一份材料。其余声部、和声及节奏由原计划求解。`max_assignments` 计入声部冲突，每次求解共用节点和时间预算。`report['placement']` 记录实际归属，`report['assignment']` 记录配器。各材料事件在生成器 `mapping` 的 `item.origin` 中保留材料名和原编号。材料之间或与计划的候选事件编号冲突时，草稿为相关材料事件分配稳定的新编号，原始谱面保持不变。
 
 ```python
 import json
