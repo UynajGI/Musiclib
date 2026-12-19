@@ -29,7 +29,7 @@ def catalog():
         'edit_lock': _spec('U2', 'parent windows fields', '编辑窗口外属性保留', '存在父版本', '冻结未开放字段',
                            '按事件身份对照父谱、字段和和声', 'python_only'),
         'motion': _spec('U2', 'part weight', '相邻实音半音距离之和', '声部有移动偏好', '加权代价',
-                        '去休止后逐对计算绝对音高差', 'python_only'),
+                        '去休止后逐对计算绝对音高差，核对半音总数与有理代价'),
         'lexicographic_objective': _spec('U2', 'priorities', '非负有理代价的词典序', '软规则分组', '候选排序',
                                          '按组累加复算代价', 'python_only'),
         'domain_optimality': _spec('U2', 'domains budget order', '有限域最优性', '搜索域与停止记录',
@@ -106,7 +106,12 @@ def catalog():
         ('final', 'part degree', '末音音级', '指定声部与落音音级', '提取末个实音及其局部调性'),
         ('harmony_at', 'bars values', '和声位置锁定', '指定和声时段', '核对所选和声符号和锁定值'),
     ]:
-        rules[kind] = _spec('U3', params, theory, condition, hard, extract, 'plan_dependent')
+        rules[kind] = _spec('U3', params, theory, condition, hard, extract,
+                            'plan_dependent' if kind == 'harmony_at' else 'certificate')
+    rules['local_scale_domains'] = _spec('U3', 'key regions', '局部调区音阶', '调内音或末音规则', '确定音级域',
+                                        '按调区投影音阶与音级', 'python_only')
+    rules['score_boundaries_and_chord_domains'] = _spec('U3', 'meter pickup track', '全谱小节线与和弦音',
+                                                        '普通强拍规则', '确定强拍域', '投影强拍与和声', 'python_only')
     for kind, params, theory, condition, extract in [
         ('path_boundary', 'path', '播放边界完整性', '路径有实音', '检查发声事件是否跨选段边界'),
         ('path_breath', 'path breath_seconds', '连续吹奏上限', '指定换气模型', '按演奏者合并连续发声'),

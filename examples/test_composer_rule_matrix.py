@@ -68,6 +68,19 @@ class RuleMatrix(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'audit'):
             rule_matrix(plan, score, ['I'], audit=report)
 
+    def test_ordinary_controls_link_declarations_and_projections(self):
+        from Services.Composer import chord_tone_on_downbeat, final_degree, in_scale, melodic_motion
+
+        plan = self.plan.require(in_scale('hi')).require(final_degree('hi', 1))
+        plan = plan.require(chord_tone_on_downbeat('hi')).prefer(melodic_motion('hi'), Fraction(2, 3))
+        report = rule_matrix(plan, build_score([[64, 60], [48, 48]]), ['I'])
+        for key in ('unmapped_rules', 'unlinked_scope', 'unlinked_declarations', 'missing_controls'):
+            self.assertEqual(report[key], [])
+        for kind in ('motion', 'scale', 'downbeat', 'final'):
+            row = report['rows'][kind]
+            self.assertEqual((row['support'], row['program'], row['audit']), ('certificate', 'evaluated', 'pending'))
+        self.assertEqual(report['rows']['motion']['checks'][0]['cost'], [8, 3])
+
     def test_harmony_and_orchestration(self):
         plan = self.plan.require(bass_on_root()).orchestrate({'hi': 'flute', 'bass': 'cello'}).polyphony()
         report = rule_matrix(plan, build_score([[64, 67], [48, 48]]), ['I'])
