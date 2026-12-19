@@ -167,7 +167,13 @@ class PathMatrix(unittest.TestCase):
         plan = _single_part('A', 4, 'violin').workload(player='P', window_ms=12000, max_active_ms=8000)
         plan = plan.media(fps=24, edges=[('A', 'A')], path=['A', 'A'], check_players=True)
         report = rule_matrix(plan, _score((60, 4)), ['I'])
+        breath = report['rows']['path_breath']
+        self.assertEqual((breath['program'], breath['checks']), ('not_applicable', []))
+        self.assertEqual((breath['declaration'], breath['audit']), ('path_breath_checked', 'pending'))
+        self.assertIn('score', breath['scope'])
         self.assertNotIn('path_breath_checked', report['unlinked_declarations'])
+        self.assertEqual(report['missing'], [])
+        self.assertEqual(report['compliance'], 'passed')
         self.assertIs(self.check_row(report, 'path_workload')['truth'], True)
 
 

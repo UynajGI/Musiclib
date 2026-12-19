@@ -151,8 +151,8 @@ def styled_accompaniment(plan, bass, chords, drums, *, style, seed):
     if any(name not in plan.data['names'] for name in names) or len(set(names)) != len(names):
         raise ValueError('distinct named bass, chord and percussion voices required')
     spans = [(boundary(plan.data, i), boundary(plan.data, i + 1)) for i in range(plan.data['bars'])]
-    meter = plan.data['meter']
-    if len(meter) != 2 or q(meter[0]) * 4 / q(meter[1]) != 4 or any(end - start != 4 for start, end in spans):
+    meters = plan.data.get('meters', [plan.data['meter']])
+    if any(tuple(meter) != (4, 4) for meter in meters) or any(end - start != 4 for start, end in spans):
         raise ValueError('4/4 bars required for accompaniment style')
     harmony = track(plan.data)
     edges = {point for span in spans for point in span}
@@ -171,7 +171,7 @@ def styled_accompaniment(plan, bass, chords, drums, *, style, seed):
             if any(sum(q(units) for _, units in pattern) != 4 for pattern in patterns):
                 raise ValueError('style pattern must cover four beats')
             cycle.append(dict(weights=weights, patterns=patterns))
-        lines = {voice: [] for voice in voices}
+        lines: dict[str, list[Note | Rest]] = {voice: [] for voice in voices}
         choices = []
         for bar, (start, end) in enumerate(spans):
             phase = bar % len(cycle)

@@ -167,10 +167,11 @@ class WeightedAccompanimentTests(unittest.TestCase):
             accompaniment_style('latin')
         with self.assertRaisesRegex(ValueError, 'two percussion voices'):
             styled_accompaniment(base, 'bass', ['root'], ['ride'], style='bossa', seed=1)
-        with self.assertRaisesRegex(ValueError, '4/4 bars'):
-            nonstandard = Plan(key='G major', meter=(3, 4), sections=[('A', 1)], parts={'bass': (36, 47),
-                                  'root': (45, 69), 'ride': (35, 81), 'comp': (35, 81)})
-            styled_accompaniment(nonstandard, 'bass', ['root'], ['ride', 'comp'], style='swing', seed=1)
+        for meter, changes in [((3, 4), None), ((2, 2), None), ((8, 8), None), ((4, 4), {1: (2, 2)})]:
+            with self.subTest(meter=meter, changes=changes), self.assertRaisesRegex(ValueError, '4/4 bars'):
+                nonstandard = Plan(key='G major', meter=meter, meter_changes=changes, sections=[('A', 2)],
+                                   parts={'bass': (36, 47), 'root': (45, 69), 'ride': (35, 81), 'comp': (35, 81)})
+                styled_accompaniment(nonstandard, 'bass', ['root'], ['ride', 'comp'], style='swing', seed=1)
 
     def test_style_changes_reproduce_from_records(self):
         plan = Plan(key='C major', meter=(4, 4), sections=[('A', 2)],
