@@ -845,6 +845,18 @@ python -I examples/verify_holdout.py varied.json varied-results.json
 
 `python -m Services.Composer.comparison --input tasks.json --pair musiclib-results.json other-results.json --output paired.json` 对齐两份 `composer-task-results-v1` 结果。每份结果包含 `engine`、`input_sha256`、`max_nodes`、`timeout_ms` 和 `problems`。题目按 `id`、`family`、`plan_sha256` 匹配，每题 `runs` 按种子配对。可行结果须提供 `solutions`、`first`、`best` 和 `witnesses`，每个见证含谱面、和声及精确代价。配对器复核所有见证，保留缺测、无解、超时与失败记录。`cost_delta` 取左侧最优代价减去右侧最优代价，只有双方都通过复核时才计算。
 
+### Impro-Visor 趋近音对照
+
+从仓库根目录运行。`IMPROVISOR_ROOT` 指向含 `src`、`vocab`、`grammars` 的上游源码目录，`IMPROVISOR_CLASSPATH` 包含其编译类和依赖。使用 OpenJDK 21。计时程序需要 Linux 的处理器亲和性和 `wait4`，`CPU` 为可用逻辑处理器编号。每次指定新的输出目录。
+
+```sh
+python -m examples.composer_enclosure_peer "$IMPROVISOR_ROOT" native --java java --javac javac --classpath "$IMPROVISOR_CLASSPATH"
+python -m examples.composer_enclosure_timing "$IMPROVISOR_ROOT" paired --java java --javac javac --classpath "$IMPROVISOR_CLASSPATH" --cpu "$CPU" --random-mode adapted
+python -m examples.composer_enclosure_timing "$IMPROVISOR_ROOT" repeat --java java --javac javac --classpath "$IMPROVISOR_CLASSPATH" --cpu "$CPU" --random-mode adapted --compare paired
+```
+
+两个入口默认使用 `--random-mode native`，Java 沿用原生随机源，编号仅标识试次并设置 Python 种子。`adapted` 在输出目录编译 `NoteChooser.java` 的副本，每份样本重新设置 `Math.random`，并用它生成局部随机种子。补丁保存在 `NoteChooser.random-source.patch`。计时程序在 `inputs.json` 中记录两侧输入和摘要，`--compare` 要求随机模式、首个编号和样本数一致。`replay.json` 比较剔除计时后的记录，适配模式有差异时命令返回非零状态。原生模式下可按试次比较分布。
+
 ### 可复算规模测试
 
 `composer-scale-v3` 默认包含固定节奏音高分配 `fixed` 和联合求解 `joint`，对 8×2、32×4、128×16、512×32 四档各生成 10 个不同输入。固定节奏每小节一个二选一音高。联合求解每小节有两种节奏、一组四音音域和 I、V 两种和弦，强拍限用和弦内音。两组都采用每声部一条音高硬规则。各小节无跨段依赖，按时间顺序求解，每段覆盖全部声部，段长为 `max(1, cells // voices)` 小节，`--cells` 默认为 64。得到首个可行解后冻结该段，拼接所有段，再对整曲执行 `verify_plan`。
