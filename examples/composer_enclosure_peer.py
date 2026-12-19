@@ -1,5 +1,6 @@
 import argparse
 from collections import Counter
+from difflib import unified_diff
 from fractions import Fraction
 import hashlib
 import json
@@ -20,17 +21,38 @@ TONES = {'C': (0, 4, 7), 'Dm': (2, 5, 9), 'G': (7, 11, 2)}
 PATTERNS = {'boundary': 'C4 X8 A8 C4 R4', 'internal': 'C4 R4 C8 X8 A8 C8'}
 
 
+RANDOM_SOURCE = 'new Random()'
+SEEDED_RANDOM_SOURCE = 'new Random((long) (Math.random() * 0x1.0p48))'
+
+
+def random_source_variant(original, mode):
+    if original.count(RANDOM_SOURCE) != 1:
+        raise ValueError('unexpected NoteChooser random source')
+    if mode == 'native':
+        return original, '# random_mode=native\\n# no source patch applied\\n'
+    if mode != 'adapted':
+        raise ValueError('expected native or adapted random mode')
+    adapted = original.replace(RANDOM_SOURCE, SEEDED_RANDOM_SOURCE)
+    patch = ''.join(unified_diff(original.splitlines(True), adapted.splitlines(True),
+                                 fromfile='NoteChooser.java', tofile='NoteChooser.java.adapted'))
+    return adapted, patch
+
+
 def compile_driver(args):
     driver = Path(__file__).with_name('LickPeer.java').resolve()
     source = args.root / 'src/imp/lickgen/NoteChooser.java'
     original = source.read_text(encoding='utf-8')
-    if original.count('new Random()') != 1:
-        raise ValueError('unexpected NoteChooser random source')
+    selected, patch = random_source_variant(original, args.random_mode)
     adapted = args.output / source.name
-    adapted.write_text(original.replace('new Random()', 'new Random((long) (Math.random() * 0x1.0p48))'),
-                       encoding='utf-8')
+    adapted.write_text(selected, encoding='utf-8')
+    patch_path = args.output / 'NoteChooser.random-source.patch'
+    patch_path.write_text(patch, encoding='utf-8')
     subprocess.run([args.javac, '-proc:none', '-cp', args.classpath, '-d', args.output, adapted, driver], check=True)
-    return [driver, source, adapted, args.output/'LickPeer.class', args.output/'imp/lickgen/NoteChooser.class']
+    args.random_patch = patch_path
+    args.random_source = source
+    args.random_source_sha256 = hashlib.sha256(original.encode()).hexdigest()
+    args.random_compiled_sha256 = hashlib.sha256(selected.encode()).hexdigest()
+    return [driver, source, adapted, patch_path, args.output/'LickPeer.class', args.output/'imp/lickgen/NoteChooser.class']
 
 
 def native_body(pattern, narrow):

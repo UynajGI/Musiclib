@@ -1,6 +1,7 @@
 import json
 import unittest
 
+from examples.composer_enclosure_peer import random_source_variant
 from examples.composer_enclosure_timing import (
     METHODS, SUCCESS, indices, paired, parse, signature, summarize, worker,
 )
@@ -9,6 +10,17 @@ from io import StringIO
 
 
 class EnclosureTiming(unittest.TestCase):
+    def test_native_source_is_unchanged_and_adapted_patch_is_reproducible(self):
+        original = 'class NoteChooser { Random random = new Random(); }\n'
+        native, native_patch = random_source_variant(original, 'native')
+        adapted, adapted_patch = random_source_variant(original, 'adapted')
+        self.assertEqual(native, original)
+        self.assertIn('no source patch applied', native_patch)
+        self.assertEqual(adapted.count('new Random()'), 0)
+        self.assertIn('new Random((long) (Math.random() * 0x1.0p48))', adapted)
+        self.assertIn('NoteChooser.java.adapted', adapted_patch)
+        self.assertNotEqual(native_patch, adapted_patch)
+
     def test_out_of_register_timeout_and_not_run_remain_in_denominator(self):
         events = [[57, 120], [None, 120], [52, 60], [46, 60], [47, 60], [48, 60]]
         record = dict(seed=18, context='Dm,C', events=events, model_ns=1, render_ns=2, encode_ns=3, total_ns=6)

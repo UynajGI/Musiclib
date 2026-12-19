@@ -228,6 +228,7 @@ def main():
     parser.add_argument('--batch-size', type=int, default=10)
     parser.add_argument('--timeout', type=float, default=180)
     parser.add_argument('--compare', type=Path)
+    parser.add_argument('--random-mode', choices=('native', 'adapted'), default='native')
     args = parser.parse_args()
     if min(args.count, args.batch_size, args.timeout) <= 0 or not isfinite(args.timeout):
         parser.error('positive sample count, batch size and finite timeout required')
@@ -243,8 +244,11 @@ def main():
     sources.extend(p for path in args.classpath.split(os.pathsep)
                    if (p := Path(path)/'imp/lickgen/LickGen.class').is_file())
     meta = dict(first=args.seed_start, count=args.count, batch_size=args.batch_size, cpu=args.cpu, timeout=args.timeout,
+                random_mode=args.random_mode, random_source_patch=str(args.random_patch),
+                random_source_sha256=args.random_source_sha256, random_compiled_sha256=args.random_compiled_sha256,
                 patterns=PATTERNS, contexts=CONTEXTS, register=REGISTER, classpath=args.classpath,
                 sha256={str(p): digest(p) for p in sources}, seed_scope='Math.random and NoteChooser per sample',
+                failure_denominator='Every requested seed remains in outcomes, including failed, invalid, timeout and not_run.',
                 difference='Musiclib minus Java. Paired percentile bootstrap by seed, 10000 draws, RNG seed 0',
                 timing='All timed samples including out-of-range. Common checks outside sample time.')
     (args.output/'inputs.json').write_text(json.dumps(meta, indent=2), encoding='utf-8')
@@ -262,10 +266,13 @@ def main():
         original = replay(args.compare.resolve())
         repeated = replay(args.output)
         matches = {m: sum(row == original[m].get(k) for k, row in group.items()) for m, group in repeated.items()}
-        result = dict(matches=matches, equal=original == repeated, reference=str(args.compare.resolve()))
+        equal = original == repeated
+        result = dict(random_mode=args.random_mode, cross_process_replay=True, matches=matches,
+                      equal=equal, reference=str(args.compare.resolve()),
+                      deterministic_required=args.random_mode == 'adapted')
         (args.output/'replay.json').write_text(json.dumps(result, indent=2), encoding='utf-8')
-        if original != repeated:
-            raise SystemExit('non-timing output mismatch')
+        if args.random_mode == 'adapted' and not equal:
+            raise SystemExit('adapted random mode is not reproducible')
     if any(s['process_failures'] or any(k in s['outcomes'] for k in ('invalid', 'failed', 'missing', 'not_run'))
            for s in summary['methods'].values()):
         raise SystemExit('generation failures recorded')
