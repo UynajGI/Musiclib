@@ -52,11 +52,23 @@ def check(bundle, report):
     tasks = bundle['problems']
     if digest(tasks) != bundle['sha256'] or bundle['sha256'] != report['input_sha256']:
         raise ValueError('task collection digest mismatch')
-    groups: dict[int, dict[str, dict]] = {i:{} for i in range(24)}
+    indices = bundle.get('indices', list(range(24)))
+    if (not isinstance(indices, list) or len(indices) != 24
+            or any(type(i) is not int or i < 0 for i in indices) or len(set(indices)) != 24):
+        raise ValueError('invalid holdout group indices')
+    groups: dict[int, dict[str, dict]] = {i: {} for i in indices}
     for task in tasks:
         if digest(task['plan']) != task['plan_sha256']:
             raise ValueError('plan digest mismatch')
-        groups[int(task['id'].split('-')[-1])][task['family']] = task['plan']
+        family = task['family']
+        index = int(task['id'].rsplit('-', 1)[-1])
+        if index not in groups or task['id'] != f'held-{family}-{index}' or family in groups[index]:
+            raise ValueError('invalid holdout task group')
+        groups[index][family] = task['plan']
+    families = {'generate', 'joint', 'harmonize', 'counterpoint', 'continue', 'rewrite',
+                'transform', 'orchestrate', 'accompany', 'meter', 'mode', 'exchange'}
+    if any(group.keys() != families for group in groups.values()):
+        raise ValueError('incomplete task collection')
     targets = {f'held-{family}-{i}':values for i,g in groups.items() for family,values in expected(g,i)}
     if len(tasks)!=len(targets) or {p['id'] for p in tasks} != set(targets):
         raise ValueError('incomplete task collection')
