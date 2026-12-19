@@ -3,7 +3,7 @@ import importlib.util
 from pathlib import Path
 import unittest
 
-from Services.Composer import Plan, build_score, evidence_coverage
+from Services.Composer import Plan, build_score
 from examples.composer_rule_matrix import rule_matrix
 
 
