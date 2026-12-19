@@ -816,7 +816,7 @@ python Services/Composer/portfolio.py _out/portfolio-probability --backend proba
 
 [公理设计与验收](DESIGN.md) 记录了实验的样本范围、对照矩阵和测量方法。`experiments.py` 输出本次测量，发布时将其与 Git 提交号一同保存。`test_workflows.py` 检查 CLI 和 SDK 的四重奏流程。`test_repertoire.py` 检查材料替换、同题改写、越界及证据失效。`test_release.py` 检查离线重建、排名和包内文件。`test_composer.py` 检查项目和格式的兼容性。
 
-带输入的交付包在 `runtime.json` 中记录 `source_manifest_version=14` 和逐文件 SHA-256。源码包括 `section_search.py` 及 `Services/IO/` 下的 MusicXML、LilyPond 和 MIDI 模块。`replay` 复核完整清单、源码摘要和重建结果，并按历史清单读取无版本号的旧包。`rerun` 要求本地源码、输入、依赖和 Python 版本与打包时一致。MIDI 读写需要安装 `mido`。
+带输入的交付包在 `runtime.json` 中记录 `source_manifest_version=15` 和逐文件 SHA-256。冻结源码包括 `section_search.py`、`exchange_evidence.py` 及 `Services/IO/` 下的 MusicXML、LilyPond 和 MIDI 模块。`replay` 按交付版本核对完整文件集合、源码摘要和重建结果，兼容版本 14 和无版本号的历史包。`rerun` 要求本地源码、输入、依赖和 Python 版本与打包时一致。MIDI 读写需要安装 `mido`。
 
 ### 固定输入的小规模任务集
 
