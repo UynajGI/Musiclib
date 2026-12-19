@@ -314,6 +314,27 @@ def _terminal(token):
     return None
 
 
+class _JavaRandom:
+    _multiplier = 0x5DEECE66D
+    _mask = (1 << 48) - 1
+
+    def __init__(self, seed):
+        self.state = (seed ^ self._multiplier) & self._mask
+
+    def _next(self, bits):
+        self.state = (self.state * self._multiplier + 11) & self._mask
+        return self.state >> (48 - bits)
+
+    def next_double(self):
+        return ((self._next(26) << 27) + self._next(27)) / (1 << 53)
+
+
+class _SampleRejected(ValueError):
+    def __init__(self, cuts, trace):
+        super().__init__('grammar sampling budget exhausted: ' + str(dict(cuts)))
+        self.trace = trace
+
+
 @dataclass(frozen=True)
 class Grammar:
     length: object
@@ -328,9 +349,12 @@ class Grammar:
     limit: int = 4096
     truncate: bool = False
     source_lines: dict | None = None
+    java_weights: dict | None = None
 
     def _settings(self):
         settings = dict(vars(self), length=pair(self.length))
+        if self.java_weights is None:
+            del settings['java_weights']
         if self.source_lines is None:
             del settings['source_lines']
         return settings
@@ -340,11 +364,15 @@ class Grammar:
         return cls(length, {'bar': alternatives}, **settings)
 
     @classmethod
-    def from_improvisor(cls, text: str, *, start: str, length, version: str, **settings) -> Grammar:
+    def from_improvisor(cls, text: str, *, start: str, length, version: str,
+                        random_mode: str = 'python', **settings) -> Grammar:
+        if random_mode not in ('python', 'java'):
+            raise ValueError('expected python or java random mode')
+        java_weights: dict[str, list[float]] | None = {} if random_mode == 'java' else None
         if not version.strip():
             raise ValueError('grammar version required')
-        rules = {}
-        unsupported = {}
+        rules: dict[str, list[tuple[str, list[str], int]]] = {}
+        unsupported: dict[str, int] = {}
         recursive = []
         base = None
         symbol = re.escape(start)
@@ -374,10 +402,10 @@ class Grammar:
                 continue
             match = re.fullmatch(r'\(rule \((\w+)\) \(([^()]*)\) ([^()\s]+)\)', line)
             if not match:
-                name = re.match(r'\((?:rule|base) \((\w+)', line)
-                if name is None:
+                header = re.match(r'\((?:rule|base) \((\w+)', line)
+                if header is None:
                     raise ValueError(f'invalid grammar production at line {number}')
-                unsupported.setdefault(name[1], number)
+                unsupported.setdefault(header[1], number)
                 continue
             rules.setdefault(match[1], []).append((match[3], match[2].split(), number))
         if base or recursive:
@@ -388,7 +416,7 @@ class Grammar:
             if slots <= 0 or slots.denominator != 1:
                 raise ValueError('expected positive integral Impro-Visor slots')
             remaining = [int(slots)]
-            seen = set()
+            seen: set[int] = set()
             while remaining:
                 left = remaining.pop()
                 if left in seen:
@@ -408,7 +436,7 @@ class Grammar:
             settings['truncate'] = True
         productions = {}
         sources = {}
-        pending = [(start, None)]
+        pending: list[tuple[str, int | None]] = [(start, None)]
         while pending:
             name, caller = pending.pop()
             if name in productions:
@@ -439,18 +467,24 @@ class Grammar:
                 options.append((weight,' '.join(tokens)))
             total = sum(w for w,_ in options)
             productions[name] = [[pair(w/total),body] for w,body in options]
-        return cls(length,productions,start=start,version=version,source_lines=sources,**settings)
+            if java_weights is not None:
+                java_weights[name] = [float(w) for w, _ in options]
+        return cls(length, productions, start=start, version=version, source_lines=sources,
+                   java_weights=java_weights, **settings)
 
     def sample(self, *, seed: int, context=None, attempts: int = 64) -> tuple[Grammar, dict]:
         from random import Random
-        if type(seed)!=int or type(attempts)!=int or attempts<1:
+        if type(seed) is not int or type(attempts) is not int or attempts < 1:
             raise ValueError('integer seed and positive attempt budget required')
-        rng = Random(seed)
-        rejected = Counter()
+        rng = Random(seed) if self.java_weights is None else _JavaRandom(seed)
+        rejected: Counter[str] = Counter()
+        last: dict | None = {} if self.java_weights is not None else None
         for attempt in range(attempts):
-            rows,cuts = self._derive(context or {},rng)
+            rows,cuts = self._derive(context or {}, rng, last)
             rejected.update(cuts)
             if not rows:
+                if last is not None:
+                    raise _SampleRejected(rejected, last)
                 continue
             row, = rows
             body = ' '.join(f'{role}({q(d)})' for role,d in row['events'])
@@ -460,11 +494,14 @@ class Grammar:
             if 'source_lines' in row:
                 trace['source_lines'] = row['source_lines']
                 sources = {'bar': [row['source_lines'][:]]}
-            return replace(self,start='bar',productions={'bar':[[1,body]]},source_lines=sources), trace
+            if last is not None:
+                trace['random_mode'] = 'java'
+            return replace(self, start='bar', productions={'bar': [[1, body]]}, source_lines=sources,
+                           java_weights=None), trace
         raise ValueError('grammar sampling budget exhausted: '+str(dict(rejected)))
 
     def expand(self, *, context=None, optional=False):
-        rows,cuts = self._derive(context or {},None)
+        rows,cuts = self._derive(context or {}, None, None)
         if not rows:
             if optional and cuts.keys() == {'context'}:
                 return []
@@ -474,17 +511,25 @@ class Grammar:
             row.update(probability=pair(q(row['weight']) / total), cuts=dict(cuts))
         return rows
 
-    def _derive(self,context,rng):
+    def _derive(self, context, rng, last):
         if self.direction not in (-1, 1) or min(self.depth, self.max_events, self.limit) <= 0:
             raise ValueError('invalid grammar bounds')
         length = q(self.length)
-        pending = [([self.start], [], [], Fraction(1), [0], Fraction(0))]
-        rows, cuts, steps = [], Counter(), 0
+        pending: list[tuple[list[str], list, list, Fraction, list[int], Fraction]] = [
+            ([self.start], [], [], Fraction(1), [0], Fraction(0))]
+        rows, steps = [], 0
+        cuts: Counter[str] = Counter()
         while pending:
             steps += 1
             if steps > self.limit:
                 raise ValueError('grammar expansion budget exceeded')
             tokens, events, tree, weight, levels, elapsed = pending.pop()
+            if last is not None:
+                last.update(tree=tree, events=events, random_mode='java')
+                if elapsed > length and self.truncate:
+                    last['events'] = events[:-1]
+                    cuts['length'] += 1
+                    continue
             if len(events) > self.max_events or elapsed > length:
                 cuts['length_or_events'] += 1
                 continue
@@ -525,7 +570,13 @@ class Grammar:
                 options.append((i,w,body))
             if rng is not None and options:
                 bounds = _tickets(tuple(w for _, w, _ in options))
-                index = bisect_right(bounds, rng.randrange(bounds[-1]))
+                if self.java_weights is None:
+                    index = bisect_right(bounds, rng.randrange(bounds[-1]))
+                else:
+                    # Grammar.findRule accumulates doubles in source order, including singleton rules.
+                    offsets = list(accumulate(self.java_weights[head][j] for j, _, _ in options))
+                    draw = rng.next_double() * offsets[-1]
+                    index = min(bisect_right(offsets, draw), len(options) - 1)
                 i, _, body = options[index]
                 width = bounds[index] - (bounds[index-1] if index else 0)
                 options = [(i, Fraction(width, bounds[-1]), body)]

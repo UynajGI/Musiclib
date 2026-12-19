@@ -11,6 +11,48 @@ from Services.Composer import Grammar
 
 
 class GrammarPeerTest(unittest.TestCase):
+    def test_java_entry_draw_order_and_single_attempt(self):
+        source = '(rule (entry) (Seg2) 1.0)\n(rule (Seg2) (C2) 0.25)\n(rule (Seg2) (A2) 0.75)'
+        args = dict(start='entry', length='2', version='sample')
+        with self.assertRaisesRegex(ValueError, 'random mode'):
+            Grammar.from_improvisor(source, random_mode='unknown', **args)
+        default = Grammar.from_improvisor(source, **args)
+        explicit = Grammar.from_improvisor(source, random_mode='python', **args)
+        self.assertNotIn('java_weights', default._settings())
+        self.assertEqual([attempt(default, s) for s in range(64)], [attempt(explicit, s) for s in range(64)])
+        java = Grammar.from_improvisor(source, random_mode='java', **args)
+        self.assertEqual(java.expand(), default.expand())
+        frozen, trace = java.sample(seed=0)
+        self.assertEqual(trace['random_mode'], 'java')
+        self.assertEqual(trace['tree'], [['entry', 0, 0], ['Seg2', 0, 1]])
+        self.assertEqual(trace['source_lines'], [1, 2])
+        self.assertEqual(trace['branch_probability'], [1, 4])
+        self.assertEqual(trace['events'], [['C', [2, 1]]])
+        self.assertEqual(frozen.expand()[0]['events'], trace['events'])
+        self.assertEqual(trace, java.sample(seed=1 << 48)[1] | {'seed': 0})
+        self.assertEqual(attempt(java, 0), dict(trace, status='accepted'))
+        with self.assertRaisesRegex(ValueError, "'approach_without_target': 1"):
+            java.sample(seed=1)
+        rejected = attempt(java, 1)
+        self.assertEqual(rejected['events'], [['A', [2, 1]]])
+        self.assertEqual(rejected['tree'][-1], ['Seg2', 1, 1])
+        self.assertEqual(rejected['attempts'], 1)
+
+    def test_comparison_reports_disagreement_and_missing_trajectories(self):
+        source = '(rule (Seg2) (R4 C2) 1.0)'
+        rows, process = composer_batch(source, 'Seg2', 2, 'test', [0, 1, 2, 3], 30, random_mode='java')
+        self.assertEqual(process['returncode'], 0, process['stderr'])
+        self.assertEqual(rows[0]['events'], [['R', [1, 1]]])
+        self.assertEqual(rows[0]['cuts'], {'length': 1})
+        self.assertEqual(rows[0]['tree'], [['P', 0, 0], ['Seg2', 0, 1]])
+        foreign = [['R4'], ['C4'], ['C2'], dict(status='not_run')]
+        summary, trials, _, _ = compare(foreign, rows, 2, True)
+        self.assertEqual(summary['trajectory'], dict(matched=1, mismatched=2, unavailable=1))
+        self.assertEqual(summary['feasibility'], dict(matched=2, mismatched=1, unavailable=1))
+        self.assertEqual(summary['cut'], summary['feasibility'])
+        self.assertIsNone(trials[-1]['trajectory_match'])
+        self.assertIsNone(trials[-1]['feasibility_match'])
+
     def test_one_attempt_and_paired_resampling(self):
         grammar = Grammar.bar(2, [[1, 'A(1) R(1)'], [1, 'C(2)']])
         records = [attempt(grammar, seed) for seed in range(32)]
@@ -86,6 +128,29 @@ class GrammarPeerTest(unittest.TestCase):
             self.assertEqual(summary['native_outcomes'], {status: 1, 'not_run': 2})
             self.assertEqual(summary['native_rejected'], 0)
             self.assertEqual(summary['native_unsuccessful_rate'], 1)
+
+    @unittest.skipUnless(all(os.environ.get(key) for key in ('IMPROVISOR_GRAMMAR', 'IMPROVISOR_CLASSPATH',
+                                                             'IMPROVISOR_JAVA')), 'requires Impro-Visor and OpenJDK')
+    def test_java_seeded_trajectories(self):
+        with TemporaryDirectory() as folder:
+            for mode, lengths in (('segment', (2, 4)), ('recursive', (3, 4, 8))):
+                output = Path(folder) / mode
+                cmd = [sys.executable, '-m', 'examples.composer_grammar_peer', os.environ['IMPROVISOR_GRAMMAR'],
+                       str(output), '--classpath', os.environ['IMPROVISOR_CLASSPATH'], '--java',
+                       os.environ['IMPROVISOR_JAVA'], '--count', '256', '--batch-timeout', '30', '--paired-seeds',
+                       '--seed', '9127', '--random-mode', 'java']
+                if mode == 'recursive':
+                    cmd.append('--recursive')
+                subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
+                for beats in lengths:
+                    summary = json.loads((output / f'distribution{beats}.json').read_bytes())
+                    self.assertEqual(summary['random_mode'], 'java')
+                    self.assertEqual(summary['total_variation'], 0)
+                    for key in ('feasibility', 'cut', 'trajectory'):
+                        self.assertEqual(summary[key], dict(matched=256, mismatched=0, unavailable=0))
+                    rows = json.loads((output / f'musiclib{beats}.json').read_bytes())
+                    self.assertTrue(all(r['attempts'] == 1 and 'events' in r for r in rows))
+                    self.assertTrue(any(r['status'] == 'rejected' for r in rows))
 
     @unittest.skipUnless(all(os.environ.get(key) for key in ('IMPROVISOR_GRAMMAR', 'IMPROVISOR_CLASSPATH',
                                                              'IMPROVISOR_JAVA')), 'requires Impro-Visor and OpenJDK')
