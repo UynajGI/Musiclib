@@ -107,20 +107,6 @@ class Fit:
     penalty: np.ndarray
     message: str
 
-    def leave_one_out(self, y):
-        x, m = binary(y)
-        z, lw = quadrature(self.nodes)
-        logits = (z[:, None]-self.b)*self.a
-        softplus = np.logaddexp(0, logits)
-        full = x @ logits.T - m @ softplus.T + lw
-        result = np.empty_like(x)
-        for j in range(x.shape[1]):
-            rest = full - x[:, j:j+1]*logits[:, j] + m[:, j:j+1]*softplus[:, j]
-            posterior_mass = np.exp(rest-logsumexp(rest, axis=1, keepdims=True))
-            result[:, j] = posterior_mass @ z
-        result[m.sum(1)[:, None] == m] = np.nan
-        return result
-
     def ability(self, y):
         x, m = binary(y)
         if m.shape[1] != len(self.b):

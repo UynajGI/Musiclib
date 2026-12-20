@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from Services.Benchmark.v3.calibration import analyze, connected, matrix
+from Services.Benchmark.v3.calibration import analyze, connected, leave_one_out, matrix
 from Services.Benchmark.v3.simulate import generate
 from Services.Benchmark.v3.statistics import adjust, crossed, icc, link, power
 
@@ -42,9 +42,9 @@ class StatisticsTest(unittest.TestCase):
         from Services.Benchmark.v3.statistics import dif
         y, _, _, _ = generate(15, 150, 10, 'rasch', 'normal')
         est = fit(y, 'rasch')
-        matched = est.leave_one_out(y)
+        matched = leave_one_out(est, y)
         y[:,0] = 1-y[:,0]
-        np.testing.assert_allclose(matched[:,0], est.leave_one_out(y)[:,0], atol=1e-10)
+        np.testing.assert_allclose(matched[:,0], leave_one_out(est,y)[:,0], atol=1e-10)
         ability = np.tile(np.linspace(-2,2,500),2)
         labels = np.repeat([0,1],500)
         rng = np.random.default_rng(92)

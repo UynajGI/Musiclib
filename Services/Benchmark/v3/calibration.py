@@ -1,11 +1,26 @@
 from collections import Counter
 
 import numpy as np
-from scipy.special import expit
+from scipy.special import expit, logsumexp
 
-from .irt import empirical, fit
+from .irt import binary, empirical, fit, quadrature
 from .simulate import residual_statistics
 from .statistics import dif, link, prediction
+
+
+def leave_one_out(est, y):
+    x, m = binary(y)
+    z, lw = quadrature(est.nodes)
+    logits = (z[:, None]-est.b)*est.a
+    softplus = np.logaddexp(0, logits)
+    full = x @ logits.T - m @ softplus.T + lw
+    result = np.empty_like(x)
+    for j in range(x.shape[1]):
+        rest = full - x[:, j:j+1]*logits[:, j] + m[:, j:j+1]*softplus[:, j]
+        posterior_mass = np.exp(rest-logsumexp(rest, axis=1, keepdims=True))
+        result[:, j] = posterior_mass @ z
+    result[m.sum(1)[:, None] == m] = np.nan
+    return result
 
 
 def connected(y):
@@ -105,7 +120,7 @@ def analyze(models, items, outcomes, runs, seed, thresholds=None):
                     regularized_delta_b=(alt.b-est.b).tolist(), regularized_delta_loga=np.log(alt.a/est.a).tolist(),
                     fit=diag, residual_limits=limit, residual_alerts=warnings, dependent_pairs=pairs,
                     infit=infit.tolist(), residual_q3=q3.tolist(), information=info,
-                    calibration=abilities(est, calibration, roster), dif=dif(calibration, est.leave_one_out(calibration), groups, ids))
+                    calibration=abilities(est, calibration, roster), dif=dif(calibration, leave_one_out(est, calibration), groups, ids))
         result['fits'][model] = data
         if not held or not ref.any() or not target.any():
             continue
