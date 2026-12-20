@@ -1,0 +1,46 @@
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from Services.Benchmark.benchmark import digest
+from Services.Benchmark.v3.bank import synthetic
+from Services.Benchmark.v3.learners import train
+from Services.Benchmark.v3.pilot import invoke, read, save
+from Services.Benchmark.v3.private import audit, freeze, load, requests
+
+
+class PrivateTest(unittest.TestCase):
+    def test_competing_submissions(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)/'private'
+            records = synthetic(10, 315)
+            weights = train('markov', [r for r in records if r['split'] == 'train'])
+            model = dict(lineage='single', family='markov', kind='learned', role='calibration',
+                         weights=digest(weights), configuration='greedy', adapter='builtin', format='ScoreData',
+                         exposure='verified', pretraining='none', license='project-generated', track='raw',
+                         assigned=[r['id'] for r in records if r['split'] in ('reference','target')])
+            binding = freeze(root, records, [model])
+            manifest, tasks = load(root, binding)
+            batch = requests(model, tasks)
+            raw = invoke(weights, batch)
+            response = dict(model=digest(model), responses=[dict(**row, request=digest(q), status='returned', tokens=0, cost=0)
+                                                            for row,q in zip(raw, batch, strict=True)])
+            path = Path(temp)/'submission.json'
+            save(path, response)
+            cmd = [sys.executable, '-m', 'Services.Benchmark.v3.private', 'submit', str(root),
+                   '--binding', binding, '--lineage', 'single', '--input', str(path)]
+            workers = [subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for _ in range(2)]
+            results = [worker.communicate(timeout=90) for worker in workers]
+            self.assertEqual(sum(worker.returncode == 0 for worker in workers), 1, results)
+            receipt = next(out.strip() for out, _ in results if out.strip())
+            self.assertEqual(audit(root, binding, {'single':receipt})['status'], 'insufficient')
+            with self.assertRaises(ValueError):
+                train('ridge', manifest['records'])
+            changed = read(root/'manifest.json')
+            changed['roster'][0]['configuration'] = 'changed'
+            (root/'manifest.json').unlink()
+            save(root/'manifest.json', changed)
+            with self.assertRaisesRegex(ValueError, 'manifest mismatch'):
+                load(root, binding)

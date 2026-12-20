@@ -1,0 +1,154 @@
+import argparse
+import json
+from pathlib import Path
+
+from ..benchmark import digest, task_request
+from .bank import score_response
+from .calibration import analyze, matrix
+from .pilot import BUDGET, prepare, read, save
+
+
+def assignments(records, roster):
+    items = [dict(id=r['id'], source=r['work'], parent=r['parent'], scale='melody', form=r['split'])
+             for r in records if r['split'] in ('reference', 'target')]
+    keys = {i['id'] for i in items}
+    if {i['form'] for i in items} != {'reference', 'target'} or not roster:
+        raise ValueError('both forms and a roster are required')
+    for field in ('lineage', 'weights'):
+        if len({m[field] for m in roster}) != len(roster):
+            raise ValueError('duplicate lineage or weights')
+    for m in roster:
+        if not all(isinstance(m.get(k), str) and m[k].strip() for k in ('lineage','family','weights','pretraining','format','adapter','license','configuration')):
+            raise ValueError('missing model provenance')
+        if m['track'] != 'raw' or m['format'] != 'ScoreData' or m['exposure'] not in ('verified', 'unknown'):
+            raise ValueError('unknown track, format or exposure')
+        if not set(m['assigned']) <= keys or len(set(m['assigned'])) != len(m['assigned']) or not m['assigned']:
+            raise ValueError('invalid assignment')
+    matrix(roster, items, {(m['lineage'], k):'planned' for m in roster for k in keys})
+    return items
+
+
+def freeze(root, records, roster):
+    items = assignments(records, roster)
+    tasks, protocol = prepare(records, 0)
+    manifest = dict(roster=roster, items=items, records=records, protocol=protocol)
+    root.mkdir(mode=0o700, parents=True, exist_ok=False)
+    save(root/'manifest.json', manifest)
+    return digest(manifest)
+
+
+def load(root, binding):
+    manifest = read(root/'manifest.json')
+    if digest(manifest) != binding:
+        raise ValueError('frozen manifest mismatch')
+    tasks, protocol = prepare(manifest['records'], 0)
+    if digest(protocol) != digest(manifest['protocol']):
+        raise ValueError('runtime changed')
+    return manifest, tasks
+
+
+def requests(model, tasks):
+    return [task_request(tasks[k], BUDGET) for k in model['assigned']]
+
+
+def check(model, tasks, submission):
+    if set(submission) != {'model', 'responses'} or submission['model'] != digest(model):
+        raise ValueError('unknown model configuration')
+    result = {}
+    for request, row in zip(requests(model, tasks), submission['responses'], strict=True):
+        name = request['task_id']
+        if set(row) != {'request', 'status', 'score', 'elapsed_ns', 'cpu_ns', 'tokens', 'cost'} or row['request'] != digest(request):
+            raise ValueError('request mismatch or unverified score fields')
+        if any(type(row[k]) is not int or row[k] < 0 for k in ('elapsed_ns', 'cpu_ns', 'tokens', 'cost')):
+            raise ValueError('invalid usage')
+        status = row['status']
+        if status not in ('returned', 'refused', 'timeout', 'invalid', 'infrastructure'):
+            raise ValueError('invalid submission status')
+        score = row['score']
+        if status != 'returned':
+            if score is not None:
+                raise ValueError('non-returned output must be null')
+            result[name] = dict(success='infrastructure' if status == 'infrastructure' else 0, reason=status)
+            continue
+        if row['elapsed_ns'] > 10**9 * BUDGET['max_seconds_per_task']:
+            result[name] = dict(success=0, reason='timeout')
+            continue
+        if not isinstance(score, dict) or set(score) != {'voices', 'version'} or not isinstance(score['voices'], list):
+            result[name] = dict(success=0, reason='invalid')
+            continue
+        if any(not isinstance(v, list) for v in score['voices']) or sum(map(len, score['voices'])) > BUDGET['max_events']:
+            result[name] = dict(success=0, reason='invalid_or_over_budget')
+            continue
+        result[name] = score_response(tasks[name], score)
+    return result
+
+
+def model_for(manifest, lineage):
+    model = next((m for m in manifest['roster'] if m['lineage'] == lineage), None)
+    if model is None:
+        raise ValueError('unknown lineage')
+    return model
+
+
+def submit(root, binding, lineage, submission):
+    manifest, tasks = load(root, binding)
+    model = model_for(manifest, lineage)
+    audit = check(model, tasks, submission)
+    return save(root/(digest(model)+'.json'), dict(binding=binding, submission=submission, audit=audit))
+
+
+def audit(root, binding, receipts, thresholds=None):
+    manifest, tasks = load(root, binding)
+    roster = manifest['roster']
+    items = manifest['items']
+    if set(receipts) != {m['lineage'] for m in roster}:
+        raise ValueError('incomplete submission receipts')
+    outcomes = {}
+    for model in roster:
+        lineage = model['lineage']
+        path = root/(digest(model)+'.json')
+        import hashlib
+        payload = path.read_bytes()
+        if hashlib.sha256(payload).hexdigest() != receipts[lineage]:
+            raise ValueError('ledger changed')
+        record = json.loads(payload)
+        checked = check(model, tasks, record['submission'])
+        if digest(checked) != digest(record['audit']) or record['binding'] != binding:
+            raise ValueError('audit mismatch')
+        for i in items:
+            key = i['id']
+            outcomes[lineage, key] = checked[key]['success'] if key in checked else 'planned'
+    valid = [m for m in roster if m['exposure'] == 'verified']
+    known = {m['lineage'] for m in valid}
+    if not any(m['role'] == 'calibration' for m in valid):
+        return dict(status='insufficient', reason='no verified calibration models', excluded=len(roster))
+    result = analyze(valid, items, {k:v for k,v in outcomes.items() if k[0] in known}, 5000, 23, thresholds)
+    result.update(binding=binding, excluded=[m['lineage'] for m in roster if m['exposure'] == 'unknown'],
+                  receipts=digest(receipts), scope='private')
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('action', choices=('freeze','requests','submit','audit'))
+    parser.add_argument('root', type=Path)
+    parser.add_argument('--binding')
+    parser.add_argument('--lineage')
+    parser.add_argument('--input', type=Path)
+    parser.add_argument('--output', type=Path)
+    parser.add_argument('--roster', type=Path)
+    args = parser.parse_args()
+    if args.action == 'freeze':
+        print(freeze(args.root, read(args.input), read(args.roster)))
+    elif args.action == 'requests':
+        manifest, tasks = load(args.root, args.binding)
+        model = model_for(manifest, args.lineage)
+        print(save(args.output, dict(model=digest(model), requests=requests(model, tasks))))
+    elif args.action == 'submit':
+        print(submit(args.root, args.binding, args.lineage, read(args.input)))
+    else:
+        print(save(args.output, audit(args.root, args.binding, read(args.input))))
+
+
+if __name__ == '__main__':
+    main()
