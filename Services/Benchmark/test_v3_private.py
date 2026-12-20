@@ -21,7 +21,9 @@ class PrivateTest(unittest.TestCase):
                          weights=digest(weights), configuration='greedy', adapter='builtin', format='ScoreData',
                          exposure='verified', pretraining='none', license='project-generated', track='raw',
                          assigned=[r['id'] for r in records if r['split'] in ('reference','target')])
-            binding = freeze(root, records, [model])
+            other = train('ridge', [r for r in records if r['split'] == 'train'])
+            held = dict(model, lineage='held', family='ridge', role='validation', weights=digest(other))
+            binding = freeze(root, records, [model, held])
             manifest, tasks = load(root, binding)
             batch = requests(model, tasks)
             raw = invoke(weights, batch)
@@ -35,7 +37,16 @@ class PrivateTest(unittest.TestCase):
             results = [worker.communicate(timeout=90) for worker in workers]
             self.assertEqual(sum(worker.returncode == 0 for worker in workers), 1, results)
             receipt = next(out.strip() for out, _ in results if out.strip())
-            self.assertEqual(audit(root, binding, {'single':receipt})['status'], 'insufficient')
+            from Services.Benchmark.v3.private import submit
+            with self.assertRaises(FileNotFoundError):
+                submit(root, binding, 'held', response)
+            audit(root, binding, {'single':receipt}, seal=True)
+            raw = invoke(other, batch)
+            validation = dict(model=digest(held), responses=[dict(**row, request=digest(q), status='returned', tokens=0, cost=0)
+                                                              for row,q in zip(raw, batch, strict=True)])
+            other_receipt = submit(root, binding, 'held', validation)
+            report = audit(root, binding, {'single':receipt, 'held':other_receipt})
+            self.assertEqual(report['status'], 'insufficient')
             with self.assertRaises(ValueError):
                 train('ridge', manifest['records'])
             changed = read(root/'manifest.json')

@@ -164,6 +164,8 @@ def main():
     args = parser.parse_args()
     records, tasks, runs, calibration = replay(args.root, args.binding)
     if args.blind:
+        if any(not r['redistribute'] for r in records if r['split'] == 'dev'):
+            raise ValueError('development prompts not cleared for redistribution')
         cases = blind_cases(records, runs)
         data = [dict(case=k, request=task_request(tasks[v['id']], BUDGET), score=v['score']) for k,v in sorted(cases.items())]
     else:

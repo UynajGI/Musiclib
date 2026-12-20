@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -90,16 +91,28 @@ def model_for(manifest, lineage):
     return model
 
 
+def require_seal(root, binding, model):
+    if model['role'] == 'validation' and read(root/'sealed.json')['binding'] != binding:
+        raise ValueError('calibration seal mismatch')
+
+
 def submit(root, binding, lineage, submission):
     manifest, tasks = load(root, binding)
     model = model_for(manifest, lineage)
-    audit = check(model, tasks, submission)
-    return save(root/(digest(model)+'.json'), dict(binding=binding, submission=submission, audit=audit))
+    require_seal(root, binding, model)
+    checked = check(model, tasks, submission)
+    return save(root/(digest(model)+'.json'), dict(binding=binding, submission=submission, audit=checked))
 
 
-def audit(root, binding, receipts, thresholds=None):
+def frozen_parameters(result):
+    return dict(items=result.get('calibrated_items', []),
+                fits={key:{k:row[k] for k in ('a','b','stable','boundary','parameter_se')}
+                      for key,row in result.get('fits', {}).items()})
+
+
+def audit(root, binding, receipts, thresholds=None, seal=False):
     manifest, tasks = load(root, binding)
-    roster = manifest['roster']
+    roster = [m for m in manifest['roster'] if not seal or m['role'] == 'calibration']
     items = manifest['items']
     if set(receipts) != {m['lineage'] for m in roster}:
         raise ValueError('incomplete submission receipts')
@@ -107,7 +120,6 @@ def audit(root, binding, receipts, thresholds=None):
     for model in roster:
         lineage = model['lineage']
         path = root/(digest(model)+'.json')
-        import hashlib
         payload = path.read_bytes()
         if hashlib.sha256(payload).hexdigest() != receipts[lineage]:
             raise ValueError('ledger changed')
@@ -123,6 +135,12 @@ def audit(root, binding, receipts, thresholds=None):
     if not any(m['role'] == 'calibration' for m in valid):
         return dict(status='insufficient', reason='no verified calibration models', excluded=len(roster))
     result = analyze(valid, items, {k:v for k,v in outcomes.items() if k[0] in known}, 5000, 23, thresholds)
+    calibration_receipts = {m['lineage']:receipts[m['lineage']] for m in roster if m['role'] == 'calibration'}
+    frozen = dict(binding=binding, parameters=frozen_parameters(result), receipts=digest(calibration_receipts))
+    if seal:
+        return save(root/'sealed.json', frozen)
+    if any(m['role'] == 'validation' for m in roster) and digest(read(root/'sealed.json')) != digest(frozen):
+        raise ValueError('frozen calibration changed')
     result.update(binding=binding, excluded=[m['lineage'] for m in roster if m['exposure'] == 'unknown'],
                   receipts=digest(receipts), scope='private')
     return result
@@ -130,7 +148,7 @@ def audit(root, binding, receipts, thresholds=None):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=('freeze','requests','submit','audit'))
+    parser.add_argument('action', choices=('freeze','requests','submit','seal','audit'))
     parser.add_argument('root', type=Path)
     parser.add_argument('--binding')
     parser.add_argument('--lineage')
@@ -143,7 +161,10 @@ def main():
     elif args.action == 'requests':
         manifest, tasks = load(args.root, args.binding)
         model = model_for(manifest, args.lineage)
+        require_seal(args.root, args.binding, model)
         print(save(args.output, dict(model=digest(model), requests=requests(model, tasks))))
+    elif args.action == 'seal':
+        print(audit(args.root, args.binding, read(args.input), seal=True))
     elif args.action == 'submit':
         print(submit(args.root, args.binding, args.lineage, read(args.input)))
     else:

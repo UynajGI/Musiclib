@@ -1,6 +1,6 @@
 import random
 from collections import defaultdict
-from fractions import Fraction
+from copy import deepcopy
 
 from Services.Composer.composer import _midi_pitch, build_score, score_events, validate_score
 from Services.Composer.generator_plan import Plan
@@ -139,8 +139,16 @@ def item(source):
 def score_response(task, score):
     if not isinstance(score, dict):
         raise ValueError('only inline ScoreData is accepted')
+    score = deepcopy(score)
+    if isinstance(score.get('voices'), list):
+        for vi, voice in enumerate(score['voices']):
+            if not isinstance(voice, list):
+                continue
+            for ei, event in enumerate(voice):
+                if isinstance(event, dict):
+                    event.setdefault('id', f'input-v{vi}-e{ei}')
     result = audit_candidate(task, score)
-    locations = _locate(score) if result.parseable and 'voices' in score else {}
+    locations = _locate(score) if result.parseable and len(score.get('voices', [])) == 1 else {}
     width = _beat(task['input']['plan']['width'])
     errors = list(result.counterexamples)
     if result.parseable and locations and task['input'].get('development'):
