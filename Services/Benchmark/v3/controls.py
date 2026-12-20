@@ -23,30 +23,47 @@ def examples():
     return rows
 
 
-def transformed(task, original):
-    for mode in ('transpose', 'duration', 'ids', 'roundtrip'):
-        changed = copy.deepcopy(task)
-        score = copy.deepcopy(original)
-        data = changed['input']
-        if mode == 'roundtrip':
-            score = json.loads(json.dumps(score))
-        if mode == 'transpose':
+TRANSFORMS = ('transpose', 'duration', 'ids', 'roundtrip')
+
+
+def transform(task, original, mode):
+    if mode not in TRANSFORMS:
+        raise ValueError('unknown transformation')
+    changed = copy.deepcopy(task)
+    score = copy.deepcopy(original)
+    data = changed['input']
+    if mode == 'roundtrip':
+        return changed, json.loads(json.dumps(score))
+    if mode == 'transpose':
+        parts = data['plan']['parts']
+        for part, bounds in parts.items():
+            parts[part] = [v+12 for v in bounds]
+        if 'register' in data:
             data['register'] = [v+12 for v in data['register']]
-            data['plan']['parts']['lead'] = data['register']
-        if mode == 'ids':
-            changed['locked_event_ids'] = ['v3-'+k for k in changed['locked_event_ids']]
+        if data.get('allowed_pitches') is not None:
+            data['allowed_pitches'] = [[v+12 for v in domain] for domain in data['allowed_pitches']]
+    if mode == 'ids':
+        changed['locked_event_ids'] = ['v3-'+k for k in changed['locked_event_ids']]
+        if 'event_ids' in data:
             data['event_ids'] = ['v3-'+k for k in data['event_ids']]
-        for target in (score, data['score']):
-            if not target:
-                continue
-            for e in target['voices'][0]:
-                if mode == 'transpose':
+    for target in (score, data.get('score')):
+        if not target:
+            continue
+        for voice in target['voices']:
+            for e in voice:
+                if mode == 'transpose' and e['pitch'] is not None:
                     e['pitch']['octave'] += 1
                 if mode == 'duration':
                     e['duration'] = [v*2 for v in e['duration']]
                 if mode == 'ids':
                     e['id'] = 'v3-'+e['id']
-        yield mode, changed, score
+    return changed, score
+
+
+def transformed(task, original):
+    for mode in TRANSFORMS:
+        prompt, score = transform(task, original, mode)
+        yield mode, prompt, score
 
 
 def inject(original, indices, pitch):

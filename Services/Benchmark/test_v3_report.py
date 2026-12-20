@@ -38,6 +38,17 @@ class ReportTest(unittest.TestCase):
             self.assertEqual(by_rule['tp']+by_rule['fp'], sum(len(r['found']) for r in injected))
             self.assertIsNotNone(by_rule['ci'])
             self.assertIsNone(f1(locations[:2], works[:2])['per_rule']['range']['ci'])
+            from Services.Benchmark.v3.acceptance import robustness
+            from Services.Benchmark.v3.controls import transformed
+            source = next(s for s in records if s['split']=='dev')
+            task = tasks[source['id']]
+            tests = [dict(id=source['id'], kind=k, legal=source['score'], changed=score)
+                     for k, _, score in transformed(task, source['score'])]
+            formal, _ = robustness(tasks, tests)
+            self.assertEqual(formal['failures'], [])
+            self.assertNotIn('transformations', formal['missing'])
+            tests[0]['changed'] = tests[1]['changed']
+            self.assertEqual(robustness(tasks, tests)[0]['status'], '未通过')
             self.assertEqual(result['dimensions']['D3']['status'], '证据不足')
             self.assertIsNone(result['dimensions']['D1']['metrics']['experts'])
 

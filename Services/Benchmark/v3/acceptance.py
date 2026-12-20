@@ -217,6 +217,7 @@ def representativeness(records, settings, reviews):
 
 
 def robustness(tasks, controls):
+    from .controls import TRANSFORMS, transform
     kinds = {"silence","constant","loop","truncated","random","copy","outside","forged","constant_chord","silent_voice"}
     sources, held, failures, missing = defaultdict(set), {}, [], []
     transformations, injections = set(), []
@@ -226,10 +227,22 @@ def robustness(tasks, controls):
         if task["split"] not in ("dev","ood"):
             raise ValueError("controls must use separate material")
         legal = score_response(task, case["legal"])
-        changed = score_response(task, case["changed"])
         if not legal["success"]:
             failures.append("false rejection:"+work)
+            continue
         kind = case["kind"]
+        if kind in TRANSFORMS:
+            prompt, expected_score = transform(task, case['legal'], kind)
+            if digest(expected_score) != digest(case['changed']):
+                failures.append('transformation mismatch:'+kind+':'+work)
+                continue
+            if kind != 'roundtrip' and digest(expected_score) == digest(case['legal']):
+                raise ValueError('empty transformation')
+            transformations.add(kind)
+            if not score_response(prompt, case['changed'])['success']:
+                failures.append(kind+':'+work)
+            continue
+        changed = score_response(task, case['changed'])
         if kind in kinds:
             sources[kind].add(work)
             if changed["success"]:
@@ -243,12 +256,6 @@ def robustness(tasks, controls):
             found = {(d["rule"],p["event"]) for d in changed["diagnostics"] for p in d["locations"]}
             injections.append(dict(kind=kind, id=case["id"], targets=sorted(expected),
                                    misses=sorted(expected-found), collateral=sorted(found-expected)))
-        elif kind in ("transpose","duration","ids","roundtrip"):
-            if digest(case["legal"])==digest(case["changed"]) and kind!="roundtrip":
-                raise ValueError("empty transformation")
-            transformations.add(kind)
-            if not changed["success"]:
-                failures.append(kind+":"+work)
         else:
             raise ValueError("unknown robustness case")
     missing.extend(k for k in sorted(kinds) if len(sources[k])<30)

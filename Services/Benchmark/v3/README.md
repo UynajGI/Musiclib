@@ -119,6 +119,8 @@ python -m Services.Benchmark.v3.evidence "$PRIVATE" "$LOCK" receipts.json eviden
 
 正式证据包的 `evidence` 可含 `experts`、`listening`、`reviews`、`repeat`、`tracks`、`controls`、`isolation`、`reproduction`、`updates`。正式案例编号为 `digest([题号, 原始谱面])`。`reviews` 为目标题号到独立从业者判断的映射。`repeat` 按谱系提供复测数据。确定性模型登记 `deterministic: true`，复测与首答使用相同提交格式，核对返回状态、谱面和得分。随机模型登记 `deterministic: false`，`retest_seeds` 为两组等长的非负整数种子，每组至少五个，两组内外均无重复。每个种子用于一次整批独立采样。`repeat` 对应谱系下的 `rounds` 按登记顺序放置两组记录，每条含 `seed` 和完整 `submission`。首组第一条必须与已封存提交一致。D2 报告两轮首答差及按模型家族和作品分组的区间，另列随机模型题内方差。其他轨道按 `lineage`、`id`、`budget`、`request`、`candidates`、`calls`、`selected`、`lost_fields` 登记。`request` 取轨道预算下的 `digest(task_request(task, budget))`。每个候选关联一条调用记录，含 `request`、`status`、`score_sha256`、`elapsed_ns`、`cpu_ns`、`tokens`、`cost`，返回谱面时另给适配器往返后的 `roundtrip`。`score_sha256` 取候选的 `digest`。采样轨取第一个，工具轨选择首个成功候选，全部失败取第一个，反馈轨取修正后第二个并核对第二次调用的 `feedback` 与首次诊断摘要。`selected` 从零编号，累计调用时间包含计入预算的工具开销。冻结配置中的 `core` 和 `frame` 分别登记核心组合和目标分布，来源记录中的 `axes` 登记组合，`track_budgets` 登记各轨道共同预算。统计入口核对已提供证据的内容与摘要，账户身份、材料权利和评审资格由独立审计方核准。
 
+正式 `controls` 中每条给出 `id`、`kind`、`legal` 和 `changed`，只用开发或分布外来源。等价变换由评测端重新生成并核对。`transpose` 将各声部发声音符、音域和可选音高集合上移一个八度，`duration` 同时将时值分子和分母乘二，`ids` 在事件与锁定编号前加 `v3-`，`roundtrip` 执行 JSON 往返。选用适用这些变换的规则与材料，绝对音高要求另行复核。单错与多错注入记录另给 `expected`，每项标记目标 `rule` 和 `event`。
+
 ### 私有题库独立复算与证书
 
 在两个干净环境中由不同执行者分别运行下列命令，沿用相同冻结版本、回执、模拟和外部记录。已有独立复校时，两边均按正式验收命令传入 `--replicate`。`--snapshot` 只保存复算结果，`--certificates` 指向新的私有目录。
