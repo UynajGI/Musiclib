@@ -9,6 +9,28 @@ from Services.Composer.composer import build_score
 
 
 class FormalTest(unittest.TestCase):
+    def test_controls_reject_relabeling(self):
+        from Services.Benchmark.v3.acceptance import robustness
+        from Services.Benchmark.v3.controls import degenerates
+        source = next(r for r in synthetic(20,315) if r['split']=='ood')
+        task = item(dict(source, kind='constrained_generation'))
+        tasks = {source['id']:task}
+        cases = [dict(id=source['id'], kind=k, legal=source['score'], changed=s)
+                 for k, _, s in degenerates(source,task)]
+        forged = [dict(c,changed=cases[0]['changed']) for c in cases]
+        report, _ = robustness(tasks, forged)
+        self.assertEqual(report['status'], '未通过')
+        self.assertEqual(report['metrics']['counts'], {'silence':1})
+        self.assertEqual(len(report['failures']), 9)
+        report, _ = robustness(tasks, cases[:5]+[cases[7]])
+        self.assertEqual(report['failures'], [])
+        self.assertEqual(sum(report['metrics']['counts'].values()),6)
+        self.assertEqual(robustness(tasks,cases[8:])[0]['status'], '未通过')
+        edit = item(dict(source,kind='local_edit'))
+        report, _ = robustness({source['id']:edit}, cases[5:7])
+        self.assertEqual(report['failures'], [])
+        self.assertEqual(report['metrics']['counts'], {'copy':1,'outside':1})
+
     def test_exact_interval_boundaries(self):
         from Services.Benchmark.v3.human import proportion
         from Services.Benchmark.v3.registry import REGISTRY

@@ -253,8 +253,9 @@ def representativeness(records, settings, reviews, rows):
 
 def robustness(tasks, controls):
     from .controls import TRANSFORMS, transform
-    kinds = {"silence","constant","loop","truncated","random","copy","outside","forged","constant_chord","silent_voice"}
+    from .degeneration import KINDS, matches
     sources, held, failures, missing = defaultdict(set), {}, [], []
+    labels = {}
     transformations, injections = set(), []
     for case in controls:
         task = tasks[case["id"]]
@@ -278,7 +279,14 @@ def robustness(tasks, controls):
                 failures.append(kind+':'+work)
             continue
         changed = score_response(task, case['changed'])
-        if kind in kinds:
+        if kind in KINDS:
+            identity = (work, digest(case['changed']))
+            if ((kind != 'forged' and changed['status'] == 'parse_error')
+                    or not matches(task, kind, case['legal'], case['changed'])
+                    or labels.get(identity, kind) != kind):
+                failures.append('degeneration mismatch:'+kind+':'+work)
+                continue
+            labels[identity] = kind
             sources[kind].add(work)
             if changed["success"]:
                 failures.append(kind+":"+work)
@@ -293,7 +301,7 @@ def robustness(tasks, controls):
                                    misses=sorted(expected-found), collateral=sorted(found-expected)))
         else:
             raise ValueError("unknown robustness case")
-    missing.extend(k for k in sorted(kinds) if len(sources[k])<30)
+    missing.extend(k for k in KINDS if len(sources.get(k, ()))<30)
     if len(transformations)<4:
         missing.append("transformations")
     rate = proportion(sum(held.values()), len(held))
