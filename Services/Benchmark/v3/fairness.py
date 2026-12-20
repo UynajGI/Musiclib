@@ -1,0 +1,102 @@
+from collections import Counter
+
+from ..benchmark import digest, task_request
+from .bank import score_response
+from .registry import REGISTRY
+from .report import dimension
+
+
+USAGE = ('elapsed_ns', 'cpu_ns', 'tokens', 'cost')
+TOOLS = {'sampling': [], 'feedback_repair': ['diagnostics'], 'tool_assisted': ['hard_rule_filter']}
+
+
+def track_result(task, track, budget, entry):
+    if (entry['budget'] != budget or budget['track'] != track or budget['tools'] != TOOLS[track]
+            or budget['max_events'] != task['budget']['max_events']
+            or type(budget['candidates']) is not int or budget['candidates'] < 1
+            or len(entry['candidates']) != budget['candidates'] or len(entry['calls']) != budget['candidates']
+            or (track == 'feedback_repair' and budget['candidates'] != 2)):
+        raise ValueError('candidate budget')
+    request = digest(task_request(task, budget))
+    if entry['request'] != request:
+        raise ValueError('track prompt')
+    usage = Counter()
+    outcomes = []
+    incomplete = False
+    feedback = None
+    for index, (score, call) in enumerate(zip(entry['candidates'], entry['calls'], strict=True)):
+        if call['request'] != request or call['score_sha256'] != digest(score):
+            raise ValueError('call binding')
+        if any(type(call[k]) is not int or call[k] < 0 for k in USAGE):
+            raise ValueError('call usage')
+        usage.update({k:call[k] for k in USAGE})
+        if track == 'feedback_repair' and index == 1 and call['feedback'] != digest(feedback):
+            raise ValueError('feedback mismatch')
+        if call['status'] != 'returned':
+            if score is not None or call['status'] not in ('infrastructure','invalid','refused','timeout'):
+                raise ValueError('call status')
+            incomplete |= call['status'] == 'infrastructure'
+            outcomes.append(0)
+            continue
+        if not isinstance(score, dict) or digest(call['roundtrip']) != digest(score):
+            raise ValueError('adapter roundtrip')
+        audit = score_response(task, score)
+        feedback = audit['diagnostics']
+        valid = (set(score) == {'voices','version'} and audit['status'] != 'parse_error'
+                 and sum(map(len, score['voices'])) <= budget['max_events'])
+        outcomes.append(int(valid and audit['success']))
+    if track == 'tool_assisted':
+        choice = next((j for j, value in enumerate(outcomes) if value), 0)
+    else:
+        choice = 1 if track == 'feedback_repair' else 0
+    if type(entry['selected']) is not int or entry['selected'] != choice:
+        raise ValueError('track selection')
+    if entry['lost_fields'] != []:
+        raise ValueError('lost fields')
+    exceeded = usage['elapsed_ns'] > budget['max_seconds_per_task']*10**9
+    if 'max_tokens' in budget:
+        exceeded |= usage['tokens'] > budget['max_tokens']
+    return dict(success=int(not exceeded and outcomes[choice]), usage=dict(usage), incomplete=incomplete,
+                calls=len(outcomes), over_budget=exceeded)
+
+
+def fairness(rows, tasks, roster, settings, tracks, dif):
+    missing, failures = [], []
+    if not rows or any(r['audit']['success']=='infrastructure' for r in rows):
+        missing.append('incomplete response roster')
+    if dif['status'] != '通过':
+        missing.append('independent DIF checks')
+    expected = {(r['lineage'],r['id']) for r in rows}
+    common = set.intersection(*(set(m['assigned']) for m in roster)) if roster else set()
+    if not common:
+        missing.append('common items')
+    if any(set(m['assigned']) != common for m in roster):
+        missing.append('common comparison subset')
+    totals = {'raw':dict(n=len(rows), calls=len(rows), successes=sum(r['audit']['success']==1 for r in rows),
+                         usage={k:sum(r['response'][k] for r in rows) for k in USAGE})}
+    for track in REGISTRY['tracks']:
+        if track == 'raw':
+            continue
+        entries = tracks.get(track, [])
+        budget = settings.get('track_budgets', {}).get(track)
+        if not budget or not entries or len(entries)!=len(expected) or {(r['lineage'],r['id']) for r in entries}!=expected:
+            missing.append(track)
+            continue
+        checked = []
+        for entry in entries:
+            try:
+                observed = track_result(tasks[entry['id']], track, budget, entry)
+            except KeyError as exc:
+                missing.append(f'{track} log:{exc}')
+                continue
+            except ValueError as exc:
+                failures.append(f'{track}:{entry["lineage"]}:{entry["id"]}:{exc}')
+                continue
+            if observed['incomplete']:
+                missing.append('incomplete calls:'+track)
+            checked.append(observed)
+        totals[track] = dict(n=len(checked), calls=sum(r['calls'] for r in checked),
+                             successes=sum(r['success'] for r in checked), over_budget=sum(r['over_budget'] for r in checked),
+                             usage={k:sum(r['usage'][k] for r in checked) for k in USAGE})
+    return dimension(dict(n=len(rows), registered=len(roster), common=len(common), tracks=totals),
+                     sorted(set(missing)), failures)

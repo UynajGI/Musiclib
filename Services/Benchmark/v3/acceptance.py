@@ -11,7 +11,8 @@ from .evidence import arguments, verify
 from .human import experts, listening, proportion
 from .pilot import read, save
 from .private import check, load
-from .registry import AXES, REGISTRY
+from .fairness import fairness
+from .registry import AXES
 from .report import dimension
 from .statistics import crossed, icc, interval
 
@@ -406,31 +407,7 @@ def assess(manifest, binding, tasks, rows, cases, scale, external):
                               [k for k,v in checks.items() if v["status"]=="未通过"])
     results["D4"] = coverage(records,tasks,settings)
     results["D5"] = representativeness(records,settings,external.get("reviews",{}))
-    missing = []
-    failures = []
-    if not rows or any(r["audit"]["success"]=="infrastructure" for r in rows):
-        missing.append("incomplete response roster")
-    if checks["dif"]["status"]!="通过":
-        missing.append("independent DIF checks")
-    tracks = external.get("tracks", {})
-    expected = {(r["lineage"],r["id"]) for r in rows}
-    for track in REGISTRY["tracks"]:
-        if track=="raw":
-            continue
-        entries = tracks.get(track, [])
-        if not entries or len(entries)!=len(expected) or {(r["lineage"],r["id"]) for r in entries}!=expected:
-            missing.append(track)
-            continue
-        for entry in entries:
-            budget = settings.get("track_budgets",{}).get(track)
-            if not budget or entry["budget"]!=budget or len(entry["candidates"])!=budget["candidates"]:
-                failures.append("candidate budget:"+track)
-                continue
-            for candidate in entry["candidates"]:
-                score_response(tasks[entry["id"]],candidate)
-            if entry["lost_fields"]:
-                failures.append("lost fields:"+track)
-    results["D6"] = dimension(dict(n=len(rows), registered=len(roster)), missing, failures)
+    results['D6'] = fairness(rows, tasks, roster, settings, external.get('tracks', {}), checks['dif'])
     results["D7"], injections = robustness(tasks,external.get("controls",[]))
     results["D8"] = isolation(manifest,external.get("isolation",{}))
     results["D10"] = diagnosis(rows,results["D1"]["metrics"]["experts"],injections,external.get("updates",[]),tasks)

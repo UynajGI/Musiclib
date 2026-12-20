@@ -33,6 +33,32 @@ class PilotTest(unittest.TestCase):
             self.assertEqual(len(certs['outputs']), sum(len(rows) for run in runs.values() for rows in run['phases'].values()))
             from Services.Benchmark.v3.tracks import tracks
             output = tracks(bank, tasks, runs, 17)
+            from Services.Benchmark.benchmark import digest, task_request
+            from Services.Benchmark.v3.fairness import track_result
+            from Services.Benchmark.v3.pilot import BUDGET
+            import json
+            for row in output['rows']:
+                track = row['phase']
+                if track not in ('sampling', 'tool_assisted'):
+                    continue
+                budget = output['budgets'][track]
+                task = dict(tasks[row['id']], budget=BUDGET)
+                request = digest(task_request(task, budget))
+                scores = [d['raw']['score'] for d in row['draws']]
+                calls = [dict(request=request, status='returned', score_sha256=digest(score),
+                              elapsed_ns=d['raw']['elapsed_ns']+(d['checker_ns'] if track=='tool_assisted' else 0),
+                              cpu_ns=d['raw']['cpu_ns'], tokens=0, cost=0, roundtrip=json.loads(json.dumps(score)))
+                         for score,d in zip(scores,row['draws'],strict=True)]
+                entry = dict(budget=budget, request=request, candidates=scores, calls=calls,
+                             lost_fields=[], selected=row['selected'])
+                checked = track_result(task, track, budget, entry)
+                self.assertEqual(checked['success'], row['success'])
+                self.assertEqual(checked['usage']['elapsed_ns'], row['elapsed_ns'])
+                with self.assertRaisesRegex(ValueError, 'track selection'):
+                    track_result(task, track, budget, dict(entry, selected=(row['selected']+1)%5))
+                calls[0]['roundtrip']['voices'][0][0]['id'] += '-changed'
+                with self.assertRaisesRegex(ValueError, 'roundtrip'):
+                    track_result(task, track, budget, entry)
             for group in output['summary'].values():
                 self.assertEqual(set(group), {'raw','sampling','feedback_repair','tool_assisted'})
                 self.assertEqual(group['sampling']['sample_count'], 20)
