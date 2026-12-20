@@ -9,6 +9,14 @@ from Services.Benchmark.v3.simulate import generate, summarize, trial
 
 
 class IrtTest(unittest.TestCase):
+    def test_independent_uncertainty(self):
+        from Services.Benchmark.v3.numerical import compare
+        for model in ("rasch", "2pl"):
+            for scenario in ("normal", "missing"):
+                with self.subTest(model=model, scenario=scenario):
+                    report = compare(model, scenario)
+                    self.assertTrue(report["passed"], report)
+
     def test_independent_integration_and_gradient(self):
         x, m = binary([[1, 0, np.nan], [1, 1, 1], [0, 0, 1]])
         z, lw = quadrature(81)
