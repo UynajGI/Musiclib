@@ -12,6 +12,23 @@ from Services.Benchmark.v3.private import audit, freeze, load, requests
 
 
 class PrivateTest(unittest.TestCase):
+    def test_polyphonic_import(self):
+        from Services.Composer.composer import build_score
+        from Services.Benchmark.audit_reference import fixtures
+        from Services.Benchmark.v3.bank import imported_task, score_response
+        for rule, plan, harmony, good, bad in fixtures():
+            if rule not in ('space', 'resolution'):
+                continue
+            score = build_score(good)
+            source = dict(id=rule, work=rule, kind='constrained_generation', license='project-generated',
+                          uri='urn:musiclib:'+rule, score=score, sha256=digest(score),
+                          specification=dict(plan=plan.data, rules=[rule], harmony=harmony, tradition='western_tonal'))
+            task = imported_task(source)
+            self.assertEqual(score_response(task, score)['success'], 1)
+            failure = score_response(task, build_score(bad))
+            self.assertEqual(failure['success'], 0)
+            self.assertIn(rule, [r['rule'] for r in failure['diagnostics']])
+
     def test_competing_submissions(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)/'private'

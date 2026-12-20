@@ -4,13 +4,34 @@ import json
 from pathlib import Path
 
 from ..benchmark import digest, task_request
-from .bank import score_response
+from .bank import imported_task, item, score_response, source_graph
 from .calibration import analyze, matrix
-from .pilot import BUDGET, prepare, read, save
+from .pilot import BUDGET, protocol as pilot_protocol, read, save
+
+
+def prepare(records):
+    graph = source_graph(records)
+    tasks = {r['id']: (imported_task(r) if 'specification' in r else item(r)) for r in records}
+    profile = pilot_protocol(records, graph, tasks, 0)
+    for field in ('families','holdout','selection','feedback','checks'):
+        del profile[field]
+    profile['schema'] = 'musiclib.benchmark.v3.private'
+    limits = {r.get('max_events', BUDGET['max_events']) for r in records if r['split'] in ('reference','target')}
+    if len(limits) != 1:
+        raise ValueError('external submissions need one common event budget')
+    limit = limits.pop()
+    if type(limit) is not int or limit < 1 or any(sum(map(len, r['score']['voices'])) > limit for r in records
+                                                 if r['split'] in ('reference','target')):
+        raise ValueError('witness exceeds registered event budget')
+    profile['budget'] = dict(BUDGET, max_events=limit)
+    for t in tasks.values():
+        t['budget'] = profile['budget']
+    profile['tasks'] = digest(tasks)
+    return tasks, profile
 
 
 def assignments(records, roster):
-    items = [dict(id=r['id'], source=r['work'], parent=r['parent'], scale='melody', form=r['split'])
+    items = [dict(id=r['id'], source=r['work'], parent=r['parent'], scale=r.get('scale','melody'), form=r['split'])
              for r in records if r['split'] in ('reference', 'target')]
     keys = {i['id'] for i in items}
     if {i['form'] for i in items} != {'reference', 'target'} or not roster:
@@ -32,7 +53,8 @@ def assignments(records, roster):
 def freeze(root, records, roster, settings=None):
     from .evidence import register
     items = assignments(records, roster)
-    _, protocol = prepare(records, 0)
+    _, protocol = prepare(records)
+    protocol['registry'] = dict(protocol['registry'], scale=items[0]['scale'])
     manifest = dict(roster=roster, items=items, records=records, protocol=protocol, settings=register(items, settings))
     root.mkdir(mode=0o700, parents=True, exist_ok=False)
     save(root/'manifest.json', manifest)
@@ -43,14 +65,15 @@ def load(root, binding):
     manifest = read(root/'manifest.json')
     if digest(manifest) != binding:
         raise ValueError('frozen manifest mismatch')
-    tasks, protocol = prepare(manifest['records'], 0)
+    tasks, protocol = prepare(manifest['records'])
+    protocol['registry'] = dict(protocol['registry'], scale=manifest['items'][0]['scale'])
     if digest(protocol) != digest(manifest['protocol']):
         raise ValueError('runtime changed')
     return manifest, tasks
 
 
 def requests(model, tasks):
-    return [task_request(tasks[k], BUDGET) for k in model['assigned']]
+    return [task_request(tasks[k], tasks[k]['budget']) for k in model['assigned']]
 
 
 def check(model, tasks, submission):
@@ -78,7 +101,7 @@ def check(model, tasks, submission):
         if not isinstance(score, dict) or set(score) != {'voices', 'version'} or not isinstance(score['voices'], list):
             result[name] = dict(success=0, reason='invalid')
             continue
-        if any(not isinstance(v, list) for v in score['voices']) or sum(map(len, score['voices'])) > BUDGET['max_events']:
+        if any(not isinstance(v, list) for v in score['voices']) or sum(map(len, score['voices'])) > request['budget']['max_events']:
             result[name] = dict(success=0, reason='invalid_or_over_budget')
             continue
         result[name] = score_response(tasks[name], score)

@@ -56,6 +56,8 @@ python -m Services.Benchmark.v3.design "$WORK/design.json" --simulation "$WORK"/
 
 ## 私有提交与复校
 
+私有评测可在来源记录中增加 `specification`，直接提供 Composer 序列化 `plan`、`rules`、`harmony` 和 `tradition`，按需提供 `input_score`、`locks`、`window`、`durations` 和 `allowed_pitches`。此路径支持多声部，评分前复核 `score` 是否满足题意。`scale` 标识分量表，一份私有名册关联一个分量表。`max_events` 为整份名册共同事件上限，默认 8。超过八事件的谱例按统一预算显式登记。内置三种先导模型使用前述单声部协议。
+
 模型名册 `roster.json` 是 JSON 数组。每项登记 `lineage`、`family`、`weights`、`pretraining`、`adapter`、`format`、`license`、`configuration` 和有序题目编号数组 `assigned`。内部表示记入 `format`，统一输出 `ScoreData`。`kind` 为 `learned`，`role` 取 `calibration` 或 `validation`，`track` 为 `raw`。`exposure` 取 `verified` 或 `unknown`，后者单列。评测人员应先查验来源和训练记录。相同权重、谱系或校准与验证家族重叠均拒绝。
 
 `settings.json` 预先记录 `model`、`models`、`items`、`nodes`、`anchors` 和 `simulation_digest`。题数和模型数须对应同一模拟设计，节点数为 61，`anchors` 至少含三个参考题编号，`simulation_digest` 为 `digest(design['simulations'])`。简化先导可省略设置，独立量尺验收需要这份冻结记录。

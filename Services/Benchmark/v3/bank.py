@@ -99,6 +99,21 @@ def synthetic(count, seed):
     raise ValueError('source diversity exhausted')
 
 
+def imported_task(source):
+    specification = source['specification']
+    task = make_task(source['id'], source['kind'], specification['plan'], source_group=source['work'],
+                     split='dev', rules=specification['rules'], harmony=specification['harmony'],
+                     input_score=specification.get('input_score'), locked_event_ids=specification.get('locks'),
+                     writable_window=specification.get('window'), domain=specification['tradition'],
+                     license_id=source['license'], source_uri=source['uri'], content_sha256=source['sha256'], version=3)
+    for field in ('durations','allowed_pitches'):
+        if field in specification:
+            task['input'][field] = specification[field]
+    if not score_response(task, source['score'])['success']:
+        raise ValueError('invalid imported witness: '+source['id'])
+    return task
+
+
 def item(source):
     score = source['score']
     voice = score['voices'][0]
@@ -148,7 +163,7 @@ def score_response(task, score):
                 if isinstance(event, dict):
                     event.setdefault('id', f'input-v{vi}-e{ei}')
     result = audit_candidate(task, score)
-    locations = _locate(score) if result.parseable and len(score.get('voices', [])) == 1 else {}
+    locations = _locate(score) if result.parseable and result.status != 'task_mismatch' else {}
     width = _beat(task['input']['plan']['width'])
     errors = list(result.counterexamples)
     if result.parseable and locations and task['input'].get('development'):
