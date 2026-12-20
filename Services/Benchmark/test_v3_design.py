@@ -30,7 +30,20 @@ class DesignTest(unittest.TestCase):
                         audit([path],[control],3)
                     with self.assertRaisesRegex(ValueError, "exploratory normal seeds"):
                         pool([path,control])
-            summary = audit([path],[control],3)
+            missing = []
+            for seed in (11, 20000):
+                target = Path(temp)/f'missing-{seed}.json'
+                subprocess.run([sys.executable, '-m', 'Services.Benchmark.v3.simulate', str(target), '--model','rasch',
+                                '--runs','2','--models','30','--items','10','--scenario','missing','--seed',str(seed)],
+                               check=True, capture_output=True)
+                missing.append(target)
+            with self.assertRaisesRegex(ValueError, 'missing threshold and independent control seeds overlap'):
+                audit(missing[:1],missing[:1],3)
+            summary = audit([path,missing[0]],[control,missing[1]],3)
+            null = summary['designs'][0]['scenarios']['missing']
+            self.assertEqual(null['independent_false_positive']['total'], 2)
+            self.assertNotIn('identification', null)
+            self.assertEqual(null['threshold_runs'], 2)
             self.assertFalse(summary["supplied_groups_complete_500"])
             self.assertEqual(summary["quantiles"]["joint"], .975)
             self.assertEqual(summary["quantiles"]["joint_infit"], 1-.05/3)

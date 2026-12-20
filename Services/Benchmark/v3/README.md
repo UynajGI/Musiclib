@@ -60,7 +60,7 @@ MUSICLIB_DCML_ROOT="$DCML" python -m unittest Services.Benchmark.test_v3_dcml
 
 `python -m Services.Benchmark.v3.numerical "$WORK/numerical.json"` 独立核对 Rasch 和 2PL 的正常及 20% 随机缺失设计。每组生成 2,500 行、5 题，移除整行缺失；在同一组拟合题参上，逐种响应模式直接相乘条件概率，在 `[-10,10]` 上取 801 个等距点积分。中心差分步长 0.001，二阶差分计算观测信息矩阵，一阶差分计算能力对题参的导数。平均负对数似然与平均梯度的最大绝对误差限为 10⁻⁶，协方差、EAP、后验标准差和包含题参不确定性的标准误限为 10⁻⁴。报告逐组记录误差和输入矩阵摘要，任一组不稳定或超限则返回退出码 2。
 
-首版 `259ee7b` 归档可直接用 `python -m Services.Benchmark.v3.simulation_audit audit.json --available 2 --simulation simulations/*.json --controls independent/*.json` 检查。`--available` 传入可用于校准的独立训练模型数。`--controls` 指向另行生成的正常对照，须与同设计定阈值批次的种子互斥，缺少时误报率留空。独立复验用 `--seed 10000 --runs 500`。已用于探索的正常样本种子 5000–5499 在定阈值和独立复验时均拒绝。每个分片按原始记录复算摘要，核对种子、分母和状态；`supplied_groups_complete_500` 对已提交的每个设计与场景统计完整性。各设计单列缺失场景、对照数和实测参数恢复门槛。`gaps.minimum_tested` 仅指当前已测且通过的最小规模。
+首版 `259ee7b` 归档可直接用 `python -m Services.Benchmark.v3.simulation_audit audit.json --available 2 --simulation simulations/*.json --controls independent/*.json` 检查。`--available` 传入可用于校准的独立训练模型数。`--controls` 同时接收另行生成的 `normal` 和 `missing` 对照。完整作答与随机缺失 20% 分别用同场景的样本确定阈值并独立估计误报率，控制组与定阈值批次的种子互斥，缺少时误报率留空。`scenarios.missing.independent_false_positive` 为缺失设计结果，`normal_limits_comparison` 另列在同一缺失对照上使用完整作答阈值的误报率。独立复验用 `--seed 10000 --runs 500`。已用于探索的正常样本种子 5000–5499 在定阈值和独立复验时均拒绝。每个分片按原始记录复算摘要，核对种子、分母和状态；`supplied_groups_complete_500` 对已提交的每个设计与场景统计完整性。各设计单列缺失场景、对照数和实测参数恢复门槛。`gaps.minimum_tested` 仅指当前已测且通过的最小规模。
 
 `max_q3`、`root` 和 `max_infit_error` 的单项诊断采用正常设计的 95% 分位数。两套联合检验分别按 Bonferroni 法控制总体显著性水平 0.05。`joint` 检验前两项，每项取 97.5% 分位数；`joint_infit` 检验三项，每项取 `1−0.05/3` 分位数。各套检验中任一统计量超过对应阈值即计一次检出。复验前选定主检验，两套结果分开报告。误报率与检出率按可计算统计量的次数给出精确区间，另列未拟合、极端题及不可计算次数。
 
@@ -88,6 +88,8 @@ DIF 使用剔除当前题后的能力匹配，联合检验组别主效应与能�
 私有评测可在来源记录中增加 `specification`，直接提供 Composer 序列化 `plan`、`rules`、`harmony` 和 `tradition`，按需提供 `input_score`、`locks`、`window`、`durations` 和 `allowed_pitches`。此路径支持多声部，评分前复核 `score` 是否满足题意。`scale` 标识分量表，一份私有名册关联一个分量表。`max_events` 为整份名册共同事件上限，默认 8。超过八事件的谱例按统一预算显式登记。内置三种先导模型使用前述单声部协议。
 
 模型名册 `roster.json` 是 JSON 数组。每项登记 `lineage`、`family`、`weights`、`pretraining`、`adapter`、`format`、`license`、`configuration` 和有序题目编号数组 `assigned`。内部表示记入 `format`，统一输出 `ScoreData`。`kind` 为 `learned`，`role` 取 `calibration` 或 `validation`，`track` 为 `raw`。`exposure` 取 `verified` 或 `unknown`，后者单列。评测人员应先查验来源和训练记录。相同权重、谱系或校准与验证家族重叠均拒绝。
+
+`settings.null_scenario` 在完整作答时取 `normal`，预设随机缺失 20% 时取 `missing`。两种设计各自从相应模拟中估计联合失配阈值。
 
 `settings.json` 预先记录 `model`、`models`、`items`、`nodes`、`anchors` 和 `simulation_digest`。题数和模型数须对应同一模拟设计，节点数为 61，`anchors` 至少含三个参考题编号，`simulation_digest` 为 `digest(design['simulations'])`。简化先导可省略设置，独立量尺验收需要这份冻结记录。
 

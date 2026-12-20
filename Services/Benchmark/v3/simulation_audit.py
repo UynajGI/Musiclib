@@ -27,8 +27,8 @@ def collect(paths, control):
         model, n, p, nodes, scenario = (d[k] for k in ("model", "models", "items", "nodes", "scenario"))
         if data["kind"]!="simulation" or model not in ("rasch","2pl") or scenario not in SCENARIOS:
             raise ValueError("invalid simulation design: "+str(path))
-        if control and scenario!="normal":
-            raise ValueError("independent controls must use the normal design")
+        if control and scenario not in ('normal', 'missing'):
+            raise ValueError('independent controls require normal or missing null designs')
         rows = data["trials"]
         seeds = [r["seed"] for r in rows]
         group = groups[model,n,p,nodes,scenario]
@@ -106,7 +106,17 @@ def audit(paths, independent, available):
             stats = summarize(trials,model,scenario)
             stats.update(complete_500=len(group)>=500, first_seed=min(group), last_seed=max(group),
                          seeds_shared_with_normal=len(set(group)&reference.keys()) if scenario!="normal" else 0)
-            if scenario!="normal" and thresholds:
+            if scenario in ('normal','missing'):
+                matched = controls.get((*design, scenario), {})
+                if set(group) & matched.keys():
+                    raise ValueError(scenario+' threshold and independent control seeds overlap')
+                limits = cutoffs(trials)
+                rate = diagnostics(list(matched.values()), limits) if matched and limits else None
+                stats.update(thresholds=limits, threshold_runs=len(group), independent_runs=len(matched),
+                             independent_false_positive=rate, independent_complete_500=len(matched)>=500)
+                if scenario == 'missing' and thresholds and matched:
+                    stats['normal_limits_comparison'] = diagnostics(list(matched.values()), thresholds)
+            elif thresholds:
                 stats["identification"] = diagnostics(trials,thresholds)
                 stats["extreme_item_detection"] = proportion(sum(r["excluded"]>0 for r in trials),len(trials))
             result["scenarios"][scenario] = stats
@@ -115,8 +125,8 @@ def audit(paths, independent, available):
                 minima.setdefault(key,[])
                 if stats["recovery"] and stats["complete_500"]:
                     minima[key].append(n)
-        result["complete_500"] = (not result["missing_scenarios"] and len(control)>=500 and
-                                  all(r["complete_500"] for r in result["scenarios"].values()))
+        result['complete_500'] = (not result['missing_scenarios'] and all(
+            r['complete_500'] and r.get('independent_complete_500', True) for r in result['scenarios'].values()))
         reports.append(result)
     gaps = [dict(model=m,items=p,nodes=q,scenario=s,minimum_tested=min(ns) if ns else None,
                  available=available,deficit=max(0,min(ns)-available) if ns else None)

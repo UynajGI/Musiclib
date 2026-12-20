@@ -105,8 +105,11 @@ def verify(args):
         raise ValueError('unmatched simulation design')
     design = selected[0]
     thresholds = {}
+    scenario = settings.get('null_scenario', 'normal')
+    if scenario not in ('normal', 'missing'):
+        raise ValueError('unknown null design')
     for d in simulations:
-        null = d['scenarios'].get('normal')
+        null = d['scenarios'].get(scenario)
         if null and null.get('joint_limits') and all(d[k] == settings[k] for k in ('models','items','nodes')):
             thresholds[d['model']] = null['joint_limits']
     first = audit(args.root, args.binding, read(args.receipts), thresholds)

@@ -73,6 +73,12 @@ def pool(files):
                 rows = groups.get((model, n, p, nodes, scenario), {})
                 if rows and all(all(k in r for k in DIAGNOSTICS) for r in rows.values() if r['stable']):
                     alerts[scenario] = alarms(list(rows.values()), limits, scenario)
+        missing = groups.get((model, n, p, nodes, 'missing'), {})
+        missing_order = [missing[s] for s in sorted(missing)]
+        missing_limits = joint_limits(missing_order[1::2])
+        if missing_limits:
+            scenarios['missing']['joint_limits'] = missing_limits
+            alerts['missing'] = alarms(missing_order[::2], missing_limits, 'missing')
         complete = all(scenarios.get(k, {}).get('repetitions',0) >= 500 for k in SCENARIOS)
         recovered = complete and all(scenarios[k]['recovery'] for k in ('normal','missing'))
         reports.append(dict(model=model, models=n, items=p, nodes=nodes, complete=complete,
