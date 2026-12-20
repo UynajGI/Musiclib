@@ -24,7 +24,7 @@ def matrix(models, items, outcomes):
     lineages = [m['lineage'] for m in models]
     families = {m['family'] for m in models if m['role'] == 'calibration'}
     held = {m['family'] for m in models if m['role'] == 'validation'}
-    if families & held or len(set(lineages)) != len(lineages) or any(
+    if "all" in families | held or families & held or len(set(lineages)) != len(lineages) or any(
             m['role'] not in ('calibration', 'validation') or m['kind'] != 'learned' for m in models):
         raise ValueError('invalid independent model roster')
     if len(set(i['parent'] for i in items)) != len(items) or len({i['scale'] for i in items}) != 1:

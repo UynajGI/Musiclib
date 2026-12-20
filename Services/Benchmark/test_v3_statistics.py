@@ -54,6 +54,11 @@ class StatisticsTest(unittest.TestCase):
         self.assertGreater(result['interaction'], 1.)
 
     def test_statistics(self):
+        from Services.Benchmark.v3.evidence import prediction_power
+        design = dict(prediction_design=dict(minimum_gain=.05, family_sd=.01))
+        self.assertIsNone(prediction_power(2, design))
+        self.assertIsNone(prediction_power(7, {}))
+        self.assertGreater(prediction_power(7, design), .8)
         self.assertFalse(connected([[0, np.nan], [np.nan, 1]]))
         self.assertTrue(connected([[0, 0], [np.nan, 1]]))
         np.testing.assert_allclose(adjust([.5, .01, .03], 'holm'), [.5, .03, .06])

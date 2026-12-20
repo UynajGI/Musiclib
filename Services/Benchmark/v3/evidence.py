@@ -1,6 +1,9 @@
 import argparse
 from pathlib import Path
 
+import numpy as np
+from scipy.stats import t
+
 from ..benchmark import digest
 from .calibration import anchor_drift
 from .design import pool
@@ -28,6 +31,19 @@ def criterion(available, passed, evidence):
     return dict(status=('通过' if passed else '未通过') if available else '证据不足', evidence=evidence)
 
 
+def prediction_power(families, settings):
+    if families <= 2 or "prediction_design" not in settings:
+        return None
+    design = settings["prediction_design"]
+    effect, sd = design["minimum_gain"], design["family_sd"]
+    if not (0 < effect < float("inf") and 0 < sd < float("inf")):
+        raise ValueError("invalid prediction power assumptions")
+    rng = np.random.default_rng(73)
+    estimates = rng.normal(effect, sd, size=(5000,families))
+    lower = estimates.mean(1)-t.ppf(.975,families-1)*estimates.std(1,ddof=1)/np.sqrt(families)
+    return float(np.mean(lower>0))
+
+
 def evaluate(primary, repeat, design, settings):
     checks = {}
     model = settings['model']
@@ -52,9 +68,10 @@ def evaluate(primary, repeat, design, settings):
     checks['information'] = criterion(stable and bool(abilities), information.get('adequate') and min(zones)>0,
                                       dict(held_counts=zones, fractions=information.get('zone_fractions')))
     prediction = actual.get('prediction', {}).get('all')
-    available = bool(stable and prediction and prediction['delta']['families'] > 2 and prediction['delta']['ci'])
+    family_power = prediction_power(prediction["delta"]["families"],settings) if prediction else None
+    available = bool(stable and prediction and (family_power or 0)>=.80 and prediction["delta"]["ci"])
     checks['prediction'] = criterion(available, available and prediction['delta']['ci'][1] < 0 and prediction['irt']['ece'] <= .05,
-                                     actual.get('prediction', {}))
+                                     dict(by_family=actual.get("prediction", {}), power=family_power))
     drift = None
     if stable and repeat and repeat.get('fits', {}).get(model, {}).get('stable'):
         try:

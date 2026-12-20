@@ -71,7 +71,9 @@ python -m Services.Benchmark.v3.design "$WORK/design.json" --simulation "$WORK"/
 
 同一设计可按 `--seed` 指定起始种子并按 `--runs` 分片。合并时核对种子连续性并拒绝重复。`normal` 和 `missing` 检查参数恢复，另外四种场景记录异常检出率。`design` 支持 `--historical V2_ROOT` 重放完整 v2 归档，核对开发、反馈、选模、隐藏台账后，只取首个种子、选定检查点和各母题的续写题。v1、v2 原始入口见[历史手册](../README.md)。`--available`、`--seconds`、`--bytes`、`--comparisons`、`--discordance` 分别调整模型存量、单题秒数、响应字节数、主要比较数和配对不一致率。功效估算使用 Holm 首步显著性阈值，DIF 设计近似采用两组通过率 0.45 和 0.55。
 
-基准估计使用标准正态参考群体、Gauss–Hermite 积分和 L-BFGS-B。Rasch 固定斜率，2PL 的 `log a` 限制在 `[-2,2]`，难度限制在 `[-6,6]`，迭代上限 500。主拟合无惩罚，另用难度标准差 3、对数斜率标准差 1 的正则化估计做敏感性分析。Louis 观测信息矩阵给出题参协方差，EAP 通过一阶误差传播加入题参不确定性。极端题、反向题、无法估计题总相关的题保留诊断。信息网格从 −2 至 2，步长 0.25。预测只从参考卷估计留出家族的能力，目标卷用于计算对数损失、Brier 分数和十箱校准误差。按家族和来源重抽样 5,000 次。DIF 用匹配能力的逻辑回归检验组别主效应，在能力零点评估概率差，Benjamini–Hochberg 控制假发现率。
+基准估计使用标准正态参考群体、Gauss–Hermite 积分和 L-BFGS-B。Rasch 固定斜率，2PL 的 `log a` 限制在 `[-2,2]`，难度限制在 `[-6,6]`，迭代上限 500。主拟合无惩罚，另用难度标准差 3、对数斜率标准差 1 的正则化估计做敏感性分析。Louis 观测信息矩阵给出题参协方差，EAP 通过一阶误差传播加入题参不确定性。极端题、反向题、无法估计题总相关的题保留诊断。信息网格从 −2 至 2，步长 0.25。预测只从参考卷估计留出家族的能力，目标卷用于计算对数损失、Brier 分数和十箱校准误差。按家族和来源重抽样 5,000 次。
+
+DIF 使用剔除当前题后的能力匹配，联合检验组别主效应与能力交互，在两个组的共同能力区间计算最大绝对概率差，Benjamini–Hochberg 控制假发现率。联合失配以正常模拟的半数重复估计标准化最大统计量阈值，另一半估计正常误报率。各失配场景的检出率区间下界须超过正常误报率区间上界。留出家族至多两个时只给逐家族结果。跨家族正式预测另要求 `settings.prediction_design` 预先登记有意义的平均对数损失改善 `minimum_gain` 和家族间标准差 `family_sd`，按家族正态随机效应模拟 5,000 次，功效至少 0.80。
 
 ## 私有提交与复校
 
@@ -98,6 +100,12 @@ python -m Services.Benchmark.v3.evidence "$PRIVATE" "$LOCK" receipts.json eviden
 ```
 
 提交 JSON 的 `model` 原样复制请求包的模型摘要，`responses` 逐条对应 `requests`。每条只含 `request`、`status`、`score`、`elapsed_ns`、`cpu_ns`、`tokens`、`cost`。`request` 为 `digest(request)`，四个用量字段为非负整数，成本单位由评测方统一约定。`returned` 对应原始 ScoreData，其余 `refused`、`timeout`、`invalid`、`infrastructure` 对应空值。前三类计失败，基础设施故障单列且标记不完整。评测端按原题重新评分。台账使用文件独占创建，同一冻结名册中的每个模型只接收一次。独立复校要求模型权重和谱系互斥且锚题来源记录相同。`evidence.json` 是量尺统计检查结果，正式验收还须核对十项外部证据。
+
+## 正式证据验收
+
+`python -m Services.Benchmark.v3.acceptance ROOT BINDING RECEIPTS OUTPUT --simulation FILES... --replicate ROOT2 BINDING2 RECEIPTS2 --external PACKAGE --external-binding DIGEST` 复核私有题库、原始提交、量尺、独立复校和外部记录。缺项或未达标时写出十项明细并返回退出码 2。`PACKAGE` 的 `schema` 固定为 `musiclib.benchmark.v3.external`，`binding` 等于题库承诺，`receipts` 为回执表的 `digest`，`DIGEST` 为整份证据包的 `digest`。省略外部输入时缺失部分标为证据不足。
+
+正式证据包的 `evidence` 可含 `experts`、`listening`、`reviews`、`repeat`、`tracks`、`controls`、`isolation`、`reproduction`、`updates`。正式案例编号为 `digest([题号, 原始谱面])`。`reviews` 为目标题号到独立从业者判断的映射。`repeat` 为谱系到同格式复测提交的映射，确定性模型名册登记 `deterministic: true`。其他轨道按 `lineage`、`id`、`budget`、`candidates`、`lost_fields` 登记。冻结配置中的 `core` 和 `frame` 分别登记核心组合和目标分布，来源记录中的 `axes` 登记组合，`track_budgets` 登记各轨道共同预算。统计入口核对已提供证据的内容与摘要，账户身份、材料权利和评审资格由独立审计方核准。
 
 ## 专家、听评与复现
 
