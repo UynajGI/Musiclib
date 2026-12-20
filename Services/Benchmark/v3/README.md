@@ -36,7 +36,7 @@ python -m Services.Benchmark.v3.tracks "$ROOT" "$BIND" "$WORK/tracks.json" --see
 
 `pilot ROOT --sources sources.json` 接收 JSON 数组。可查看先导保存的 `sources.json` 确认字段形状。每个来源一条记录，`id` 唯一，`work`、`parent` 标记作品和母题，`adaptations` 列出相关作品编号。`collection` 记录收藏或创作来源，`origin` 取 `score`、`commission` 或 `synthetic`。`uri`、`license`、`permission` 记录来源和许可凭据。`training`、`evaluation`、`redistribute` 分别为训练、评测和再分发权限布尔值。训练资料同时需要评分权限。
 
-`score` 采用 ScoreData v1，保留唯一事件编号。`sha256` 由 `Services.Benchmark.benchmark.digest(score)` 计算。当前导入器接受单声部、八个发声音符、每四个事件一小节、两小节等长、整数四分音符时值。`split` 取 `train`、`dev`、`reference`、`target`、`ood`。`kind` 取 `continuation`、`constrained_generation` 或 `local_edit`。`level` 取 `L1` 或 `L3`，后者额外要求相邻音程在正负两个半音之内。题面要求至少三个不同音高和两小节音高序列不同。参考解由实际评分器验证，保存在评测端。
+`score` 采用 ScoreData v1，保留唯一事件编号。`sha256` 由 `Services.Benchmark.benchmark.digest(score)` 计算。当前导入器接受单声部、八个发声音符、每四个事件一小节、两小节等长、整数四分音符时值。`split` 取 `train`、`dev`、`reference`、`target`、`ood`。`kind` 取 `continuation`、`constrained_generation` 或 `local_edit`。`level` 取 `L1` 或 `L3`，后者额外要求相邻音程在正负两个半音之内。题面要求至少三个不同音高，且八音序列不得由周期 1 至 4 的音高动机机械循环得到，末次循环截尾也计入。参考解由实际评分器验证，保存在评测端。
 
 来源图在生成任务之前检查作品、母题、改编、来源标识、文件、标准谱面、六音动机，以及四音前缀的移调音程和时值比例。连通分量存在多条主记录时拒绝导入。短动机相似需要人工核对。合成来源的独立性按上述检测范围解释。
 

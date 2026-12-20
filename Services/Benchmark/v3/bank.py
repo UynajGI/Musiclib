@@ -68,6 +68,12 @@ def source_graph(records):
     return dict(components=dict(components), comparisons=len(owners), collisions=collisions)
 
 
+def develops(pitches):
+    if None in pitches or len(set(pitches)) < 3:
+        return False
+    return all(pitches[period:] != pitches[:-period] for period in range(1, len(pitches)//2+1))
+
+
 def synthetic(count, seed):
     if count < 10:
         raise ValueError('need at least ten sources')
@@ -80,7 +86,7 @@ def synthetic(count, seed):
         notes = [rng.choice(scale[2:-2])]
         for _ in range(7):
             notes.append(rng.choice([v for v in scale if abs(v-notes[-1]) <= 2]))
-        if len(set(notes)) < 3 or notes[4:] == notes[:4]:
+        if not develops(notes):
             continue
         if i < 100:
             pattern = [1, 1, 2, 3] if split != 'ood' else [1, 2, 2, 2]
@@ -192,7 +198,7 @@ def score_response(task, score):
     if result.parseable and locations and task['input'].get('development'):
         for voice in score['voices']:
             pitches = [key(e) for e in voice]
-            if None in pitches or len(set(pitches)) < 3 or pitches[:4] == pitches[4:]:
+            if not develops(pitches):
                 errors.append(dict(kind='development', events=[e['id'] for e in voice], actual=pitches))
     if not result.reward and not errors:
         errors.append(dict(kind=result.status, projection=result.projection))

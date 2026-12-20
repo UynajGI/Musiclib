@@ -89,6 +89,23 @@ class PilotTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "rescoring mismatch"):
                 replay(root, changed)
 
+    def test_truncated_motif(self):
+        from Services.Composer.composer import build_score
+        from Services.Benchmark.v3.bank import item, key
+        source = next(r for r in synthetic(20, 315) if r['kind']=='constrained_generation' and r['level']=='L1')
+        task = item(source)
+        voice = source['score']['voices'][0]
+        pitches = sorted({key(e) for e in voice})[:3]
+        for period in (1, 2, 3, 4):
+            motif = (pitches+[pitches[1]])[:period]
+            score = build_score([[dict(e, pitch=motif[i%period]) for i,e in enumerate(voice)]])
+            result = score_response(task, score)
+            self.assertEqual(result['success'], 0)
+            self.assertIn('development', {d['rule'] for d in result['diagnostics']})
+        varied = pitches*2 + [pitches[0],pitches[2]]
+        score = build_score([[dict(e,pitch=p) for e,p in zip(voice,varied,strict=True)]])
+        self.assertEqual(score_response(task, score)['success'], 1)
+
     def test_event_identity_and_capacity(self):
         from copy import deepcopy
         from Services.Benchmark.v3.bank import item

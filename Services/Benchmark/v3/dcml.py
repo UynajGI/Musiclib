@@ -10,7 +10,7 @@ from urllib.parse import quote
 
 from Services.Composer.composer import build_score
 from ..benchmark import digest
-from .bank import signatures, synthetic
+from .bank import develops, signatures, synthetic
 from .human import proportion
 from .learners import FAMILIES, train
 from .pilot import evaluate, prepare, read, save
@@ -83,7 +83,7 @@ def excerpt(voices, used):
         for i in range(len(voice)-7):
             notes = voice[i:i+8]
             pitches = [v['midi'] for v in notes]
-            if len(set(pitches)) < 3 or pitches[:4] == pitches[4:] or min(pitches) < 2 or max(pitches) > 125:
+            if not develops(pitches) or min(pitches) < 2 or max(pitches) > 125:
                 continue
             if any(int(b['mc'])-int(a['mc']) not in (0,1) for a,b in zip(notes, notes[1:])):
                 continue
