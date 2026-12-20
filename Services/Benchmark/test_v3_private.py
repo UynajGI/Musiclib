@@ -12,6 +12,30 @@ from Services.Benchmark.v3.private import audit, freeze, load, requests
 
 
 class PrivateTest(unittest.TestCase):
+    def test_process_isolation(self):
+        from Services.Benchmark.v3.acceptance import isolation
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp)/"processes.json"
+            process = subprocess.run([sys.executable, "-m", "Services.Benchmark.v3.isolation", str(output)],
+                                     capture_output=True, timeout=300)
+            self.assertEqual(process.returncode, 0, process.stderr)
+            report = read(output)
+            self.assertTrue(report["process_checks_passed"])
+            self.assertEqual({r["kind"]: r["accepted"] for r in report["attempts"]},
+                             {"concurrent": 1, "replacement": 0, "feedback": 0})
+            sources = synthetic(20, 315)
+            weights = train("markov", [s for s in sources if s["split"] == "train"])
+            model = dict(lineage="markov", family="markov", kind="learned", role="calibration", weights=digest(weights),
+                         configuration="greedy", adapter="builtin", format="ScoreData", exposure="verified",
+                         pretraining="none", license="project-generated", track="raw",
+                         assigned=[s["id"] for s in sources if s["split"] in ("reference", "target")])
+            bank = Path(temp)/"bank"
+            self.assertEqual(freeze(bank, sources, [model]), report["binding"])
+            manifest, _ = load(bank, report["binding"])
+            self.assertEqual(isolation(manifest, report)["status"], "证据不足")
+            report["attempts"][0]["records"][0]["accepted"] = None
+            self.assertEqual(isolation(manifest, report)["status"], "未通过")
+
     def test_polyphonic_import(self):
         from Services.Composer.composer import build_score
         from Services.Benchmark.audit_reference import fixtures

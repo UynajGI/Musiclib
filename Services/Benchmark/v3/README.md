@@ -111,6 +111,10 @@ python -m Services.Benchmark.v3.evidence "$PRIVATE" "$LOCK" receipts.json eviden
 
 ## 正式证据验收
 
+`python -m Services.Benchmark.v3.isolation "$WORK/processes.json"` 在新建临时合成题库中训练 Markov 模型，保存真实首答，待两个提交进程均准备完毕后同时发出开始信号，核对唯一回执并按原题重新评分。另启动四个进程，分别给开发、参考、目标和分布外来源加上训练许可，核验训练入口仍按分区拒绝。最后待复核子进程就绪，由父进程原子替换临时题库清单，再通知子进程按原承诺复核。只记录预期的拒绝原因，子进程异常时直接报错。报告限定为 `temporary_synthetic_bank`，`accounts` 留空。
+
+正式 `isolation` 证据的 `scope` 为 `private`，`binding` 为正式题库摘要，`accounts` 分别登记 `training`、`calibration`、`submission`、`audit` 的账户。`attempts` 中每项记录 `kind`、`pids`、`records`、`accepted` 及 `log_sha256`，最后一项取 `digest(records)`。逐进程记录包含 `pid`、布尔值 `accepted`、接纳时的 `receipt` 或拒绝时的 `reason`。反馈记录另含 `split`。先导进程报告单独归档。
+
 `python -m Services.Benchmark.v3.acceptance ROOT BINDING RECEIPTS OUTPUT --simulation FILES... --replicate ROOT2 BINDING2 RECEIPTS2 --external PACKAGE --external-binding DIGEST` 复核私有题库、原始提交、量尺、独立复校和外部记录。缺项或未达标时写出十项明细并返回退出码 2。`PACKAGE` 的 `schema` 固定为 `musiclib.benchmark.v3.external`，`binding` 等于题库承诺，`receipts` 为回执表的 `digest`，`DIGEST` 为整份证据包的 `digest`。省略外部输入时缺失部分标为证据不足。
 
 正式证据包的 `evidence` 可含 `experts`、`listening`、`reviews`、`repeat`、`tracks`、`controls`、`isolation`、`reproduction`、`updates`。正式案例编号为 `digest([题号, 原始谱面])`。`reviews` 为目标题号到独立从业者判断的映射。`repeat` 为谱系到同格式复测提交的映射，确定性模型名册登记 `deterministic: true`。其他轨道按 `lineage`、`id`、`budget`、`candidates`、`lost_fields` 登记。冻结配置中的 `core` 和 `frame` 分别登记核心组合和目标分布，来源记录中的 `axes` 登记组合，`track_budgets` 登记各轨道共同预算。统计入口核对已提供证据的内容与摘要，账户身份、材料权利和评审资格由独立审计方核准。

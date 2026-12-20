@@ -250,6 +250,8 @@ def diagnosis(rows, ratings, injections, updates, tasks):
 
 def isolation(manifest, evidence):
     missing, failures = [], []
+    if evidence.get("scope") != "private" or evidence.get("binding") != digest(manifest):
+        missing.append("private bank process logs")
     accounts = evidence.get("accounts", {})
     roles = {"training","calibration","submission","audit"}
     if set(accounts)!=roles or not all(accounts.values()):
@@ -258,13 +260,29 @@ def isolation(manifest, evidence):
         failures.append("shared accounts")
     incidents = evidence.get("attempts", [])
     required = {"replacement","concurrent","feedback"}
-    if {r["kind"] for r in incidents}!=required:
+    if len(incidents) != len(required) or {r["kind"] for r in incidents}!=required:
         missing.append("isolated process tests")
     for experiment in incidents:
-        if not experiment.get("log_sha256") or len(set(experiment["pids"]))<2:
-            missing.append(experiment["kind"])
-        if experiment["accepted"] != (1 if experiment["kind"]=="concurrent" else 0):
-            failures.append(experiment["kind"])
+        kind = experiment["kind"]
+        logs = experiment.get("records", [])
+        pids = experiment.get("pids", [])
+        if not logs or len(set(pids)) < 2 or not experiment.get("log_sha256"):
+            missing.append(kind)
+            continue
+        if digest(logs) != experiment["log_sha256"] or any(type(pid) is not int or pid < 1 for pid in pids):
+            failures.append("process log digest or PID:"+kind)
+            continue
+        observed = {r["pid"] for r in logs}
+        if not observed <= set(pids) or (kind == "concurrent" and len(observed) < 2):
+            failures.append("process roster:"+kind)
+        if any(type(r["accepted"]) is not bool or not r.get("receipt" if r["accepted"] else "reason") for r in logs):
+            missing.append("process outcome:"+kind)
+            continue
+        count = sum(r["accepted"] for r in logs)
+        if count != experiment["accepted"] or count != (1 if kind == "concurrent" else 0):
+            failures.append(kind)
+        if kind == "feedback" and {r.get("split") for r in logs} != {"dev","reference","target","ood"}:
+            missing.append("feedback source coverage")
     if any(m["exposure"]!="verified" for m in manifest["roster"]):
         missing.append("model exposure")
     graph = manifest["protocol"]["graph"]
