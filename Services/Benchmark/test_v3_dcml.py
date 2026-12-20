@@ -10,6 +10,9 @@ from Services.Benchmark.v3.pilot import read
 
 class DcmlTest(unittest.TestCase):
     def test_work_identity(self):
+        self.assertEqual(work_id("chorales", Path("001 Aus meines Herzens Grunde.notes.tsv")), "chorales/001")
+        self.assertEqual(work_id("chorales", Path("283bis Herr Jesu Christ.notes.tsv")), "chorales/283bis")
+        self.assertEqual(work_id("scarlatti", Path("K001.notes.tsv")), "scarlatti/K001")
         self.assertEqual(work_id('mozart', Path('K279-1.notes.tsv')), work_id('mozart', Path('K279-3.notes.tsv')))
         self.assertEqual(work_id('beethoven', Path('01-1.notes.tsv')), work_id('beethoven', Path('01-4.notes.tsv')))
         self.assertNotEqual(work_id('chopin', Path('BI105-1op30-1.notes.tsv')),
@@ -23,12 +26,23 @@ class DcmlTest(unittest.TestCase):
             binding = run(source, root, 20261220, None)
             self.assertEqual(run(source, root, 20261220, binding), binding)
             inventory = read(root/'inventory.json')
-            self.assertEqual(Counter(row['work'].split('/')[0] for row in inventory),
-                             {'mozart':18, 'beethoven':28, 'chopin':56})
-            self.assertEqual(sum(len(row['movements']) for row in inventory), 201)
+            expected = {"mozart": 18, "beethoven": 28, "chopin": 56}
+            files = 201
+            for collection, size in (("chorales", 361), ("scarlatti", 69)):
+                if (source/collection).exists():
+                    expected[collection] = size
+                    files += size
+                    self.assertTrue(any(not movement["gracenote_column"] for row in inventory
+                                        if row["work"].startswith(collection+"/") for movement in row["movements"]))
+            self.assertEqual(Counter(row["work"].split("/")[0] for row in inventory), expected)
+            self.assertEqual(sum(len(row["movements"]) for row in inventory), files)
+            licenses = {name: "CC0-1.0" if name == "chorales" else "CC-BY-NC-SA-4.0" for name in expected}
+            self.assertEqual(read(root/"summary.json")["licenses"], licenses)
             sources = read(root/'sources.json')
             train = [r for r in sources if r['split']=='train']
             real = [r for r in sources if r['origin']=='score']
+            self.assertEqual({r["collection"] for r in real}, set(expected))
+            self.assertTrue(all(r["license"] == licenses[r["collection"]] and " " not in r["uri"] for r in real))
             self.assertEqual({r['origin'] for r in train}, {'synthetic'})
             self.assertTrue(all(not r['training'] and r['split']=='ood' for r in real))
             self.assertEqual(len(real), len({r['work'] for r in real}))
@@ -36,4 +50,5 @@ class DcmlTest(unittest.TestCase):
             responses = read(root/'responses.json')
             self.assertEqual(len(responses), 3)
             for rows in responses.values():
+                self.assertTrue(all(row["audit"]["split"] == row["split"] == "ood" for row in rows))
                 self.assertEqual([row['id'] for row in rows], [r['id'] for r in real])

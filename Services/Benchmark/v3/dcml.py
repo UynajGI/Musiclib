@@ -6,6 +6,7 @@ import re
 from collections import Counter, defaultdict
 from fractions import Fraction
 from pathlib import Path
+from urllib.parse import quote
 
 from Services.Composer.composer import build_score
 from ..benchmark import digest
@@ -15,15 +16,19 @@ from .learners import FAMILIES, train
 from .pilot import evaluate, prepare, read, save
 from .statistics import crossed
 
-COLLECTIONS = {'mozart':'mozart_piano_sonatas', 'beethoven':'beethoven_piano_sonatas', 'chopin':'chopin_mazurkas'}
-REQUIRED = {'mc','quarterbeats','duration_qb','staff','voice','gracenote','midi','tied'}
-LICENSE = 'CC-BY-NC-SA-4.0'
+COLLECTIONS = {"mozart": "mozart_piano_sonatas", "beethoven": "beethoven_piano_sonatas",
+               "chopin": "chopin_mazurkas", "chorales": "bach_chorales", "scarlatti": "scarlatti_sonatas"}
+OPTIONAL = {"chorales", "scarlatti"}
+REQUIRED = {"mc", "quarterbeats", "duration_qb", "staff", "voice", "midi", "tied"}
+LICENSES = {name: "CC0-1.0" if name == "chorales" else "CC-BY-NC-SA-4.0" for name in COLLECTIONS}
 
 
 def work_id(collection, path):
     title = path.name.removesuffix('.tsv').removesuffix('.notes')
-    if collection == 'chopin':
+    if collection in ("chopin", "scarlatti"):
         return collection+'/'+title
+    if collection == "chorales":
+        return collection+"/"+title.split()[0]
     pattern = r'(K\d+)[-_]\d+' if collection == 'mozart' else r'(\d+)[-_]\d+'
     match = re.fullmatch(pattern, title, re.IGNORECASE)
     if not match:
@@ -40,7 +45,7 @@ def movement(path, collection):
     total = 0
     for line, row in enumerate(rows, 2):
         total += 1
-        if row['gracenote'].strip():
+        if row.get("gracenote", "").strip():
             removed['grace'] += 1
             continue
         if not row['quarterbeats'].strip() or not row['duration_qb'].strip():
@@ -63,9 +68,10 @@ def movement(path, collection):
                 continue
         voice[start] = dict(line=line, mc=row['mc'], quarterbeats=str(start), duration_qb=str(duration),
                             staff=track[0], voice=track[1], tied=row['tied'], midi=int(pitch))
-    uri = 'https://github.com/DCMLab/'+COLLECTIONS[collection]+'/blob/main/notes/'+path.name
+    uri = "https://github.com/DCMLab/"+COLLECTIONS[collection]+"/blob/main/notes/"+quote(path.name)
     summary = dict(path=f'{collection}/notes/{path.name}', uri=uri, sha256=hashlib.sha256(data).hexdigest(),
-                   rows=total, removed=dict(removed), attacks=sum(map(len, voices.values())))
+                   rows=total, removed=dict(removed), attacks=sum(map(len, voices.values())),
+                   gracenote_column="gracenote" in rows.fieldnames)
     return summary, [[v[k] for k in sorted(v)] for _,v in sorted(voices.items())]
 
 
@@ -92,13 +98,16 @@ def import_scores(root, synthetic_training):
     used = {signature for r in synthetic_training for signature in signatures(r['score'])}
     groups = defaultdict(list)
     for collection in COLLECTIONS:
+        if collection in OPTIONAL and not (root/collection).exists():
+            continue
         paths = sorted((root/collection/'notes').glob('*.tsv'))
         if not paths:
             raise ValueError('no notes/*.tsv under '+collection)
         for path in paths:
             groups[work_id(collection, path)].append(path)
     records, inventory = [], []
-    for work, paths in sorted(groups.items()):
+    # Preserve the original corpus selections when optional collections are added.
+    for work, paths in sorted(groups.items(), key=lambda pair: (pair[0].split("/")[0] in OPTIONAL, pair[0])):
         collection = work.split('/')[0]
         sources, chosen = [], None
         for path in paths:
@@ -109,7 +118,7 @@ def import_scores(root, synthetic_training):
                 if candidate:
                     chosen = (info, *candidate)
         entry = dict(work=work, movements=sources, origin='score', attribution='DCMLab/'+COLLECTIONS[collection],
-                     license=LICENSE, training=False, evaluation=True, source_digest=digest(sources))
+                     license=LICENSES[collection], training=False, evaluation=True, source_digest=digest(sources))
         inventory.append(entry)
         if chosen is None:
             entry['excluded'] = 'no eligible distinct eight-attack passage'
@@ -118,7 +127,7 @@ def import_scores(root, synthetic_training):
         entry.update(selected=info['path'], notes=notes, transformed=digest(score),
                      transformation='single_staff_voice_highest_attack_without_grace_or_tie_continuations; MIDI; two_4/4_bars_equal_quarters')
         records.append(dict(id='dcml-'+digest(work)[:16], work=work, parent=work, collection=collection,
-                            origin='score', adaptations=[], uri=info['uri'], license=LICENSE,
+                            origin="score", adaptations=[], uri=info["uri"], license=LICENSES[collection],
                             permission='noncommercial research evaluation only', training=False, evaluation=True,
                             redistribute=False, split='ood', score=score, sha256=digest(score), kind='continuation', level='L1'))
     if not records:
@@ -172,7 +181,8 @@ def run(root, output, seed, binding):
     runs = {family:evaluate(model, batch, 'ood', archived[family] if archived else None) for family,model in weights.items()}
     report = summary(records, runs)
     report.update(files=sum(len(r['movements']) for r in inventory), inventoried=len(inventory),
-                  excluded=[r['work'] for r in inventory if 'excluded' in r], license=LICENSE,
+                  excluded=[r["work"] for r in inventory if "excluded" in r],
+                  licenses={r["work"].split("/")[0]: r["license"] for r in inventory},
                   training_count=len(training), training_origins=sorted({r['origin'] for r in training}))
     if binding is None:
         index['responses'] = save(output/'responses.json', runs)
