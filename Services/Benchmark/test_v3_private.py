@@ -36,6 +36,44 @@ class PrivateTest(unittest.TestCase):
             report["attempts"][0]["records"][0]["accepted"] = None
             self.assertEqual(isolation(manifest, report)["status"], "未通过")
 
+    def test_stochastic_retest(self):
+        from Services.Benchmark.v3.acceptance import observations, reliability
+        from Services.Benchmark.v3.private import assignments, submit
+        sources = synthetic(20, 315)
+        weights = train('markov', [r for r in sources if r['split']=='train'])
+        seeds = [list(range(5)), list(range(5,10))]
+        model = dict(lineage='markov', family='markov', kind='learned', role='calibration', weights=digest(weights),
+                     configuration='sampling', adapter='builtin', format='ScoreData', exposure='verified',
+                     pretraining='none', license='project-generated', track='raw', deterministic=False,
+                     retest_seeds=seeds, assigned=[r['id'] for r in sources if r['split'] in ('reference','target')])
+        with self.assertRaisesRegex(ValueError, 'retest seeds'):
+            assignments(sources, [dict(model, retest_seeds=[seeds[0],seeds[0]])])
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)/'private'
+            binding = freeze(root, sources, [model])
+            manifest, tasks = load(root, binding)
+            batch = requests(model, tasks)
+            rounds = []
+            for group in seeds:
+                draws = []
+                for seed in group:
+                    answers = invoke(weights, [dict(q, sample_seed=seed*len(batch)+i) for i,q in enumerate(batch)])
+                    responses = [dict(**a, request=digest(q), status='returned', tokens=0, cost=0)
+                                 for q,a in zip(batch, answers, strict=True)]
+                    draws.append(dict(seed=seed, submission=dict(model=digest(model), responses=responses)))
+                rounds.append(draws)
+            receipt = submit(root, binding, 'markov', rounds[0][0]['submission'])
+            rows, _ = observations(root, manifest, tasks, {'markov':receipt})
+            repeat = dict(markov=dict(rounds=rounds))
+            report = reliability(rows, repeat, tasks, [model], False)
+            self.assertEqual(report['metrics']['first_difference']['n'], len(batch))
+            summary = report['metrics']['retests']['markov']
+            self.assertEqual(summary['samples_per_round'], 5)
+            self.assertIsNotNone(summary['mean_within_task_variance'])
+            rounds[0][0]['submission']['responses'][0]['elapsed_ns'] += 1
+            with self.assertRaisesRegex(ValueError, 'first sample'):
+                reliability(rows, repeat, tasks, [model], False)
+
     def test_polyphonic_import(self):
         from Services.Composer.composer import build_score
         from Services.Benchmark.audit_reference import fixtures

@@ -46,6 +46,14 @@ def assignments(records, roster):
             raise ValueError('unknown track, format or exposure')
         if not set(m['assigned']) <= keys or len(set(m['assigned'])) != len(m['assigned']) or not m['assigned']:
             raise ValueError('invalid assignment')
+        if 'deterministic' in m and type(m['deterministic']) is not bool:
+            raise ValueError('invalid decoding type')
+        if m.get('deterministic') is False:
+            seeds = m.get('retest_seeds', [])
+            if (len(seeds) != 2 or len(seeds[0]) < 5 or len(seeds[0]) != len(seeds[1])
+                    or any(type(s) is not int or s < 0 for batch in seeds for s in batch)
+                    or len({s for batch in seeds for s in batch}) != 2*len(seeds[0])):
+                raise ValueError('two independent sets of at least five retest seeds required')
     matrix(roster, items, {(m['lineage'], k):'planned' for m in roster for k in keys})
     return items
 

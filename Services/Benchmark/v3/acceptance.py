@@ -62,6 +62,46 @@ def validity(external, cases):
     return dimension(dict(experts=ratings, listening=hearing), missing, failures)
 
 
+def retest(model, initial, evidence, tasks):
+    deterministic = model['deterministic']
+    if deterministic:
+        batches = [[evidence]]
+    else:
+        draws = evidence.get('rounds', [])
+        if [[d['seed'] for d in group] for group in draws] != model['retest_seeds']:
+            raise ValueError('retest seeds do not match registration')
+        batches = [[d['submission'] for d in group] for group in draws]
+        archived = dict(model=digest(model), responses=[r['response'] for r in initial])
+        if digest(batches[0][0]) != digest(archived):
+            raise ValueError('first sample differs from sealed responses')
+    checked = [[check(model, tasks, batch) for batch in group] for group in batches]
+    incomplete = any(v['success']=='infrastructure' for group in checked for batch in group for v in batch.values())
+    failures, pairs, variances = [], [], []
+    identical = 0
+    for index, row in enumerate(initial):
+        name = row['id']
+        other = batches[-1][0]['responses'][index]
+        if deterministic:
+            if (row['response']['status'] == other['status'] and row['response']['score'] == other['score']
+                    and row['audit']['success'] == checked[-1][0][name]['success']):
+                identical += 1
+            else:
+                failures.append('event disagreement:'+name)
+        first = row['audit']['success']
+        second = checked[-1][0][name]['success']
+        if first in (0,1) and second in (0,1):
+            pairs.append((second-first,row['family'],row['work'],row['form']))
+        if not deterministic:
+            for group in checked:
+                scores = [batch[name]['success'] for batch in group]
+                if 'infrastructure' not in scores:
+                    variances.append(float(np.var(scores, ddof=1)))
+    summary = dict(n=len(initial), deterministic=deterministic, identical=identical if deterministic else None,
+                   samples_per_round=1 if deterministic else len(batches[0]), incomplete=incomplete,
+                   mean_within_task_variance=float(np.mean(variances)) if variances else None)
+    return summary, pairs, failures
+
+
 def reliability(rows, repeat, tasks, roster, linked):
     missing, failures = [], []
     by_model = defaultdict(lambda: defaultdict(dict))
@@ -70,22 +110,25 @@ def reliability(rows, repeat, tasks, roster, linked):
             by_model[r["lineage"]][r["form"]][r["work"]] = r["audit"]["success"]
     if not by_model or not linked:
         missing.append("linked parallel forms")
-    identical = 0
+    retests, pairs = {}, []
     for m in roster:
-        key = m["lineage"]
-        if key not in repeat or m.get("deterministic") is not True:
-            missing.append("deterministic retest:"+key)
+        key = m['lineage']
+        if key not in repeat or 'deterministic' not in m:
+            missing.append('retest:'+key)
             continue
-        checked = check(m, tasks, repeat[key])
-        if any(v["success"]=="infrastructure" for v in checked.values()):
-            missing.append("incomplete retest:"+key)
-        initial = [v for v in rows if v["lineage"]==key]
-        for r,other in zip(initial, repeat[key]["responses"], strict=True):
-            if r["response"]["score"] == other["score"]:
-                identical += 1
-            else:
-                failures.append("event disagreement:"+r["id"])
-    report = dict(n=len(rows), identical=identical, linked=linked)
+        initial = [v for v in rows if v['lineage']==key]
+        summary, differences, errors = retest(m, initial, repeat[key], tasks)
+        if summary['incomplete'] or len(differences) != len(initial):
+            missing.append('incomplete retest:'+key)
+        retests[key] = summary
+        pairs.extend(differences)
+        failures.extend(errors)
+    change = None
+    if pairs:
+        delta, families, works, forms = zip(*pairs)
+        change = crossed(delta, families, works, 5000, 214, forms)
+    report = dict(n=len(rows), identical=sum(r['identical'] or 0 for r in retests.values()),
+                  linked=linked, retests=retests, first_difference=change)
     common = [k for k,v in by_model.items() if v.get("reference") and v.get("target")]
     if len(common)<3 or len(common)!=len(roster):
         missing.append("common models")

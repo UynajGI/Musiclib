@@ -117,7 +117,7 @@ python -m Services.Benchmark.v3.evidence "$PRIVATE" "$LOCK" receipts.json eviden
 
 `python -m Services.Benchmark.v3.acceptance ROOT BINDING RECEIPTS OUTPUT --simulation FILES... --replicate ROOT2 BINDING2 RECEIPTS2 --external PACKAGE --external-binding DIGEST` 复核私有题库、原始提交、量尺、独立复校和外部记录。缺项或未达标时写出十项明细并返回退出码 2。`PACKAGE` 的 `schema` 固定为 `musiclib.benchmark.v3.external`，`binding` 等于题库承诺，`receipts` 为回执表的 `digest`，`DIGEST` 为整份证据包的 `digest`。省略外部输入时缺失部分标为证据不足。
 
-正式证据包的 `evidence` 可含 `experts`、`listening`、`reviews`、`repeat`、`tracks`、`controls`、`isolation`、`reproduction`、`updates`。正式案例编号为 `digest([题号, 原始谱面])`。`reviews` 为目标题号到独立从业者判断的映射。`repeat` 为谱系到同格式复测提交的映射，确定性模型名册登记 `deterministic: true`。其他轨道按 `lineage`、`id`、`budget`、`candidates`、`lost_fields` 登记。冻结配置中的 `core` 和 `frame` 分别登记核心组合和目标分布，来源记录中的 `axes` 登记组合，`track_budgets` 登记各轨道共同预算。统计入口核对已提供证据的内容与摘要，账户身份、材料权利和评审资格由独立审计方核准。
+正式证据包的 `evidence` 可含 `experts`、`listening`、`reviews`、`repeat`、`tracks`、`controls`、`isolation`、`reproduction`、`updates`。正式案例编号为 `digest([题号, 原始谱面])`。`reviews` 为目标题号到独立从业者判断的映射。`repeat` 按谱系提供复测数据。确定性模型登记 `deterministic: true`，复测与首答使用相同提交格式，核对返回状态、谱面和得分。随机模型登记 `deterministic: false`，`retest_seeds` 为两组等长的非负整数种子，每组至少五个，两组内外均无重复。每个种子用于一次整批独立采样。`repeat` 对应谱系下的 `rounds` 按登记顺序放置两组记录，每条含 `seed` 和完整 `submission`。首组第一条必须与已封存提交一致。D2 报告两轮首答差及按模型家族和作品分组的区间，另列随机模型题内方差。其他轨道按 `lineage`、`id`、`budget`、`candidates`、`lost_fields` 登记。冻结配置中的 `core` 和 `frame` 分别登记核心组合和目标分布，来源记录中的 `axes` 登记组合，`track_budgets` 登记各轨道共同预算。统计入口核对已提供证据的内容与摘要，账户身份、材料权利和评审资格由独立审计方核准。
 
 ### 私有题库独立复算与证书
 
