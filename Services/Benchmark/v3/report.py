@@ -132,10 +132,34 @@ def build(records, tasks, runs, calibration, external):
     equal = sum(r['request'] == digest(task_request(tasks[r['id']], BUDGET)) for r in rows)
     failed = [r for r in rows if not r['success']]
     traceable = sum(bool(r['audit']['diagnostics'] or r['failure']) for r in failed)
+    validity_missing = ['完整规则边界与适用性样例']
+    validity_errors = ['参考案例判定错误'] if any(r['actual'] != r['expected'] for r in checks['fixtures']) else []
+    diagnostic_missing = ['更新后量尺差异']
+    diagnostic_errors = ['定位或追溯失败'] if checks['missed_single'] or traceable != len(failed) else []
+    if not ratings or ratings['cases'] < 100 or ratings['works'] < 2 or ratings['alpha'] is None:
+        validity_missing.append('至少 100 个跨来源独立判定和可估计的一致性')
+    else:
+        if ratings['alpha'] < .8:
+            validity_errors.append('裁决前一致性低于 0.80')
+        if not ratings['natural']['n']:
+            validity_missing.append('自然发生率样本')
+        for metric, result in ratings['adjudicated'].items():
+            clustered = ratings['grouped'][metric]
+            if result['n'] < .3*ratings['cases'] or not clustered or not clustered['ci']:
+                validity_missing.append(metric+' 分组样本不足')
+            elif min(result['ci'][0], clustered['ci'][0]) < .9:
+                validity_errors.append(metric+' 区间下界低于 0.90')
+    if not listens or listens['minimum'] < 5:
+        validity_missing.append('每对至少五名独立听众')
+    for metric in ('category_f1','location_f1'):
+        value = ratings[metric]['macro'] if ratings else None
+        if value is None:
+            diagnostic_missing.append(metric+' 独立自然错误盲标')
+        elif value < .9:
+            diagnostic_errors.append(metric+' 低于 0.90')
     dimensions = {
         'D1':dimension(dict(experts=ratings, listening=listens, fixtures=len(checks['fixtures'])),
-                       ['完整规则边界与适用性样例', '跨来源独立专家与听众研究'],
-                       ['参考案例判定错误'] if any(r['actual'] != r['expected'] for r in checks['fixtures']) else []),
+                       validity_missing, validity_errors),
         'D2':dimension(repeat, ['锚题链接平行卷', '预注册子组精度'], [] if repeat['identical'] else ['确定性复测不一致']),
         'D3':dimension(calibration, ['真实独立训练谱系配额', '参数恢复与锚题复校', '留出家族预测与测量信息'], []),
         'D4':dimension(cells, ['其余任务、传统和规模的核心组合'], ['来源配额不足'] if any(any(v['deficit'].values()) for v in cells) else []),
@@ -147,8 +171,7 @@ def build(records, tasks, runs, calibration, external):
         'D8':dimension(dict(components=len(records), separate_process=True), ['独立保管账户及正式提交审计'], []),
         'D9':dimension(dict(rescored=len(rows), retrained=len(runs)), ['第二环境独立复算', 'Lean 内核及公理审计'], []),
         'D10':dimension(dict(traceable=traceable, failures=len(failed), update=update,
-                            single_misses=checks['missed_single'], natural=ratings), ['独立自然错误盲标', '更新后量尺差异'],
-                        ['定位或追溯失败'] if checks['missed_single'] or traceable != len(failed) else [])}
+                            single_misses=checks['missed_single'], natural=ratings), diagnostic_missing, diagnostic_errors)}
     return dict(schema='musiclib.benchmark.v3.pilot.report', dimensions=dimensions, rates=rates, controls=checks,
                 eligible=all(v['status'] == '通过' for v in dimensions.values()),
                 power=power(frame['n'], 1, 3, RUNS, SEED, .3), evidence=digest(external))

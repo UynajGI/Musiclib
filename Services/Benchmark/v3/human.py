@@ -70,6 +70,7 @@ def f1(rows):
 def experts(data, cases):
     members = panel(data['panel'], 'expert')
     seen, ratings, resolved, unresolved, categories, locations = set(), [], [], [], [], []
+    resolved_works, natural = [], []
     for row in data['judgments']:
         name = row['case']
         if name not in cases or name in seen or not row['blind'] or not row['independent']:
@@ -86,11 +87,22 @@ def experts(data, cases):
         if type(row['decision']) is not int or row['decision'] not in (0, 1) or not row['adjudication']:
             raise ValueError('missing adjudication')
         resolved.append((audit['success'], row['decision']))
+        resolved_works.append(cases[name]['work'])
+        if row.get('sample') == 'natural':
+            natural.append(row['decision'])
+        events = {event['id'] for voice in cases[name]['score']['voices'] for event in voice}
+        if any(set(d['events'])-events for d in row['errors']):
+            raise ValueError('annotation refers to an absent event')
         actual = {(d['rule'], p['event']) for d in audit['diagnostics'] for p in d['locations']}
         expected = {(d['rule'], e) for d in row['errors'] for e in d['events']}
         categories.append(({(d['rule'],) for d in audit['diagnostics']}, {(d['rule'],) for d in row['errors']}))
         locations.append((actual, expected))
+    grouped = {}
+    for label, metric in [(1, 'sensitivity'), (0, 'specificity')]:
+        pairs = [(int(a==b), s) for (a,b),s in zip(resolved,resolved_works,strict=True) if b==label]
+        grouped[metric] = crossed([v for v,_ in pairs], ['panel']*len(pairs), [s for _,s in pairs], 5000, 214) if pairs else None
     return dict(panel=len(members), cases=len(seen), works=len({cases[n]['work'] for n in seen}),
+                natural=proportion(sum(natural), len(natural)), grouped=grouped,
                 alpha=alpha(ratings), adjudicated=confusion(resolved), unresolved=len(unresolved),
                 sensitivity_analysis=[confusion(resolved+[(v, t) for v in unresolved]) for t in (0, 1)],
                 category_f1=f1(categories), location_f1=f1(locations))
