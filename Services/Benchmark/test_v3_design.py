@@ -14,7 +14,17 @@ class DesignTest(unittest.TestCase):
             path = Path(temp)/'runs.json'
             subprocess.run([sys.executable, '-m', 'Services.Benchmark.v3.simulate', str(path), '--model','rasch',
                             '--runs','2','--models','30','--items','10','--workers','2'], check=True, capture_output=True)
-            self.assertFalse(pool([path])[0]['complete'])
+            from Services.Benchmark.v3.evidence import evaluate
+            from Services.Benchmark.v3.pilot import pilot_calibration, replay, start
+            from Services.Benchmark.v3.bank import synthetic
+            design = pool([path])[0]
+            self.assertFalse(design['complete'])
+            root = Path(temp)/'pilot'
+            binding = start(root, synthetic(10, 126), 126)
+            bank, _, runs, _ = replay(root, binding)
+            evidence = evaluate(pilot_calibration(bank, runs), None, design, design)
+            self.assertFalse(evidence['statistical_criteria'])
+            self.assertEqual(len(evidence['outstanding']), 6)
             with self.assertRaisesRegex(ValueError, 'duplicate'):
                 pool([path, path])
 

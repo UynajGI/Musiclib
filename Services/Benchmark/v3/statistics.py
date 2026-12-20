@@ -82,7 +82,8 @@ def dif(y, theta, groups, ids):
                 x = np.column_stack((np.ones(len(group)), theta[mask], group))
                 response = y[mask, j]
                 row = dict(dimension=dimension, comparison=[str(left), str(right)], item=item,
-                           n=len(group), matched_difference=None, p=None, q=None, material=None)
+                           n=len(group), minimum_group=int(min(group.sum(), len(group)-group.sum())),
+                           matched_difference=None, p=None, q=None, material=None)
                 rows.append(row)
                 if any((group == v).sum() < 5 or np.ptp(response[group == v]) == 0 for v in (0, 1)):
                     continue

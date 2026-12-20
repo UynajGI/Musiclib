@@ -21,7 +21,7 @@ def assignments(records, roster):
     for m in roster:
         if not all(isinstance(m.get(k), str) and m[k].strip() for k in ('lineage','family','weights','pretraining','format','adapter','license','configuration')):
             raise ValueError('missing model provenance')
-        if m['track'] != 'raw' or m['format'] != 'ScoreData' or m['exposure'] not in ('verified', 'unknown'):
+        if m['track'] != 'raw' or m.get('output_format', 'ScoreData') != 'ScoreData' or m['exposure'] not in ('verified', 'unknown'):
             raise ValueError('unknown track, format or exposure')
         if not set(m['assigned']) <= keys or len(set(m['assigned'])) != len(m['assigned']) or not m['assigned']:
             raise ValueError('invalid assignment')
@@ -29,10 +29,11 @@ def assignments(records, roster):
     return items
 
 
-def freeze(root, records, roster):
+def freeze(root, records, roster, settings=None):
+    from .evidence import register
     items = assignments(records, roster)
-    tasks, protocol = prepare(records, 0)
-    manifest = dict(roster=roster, items=items, records=records, protocol=protocol)
+    _, protocol = prepare(records, 0)
+    manifest = dict(roster=roster, items=items, records=records, protocol=protocol, settings=register(items, settings))
     root.mkdir(mode=0o700, parents=True, exist_ok=False)
     save(root/'manifest.json', manifest)
     return digest(manifest)
@@ -155,9 +156,10 @@ def main():
     parser.add_argument('--input', type=Path)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--roster', type=Path)
+    parser.add_argument('--settings', type=Path)
     args = parser.parse_args()
     if args.action == 'freeze':
-        print(freeze(args.root, read(args.input), read(args.roster)))
+        print(freeze(args.root, read(args.input), read(args.roster), read(args.settings) if args.settings else None))
     elif args.action == 'requests':
         manifest, tasks = load(args.root, args.binding)
         model = model_for(manifest, args.lineage)
