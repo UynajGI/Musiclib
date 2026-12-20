@@ -10,8 +10,12 @@ from Services.Benchmark.v3.pilot import read
 
 class DcmlTest(unittest.TestCase):
     def test_work_identity(self):
-        self.assertEqual(work_id("chorales", Path("001 Aus meines Herzens Grunde.notes.tsv")), "chorales/001")
-        self.assertEqual(work_id("chorales", Path("283bis Herr Jesu Christ.notes.tsv")), "chorales/283bis")
+        self.assertEqual(work_id("chorales", Path("001 Aus meines Herzens Grunde.notes.tsv")),
+                         "chorales/Aus meines Herzens Grunde")
+        self.assertEqual(work_id("chorales", Path("283bis Herr Jesu Christ.notes.tsv")),
+                         work_id("chorales", Path("189 Herr Jesu Christ.notes.tsv")))
+        self.assertEqual(work_id("chorales", Path("283 Jesu, meine Freude.notes.tsv")),
+                         work_id("chorales", Path("323 Jesu meine Freude.notes.tsv")))
         self.assertEqual(work_id("scarlatti", Path("K001.notes.tsv")), "scarlatti/K001")
         self.assertEqual(work_id('mozart', Path('K279-1.notes.tsv')), work_id('mozart', Path('K279-3.notes.tsv')))
         self.assertEqual(work_id('beethoven', Path('01-1.notes.tsv')), work_id('beethoven', Path('01-4.notes.tsv')))
@@ -28,16 +32,22 @@ class DcmlTest(unittest.TestCase):
             inventory = read(root/'inventory.json')
             expected = {"mozart": 18, "beethoven": 28, "chopin": 56}
             files = 201
-            for collection, size in (("chorales", 361), ("scarlatti", 69)):
+            for collection, size, groups in (("chorales", 361, 238), ("scarlatti", 69, 69)):
                 if (source/collection).exists():
-                    expected[collection] = size
+                    expected[collection] = groups
                     files += size
                     self.assertTrue(any(not movement["gracenote_column"] for row in inventory
                                         if row["work"].startswith(collection+"/") for movement in row["movements"]))
             self.assertEqual(Counter(row["work"].split("/")[0] for row in inventory), expected)
             self.assertEqual(sum(len(row["movements"]) for row in inventory), files)
             licenses = {name: "CC0-1.0" if name == "chorales" else "CC-BY-NC-SA-4.0" for name in expected}
-            self.assertEqual(read(root/"summary.json")["licenses"], licenses)
+            summary = read(root/"summary.json")
+            self.assertEqual(summary["licenses"], licenses)
+            self.assertEqual({k: v["groups"] for k,v in summary["inventory_by_collection"].items()}, expected)
+            if "chorales" in expected:
+                self.assertEqual(summary["inventory_by_collection"]["chorales"]["files"], 361)
+                hymn = next(r for r in inventory if r["work"] == "chorales/Jesu meine Freude")
+                self.assertEqual(len(hymn["movements"]), 6)
             sources = read(root/'sources.json')
             train = [r for r in sources if r['split']=='train']
             real = [r for r in sources if r['origin']=='score']

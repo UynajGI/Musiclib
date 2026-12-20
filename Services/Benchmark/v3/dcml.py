@@ -28,7 +28,10 @@ def work_id(collection, path):
     if collection in ("chopin", "scarlatti"):
         return collection+'/'+title
     if collection == "chorales":
-        return collection+"/"+title.split()[0]
+        match = re.fullmatch(r"\d+(?:bis)?\s+(.+)", title)
+        if not match:
+            raise ValueError("unrecognized chorale title: "+path.name)
+        return collection+"/"+" ".join(match.group(1).replace(",", " ").split())
     pattern = r'(K\d+)[-_]\d+' if collection == 'mozart' else r'(\d+)[-_]\d+'
     match = re.fullmatch(pattern, title, re.IGNORECASE)
     if not match:
@@ -180,7 +183,11 @@ def run(root, output, seed, binding):
     archived = read(output/'responses.json') if binding else None
     runs = {family:evaluate(model, batch, 'ood', archived[family] if archived else None) for family,model in weights.items()}
     report = summary(records, runs)
+    groups = Counter(row["work"].split("/")[0] for row in inventory)
+    files = Counter(row["work"].split("/")[0] for row in inventory for _ in row["movements"])
     report.update(files=sum(len(r['movements']) for r in inventory), inventoried=len(inventory),
+                  inventory_by_collection={name: dict(files=files[name], groups=groups[name],
+                                                      selected=report["collections"].get(name, 0)) for name in groups},
                   excluded=[r["work"] for r in inventory if "excluded" in r],
                   licenses={r["work"].split("/")[0]: r["license"] for r in inventory},
                   training_count=len(training), training_origins=sorted({r['origin'] for r in training}))
