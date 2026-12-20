@@ -39,6 +39,17 @@ class DesignTest(unittest.TestCase):
                 missing.append(target)
             with self.assertRaisesRegex(ValueError, 'missing threshold and independent control seeds overlap'):
                 audit(missing[:1],missing[:1],3)
+            with self.assertRaisesRegex(ValueError, 'missing threshold and independent control seeds overlap'):
+                pool(missing[:1],missing[:1])
+            with self.assertRaisesRegex(ValueError, 'normal threshold and independent control seeds overlap'):
+                pool([path],[path])
+            with self.assertRaisesRegex(ValueError, 'without matching design'):
+                pool([path],missing[1:])
+            pooled = pool([path,missing[0]],[control,missing[1]])
+            self.assertEqual(pooled,pool([missing[0],path],[missing[1],control]))
+            self.assertEqual(pooled[0]['scenarios']['missing']['control_runs'],2)
+            self.assertNotEqual(pooled[0]['scenarios']['normal']['control_digest'],
+                                design['scenarios']['normal']['control_digest'])
             summary = audit([path,missing[0]],[control,missing[1]],3)
             null = summary['designs'][0]['scenarios']['missing']
             self.assertEqual(null['independent_false_positive']['total'], 2)

@@ -51,7 +51,9 @@ def evaluate(primary, repeat, design, settings, power_report=None):
     actual = fits.get(model, {})
     alarms = design['alerts']
     scenarios = ('testlet','multidimensional','extreme','mixture')
-    measured = design['complete'] and all(k in alarms for k in (*scenarios, 'normal'))
+    nulls = ('normal','missing')
+    measured = design['complete'] and all(k in alarms for k in (*scenarios, *nulls))
+    measured = measured and all(not alarms[k]['independent'] or alarms[k]['runs'] >= 500 for k in nulls)
     checks['recovery'] = criterion(measured, measured and design['recovery'] and all(
         alarms[k]['ci'][0] > alarms['normal']['ci'][1] for k in scenarios), design)
     retained = set(primary.get('calibrated_items', []))
@@ -111,7 +113,7 @@ def verify(args):
     settings = manifest.get('settings')
     if not settings:
         raise ValueError("missing registered calibration design")
-    simulations = pool(args.simulation)
+    simulations = pool(args.simulation, args.controls)
     if digest(simulations) != settings['simulation_digest']:
         raise ValueError('simulation summary changed')
     selected = [d for d in simulations if all(d[k] == settings[k] for k in ('model','models','items','nodes'))]
@@ -150,6 +152,7 @@ def arguments():
     parser.add_argument("output", type=Path)
     parser.add_argument("--simulation", nargs="+", type=Path, required=True)
     parser.add_argument("--dif-power", type=Path)
+    parser.add_argument("--controls", nargs="+", type=Path, default=[])
     parser.add_argument("--replicate", nargs=3, metavar=("ROOT","BINDING","RECEIPTS"))
     return parser
 

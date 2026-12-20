@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 from scipy.stats import binomtest
 
+from ..benchmark import digest
 from ..study import run
 from ..study_corpus import SEEDS
 from .calibration import analyze
@@ -52,33 +53,54 @@ def alarms(rows, limits, scenario):
         hits += int(observed or (scenario=='extreme' and r['excluded']>0))
     n = len(rows)
     ci = binomtest(hits,n).proportion_ci()
-    return dict(detected=hits, diagnostic_hits=diagnostics, runs=n, fraction=hits/n, ci=[float(ci.low),float(ci.high)])
+    missing = sum(not all(k in r for k in limits) for r in rows)
+    return dict(detected=hits, diagnostic_hits=diagnostics, runs=n, unavailable=missing,
+                fraction=hits/n, ci=[float(ci.low),float(ci.high)])
 
 
-def pool(files):
+def joint_null(groups, controls, key):
+    rows = groups.get(key, {})
+    other = controls.get(key, {})
+    if rows.keys() & other.keys():
+        raise ValueError(key[-1]+' threshold and independent control seeds overlap')
+    ordered = [rows[s] for s in sorted(rows)]
+    threshold = ordered if other else ordered[1::2]
+    control = [other[s] for s in sorted(other)] if other else ordered[::2]
+    limits = joint_limits(threshold)
+    if not limits:
+        return None, None
+    result = alarms(control, limits, key[-1])
+    result.update(independent=bool(other), threshold_runs=len(threshold),
+                  threshold_seeds=[r['seed'] for r in threshold], control_seeds=[r['seed'] for r in control])
+    return limits, result
+
+
+def pool(files, independent=()):
     groups, _ = collect(files, False)
+    controls, _ = collect(independent, True)
+    if set(controls) - set(groups):
+        raise ValueError('independent control without matching design')
     results = defaultdict(dict)
     for key, rows in groups.items():
-        results[key[:-1]][key[-1]] = summarize([rows[s] for s in sorted(rows)], key[0], key[-1])
+        trials = [rows[s] for s in sorted(rows)]
+        repeat = controls.get(key, {})
+        results[key[:-1]][key[-1]] = dict(summarize(trials, key[0], key[-1]), trials_digest=digest(trials),
+                                           control_runs=len(repeat), control_digest=digest([repeat[s] for s in sorted(repeat)]))
     reports = []
-    for (model, n, p, nodes), scenarios in results.items():
-        null = groups.get((model, n, p, nodes, 'normal'), {})
-        ordered = [null[s] for s in sorted(null)]
-        limits = joint_limits(ordered[1::2])
+    for (model, n, p, nodes), scenarios in sorted(results.items()):
+        limits, normal_report = joint_null(groups, controls, (model,n,p,nodes,"normal"))
         alerts = {}
         if limits:
             scenarios['normal']['joint_limits'] = limits
-            alerts['normal'] = alarms(ordered[::2], limits, 'normal')
+            alerts["normal"] = normal_report
             for scenario in ('testlet','multidimensional','mixture','extreme'):
                 rows = groups.get((model, n, p, nodes, scenario), {})
                 if rows and all(all(k in r for k in DIAGNOSTICS) for r in rows.values() if r['stable']):
                     alerts[scenario] = alarms(list(rows.values()), limits, scenario)
-        missing = groups.get((model, n, p, nodes, 'missing'), {})
-        missing_order = [missing[s] for s in sorted(missing)]
-        missing_limits = joint_limits(missing_order[1::2])
+        missing_limits, missing_report = joint_null(groups, controls, (model,n,p,nodes,"missing"))
         if missing_limits:
             scenarios['missing']['joint_limits'] = missing_limits
-            alerts['missing'] = alarms(missing_order[::2], missing_limits, 'missing')
+            alerts["missing"] = missing_report
         complete = all(scenarios.get(k, {}).get('repetitions',0) >= 500 for k in SCENARIOS)
         recovered = complete and all(scenarios[k]['recovery'] for k in ('normal','missing'))
         reports.append(dict(model=model, models=n, items=p, nodes=nodes, complete=complete,
@@ -104,6 +126,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('output', type=Path)
     parser.add_argument('--simulation', nargs='+', type=Path)
+    parser.add_argument('--controls', nargs='+', type=Path, default=[])
     parser.add_argument('--historical', type=Path)
     parser.add_argument('--available', type=int, default=3)
     parser.add_argument('--seconds', type=float, default=5.)
@@ -111,7 +134,7 @@ def main():
     parser.add_argument('--discordance', type=float, default=.3)
     parser.add_argument('--comparisons', type=int, default=3)
     args = parser.parse_args()
-    simulations = pool(args.simulation or [])
+    simulations = pool(args.simulation or [], args.controls)
     sizes = [(6,400,6),(6,800,6),(60,400,6),(240,400,6),(240,400,12),(600,400,12)]
     data = dict(simulations=simulations,
                 budget=budget(args.available, sizes, args.seconds, args.bytes, args.comparisons, args.discordance),
