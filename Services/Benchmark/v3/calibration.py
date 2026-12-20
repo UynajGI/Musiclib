@@ -97,8 +97,8 @@ def analyze(models, items, outcomes, runs, seed, thresholds=None):
         limit = thresholds.get(model) if thresholds else None
         pairs, warnings = [], []
         if limit:
-            pairs = [[ids[i], ids[j]] for i, j in zip(*np.where(np.triu(q3, 1) > limit['max_q3_q95']))]
-            warnings = [k for k, v in diag.items() if v > limit[k+'_q95']]
+            pairs = [[ids[i], ids[j]] for i, j in zip(*np.where(np.triu(q3, 1) > limit['max_q3']))]
+            warnings = [k for k, v in diag.items() if v > limit[k]]
         se = np.sqrt(est.covariance.diagonal()).tolist() if est.covariance is not None else None
         data = dict(converged=est.converged, message=est.message, stable=bool(stable), iterations=est.iterations,
                     boundary=est.boundary.tolist(), b=est.b.tolist(), a=est.a.tolist(), parameter_se=se,
@@ -118,7 +118,10 @@ def analyze(models, items, outcomes, runs, seed, thresholds=None):
         sources = [i['source'] for i, k in zip(items, keep) if k and i['form'] == 'target']
         data['validation'] = abilities(est, reference_only, held)
         data['prediction'] = {}
-        for name in ['all', *sorted(set(families))]:
+        eligible_families = set(families[np.isfinite(t) & np.isfinite(validation[:, target]).any(1)])
+        data['prediction_scope'] = 'family_only' if len(eligible_families) <= 2 else 'joint_exploratory'
+        aggregate = ['all'] if len(eligible_families) > 2 else []
+        for name in [*aggregate, *sorted(set(families))]:
             rows = families == name if name != 'all' else np.ones(len(held), bool)
             data['prediction'][str(name)] = prediction(validation[rows][:, target], prob[rows], base[rows],
                                                        families[rows], sources, runs, seed)

@@ -41,8 +41,11 @@ def residual_statistics(y, theta, b, a):
     np.fill_diagonal(corr, 0.)
     variance = probability * (1-probability)
     infit = np.nansum((y-probability)**2, axis=0) / np.maximum(1e-12, np.nansum(np.where(np.isfinite(y), variance, 0.), axis=0))
+    valid = theta[np.isfinite(theta)]
+    scaled = (valid-valid.mean())/max(valid.std(),1e-12) if len(valid) else np.zeros(1)
     return corr, infit, {'max_q3': float(corr.max()), 'root': float(np.linalg.eigvalsh(corr)[-1]+1),
-                         'max_infit_error': float(abs(infit-1).max())}
+                         'max_infit_error': float(abs(infit-1).max()),
+                         'ability_kurtosis_error': float(abs(np.mean(scaled**4)-3))}
 
 
 def trial(args):

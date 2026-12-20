@@ -2,6 +2,9 @@ import argparse
 from collections import defaultdict
 from pathlib import Path
 
+import numpy as np
+from scipy.stats import binomtest
+
 from ..study import run
 from ..study_corpus import SEEDS
 from .calibration import analyze
@@ -23,6 +26,34 @@ def historical(root):
     return dict(history=result, repeated_seeds=list(SEEDS), primary=report)
 
 
+DIAGNOSTICS = ('max_q3','root','max_infit_error','ability_kurtosis_error')
+
+
+def joint_limits(rows):
+    stable = [r for r in rows if r['stable'] and all(k in r for k in DIAGNOSTICS)]
+    if len(stable) < 20:
+        return None
+    values = np.array([[r[k] for k in DIAGNOSTICS] for r in stable])
+    means, scales = values.mean(0), values.std(0)
+    if np.any(scales == 0):
+        return None
+    maximum = ((values-means)/scales).max(1)
+    cutoff = np.quantile(maximum, .95, method='higher')
+    return dict(zip(DIAGNOSTICS, (means+cutoff*scales).tolist()))
+
+
+def alarms(rows, limits, scenario):
+    hits = 0
+    diagnostics = 0
+    for r in rows:
+        observed = any(r.get(k, -np.inf)>threshold for k,threshold in limits.items())
+        diagnostics += int(observed)
+        hits += int(observed or (scenario=='extreme' and r['excluded']>0))
+    n = len(rows)
+    ci = binomtest(hits,n).proportion_ci()
+    return dict(detected=hits, diagnostic_hits=diagnostics, runs=n, fraction=hits/n, ci=[float(ci.low),float(ci.high)])
+
+
 def pool(files):
     groups = defaultdict(dict)
     for path in files:
@@ -40,14 +71,17 @@ def pool(files):
         results[key[:-1]][key[-1]] = summarize([rows[s] for s in sorted(rows)], key[0], key[-1])
     reports = []
     for (model, n, p, nodes), scenarios in results.items():
-        normal = scenarios.get('normal', {})
+        null = groups.get((model, n, p, nodes, 'normal'), {})
+        ordered = [null[s] for s in sorted(null)]
+        limits = joint_limits(ordered[1::2])
         alerts = {}
-        for scenario in ('testlet','multidimensional','mixture','extreme'):
-            rows = groups.get((model, n, p, nodes, scenario), {})
-            if rows and normal and all(k+'_q95' in normal for k in ('max_q3','root','max_infit_error')):
-                detected = sum(bool(r['excluded'] or not r['stable'] or any(r[k] > normal[k+'_q95']
-                               for k in ('max_q3','root','max_infit_error'))) for r in rows.values())
-                alerts[scenario] = dict(detected=detected, runs=len(rows), fraction=detected/len(rows))
+        if limits:
+            scenarios['normal']['joint_limits'] = limits
+            alerts['normal'] = alarms(ordered[::2], limits, 'normal')
+            for scenario in ('testlet','multidimensional','mixture','extreme'):
+                rows = groups.get((model, n, p, nodes, scenario), {})
+                if rows and all(all(k in r for k in DIAGNOSTICS) for r in rows.values() if r['stable']):
+                    alerts[scenario] = alarms(list(rows.values()), limits, scenario)
         complete = all(scenarios.get(k, {}).get('repetitions',0) >= 500 for k in SCENARIOS)
         recovered = complete and all(scenarios[k]['recovery'] for k in ('normal','missing'))
         reports.append(dict(model=model, models=n, items=p, nodes=nodes, complete=complete,

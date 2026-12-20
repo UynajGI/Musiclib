@@ -34,8 +34,10 @@ def evaluate(primary, repeat, design, settings):
     fits = primary.get('fits', {})
     actual = fits.get(model, {})
     alarms = design['alerts']
-    checks['recovery'] = criterion(design['complete'], design['recovery'] and all(
-        alarms.get(k, {}).get('detected',0) > 0 for k in ('testlet','multidimensional','extreme','mixture')), design)
+    scenarios = ('testlet','multidimensional','extreme','mixture')
+    measured = design['complete'] and all(k in alarms for k in (*scenarios, 'normal'))
+    checks['recovery'] = criterion(measured, measured and design['recovery'] and all(
+        alarms[k]['ci'][0] > alarms['normal']['ci'][1] for k in scenarios), design)
     retained = set(primary.get('calibrated_items', []))
     n = min((r['n'] for r in primary.get('items', []) if r['item'] in retained), default=0)
     quota = dict(required_models=settings['models'], minimum_observed=n, required_items=settings['items'],
@@ -50,7 +52,7 @@ def evaluate(primary, repeat, design, settings):
     checks['information'] = criterion(stable and bool(abilities), information.get('adequate') and min(zones)>0,
                                       dict(held_counts=zones, fractions=information.get('zone_fractions')))
     prediction = actual.get('prediction', {}).get('all')
-    available = bool(stable and prediction and prediction['delta']['families'] >= 2 and prediction['delta']['ci'])
+    available = bool(stable and prediction and prediction['delta']['families'] > 2 and prediction['delta']['ci'])
     checks['prediction'] = criterion(available, available and prediction['delta']['ci'][1] < 0 and prediction['irt']['ece'] <= .05,
                                      actual.get('prediction', {}))
     drift = None
@@ -96,9 +98,8 @@ def main():
     thresholds = {}
     for d in simulations:
         null = d['scenarios'].get('normal')
-        if null and all(d[k] == settings[k] for k in ('models','items','nodes')) and all(
-                key+'_q95' in null for key in ('max_q3','root','max_infit_error')):
-            thresholds[d['model']] = null
+        if null and null.get('joint_limits') and all(d[k] == settings[k] for k in ('models','items','nodes')):
+            thresholds[d['model']] = null['joint_limits']
     first = audit(args.root, args.binding, read(args.receipts), thresholds)
     repeat = None
     if args.replicate:
