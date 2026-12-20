@@ -1,0 +1,198 @@
+import argparse
+import csv
+import hashlib
+import io
+import json
+import re
+from collections import Counter, defaultdict
+from fractions import Fraction
+from pathlib import Path
+
+from Services.Composer.composer import build_score
+from ..benchmark import digest
+from .bank import signatures, synthetic
+from .human import proportion
+from .learners import FAMILIES, train
+from .pilot import evaluate, prepare, read, save
+from .statistics import crossed
+
+COLLECTIONS = {'mozart':'mozart_piano_sonatas', 'beethoven':'beethoven_piano_sonatas', 'chopin':'chopin_mazurkas'}
+REQUIRED = {'mc','quarterbeats','duration_qb','staff','voice','gracenote','midi','tied'}
+LICENSE = 'CC-BY-NC-SA-4.0'
+
+
+def work_id(collection, path):
+    title = path.name.removesuffix('.tsv').removesuffix('.notes')
+    if collection == 'chopin':
+        return collection+'/'+title
+    pattern = r'(K\d+)[-_]\d+' if collection == 'mozart' else r'(\d+)[-_]\d+'
+    match = re.fullmatch(pattern, title, re.IGNORECASE)
+    if not match:
+        raise ValueError('unrecognized sonata movement: '+path.name)
+    return collection+'/'+match.group(1)
+
+
+def movement(path, collection):
+    data = path.read_bytes()
+    rows = csv.DictReader(io.StringIO(data.decode('utf-8-sig')), delimiter='\t')
+    if not rows.fieldnames or REQUIRED-set(rows.fieldnames):
+        raise ValueError('missing DCML notes columns: '+path.name)
+    voices, removed = defaultdict(dict), Counter()
+    total = 0
+    for line, row in enumerate(rows, 2):
+        total += 1
+        if row['gracenote'].strip():
+            removed['grace'] += 1
+            continue
+        if not row['quarterbeats'].strip() or not row['duration_qb'].strip():
+            removed['missing_time'] += 1
+            continue
+        if row['tied'].strip() in ('-1', '0', '-1.0', '0.0'):
+            removed['tie_continuation'] += 1
+            continue
+        start = Fraction(row['quarterbeats'])
+        duration = Fraction(row['duration_qb'])
+        pitch = Fraction(row['midi'])
+        if duration <= 0 or pitch.denominator != 1 or not 0 <= pitch <= 127:
+            removed['invalid_note'] += 1
+            continue
+        track = (int(row['staff']), int(row['voice']))
+        voice = voices[track]
+        if start in voice:
+            removed['chord_lower'] += 1
+            if voice[start]['midi'] >= pitch:
+                continue
+        voice[start] = dict(line=line, mc=row['mc'], quarterbeats=str(start), duration_qb=str(duration),
+                            staff=track[0], voice=track[1], tied=row['tied'], midi=int(pitch))
+    uri = 'https://github.com/DCMLab/'+COLLECTIONS[collection]+'/blob/main/notes/'+path.name
+    summary = dict(path=f'{collection}/notes/{path.name}', uri=uri, sha256=hashlib.sha256(data).hexdigest(),
+                   rows=total, removed=dict(removed), attacks=sum(map(len, voices.values())))
+    return summary, [[v[k] for k in sorted(v)] for _,v in sorted(voices.items())]
+
+
+def excerpt(voices, used):
+    for voice in voices:
+        for i in range(len(voice)-7):
+            notes = voice[i:i+8]
+            pitches = [v['midi'] for v in notes]
+            if len(set(pitches)) < 3 or pitches[:4] == pitches[4:] or min(pitches) < 2 or max(pitches) > 125:
+                continue
+            if any(int(b['mc'])-int(a['mc']) not in (0,1) for a,b in zip(notes, notes[1:])):
+                continue
+            # The learned pilot consumes exactly eight attacks. Keep original timing separately.
+            score = build_score([pitches])
+            keys = set(signatures(score))
+            if keys & used:
+                continue
+            used.update(keys)
+            return notes, score
+    return None
+
+
+def import_scores(root, synthetic_training):
+    used = {signature for r in synthetic_training for signature in signatures(r['score'])}
+    groups = defaultdict(list)
+    for collection in COLLECTIONS:
+        paths = sorted((root/collection/'notes').glob('*.tsv'))
+        if not paths:
+            raise ValueError('no notes/*.tsv under '+collection)
+        for path in paths:
+            groups[work_id(collection, path)].append(path)
+    records, inventory = [], []
+    for work, paths in sorted(groups.items()):
+        collection = work.split('/')[0]
+        sources, chosen = [], None
+        for path in paths:
+            info, voices = movement(path, collection)
+            sources.append(info)
+            if chosen is None:
+                candidate = excerpt(voices, used)
+                if candidate:
+                    chosen = (info, *candidate)
+        entry = dict(work=work, movements=sources, origin='score', attribution='DCMLab/'+COLLECTIONS[collection],
+                     license=LICENSE, training=False, evaluation=True, source_digest=digest(sources))
+        inventory.append(entry)
+        if chosen is None:
+            entry['excluded'] = 'no eligible distinct eight-attack passage'
+            continue
+        info, notes, score = chosen
+        entry.update(selected=info['path'], notes=notes, transformed=digest(score),
+                     transformation='single_staff_voice_highest_attack_without_grace_or_tie_continuations; MIDI; two_4/4_bars_equal_quarters')
+        records.append(dict(id='dcml-'+digest(work)[:16], work=work, parent=work, collection=collection,
+                            origin='score', adaptations=[], uri=info['uri'], license=LICENSE,
+                            permission='noncommercial research evaluation only', training=False, evaluation=True,
+                            redistribute=False, split='ood', score=score, sha256=digest(score), kind='continuation', level='L1'))
+    if not records:
+        raise ValueError('no eligible works')
+    return records, inventory
+
+
+def summary(records, runs):
+    counts = Counter(r['collection'] for r in records)
+    report = {}
+    for family, rows in runs.items():
+        if [r['id'] for r in rows] != [r['id'] for r in records]:
+            raise ValueError('response roster mismatch')
+        by_collection = {}
+        for group in sorted(counts):
+            values = [row['success'] for r,row in zip(records,rows) if r['collection'] == group]
+            by_collection[group] = proportion(sum(values),len(values))
+        report[family] = dict(collections=by_collection, first=crossed(
+            [row['success'] for row in rows], [family]*len(records), [r['work'] for r in records],
+            5000, 17, [r['collection'] for r in records]),
+            failures=dict(Counter(d['rule'] for row in rows for d in row['audit']['diagnostics'])))
+    return dict(works=len(records), collections=dict(counts), models=report, scale='uncalibrated_ood')
+
+
+def run(root, output, seed, binding):
+    if binding is None:
+        output.mkdir(parents=True, mode=0o700, exist_ok=False)
+    else:
+        if hashlib.sha256((output/'index.json').read_bytes()).hexdigest() != binding:
+            raise ValueError('index mismatch')
+        index = read(output/'index.json')
+        for name in ('sources','inventory','protocol','weights','responses','summary'):
+            if hashlib.sha256((output/(name+'.json')).read_bytes()).hexdigest() != index[name]:
+                raise ValueError('archive mismatch: '+name)
+        seed = read(output/'protocol.json')['seed']
+    training = [r for r in synthetic(100, seed) if r['split']=='train']
+    weights = {family:train(family, training) for family in FAMILIES}
+    records, inventory = import_scores(root, training)
+    tasks, protocol = prepare(training+records, seed)
+    protocol.update(schema='musiclib.benchmark.v3.dcml', selection='fixed-initial', feedback='none', holdout=None,
+                    inventory=digest(inventory), weights=digest(weights), purpose='noncommercial research evaluation only')
+    frozen = dict(sources=training+records, inventory=inventory, protocol=protocol, weights=weights)
+    if binding is None:
+        index = {k:save(output/(k+'.json'), v) for k,v in frozen.items()}
+    else:
+        for name, value in frozen.items():
+            if digest(read(output/(name+'.json'))) != digest(value):
+                raise ValueError('source, protocol or training changed: '+name)
+    batch = [tasks[r['id']] for r in records]
+    archived = read(output/'responses.json') if binding else None
+    runs = {family:evaluate(model, batch, 'ood', archived[family] if archived else None) for family,model in weights.items()}
+    report = summary(records, runs)
+    report.update(files=sum(len(r['movements']) for r in inventory), inventoried=len(inventory),
+                  excluded=[r['work'] for r in inventory if 'excluded' in r], license=LICENSE,
+                  training_count=len(training), training_origins=sorted({r['origin'] for r in training}))
+    if binding is None:
+        index['responses'] = save(output/'responses.json', runs)
+        index['summary'] = save(output/'summary.json', report)
+        return save(output/'index.json', index)
+    if digest(read(output/'summary.json')) != digest(report):
+        raise ValueError('result mismatch')
+    return binding
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('directory', type=Path)
+    parser.add_argument('output', type=Path)
+    parser.add_argument('--seed', type=int, default=20261220)
+    parser.add_argument('--replay')
+    args = parser.parse_args()
+    print(run(args.directory, args.output, args.seed, args.replay))
+
+
+if __name__ == '__main__':
+    main()
