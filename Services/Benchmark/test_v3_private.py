@@ -36,6 +36,30 @@ class PrivateTest(unittest.TestCase):
             report["attempts"][0]["records"][0]["accepted"] = None
             self.assertEqual(isolation(manifest, report)["status"], "未通过")
 
+    def test_retrain_update(self):
+        from Services.Benchmark.v3.acceptance import diagnosis
+        from Services.Benchmark.v3.updates import run
+        records = synthetic(20, 315)
+        inputs = [r for r in records if r['split'] in ('train','dev')]
+        with self.assertRaisesRegex(ValueError, 'development melody'):
+            run(records, 'markov', None)
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp)/'train-dev.json'
+            output = Path(temp)/'updated.json'
+            save(source, inputs)
+            command = [sys.executable, '-m', 'Services.Benchmark.v3.updates', str(source), str(output), '--family', 'markov']
+            binding = subprocess.check_output(command, text=True, timeout=120).strip()
+            replayed = subprocess.check_output([*command, '--replay', binding], text=True, timeout=120).strip()
+            self.assertEqual(binding, replayed)
+            archive = read(output)
+            result = diagnosis([], None, [], [archive], records)
+            metrics = result['metrics']['updates']['markov']
+            self.assertEqual(metrics['gained']+metrics['lost']+metrics['unchanged'], 4)
+            self.assertEqual(metrics['difference']['sources'], 4)
+            archive['metrics']['selected'] = 'changed'
+            with self.assertRaisesRegex(ValueError, 'training update mismatch'):
+                diagnosis([], None, [], [archive], records)
+
     def test_stochastic_retest(self):
         from Services.Benchmark.v3.acceptance import observations, reliability
         from Services.Benchmark.v3.private import assignments, submit

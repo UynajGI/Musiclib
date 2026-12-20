@@ -302,7 +302,8 @@ def robustness(tasks, controls):
     return dimension(dict(counts={k:len(v) for k,v in sources.items()}, ood=rate), missing, failures), injections
 
 
-def diagnosis(rows, ratings, injections, updates, tasks):
+def diagnosis(rows, ratings, injections, updates, records):
+    from .updates import run
     missing, failures = [], []
     failed = [r for r in rows if r["audit"]["success"]==0]
     traced = sum(bool(r["audit"].get("diagnostics") or r["audit"].get("reason")) for r in failed)
@@ -322,16 +323,21 @@ def diagnosis(rows, ratings, injections, updates, tasks):
             failures.append(k)
         if ratings and any(v['ci'] is None for v in ratings[k]['per_rule'].values()):
             missing.append(k+' source intervals')
-    trajectory = []
-    for u in updates:
-        t = tasks[u["id"]]
-        if t["split"]!="dev" or u["before_weights"]==u["after_weights"]:
-            raise ValueError("expected a development-set model update")
-        trajectory.append(score_response(t,u["after"])["success"]-score_response(t,u["before"])["success"])
-    if not updates or {u["id"] for u in updates}!={k for k,t in tasks.items() if t["split"]=="dev"}:
-        missing.append("complete development retest")
-    return dimension(dict(failed=len(failed), traced=traced, injections=injections,
-                          gained=trajectory.count(1), lost=trajectory.count(-1)), missing, failures)
+    inputs = [r for r in records if r['split'] in ('train','dev')]
+    summaries = {}
+    for archive in updates:
+        if archive.get('schema') != 'musiclib.benchmark.v3.update':
+            missing.append('replayable update archive')
+            continue
+        family = archive['family']
+        if family in summaries:
+            raise ValueError('duplicate update experiment')
+        summaries[family] = run(inputs, family, archive)['metrics']
+    if not any(v['before_weights'] != v['after_weights'] for v in summaries.values()):
+        missing.append('verified weight update and development retest')
+    return dimension(dict(failed=len(failed), traced=traced, injections=injections, updates=summaries,
+                          gained=sum(v['gained'] for v in summaries.values()),
+                          lost=sum(v['lost'] for v in summaries.values())), missing, failures)
 
 
 def isolation(manifest, evidence):
@@ -450,7 +456,7 @@ def assess(manifest, binding, tasks, rows, cases, scale, external):
     results['D6'] = fairness(rows, tasks, roster, settings, external.get('tracks', {}), checks['dif'])
     results["D7"], injections = robustness(tasks,external.get("controls",[]))
     results["D8"] = isolation(manifest,external.get("isolation",{}))
-    results["D10"] = diagnosis(rows,results["D1"]["metrics"]["experts"],injections,external.get("updates",[]),tasks)
+    results["D10"] = diagnosis(rows,results["D1"]["metrics"]["experts"],injections,external.get("updates",[]),manifest['records'])
     fields = replay_fields(binding, rows, scale, results, external)
     results["D9"] = reproduction(rows, tasks, external.get("reproduction", {}), fields)
     return dict(schema="musiclib.benchmark.v3.formal", binding=binding, evidence=digest(external),

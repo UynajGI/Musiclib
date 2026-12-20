@@ -123,6 +123,10 @@ python -m Services.Benchmark.v3.evidence "$PRIVATE" "$LOCK" receipts.json eviden
 
 D4 登记数组 `core`、`challenge` 和 `inapplicable`。前两类逐格填写 `registry.AXES` 的各维取值。第三类逐项给出 `cell` 和 `reason`。来源的 `axes` 关联组合，`difficulty` 单独记录事先确定的题目难度。每个核心组合至少两个难度，参考与目标各至少 20 个来源。逐格保留首答量、模型数、家族数、作品数和失败率。D5 对目标卷分别汇总实谱及委约作品、合成控制题的首答结果。
 
+### 训练反馈与开发集复测
+
+`python -m Services.Benchmark.v3.updates train-dev.json update.json --family markov` 只接收按原顺序导出的 `train` 和 `dev` 来源，沿用单声部两小节协议。另可选 `ridge`、`neighbors`。加 `--replay DIGEST` 按首次命令返回的摘要重放。每个家族的完整输出在 `evidence.updates` 数组中登记一次。评测端按私有名册中的训练和开发来源重新训练，重算训练失败、开发集作答和选模，核对权重。报告保留成功率变化区间、修复率、新增错误率和退化诊断。权重未变化的实验单独标明。外部模型的训练复算需要相应训练入口。
+
 ### 私有题库独立复算与证书
 
 在两个干净环境中由不同执行者分别运行下列命令，沿用相同冻结版本、回执、模拟和外部记录。已有独立复校时，两边均按正式验收命令传入 `--replicate`。`--snapshot` 只保存复算结果，`--certificates` 指向新的私有目录。
