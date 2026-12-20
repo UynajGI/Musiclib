@@ -23,6 +23,27 @@ class DcmlTest(unittest.TestCase):
                             work_id('chopin', Path('BI105-2op30-2.notes.tsv')))
 
     @unittest.skipUnless(os.environ.get('MUSICLIB_DCML_ROOT'), 'requires the licensed DCMLab research corpus')
+    def test_original_rhythm(self):
+        from fractions import Fraction
+        source = Path(os.environ['MUSICLIB_DCML_ROOT'])
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)/'original'
+            binding = run(source, root, 20261220, None, 'original')
+            self.assertEqual(run(source, root, 20261220, binding, 'original'), binding)
+            inventory = {r['work']: r for r in read(root/'inventory.json')}
+            records = [r for r in read(root/'sources.json') if r['origin']=='score']
+            self.assertEqual({r['collection'] for r in records}, {k.split('/')[0] for k in inventory})
+            self.assertGreater(read(root/'summary.json')['nonuniform_works'], 0)
+            for r in records:
+                notes = inventory[r['work']]['notes']
+                start = Fraction(notes[0]['quarterbeats'])
+                for event, note in zip(r['score']['voices'][0],notes,strict=True):
+                    self.assertEqual(start, Fraction(note['quarterbeats']))
+                    duration = Fraction(*event['duration'])
+                    self.assertEqual(duration, Fraction(note['duration_qb']))
+                    start += duration
+
+    @unittest.skipUnless(os.environ.get('MUSICLIB_DCML_ROOT'), 'requires the licensed DCMLab research corpus')
     def test_authorized_evaluation(self):
         source = Path(os.environ['MUSICLIB_DCML_ROOT'])
         with tempfile.TemporaryDirectory() as temp:

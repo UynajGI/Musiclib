@@ -78,7 +78,18 @@ def movement(path, collection):
     return summary, [[v[k] for k in sorted(v)] for _,v in sorted(voices.items())]
 
 
-def excerpt(voices, used):
+def original_score(notes):
+    starts = [Fraction(n['quarterbeats']) for n in notes]
+    durations = [Fraction(n['duration_qb']) for n in notes]
+    if any(n['tied'].strip() in ('1', '1.0') for n in notes):
+        return None
+    if any(b-a != d for a,b,d in zip(starts[:-1], starts[1:], durations[:-1], strict=True)):
+        return None
+    return build_score([[dict(pitch=n['midi'], duration=[d.numerator,d.denominator])
+                         for n,d in zip(notes,durations,strict=True)]])
+
+
+def excerpt(voices, used, rhythm):
     for voice in voices:
         for i in range(len(voice)-7):
             notes = voice[i:i+8]
@@ -87,8 +98,9 @@ def excerpt(voices, used):
                 continue
             if any(int(b['mc'])-int(a['mc']) not in (0,1) for a,b in zip(notes, notes[1:])):
                 continue
-            # The learned pilot consumes exactly eight attacks. Keep original timing separately.
-            score = build_score([pitches])
+            score = original_score(notes) if rhythm == 'original' else build_score([pitches])
+            if score is None:
+                continue
             keys = set(signatures(score))
             if keys & used:
                 continue
@@ -97,7 +109,9 @@ def excerpt(voices, used):
     return None
 
 
-def import_scores(root, synthetic_training):
+def import_scores(root, synthetic_training, rhythm="quarters"):
+    if rhythm not in ("quarters", "original"):
+        raise ValueError("unknown DCML rhythm projection")
     used = {signature for r in synthetic_training for signature in signatures(r['score'])}
     groups = defaultdict(list)
     for collection in COLLECTIONS:
@@ -117,7 +131,7 @@ def import_scores(root, synthetic_training):
             info, voices = movement(path, collection)
             sources.append(info)
             if chosen is None:
-                candidate = excerpt(voices, used)
+                candidate = excerpt(voices, used, rhythm)
                 if candidate:
                     chosen = (info, *candidate)
         entry = dict(work=work, movements=sources, origin='score', attribution='DCMLab/'+COLLECTIONS[collection],
@@ -129,7 +143,9 @@ def import_scores(root, synthetic_training):
         info, notes, score = chosen
         entry.update(selected=info['path'], notes=notes, transformed=digest(score),
                      transformation='single_staff_voice_highest_attack_without_grace_or_tie_continuations; MIDI; two_4/4_bars_equal_quarters')
-        records.append(dict(id='dcml-'+digest(work)[:16], work=work, parent=work, collection=collection,
+        if rhythm == "original":
+            entry["transformation"] = "continuous_eight_attack_window_original_quarterbeats_and_durations"
+        records.append(dict(id="dcml-"+digest(work)[:16], work=work, parent=work, collection=collection, rhythm=rhythm,
                             origin="score", adaptations=[], uri=info["uri"], license=LICENSES[collection],
                             permission='noncommercial research evaluation only', training=False, evaluation=True,
                             redistribute=False, split='ood', score=score, sha256=digest(score), kind='continuation', level='L1'))
@@ -155,7 +171,7 @@ def summary(records, runs):
     return dict(works=len(records), collections=dict(counts), models=report, scale='uncalibrated_ood')
 
 
-def run(root, output, seed, binding):
+def run(root, output, seed, binding, rhythm="quarters"):
     if binding is None:
         output.mkdir(parents=True, mode=0o700, exist_ok=False)
     else:
@@ -168,10 +184,11 @@ def run(root, output, seed, binding):
         seed = read(output/'protocol.json')['seed']
     training = [r for r in synthetic(100, seed) if r['split']=='train']
     weights = {family:train(family, training) for family in FAMILIES}
-    records, inventory = import_scores(root, training)
+    records, inventory = import_scores(root, training, rhythm)
     tasks, protocol = prepare(training+records, seed)
     protocol.update(schema='musiclib.benchmark.v3.dcml', selection='fixed-initial', feedback='none', holdout=None,
                     inventory=digest(inventory), weights=digest(weights), purpose='noncommercial research evaluation only')
+    protocol["rhythm"] = rhythm
     frozen = dict(sources=training+records, inventory=inventory, protocol=protocol, weights=weights)
     if binding is None:
         index = {k:save(output/(k+'.json'), v) for k,v in frozen.items()}
@@ -183,6 +200,8 @@ def run(root, output, seed, binding):
     archived = read(output/'responses.json') if binding else None
     runs = {family:evaluate(model, batch, 'ood', archived[family] if archived else None) for family,model in weights.items()}
     report = summary(records, runs)
+    report["rhythm"] = rhythm
+    report["nonuniform_works"] = sum(len({tuple(e["duration"]) for e in r["score"]["voices"][0]}) > 1 for r in records)
     groups = Counter(row["work"].split("/")[0] for row in inventory)
     files = Counter(row["work"].split("/")[0] for row in inventory for _ in row["movements"])
     report.update(files=sum(len(r['movements']) for r in inventory), inventoried=len(inventory),
@@ -206,8 +225,9 @@ def main():
     parser.add_argument('output', type=Path)
     parser.add_argument('--seed', type=int, default=20261220)
     parser.add_argument('--replay')
+    parser.add_argument("--rhythm", choices=("quarters", "original"), default="quarters")
     args = parser.parse_args()
-    print(run(args.directory, args.output, args.seed, args.replay))
+    print(run(args.directory, args.output, args.seed, args.replay, args.rhythm))
 
 
 if __name__ == '__main__':

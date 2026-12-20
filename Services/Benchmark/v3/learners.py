@@ -15,7 +15,8 @@ FAMILIES = ('markov', 'ridge', 'neighbors')
 def context(history, index, durations, center):
     last = history[-1] if history else center
     delta = last-history[-2] if len(history) >= 2 else 0
-    return [last-center, delta, index, durations[index][0]]
+    numerator, denominator = durations[index]
+    return [last-center, delta, index, numerator if denominator == 1 else numerator/denominator]
 
 
 def features(x):

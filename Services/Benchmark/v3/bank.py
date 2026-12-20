@@ -142,11 +142,15 @@ def item(source):
     kind = source['kind']
     if len(score['voices']) != 1 or len(notes) != 8 or None in notes or kind not in KINDS or source['level'] not in ('L1', 'L3'):
         raise ValueError('pilot requires eight sounding notes in a single voice')
-    if sum(durations[:4]) != sum(durations[4:]) or any(d.denominator != 1 for d in durations):
+    original = source.get('rhythm') == 'original'
+    if original and (source['origin'] != 'score' or source['split'] != 'ood' or kind != 'continuation'):
+        raise ValueError('original rhythm requires an OOD score continuation')
+    if not original and (sum(durations[:4]) != sum(durations[4:]) or any(d.denominator != 1 for d in durations)):
         raise ValueError('two equal bars of integer quarter notes required')
-    bars = [list(map(int, durations[:4])), list(map(int, durations[4:]))]
+    bars = [durations] if original else [durations[:4], durations[4:]]
+    width = sum(bars[0])
     bounds = (min(notes)-2, max(notes)+2)
-    plan = Plan(key='C major', meter=(sum(bars[0]), 4), sections=[('A', 2)], parts={'lead': bounds})
+    plan = Plan(key='C major', meter=(width.numerator, 4*width.denominator), sections=[('A', len(bars))], parts={'lead': bounds})
     plan = plan.harmony(['I']).rhythm('lead', bars)
     rules = ['range']
     if source['level'] == 'L3':
@@ -162,8 +166,8 @@ def item(source):
         window = dict(start=int(sum(durations[:3])), end=int(sum(durations[:5])))
         locks = [e['id'] for i, e in enumerate(voice) if i not in (3, 4)]
     task = source_task(source, plan, rules=rules, input_score=parent, locked_event_ids=locks,
-                       writable_window=window, harmony=["I", "I"])
-    task['input'].update(durations=[[int(d), 1] for d in durations], register=list(bounds),
+                       writable_window=window, harmony=['I']*len(bars))
+    task['input'].update(durations=[[d.numerator, d.denominator] for d in durations], register=list(bounds),
                          event_ids=[e['id'] for e in voice], development=True)
     if not score_response(task, score)['success']:
         raise ValueError('invalid feasibility witness: '+source['id'])
