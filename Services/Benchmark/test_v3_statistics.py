@@ -1,0 +1,45 @@
+import unittest
+
+import numpy as np
+
+from Services.Benchmark.v3.calibration import analyze, connected, matrix
+from Services.Benchmark.v3.simulate import generate
+from Services.Benchmark.v3.statistics import adjust, crossed, icc, link, power
+
+
+class StatisticsTest(unittest.TestCase):
+    def test_prediction_excludes_target(self):
+        y, _, _, _ = generate(5, 120, 14, 'rasch', 'normal')
+        models = [dict(lineage=str(i), family=str(i//30), kind='learned', format='json', adapter='own',
+                       role='calibration' if i < 90 else 'validation') for i in range(len(y))]
+        items = [dict(id=str(i), source=str(i), parent=str(i), scale='s', form='reference' if i < 7 else 'target')
+                 for i in range(y.shape[1])]
+        outcomes = {(str(i), str(j)): int(v) for i, row in enumerate(y) for j, v in enumerate(row)}
+        first = analyze(models, items, outcomes, 50, 1)
+        for i in range(90, 120):
+            for j in range(7, 14):
+                outcomes[str(i), str(j)] = 1-outcomes[str(i), str(j)]
+        second = analyze(models, items, outcomes, 50, 1)
+        for model in ('rasch', '2pl'):
+            a, b = first['fits'][model], second['fits'][model]
+            self.assertEqual(a['validation'], b['validation'])
+            self.assertEqual(a['b'], b['b'])
+            self.assertNotEqual(a['prediction'], b['prediction'])
+        self.assertEqual(analyze(models[:2], items, {k:v for k,v in outcomes.items() if int(k[0])<2}, 50, 1)['status'], 'insufficient')
+        with self.assertRaises(ValueError):
+            matrix(models+[models[0]], items, outcomes)
+        with self.assertRaises(ValueError):
+            matrix(models, items+[items[0]], outcomes)
+        models[-1]['family'] = '0'
+        with self.assertRaises(ValueError):
+            matrix(models, items, outcomes)
+
+    def test_statistics(self):
+        self.assertFalse(connected([[0, np.nan], [np.nan, 1]]))
+        self.assertTrue(connected([[0, 0], [np.nan, 1]]))
+        np.testing.assert_allclose(adjust([.5, .01, .03], 'holm'), [.5, .03, .06])
+        self.assertEqual(icc([[1, 1], [2, 2], [3, 3]]), 1.)
+        self.assertEqual(link([0, 1, 2], [1, 2, 3], ['a', 'b', 'c'], 'rasch')['stable_fraction'], 1.)
+        estimate = crossed([0, 1, 0, 1], ['a','a','b','b'], [0,1,0,1], 5000, 73)
+        self.assertEqual(estimate['ci'], [0., 1.])
+        self.assertGreater(power(5000, 5000, 1, 100, 13, .3)['paired'], .8)

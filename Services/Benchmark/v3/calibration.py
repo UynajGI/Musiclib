@@ -1,0 +1,134 @@
+from collections import Counter
+
+import numpy as np
+from scipy.special import expit
+
+from .irt import empirical, fit
+from .simulate import residual_statistics
+from .statistics import dif, link, prediction
+
+
+def connected(y):
+    m = np.isfinite(y)
+    if not m.any(0).all() or not m.any(1).all():
+        return False
+    visited = {0}
+    while True:
+        linked = set(np.flatnonzero(m[:, m[list(visited)].any(0)].any(1)))
+        if linked == visited:
+            return len(linked) == len(y)
+        visited = linked
+
+
+def matrix(models, items, outcomes):
+    lineages = [m['lineage'] for m in models]
+    families = {m['family'] for m in models if m['role'] == 'calibration'}
+    held = {m['family'] for m in models if m['role'] == 'validation'}
+    if families & held or len(set(lineages)) != len(lineages) or any(
+            m['role'] not in ('calibration', 'validation') or m['kind'] != 'learned' for m in models):
+        raise ValueError('invalid independent model roster')
+    if len(set(i['parent'] for i in items)) != len(items) or len({i['scale'] for i in items}) != 1:
+        raise ValueError('expected one primary item per parent in one subscale')
+    forms = {form: {i['source'] for i in items if i['form'] == form} for form in ('reference', 'target')}
+    if forms['reference'] & forms['target'] or any(i['form'] not in forms for i in items):
+        raise ValueError('overlap or invalid form')
+    keys = {(m['lineage'], i['id']) for m in models for i in items}
+    if len(keys) != len(models)*len(items) or outcomes.keys() != keys:
+        raise ValueError('incomplete or duplicate response roster')
+    y = np.full((len(models), len(items)), np.nan)
+    missing = []
+    for j, item in enumerate(items):
+        reasons = Counter()
+        for k, model in enumerate(models):
+            value = outcomes[model['lineage'], item['id']]
+            if value in ('planned', 'infrastructure'):
+                reasons[value] += 1
+            elif type(value) is int and value in (0, 1):
+                y[k, j] = value
+            else:
+                raise ValueError('unknown first response')
+        missing.append(dict(reasons))
+    return y, missing
+
+
+def abilities(est, y, models):
+    theta, fixed, total = est.ability(y)
+    rows = []
+    for m, t, f, se in zip(models, theta, fixed, total, strict=True):
+        rows.append(dict(lineage=m['lineage'], theta=float(t) if np.isfinite(t) else None,
+                         posterior_sd=float(f) if np.isfinite(f) else None,
+                         se=float(se) if np.isfinite(se) else None,
+                         ci=[float(t-1.96*se), float(t+1.96*se)] if np.isfinite(se) else None))
+    return rows
+
+
+def analyze(models, items, outcomes, runs, seed, thresholds=None):
+    y, missing = matrix(models, items, outcomes)
+    training = np.array([m['role'] == 'calibration' for m in models])
+    roster = [m for m in models if m['role'] == 'calibration']
+    held = [m for m in models if m['role'] == 'validation']
+    if not roster:
+        raise ValueError('no calibration group')
+    stats = empirical(y[training])
+    for j, (row, item) in enumerate(zip(stats, items)):
+        row.update(item=item['id'], source=item['source'], parent=item['parent'], reasons=missing[j],
+                   families=len({m['family'] for k, m in enumerate(roster) if np.isfinite(y[training, j][k])}))
+    keep = np.array([r['category'] == 'candidate' for r in stats])
+    ids = [i['id'] for i, k in zip(items, keep) if k]
+    forms = np.array([i['form'] for i, k in zip(items, keep) if k])
+    ref, target = forms == 'reference', forms == 'target'
+    calibration = y[training][:, keep]
+    validation = y[~training][:, keep]
+    result = dict(items=stats, calibrated_items=ids, lineages=len(roster), held=len(held),
+                  families=len(set(m['family'] for m in roster)), sources=len({i['source'] for i in items}),
+                  complete=not any('infrastructure' in r for r in missing), fits={}, status='insufficient')
+    if len(roster) < 5 or len(ids) < 3 or not connected(calibration):
+        result['reason'] = 'too_few_lineages_or_items_or_disconnected'
+        return result
+    result['status'] = 'exploratory'
+    groups = {key: [m[key] for m in roster] for key in ('family', 'format', 'adapter')}
+    for model in ('rasch', '2pl'):
+        est = fit(calibration, model)
+        alt = fit(calibration, model, regularization=1.)
+        stable = est.converged and est.covariance is not None and not est.boundary.any()
+        info = est.information()
+        theta, _, _ = est.ability(calibration)
+        q3, infit, diag = residual_statistics(calibration, theta, est.b, est.a)
+        limit = thresholds.get(model) if thresholds else None
+        pairs, warnings = [], []
+        if limit:
+            pairs = [[ids[i], ids[j]] for i, j in zip(*np.where(np.triu(q3, 1) > limit['max_q3_q95']))]
+            warnings = [k for k, v in diag.items() if v > limit[k+'_q95']]
+        se = np.sqrt(est.covariance.diagonal()).tolist() if est.covariance is not None else None
+        data = dict(converged=est.converged, message=est.message, stable=bool(stable), iterations=est.iterations,
+                    boundary=est.boundary.tolist(), b=est.b.tolist(), a=est.a.tolist(), parameter_se=se,
+                    regularized_delta_b=(alt.b-est.b).tolist(), regularized_delta_loga=np.log(alt.a/est.a).tolist(),
+                    fit=diag, residual_limits=limit, residual_alerts=warnings, dependent_pairs=pairs,
+                    infit=infit.tolist(), residual_q3=q3.tolist(), information=info,
+                    calibration=abilities(est, calibration, roster), dif=dif(calibration, theta, groups, ids))
+        result['fits'][model] = data
+        if not held or not ref.any() or not target.any():
+            continue
+        reference_only = validation.copy()
+        reference_only[:, target] = np.nan
+        t, _, _ = est.ability(reference_only)
+        prob = expit((t[:, None]-est.b[target])*est.a[target])
+        base = np.broadcast_to(np.nanmean(calibration[:, target], axis=0), prob.shape)
+        families = np.array([m['family'] for m in held])
+        sources = [i['source'] for i, k in zip(items, keep) if k and i['form'] == 'target']
+        data['validation'] = abilities(est, reference_only, held)
+        data['prediction'] = {}
+        for name in ['all', *sorted(set(families))]:
+            rows = families == name if name != 'all' else np.ones(len(held), bool)
+            data['prediction'][str(name)] = prediction(validation[rows][:, target], prob[rows], base[rows],
+                                                       families[rows], sources, runs, seed)
+    return result
+
+
+def anchor_drift(first, repeat, anchors, model):
+    if not all(x['fits'][model]['stable'] for x in (first, repeat)):
+        raise ValueError('unstable scale')
+    def values(report):
+        params = dict(zip(report['calibrated_items'], report['fits'][model]['b'], strict=True))
+        return [params[key] for key in anchors]
+    return link(values(first), values(repeat), anchors, model)
