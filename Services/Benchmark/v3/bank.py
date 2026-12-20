@@ -174,30 +174,62 @@ def item(source):
     return task
 
 
+def format_failure(task, score, path, problem):
+    diagnostic = dict(task=task['task_id'], version=task['version'], rule='parse_error', expected='ScoreData v1',
+                      actual=problem, path=path, locations=[], scope='format')
+    try:
+        score_hash = digest(score)
+    except (TypeError, ValueError):
+        score_hash = None
+    return dict(success=0, split=task['split'], status='parse_error', score_hash=score_hash, program=[],
+                diagnostics=[diagnostic], audit=None, certificate=None)
+
+
 def score_response(task, score):
-    if not isinstance(score, dict):
-        raise ValueError('only inline ScoreData is accepted')
     if (task["split"] not in SPLITS or task.get("target") is not None or task.get("source_split") != task["split"]
             or task["rights"]["training_allowed"] is not (task["split"] == "train")):
         raise ValueError('invalid v3 task partition or exposed answer')
-    try:
-        if 'score' in score:
-            raise ValueError('expected inline ScoreData')
-        validate_score(score)
-        ids = [e.get('id') for v in score['voices'] for e in v]
-        if any(not isinstance(k, str) or not k.strip() for k in ids) or len(set(ids)) != len(ids):
-            raise ValueError('missing or duplicate event ID')
-    except (AttributeError, TypeError, ValueError, KeyError, ZeroDivisionError) as error:
-        diagnostic = dict(task=task['task_id'], version=task['version'], rule='parse_error', expected='ScoreData',
-                          actual=str(error), locations=[], scope='format')
-        return dict(success=0, split=task['split'], status='parse_error', score_hash=digest(score), program=[],
-                    diagnostics=[diagnostic], audit=None, certificate=None)
+    if not isinstance(score, dict) or set(score) != {'version','voices'}:
+        return format_failure(task, score, '$', 'expected inline ScoreData')
+    if type(score['version']) is not int or score['version'] != 1:
+        return format_failure(task, score, 'version', 'expected version 1')
+    if not isinstance(score['voices'], list) or not score['voices']:
+        return format_failure(task, score, 'voices', 'expected a nonempty list')
+    paths = {}
+    for vi, voice in enumerate(score['voices']):
+        if not isinstance(voice, list) or not voice:
+            return format_failure(task, score, f'voices[{vi}]', 'expected a nonempty voice')
+        for ei, event in enumerate(voice):
+            path = f'voices[{vi}][{ei}]'
+            if not isinstance(event, dict):
+                return format_failure(task, score, path, 'expected event object')
+            for field in ('id','pitch','duration'):
+                if field not in event:
+                    return format_failure(task, score, path+'.'+field, 'missing '+field)
+            eid = event['id']
+            if not isinstance(eid, str) or not eid.strip() or not eid.isprintable():
+                return format_failure(task, score, path+'.id', 'invalid event ID')
+            if eid in paths:
+                return format_failure(task, score, path+'.id', 'duplicate event ID first seen at '+paths[eid])
+            paths[eid] = path+'.id'
+            pitch = event['pitch']
+            if pitch is not None and (not isinstance(pitch,dict) or pitch.get('letter') not in tuple('CDEFGAB')):
+                return format_failure(task, score, path+'.pitch', 'invalid spelled pitch')
+            try:
+                validate_score(dict(version=1, voices=[[event]]))
+            except (AttributeError, TypeError, ValueError, KeyError, ZeroDivisionError) as error:
+                return format_failure(task, score, path, str(error))
+    ids = list(paths)
+    expected_ids = task['input'].get('event_ids')
+    if expected_ids is not None and len(ids) == len(expected_ids):
+        for actual, expected in zip(ids, expected_ids, strict=True):
+            if actual != expected:
+                return format_failure(task, score, paths[actual], 'expected registered event ID '+expected)
     result = audit_candidate(task if task["split"] == "train" else dict(task, split="dev"), score)
     locations = _locate(score) if result.parseable and result.status != 'task_mismatch' else {}
     width = _beat(task['input']['plan']['width'])
     errors = list(result.counterexamples)
-    expected_ids = task['input'].get('event_ids')
-    if expected_ids is not None and ids != expected_ids:
+    if expected_ids is not None and len(ids) != len(expected_ids):
         errors.append(dict(kind='event_ids', expected=expected_ids, actual=ids))
     if result.parseable and locations and task['input'].get('development'):
         for voice in score['voices']:

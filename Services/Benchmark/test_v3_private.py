@@ -12,6 +12,56 @@ from Services.Benchmark.v3.private import audit, freeze, load, requests
 
 
 class PrivateTest(unittest.TestCase):
+    def test_event_format_does_not_interrupt_batch(self):
+        from copy import deepcopy
+        from Services.Benchmark.v3.bank import item, score_response
+        from Services.Benchmark.v3.private import check, prepare
+        records = synthetic(10,56)
+        source = records[0]
+        task = item(source)
+        damaged = deepcopy(source['score'])
+        del damaged['voices'][0][0]['id']
+        direct = score_response(task, damaged)
+        self.assertEqual(direct['success'], 0)
+        self.assertEqual(direct['status'], 'parse_error')
+        self.assertEqual(direct['diagnostics'][0]['path'], 'voices[0][0].id')
+        self.assertNotIn('id', damaged['voices'][0][0])
+        tasks, _ = prepare(records)
+        assigned = [r for r in records if r['split'] in ('reference','target')]
+        weights = train('markov', [r for r in records if r['split']=='train'])
+        model = dict(lineage='markov', family='markov', weights=digest(weights), assigned=[r['id'] for r in assigned])
+        batch = requests(model,tasks)
+        raw = invoke(weights,batch)
+        rows = [dict(**a,request=digest(q),status='returned',tokens=0,cost=0) for q,a in zip(batch,raw,strict=True)]
+        initial = check(model,tasks,dict(model=digest(model),responses=rows))
+        first = assigned[0]['id']
+        for mode in ('missing','duplicate','blank','null','numeric','list','control','foreign','no_pitch','non_event'):
+            with self.subTest(mode=mode):
+                responses = deepcopy(rows)
+                score = responses[0]['score']
+                voice = score['voices'][0]
+                expected = 'voices[0][0].id'
+                if mode=='missing':
+                    del voice[0]['id']
+                elif mode=='duplicate':
+                    voice[1]['id'] = voice[0]['id']
+                    expected = 'voices[0][1].id'
+                elif mode=='no_pitch':
+                    del voice[0]['pitch']
+                    expected = 'voices[0][0].pitch'
+                elif mode=='non_event':
+                    voice[0] = None
+                    expected = 'voices[0][0]'
+                else:
+                    voice[0]['id'] = dict(blank='  ',null=None,numeric=3,list=[],control='a\nb',foreign='foreign-id')[mode]
+                direct = score_response(tasks[first],score)
+                self.assertEqual(direct['success'],0)
+                self.assertEqual(direct['status'],'parse_error')
+                self.assertEqual(direct['diagnostics'][0]['path'],expected)
+                self.assertEqual(direct['diagnostics'][0]['locations'],[])
+                checked = check(model,tasks,dict(model=digest(model),responses=responses))
+                self.assertEqual(checked,{**initial,first:direct})
+
     def test_process_isolation(self):
         from Services.Benchmark.v3.acceptance import isolation
         with tempfile.TemporaryDirectory() as temp:

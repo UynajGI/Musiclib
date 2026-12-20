@@ -109,11 +109,9 @@ def check(model, tasks, submission):
         if row['elapsed_ns'] > 10**9 * BUDGET['max_seconds_per_task']:
             result[name] = dict(split=split, success=0, reason="timeout")
             continue
-        if not isinstance(score, dict) or set(score) != {'voices', 'version'} or not isinstance(score['voices'], list):
-            result[name] = dict(split=split, success=0, reason="invalid")
-            continue
-        if any(not isinstance(v, list) for v in score['voices']) or sum(map(len, score['voices'])) > request['budget']['max_events']:
-            result[name] = dict(split=split, success=0, reason="invalid_or_over_budget")
+        voices = score.get('voices') if isinstance(score, dict) else None
+        if isinstance(voices,list) and sum(len(v) for v in voices if isinstance(v,list)) > request['budget']['max_events']:
+            result[name] = dict(split=split, success=0, reason='invalid_or_over_budget')
             continue
         result[name] = score_response(tasks[name], score)
     return result
