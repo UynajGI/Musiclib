@@ -184,9 +184,15 @@ def main():
     parser.add_argument('output', type=Path)
     parser.add_argument('--external', type=Path)
     parser.add_argument('--blind', action='store_true')
+    parser.add_argument('--listeners', type=Path)
+    parser.add_argument('--seed', type=int, default=214)
     args = parser.parse_args()
     records, tasks, runs, calibration = replay(args.root, args.binding)
-    if args.blind:
+    if args.listeners:
+        from .human import panel, schedule
+        members = panel(read(args.listeners), 'listener')
+        data = dict(schedule_seed=args.seed, assignments=schedule(blind_cases(records, runs), members, args.seed))
+    elif args.blind:
         if any(not r['redistribute'] for r in records if r['split'] == 'dev'):
             raise ValueError('development prompts not cleared for redistribution')
         cases = blind_cases(records, runs)

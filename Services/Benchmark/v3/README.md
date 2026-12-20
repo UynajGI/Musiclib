@@ -85,6 +85,8 @@ python -m Services.Benchmark.v3.evidence "$PRIVATE" "$LOCK" receipts.json eviden
 
 ## 专家、听评与复现
 
+`report ROOT BIND OUTPUT --listeners listener-panel.json --seed 214` 读取听众登记数组，输出同一任务内不同候选间的盲听分配，每对左右位置人数之差至多为一。听评结果的 `listening.schedule_seed` 使用相同种子，逐条核对登记顺序。每条记录可附 `coherence`，键为本对两个案例编号，值为 1 至 5 的连贯性评分。专家自然发生率样本单独标记 `sample` 为 `natural`。
+
 `report ROOT BIND OUTPUT --external external.json` 接收可选的 `experts`、`listening`、`frame`。前两者各含 `panel` 和 `judgments` 数组。参与者登记匿名 `id`、`role`、`consent`、`retention`、`compensation` 和 `anonymization`。专家另需 `background`。开发题再分发授权齐全时，`--blind` 导出 `case`、`request` 和 `score`，隐藏模型与自动判定。
 
 专家 `role` 为 `expert`。每项判断含 `case`、`blind`、`independent`、至少三个匿名编号到 0 或 1 的 `votes`、`decision`、`adjudication` 和 `errors`。裁决未定时 `decision` 留空。`errors` 每项给出 `rule` 和 `events` 编号数组。听众 `role` 为 `listener`。听评协议另含 `render`、`loudness`、`randomization`、`presentation`，每项判断给出同一任务的 `left`、`right` 两个案例、`listener`、`blind` 和 `preferred` 案例。`frame` 的 `task`、`bars`、`voices` 分别为类别到概率的映射，键使用字符串。资料缺失时保留缺项。

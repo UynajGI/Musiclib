@@ -13,7 +13,15 @@ class ReportTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)/'run'
             binding = start(root, synthetic(10, 103), 103)
-            result = build(*replay(root, binding), {})
+            from Services.Benchmark.v3.human import blind_cases, schedule
+            records, tasks, runs, calibration = replay(root, binding)
+            result = build(records, tasks, runs, calibration, {})
+            cases = blind_cases(records, runs)
+            assignments = schedule(cases, {'a','b','c','d','e'}, 12)
+            for pair in {tuple(sorted((r['left'], r['right']))) for r in assignments}:
+                rows = [r for r in assignments if {r['left'], r['right']} == set(pair)]
+                self.assertEqual(len(rows), 5)
+                self.assertIn(sum(r['left']==pair[0] for r in rows), (2,3))
             save(root/'report.json', result)
             self.assertFalse(result['eligible'])
             self.assertEqual(len(result['dimensions']), 10)

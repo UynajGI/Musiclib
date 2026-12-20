@@ -108,9 +108,30 @@ def experts(data, cases):
                 category_f1=f1(categories), location_f1=f1(locations))
 
 
+def schedule(cases, members, seed):
+    from itertools import combinations
+    rng = np.random.default_rng(seed)
+    groups = defaultdict(list)
+    for name, case in sorted(cases.items()):
+        groups[case['id']].append(name)
+    assignments = []
+    for group in groups.values():
+        for a,b in combinations(group, 2):
+            offset = int(rng.integers(2))
+            for j, listener in enumerate(rng.permutation(sorted(members))):
+                left, right = (a,b) if (j+offset)%2 else (b,a)
+                assignments.append(dict(left=left, right=right, listener=str(listener)))
+    rng.shuffle(assignments)
+    return assignments
+
+
 def listening(data, cases, runs, seed):
     members = panel(data['panel'], 'listener')
     pairs, labels, works, listeners = defaultdict(set), [], [], []
+    preferences, positions, coherence = Counter(), Counter(), defaultdict(list)
+    planned = None
+    if 'schedule_seed' in data:
+        planned = {(r['listener'], r['left'], r['right']) for r in schedule(cases, members, data['schedule_seed'])}
     if not all(data[k] for k in ('render', 'loudness', 'randomization', 'presentation')):
         raise ValueError('missing listening protocol')
     for row in data['judgments']:
@@ -121,9 +142,27 @@ def listening(data, cases, runs, seed):
             raise ValueError('invalid listener or duplicate preference')
         if cases[left]['id'] != cases[right]['id'] or not row['blind']:
             raise ValueError('unmatched listening pair')
+        if planned is not None:
+            if (listener, left, right) not in planned:
+                raise ValueError('listening assignment changed')
+            planned.remove((listener, left, right))
         pairs[pair].add(listener)
+        preferences[pair] += int(row['preferred'] == pair[0])
+        positions[pair] += int(left == pair[0])
+        if 'coherence' in row:
+            if set(row['coherence']) != set(pair):
+                raise ValueError('two coherence ratings required')
+            for name, rating in row['coherence'].items():
+                if type(rating) is not int or not 1 <= rating <= 5:
+                    raise ValueError('coherence must use the 1 to 5 scale')
+                coherence[name].append(rating)
         labels.append(int(row['preferred'] == left))
         listeners.append(listener)
         works.append(cases[left]['work'])
+    observed = [dict(first=p[0], second=p[1], first_on_left=positions[p],
+                     prefer_first=proportion(preferences[p], len(ids))) for p,ids in sorted(pairs.items())]
     return dict(panel=len(members), pairs=len(pairs), minimum=min(map(len, pairs.values()), default=0),
+                unreturned=len(planned) if planned is not None else None, preferences=observed,
+                balanced=all(abs(2*positions[p]-len(ids))<=1 for p,ids in pairs.items()),
+                coherence={key:dict(n=len(v), mean=float(np.mean(v))) for key,v in coherence.items()},
                 left_preference=crossed(labels, listeners, works, runs, seed) if labels else None)
