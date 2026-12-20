@@ -87,6 +87,10 @@ python -m Services.Benchmark.v3.design "$WORK/design.json" --simulation "$WORK"/
 
 DIF 使用剔除当前题后的能力匹配，联合检验组别主效应与能力交互，在两个组的共同能力区间计算最大绝对概率差，Benjamini–Hochberg 控制假发现率。联合失配以正常模拟的半数重复估计标准化最大统计量阈值，另一半估计正常误报率。各失配场景的检出率区间下界须超过正常误报率区间上界。留出家族至多两个时只给逐家族结果。跨家族正式预测另要求 `settings.prediction_design` 预先登记有意义的平均对数损失改善 `minimum_gain` 和家族间标准差 `family_sd`，按家族正态随机效应模拟 5,000 次，功效至少 0.80。
 
+`python -m Services.Benchmark.v3.dif_power "$WORK/dif-power.json" --model rasch --per-group 120 --items 60 --comparisons 180 --runs 500 --workers 4` 模拟无偏、组别主效应和能力交互三种场景。按需要加 `--missing` 模拟 20% 随机缺失。两组等大，首题在能力网格上的最大概率差设为 0.10。逐次拟合 IRT，剔除本题后匹配能力，运行联合 Wald 检验并对全部预登记比较做 BH 校正。超出单一组对的检验按 p=1 保守计入。`detected` 统计校正后显著的次数，`material` 还要求估计差异达到 0.10，未估计成功的试验计入分母。
+
+正式验收预先在 `settings.dif_power_digest` 登记命令返回的摘要，向 `evidence` 或 `acceptance` 传 `--dif-power FILE`。每种设计至少 500 次，两种偏差场景的显著性检出率均需达到 0.80。核对实际最小组人数、比较总数、保留题数和缺失设计。
+
 ## 私有提交与复校
 
 私有评测可在来源记录中增加 `specification`，直接提供 Composer 序列化 `plan`、`rules`、`harmony` 和 `tradition`，按需提供 `input_score`、`locks`、`window`、`durations` 和 `allowed_pitches`。此路径支持多声部，评分前复核 `score` 是否满足题意。`scale` 标识分量表，一份私有名册关联一个分量表。`max_events` 为整份名册共同事件上限，默认 8。超过八事件的谱例按统一预算显式登记。内置三种先导模型使用前述单声部协议。

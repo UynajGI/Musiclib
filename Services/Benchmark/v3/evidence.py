@@ -9,7 +9,7 @@ from .calibration import anchor_drift
 from .design import pool
 from .pilot import read, save
 from .private import audit, load
-from .statistics import power
+from .dif_power import summarize as power_summary
 
 
 def register(items, settings):
@@ -44,7 +44,7 @@ def prediction_power(families, settings):
     return float(np.mean(lower>0))
 
 
-def evaluate(primary, repeat, design, settings):
+def evaluate(primary, repeat, design, settings, power_report=None):
     checks = {}
     model = settings['model']
     fits = primary.get('fits', {})
@@ -84,9 +84,23 @@ def evaluate(primary, repeat, design, settings):
     evidence = dict(total=len(tests), unestimated=sum(r['q'] is None for r in tests),
                     material=sum(r['material'] is True for r in tests), dimensions=sorted(by_dimension))
     minimum = min((r['minimum_group'] for r in tests), default=0)
-    evidence['power'] = power(settings['items'], minimum, len(tests), 5000, 73, .3)['dif'] if minimum else None
-    checks['dif'] = criterion(by_dimension == {'family','format','adapter'} and not evidence['unestimated'],
-                              not evidence['material'] and (evidence['power'] or 0) >= .8, evidence)
+    ready = False
+    evidence.update(minimum_group=minimum, power=None)
+    if power_report is not None:
+        if (power_report.get("schema") != "musiclib.benchmark.v3.dif_power"
+                or digest(power_report) != settings.get("dif_power_digest")):
+            raise ValueError("DIF simulation identity mismatch")
+        d = power_report["design"]
+        summary = power_summary(d, power_report["trials"])
+        if digest(summary) != digest(power_report["summary"]):
+            raise ValueError("DIF summary differs from trials")
+        ready = (d["runs"] >= 500 and d["model"] == model and d["items"] == len(retained)
+                 and d["comparisons"] >= len(tests) and minimum >= d["per_group"] >= 5
+                 and d["missing"] == (settings.get("null_scenario") == "missing"))
+        evidence.update(design=d, summary=summary, power=min(summary[s]["detected"]["estimate"]
+                                                            for s in ("uniform", "interaction")))
+    checks["dif"] = criterion(ready and by_dimension == {"family","format","adapter"} and not evidence["unestimated"],
+                              not evidence["material"] and (evidence["power"] or 0) >= .8, evidence)
     outstanding = [k for k, v in checks.items() if v['status'] != '通过']
     return dict(checks=checks, statistical_criteria=not outstanding, outstanding=outstanding,
                 calibration=primary, replication=repeat)
@@ -125,7 +139,7 @@ def verify(args):
             if not all(matches) or digest(matches[0]) != digest(matches[1]):
                 raise ValueError('anchor identity changed')
         repeat = audit(Path(path), binding, read(Path(receipts)), thresholds)
-    return evaluate(first, repeat, design, settings)
+    return evaluate(first, repeat, design, settings, read(args.dif_power) if args.dif_power else None)
 
 
 def arguments():
@@ -135,6 +149,7 @@ def arguments():
     parser.add_argument("receipts", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--simulation", nargs="+", type=Path, required=True)
+    parser.add_argument("--dif-power", type=Path)
     parser.add_argument("--replicate", nargs=3, metavar=("ROOT","BINDING","RECEIPTS"))
     return parser
 

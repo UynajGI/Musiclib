@@ -63,6 +63,22 @@ class StatisticsTest(unittest.TestCase):
         self.assertTrue(result['material'])
         self.assertGreater(result['interaction'], 1.)
 
+    def test_dif_power(self):
+        from Services.Benchmark.v3.dif_power import effect, run, summarize
+        grid = np.arange(-2, 2.01, .25)
+        for scenario in ('uniform','interaction'):
+            offset, interaction = effect(scenario)
+            shift = offset+interaction*grid
+            a = 1/(1+np.exp(-grid-shift))
+            b = 1/(1+np.exp(-grid+shift))
+            self.assertAlmostEqual(float(abs(a-b).max()), .10)
+        design = dict(per_group=50, items=6, comparisons=12, runs=2, seed=30000, missing=False, model='rasch')
+        result = run(design, 2)
+        self.assertEqual(len(result['trials']), 6)
+        self.assertEqual(result['summary']['interaction']['detected']['n'], 2)
+        with self.assertRaisesRegex(ValueError, 'incomplete DIF'):
+            summarize(design, result['trials'][:-1])
+
     def test_statistics(self):
         from Services.Benchmark.v3.evidence import prediction_power
         design = dict(prediction_design=dict(minimum_gain=.05, family_sd=.01))
