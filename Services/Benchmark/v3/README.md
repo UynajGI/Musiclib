@@ -1,0 +1,94 @@
+# Benchmark v3 运行手册
+
+从仓库根目录运行，使用 [Benchmark 锁定依赖](../requirements.txt)。全部输出写到新目录，保存运行时的 Git 提交和标准输出返回的摘要。先导、私有提交、模拟和专家研究使用不同的文件。私有文件由评测账户保管，评测账户和模型账户的权限由运行环境管理。
+
+## 先导实验及复算
+
+```sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+python -m unittest discover -s Services/Benchmark -p 'test_v3*.py'
+WORK=$(mktemp -d)
+ROOT="$WORK/run"
+BIND=$(python -m Services.Benchmark.v3.pilot "$ROOT" --count 100 --seed 20261220)
+python -m Services.Benchmark.v3.pilot "$ROOT" --replay "$BIND"
+python -m Services.Benchmark.v3.report "$ROOT" "$BIND" "$WORK/report.json"
+python -m Services.Benchmark.v3.report "$ROOT" "$BIND" "$WORK/blind.json" --blind
+```
+
+默认 100 个合成来源分成训练 30、开发 20、参考 20、目标 20 和分布外 10。五组互斥。先导采用单声部两小节旋律，任务为条件生成、续写和局部编辑。每次调用只传无答案题面，禁止工具、重试和挑选候选，每题 5 秒、8 个事件、一次首答。模型独立训练并在单独进程执行。计时记录单题推理时间和 CPU 时间，批处理进程另设总超时。三种本地模型沿用同一输出格式，均为确定性解码。
+
+| 模型 | 训练方式 | 角色 |
+| --- | --- | --- |
+| `markov` | 估计相对音区下的音程转移频数 | 校准 |
+| `ridge` | 用音高、音程、时值和位置特征做岭回归分类 | 校准 |
+| `neighbors` | 存储上下文，按七个最近邻投票 | 留出 |
+
+各模型先在授权训练样本上作答，对失败任务额外加入一份原监督目标，重新训练。开发集首答成功数严格增加时选用更新权重。参考、目标和分布外组用选定权重分别执行两轮。任务与检查器、模型配置、依赖和代码摘要保存在 `protocol.json`，权重、首次输出、复测、逐规则检查和更正记录保存在 `runs.json`。`index.json` 的 SHA-256 摘要由审计者单独保管。复算会核对文件、重新训练、重新生成、重新评分并按谱系建立矩阵。两个校准谱系不足以建立正式量尺，预期状态为 `insufficient`。
+
+`report.json` 含 D1–D10 的先导统计、缺失证据和已观测失败。D2 的 ICC 使用尚未链接的两套卷，属于描述性统计。D7 中多余静默声部和主和弦首先触发单声部题的声部数检查。独立二声部和四声部规则样例复用 `audit_reference.fixtures()`。程序评分和 Lean 内核检查分开归档。D10 在第 4 个事件及第 4、5 个事件注入越界音高，核对目标规则和事件并记录连带错误。
+
+## 谱面来源与任务
+
+`pilot ROOT --sources sources.json` 接收 JSON 数组。可查看先导保存的 `sources.json` 确认字段形状。每个来源一条记录，`id` 唯一，`work`、`parent` 标记作品和母题，`adaptations` 列出相关作品编号。`collection` 记录收藏或创作来源，`origin` 取 `score`、`commission` 或 `synthetic`。`uri`、`license`、`permission` 记录来源和许可凭据。`training`、`evaluation`、`redistribute` 分别为训练、评测和再分发权限布尔值。训练资料同时需要评分权限。
+
+`score` 采用 ScoreData v1，保留唯一事件编号。`sha256` 由 `Services.Benchmark.benchmark.digest(score)` 计算。当前导入器接受单声部、八个发声音符、每四个事件一小节、两小节等长、整数四分音符时值。`split` 取 `train`、`dev`、`reference`、`target`、`ood`。`kind` 取 `continuation`、`constrained_generation` 或 `local_edit`。`level` 取 `L1` 或 `L3`，后者额外要求相邻音程在正负两个半音之内。题面要求至少三个不同音高和两小节音高序列不同。参考解由实际评分器验证，保存在评测端。
+
+来源图在生成任务之前检查作品、母题、改编、来源标识、文件、标准谱面、六音动机，以及四音前缀的移调音程和时值比例。连通分量存在多条主记录时拒绝导入。短动机相似需要人工核对。合成来源的独立性按上述检测范围解释。
+
+## 模拟、功效和历史回归
+
+```sh
+mkdir "$WORK/simulation"
+for model in rasch 2pl
+do
+  for scenario in normal missing extreme mixture testlet multidimensional
+  do
+    python -m Services.Benchmark.v3.simulate "$WORK/simulation/$model-$scenario.json" \
+      --model "$model" --scenario "$scenario" --models 240 --items 60 --nodes 61 --runs 500 --workers 4
+  done
+done
+python -m Services.Benchmark.v3.design "$WORK/design.json" --simulation "$WORK"/simulation/*.json
+```
+
+同一设计可按 `--seed` 指定起始种子并按 `--runs` 分片。合并时核对种子连续性并拒绝重复。`normal` 和 `missing` 检查参数恢复，另外四种场景记录异常检出率。`design` 支持 `--historical V2_ROOT` 重放完整 v2 归档，核对开发、反馈、选模、隐藏台账后，只取首个种子、选定检查点和各母题的续写题。v1、v2 原始入口见[历史手册](../README.md)。`--available`、`--seconds`、`--bytes`、`--comparisons`、`--discordance` 分别调整模型存量、单题秒数、响应字节数、主要比较数和配对不一致率。功效估算使用 Holm 首步显著性阈值，DIF 设计近似采用两组通过率 0.45 和 0.55。
+
+基准估计使用标准正态参考群体、Gauss–Hermite 积分和 L-BFGS-B。Rasch 固定斜率，2PL 的 `log a` 限制在 `[-2,2]`，难度限制在 `[-6,6]`，迭代上限 500。主拟合无惩罚，另用难度标准差 3、对数斜率标准差 1 的正则化估计做敏感性分析。Louis 观测信息矩阵给出题参协方差，EAP 通过一阶误差传播加入题参不确定性。极端题、反向题、无法估计题总相关的题保留诊断。信息网格从 −2 至 2，步长 0.25。预测只从参考卷估计留出家族的能力，目标卷用于计算对数损失、Brier 分数和十箱校准误差。按家族和来源重抽样 5,000 次。DIF 用匹配能力的逻辑回归检验组别主效应，在能力零点评估概率差，Benjamini–Hochberg 控制假发现率。
+
+## 私有提交与复校
+
+模型名册 `roster.json` 是 JSON 数组。每项登记 `lineage`、`family`、`weights`、`pretraining`、`adapter`、`format`、`license`、`configuration` 和有序题目编号数组 `assigned`。内部表示记入 `format`，统一输出 `ScoreData`。`kind` 为 `learned`，`role` 取 `calibration` 或 `validation`，`track` 为 `raw`。`exposure` 取 `verified` 或 `unknown`，后者单列。评测人员应先查验来源和训练记录。相同权重、谱系或校准与验证家族重叠均拒绝。
+
+`settings.json` 预先记录 `model`、`models`、`items`、`nodes`、`anchors` 和 `simulation_digest`。题数和模型数须对应同一模拟设计，节点数为 61，`anchors` 至少含三个参考题编号，`simulation_digest` 为 `digest(design['simulations'])`。简化先导可省略设置，独立量尺验收需要这份冻结记录。
+
+```sh
+PRIVATE="$WORK/private"
+LOCK=$(python -m Services.Benchmark.v3.private freeze "$PRIVATE" --input sources.json --roster roster.json --settings settings.json)
+python -m Services.Benchmark.v3.private requests "$PRIVATE" --binding "$LOCK" --lineage "$LINEAGE" --output requests.json
+python -m Services.Benchmark.v3.private submit "$PRIVATE" --binding "$LOCK" --lineage "$LINEAGE" --input submission.json
+python -m Services.Benchmark.v3.private seal "$PRIVATE" --binding "$LOCK" --input calibration-receipts.json
+```
+
+每个配置独立执行 `requests` 和 `submit`，分别保存文件。校准回执为从 `lineage` 到 `submit` 标准输出摘要的 JSON 对象。`seal` 根据校准回执重算并冻结题参。冻结后才可为验证模型执行 `requests` 和 `submit`。验证完成后用两组回执的并集执行以下命令。
+
+```sh
+python -m Services.Benchmark.v3.private audit "$PRIVATE" --binding "$LOCK" --input receipts.json --output audit.json
+python -m Services.Benchmark.v3.evidence "$PRIVATE" "$LOCK" receipts.json evidence.json \
+  --simulation "$WORK"/simulation/*.json --replicate "$OTHER_PRIVATE" "$OTHER_LOCK" other-receipts.json
+```
+
+提交 JSON 的 `model` 原样复制请求包的模型摘要，`responses` 逐条对应 `requests`。每条只含 `request`、`status`、`score`、`elapsed_ns`、`cpu_ns`、`tokens`、`cost`。`request` 为 `digest(request)`，四个用量字段为非负整数，成本单位由评测方统一约定。`returned` 对应原始 ScoreData，其余 `refused`、`timeout`、`invalid`、`infrastructure` 对应空值。前三类计失败，基础设施故障单列且标记不完整。评测端按原题重新评分。台账使用文件独占创建，同一冻结名册中的每个模型只接收一次。独立复校要求模型权重和谱系互斥且锚题来源记录相同。`evidence.json` 是量尺统计检查结果，正式验收还须核对十项外部证据。
+
+## 专家、听评与复现
+
+`report ROOT BIND OUTPUT --external external.json` 接收可选的 `experts`、`listening`、`frame`。前两者各含 `panel` 和 `judgments` 数组。参与者登记匿名 `id`、`role`、`consent`、`retention`、`compensation` 和 `anonymization`。专家另需 `background`。开发题再分发授权齐全时，`--blind` 导出 `case`、`request` 和 `score`，隐藏模型与自动判定。
+
+专家 `role` 为 `expert`。每项判断含 `case`、`blind`、`independent`、至少三个匿名编号到 0 或 1 的 `votes`、`decision`、`adjudication` 和 `errors`。裁决未定时 `decision` 留空。`errors` 每项给出 `rule` 和 `events` 编号数组。听众 `role` 为 `listener`。听评协议另含 `render`、`loudness`、`randomization`、`presentation`，每项判断给出同一任务的 `left`、`right` 两个案例、`listener`、`blind` 和 `preferred` 案例。`frame` 的 `task`、`bars`、`voices` 分别为类别到概率的映射，键使用字符串。资料缺失时保留缺项。
+
+```sh
+python -m Services.Benchmark.v3.reproduce snapshot "$ROOT" "$WORK/snapshot.json" \
+  --binding "$BIND" --operator "$OPERATOR" --environment "$ENVIRONMENT"
+python -m Services.Benchmark.v3.reproduce compare "$WORK/snapshot.json" "$WORK/compare.json" --second "$OTHER_SNAPSHOT"
+python -m Services.Benchmark.v3.reproduce aggregate "$WORK/snapshot.json" "$WORK/public.json"
+```
+
+两个环境使用同一冻结源码和依赖、相同输入和同一归档摘要，各自执行 `snapshot`。比较离散记录、分母和状态，同环境数值绝对误差上限 10⁻⁶，跨环境为 10⁻⁴。操作人与环境标识由独立执行者登记。`aggregate` 只导出状态及至少 20 个来源的先导分组成功率。私有题、逐题诊断、权重、标注和回执需另行保管。
