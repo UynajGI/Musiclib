@@ -14,7 +14,8 @@ from .private import check, load
 from .fairness import fairness
 from .registry import AXES, REGISTRY
 from .report import dimension
-from .statistics import crossed, icc, interval
+from .parallel_forms import parallel_forms
+from .statistics import crossed
 
 
 def observations(root, manifest, tasks, receipts):
@@ -105,13 +106,9 @@ def retest(model, initial, evidence, tasks):
     return summary, pairs, failures
 
 
-def reliability(rows, repeat, tasks, roster, linked):
+def reliability(rows, repeat, tasks, roster, comparison):
     missing, failures = [], []
-    by_model = defaultdict(lambda: defaultdict(dict))
-    for r in rows:
-        if r["audit"]["success"] in (0,1):
-            by_model[r["lineage"]][r["form"]][r["work"]] = r["audit"]["success"]
-    if not by_model or not linked:
+    if not comparison:
         missing.append("linked parallel forms")
     retests, pairs = {}, []
     for m in roster:
@@ -131,33 +128,20 @@ def reliability(rows, repeat, tasks, roster, linked):
         delta, families, works, forms = zip(*pairs)
         change = crossed(delta, families, works, 5000, 214, forms)
     report = dict(n=len(rows), identical=sum(r['identical'] or 0 for r in retests.values()),
-                  linked=linked, retests=retests, first_difference=change)
-    common = [k for k,v in by_model.items() if v.get("reference") and v.get("target")]
-    if len(common)<3 or len(common)!=len(roster):
-        missing.append("common models")
-        return dimension(report, missing, failures)
-    arrays = []
-    for form in ("reference","target"):
-        ids = sorted(set.intersection(*(set(by_model[k][form]) for k in common)))
-        if len(ids)<2:
-            missing.append("common sources")
-            return dimension(report, missing, failures)
-        arrays.append(np.array([[by_model[k][form][i] for i in ids] for k in common]))
-    rng = np.random.default_rng(214)
-    draws = []
-    for _ in range(5000):
-        indices = rng.integers(len(common), size=len(common))
-        sampled = [a[indices][:,rng.integers(a.shape[1],size=a.shape[1])].mean(1) for a in arrays]
-        draws.append(icc(np.column_stack(sampled)))
-    point = icc(np.column_stack([a.mean(1) for a in arrays]))
-    ci = interval(draws)
-    if point is None or not ci:
-        missing.append("ICC interval")
-    elif point < .85 or ci[0] < .75:
-        failures.append("ICC")
+                  parallel=comparison, retests=retests, first_difference=change)
+    if comparison:
+        if comparison['link']['stable_fraction'] < .9:
+            failures.append('parallel anchor drift')
+        if comparison['icc'] is None or not comparison['ci']:
+            missing.append('ICC interval')
+        elif comparison['icc'] < .85 or comparison['ci'][0] < .75:
+            failures.append('ICC')
     widths = {}
     for label in ("all","reference","target"):
         group = [r for r in rows if (label=="all" or label==r["form"]) and r["audit"]["success"] in (0,1)]
+        if not group:
+            missing.append(label+' interval')
+            continue
         estimate = crossed([r["audit"]["success"] for r in group], [r["family"] for r in group],
                            [r["work"] for r in group], 5000, 214, [r["form"] for r in group])
         widths[label] = estimate
@@ -165,7 +149,7 @@ def reliability(rows, repeat, tasks, roster, linked):
             missing.append(label+" interval")
         elif estimate["half_width"] > (.05 if label=="all" else .10):
             failures.append(label+" precision")
-    report.update(icc=point, ci=ci, rates=widths)
+    report['rates'] = widths
     return dimension(report, missing, failures)
 
 
@@ -472,7 +456,10 @@ def assess(manifest, binding, tasks, rows, cases, scale, external, receipts, ker
     checks = scale["checks"]
     results = {}
     results["D1"] = validity(external,cases,tasks,settings)
-    results["D2"] = reliability(rows,external.get("repeat",{}),tasks,roster,checks["anchors"]["status"]=="通过")
+    comparison = None
+    if all(checks[k]['status']=='通过' for k in ('anchors','estimable')):
+        comparison = parallel_forms(rows,roster,settings,scale['calibration']['calibrated_items'],5000,214)
+    results['D2'] = reliability(rows,external.get('repeat',{}),tasks,roster,comparison)
     results["D3"] = dimension(checks, [k for k,v in checks.items() if v["status"]=="证据不足"],
                               [k for k,v in checks.items() if v["status"]=="未通过"])
     results["D4"] = coverage(records,tasks,settings,rows)

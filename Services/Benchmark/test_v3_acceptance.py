@@ -9,6 +9,36 @@ from Services.Composer.composer import build_score
 
 
 class FormalTest(unittest.TestCase):
+    def test_linked_forms_exclude_scored_anchors(self):
+        from Services.Benchmark.v3.parallel_forms import parallel_forms
+        from Services.Benchmark.v3.simulate import generate
+        y, *_ = generate(3041, 160, 23, 'rasch', 'normal')
+        roster = [dict(lineage=i, role='calibration' if i<130 else 'validation',
+                       family='cal' if i<130 else str(i%3)) for i in range(160)]
+        items = list(range(23))
+        settings = dict(anchors=[2,6,8], model='rasch', nodes=61)
+        rows = [dict(lineage=i,id=j,work=j,form='reference' if j<13 else 'target',
+                     audit=dict(success=int(v))) for i,line in enumerate(y) for j,v in enumerate(line)]
+        def compare():
+            return parallel_forms(rows,roster,settings,items,100,312)
+        report = compare()
+        self.assertEqual(report['scored_items'], [10,10])
+        self.assertEqual(report['families'], 3)
+        self.assertEqual(report['validation'], 30)
+        self.assertEqual(report['link']['scale'], 1.)
+        self.assertIsNotNone(report['ci'])
+        for r in rows:
+            if r['lineage']>=130 and r['id'] in settings['anchors']:
+                r['audit']['success'] ^= 1
+        self.assertEqual(compare(),report)
+        two_families = [m for m in roster if m['family']!='2']
+        self.assertIsNone(parallel_forms(rows,two_families,settings,items,100,312))
+
+        for r in rows:
+            if r['id']==21:
+                r['work']=0
+        self.assertIsNone(compare())
+
     def test_controls_reject_relabeling(self):
         from Services.Benchmark.v3.acceptance import robustness
         from Services.Benchmark.v3.controls import degenerates
