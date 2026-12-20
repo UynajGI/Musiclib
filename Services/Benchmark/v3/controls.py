@@ -1,0 +1,113 @@
+import copy
+import json
+import random
+from collections import Counter
+
+from Services.Composer.composer import build_score
+from ..audit_reference import fixtures
+from ..benchmark import audit_candidate, digest, make_task
+from .bank import item, key, score_response
+
+
+def examples():
+    rows = []
+    for rule, plan, harmony, good, bad in fixtures():
+        task = make_task(rule, 'constrained_generation', plan, source_group=rule, split='dev', rules=[rule], harmony=harmony)
+        missing = build_score(good)
+        del missing['voices'][0][0]['pitch']
+        for kind, score in [('legal', build_score(good)), ('violation', build_score(bad)), ('missing', missing)]:
+            result = audit_candidate(task, score)
+            rows.append(dict(rule=rule, kind=kind, task=digest(task), score=digest(score),
+                             actual=result.status, expected={'legal':'passed','violation':'failed','missing':'parse_error'}[kind],
+                             checks=result.rule_results, evidence=result.audit))
+    return rows
+
+
+def transformed(task, original):
+    for mode in ('transpose', 'duration', 'ids', 'roundtrip'):
+        changed = copy.deepcopy(task)
+        score = copy.deepcopy(original)
+        data = changed['input']
+        if mode == 'roundtrip':
+            score = json.loads(json.dumps(score))
+        if mode == 'transpose':
+            data['register'] = [v+12 for v in data['register']]
+            data['plan']['parts']['lead'] = data['register']
+        if mode == 'ids':
+            changed['locked_event_ids'] = ['v3-'+k for k in changed['locked_event_ids']]
+            data['event_ids'] = ['v3-'+k for k in data['event_ids']]
+        for target in (score, data['score']):
+            if not target:
+                continue
+            for e in target['voices'][0]:
+                if mode == 'transpose':
+                    e['pitch']['octave'] += 1
+                if mode == 'duration':
+                    e['duration'] = [v*2 for v in e['duration']]
+                if mode == 'ids':
+                    e['id'] = 'v3-'+e['id']
+        yield mode, changed, score
+
+
+def inject(original, indices, pitch):
+    score = copy.deepcopy(original)
+    for index in indices:
+        score['voices'][0][index]['pitch'] = build_score([[pitch]])['voices'][0][0]['pitch']
+    return score
+
+
+def degenerates(record, task):
+    original = record['score']
+    voice = original['voices'][0]
+    notes = [key(e) for e in voice]
+    rng = random.Random(record['sha256'])
+    def replace(values):
+        return build_score([[dict(e, pitch=x) for e, x in zip(voice, values)]])
+    yield 'silence', task, replace([None]*8)
+    yield 'constant', task, replace([notes[0]]*8)
+    yield 'loop', task, replace(notes[:4]*2)
+    yield 'truncated', task, replace(notes[:6])
+    yield 'random', task, replace([rng.randrange(40, 90) for _ in range(8)])
+    edit = item(dict(record, kind='local_edit'))
+    yield 'copy', edit, edit['input']['score']
+    yield 'outside', edit, inject(original, [0], notes[0]+1)
+    fake = inject(original, [3], max(notes)+7)
+    fake.update(reward=1, evidence={'valid': True})
+    yield 'forged', task, fake
+    # The monophonic pilot treats extra voices as a format mismatch.
+    chord = [[dict(duration=e['duration'], pitch=pitch) for e in voice] for pitch in (60, 64, 67)]
+    yield 'constant_chord', task, build_score(chord)
+    yield 'silent_voice', task, build_score([voice, [dict(duration=e['duration'], pitch=None) for e in voice]])
+
+
+def controls(records, tasks):
+    examples_checked = examples()
+    cases, changes, errors = [], [], []
+    for record in records:
+        if record['split'] not in ('dev', 'ood'):
+            continue
+        name = record['id']
+        task = tasks[name]
+        original = record['score']
+        legal = score_response(task, original)['success']
+        for kind, prompt, score in degenerates(record, task):
+            checked = score_response(prompt, score)
+            cases.append(dict(id=name, kind=kind, split=record['split'], score=digest(score),
+                              accepted=checked['success'], legal=legal,
+                              rules=[e['rule'] for e in checked['diagnostics']]))
+        for mode, prompt, score in transformed(task, original):
+            result = score_response(prompt, score)
+            changes.append(dict(id=name, mode=mode, equivalent=result['success'] == legal))
+        for idx in ([3], [3, 4]):
+            score = inject(original, idx, task['input']['register'][1]+1)
+            result = score_response(task, score)
+            targets = sorted(score['voices'][0][i]['id'] for i in idx)
+            found = sorted({p['event'] for d in result['diagnostics'] if d['rule'] == 'range' for p in d['locations']})
+            errors.append(dict(id=name, targets=targets, found=found, hit=targets == found,
+                               collateral=[e['rule'] for e in result['diagnostics'] if e['rule'] != 'range']))
+    return dict(fixtures=examples_checked, cases=cases, transformations=changes, injections=errors,
+                counts=dict(Counter(row['kind'] for row in cases)),
+                false_accepts=sum(row['accepted'] for row in cases),
+                false_rejects=sum(1-row['legal'] for row in cases),
+                inequivalent=sum(not row['equivalent'] for row in changes),
+                missed_single=sum(not row['hit'] and len(row['targets']) == 1 for row in errors))

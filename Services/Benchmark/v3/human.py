@@ -1,0 +1,117 @@
+from collections import Counter, defaultdict
+
+import numpy as np
+from scipy.stats import binomtest
+
+from ..benchmark import digest
+from .statistics import crossed
+
+
+def proportion(successes, n):
+    if n == 0:
+        return dict(n=0, estimate=None, ci=None)
+    ci = binomtest(successes, n).proportion_ci()
+    return dict(n=n, estimate=successes/n, ci=[float(ci.low), float(ci.high)])
+
+
+def alpha(ratings):
+    matched = [v for v in ratings if len(v) >= 2]
+    n = sum(map(len, matched))
+    s = sum(map(sum, matched))
+    if s in (0, n):
+        return None
+    observed = sum(2*sum(v)*(len(v)-sum(v))/(len(v)-1) for v in matched)
+    return 1-observed/(2*s*(n-s)/(n-1))
+
+
+def panel(rows, role):
+    ids = set()
+    for person in rows:
+        if not all(person[k] for k in ('id', 'consent', 'retention', 'compensation', 'anonymization')):
+            raise ValueError('participant documentation missing')
+        if person['id'] in ids or person['role'] != role or (role == 'expert' and not person['background']):
+            raise ValueError('invalid panel')
+        ids.add(person['id'])
+    return ids
+
+
+def blind_cases(records, runs):
+    bank = {r['id']: r for r in records if r['split'] == 'dev'}
+    cases = {}
+    for run in runs.values():
+        for row in run['phases']['initial'] + run['phases']['updated']:
+            r = bank[row['id']]
+            case = digest([r['sha256'], row['raw']['score']])
+            cases[case] = dict(id=r['id'], work=r['work'], score=row['raw']['score'], audit=row['audit'])
+    return cases
+
+
+def confusion(rows):
+    result = {}
+    for truth, name in [(1, 'sensitivity'), (0, 'specificity')]:
+        group = [auto for auto, label in rows if label == truth]
+        result[name] = proportion(sum(v == truth for v in group), len(group))
+    return result
+
+
+def f1(rows):
+    counts = defaultdict(Counter)
+    for actual, expected in rows:
+        for v in actual | expected:
+            counts[v[0]]['tp' if v in actual & expected else 'fp' if v in actual else 'fn'] += 1
+    per_rule = {}
+    for name, row in counts.items():
+        tp, fp, fn = row['tp'], row['fp'], row['fn']
+        per_rule[name] = dict(tp=tp, fp=fp, fn=fn, f1=2*tp/(2*tp+fp+fn),
+                              precision=proportion(tp, tp+fp), recall=proportion(tp, tp+fn))
+    return dict(per_rule=per_rule, macro=float(np.mean([v['f1'] for v in per_rule.values()])) if per_rule else None)
+
+
+def experts(data, cases):
+    members = panel(data['panel'], 'expert')
+    seen, ratings, resolved, unresolved, categories, locations = set(), [], [], [], [], []
+    for row in data['judgments']:
+        name = row['case']
+        if name not in cases or name in seen or not row['blind'] or not row['independent']:
+            raise ValueError('unknown, duplicate or unblinded case')
+        seen.add(name)
+        votes = row['votes']
+        if set(votes)-members or len(votes) < 3 or any(type(v) is not int or v not in (0,1) for v in votes.values()):
+            raise ValueError('invalid independent votes')
+        ratings.append(list(votes.values()))
+        audit = cases[name]['audit']
+        if row['decision'] is None:
+            unresolved.append(audit['success'])
+            continue
+        if type(row['decision']) is not int or row['decision'] not in (0, 1) or not row['adjudication']:
+            raise ValueError('missing adjudication')
+        resolved.append((audit['success'], row['decision']))
+        actual = {(d['rule'], p['event']) for d in audit['diagnostics'] for p in d['locations']}
+        expected = {(d['rule'], e) for d in row['errors'] for e in d['events']}
+        categories.append(({(d['rule'],) for d in audit['diagnostics']}, {(d['rule'],) for d in row['errors']}))
+        locations.append((actual, expected))
+    return dict(panel=len(members), cases=len(seen), works=len({cases[n]['work'] for n in seen}),
+                alpha=alpha(ratings), adjudicated=confusion(resolved), unresolved=len(unresolved),
+                sensitivity_analysis=[confusion(resolved+[(v, t) for v in unresolved]) for t in (0, 1)],
+                category_f1=f1(categories), location_f1=f1(locations))
+
+
+def listening(data, cases, runs, seed):
+    members = panel(data['panel'], 'listener')
+    pairs, labels, works, listeners = defaultdict(set), [], [], []
+    if not all(data[k] for k in ('render', 'loudness', 'randomization', 'presentation')):
+        raise ValueError('missing listening protocol')
+    for row in data['judgments']:
+        left, right = row['left'], row['right']
+        pair = tuple(sorted((left, right)))
+        listener = row['listener']
+        if left == right or listener not in members or listener in pairs[pair] or row['preferred'] not in pair:
+            raise ValueError('invalid listener or duplicate preference')
+        if cases[left]['id'] != cases[right]['id'] or not row['blind']:
+            raise ValueError('unmatched listening pair')
+        pairs[pair].add(listener)
+        labels.append(int(row['preferred'] == left))
+        listeners.append(listener)
+        works.append(cases[left]['work'])
+    return dict(panel=len(members), pairs=len(pairs), minimum=min(map(len, pairs.values()), default=0),
+                left_preference=crossed(labels, listeners, works, runs, seed) if labels else None)
