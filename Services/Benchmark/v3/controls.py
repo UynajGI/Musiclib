@@ -82,7 +82,8 @@ def degenerates(record, task):
         return build_score([[dict(e, pitch=x) for e, x in zip(voice, values)]])
     yield 'silence', task, replace([None]*8)
     yield 'constant', task, replace([notes[0]]*8)
-    yield 'loop', task, replace(notes[:4]*2)
+    motif = notes[:4] if len(set(notes[:4])) > 1 else notes[-4:]
+    yield 'loop', task, replace(motif*2)
     yield 'truncated', task, replace(notes[:6])
     yield 'random', task, replace([rng.randrange(40, 90) for _ in range(8)])
     edit = item(dict(record, kind='local_edit'))

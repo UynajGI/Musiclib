@@ -12,7 +12,7 @@ class FormalTest(unittest.TestCase):
     def test_controls_reject_relabeling(self):
         from Services.Benchmark.v3.acceptance import robustness
         from Services.Benchmark.v3.controls import degenerates
-        source = next(r for r in synthetic(20,315) if r['split']=='ood')
+        source = next(r for r in synthetic(20,315) if r['split']=='dev')
         task = item(dict(source, kind='constrained_generation'))
         tasks = {source['id']:task}
         cases = [dict(id=source['id'], kind=k, legal=source['score'], changed=s)
