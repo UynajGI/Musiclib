@@ -50,20 +50,28 @@ def train(family, examples):
     return dict(family=family, labels=labels.tolist(), weights=weights.round(10).tolist())
 
 
-def predict(model, row):
+def predict(model, row, rng):
     if model['family'] == 'markov':
         counts = model['transitions'].get(str(row[0]), model['fallback'])
-        return int(min(counts, key=lambda k: (-counts[k], abs(int(k)), int(k))))
-    if model['family'] == 'neighbors':
+        votes = {int(k):v for k,v in counts.items()}
+    elif model['family'] == 'neighbors':
         distance = np.sum(((np.asarray(model['contexts'])-row)*[2, 1, 1, 1])**2, axis=1)
         nearest = np.argsort(distance, kind='stable')[:model['k']]
         votes = Counter(model['intervals'][j] for j in nearest)
+    else:
+        scores = (features([row]) @ np.asarray(model['weights']))[0]
+        if rng is None:
+            return model['labels'][int(np.argmax(scores))]
+        votes = dict(zip(model['labels'], np.exp(scores-scores.max()), strict=True))
+    if rng is None:
         return min(votes, key=lambda k: (-votes[k], abs(k), k))
-    scores = features([row]) @ np.asarray(model['weights'])
-    return model['labels'][int(np.argmax(scores))]
+    labels = sorted(votes)
+    weights = np.asarray([votes[k] for k in labels], float)
+    return int(rng.choice(labels, p=weights/weights.sum()))
 
 
 def generate(model, request):
+    rng = np.random.default_rng(request['sample_seed']) if 'sample_seed' in request else None
     data = request['input']
     durations = data['durations']
     parent = data['score']
@@ -77,7 +85,7 @@ def generate(model, request):
             events.append(fixed[eid])
             notes.append(key(fixed[eid]))
             continue
-        step = predict(model, context(notes, i, durations, center))
+        step = predict(model, context(notes, i, durations, center), rng)
         pitch = (notes[-1] if notes else center)+step
         events.append(dict(pitch=pitch, duration=duration, id=eid))
         notes.append(pitch)

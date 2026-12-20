@@ -16,6 +16,11 @@ class PilotTest(unittest.TestCase):
             self.assertEqual(len(bank), len(tasks))
             self.assertEqual(len(runs), 3)
             self.assertEqual(matrix['status'], 'insufficient')
+            from Services.Benchmark.v3.tracks import tracks
+            output = tracks(bank, tasks, runs, 17)
+            for group in output['summary'].values():
+                self.assertEqual(set(group), {'raw','sampling','feedback_repair','tool_assisted'})
+                self.assertEqual(group['sampling']['sample_count'], 20)
             for run in runs.values():
                 self.assertEqual(run['identical'], len(run['phases']['first']))
             with self.assertRaises(FileExistsError):

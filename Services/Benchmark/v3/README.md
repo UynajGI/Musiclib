@@ -13,7 +13,10 @@ BIND=$(python -m Services.Benchmark.v3.pilot "$ROOT" --count 100 --seed 20261220
 python -m Services.Benchmark.v3.pilot "$ROOT" --replay "$BIND"
 python -m Services.Benchmark.v3.report "$ROOT" "$BIND" "$WORK/report.json"
 python -m Services.Benchmark.v3.report "$ROOT" "$BIND" "$WORK/blind.json" --blind
+python -m Services.Benchmark.v3.tracks "$ROOT" "$BIND" "$WORK/tracks.json" --seed 23
 ```
+
+`tracks` 单独评测开发集。裸模型重放首答，固定采样轨道执行两轮、每题每轮五次。反馈轨道按实际首答诊断修正可写事件一次。工具辅助轨道检查五个候选，取首个合法解，全部失败时保留首个候选。四种轨道分别统计，保留全部候选的实际谱面与调用时间。
 
 默认 100 个合成来源分成训练 30、开发 20、参考 20、目标 20 和分布外 10。五组互斥。先导采用单声部两小节旋律，任务为条件生成、续写和局部编辑。每次调用只传无答案题面，禁止工具、重试和挑选候选，每题 5 秒、8 个事件、一次首答。模型独立训练并在单独进程执行。计时记录单题推理时间和 CPU 时间，批处理进程另设总超时。三种本地模型沿用同一输出格式，均为确定性解码。
 
