@@ -56,7 +56,9 @@ MUSICLIB_DCML_ROOT="$DCML" python -m unittest Services.Benchmark.test_v3_dcml
 
 ## 模拟、功效和历史回归
 
-首版 `259ee7b` 归档可直接用 `python -m Services.Benchmark.v3.simulation_audit audit.json --available 2 --simulation simulations/*.json --controls independent/*.json` 检查。`--available` 传入可用于校准的独立训练模型数。`--controls` 指向另行生成的正常对照，须与同设计定阈值批次的种子互斥，缺少时误报率留空。每个分片按原始记录复算摘要，核对种子、分母和状态；`supplied_groups_complete_500` 对已提交的每个设计与场景统计完整性。各设计单列缺失场景、对照数和实测参数恢复门槛。`max_q3` 与 `root` 各自使用正常设计的 95% 分位数，联合判定采用两个 97.5% 分位数，误报与检出率按可计算统计量的次数给出精确区间。未拟合、极端题及不可计算次数另列。`gaps.minimum_tested` 仅指当前已测且通过的最小规模。
+首版 `259ee7b` 归档可直接用 `python -m Services.Benchmark.v3.simulation_audit audit.json --available 2 --simulation simulations/*.json --controls independent/*.json` 检查。`--available` 传入可用于校准的独立训练模型数。`--controls` 指向另行生成的正常对照，须与同设计定阈值批次的种子互斥，缺少时误报率留空。独立复验用 `--seed 10000 --runs 500`。已用于探索的正常样本种子 5000–5499 在定阈值和独立复验时均拒绝。每个分片按原始记录复算摘要，核对种子、分母和状态；`supplied_groups_complete_500` 对已提交的每个设计与场景统计完整性。各设计单列缺失场景、对照数和实测参数恢复门槛。`gaps.minimum_tested` 仅指当前已测且通过的最小规模。
+
+`max_q3`、`root` 和 `max_infit_error` 的单项诊断采用正常设计的 95% 分位数。两套联合检验分别按 Bonferroni 法控制总体显著性水平 0.05。`joint` 检验前两项，每项取 97.5% 分位数；`joint_infit` 检验三项，每项取 `1−0.05/3` 分位数。各套检验中任一统计量超过对应阈值即计一次检出。复验前选定主检验，两套结果分开报告。误报率与检出率按可计算统计量的次数给出精确区间，另列未拟合、极端题及不可计算次数。
 
 ```sh
 mkdir "$WORK/simulation"

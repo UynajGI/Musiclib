@@ -40,16 +40,26 @@ class StatisticsTest(unittest.TestCase):
     def test_matching_excludes_tested_item(self):
         from Services.Benchmark.v3.irt import fit
         from Services.Benchmark.v3.statistics import dif
-        y, _, _, _ = generate(15, 150, 10, 'rasch', 'normal')
-        est = fit(y, 'rasch')
-        matched = leave_one_out(est, y)
-        y[:,0] = 1-y[:,0]
-        np.testing.assert_allclose(matched[:,0], leave_one_out(est,y)[:,0], atol=1e-10)
+        for model in ("rasch", "2pl"):
+            y, _, _, _ = generate(15, 150, 10, model, "normal")
+            est = fit(y, model)
+            y[0,1:] = np.nan
+            y[1::3,2::3] = np.nan
+            matched = leave_one_out(est, y)
+            self.assertTrue(np.isnan(matched[0,0]))
+            for j in range(y.shape[1]):
+                masked = y.copy()
+                masked[:, j] = np.nan
+                np.testing.assert_allclose(matched[:, j], est.ability(masked)[0], atol=1e-10)
+                masked[:, j] = 1-y[:, j]
+                np.testing.assert_allclose(matched[:, j], leave_one_out(est, masked)[:, j], atol=1e-10)
         ability = np.tile(np.linspace(-2,2,500),2)
         labels = np.repeat([0,1],500)
         rng = np.random.default_rng(92)
         response = rng.binomial(1, 1/(1+np.exp(-ability*(.1+labels*2))))
-        result = dif(response[:,None], ability, {'family':labels}, ['item'])[0]
+        with self.assertRaisesRegex(ValueError, "matching ability column"):
+            dif(response[:,None], ability, {"family":labels}, ["item"])
+        result = dif(response[:,None], ability[:,None], {"family":labels}, ["item"])[0]
         self.assertTrue(result['material'])
         self.assertGreater(result['interaction'], 1.)
 

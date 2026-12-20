@@ -72,12 +72,14 @@ def adjust(pvalues, method):
 
 
 def dif(y, theta, groups, ids):
+    if y.ndim != 2 or theta.shape != y.shape or y.shape[1] != len(ids):
+        raise ValueError("DIF requires one matching ability column per tested item")
     rows = []
     for dimension, labels in groups.items():
         labels = np.asarray(labels)
         for left, right in combinations(sorted(set(labels)), 2):
             for j, item in enumerate(ids):
-                matching = theta[:, j] if theta.ndim == 2 else theta
+                matching = theta[:, j]
                 mask = np.isin(labels, [left, right]) & np.isfinite(y[:, j]) & np.isfinite(matching)
                 group = (labels[mask] == right).astype(float)
                 ability = matching[mask]

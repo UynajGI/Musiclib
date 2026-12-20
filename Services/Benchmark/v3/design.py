@@ -10,6 +10,7 @@ from ..study_corpus import SEEDS
 from .calibration import analyze
 from .pilot import read, save
 from .simulate import SCENARIOS, summarize
+from .simulation_audit import collect
 from .statistics import power
 
 
@@ -55,17 +56,7 @@ def alarms(rows, limits, scenario):
 
 
 def pool(files):
-    groups = defaultdict(dict)
-    for path in files:
-        data = read(path)
-        design = data['design']
-        if data['kind'] != 'simulation' or design['scenario'] not in SCENARIOS or design['model'] not in ('rasch','2pl'):
-            raise ValueError('invalid simulation archive')
-        key = tuple(design[k] for k in ('model','models','items','nodes','scenario'))
-        seeds = list(range(design['seed'], design['seed']+design['runs']))
-        if not seeds or seeds != [r['seed'] for r in data['trials']] or set(seeds) & groups[key].keys():
-            raise ValueError('duplicate or missing simulation seeds')
-        groups[key].update(zip(seeds, data['trials'], strict=True))
+    groups, _ = collect(files, False)
     results = defaultdict(dict)
     for key, rows in groups.items():
         results[key[:-1]][key[-1]] = summarize([rows[s] for s in sorted(rows)], key[0], key[-1])

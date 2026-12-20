@@ -11,7 +11,11 @@ from .human import proportion
 from .pilot import save
 from .simulate import SCENARIOS, summarize
 
-KEYS = ("max_q3", "root")
+PAIR = ("max_q3", "root")
+KEYS = (*PAIR, "max_infit_error")
+FAMILIES = {"joint": PAIR, "joint_infit": KEYS}
+QUANTILES = {"individual": .95, **{label: 1-.05/len(keys) for label, keys in FAMILIES.items()}}
+EXPLORATORY = range(5000, 5500)
 
 
 def collect(paths, control):
@@ -30,14 +34,17 @@ def collect(paths, control):
         group = groups[model,n,p,nodes,scenario]
         if not seeds or seeds!=list(range(d["seed"],d["seed"]+d["runs"])) or set(seeds)&group.keys():
             raise ValueError("duplicate or absent seed: "+str(path))
+        if scenario == "normal" and any(seed in EXPLORATORY for seed in seeds):
+            raise ValueError("exploratory normal seeds 5000-5499 cannot set or validate thresholds")
         for r in rows:
             if type(r["converged"]) is not bool or type(r["stable"]) is not bool or not 0<=r["excluded"]<=p:
                 raise ValueError("invalid trial flags")
             if r["stable"] and not r["converged"]:
                 raise ValueError("nonconverged trial labeled stable")
-            if r["stable"] or "theta" in r:
-                if not all(math.isfinite(r[k]) for k in KEYS):
+            if r["stable"] or "theta" in r or any(k in r for k in KEYS):
+                if not all(k in r and math.isfinite(r[k]) for k in KEYS):
                     raise ValueError("missing residual statistic")
+            if r["stable"] or "theta" in r:
                 for k in (("theta","b","loga") if model=="2pl" else ("theta","b")):
                     x = r[k]
                     if (x["n"]!=(n if k=="theta" else p-r["excluded"]) or not 0<=x["covered"]<=x["n"]
@@ -54,8 +61,8 @@ def cutoffs(rows):
     valid = [r for r in rows if all(k in r for k in KEYS)]
     if not valid:
         return None
-    return {label:{k:float(np.quantile([r[k] for r in valid], q)) for k in KEYS}
-            for label,q in (("individual",.95),("joint",.975))}
+    return {label: {k: float(np.quantile([r[k] for r in valid], q)) for k in FAMILIES.get(label, KEYS)}
+            for label, q in QUANTILES.items()}
 
 
 def diagnostics(rows, limits):
@@ -64,7 +71,9 @@ def diagnostics(rows, limits):
                excluded_items=sum(r["excluded"] for r in rows), unstable=sum(not r["stable"] for r in rows))
     for k in KEYS:
         out[k] = proportion(sum(r[k]>limits["individual"][k] for r in usable),len(usable))
-    out["joint"] = proportion(sum(any(r[k]>limits["joint"][k] for k in KEYS) for r in usable),len(usable))
+    for label, keys in FAMILIES.items():
+        hits = sum(any(r[k] > limits[label][k] for k in keys) for r in usable)
+        out[label] = proportion(hits, len(usable))
     return out
 
 
@@ -116,7 +125,7 @@ def audit(paths, independent, available):
                 groups=len(groups), independent_groups=len(controls), designs=reports, gaps=gaps,
                 total_trials=sum(map(len,groups.values())), independent_trials=sum(map(len,controls.values())),
                 supplied_groups_complete_500=all(len(rows)>=500 for rows in [*groups.values(),*controls.values()]),
-                estimator="259ee7b", quantiles=dict(individual=.95, joint=.975))
+                estimator="259ee7b", quantiles=QUANTILES, correction="bonferroni")
 
 
 def main():

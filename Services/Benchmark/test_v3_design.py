@@ -21,12 +21,26 @@ class DesignTest(unittest.TestCase):
             from Services.Benchmark.v3.simulation_audit import audit
             with self.assertRaisesRegex(ValueError, "seeds overlap"):
                 audit([path],[path],3)
-            control = Path(temp)/"control.json"
-            subprocess.run([sys.executable, "-m", "Services.Benchmark.v3.simulate", str(control), "--model","rasch",
-                            "--runs","2","--models","30","--items","10","--seed","30"], check=True, capture_output=True)
+            for seed in (5000, 10000):
+                control = Path(temp)/f"control-{seed}.json"
+                subprocess.run([sys.executable, "-m", "Services.Benchmark.v3.simulate", str(control), "--model","rasch",
+                                "--runs","2","--models","30","--items","10","--seed",str(seed)], check=True, capture_output=True)
+                if seed == 5000:
+                    with self.assertRaisesRegex(ValueError, "exploratory normal seeds"):
+                        audit([path],[control],3)
+                    with self.assertRaisesRegex(ValueError, "exploratory normal seeds"):
+                        pool([path,control])
             summary = audit([path],[control],3)
             self.assertFalse(summary["supplied_groups_complete_500"])
-            self.assertEqual(summary["designs"][0]["independent_false_positive"]["total"], 2)
+            self.assertEqual(summary["quantiles"]["joint"], .975)
+            self.assertEqual(summary["quantiles"]["joint_infit"], 1-.05/3)
+            thresholds = summary["designs"][0]["thresholds"]
+            self.assertEqual(set(thresholds["joint"]), {"max_q3", "root"})
+            self.assertEqual(set(thresholds["joint_infit"]), {"max_q3", "root", "max_infit_error"})
+            rates = summary["designs"][0]["independent_false_positive"]
+            self.assertEqual(rates["total"], 2)
+            self.assertEqual(rates["joint"]["n"], 2)
+            self.assertEqual(rates["joint_infit"]["n"], 2)
             self.assertEqual(summary["designs"][0]["deficit"], 27)
             self.assertFalse(design['complete'])
             root = Path(temp)/'pilot'
