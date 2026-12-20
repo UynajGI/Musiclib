@@ -33,6 +33,15 @@ class PrivateTest(unittest.TestCase):
             self.assertEqual(freeze(bank, sources, [model]), report["binding"])
             manifest, _ = load(bank, report["binding"])
             self.assertEqual(isolation(manifest, report)["status"], "证据不足")
+            attempt = report['attempts'][0]
+            attempt['lineage'] = 'markov'
+            receipt = next(r['receipt'] for r in attempt['records'] if r['accepted'])
+            self.assertIn('concurrent ledger mismatch', isolation(manifest, dict(report,scope='private'),
+                          {'markov':digest(receipt)})['failures'])
+            rejected = next(r for r in attempt['records'] if not r['accepted'])
+            rejected['reason'] = 'other failure'
+            attempt['log_sha256'] = digest(attempt['records'])
+            self.assertIn('unexpected rejection:concurrent', isolation(manifest,report)['failures'])
             report["attempts"][0]["records"][0]["accepted"] = None
             self.assertEqual(isolation(manifest, report)["status"], "未通过")
 
@@ -198,7 +207,10 @@ class PrivateTest(unittest.TestCase):
             rows, _ = observations(root, manifest, tasks, read(receipts))
             fields = replay_fields(binding, rows, conclusion['irt'], conclusion['dimensions'], {})
             logs = dict(snapshots=[evidence], kernel=archive['entries'])
-            self.assertEqual(reproduction(rows, tasks, logs, fields)['status'], '证据不足')
+            audit_status = reproduction(rows, tasks, logs, fields)
+            self.assertEqual(audit_status['status'], '证据不足')
+            self.assertIn('independent Lean execution', audit_status['missing'])
+            self.assertIn('kernel replay mismatch', reproduction(rows, tasks, logs, fields, {})['failures'])
             evidence['dimensions']['D4']['metrics']['counts']['target'] += 1
             self.assertIn('replay mismatch:0:dimensions', reproduction(rows, tasks, logs, fields)['failures'])
             next(iter(archive['entries'].values()))['names'] = []

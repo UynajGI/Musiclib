@@ -342,15 +342,15 @@ def diagnosis(rows, ratings, injections, updates, records):
                           lost=sum(v['lost'] for v in summaries.values())), missing, failures)
 
 
-def isolation(manifest, evidence):
+def isolation(manifest, evidence, receipts=None):
     missing, failures = [], []
     if evidence.get("scope") != "private" or evidence.get("binding") != digest(manifest):
         missing.append("private bank process logs")
     accounts = evidence.get("accounts", {})
     roles = {"training","calibration","submission","audit"}
-    if set(accounts)!=roles or not all(accounts.values()):
+    if set(accounts)!=roles or not all(isinstance(v,str) and v.strip() for v in accounts.values()):
         missing.append("custodian accounts")
-    elif len(set(accounts.values()))!=len(roles):
+    elif len({v.strip() for v in accounts.values()})!=len(roles):
         failures.append("shared accounts")
     incidents = evidence.get("attempts", [])
     required = {"replacement","concurrent","feedback"}
@@ -367,14 +367,24 @@ def isolation(manifest, evidence):
             failures.append("process log digest or PID:"+kind)
             continue
         observed = {r["pid"] for r in logs}
-        if not observed <= set(pids) or (kind == "concurrent" and len(observed) < 2):
+        if (not observed <= set(pids) or (kind == "concurrent" and len(observed) < 2)
+                or any(type(r["pid"]) is not int for r in logs)):
             failures.append("process roster:"+kind)
         if any(type(r["accepted"]) is not bool or not r.get("receipt" if r["accepted"] else "reason") for r in logs):
             missing.append("process outcome:"+kind)
             continue
         count = sum(r["accepted"] for r in logs)
-        if count != experiment["accepted"] or count != (1 if kind == "concurrent" else 0):
+        if type(experiment["accepted"]) is not int or count != experiment["accepted"] or count != (1 if kind == "concurrent" else 0):
             failures.append(kind)
+        reasons = dict(concurrent="duplicate submission", feedback="unauthorized feedback", replacement="frozen manifest mismatch")
+        if any(r.get("reason") != reasons.get(kind) for r in logs if not r["accepted"]):
+            failures.append("unexpected rejection:"+kind)
+        if kind == "concurrent" and evidence.get("scope") == "private":
+            key = experiment.get("lineage")
+            if not receipts or key not in receipts:
+                missing.append("concurrent ledger receipt")
+            elif any(r["receipt"] != receipts[key] for r in logs if r["accepted"]):
+                failures.append("concurrent ledger mismatch")
         if kind == "feedback" and {r.get("split") for r in logs} != {"dev","reference","target","ood"}:
             missing.append("feedback source coverage")
     if any(m["exposure"]!="verified" for m in manifest["roster"]):
@@ -392,7 +402,7 @@ def replay_fields(binding, rows, scale, dimensions, external):
     return json.loads(json.dumps(fields, allow_nan=False))
 
 
-def reproduction(rows, tasks, evidence, fields):
+def reproduction(rows, tasks, evidence, fields, kernel=None):
     from Services.Composer.generator_plan import Plan
     from Services.Composer.generator_proof import generator_certificate, check_axioms
     from .reproduce import differences
@@ -415,6 +425,10 @@ def reproduction(rows, tasks, evidence, fields):
             if next(differences(snapshots[0].get(key), snapshots[1].get(key), tolerance, key), None):
                 failures.append('snapshot disagreement:'+key)
     audits = evidence.get("kernel", {})
+    if kernel is None:
+        missing.append("independent Lean execution")
+    elif digest(kernel) != digest(audits):
+        failures.append("kernel replay mismatch")
     certificates = set()
     for r in rows:
         key = r["audit"].get("certificate")
@@ -443,7 +457,7 @@ def reproduction(rows, tasks, evidence, fields):
     return dimension(dict(certificates=len(certificates), audits=len(audits), snapshots=len(snapshots)), missing, failures)
 
 
-def assess(manifest, binding, tasks, rows, cases, scale, external):
+def assess(manifest, binding, tasks, rows, cases, scale, external, receipts, kernel):
     records = [r for r in manifest["records"] if r["split"] in ("reference","target")]
     roster = [m for m in manifest["roster"] if m["exposure"]=="verified"]
     settings = manifest["settings"] or {}
@@ -457,10 +471,10 @@ def assess(manifest, binding, tasks, rows, cases, scale, external):
     results["D5"] = representativeness(records,settings,external.get("reviews",{}),rows)
     results['D6'] = fairness(rows, tasks, roster, settings, external.get('tracks', {}), checks['dif'])
     results["D7"], injections = robustness(tasks,external.get("controls",[]))
-    results["D8"] = isolation(manifest,external.get("isolation",{}))
+    results["D8"] = isolation(manifest,external.get("isolation",{}),receipts)
     results["D10"] = diagnosis(rows,results["D1"]["metrics"]["experts"],injections,external.get("updates",[]),manifest['records'])
     fields = replay_fields(binding, rows, scale, results, external)
-    results["D9"] = reproduction(rows, tasks, external.get("reproduction", {}), fields)
+    results["D9"] = reproduction(rows, tasks, external.get("reproduction", {}), fields, kernel)
     return dict(schema="musiclib.benchmark.v3.formal", binding=binding, evidence=digest(external),
                 responses=digest(rows), dimensions=results, irt=scale,
                 eligible=scale["statistical_criteria"] and all(v["status"]=="通过" for v in results.values()))
@@ -489,11 +503,14 @@ def main():
                 or package.get("binding")!=args.binding or package.get("receipts")!=digest(receipts)):
             raise ValueError("external evidence identity mismatch")
         external = package["evidence"]
-    result = assess(manifest,args.binding,tasks,rows,cases,scale,external)
+    kernel = None
     if args.certificates:
         from .certificates import export_rows
         archive = export_rows(tasks, rows, args.certificates.resolve(), args.lean_root.resolve() if args.lean_root else None)
+        if args.lean_root:
+            kernel = archive["entries"]
         save(args.certificates/'certificates.json', dict(archive, binding=args.binding, responses=digest(rows)))
+    result = assess(manifest,args.binding,tasks,rows,cases,scale,external,receipts,kernel)
     if args.snapshot:
         from .reproduce import runtime
         fields = replay_fields(args.binding, rows, scale, result['dimensions'], external)

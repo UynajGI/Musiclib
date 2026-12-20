@@ -123,7 +123,7 @@ python -m Services.Benchmark.v3.evidence "$PRIVATE" "$LOCK" receipts.json eviden
 
 `python -m Services.Benchmark.v3.isolation "$WORK/processes.json"` 在新建临时合成题库中训练 Markov 模型，保存真实首答，待两个提交进程均准备完毕后同时发出开始信号，核对唯一回执并按原题重新评分。另启动四个进程，分别给开发、参考、目标和分布外来源加上训练许可，核验训练入口仍按分区拒绝。最后待复核子进程就绪，由父进程原子替换临时题库清单，再通知子进程按原承诺复核。只记录预期的拒绝原因，子进程异常时直接报错。报告限定为 `temporary_synthetic_bank`，`accounts` 留空。
 
-正式 `isolation` 证据的 `scope` 为 `private`，`binding` 为正式题库摘要，`accounts` 分别登记 `training`、`calibration`、`submission`、`audit` 的账户。`attempts` 中每项记录 `kind`、`pids`、`records`、`accepted` 及 `log_sha256`，最后一项取 `digest(records)`。逐进程记录包含 `pid`、布尔值 `accepted`、接纳时的 `receipt` 或拒绝时的 `reason`。反馈记录另含 `split`。先导进程报告单独归档。
+正式 `isolation` 证据的 `scope` 为 `private`，`binding` 为正式题库摘要，`accounts` 分别登记 `training`、`calibration`、`submission`、`audit` 的账户。`attempts` 中每项记录 `kind`、`pids`、`records`、`accepted` 及 `log_sha256`，最后一项取 `digest(records)`。逐进程记录包含 `pid`、布尔值 `accepted`、接纳时的 `receipt` 或拒绝时的 `reason`。反馈记录另含 `split`。并发试验在 `attempts` 中登记 `lineage`，接纳回执须与正式提交台账一致。三种拒绝原因依次为 `frozen manifest mismatch`、`duplicate submission`、`unauthorized feedback`，对应 `replacement`、`concurrent` 和 `feedback`。先导进程报告单独归档。
 
 `python -m Services.Benchmark.v3.acceptance ROOT BINDING RECEIPTS OUTPUT --simulation FILES... --replicate ROOT2 BINDING2 RECEIPTS2 --external PACKAGE --external-binding DIGEST` 复核私有题库、原始提交、量尺、独立复校和外部记录。缺项或未达标时写出十项明细并返回退出码 2。`PACKAGE` 的 `schema` 固定为 `musiclib.benchmark.v3.external`，`binding` 等于题库承诺，`receipts` 为回执表的 `digest`，`DIGEST` 为整份证据包的 `digest`。省略外部输入时缺失部分标为证据不足。
 
@@ -149,7 +149,7 @@ python -m Services.Benchmark.v3.acceptance "$PRIVATE" "$LOCK" receipts.json "$WO
   --snapshot "$OPERATOR" "$ENVIRONMENT" --certificates "$WORK/private-certificates" --lean-root "$PWD"
 ```
 
-将两份快照放入 `evidence.reproduction.snapshots`，将已完成内核审计的 `certificates.json` 的 `entries` 放入 `evidence.reproduction.kernel`。重新计算外部包摘要并运行正式验收。快照包含运行环境、响应摘要、量尺、除 D9 外的九项结果，以及去除 `reproduction` 的外部证据摘要。验收按同环境 10⁻⁶、跨环境 10⁻⁴ 比较浮点数，离散值逐项核对。证书关联表保留未生成声明的拒答和格式错误。省略 `--lean-root` 时仅导出证书源码，D9 标为待审计。
+将两份快照放入 `evidence.reproduction.snapshots`，将已完成内核审计的 `certificates.json` 的 `entries` 放入 `evidence.reproduction.kernel`。重新计算外部包摘要并运行正式验收。验收时再指定 `--certificates` 新目录和 `--lean-root`，重跑内核并核对 `entries`。缺少独立内核执行时 D9 保留证据不足。快照包含运行环境、响应摘要、量尺、除 D9 外的九项结果，以及去除 `reproduction` 的外部证据摘要。验收按同环境 10⁻⁶、跨环境 10⁻⁴ 比较浮点数，离散值逐项核对。证书关联表保留未生成声明的拒答和格式错误。省略 `--lean-root` 时仅导出证书源码，D9 标为待审计。
 
 ## 专家、听评与复现
 
