@@ -33,40 +33,66 @@ def effect(scenario):
 
 
 def trial(job):
-    design, scenario, seed = job
+    design, scenario, seed, *block = job
     rng = np.random.default_rng(seed)
     n, p = design['per_group'], design['items']
+    target = 0
     labels = np.repeat([0,1], n)
-    theta = rng.standard_normal(2*n)
+    if block:
+        index, mask, labels = block
+        target = design['pairs'][index]['item_index']
+    theta = rng.standard_normal(len(labels))
     difficulty = rng.uniform(-1.5,1.5,p)
     slopes = np.ones(p) if design['model']=='rasch' else np.exp(rng.normal(0,.2,p))
     logits = (theta[:,None]-difficulty)*slopes
     offset, interaction = effect(scenario)
-    logits[:,0] = theta+(2*labels-1)*(offset+interaction*theta)
+    selected = labels>=0
+    logits[:,target] = theta+np.where(selected,2*labels-1,0)*(offset+interaction*theta)
     y = rng.binomial(1,expit(logits)).astype(float)
-    if design['missing']:
+    if block:
+        y[~mask] = np.nan
+    elif design['missing']:
         y[rng.random(y.shape)<.2] = np.nan
     use = (np.nansum(y,0)>0) & (np.nansum(y,0)<np.isfinite(y).sum(0))
     row = dict(scenario=scenario, seed=seed, estimable=False, detected=False, material=False, false_discoveries=0, rejected=0)
-    if not use[0] or use.sum()<3:
+    if block:
+        row['pair'] = index
+    if not use[target] or use.sum()<3:
         return row
     values = y[:,use]
     est = fit(values, design['model'], 61)
     if not est.converged or est.covariance is None or est.boundary.any():
         return row
-    tests = dif(values, leave_one_out(est,values), {'group':labels}, np.flatnonzero(use).tolist())
+    tests = dif(values[selected], leave_one_out(est,values)[selected], {'group':labels[selected]},
+                np.flatnonzero(use).tolist())
     pv = np.ones(design['comparisons'])
     for t in tests:
         if t['p'] is not None:
             pv[t['item']] = t['p']
+    focal = next(t for t in tests if t['item']==target)
     hits = adjust(pv,'bh')<=.05
-    row.update(estimable=tests[0]['p'] is not None, detected=bool(hits[0]),
-               material=bool(hits[0] and abs(tests[0]['matched_difference'])>=.10),
-               false_discoveries=int(hits[0 if scenario=='null' else 1:].sum()), rejected=int(hits.sum()))
+    row.update(estimable=focal['p'] is not None, detected=bool(hits[target]),
+               material=bool(hits[target] and abs(focal['matched_difference'])>=.10),
+               false_discoveries=int(hits.sum())-int(scenario!='null' and hits[target]), rejected=int(hits.sum()))
     return row
 
 
 def summarize(design, trials):
+    if 'pairs' not in design:
+        return scenario_rates(design, trials)
+    size = len(SCENARIOS)*design['runs']
+    if not design['pairs'] or len(trials)!=size*len(design['pairs']):
+        raise ValueError('incomplete DIF blocks')
+    rates = []
+    for index in range(len(design['pairs'])):
+        part = trials[index*size:(index+1)*size]
+        if any(row.get('pair')!=index for row in part):
+            raise ValueError('DIF pair changed')
+        rates.append(scenario_rates(design, part))
+    return dict(pairs=rates)
+
+
+def scenario_rates(design, trials):
     expected = [(s,i) for s in SCENARIOS for i in range(design['seed'],design['seed']+design['runs'])]
     if [(r['scenario'],r['seed']) for r in trials] != expected:
         raise ValueError('incomplete DIF power trials')
@@ -81,10 +107,27 @@ def summarize(design, trials):
 
 
 def run(design, workers):
+    return execute(design, workers, [()])
+
+
+def run_blocks(design, workers, mask, roster):
+    from .blocks import describe, pair_labels, pair_plan
+    block = describe(mask)
+    if not block['balanced'] or design['items']!=block['items'] or len(roster)!=block['models']:
+        raise ValueError('DIF block dimensions')
+    pairs = pair_plan(mask, roster)
+    if not pairs or design['comparisons']<len(pairs)*design['items']:
+        raise ValueError('DIF comparison count')
+    spec = dict(design, blocks=block, pairs=pairs, missing=True, per_group=min(r['minimum_group'] for r in pairs))
+    groups = [(index, mask, pair_labels(roster,pair)) for index,pair in enumerate(pairs)]
+    return execute(spec, workers, groups)
+
+
+def execute(design, workers, groups):
     if (min(design['runs'],workers)<1 or design['per_group']<5 or design['items']<3
             or design['comparisons']<design['items'] or design['seed']<0):
         raise ValueError('invalid DIF power design')
-    jobs = [(design,s,i) for s in SCENARIOS for i in range(design['seed'],design['seed']+design['runs'])]
+    jobs = ((design,s,i,*g) for g in groups for s in SCENARIOS for i in range(design['seed'],design['seed']+design['runs']))
     with ProcessPoolExecutor(workers) as pool:
         rows = list(pool.map(trial,jobs))
     return dict(schema='musiclib.benchmark.v3.dif_power', design=design, trials=rows, summary=summarize(design,rows))
@@ -94,7 +137,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('output',type=Path)
     parser.add_argument('--model',choices=('rasch','2pl'),required=True)
-    parser.add_argument('--per-group',type=int,required=True)
+    groups = parser.add_mutually_exclusive_group(required=True)
+    groups.add_argument('--per-group',type=int)
+    groups.add_argument('--blocks',type=Path,nargs=2,metavar=('SOURCES','ROSTER'))
     parser.add_argument('--items',type=int,required=True)
     parser.add_argument('--comparisons',type=int,required=True)
     parser.add_argument('--missing',action='store_true')
@@ -102,7 +147,14 @@ def main():
     parser.add_argument('--runs',type=int,default=500)
     parser.add_argument('--seed',type=int,default=30000)
     args = parser.parse_args()
-    result = run({k:v for k,v in vars(args).items() if k not in ('output','workers')},args.workers)
+    design = {k:v for k,v in vars(args).items() if k not in ('output','workers','blocks')}
+    if args.blocks:
+        from .blocks import registered_blocks
+        if args.missing:
+            parser.error('use either fixed blocks or random missingness')
+        result = run_blocks(design,args.workers,*registered_blocks(args.blocks))
+    else:
+        result = run(design,args.workers)
     save(args.output,result)
     print(digest(result))
 

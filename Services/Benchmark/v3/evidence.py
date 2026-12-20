@@ -131,8 +131,14 @@ def evaluate(primary, repeat, design, settings, power_report=None):
         ready = (d["runs"] >= 500 and d["model"] == model and d["items"] == len(retained)
                  and d["comparisons"] >= len(tests) and minimum >= d["per_group"] >= 5
                  and d["missing"] == (settings.get("null_scenario") == "missing"))
-        evidence.update(design=d, summary=summary, power=min(summary[s]["detected"]["estimate"]
-                                                            for s in ("uniform", "interaction")))
+        if settings.get('null_scenario') == 'missing':
+            ready = bool(ready and quota['ready'] and d.get('blocks')==primary.get('allocation')
+                         and d.get('pairs') and d['pairs']==primary.get('dif_pairs'))
+        else:
+            ready = ready and 'pairs' not in d
+        rates = summary.get('pairs', [summary])
+        evidence.update(design=d, summary=summary, power=min(r[s]['detected']['estimate'] for r in rates
+                                                            for s in ('uniform', 'interaction')))
     checks["dif"] = criterion(ready and by_dimension == {"family","format","adapter"} and not evidence["unestimated"],
                               not evidence["material"] and (evidence["power"] or 0) >= .8, evidence)
     outstanding = [k for k, v in checks.items() if v['status'] != '通过']

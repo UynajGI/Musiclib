@@ -79,6 +79,23 @@ class StatisticsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'incomplete DIF'):
             summarize(design, result['trials'][:-1])
 
+    def test_block_dif_power(self):
+        from Services.Benchmark.v3.dif_power import run_blocks, summarize
+        mask = np.ones((24,6),dtype=bool)
+        mask[np.arange(24),3+np.arange(24)%3] = False
+        roster = [dict(family=str(j//12),format='one',adapter='same') for j in range(24)]
+        design = dict(items=6, comparisons=6, runs=2, seed=30000, model='rasch')
+        report = run_blocks(design,1,mask,roster)
+        registered = report['design']
+        self.assertEqual(registered['per_group'],8)
+        self.assertEqual(registered['pairs'][0]['item_index'],3)
+        self.assertEqual(report['summary']['pairs'][0]['uniform']['detected']['n'],2)
+        report['trials'][0]['pair'] = 1
+        with self.assertRaisesRegex(ValueError,'DIF pair'):
+            summarize(registered,report['trials'])
+        with self.assertRaisesRegex(ValueError,'comparison count'):
+            run_blocks(dict(design,comparisons=5),1,mask,roster)
+
     def test_statistics(self):
         from Services.Benchmark.v3.evidence import prediction_power
         design = dict(prediction_design=dict(minimum_gain=.05, family_sd=.01))

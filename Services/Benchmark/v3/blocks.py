@@ -1,3 +1,5 @@
+from itertools import combinations
+
 import numpy as np
 
 from ..benchmark import digest
@@ -23,13 +25,39 @@ def describe(mask):
                 pair_frequency=int(pairs.min()) if balanced else None)
 
 
-def simulation_mask(paths, n, p):
+def pair_labels(roster, pair):
+    left, right = pair['comparison']
+    return np.array([{left:0, right:1}.get(m[pair['dimension']], -1) for m in roster])
+
+
+def pair_plan(mask, roster):
+    result = []
+    for dimension in ('family','format','adapter'):
+        for names in combinations(sorted({m[dimension] for m in roster}), 2):
+            pair = dict(dimension=dimension, comparison=list(names))
+            labels = pair_labels(roster, pair)
+            counts = [mask[labels==k].sum(0) for k in (0,1)]
+            minimum, total = np.minimum(*counts), counts[0]+counts[1]
+            j = min(range(mask.shape[1]), key=lambda k:(minimum[k],total[k],k))
+            result.append(dict(pair, item_index=j, minimum_group=int(minimum[j]), n=int(total[j]),
+                               labels_digest=digest(labels.tolist())))
+    return result
+
+
+def registered_blocks(paths):
     from .pilot import read
     from .private import assignments
     sources, roster = map(read, paths)
     items = assignments(sources, roster)
     verified = [m for m in roster if m['role']=='calibration' and m['exposure']=='verified']
     mask = allocation(verified, items)
-    if mask.shape != (n, p) or not describe(mask)['balanced']:
+    if not verified or not describe(mask)['balanced']:
+        raise ValueError('expected balanced incomplete blocks')
+    return mask, verified
+
+
+def simulation_mask(paths, n, p):
+    mask, _ = registered_blocks(paths)
+    if mask.shape != (n, p):
         raise ValueError('expected balanced incomplete blocks matching simulation dimensions')
     return mask

@@ -3,7 +3,7 @@ from collections import Counter
 import numpy as np
 from scipy.special import expit, logsumexp
 
-from .blocks import allocation, describe
+from .blocks import allocation, describe, pair_plan
 from .irt import binary, empirical, fit, quadrature
 from .simulate import residual_statistics
 from .statistics import dif, link, prediction
@@ -112,6 +112,8 @@ def analyze(models, items, outcomes, runs, seed, thresholds=None):
         result['reason'] = 'too_few_lineages_or_items_or_disconnected'
         return result
     result['status'] = 'exploratory'
+    if result['allocation']['balanced']:
+        result['dif_pairs'] = pair_plan(planned[training][:, keep], roster)
     groups = {key: [m[key] for m in roster] for key in ('family', 'format', 'adapter')}
     for model in ('rasch', '2pl'):
         est = fit(calibration, model)
