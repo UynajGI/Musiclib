@@ -3,6 +3,7 @@ import csv
 import hashlib
 import io
 import re
+import unicodedata
 from collections import Counter, defaultdict
 from fractions import Fraction
 from pathlib import Path
@@ -18,6 +19,13 @@ from .statistics import crossed
 
 COLLECTIONS = {"mozart": "mozart_piano_sonatas", "beethoven": "beethoven_piano_sonatas",
                "chopin": "chopin_mazurkas", "chorales": "bach_chorales", "scarlatti": "scarlatti_sonatas"}
+REVISIONS = {
+    'mozart': '5337257a5318711e6302cfe85c3f1a6ade3c6271',
+    'beethoven': 'ea7181bff88abc8713257234f7ec4033178c57a9',
+    'chopin': '5931135e614985023b96de2a291c74b7ef90b287',
+    'scarlatti': '7750a6086db69c48e5e65f71565d24bd0f68513a',
+    'chorales': 'b8169ca06d9e183c59f317cce3b3b1e369f70d78',
+}
 OPTIONAL = {"chorales", "scarlatti"}
 REQUIRED = {"mc", "quarterbeats", "duration_qb", "staff", "voice", "midi", "tied"}
 LICENSES = {name: "CC0-1.0" if name == "chorales" else "CC-BY-NC-SA-4.0" for name in COLLECTIONS}
@@ -31,7 +39,8 @@ def work_id(collection, path):
         match = re.fullmatch(r"\d+(?:bis)?\s+(.+)", title)
         if not match:
             raise ValueError("unrecognized chorale title: "+path.name)
-        return collection+"/"+" ".join(match.group(1).replace(",", " ").split())
+        normalized = unicodedata.normalize('NFC', match.group(1)).casefold()
+        return collection+"/"+" ".join(normalized.replace(",", " ").split())
     pattern = r'(K\d+)[-_]\d+' if collection == 'mozart' else r'(\d+)[-_]\d+'
     match = re.fullmatch(pattern, title, re.IGNORECASE)
     if not match:
@@ -45,6 +54,7 @@ def movement(path, collection):
     if not rows.fieldnames or REQUIRED-set(rows.fieldnames):
         raise ValueError('missing DCML notes columns: '+path.name)
     voices, removed = defaultdict(dict), Counter()
+    intervals = defaultdict(list)
     total = 0
     for line, row in enumerate(rows, 2):
         total += 1
@@ -54,9 +64,6 @@ def movement(path, collection):
         if not row['quarterbeats'].strip() or not row['duration_qb'].strip():
             removed['missing_time'] += 1
             continue
-        if row['tied'].strip() in ('-1', '0', '-1.0', '0.0'):
-            removed['tie_continuation'] += 1
-            continue
         start = Fraction(row['quarterbeats'])
         duration = Fraction(row['duration_qb'])
         pitch = Fraction(row['midi'])
@@ -64,6 +71,10 @@ def movement(path, collection):
             removed['invalid_note'] += 1
             continue
         track = (int(row['staff']), int(row['voice']))
+        intervals[track].append((start, start+duration, line))
+        if row['tied'].strip() in ('-1', '0', '-1.0', '0.0'):
+            removed['tie_continuation'] += 1
+            continue
         voice = voices[track]
         if start in voice:
             removed['chord_lower'] += 1
@@ -71,7 +82,18 @@ def movement(path, collection):
                 continue
         voice[start] = dict(line=line, mc=row['mc'], quarterbeats=str(start), duration_qb=str(duration),
                             staff=track[0], voice=track[1], tied=row['tied'], midi=int(pitch))
-    uri = "https://github.com/DCMLab/"+COLLECTIONS[collection]+"/blob/main/notes/"+quote(path.name)
+    for track, voice in voices.items():
+        events = sorted(intervals[track])
+        last_end = None
+        for i, (start, end, line) in enumerate(events):
+            note = voice.get(start)
+            overlap = ((last_end is not None and last_end > start)
+                       or (i+1 < len(events) and events[i+1][0] < end))
+            if overlap and note and note['line'] == line:
+                note['overlap'] = True
+                removed['overlapping_attack'] += 1
+            last_end = end if last_end is None else max(last_end, end)
+    uri = f"https://github.com/DCMLab/{COLLECTIONS[collection]}/blob/{REVISIONS[collection]}/notes/{quote(path.name)}"
     summary = dict(path=f'{collection}/notes/{path.name}', uri=uri, sha256=hashlib.sha256(data).hexdigest(),
                    rows=total, removed=dict(removed), attacks=sum(map(len, voices.values())),
                    gracenote_column="gracenote" in rows.fieldnames)
@@ -81,7 +103,7 @@ def movement(path, collection):
 def original_score(notes):
     starts = [Fraction(n['quarterbeats']) for n in notes]
     durations = [Fraction(n['duration_qb']) for n in notes]
-    if any(n['tied'].strip() in ('1', '1.0') for n in notes):
+    if any(n.get('overlap') or n['tied'].strip() in ('1', '1.0') for n in notes):
         return None
     if any(b-a != d for a,b,d in zip(starts[:-1], starts[1:], durations[:-1], strict=True)):
         return None

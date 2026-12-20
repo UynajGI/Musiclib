@@ -11,7 +11,9 @@ from Services.Benchmark.v3.pilot import read
 class DcmlTest(unittest.TestCase):
     def test_work_identity(self):
         self.assertEqual(work_id("chorales", Path("001 Aus meines Herzens Grunde.notes.tsv")),
-                         "chorales/Aus meines Herzens Grunde")
+                         "chorales/aus meines herzens grunde")
+        self.assertEqual(work_id('chorales', Path('001 SCHÖN, ist.notes.tsv')),
+                         work_id('chorales', Path('020 Scho\u0308n ist.notes.tsv')))
         self.assertEqual(work_id("chorales", Path("283bis Herr Jesu Christ.notes.tsv")),
                          work_id("chorales", Path("189 Herr Jesu Christ.notes.tsv")))
         self.assertEqual(work_id("chorales", Path("283 Jesu, meine Freude.notes.tsv")),
@@ -21,6 +23,22 @@ class DcmlTest(unittest.TestCase):
         self.assertEqual(work_id('beethoven', Path('01-1.notes.tsv')), work_id('beethoven', Path('01-4.notes.tsv')))
         self.assertNotEqual(work_id('chopin', Path('BI105-1op30-1.notes.tsv')),
                             work_id('chopin', Path('BI105-2op30-2.notes.tsv')))
+
+    def test_overlapping_attacks(self):
+        from Services.Benchmark.v3.dcml import movement, original_score
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)/'excerpt.notes.tsv'
+            header = 'mc\tquarterbeats\tduration_qb\tstaff\tvoice\tmidi\ttied\n'
+            rows = ''.join(f'1\t{i}\t1\t1\t1\t{60+i}\t\n' for i in range(8))
+            for start, width, pitch, tied in [(0,1,48,''), (3,1,84,''), (-1,3,50,''),
+                                              ('15/2',1,56,''), (2,1,40,'-1'), (8,1,64,'')]:
+                with self.subTest(start=start):
+                    path.write_text(header+rows+f'1\t{start}\t{width}\t1\t1\t{pitch}\t{tied}\n', encoding='utf8')
+                    info, tracks = movement(path, 'mozart')
+                    self.assertRegex(info['uri'], r'/blob/[a-f0-9]{40}/notes/')
+                    window = [n for n in tracks[0] if n['quarterbeats'] in {str(i) for i in range(8)}]
+                    self.assertEqual(len(window), 8)
+                    self.assertEqual(original_score(window) is not None, start == 8)
 
     @unittest.skipUnless(os.environ.get('MUSICLIB_DCML_ROOT'), 'requires the licensed DCMLab research corpus')
     def test_original_rhythm(self):
@@ -53,7 +71,7 @@ class DcmlTest(unittest.TestCase):
             inventory = read(root/'inventory.json')
             expected = {"mozart": 18, "beethoven": 28, "chopin": 56}
             files = 201
-            for collection, size, groups in (("chorales", 361, 238), ("scarlatti", 69, 69)):
+            for collection, size, groups in (("chorales", 361, 235), ("scarlatti", 69, 69)):
                 if (source/collection).exists():
                     expected[collection] = groups
                     files += size
@@ -67,7 +85,7 @@ class DcmlTest(unittest.TestCase):
             self.assertEqual({k: v["groups"] for k,v in summary["inventory_by_collection"].items()}, expected)
             if "chorales" in expected:
                 self.assertEqual(summary["inventory_by_collection"]["chorales"]["files"], 361)
-                hymn = next(r for r in inventory if r["work"] == "chorales/Jesu meine Freude")
+                hymn = next(r for r in inventory if r["work"] == "chorales/jesu meine freude")
                 self.assertEqual(len(hymn["movements"]), 6)
             sources = read(root/'sources.json')
             train = [r for r in sources if r['split']=='train']
