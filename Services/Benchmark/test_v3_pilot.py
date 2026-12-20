@@ -89,6 +89,21 @@ class PilotTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "rescoring mismatch"):
                 replay(root, changed)
 
+    def test_seven_families(self):
+        from Services.Benchmark.v3.learners import SEVEN
+        from Services.Benchmark.benchmark import digest
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)/'seven'
+            binding = start(root, synthetic(20, 315), 315, SEVEN)
+            _, _, runs, result = replay(root, binding)
+            self.assertEqual(tuple(runs), SEVEN)
+            self.assertEqual(result['lineages'], 5)
+            self.assertEqual(result['held'], 2)
+            self.assertEqual(len({digest(r['weights']['initial']) for r in runs.values()}), 7)
+            self.assertTrue(all(r['identical']==len(r['phases']['first']) for r in runs.values()))
+            for fit in result['fits'].values():
+                self.assertNotIn('all', fit.get('prediction', {}))
+
     def test_truncated_motif(self):
         from Services.Composer.composer import build_score
         from Services.Benchmark.v3.bank import item, key

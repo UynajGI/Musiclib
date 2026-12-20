@@ -8,8 +8,12 @@ import numpy as np
 from Services.Composer.composer import build_score
 from ..benchmark import digest
 from .bank import key
+from .models import EXTRA, train_extra, votes_extra
 
 FAMILIES = ('markov', 'ridge', 'neighbors')
+
+
+SEVEN = FAMILIES + EXTRA
 
 
 def context(history, index, durations, center):
@@ -26,7 +30,7 @@ def features(x):
 
 
 def train(family, examples):
-    if family not in FAMILIES or not examples:
+    if family not in SEVEN or not examples:
         raise ValueError('unknown family or empty training set')
     x, y = [], []
     for source in examples:
@@ -48,6 +52,8 @@ def train(family, examples):
         return dict(family=family, transitions=dict(table), fallback=dict(Counter(map(str, y))))
     if family == 'neighbors':
         return dict(family=family, contexts=x, intervals=y, k=7)
+    if family in EXTRA:
+        return train_extra(family, x, y)
     design = features(x)
     labels, inverse = np.unique(y, return_inverse=True)
     weights = np.linalg.solve(design.T @ design+np.eye(design.shape[1]), design.T @ np.eye(len(labels))[inverse])
@@ -62,8 +68,10 @@ def predict(model, row, rng):
         distance = np.sum(((np.asarray(model['contexts'])-row)*[2, 1, 1, 1])**2, axis=1)
         nearest = np.argsort(distance, kind='stable')[:model['k']]
         votes = Counter(model['intervals'][j] for j in nearest)
+    elif model["family"] in EXTRA:
+        votes = votes_extra(model, row)
     else:
-        scores = (features([row]) @ np.asarray(model['weights']))[0]
+        scores = (features([row]) @ np.asarray(model["weights"]))[0]
         if rng is None:
             return model['labels'][int(np.argmax(scores))]
         votes = dict(zip(model['labels'], np.exp(scores-scores.max()), strict=True))

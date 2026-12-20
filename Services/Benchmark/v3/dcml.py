@@ -12,7 +12,7 @@ from Services.Composer.composer import build_score
 from ..benchmark import digest
 from .bank import develops, signatures, synthetic
 from .human import proportion
-from .learners import FAMILIES, train
+from .learners import FAMILIES, SEVEN, train
 from .pilot import evaluate, prepare, read, save
 from .statistics import crossed
 
@@ -171,7 +171,7 @@ def summary(records, runs):
     return dict(works=len(records), collections=dict(counts), models=report, scale='uncalibrated_ood')
 
 
-def run(root, output, seed, binding, rhythm="quarters"):
+def run(root, output, seed, binding, rhythm="quarters", families=FAMILIES):
     if binding is None:
         output.mkdir(parents=True, mode=0o700, exist_ok=False)
     else:
@@ -181,11 +181,14 @@ def run(root, output, seed, binding, rhythm="quarters"):
         for name in ('sources','inventory','protocol','weights','responses','summary'):
             if hashlib.sha256((output/(name+'.json')).read_bytes()).hexdigest() != index[name]:
                 raise ValueError('archive mismatch: '+name)
-        seed = read(output/'protocol.json')['seed']
+        frozen_protocol = read(output/'protocol.json')
+        seed = frozen_protocol['seed']
+        families = tuple(frozen_protocol['families'])
+        rhythm = frozen_protocol['rhythm']
     training = [r for r in synthetic(100, seed) if r['split']=='train']
-    weights = {family:train(family, training) for family in FAMILIES}
+    weights = {family:train(family, training) for family in families}
     records, inventory = import_scores(root, training, rhythm)
-    tasks, protocol = prepare(training+records, seed)
+    tasks, protocol = prepare(training+records, seed, families)
     protocol.update(schema='musiclib.benchmark.v3.dcml', selection='fixed-initial', feedback='none', holdout=None,
                     inventory=digest(inventory), weights=digest(weights), purpose='noncommercial research evaluation only')
     protocol["rhythm"] = rhythm
@@ -226,8 +229,9 @@ def main():
     parser.add_argument('--seed', type=int, default=20261220)
     parser.add_argument('--replay')
     parser.add_argument("--rhythm", choices=("quarters", "original"), default="quarters")
+    parser.add_argument("--families", type=int, choices=(3,7), default=3)
     args = parser.parse_args()
-    print(run(args.directory, args.output, args.seed, args.replay, args.rhythm))
+    print(run(args.directory, args.output, args.seed, args.replay, args.rhythm, SEVEN if args.families==7 else FAMILIES))
 
 
 if __name__ == '__main__':

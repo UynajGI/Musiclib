@@ -12,7 +12,7 @@ from ..benchmark import canonical, digest, task_request
 from ..study_corpus import registration
 from .bank import SPLITS, item, score_response, source_graph, synthetic
 from .calibration import analyze
-from .learners import FAMILIES, generate, train
+from .learners import FAMILIES, SEVEN, generate, train
 from .registry import REGISTRY
 
 BUDGET = dict(max_seconds_per_task=5, max_events=8, candidates=1, max_retries=0, tools=[], track='raw')
@@ -75,7 +75,7 @@ def evaluate(model, tasks, phase, saved):
     return rows
 
 
-def experiment(records, tasks, archived):
+def experiment(records, tasks, archived, families=FAMILIES):
     for source in records:
         task = tasks[source["id"]]
         if (task["task_id"] != source["id"] or task["split"] != source["split"] or task["source_split"] != source["split"]
@@ -87,7 +87,7 @@ def experiment(records, tasks, archived):
     training = [s for s in records if s['split'] == 'train']
     validation = [task for split in HELD_OUT for task in groups[split]]
     runs = {}
-    for family in FAMILIES:
+    for family in families:
         phases = {}
         def run(model, phase, batch):
             saved = archived[family]['phases'][phase] if archived is not None else None
@@ -113,8 +113,9 @@ def experiment(records, tasks, archived):
 
 
 def pilot_calibration(records, runs):
+    held = ("neighbors", "mlp")
     models = [dict(lineage=family+'-training', family=family, kind='learned', adapter=family, format='ScoreData',
-                   role='validation' if family == 'neighbors' else 'calibration') for family in FAMILIES]
+                   role="validation" if family in held else "calibration") for family in runs]
     items = [dict(id=r['id'], scale='melody', source=r['work'], parent=r['parent'], form=r['split'])
              for r in records if r['split'] in ('reference', 'target')]
     ids = {i['id'] for i in items}
@@ -123,17 +124,22 @@ def pilot_calibration(records, runs):
     return analyze(models, items, outcomes, 5000, 23)
 
 
-def prepare(records, seed):
+def prepare(records, seed, families=FAMILIES):
+    if families not in (FAMILIES, SEVEN):
+        raise ValueError("unsupported pilot roster")
     graph = source_graph(records)
     tasks = {s['id']: item(s) for s in records}
-    return tasks, protocol(records, graph, tasks, seed)
+    profile = protocol(records, graph, tasks, seed)
+    if families == SEVEN:
+        profile.update(families=list(SEVEN), holdout=["neighbors", "mlp"])
+    return tasks, profile
 
 
-def start(root, records, seed):
+def start(root, records, seed, families=FAMILIES):
     root.mkdir(mode=0o700, parents=True, exist_ok=False)
-    tasks, profile = prepare(records, seed)
+    tasks, profile = prepare(records, seed, families)
     files = {'sources.json': save(root/'sources.json', records), 'protocol.json': save(root/'protocol.json', profile)}
-    runs = experiment(records, tasks, None)
+    runs = experiment(records, tasks, None, families)
     files['runs.json'] = save(root/'runs.json', runs)
     files['calibration.json'] = save(root/'calibration.json', pilot_calibration(records, runs))
     return save(root/'index.json', files)
@@ -150,10 +156,11 @@ def replay(root, binding):
             raise ValueError('archive mismatch: '+name)
     records = read(root/'sources.json')
     profile = read(root/'protocol.json')
-    tasks, current = prepare(records, profile['seed'])
+    families = tuple(profile["families"])
+    tasks, current = prepare(records, profile["seed"], families)
     if digest(profile) != digest(current):
         raise ValueError('protocol mismatch')
-    runs = experiment(records, tasks, read(root/'runs.json'))
+    runs = experiment(records, tasks, read(root/"runs.json"), families)
     calibration = pilot_calibration(records, runs)
     if digest(calibration) != digest(read(root/'calibration.json')):
         raise ValueError('matrix mismatch')
@@ -167,13 +174,14 @@ def main():
     parser.add_argument('--count', type=int, default=100)
     parser.add_argument('--seed', type=int, default=20261220)
     parser.add_argument('--replay')
+    parser.add_argument("--families", type=int, choices=(3,7), default=3)
     args = parser.parse_args()
     if args.replay:
         records, _, runs, calibration = replay(args.root, args.replay)
         print(json.dumps(dict(sources=len(records), families=len(runs), calibration=calibration['status'])))
         return
     records = read(args.sources) if args.sources else synthetic(args.count, args.seed)
-    print(start(args.root, records, args.seed))
+    print(start(args.root, records, args.seed, SEVEN if args.families==7 else FAMILIES))
 
 
 if __name__ == '__main__':
