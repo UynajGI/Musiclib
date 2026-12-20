@@ -103,6 +103,29 @@ class PrivateTest(unittest.TestCase):
             conclusion = read(output)
             self.assertFalse(conclusion["eligible"])
             self.assertEqual(len(conclusion["dimensions"]), 10)
+            snapshot = Path(temp)/'snapshot.json'
+            certificates = Path(temp)/'certificates'
+            subprocess.run([sys.executable, '-m', 'Services.Benchmark.v3.acceptance', str(root), binding,
+                            str(receipts), str(snapshot), '--simulation', str(simulation), '--snapshot', 'tester', 'current',
+                            '--certificates', str(certificates)], check=True, capture_output=True, timeout=180)
+            evidence = read(snapshot)
+            self.assertEqual(evidence['responses'], conclusion['responses'])
+            self.assertEqual(evidence['scale'], conclusion['irt'])
+            self.assertEqual(evidence['dimensions'], {k:v for k,v in conclusion['dimensions'].items() if k!='D9'})
+            archive = read(certificates/'certificates.json')
+            self.assertEqual(archive['responses'], evidence['responses'])
+            self.assertEqual(len(archive['outputs']), 2*len(batch))
+            self.assertTrue(archive['entries'])
+            self.assertEqual(archive['audited'], 0)
+            from Services.Benchmark.v3.acceptance import observations, replay_fields, reproduction
+            rows, _ = observations(root, manifest, tasks, read(receipts))
+            fields = replay_fields(binding, rows, conclusion['irt'], conclusion['dimensions'], {})
+            logs = dict(snapshots=[evidence], kernel=archive['entries'])
+            self.assertEqual(reproduction(rows, tasks, logs, fields)['status'], '证据不足')
+            evidence['dimensions']['D4']['metrics']['counts']['target'] += 1
+            self.assertIn('replay mismatch:0:dimensions', reproduction(rows, tasks, logs, fields)['failures'])
+            next(iter(archive['entries'].values()))['names'] = []
+            self.assertTrue(any(s.startswith('certificate mismatch:') for s in reproduction(rows, tasks, logs, fields)['failures']))
             with self.assertRaises(ValueError):
                 train("ridge", manifest["records"])
             changed = read(root/'manifest.json')

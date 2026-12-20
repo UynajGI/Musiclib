@@ -12,6 +12,10 @@ from .pilot import read, replay, save
 from .report import build
 
 
+def runtime():
+    return dict(python=sys.version.split()[0], numpy=np.__version__, scipy=scipy.__version__, os=platform.platform())
+
+
 def snapshot(root, binding, operator, environment, external):
     if not operator.strip() or not environment.strip():
         raise ValueError('operator and environment required')
@@ -21,7 +25,7 @@ def snapshot(root, binding, operator, environment, external):
                              results={phase:[[r['id'],r['success'],r['audit']['score_hash']] for r in rows]
                                       for phase,rows in run['phases'].items()}) for family,run in runs.items()}
     return dict(binding=binding, operator=operator, environment=environment,
-                runtime=dict(python=sys.version.split()[0], numpy=np.__version__, scipy=scipy.__version__, os=platform.platform()),
+                runtime=runtime(),
                 discrete=digest(discrete), evidence=digest(external), report=report)
 
 

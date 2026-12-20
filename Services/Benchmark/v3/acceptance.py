@@ -291,19 +291,35 @@ def isolation(manifest, evidence):
     return dimension(dict(groups=len(graph["components"]), experiments=len(incidents)), missing, failures)
 
 
-def reproduction(rows, tasks, evidence, binding, scale):
+def replay_fields(binding, rows, scale, dimensions, external):
+    fields = dict(binding=binding, responses=digest(rows), scale=scale,
+                  evidence=digest({k:v for k,v in external.items() if k!='reproduction'}),
+                  dimensions={k:v for k,v in dimensions.items() if k!='D9'})
+    return json.loads(json.dumps(fields, allow_nan=False))
+
+
+def reproduction(rows, tasks, evidence, fields):
     from Services.Composer.generator_plan import Plan
     from Services.Composer.generator_proof import generator_certificate, check_axioms
     from .reproduce import differences
     missing, failures = [], []
     snapshots = evidence.get("snapshots", [])
-    if len(snapshots)!=2 or any(len({s[k] for s in snapshots})<2 for k in ("operator","environment")):
+    if len(snapshots)!=2 or any(len({s.get(k, '').strip() for s in snapshots} - {''})<2
+                                for k in ("operator","environment")):
         missing.append("independent environments")
-    for snapshot in snapshots:
-        if snapshot["binding"]!=binding or snapshot["responses"]!=digest(rows):
-            failures.append("response binding")
-        if list(differences(snapshot["scale"], scale, 1e-4, "scale")):
-            failures.append("numerical replay")
+    for index, snapshot in enumerate(snapshots):
+        if snapshot.get('schema') != 'musiclib.benchmark.v3.private.snapshot' or not snapshot.get('runtime'):
+            missing.append('snapshot provenance')
+        for key, expected in fields.items():
+            if key not in snapshot:
+                missing.append('snapshot field:'+key)
+            elif next(differences(snapshot[key], expected, 1e-4, key), None):
+                failures.append(f'replay mismatch:{index}:{key}')
+    if len(snapshots) == 2:
+        tolerance = 1e-6 if snapshots[0].get('environment') == snapshots[1].get('environment') else 1e-4
+        for key in fields:
+            if next(differences(snapshots[0].get(key), snapshots[1].get(key), tolerance, key), None):
+                failures.append('snapshot disagreement:'+key)
     audits = evidence.get("kernel", {})
     certificates = set()
     for r in rows:
@@ -316,9 +332,18 @@ def reproduction(rows, tasks, evidence, binding, scale):
         task = tasks[r["id"]]
         cert = generator_certificate(Plan.restore(task["input"]["plan"]), r["response"]["score"], task["harmony"])
         audit = audits[key]
-        if digest(cert)!=key or audit["source"]!=cert["source_sha256"] or audit["score"]!=cert["score_sha256"]:
-            failures.append("certificate mismatch")
-        check_axioms(audit["axioms"], ["ComposerProof."+n for n in cert["expected"]])
+        names = ["ComposerProof."+n for n in cert["expected"]]
+        if (digest(cert)!=key or audit.get("source")!=cert["source_sha256"] or audit.get("score")!=cert["score_sha256"]
+                or audit.get("plan")!=cert["plan_sha256"] or audit.get("names")!=names
+                or digest(audit.get("scope"))!=digest(cert["scope"])):
+            failures.append("certificate mismatch:"+key)
+        if audit.get('status') != 'kernel_and_axioms_checked' or audit.get('axioms') is None:
+            missing.append('pending kernel audit:'+key)
+            continue
+        try:
+            check_axioms(audit['axioms'], names)
+        except ValueError:
+            failures.append('kernel declarations or axioms:'+key)
     if not certificates or certificates!=set(audits):
         missing.append("all kernel declarations")
     return dimension(dict(certificates=len(certificates), audits=len(audits), snapshots=len(snapshots)), missing, failures)
@@ -363,8 +388,9 @@ def assess(manifest, binding, tasks, rows, cases, scale, external):
     results["D6"] = dimension(dict(n=len(rows), registered=len(roster)), missing, failures)
     results["D7"], injections = robustness(tasks,external.get("controls",[]))
     results["D8"] = isolation(manifest,external.get("isolation",{}))
-    results["D9"] = reproduction(rows,tasks,external.get("reproduction",{}),binding,scale)
     results["D10"] = diagnosis(rows,results["D1"]["metrics"]["experts"],injections,external.get("updates",[]),tasks)
+    fields = replay_fields(binding, rows, scale, results, external)
+    results["D9"] = reproduction(rows, tasks, external.get("reproduction", {}), fields)
     return dict(schema="musiclib.benchmark.v3.formal", binding=binding, evidence=digest(external),
                 responses=digest(rows), dimensions=results, irt=scale,
                 eligible=scale["statistical_criteria"] and all(v["status"]=="通过" for v in results.values()))
@@ -374,7 +400,14 @@ def main():
     parser = arguments()
     parser.add_argument("--external",type=Path)
     parser.add_argument("--external-binding")
+    parser.add_argument("--snapshot", nargs=2, metavar=("OPERATOR", "ENVIRONMENT"))
+    parser.add_argument("--certificates", type=Path)
+    parser.add_argument("--lean-root", type=Path)
     args = parser.parse_args()
+    if args.lean_root and not args.certificates:
+        parser.error('--lean-root requires --certificates')
+    if args.snapshot and not all(v.strip() for v in args.snapshot):
+        parser.error('operator and environment required')
     scale = verify(args)
     manifest,tasks = load(args.root,args.binding)
     receipts = read(args.receipts)
@@ -387,6 +420,17 @@ def main():
             raise ValueError("external evidence identity mismatch")
         external = package["evidence"]
     result = assess(manifest,args.binding,tasks,rows,cases,scale,external)
+    if args.certificates:
+        from .certificates import export_rows
+        archive = export_rows(tasks, rows, args.certificates.resolve(), args.lean_root.resolve() if args.lean_root else None)
+        save(args.certificates/'certificates.json', dict(archive, binding=args.binding, responses=digest(rows)))
+    if args.snapshot:
+        from .reproduce import runtime
+        fields = replay_fields(args.binding, rows, scale, result['dimensions'], external)
+        snapshot = dict(fields, schema='musiclib.benchmark.v3.private.snapshot', runtime=runtime(),
+                        operator=args.snapshot[0].strip(), environment=args.snapshot[1].strip())
+        print(save(args.output, snapshot))
+        return
     print(save(args.output,result))
     if not result["eligible"]:
         raise SystemExit(2)

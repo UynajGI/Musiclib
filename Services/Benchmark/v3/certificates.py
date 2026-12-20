@@ -8,28 +8,50 @@ from ..benchmark import digest
 from .pilot import replay, save
 
 
-def collect(tasks, runs):
-    unique, links = {}, []
+def pilot_rows(runs):
     for family, model in runs.items():
         for phase, rows in model['phases'].items():
             for row in rows:
-                task = tasks[row['id']]
-                score = row['raw']['score']
-                plan = Plan.restore(task['input']['plan'])
-                certificate = generator_certificate(plan, score, task['harmony'])
-                key = digest(certificate)
-                if (key != row['audit']['certificate'] or certificate['score_sha256'] != score_digest(score)
-                        or certificate['plan_sha256'] != score_digest(plan.data)
-                        or certificate['source_sha256'] != row['audit']['audit']['source_sha256']):
-                    raise ValueError('score or source binding mismatch')
-                unique.setdefault(key, (plan, score, task['harmony']))
-                links.append(dict(family=family, phase=phase, task=row['id'], certificate=key,
-                                  program=certificate['program'], task_success=row['success']))
+                yield dict(family=family, lineage=family, phase=phase, id=row['id'],
+                           response=row['raw'], audit=row['audit'])
+
+
+def collect_rows(tasks, rows):
+    unique, links = {}, []
+    for row in rows:
+        task = tasks[row['id']]
+        audit = row['audit']
+        link = dict(family=row['family'], lineage=row['lineage'], phase=row.get('phase', 'first'),
+                    task=row['id'], certificate=audit.get('certificate'), task_success=audit['success'])
+        links.append(link)
+        if not link['certificate']:
+            if audit['success'] == 1:
+                raise ValueError('successful response without certificate')
+            link.update(program=audit.get('program', []), reason=audit.get('reason', audit.get('status')))
+            continue
+        score = row['response']['score']
+        plan = Plan.restore(task['input']['plan'])
+        certificate = generator_certificate(plan, score, task['harmony'])
+        key = digest(certificate)
+        if (key != link['certificate'] or certificate['score_sha256'] != score_digest(score)
+                or certificate['plan_sha256'] != score_digest(plan.data)
+                or certificate['source_sha256'] != audit['audit']['source_sha256']):
+            raise ValueError('score or source binding mismatch')
+        unique.setdefault(key, (plan, score, task['harmony']))
+        link['program'] = certificate['program']
     return unique, links
 
 
+def collect(tasks, runs):
+    return collect_rows(tasks, pilot_rows(runs))
+
+
 def export(tasks, runs, output, lean_root):
-    unique, links = collect(tasks, runs)
+    return export_rows(tasks, pilot_rows(runs), output, lean_root)
+
+
+def export_rows(tasks, rows, output, lean_root):
+    unique, links = collect_rows(tasks, rows)
     output.mkdir(parents=True, mode=0o700, exist_ok=False)
     entries = {}
     for index, (key, (plan, score, harmony)) in enumerate(sorted(unique.items())):

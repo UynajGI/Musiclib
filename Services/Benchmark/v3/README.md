@@ -119,6 +119,18 @@ python -m Services.Benchmark.v3.evidence "$PRIVATE" "$LOCK" receipts.json eviden
 
 正式证据包的 `evidence` 可含 `experts`、`listening`、`reviews`、`repeat`、`tracks`、`controls`、`isolation`、`reproduction`、`updates`。正式案例编号为 `digest([题号, 原始谱面])`。`reviews` 为目标题号到独立从业者判断的映射。`repeat` 为谱系到同格式复测提交的映射，确定性模型名册登记 `deterministic: true`。其他轨道按 `lineage`、`id`、`budget`、`candidates`、`lost_fields` 登记。冻结配置中的 `core` 和 `frame` 分别登记核心组合和目标分布，来源记录中的 `axes` 登记组合，`track_budgets` 登记各轨道共同预算。统计入口核对已提供证据的内容与摘要，账户身份、材料权利和评审资格由独立审计方核准。
 
+### 私有题库独立复算与证书
+
+在两个干净环境中由不同执行者分别运行下列命令，沿用相同冻结版本、回执、模拟和外部记录。已有独立复校时，两边均按正式验收命令传入 `--replicate`。`--snapshot` 只保存复算结果，`--certificates` 指向新的私有目录。
+
+```sh
+python -m Services.Benchmark.v3.acceptance "$PRIVATE" "$LOCK" receipts.json "$WORK/private-snapshot.json" \
+  --simulation "$WORK"/simulation/*.json --external PACKAGE --external-binding DIGEST \
+  --snapshot "$OPERATOR" "$ENVIRONMENT" --certificates "$WORK/private-certificates" --lean-root "$PWD"
+```
+
+将两份快照放入 `evidence.reproduction.snapshots`，将已完成内核审计的 `certificates.json` 的 `entries` 放入 `evidence.reproduction.kernel`。重新计算外部包摘要并运行正式验收。快照包含运行环境、响应摘要、量尺、除 D9 外的九项结果，以及去除 `reproduction` 的外部证据摘要。验收按同环境 10⁻⁶、跨环境 10⁻⁴ 比较浮点数，离散值逐项核对。证书关联表保留未生成声明的拒答和格式错误。省略 `--lean-root` 时仅导出证书源码，D9 标为待审计。
+
 ## 专家、听评与复现
 
 `report ROOT BIND OUTPUT --listeners listener-panel.json --seed 214` 读取听众登记数组，输出同一任务内不同候选间的盲听分配，每对左右位置人数之差至多为一。听评结果的 `listening.schedule_seed` 使用相同种子，逐条核对登记顺序。每条记录可附 `coherence`，键为本对两个案例编号，值为 1 至 5 的连贯性评分。专家自然发生率样本单独标记 `sample` 为 `natural`。
