@@ -9,6 +9,21 @@ from Services.Composer.composer import build_score
 
 
 class FormalTest(unittest.TestCase):
+    def test_exact_interval_boundaries(self):
+        from Services.Benchmark.v3.human import proportion
+        from Services.Benchmark.v3.registry import REGISTRY
+        thresholds = REGISTRY['thresholds']
+        for n in (35,36):
+            lower = proportion(n,n)['ci'][0]
+            self.assertAlmostEqual(lower, .025**(1/n))
+            self.assertEqual(lower>=thresholds['sensitivity_lower'], n==36)
+            self.assertEqual(lower>=thresholds['specificity_lower'], n==36)
+        for n in (71,72):
+            upper = proportion(0,n)['ci'][1]
+            self.assertAlmostEqual(upper, 1-.025**(1/n))
+            self.assertEqual(upper<=thresholds['false_accept_upper'], n==72)
+        self.assertIsNone(proportion(0,0)['ci'])
+
     def test_range_cases(self):
         sources = synthetic(20,315)
         source = next(r for r in sources if r['split']=='dev' and r['level']=='L1')

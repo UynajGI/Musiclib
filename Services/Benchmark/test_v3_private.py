@@ -184,6 +184,18 @@ class PrivateTest(unittest.TestCase):
             conclusion = read(output)
             self.assertFalse(conclusion["eligible"])
             self.assertEqual(len(conclusion["dimensions"]), 10)
+            assertions = {k:dict(status='通过') for k in conclusion['dimensions']}
+            package = dict(schema='musiclib.benchmark.v3.external', binding=binding, receipts=digest(read(receipts)),
+                           evidence=dict(eligible=True, dimensions=assertions))
+            external = Path(temp)/'claims.json'
+            save(external,package)
+            rejected = Path(temp)/'rejected.json'
+            claims = subprocess.run([sys.executable,'-m','Services.Benchmark.v3.acceptance',str(root),binding,
+                                     str(receipts),str(rejected),'--simulation',str(simulation),'--external',str(external),
+                                     '--external-binding',digest(package)],capture_output=True,timeout=180)
+            self.assertEqual(claims.returncode, 2, claims.stderr)
+            self.assertFalse(read(rejected)['eligible'])
+            self.assertEqual(read(rejected)['dimensions'],conclusion['dimensions'])
             groups = conclusion['dimensions']['D5']['metrics']['rates']
             self.assertEqual(groups['real']['responses'], 0)
             self.assertEqual(groups['synthetic']['models'], 2)

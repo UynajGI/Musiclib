@@ -12,7 +12,7 @@ from .human import experts, listening, proportion
 from .pilot import read, save
 from .private import check, load
 from .fairness import fairness
-from .registry import AXES
+from .registry import AXES, REGISTRY
 from .report import dimension
 from .statistics import crossed, icc, interval
 
@@ -56,7 +56,7 @@ def validity(external, cases, tasks, settings):
             group = ratings["grouped"][metric]
             if result["n"] < .30*ratings["cases"] or not group or not group["ci"]:
                 missing.append(metric)
-            elif min(result["ci"][0], group["ci"][0]) < .90:
+            elif min(result['ci'][0], group['ci'][0]) < REGISTRY['thresholds'][metric+'_lower']:
                 failures.append(metric)
     if not hearing or hearing["minimum"] < 5 or hearing["unreturned"] != 0 or not hearing["coherence"]:
         missing.append("balanced listening study")
@@ -299,7 +299,7 @@ def robustness(tasks, controls):
     rate = proportion(sum(held.values()), len(held))
     if not held:
         missing.append("independent controls")
-    elif rate["ci"][1]>.05:
+    elif rate['ci'][1] > REGISTRY['thresholds']['false_accept_upper']:
         failures.append("false acceptance interval")
     return dimension(dict(counts={k:len(v) for k,v in sources.items()}, ood=rate), missing, failures), injections
 
