@@ -66,14 +66,39 @@ def fairness(rows, tasks, roster, settings, tracks, dif):
         missing.append('incomplete response roster')
     if dif['status'] != '通过':
         missing.append('independent DIF checks')
-    expected = {(r['lineage'],r['id']) for r in rows}
+    assigned = {(m['lineage'], k) for m in roster for k in m['assigned']}
+    if len(rows)!=len(assigned) or {(r['lineage'],r['id']) for r in rows}!=assigned:
+        missing.append('incomplete response roster')
     common = set.intersection(*(set(m['assigned']) for m in roster)) if roster else set()
-    if not common:
+    if not common or len(roster)<2:
         missing.append('common items')
-    if any(set(m['assigned']) != common for m in roster):
-        missing.append('common comparison subset')
-    totals = {'raw':dict(n=len(rows), calls=len(rows), successes=sum(r['audit']['success']==1 for r in rows),
-                         usage={k:sum(r['response'][k] for r in rows) for k in USAGE})}
+    universe = {k for k,t in tasks.items() if t['split'] in ('reference','target')}
+    support = {}
+    for model in roster:
+        extra = universe-set(model['assigned'])
+        unavailable = model.get('unsupported', None if extra else [])
+        if unavailable is None:
+            missing.append('unsupported tasks:'+model['lineage'])
+        support[model['lineage']] = dict(total=len(universe), assigned=len(model['assigned']),
+            planned=len(extra)-len(unavailable) if unavailable is not None else None,
+            unsupported=len(unavailable) if unavailable is not None else None,
+            unsupported_fraction=len(unavailable)/len(universe) if universe and unavailable is not None else None)
+    expected = {(m['lineage'], k) for m in roster for k in common}
+    comparison = [r for r in rows if r['id'] in common]
+    raw = tracks.get('raw', [])
+    by_key = {(r.get('lineage'), r.get('id')): r for r in raw if isinstance(r, dict)}
+    if len(raw)!=len(expected) or by_key.keys()!=expected:
+        missing.append('raw adapter logs')
+    else:
+        for row in comparison:
+            key = row['lineage'], row['id']
+            record, response = by_key[key], row['response']
+            if (record.get('request')!=response['request'] or record.get('lost_fields')!=[]
+                    or record.get('score_sha256')!=digest(response['score'])
+                    or 'roundtrip' not in record or digest(record['roundtrip'])!=digest(response['score'])):
+                failures.append('raw adapter roundtrip:'+':'.join(key))
+    totals = {'raw':dict(n=len(comparison), calls=len(comparison), successes=sum(r['audit']['success']==1 for r in comparison),
+                         usage={k:sum(r['response'][k] for r in comparison) for k in USAGE})}
     for track in REGISTRY['tracks']:
         if track == 'raw':
             continue
@@ -98,5 +123,6 @@ def fairness(rows, tasks, roster, settings, tracks, dif):
         totals[track] = dict(n=len(checked), calls=sum(r['calls'] for r in checked),
                              successes=sum(r['success'] for r in checked), over_budget=sum(r['over_budget'] for r in checked),
                              usage={k:sum(r['usage'][k] for r in checked) for k in USAGE})
-    return dimension(dict(n=len(rows), registered=len(roster), common=len(common), tracks=totals),
+    return dimension(dict(n=len(rows), registered=len(roster), common=len(common), comparison_n=len(comparison),
+                          common_digest=digest(sorted(common)), support=support, tracks=totals),
                      sorted(set(missing)), failures)

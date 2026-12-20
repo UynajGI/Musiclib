@@ -234,6 +234,31 @@ class PrivateTest(unittest.TestCase):
             conclusion = read(output)
             self.assertFalse(conclusion["eligible"])
             self.assertEqual(len(conclusion["dimensions"]), 10)
+            from Services.Benchmark.v3.acceptance import observations
+            from Services.Benchmark.v3.fairness import fairness
+            from Services.Benchmark.v3.private import assignments
+            all_rows, _ = observations(root,manifest,tasks,read(receipts))
+            subset = dict(held, assigned=held['assigned'][:-2], unsupported=held['assigned'][-1:])
+            with self.assertRaisesRegex(ValueError, 'unsupported'):
+                assignments(records,[model,dict(subset,unsupported=subset['assigned'][:1])])
+            assignments(records,[model,subset])
+            rows = [r for r in all_rows if r['lineage']=='single' or r['id'] in subset['assigned']]
+            logs = [dict(lineage=r['lineage'], id=r['id'], request=r['response']['request'], lost_fields=[],
+                         score_sha256=digest(r['response']['score']),roundtrip=r['response']['score'])
+                    for r in rows if r['id'] in subset['assigned']]
+            dif = conclusion['irt']['checks']['dif']
+            partial = fairness(rows,tasks,[model,subset],settings,dict(raw=logs),dif)
+            self.assertEqual(partial['metrics']['n'],14)
+            self.assertEqual(partial['metrics']['tracks']['raw']['n'],12)
+            self.assertEqual(partial['metrics']['support']['held']['planned'],1)
+            self.assertEqual(partial['metrics']['support']['held']['unsupported_fraction'],1/8)
+            self.assertFalse(partial['failures'])
+            self.assertNotIn('raw adapter logs',partial['missing'])
+            self.assertNotIn('common comparison subset',partial['missing'])
+            logs[0]['roundtrip'] = None
+            changed = fairness(rows,tasks,[model,subset],settings,dict(raw=logs),dif)
+            self.assertEqual(changed['status'],'未通过')
+            self.assertIn('raw adapter roundtrip',changed['failures'][0])
             assertions = {k:dict(status='通过') for k in conclusion['dimensions']}
             package = dict(schema='musiclib.benchmark.v3.external', binding=binding, receipts=digest(read(receipts)),
                            evidence=dict(eligible=True, dimensions=assertions))
@@ -265,8 +290,8 @@ class PrivateTest(unittest.TestCase):
             self.assertEqual(len(archive['outputs']), 2*len(batch))
             self.assertTrue(archive['entries'])
             self.assertEqual(archive['audited'], 0)
-            from Services.Benchmark.v3.acceptance import observations, replay_fields, reproduction
-            rows, _ = observations(root, manifest, tasks, read(receipts))
+            from Services.Benchmark.v3.acceptance import replay_fields, reproduction
+            rows = all_rows
             fields = replay_fields(binding, rows, conclusion['irt'], conclusion['dimensions'], {})
             logs = dict(snapshots=[evidence], kernel=archive['entries'])
             audit_status = reproduction(rows, tasks, logs, fields)

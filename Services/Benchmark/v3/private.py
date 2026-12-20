@@ -46,6 +46,10 @@ def assignments(records, roster):
             raise ValueError('unknown track, format or exposure')
         if not set(m['assigned']) <= keys or len(set(m['assigned'])) != len(m['assigned']) or not m['assigned']:
             raise ValueError('invalid assignment')
+        unsupported = m.get('unsupported', [])
+        if (not isinstance(unsupported, list) or any(not isinstance(k, str) for k in unsupported)
+                or len(set(unsupported)) != len(unsupported) or not set(unsupported) <= keys-set(m['assigned'])):
+            raise ValueError('invalid unsupported tasks')
         if 'deterministic' in m and type(m['deterministic']) is not bool:
             raise ValueError('invalid decoding type')
         if m.get('deterministic') is False:
