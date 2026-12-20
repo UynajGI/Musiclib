@@ -121,6 +121,8 @@ python -m Services.Benchmark.v3.evidence "$PRIVATE" "$LOCK" receipts.json eviden
 
 正式 `controls` 中每条给出 `id`、`kind`、`legal` 和 `changed`，只用开发或分布外来源。等价变换由评测端重新生成并核对。`transpose` 将各声部发声音符、音域和可选音高集合上移一个八度，`duration` 同时将时值分子和分母乘二，`ids` 在事件与锁定编号前加 `v3-`，`roundtrip` 执行 JSON 往返。选用适用这些变换的规则与材料，绝对音高要求另行复核。单错与多错注入记录另给 `expected`，每项标记目标 `rule` 和 `event`。
 
+D4 登记数组 `core`、`challenge` 和 `inapplicable`。前两类逐格填写 `registry.AXES` 的各维取值。第三类逐项给出 `cell` 和 `reason`。来源的 `axes` 关联组合，`difficulty` 单独记录事先确定的题目难度。每个核心组合至少两个难度，参考与目标各至少 20 个来源。逐格保留首答量、模型数、家族数、作品数和失败率。D5 对目标卷分别汇总实谱及委约作品、合成控制题的首答结果。
+
 ### 私有题库独立复算与证书
 
 在两个干净环境中由不同执行者分别运行下列命令，沿用相同冻结版本、回执、模拟和外部记录。已有独立复校时，两边均按正式验收命令传入 `--replicate`。`--snapshot` 只保存复算结果，`--certificates` 指向新的私有目录。

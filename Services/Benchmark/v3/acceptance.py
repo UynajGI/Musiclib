@@ -167,28 +167,57 @@ def reliability(rows, repeat, tasks, roster, linked):
     return dimension(report, missing, failures)
 
 
-def coverage(records, tasks, settings):
+def responses_for(records, rows):
+    keys = {r['id'] for r in records}
+    sample = [r for r in rows if r['id'] in keys and r['audit']['success'] in (0,1)]
+    return dict(responses=len(sample), models=len({r['lineage'] for r in sample}),
+                families=len({r['family'] for r in sample}), sources=len({r['work'] for r in sample}),
+                success=proportion(sum(r['audit']['success'] for r in sample), len(sample)),
+                empirical_failure=sum(1-r['audit']['success'] for r in sample)/len(sample) if sample else None)
+
+
+def coverage(records, tasks, settings, rows):
     missing, failures = [], []
-    cells = settings.get("core", [])
+    cells = settings.get('core', [])
+    challenges = settings.get('challenge', [])
+    excluded = settings.get('inapplicable', [])
+    if any(not row.get('reason') for row in excluded):
+        missing.append('inapplicability rationale')
+    registered = cells + challenges + [r['cell'] for r in excluded]
+    if len({digest(c) for c in registered}) != len(registered):
+        raise ValueError('overlapping coverage registration')
+    if any(set(c) != set(AXES) or any(c[k] not in AXES[k] for k in AXES) for c in registered):
+        raise ValueError('unknown coverage axis')
     for axis, categories in AXES.items():
         absent = set(categories)-{c[axis] for c in cells if axis in c}
         missing.extend(axis+":"+v for v in sorted(absent))
     table = []
-    for cell in cells:
-        members = [r for r in records if r.get("axes")==cell]
-        counts = Counter(r["split"] for r in members)
-        if min(counts["reference"],counts["target"]) < 20:
-            failures.append("quota:"+digest(cell))
-        table.append(dict(cell=cell, counts=dict(counts), rules=sorted({k for r in members for k in tasks[r["id"]]["rules"]})))
-    if any(r.get("axes") not in cells for r in records):
-        missing.append("unregistered cell")
+    for cell in cells + challenges:
+        members = [r for r in records if r.get('axes') == cell]
+        counts = Counter(r['split'] for r in members)
+        core = cell in cells
+        if core and min(counts['reference'], counts['target']) < 20:
+            failures.append('quota:'+digest(cell))
+        levels = sorted({r['difficulty'] for r in members if r.get('difficulty')})
+        if core and len(levels) < 2:
+            missing.append('preset difficulty levels:'+digest(cell))
+        observed = {form:responses_for([r for r in members if r['split']==form], rows)
+                    for form in ('reference','target')}
+        if core and any(not v['models'] for v in observed.values()):
+            missing.append('model responses:'+digest(cell))
+        rules = sorted({k for r in members for k in tasks[r['id']]['rules']})
+        if any(r['kind'] != cell['task'] or r.get('level',cell['level']) != cell['level'] for r in members):
+            failures.append('source metadata:'+digest(cell))
+        table.append(dict(cell=cell, core=core, counts=dict(counts), rules=rules, observed=observed, difficulty=levels))
+    if any(r.get('axes') not in cells + challenges for r in records):
+        missing.append('unregistered cell')
     counts = Counter(r["split"] for r in records)
     if min(counts["reference"], counts["target"]) < 100:
         failures.append("subscale quota")
-    return dimension(dict(cells=table, counts=dict(counts)), missing, failures)
+    return dimension(dict(cells=table, counts=dict(counts), inapplicable=excluded), missing, failures)
 
 
-def representativeness(records, settings, reviews):
+def representativeness(records, settings, reviews, rows):
     missing, failures = [], []
     target = [r for r in records if r["split"]=="target"]
     real = [r for r in target if r["origin"] in ("score","commission")]
@@ -212,7 +241,11 @@ def representativeness(records, settings, reviews):
         missing.append("independent practitioner review")
     elif sum(reviews.values()) < .9*len(target):
         failures.append("task relevance")
-    return dimension(dict(n=len(target), real=len(real), collections=dict(counts), tv=distances,
+    synthetic = [r for r in target if r['origin']=='synthetic']
+    rates = dict(real=responses_for(real, rows), synthetic=responses_for(synthetic, rows))
+    if not synthetic or not all(v['responses'] for v in rates.values()):
+        missing.append('real and synthetic control outcomes')
+    return dimension(dict(n=len(target), real=len(real), collections=dict(counts), tv=distances, rates=rates,
                           reviewed=len(reviews), relevant=sum(v is True for v in reviews.values())), missing, failures)
 
 
@@ -412,8 +445,8 @@ def assess(manifest, binding, tasks, rows, cases, scale, external):
     results["D2"] = reliability(rows,external.get("repeat",{}),tasks,roster,checks["anchors"]["status"]=="通过")
     results["D3"] = dimension(checks, [k for k,v in checks.items() if v["status"]=="证据不足"],
                               [k for k,v in checks.items() if v["status"]=="未通过"])
-    results["D4"] = coverage(records,tasks,settings)
-    results["D5"] = representativeness(records,settings,external.get("reviews",{}))
+    results["D4"] = coverage(records,tasks,settings,rows)
+    results["D5"] = representativeness(records,settings,external.get("reviews",{}),rows)
     results['D6'] = fairness(rows, tasks, roster, settings, external.get('tracks', {}), checks['dif'])
     results["D7"], injections = robustness(tasks,external.get("controls",[]))
     results["D8"] = isolation(manifest,external.get("isolation",{}))

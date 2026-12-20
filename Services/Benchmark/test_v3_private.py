@@ -141,6 +141,11 @@ class PrivateTest(unittest.TestCase):
             conclusion = read(output)
             self.assertFalse(conclusion["eligible"])
             self.assertEqual(len(conclusion["dimensions"]), 10)
+            groups = conclusion['dimensions']['D5']['metrics']['rates']
+            self.assertEqual(groups['real']['responses'], 0)
+            self.assertEqual(groups['synthetic']['models'], 2)
+            self.assertEqual(groups['synthetic']['sources'], 4)
+            self.assertEqual(groups['synthetic']['responses'], 8)
             snapshot = Path(temp)/'snapshot.json'
             certificates = Path(temp)/'certificates'
             subprocess.run([sys.executable, '-m', 'Services.Benchmark.v3.acceptance', str(root), binding,
