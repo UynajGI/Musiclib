@@ -236,6 +236,8 @@ def diagnosis(rows, ratings, injections, updates, tasks):
             missing.append(k)
         elif value<.9:
             failures.append(k)
+        if ratings and any(v['ci'] is None for v in ratings[k]['per_rule'].values()):
+            missing.append(k+' source intervals')
     trajectory = []
     for u in updates:
         t = tasks[u["id"]]

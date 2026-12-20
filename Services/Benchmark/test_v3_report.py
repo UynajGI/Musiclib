@@ -28,6 +28,16 @@ class ReportTest(unittest.TestCase):
             self.assertEqual(len(result['controls']['counts']), 10)
             self.assertEqual(result['controls']['missed_single'], 0)
             self.assertEqual(result['controls']['inequivalent'], 0)
+            from Services.Benchmark.v3.human import f1
+            injected = result['controls']['injections']
+            locations = [({('range', e) for e in r['found']}, {('range', e) for e in r['targets']}) for r in injected]
+            works = [tasks[r['id']]['source_group'] for r in injected]
+            by_rule = f1(locations, works)['per_rule']['range']
+            self.assertEqual(by_rule['sources'], len(set(works)))
+            self.assertEqual(by_rule['tp']+by_rule['fn'], sum(len(r['targets']) for r in injected))
+            self.assertEqual(by_rule['tp']+by_rule['fp'], sum(len(r['found']) for r in injected))
+            self.assertIsNotNone(by_rule['ci'])
+            self.assertIsNone(f1(locations[:2], works[:2])['per_rule']['range']['ci'])
             self.assertEqual(result['dimensions']['D3']['status'], '证据不足')
             self.assertIsNone(result['dimensions']['D1']['metrics']['experts'])
 

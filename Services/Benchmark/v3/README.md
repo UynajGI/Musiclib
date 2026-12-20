@@ -133,7 +133,7 @@ python -m Services.Benchmark.v3.acceptance "$PRIVATE" "$LOCK" receipts.json "$WO
 
 ## 专家、听评与复现
 
-`report ROOT BIND OUTPUT --listeners listener-panel.json --seed 214` 读取听众登记数组，输出同一任务内不同候选间的盲听分配，每对左右位置人数之差至多为一。听评结果的 `listening.schedule_seed` 使用相同种子，逐条核对登记顺序。每条记录可附 `coherence`，键为本对两个案例编号，值为 1 至 5 的连贯性评分。专家自然发生率样本单独标记 `sample` 为 `natural`。
+`report ROOT BIND OUTPUT --listeners listener-panel.json --seed 214` 读取听众登记数组，输出同一任务内不同候选间的盲听分配，每对左右位置人数之差至多为一。听评结果的 `listening.schedule_seed` 使用相同种子，逐条核对登记顺序。每条记录可附 `coherence`，键为本对两个案例编号，值为 1 至 5 的连贯性评分。专家自然发生率样本单独标记 `sample` 为 `natural`。D1 的 100 个主样本、正负比例、一致性及灵敏度与特异度均按其余样本计算。自然样本的未决数单列，已裁决样本用于 D10 的类别和位置宏平均 F1。逐规则统计命中、误报和漏报，按作品分组重抽样 5,000 次。涉及的作品不足两个或可计算重复不足 95% 时，区间留空。
 
 `report ROOT BIND OUTPUT --external external.json` 接收可选的 `experts`、`listening`、`frame`。前两者各含 `panel` 和 `judgments` 数组。参与者登记匿名 `id`、`role`、`consent`、`retention`、`compensation` 和 `anonymization`。专家另需 `background`。开发题再分发授权齐全时，`--blind` 导出 `case`、`request` 和 `score`，隐藏模型与自动判定。
 

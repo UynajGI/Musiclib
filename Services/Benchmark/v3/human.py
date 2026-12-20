@@ -4,7 +4,7 @@ import numpy as np
 from scipy.stats import binomtest
 
 from ..benchmark import digest
-from .statistics import crossed
+from .statistics import crossed, interval
 
 
 def proportion(successes, n):
@@ -54,23 +54,38 @@ def confusion(rows):
     return result
 
 
-def f1(rows):
-    counts = defaultdict(Counter)
-    for actual, expected in rows:
-        for v in actual | expected:
-            counts[v[0]]['tp' if v in actual & expected else 'fp' if v in actual else 'fn'] += 1
+def f1(rows, works):
+    counts = defaultdict(lambda: defaultdict(Counter))
+    for (actual, expected), work in zip(rows, works, strict=True):
+        for value in actual | expected:
+            kind = 'tp' if value in actual and value in expected else 'fp' if value in actual else 'fn'
+            counts[value[0]][work][kind] += 1
+    sources = sorted(set(works))
     per_rule = {}
-    for name, row in counts.items():
-        tp, fp, fn = row['tp'], row['fp'], row['fn']
-        per_rule[name] = dict(tp=tp, fp=fp, fn=fn, f1=2*tp/(2*tp+fp+fn),
-                              precision=proportion(tp, tp+fp), recall=proportion(tp, tp+fn))
-    return dict(per_rule=per_rule, macro=float(np.mean([v['f1'] for v in per_rule.values()])) if per_rule else None)
+    for name, groups in sorted(counts.items()):
+        table = np.array([[groups[s][k] for k in ('tp','fp','fn')] for s in sources])
+        tp, fp, fn = table.sum(0).tolist()
+        support = int(np.count_nonzero(table.sum(1)))
+        draws = []
+        if support >= 2:
+            rng = np.random.default_rng(214)
+            n = len(sources)
+            for start in range(0, 5000, 128):
+                weights = rng.multinomial(n, np.ones(n)/n, min(128, 5000-start))
+                hits, extra, missed = (weights @ table).T
+                den = 2*hits+extra+missed
+                draws.extend(np.divide(2*hits, den, out=np.full(len(den), np.nan), where=den>0))
+        per_rule[name] = dict(tp=tp, fp=fp, fn=fn, f1=2*tp/(2*tp+fp+fn), sources=support,
+                              ci=interval(draws), precision=proportion(tp, tp+fp), recall=proportion(tp, tp+fn))
+    return dict(per_rule=per_rule, cases=len(rows), works=len(sources),
+                macro=float(np.mean([v['f1'] for v in per_rule.values()])) if per_rule else None)
 
 
 def experts(data, cases):
     members = panel(data['panel'], 'expert')
     seen, ratings, resolved, unresolved, categories, locations = set(), [], [], [], [], []
-    resolved_works, natural = [], []
+    resolved_works, natural, natural_works, primary = [], [], [], set()
+    natural_unresolved = 0
     for row in data['judgments']:
         name = row['case']
         if name not in cases or name in seen or not row['blind'] or not row['independent']:
@@ -79,20 +94,28 @@ def experts(data, cases):
         votes = row['votes']
         if set(votes)-members or len(votes) < 3 or any(type(v) is not int or v not in (0,1) for v in votes.values()):
             raise ValueError('invalid independent votes')
-        ratings.append(list(votes.values()))
+        is_natural = row.get('sample') == 'natural'
+        if not is_natural:
+            primary.add(name)
+            ratings.append(list(votes.values()))
         audit = cases[name]['audit']
         if row['decision'] is None:
-            unresolved.append(audit['success'])
+            if is_natural:
+                natural_unresolved += 1
+            else:
+                unresolved.append(audit['success'])
             continue
         if type(row['decision']) is not int or row['decision'] not in (0, 1) or not row['adjudication']:
             raise ValueError('missing adjudication')
-        resolved.append((audit['success'], row['decision']))
-        resolved_works.append(cases[name]['work'])
-        if row.get('sample') == 'natural':
-            natural.append(row['decision'])
         events = {event['id'] for voice in cases[name]['score']['voices'] for event in voice}
         if any(set(d['events'])-events for d in row['errors']):
             raise ValueError('annotation refers to an absent event')
+        if not is_natural:
+            resolved.append((audit['success'], row['decision']))
+            resolved_works.append(cases[name]['work'])
+            continue
+        natural.append(row['decision'])
+        natural_works.append(cases[name]['work'])
         actual = {(d['rule'], p['event']) for d in audit['diagnostics'] for p in d['locations']}
         expected = {(d['rule'], e) for d in row['errors'] for e in d['events']}
         categories.append(({(d['rule'],) for d in audit['diagnostics']}, {(d['rule'],) for d in row['errors']}))
@@ -101,11 +124,11 @@ def experts(data, cases):
     for label, metric in [(1, 'sensitivity'), (0, 'specificity')]:
         pairs = [(int(a==b), s) for (a,b),s in zip(resolved,resolved_works,strict=True) if b==label]
         grouped[metric] = crossed([v for v,_ in pairs], ['panel']*len(pairs), [s for _,s in pairs], 5000, 214) if pairs else None
-    return dict(panel=len(members), cases=len(seen), works=len({cases[n]['work'] for n in seen}),
-                natural=proportion(sum(natural), len(natural)), grouped=grouped,
+    return dict(panel=len(members), total=len(seen), cases=len(primary), works=len({cases[n]['work'] for n in primary}),
+                natural=proportion(sum(natural), len(natural)), natural_unresolved=natural_unresolved, grouped=grouped,
                 alpha=alpha(ratings), adjudicated=confusion(resolved), unresolved=len(unresolved),
                 sensitivity_analysis=[confusion(resolved+[(v, t) for v in unresolved]) for t in (0, 1)],
-                category_f1=f1(categories), location_f1=f1(locations))
+                category_f1=f1(categories, natural_works), location_f1=f1(locations, natural_works))
 
 
 def schedule(cases, members, seed):
