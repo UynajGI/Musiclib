@@ -34,6 +34,21 @@ class PilotTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'archive mismatch'):
                 replay(root, binding)
 
+    def test_event_identity_and_capacity(self):
+        from copy import deepcopy
+        from Services.Benchmark.v3.bank import item, score_response
+        bank = synthetic(2000, 12)
+        self.assertEqual(len(source_graph(bank)['components']), 2000)
+        self.assertEqual(sum(r['split']=='target' for r in bank), 400)
+        for r in bank[:10]:
+            task = item(r)
+            self.assertEqual(task['split'], r['split'])
+            changed = deepcopy(r['score'])
+            del changed['voices'][0][0]['id']
+            self.assertEqual(score_response(task, changed)['success'], 0)
+            changed['voices'][0][0]['id'] = 'unregistered'
+            self.assertEqual(score_response(task, changed)['success'], 0)
+
     def test_rights_and_overlap(self):
         bank = synthetic(10, 102)
         with self.assertRaises(ValueError):

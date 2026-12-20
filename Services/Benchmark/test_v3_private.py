@@ -20,7 +20,7 @@ class PrivateTest(unittest.TestCase):
             if rule not in ('space', 'resolution'):
                 continue
             score = build_score(good)
-            source = dict(id=rule, work=rule, kind='constrained_generation', license='project-generated',
+            source = dict(id=rule, work=rule, split='dev', kind='constrained_generation', license='project-generated',
                           uri='urn:musiclib:'+rule, score=score, sha256=digest(score),
                           specification=dict(plan=plan.data, rules=[rule], harmony=harmony, tradition='western_tonal'))
             task = imported_task(source)

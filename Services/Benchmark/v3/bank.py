@@ -1,6 +1,5 @@
 import random
 from collections import defaultdict
-from copy import deepcopy
 
 from Services.Composer.composer import _midi_pitch, build_score, score_events, validate_score
 from Services.Composer.generator_plan import Plan
@@ -83,7 +82,11 @@ def synthetic(count, seed):
             notes.append(rng.choice([v for v in scale if abs(v-notes[-1]) <= 2]))
         if len(set(notes)) < 3 or notes[4:] == notes[:4]:
             continue
-        durations = [d for _ in range(2) for d in rng.sample([1, 1, 2, 3] if split != 'ood' else [1, 2, 2, 2], 4)]
+        if i < 100:
+            pattern = [1, 1, 2, 3] if split != 'ood' else [1, 2, 2, 2]
+        else:
+            pattern = [rng.randint(1, 3) for _ in range(3)] + [rng.randint(5, 6) if split == 'ood' else rng.randint(1, 4)]
+        durations = [d for _ in range(2) for d in rng.sample(pattern, 4)]
         score = build_score([[dict(pitch=v, duration=[d, 1]) for v, d in zip(notes, durations)]])
         keys = set(signatures(score))
         if keys & used:
@@ -109,6 +112,7 @@ def imported_task(source):
     for field in ('durations','allowed_pitches'):
         if field in specification:
             task['input'][field] = specification[field]
+    task['split'] = source['split']
     if not score_response(task, source['score'])['success']:
         raise ValueError('invalid imported witness: '+source['id'])
     return task
@@ -146,6 +150,7 @@ def item(source):
                      license_id=source['license'], source_uri=source['uri'], content_sha256=source['sha256'], version=3)
     task['input'].update(durations=[[int(d), 1] for d in durations], register=list(bounds),
                          event_ids=[e['id'] for e in voice], development=True)
+    task['split'] = source['split']
     if not score_response(task, score)['success']:
         raise ValueError('invalid feasibility witness: '+source['id'])
     return task
@@ -154,18 +159,27 @@ def item(source):
 def score_response(task, score):
     if not isinstance(score, dict):
         raise ValueError('only inline ScoreData is accepted')
-    score = deepcopy(score)
-    if isinstance(score.get('voices'), list):
-        for vi, voice in enumerate(score['voices']):
-            if not isinstance(voice, list):
-                continue
-            for ei, event in enumerate(voice):
-                if isinstance(event, dict):
-                    event.setdefault('id', f'input-v{vi}-e{ei}')
-    result = audit_candidate(task, score)
+    if task['split'] not in SPLITS or task.get('target') is not None:
+        raise ValueError('invalid v3 task partition or exposed answer')
+    try:
+        if 'score' in score:
+            raise ValueError('expected inline ScoreData')
+        validate_score(score)
+        ids = [e.get('id') for v in score['voices'] for e in v]
+        if any(not isinstance(k, str) or not k.strip() for k in ids) or len(set(ids)) != len(ids):
+            raise ValueError('missing or duplicate event ID')
+    except (AttributeError, TypeError, ValueError, KeyError, ZeroDivisionError) as error:
+        diagnostic = dict(task=task['task_id'], version=task['version'], rule='parse_error', expected='ScoreData',
+                          actual=str(error), locations=[], scope='format')
+        return dict(success=0, split=task['split'], status='parse_error', score_hash=digest(score), program=[],
+                    diagnostics=[diagnostic], audit=None, certificate=None)
+    result = audit_candidate(dict(task, split='dev'), score)
     locations = _locate(score) if result.parseable and result.status != 'task_mismatch' else {}
     width = _beat(task['input']['plan']['width'])
     errors = list(result.counterexamples)
+    expected_ids = task['input'].get('event_ids')
+    if expected_ids is not None and ids != expected_ids:
+        errors.append(dict(kind='event_ids', expected=expected_ids, actual=ids))
     if result.parseable and locations and task['input'].get('development'):
         for voice in score['voices']:
             pitches = [key(e) for e in voice]
@@ -185,6 +199,7 @@ def score_response(task, score):
         diagnostics.append(dict(task=task['task_id'], version=task['version'], rule=error.get('rule', error['kind']),
                                 expected=error.get('expected', task['input']['plan']['rules']), actual=error,
                                 locations=coordinates, scope='event' if coordinates else 'score'))
-    return dict(success=int(bool(result.reward) and not errors), status=result.status, score_hash=result.score_hash,
+    return dict(success=int(bool(result.reward) and not errors), split=task['split'],
+                status='failed' if errors and result.status=='passed' else result.status, score_hash=result.score_hash,
                 program=result.rule_results, diagnostics=diagnostics, audit=result.audit,
                 certificate=digest(result.certificate) if result.certificate else None)
