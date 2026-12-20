@@ -121,6 +121,32 @@ class PilotTest(unittest.TestCase):
         score = build_score([[dict(e,pitch=p) for e,p in zip(voice,varied,strict=True)]])
         self.assertEqual(score_response(task, score)['success'], 1)
 
+    def test_full_synthetic_capacity(self):
+        from collections import Counter
+        from Services.Benchmark.v3.bank import item, key
+        bank = synthetic(2000,777)
+        self.assertEqual(bank[:100], synthetic(100,777))
+        self.assertEqual(len(source_graph(bank)['components']), 2000)
+        self.assertEqual(Counter(r['split'] for r in bank),
+                         dict(train=600, dev=400, reference=400, target=400, ood=200))
+        self.assertEqual(len({r['parent'] for r in bank if r['split']=='target'}),400)
+        contours = set()
+        distinct_patterns = 0
+        for i, source in enumerate(bank):
+            voice = source['score']['voices'][0]
+            pitches = [key(e) for e in voice]
+            contour = tuple(p-pitches[0] for p in pitches)
+            if i>=100:
+                self.assertNotIn(contour, contours)
+            contours.add(contour)
+            durations = [e['duration'][0] for e in voice]
+            self.assertEqual(sum(durations[:4]), sum(durations[4:]))
+            distinct_patterns += sorted(durations[:4]) != sorted(durations[4:])
+            task = item(source)
+            scored = score_response(task, source['score'])
+            self.assertEqual(scored['success'], 1, (source['id'],scored['diagnostics']))
+        self.assertGreater(distinct_patterns,0)
+
     def test_event_identity_and_capacity(self):
         from copy import deepcopy
         from Services.Benchmark.v3.bank import item

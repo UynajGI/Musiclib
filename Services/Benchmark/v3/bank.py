@@ -1,5 +1,6 @@
 import random
 from collections import defaultdict
+from itertools import product
 
 from Services.Composer.composer import _midi_pitch, build_score, score_events, validate_score
 from Services.Composer.generator_plan import Plan
@@ -74,11 +75,20 @@ def develops(pitches):
     return all(pitches[period:] != pitches[:-period] for period in range(1, len(pitches)//2+1))
 
 
+def rhythm_catalog():
+    bars = {False:defaultdict(list), True:defaultdict(list)}
+    for bar in product(range(1,7), repeat=4):
+        if sum(d>4 for d in bar) <= 1 and 6 <= sum(bar) <= 12:
+            bars[max(bar)>4][sum(bar)].append(bar)
+    return bars
+
+
 def synthetic(count, seed):
     if count < 10:
         raise ValueError('need at least ten sources')
     rng = random.Random(seed)
-    records, used = [], set()
+    records, used, contours = [], set(), set()
+    catalog = rhythm_catalog() if count > 100 else None
     scale = [55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72, 74, 76]
     for attempt in range(count*100):
         i = len(records)
@@ -88,16 +98,22 @@ def synthetic(count, seed):
             notes.append(rng.choice([v for v in scale if abs(v-notes[-1]) <= 2]))
         if not develops(notes):
             continue
+        contour = tuple(v-notes[0] for v in notes)
         if i < 100:
             pattern = [1, 1, 2, 3] if split != 'ood' else [1, 2, 2, 2]
+            durations = [d for _ in range(2) for d in rng.sample(pattern, 4)]
         else:
-            pattern = [rng.randint(1, 3) for _ in range(3)] + [rng.randint(5, 6) if split == 'ood' else rng.randint(1, 4)]
-        durations = [d for _ in range(2) for d in rng.sample(pattern, 4)]
+            if contour in contours:
+                continue
+            widths = catalog[split == 'ood']
+            options = widths[rng.choice(tuple(widths))]
+            durations = rng.choice(options) + rng.choice(options)
         score = build_score([[dict(pitch=v, duration=[d, 1]) for v, d in zip(notes, durations)]])
         keys = set(signatures(score))
         if keys & used:
             continue
         used.update(keys)
+        contours.add(contour)
         name = f'v3-{seed}-{attempt}'
         records.append(dict(id=name, work=name, parent=name, collection='generated', origin='synthetic',
                             adaptations=[], uri='urn:musiclib:'+name, license='project-generated', permission='generated-in-project',
