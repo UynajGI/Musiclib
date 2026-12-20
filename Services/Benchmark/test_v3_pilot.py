@@ -1,0 +1,38 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from Services.Benchmark.v3.bank import source_graph, synthetic
+from Services.Benchmark.v3.learners import train
+from Services.Benchmark.v3.pilot import replay, start
+
+
+class PilotTest(unittest.TestCase):
+    def test_real_training_replay(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)/'run'
+            binding = start(root, synthetic(10, 101), 101)
+            bank, tasks, runs, matrix = replay(root, binding)
+            self.assertEqual(len(bank), len(tasks))
+            self.assertEqual(len(runs), 3)
+            self.assertEqual(matrix['status'], 'insufficient')
+            for run in runs.values():
+                self.assertEqual(run['identical'], len(run['phases']['first']))
+            with self.assertRaises(FileExistsError):
+                start(root, bank, 101)
+            with (root/'runs.json').open('ab') as out:
+                out.write(b' ')
+            with self.assertRaisesRegex(ValueError, 'archive mismatch'):
+                replay(root, binding)
+
+    def test_rights_and_overlap(self):
+        bank = synthetic(10, 102)
+        with self.assertRaises(ValueError):
+            train('markov', bank)
+        bank[0]['training'] = False
+        with self.assertRaises(ValueError):
+            source_graph(bank)
+        bank[0]['training'] = True
+        bank[-1]['adaptations'].append(bank[0]['work'])
+        with self.assertRaises(ValueError):
+            source_graph(bank)

@@ -1,0 +1,167 @@
+import random
+from collections import defaultdict
+from fractions import Fraction
+
+from Services.Composer.composer import _midi_pitch, build_score, score_events, validate_score
+from Services.Composer.generator_plan import Plan
+from ..benchmark import _beat, _locate, add_composer_rule, audit_candidate, digest, make_task
+
+
+SPLITS = ('train', 'dev', 'reference', 'target', 'ood')
+KINDS = ('continuation', 'local_edit', 'constrained_generation')
+
+
+def key(event):
+    return _midi_pitch(event['pitch']) if event['pitch'] is not None else None
+
+
+def signatures(score):
+    validate_score(score)
+    if any('id' not in event for voice in score['voices'] for event in voice):
+        raise ValueError('missing stable event ID')
+    score_events(score)
+    yield 'file', digest(score)
+    yield 'canonical', digest([[(event['pitch'], str(_beat(event['duration']))) for event in v] for v in score['voices']])
+    for voice in score['voices']:
+        for start in range(max(1, len(voice)-5)):
+            window = voice[start:start+6]
+            pitches = [key(e) for e in window]
+            first = next((v for v in pitches if v is not None), 0)
+            rhythm = [str(_beat(e['duration'])/_beat(window[0]['duration'])) for e in window]
+            contour = [v-first if v is not None else None for v in pitches]
+            yield 'motif', digest([contour, rhythm])
+            if start == 0:
+                yield 'prefix', digest([contour[:4], rhythm[:4]])
+
+
+def source_graph(records):
+    owners, collisions = {}, []
+    parent = {}
+    def root(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    for r in records:
+        name = r['id']
+        if name in parent or r['split'] not in SPLITS or not name:
+            raise ValueError('duplicate source or invalid split')
+        parent[name] = name
+        if not all(isinstance(r.get(k), str) and r[k].strip() for k in ('work', 'parent', 'collection', 'uri', 'license', 'permission')):
+            raise ValueError('missing provenance')
+        if r['origin'] not in ('synthetic', 'score', 'commission') or any(type(r[k]) is not bool for k in ('training', 'evaluation', 'redistribute')):
+            raise ValueError('invalid rights record')
+        if not r['evaluation'] or (r['split'] == 'train' and not r['training']) or digest(r['score']) != r['sha256']:
+            raise ValueError('source not authorized or score digest mismatch')
+        links = [('work', r['work']), ('parent', r['parent']), ('uri', r['uri'])]
+        links.extend(('work', work) for work in r['adaptations'])
+        links.extend(signatures(r['score']))
+        for signature in links:
+            prior = owners.setdefault(signature, name)
+            if prior != name and root(prior) != root(name):
+                parent[root(name)] = root(prior)
+                collisions.append([name, prior, signature[0]])
+    components = defaultdict(list)
+    for r in records:
+        components[root(r['id'])].append(r['id'])
+    if collisions:
+        raise ValueError(f'one primary source per connected component required: {collisions[:5]}')
+    return dict(components=dict(components), comparisons=len(owners), collisions=collisions)
+
+
+def synthetic(count, seed):
+    if count < 10:
+        raise ValueError('need at least ten sources')
+    rng = random.Random(seed)
+    records, used = [], set()
+    scale = [55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72, 74, 76]
+    for attempt in range(count*100):
+        i = len(records)
+        split = ('train', 'train', 'train', 'dev', 'dev', 'reference', 'reference', 'target', 'target', 'ood')[i%10]
+        notes = [rng.choice(scale[2:-2])]
+        for _ in range(7):
+            notes.append(rng.choice([v for v in scale if abs(v-notes[-1]) <= 2]))
+        if len(set(notes)) < 3 or notes[4:] == notes[:4]:
+            continue
+        durations = [d for _ in range(2) for d in rng.sample([1, 1, 2, 3] if split != 'ood' else [1, 2, 2, 2], 4)]
+        score = build_score([[dict(pitch=v, duration=[d, 1]) for v, d in zip(notes, durations)]])
+        keys = set(signatures(score))
+        if keys & used:
+            continue
+        used.update(keys)
+        name = f'v3-{seed}-{attempt}'
+        records.append(dict(id=name, work=name, parent=name, collection='generated', origin='synthetic',
+                            adaptations=[], uri='urn:musiclib:'+name, license='project-generated', permission='generated-in-project',
+                            training=split == 'train', evaluation=True, redistribute=split in ('train', 'dev'),
+                            split=split, score=score, sha256=digest(score), kind=KINDS[i%3], level=('L1', 'L3')[i%2]))
+        if len(records) == count:
+            return records
+    raise ValueError('source diversity exhausted')
+
+
+def item(source):
+    score = source['score']
+    voice = score['voices'][0]
+    notes = list(map(key, voice))
+    durations = [_beat(e['duration']) for e in voice]
+    kind = source['kind']
+    if len(score['voices']) != 1 or len(notes) != 8 or None in notes or kind not in KINDS or source['level'] not in ('L1', 'L3'):
+        raise ValueError('pilot requires eight sounding notes in a single voice')
+    if sum(durations[:4]) != sum(durations[4:]) or any(d.denominator != 1 for d in durations):
+        raise ValueError('two equal bars of integer quarter notes required')
+    bars = [list(map(int, durations[:4])), list(map(int, durations[4:]))]
+    bounds = (min(notes)-2, max(notes)+2)
+    plan = Plan(key='C major', meter=(sum(bars[0]), 4), sections=[('A', 2)], parts={'lead': bounds})
+    plan = plan.harmony(['I']).rhythm('lead', bars)
+    rules = ['range']
+    if source['level'] == 'L3':
+        plan = add_composer_rule(plan, 'steps', 'melodic', 'lead', allowed=[-2, -1, 0, 1, 2])
+        rules.append('steps')
+    parent, window, locks = None, None, []
+    if kind == 'continuation':
+        parent = build_score([voice[:4]])
+    if kind == 'local_edit':
+        parent = build_score([voice])
+        for k in (3, 4):
+            parent['voices'][0][k]['pitch'] = build_score([[bounds[1]+1]])['voices'][0][0]['pitch']
+        window = dict(start=int(sum(durations[:3])), end=int(sum(durations[:5])))
+        locks = [e['id'] for i, e in enumerate(voice) if i not in (3, 4)]
+    task = make_task(source['id'], kind, plan, source_group=source['work'], split='dev', rules=rules,
+                     input_score=parent, locked_event_ids=locks, writable_window=window, harmony=['I', 'I'],
+                     license_id=source['license'], source_uri=source['uri'], content_sha256=source['sha256'], version=3)
+    task['input'].update(durations=[[int(d), 1] for d in durations], register=list(bounds),
+                         event_ids=[e['id'] for e in voice], development=True)
+    if not score_response(task, score)['success']:
+        raise ValueError('invalid feasibility witness: '+source['id'])
+    return task
+
+
+def score_response(task, score):
+    if not isinstance(score, dict):
+        raise ValueError('only inline ScoreData is accepted')
+    result = audit_candidate(task, score)
+    locations = _locate(score) if result.parseable and 'voices' in score else {}
+    width = _beat(task['input']['plan']['width'])
+    errors = list(result.counterexamples)
+    if result.parseable and locations and task['input'].get('development'):
+        for voice in score['voices']:
+            pitches = [key(e) for e in voice]
+            if None in pitches or len(set(pitches)) < 3 or pitches[:4] == pitches[4:]:
+                errors.append(dict(kind='development', events=[e['id'] for e in voice], actual=pitches))
+    if not result.reward and not errors:
+        errors.append(dict(kind=result.status, projection=result.projection))
+    diagnostics = []
+    for error in errors:
+        refs = [error.get('event'), *error.get('event_ids', []), *error.get('events', [])]
+        matched = [v for v in refs if isinstance(v, str) and v in locations]
+        coordinates = []
+        for eid in dict.fromkeys(matched):
+            vi, start, end, _ = locations[eid]
+            coordinates.append(dict(event=eid, voice=vi, bar=int(start//width)+1, beat=str(start%width+1),
+                                    start=str(start), end=str(end)))
+        diagnostics.append(dict(task=task['task_id'], version=task['version'], rule=error.get('rule', error['kind']),
+                                expected=error.get('expected', task['input']['plan']['rules']), actual=error,
+                                locations=coordinates, scope='event' if coordinates else 'score'))
+    return dict(success=int(bool(result.reward) and not errors), status=result.status, score_hash=result.score_hash,
+                program=result.rule_results, diagnostics=diagnostics, audit=result.audit,
+                certificate=digest(result.certificate) if result.certificate else None)
