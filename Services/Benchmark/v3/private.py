@@ -82,6 +82,9 @@ def check(model, tasks, submission):
     result = {}
     for request, row in zip(requests(model, tasks), submission['responses'], strict=True):
         name = request['task_id']
+        split = tasks[name]["split"]
+        if split not in ("reference", "target") or split != tasks[name]["source_split"]:
+            raise ValueError("invalid private task partition")
         if set(row) != {'request', 'status', 'score', 'elapsed_ns', 'cpu_ns', 'tokens', 'cost'} or row['request'] != digest(request):
             raise ValueError('request mismatch or unverified score fields')
         if any(type(row[k]) is not int or row[k] < 0 for k in ('elapsed_ns', 'cpu_ns', 'tokens', 'cost')):
@@ -93,16 +96,16 @@ def check(model, tasks, submission):
         if status != 'returned':
             if score is not None:
                 raise ValueError('non-returned output must be null')
-            result[name] = dict(success='infrastructure' if status == 'infrastructure' else 0, reason=status)
+            result[name] = dict(split=split, success="infrastructure" if status == "infrastructure" else 0, reason=status)
             continue
         if row['elapsed_ns'] > 10**9 * BUDGET['max_seconds_per_task']:
-            result[name] = dict(success=0, reason='timeout')
+            result[name] = dict(split=split, success=0, reason="timeout")
             continue
         if not isinstance(score, dict) or set(score) != {'voices', 'version'} or not isinstance(score['voices'], list):
-            result[name] = dict(success=0, reason='invalid')
+            result[name] = dict(split=split, success=0, reason="invalid")
             continue
         if any(not isinstance(v, list) for v in score['voices']) or sum(map(len, score['voices'])) > request['budget']['max_events']:
-            result[name] = dict(success=0, reason='invalid_or_over_budget')
+            result[name] = dict(split=split, success=0, reason="invalid_or_over_budget")
             continue
         result[name] = score_response(tasks[name], score)
     return result

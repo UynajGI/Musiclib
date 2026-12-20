@@ -2,9 +2,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from Services.Benchmark.v3.bank import source_graph, synthetic
-from Services.Benchmark.v3.learners import train
-from Services.Benchmark.v3.pilot import replay, start
+from Services.Benchmark.v3.bank import score_response, source_graph, synthetic
+from Services.Benchmark.v3.learners import FAMILIES, train
+from Services.Benchmark.v3.pilot import evaluate, experiment, read, replay, save, start
 
 
 class PilotTest(unittest.TestCase):
@@ -15,6 +15,17 @@ class PilotTest(unittest.TestCase):
             bank, tasks, runs, matrix = replay(root, binding)
             self.assertEqual(len(bank), len(tasks))
             self.assertEqual(len(runs), 3)
+            partitions = {s["id"]: s["split"] for s in bank}
+            self.assertEqual(read(root/"protocol.json")["partitions"], partitions)
+            for run in runs.values():
+                for phase, rows in run["phases"].items():
+                    for row in rows:
+                        split = partitions[row["id"]]
+                        self.assertEqual(row["split"], split)
+                        self.assertEqual(row["audit"]["split"], split)
+                        self.assertEqual(tasks[row["id"]]["rights"]["training_allowed"], split == "train")
+                        self.assertEqual(phase == "feedback", split == "train")
+                        self.assertEqual(phase in ("initial", "updated"), split == "dev")
             self.assertEqual(matrix['status'], 'insufficient')
             from Services.Benchmark.v3.certificates import export
             certs = export(tasks, runs, Path(temp)/'sources', None)
@@ -33,10 +44,28 @@ class PilotTest(unittest.TestCase):
                 out.write(b' ')
             with self.assertRaisesRegex(ValueError, 'archive mismatch'):
                 replay(root, binding)
+            held = next(s for s in bank if s["split"] == "target")
+            name = held["id"]
+            with self.assertRaisesRegex(ValueError, "partition incompatible"):
+                evaluate(runs["markov"]["weights"]["initial"], [tasks[name]], "feedback", None)
+            tampered = dict(tasks[name], split="dev")
+            with self.assertRaisesRegex(ValueError, "partition"):
+                score_response(tampered, held["score"])
+            with self.assertRaisesRegex(ValueError, "partition mismatch"):
+                experiment(bank, {**tasks, name: tampered}, None)
+            row = next(r for r in runs["markov"]["phases"]["first"] if r["id"] == name)
+            row["split"] = row["audit"]["split"] = "reference"
+            index = read(root/"index.json")
+            (root/"runs.json").unlink()
+            index["runs.json"] = save(root/"runs.json", runs)
+            (root/"index.json").unlink()
+            changed = save(root/"index.json", index)
+            with self.assertRaisesRegex(ValueError, "rescoring mismatch"):
+                replay(root, changed)
 
     def test_event_identity_and_capacity(self):
         from copy import deepcopy
-        from Services.Benchmark.v3.bank import item, score_response
+        from Services.Benchmark.v3.bank import item
         bank = synthetic(2000, 12)
         self.assertEqual(len(source_graph(bank)['components']), 2000)
         self.assertEqual(sum(r['split']=='target' for r in bank), 400)
@@ -51,6 +80,15 @@ class PilotTest(unittest.TestCase):
 
     def test_rights_and_overlap(self):
         bank = synthetic(10, 102)
+        for family in FAMILIES:
+            for record in bank:
+                if record["split"] != "train":
+                    with self.assertRaisesRegex(ValueError, "unauthorized feedback"):
+                        train(family, [bank[0], dict(record, training=True)])
+            with self.assertRaisesRegex(ValueError, "training score changed"):
+                train(family, [dict(bank[0], score=bank[-1]["score"])])
+            with self.assertRaisesRegex(ValueError, "unauthorized feedback"):
+                train(family, [dict(bank[0], training=1)])
         with self.assertRaises(ValueError):
             train('markov', bank)
         bank[0]['training'] = False

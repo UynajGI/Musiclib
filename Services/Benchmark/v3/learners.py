@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 import numpy as np
 
 from Services.Composer.composer import build_score
+from ..benchmark import digest
 from .bank import key
 
 FAMILIES = ('markov', 'ridge', 'neighbors')
@@ -28,8 +29,10 @@ def train(family, examples):
         raise ValueError('unknown family or empty training set')
     x, y = [], []
     for source in examples:
-        if source['split'] != 'train' or not source['training']:
+        if source.get("split") != "train" or source.get("training") is not True:
             raise ValueError('unauthorized feedback')
+        if digest(source["score"]) != source["sha256"]:
+            raise ValueError("training score changed")
         voice = source['score']['voices'][0]
         notes = [key(e) for e in voice]
         durations = [e['duration'] for e in voice]

@@ -102,17 +102,27 @@ def synthetic(count, seed):
     raise ValueError('source diversity exhausted')
 
 
+def source_task(source, plan, **fields):
+    split = source["split"]
+    if split not in SPLITS or (split == "train" and source.get("training") is not True):
+        raise ValueError("unauthorized source partition")
+    # The v2 task builder accepts only train, dev and test.
+    task = make_task(source["id"], source["kind"], plan, source_group=source["work"],
+                     split="train" if split == "train" else "dev", training_allowed=split == "train",
+                     redistribution_allowed=source.get("redistribute", False), license_id=source["license"],
+                     source_uri=source["uri"], content_sha256=source["sha256"], version=3, **fields)
+    task.update(split=split, source_split=split)
+    return task
+
+
 def imported_task(source):
     specification = source['specification']
-    task = make_task(source['id'], source['kind'], specification['plan'], source_group=source['work'],
-                     split='dev', rules=specification['rules'], harmony=specification['harmony'],
-                     input_score=specification.get('input_score'), locked_event_ids=specification.get('locks'),
-                     writable_window=specification.get('window'), domain=specification['tradition'],
-                     license_id=source['license'], source_uri=source['uri'], content_sha256=source['sha256'], version=3)
+    task = source_task(source, specification["plan"], rules=specification["rules"], harmony=specification["harmony"],
+                       input_score=specification.get("input_score"), locked_event_ids=specification.get("locks"),
+                       writable_window=specification.get("window"), domain=specification["tradition"])
     for field in ('durations','allowed_pitches'):
         if field in specification:
             task['input'][field] = specification[field]
-    task['split'] = source['split']
     if not score_response(task, source['score'])['success']:
         raise ValueError('invalid imported witness: '+source['id'])
     return task
@@ -145,12 +155,10 @@ def item(source):
             parent['voices'][0][k]['pitch'] = build_score([[bounds[1]+1]])['voices'][0][0]['pitch']
         window = dict(start=int(sum(durations[:3])), end=int(sum(durations[:5])))
         locks = [e['id'] for i, e in enumerate(voice) if i not in (3, 4)]
-    task = make_task(source['id'], kind, plan, source_group=source['work'], split='dev', rules=rules,
-                     input_score=parent, locked_event_ids=locks, writable_window=window, harmony=['I', 'I'],
-                     license_id=source['license'], source_uri=source['uri'], content_sha256=source['sha256'], version=3)
+    task = source_task(source, plan, rules=rules, input_score=parent, locked_event_ids=locks,
+                       writable_window=window, harmony=["I", "I"])
     task['input'].update(durations=[[int(d), 1] for d in durations], register=list(bounds),
                          event_ids=[e['id'] for e in voice], development=True)
-    task['split'] = source['split']
     if not score_response(task, score)['success']:
         raise ValueError('invalid feasibility witness: '+source['id'])
     return task
@@ -159,7 +167,8 @@ def item(source):
 def score_response(task, score):
     if not isinstance(score, dict):
         raise ValueError('only inline ScoreData is accepted')
-    if task['split'] not in SPLITS or task.get('target') is not None:
+    if (task["split"] not in SPLITS or task.get("target") is not None or task.get("source_split") != task["split"]
+            or task["rights"]["training_allowed"] is not (task["split"] == "train")):
         raise ValueError('invalid v3 task partition or exposed answer')
     try:
         if 'score' in score:
@@ -173,7 +182,7 @@ def score_response(task, score):
                           actual=str(error), locations=[], scope='format')
         return dict(success=0, split=task['split'], status='parse_error', score_hash=digest(score), program=[],
                     diagnostics=[diagnostic], audit=None, certificate=None)
-    result = audit_candidate(dict(task, split='dev'), score)
+    result = audit_candidate(task if task["split"] == "train" else dict(task, split="dev"), score)
     locations = _locate(score) if result.parseable and result.status != 'task_mismatch' else {}
     width = _beat(task['input']['plan']['width'])
     errors = list(result.counterexamples)

@@ -16,6 +16,9 @@ from .learners import FAMILIES, generate, train
 from .registry import REGISTRY
 
 BUDGET = dict(max_seconds_per_task=5, max_events=8, candidates=1, max_retries=0, tools=[], track='raw')
+HELD_OUT = ("reference", "target", "ood")
+PHASE_SPLITS = {"feedback": ("train",), "initial": ("dev",), "updated": ("dev",),
+                "first": HELD_OUT, "repeat": HELD_OUT, "ood": ("ood",)}
 
 
 def read(path):
@@ -31,6 +34,7 @@ def save(path, data):
 def protocol(records, graph, tasks, seed):
     base = registration()
     return dict(schema='musiclib.benchmark.v3.pilot', seed=seed, sources=digest(records), graph=graph,
+                partitions={name: t["source_split"] for name, t in tasks.items()},
                 registry=REGISTRY, tasks=digest(tasks), budget=BUDGET, families=list(FAMILIES), holdout='neighbors',
                 selection='dev-successes-tie-initial', feedback='duplicate-failed-train-target',
                 checks=['range', 'steps', 'development', 'durations', 'locks'],
@@ -46,6 +50,8 @@ def invoke(model, requests):
 
 
 def evaluate(model, tasks, phase, saved):
+    if any(t["split"] not in PHASE_SPLITS.get(phase, ()) or t["source_split"] != t["split"] for t in tasks):
+        raise ValueError("task partition incompatible with phase")
     requests = [task_request(t, BUDGET) for t in tasks]
     if saved is None:
         answers = invoke(model, requests)
@@ -62,7 +68,7 @@ def evaluate(model, tasks, phase, saved):
         events = sum(map(len, score['voices']))
         failure = ('timeout' if raw['elapsed_ns'] > 10**9*BUDGET['max_seconds_per_task'] else
                    'over_budget' if events > BUDGET['max_events'] else None)
-        rows.append(dict(id=task['task_id'], phase=phase, request=digest(request), weights=digest(model), raw=raw,
+        rows.append(dict(id=task["task_id"], phase=phase, split=task["split"], request=digest(request), weights=digest(model), raw=raw,
                          audit=checked, events=events, failure=failure, success=0 if failure else checked['success']))
     if saved is not None and digest(rows) != digest(saved):
         raise ValueError('rescoring mismatch')
@@ -70,11 +76,16 @@ def evaluate(model, tasks, phase, saved):
 
 
 def experiment(records, tasks, archived):
+    for source in records:
+        task = tasks[source["id"]]
+        if (task["task_id"] != source["id"] or task["split"] != source["split"] or task["source_split"] != source["split"]
+                or task["rights"]["content_sha256"] != source["sha256"]):
+            raise ValueError("source and task partition mismatch")
     groups = {k: [tasks[s['id']] for s in records if s['split'] == k] for k in SPLITS}
     if not all(groups.values()):
         raise ValueError('all five source partitions are required')
     training = [s for s in records if s['split'] == 'train']
-    validation = groups['reference']+groups['target']+groups['ood']
+    validation = [task for split in HELD_OUT for task in groups[split]]
     runs = {}
     for family in FAMILIES:
         phases = {}
