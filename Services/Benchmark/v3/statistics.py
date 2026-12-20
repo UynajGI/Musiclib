@@ -77,9 +77,11 @@ def dif(y, theta, groups, ids):
         labels = np.asarray(labels)
         for left, right in combinations(sorted(set(labels)), 2):
             for j, item in enumerate(ids):
-                mask = np.isin(labels, [left, right]) & np.isfinite(y[:, j]) & np.isfinite(theta)
+                matching = theta[:, j] if theta.ndim == 2 else theta
+                mask = np.isin(labels, [left, right]) & np.isfinite(y[:, j]) & np.isfinite(matching)
                 group = (labels[mask] == right).astype(float)
-                x = np.column_stack((np.ones(len(group)), theta[mask], group))
+                ability = matching[mask]
+                x = np.column_stack((np.ones(len(group)), ability, group, group*ability))
                 response = y[mask, j]
                 row = dict(dimension=dimension, comparison=[str(left), str(right)], item=item,
                            n=len(group), minimum_group=int(min(group.sum(), len(group)-group.sum())),
@@ -90,14 +92,25 @@ def dif(y, theta, groups, ids):
                 def objective(beta):
                     eta = x @ beta
                     return np.logaddexp(0., eta).sum()-response @ eta, x.T @ (expit(eta)-response)
-                fit = minimize(objective, np.zeros(3), jac=True, method='BFGS')
+                lower = max(ability[group==v].min() for v in (0,1))
+                upper = min(ability[group==v].max() for v in (0,1))
+                grid = np.arange(-2,2.01,.25)
+                grid = grid[(grid>=lower) & (grid<=upper)]
+                if len(grid) < 2:
+                    continue
+                fit = minimize(objective, np.zeros(4), jac=True, method='BFGS')
                 prob = expit(x @ fit.x)
                 info = (x.T*(prob*(1-prob))) @ x
                 if not fit.success or np.linalg.cond(info) > 1e7 or max(abs(fit.x)) > 12:
                     continue
-                effect = expit(fit.x[0]+fit.x[2])-expit(fit.x[0])
-                se = np.sqrt(np.linalg.inv(info)[2, 2])
-                row.update(p=float(2*norm.sf(abs(fit.x[2])/se)), matched_difference=float(effect))
+                intercept, slope, offset, interaction = fit.x
+                eta = intercept+slope*grid
+                effects = expit(eta+offset+interaction*grid)-expit(eta)
+                covariance = np.linalg.inv(info)[2:,2:]
+                statistic = fit.x[2:] @ np.linalg.solve(covariance, fit.x[2:])
+                # Joint Wald test, chi-square survival with two degrees of freedom.
+                row.update(p=float(np.exp(-statistic/2)), matched_difference=float(effects[np.argmax(abs(effects))]),
+                           grid=grid.tolist(), effects=effects.tolist(), offset=float(offset), interaction=float(interaction))
     valid = [r for r in rows if r['p'] is not None]
     for row, q in zip(valid, adjust([r['p'] for r in valid], 'bh')):
         row.update(q=float(q), material=bool(q <= .05 and abs(row['matched_difference']) >= .1))

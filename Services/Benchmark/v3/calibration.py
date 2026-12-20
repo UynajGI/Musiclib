@@ -105,7 +105,7 @@ def analyze(models, items, outcomes, runs, seed, thresholds=None):
                     regularized_delta_b=(alt.b-est.b).tolist(), regularized_delta_loga=np.log(alt.a/est.a).tolist(),
                     fit=diag, residual_limits=limit, residual_alerts=warnings, dependent_pairs=pairs,
                     infit=infit.tolist(), residual_q3=q3.tolist(), information=info,
-                    calibration=abilities(est, calibration, roster), dif=dif(calibration, theta, groups, ids))
+                    calibration=abilities(est, calibration, roster), dif=dif(calibration, est.leave_one_out(calibration), groups, ids))
         result['fits'][model] = data
         if not held or not ref.any() or not target.any():
             continue

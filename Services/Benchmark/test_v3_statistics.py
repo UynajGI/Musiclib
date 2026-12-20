@@ -15,7 +15,10 @@ class StatisticsTest(unittest.TestCase):
         items = [dict(id=str(i), source=str(i), parent=str(i), scale='s', form='reference' if i < 7 else 'target')
                  for i in range(y.shape[1])]
         outcomes = {(str(i), str(j)): int(v) for i, row in enumerate(y) for j, v in enumerate(row)}
+        for m in models[105:]:
+            m['family'] = '4'
         first = analyze(models, items, outcomes, 50, 1)
+        self.assertEqual(set(first['fits']['rasch']['prediction']), {'3','4'})
         for i in range(90, 120):
             for j in range(7, 14):
                 outcomes[str(i), str(j)] = 1-outcomes[str(i), str(j)]
@@ -33,6 +36,22 @@ class StatisticsTest(unittest.TestCase):
         models[-1]['family'] = '0'
         with self.assertRaises(ValueError):
             matrix(models, items, outcomes)
+
+    def test_matching_excludes_tested_item(self):
+        from Services.Benchmark.v3.irt import fit
+        from Services.Benchmark.v3.statistics import dif
+        y, _, _, _ = generate(15, 150, 10, 'rasch', 'normal')
+        est = fit(y, 'rasch')
+        matched = est.leave_one_out(y)
+        y[:,0] = 1-y[:,0]
+        np.testing.assert_allclose(matched[:,0], est.leave_one_out(y)[:,0], atol=1e-10)
+        ability = np.tile(np.linspace(-2,2,500),2)
+        labels = np.repeat([0,1],500)
+        rng = np.random.default_rng(92)
+        response = rng.binomial(1, 1/(1+np.exp(-ability*(.1+labels*2))))
+        result = dif(response[:,None], ability, {'family':labels}, ['item'])[0]
+        self.assertTrue(result['material'])
+        self.assertGreater(result['interaction'], 1.)
 
     def test_statistics(self):
         self.assertFalse(connected([[0, np.nan], [np.nan, 1]]))
