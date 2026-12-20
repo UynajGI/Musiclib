@@ -14,6 +14,7 @@ from ..study_corpus import registration
 from .bank import SPLITS, item, score_response, source_graph, synthetic
 from .calibration import analyze
 from .learners import FAMILIES, generate, train
+from .registry import REGISTRY
 
 BUDGET = dict(max_seconds_per_task=5, max_events=8, candidates=1, max_retries=0, tools=[], track='raw')
 
@@ -31,7 +32,7 @@ def save(path, data):
 def protocol(records, graph, tasks, seed):
     base = registration()
     return dict(schema='musiclib.benchmark.v3.pilot', seed=seed, sources=digest(records), graph=graph,
-                tasks=digest(tasks), budget=BUDGET, families=list(FAMILIES), holdout='neighbors',
+                registry=REGISTRY, tasks=digest(tasks), budget=BUDGET, families=list(FAMILIES), holdout='neighbors',
                 selection='dev-successes-tie-initial', feedback='duplicate-failed-train-target',
                 checks=['range', 'steps', 'development', 'durations', 'locks'],
                 dependencies=dict(numpy=np.__version__, scipy=scipy.__version__), baseline=base,

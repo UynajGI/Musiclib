@@ -10,6 +10,7 @@ from .controls import controls
 from .human import blind_cases, experts, listening, proportion
 from .pilot import BUDGET, read, replay, save
 from .statistics import crossed, icc, interval, power
+from .registry import PILOT_CORE, coverage_gaps
 
 RUNS = 5000
 SEED = 214
@@ -78,15 +79,13 @@ def reliability(records, runs):
 
 
 def coverage(records, tasks, runs):
-    counts = defaultdict(Counter)
-    for r in records:
-        cell = '/'.join(('melody', 'western_tonal', r['kind'], 'two_bars_solo', r['level']))
-        counts[cell][r['split']] += 1
     cells = []
-    for name, count in sorted(counts.items()):
-        ids = {r['id'] for r in records if r['kind'] == name.split('/')[2] and r['level'] == name.split('/')[-1]}
+    for axes in PILOT_CORE:
+        matching = [r for r in records if r['kind'] == axes['task'] and r['level'] == axes['level']]
+        count = Counter(r['split'] for r in matching)
+        ids = {r['id'] for r in matching}
         responses = [r['success'] for run in runs.values() for r in run['phases']['first'] if r['id'] in ids]
-        cells.append(dict(cell=name, counts=dict(count), families=len(runs),
+        cells.append(dict(axes=axes, counts=dict(count), families=len(runs) if responses else 0,
                           rules=sorted({k for i in ids for k in tasks[i]['rules']}),
                           empirical_failure=1-sum(responses)/len(responses) if responses else None,
                           deficit={s:max(0,20-count[s]) for s in ('reference','target')}))
@@ -162,7 +161,8 @@ def build(records, tasks, runs, calibration, external):
                        validity_missing, validity_errors),
         'D2':dimension(repeat, ['锚题链接平行卷', '预注册子组精度'], [] if repeat['identical'] else ['确定性复测不一致']),
         'D3':dimension(calibration, ['真实独立训练谱系配额', '参数恢复与锚题复校', '留出家族预测与测量信息'], []),
-        'D4':dimension(cells, ['其余任务、传统和规模的核心组合'], ['来源配额不足'] if any(any(v['deficit'].values()) for v in cells) else []),
+        'D4':dimension(dict(cells=cells, gaps=coverage_gaps(cells)), ['其余任务、传统和规模的核心组合'],
+                       ['来源配额不足'] if any(any(v['deficit'].values()) for v in cells) else []),
         'D5':dimension(frame, ['独立需求样本框与从业者审查'], ['真实来源配额不足'] if frame['share'] < .5 or len(frame['collections']) < 3 or frame['maximum'] > .4 else []),
         'D6':dimension(dict(common=equal, n=len(rows), budget=BUDGET, unsupported=0),
                        ['其余推理轨道', 'DIF 功效、归因与复验'], [] if equal == len(rows) else ['题面或预算不一致']),
