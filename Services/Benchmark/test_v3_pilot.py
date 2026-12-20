@@ -16,6 +16,10 @@ class PilotTest(unittest.TestCase):
             self.assertEqual(len(bank), len(tasks))
             self.assertEqual(len(runs), 3)
             self.assertEqual(matrix['status'], 'insufficient')
+            from Services.Benchmark.v3.certificates import export
+            certs = export(tasks, runs, Path(temp)/'sources', None)
+            self.assertEqual(certs['audited'], 0)
+            self.assertEqual(len(certs['outputs']), sum(len(rows) for run in runs.values() for rows in run['phases'].values()))
             from Services.Benchmark.v3.tracks import tracks
             output = tracks(bank, tasks, runs, 17)
             for group in output['summary'].values():

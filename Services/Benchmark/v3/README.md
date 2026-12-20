@@ -30,6 +30,8 @@ python -m Services.Benchmark.v3.tracks "$ROOT" "$BIND" "$WORK/tracks.json" --see
 
 `report.json` 含 D1–D10 的先导统计、缺失证据和已观测失败。D2 的 ICC 使用尚未链接的两套卷，属于描述性统计。D7 中多余静默声部和主和弦首先触发单声部题的声部数检查。独立二声部和四声部规则样例复用 `audit_reference.fixtures()`。程序评分和 Lean 内核检查分开归档。D10 在第 4 个事件及第 4、5 个事件注入越界音高，核对目标规则和事件并记录连带错误。
 
+`python -m Services.Benchmark.v3.certificates "$ROOT" "$BIND" "$WORK/certificates"` 导出各阶段实际作答的去重证书源码和 `certificates.json` 关联表，`audited` 为零。加 `--lean-root "$PWD"` 并使用新输出目录会调用现有 Composer 内核审计入口，保存逐文件日志、完整声明名、公理和判据范围。核对声明真值时使用 `program`，完整任务通过情况见 `task_success`。
+
 ## 谱面来源与任务
 
 `pilot ROOT --sources sources.json` 接收 JSON 数组。可查看先导保存的 `sources.json` 确认字段形状。每个来源一条记录，`id` 唯一，`work`、`parent` 标记作品和母题，`adaptations` 列出相关作品编号。`collection` 记录收藏或创作来源，`origin` 取 `score`、`commission` 或 `synthetic`。`uri`、`license`、`permission` 记录来源和许可凭据。`training`、`evaluation`、`redistribute` 分别为训练、评测和再分发权限布尔值。训练资料同时需要评分权限。
