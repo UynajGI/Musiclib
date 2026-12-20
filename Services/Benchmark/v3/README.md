@@ -97,7 +97,9 @@ DIF 使用剔除当前题后的能力匹配，联合检验组别主效应与能�
 
 模型名册 `roster.json` 是 JSON 数组。每项登记 `lineage`、`family`、`weights`、`pretraining`、`adapter`、`format`、`license`、`configuration` 和有序题目编号数组 `assigned`。内部表示记入 `format`，统一输出 `ScoreData`。`kind` 为 `learned`，`role` 取 `calibration` 或 `validation`，`track` 为 `raw`。`exposure` 取 `verified` 或 `unknown`，后者单列。评测人员应先查验来源和训练记录。相同权重、谱系或校准与验证家族重叠均拒绝。
 
-`settings.null_scenario` 在完整作答时取 `normal`，预设随机缺失 20% 时取 `missing`。两种设计各自从相应模拟中估计联合失配阈值。
+`settings.null_scenario` 在完整作答时取 `normal`，预登记平衡不完全区组时取 `missing`。区组设计的每个 `simulate` 分片和独立对照均加 `--blocks sources.json roster.json`，按来源顺序和名册顺序读取已核验校准谱系的 `assigned`。公共题之外，各模型作答题数相同，每道题作答人数相同，每对题的共同作答人数相同且大于零。`normal` 仍生成全矩阵，`missing` 和四种失配场景采用同一分配矩阵。失配场景使用区组设计的联合阈值。未带 `--blocks` 的 `missing` 保留 20% 随机缺失敏感性分析。
+
+`checks.estimable.evidence` 分列核验谱系数、保留来源数、逐题最小计划及实答人数、缺答锚题和二分图连通性。正式拟合与复校均按模拟矩阵的行列数和分配摘要核对，校准与验证各自记录计划缺失和基础设施故障。所有锚题须由两组全员作答。`calibration_zones` 按剔除本题后的能力逐题统计低、中、高三个区间的有效人数，存在空区间时测量信息证据不足。
 
 `settings.json` 预先记录 `model`、`models`、`items`、`nodes`、`anchors` 和 `simulation_digest`。题数和模型数须对应同一模拟设计，节点数为 61，`anchors` 至少含三个参考题编号，`simulation_digest` 为 `digest(design['simulations'])`。简化先导可省略设置，独立量尺验收需要这份冻结记录。
 

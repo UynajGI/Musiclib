@@ -57,6 +57,17 @@ def collect(paths, control):
     return groups, files
 
 
+def block_designs(files):
+    plans = {}
+    for file in files:
+        d = file['design']
+        key = tuple(d[k] for k in ('model','models','items','nodes'))
+        block = d.get('blocks')
+        if plans.setdefault(key, block) != block:
+            raise ValueError('mixed simulation assignment designs')
+    return plans
+
+
 def cutoffs(rows):
     valid = [r for r in rows if all(k in r for k in KEYS)]
     if not valid:
@@ -84,6 +95,7 @@ def audit(paths, independent, available):
     controls, other = collect(independent, True)
     if set(controls)-set(groups):
         raise ValueError("independent control without matching normal design")
+    plans = block_designs(files+other)
     reports, minima = [], {}
     for design in sorted({key[:4] for key in groups}):
         model,n,p,nodes = design
@@ -97,6 +109,9 @@ def audit(paths, independent, available):
                       threshold_runs=len(reference), independent_runs=len(control),
                       independent_false_positive=diagnostics(list(control.values()),thresholds) if control and thresholds else None,
                       scenarios={}, missing_scenarios=[])
+        if plans[design]:
+            result['blocks'] = plans[design]
+            thresholds = cutoffs(list(groups.get((*design,'missing'), {}).values()))
         for scenario in SCENARIOS:
             group = groups.get((*design,scenario), {})
             if not group:
@@ -114,8 +129,8 @@ def audit(paths, independent, available):
                 rate = diagnostics(list(matched.values()), limits) if matched and limits else None
                 stats.update(thresholds=limits, threshold_runs=len(group), independent_runs=len(matched),
                              independent_false_positive=rate, independent_complete_500=len(matched)>=500)
-                if scenario == 'missing' and thresholds and matched:
-                    stats['normal_limits_comparison'] = diagnostics(list(matched.values()), thresholds)
+                if scenario == 'missing' and result['thresholds'] and matched:
+                    stats['normal_limits_comparison'] = diagnostics(list(matched.values()), result['thresholds'])
             elif thresholds:
                 stats["identification"] = diagnostics(trials,thresholds)
                 stats["extreme_item_detection"] = proportion(sum(r["excluded"]>0 for r in trials),len(trials))

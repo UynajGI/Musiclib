@@ -11,7 +11,7 @@ from ..study_corpus import SEEDS
 from .calibration import analyze
 from .pilot import read, save
 from .simulate import SCENARIOS, summarize
-from .simulation_audit import collect
+from .simulation_audit import block_designs, collect
 from .statistics import power
 
 
@@ -76,8 +76,9 @@ def joint_null(groups, controls, key):
 
 
 def pool(files, independent=()):
-    groups, _ = collect(files, False)
-    controls, _ = collect(independent, True)
+    groups, inputs = collect(files, False)
+    controls, other = collect(independent, True)
+    plans = block_designs(inputs+other)
     if set(controls) - set(groups):
         raise ValueError('independent control without matching design')
     results = defaultdict(dict)
@@ -93,18 +94,23 @@ def pool(files, independent=()):
         if limits:
             scenarios['normal']['joint_limits'] = limits
             alerts["normal"] = normal_report
-            for scenario in ('testlet','multidimensional','mixture','extreme'):
-                rows = groups.get((model, n, p, nodes, scenario), {})
-                if rows and all(all(k in r for k in DIAGNOSTICS) for r in rows.values() if r['stable']):
-                    alerts[scenario] = alarms(list(rows.values()), limits, scenario)
         missing_limits, missing_report = joint_null(groups, controls, (model,n,p,nodes,"missing"))
         if missing_limits:
             scenarios['missing']['joint_limits'] = missing_limits
             alerts["missing"] = missing_report
+        block = plans[model,n,p,nodes]
+        reference_limits = missing_limits if block else limits
+        if reference_limits:
+            for scenario in ('testlet','multidimensional','mixture','extreme'):
+                rows = groups.get((model, n, p, nodes, scenario), {})
+                if rows and all(all(k in r for k in DIAGNOSTICS) for r in rows.values() if r['stable']):
+                    alerts[scenario] = alarms(list(rows.values()), reference_limits, scenario)
         complete = all(scenarios.get(k, {}).get('repetitions',0) >= 500 for k in SCENARIOS)
         recovered = complete and all(scenarios[k]['recovery'] for k in ('normal','missing'))
         reports.append(dict(model=model, models=n, items=p, nodes=nodes, complete=complete,
                             recovery=recovered, scenarios=scenarios, alerts=alerts))
+        if block:
+            reports[-1]['blocks'] = block
     return reports
 
 

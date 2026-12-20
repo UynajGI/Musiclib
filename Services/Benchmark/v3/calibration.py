@@ -3,6 +3,7 @@ from collections import Counter
 import numpy as np
 from scipy.special import expit, logsumexp
 
+from .blocks import allocation, describe
 from .irt import binary, empirical, fit, quadrature
 from .simulate import residual_statistics
 from .statistics import dif, link, prediction
@@ -84,9 +85,18 @@ def analyze(models, items, outcomes, runs, seed, thresholds=None):
     held = [m for m in models if m['role'] == 'validation']
     if not roster:
         raise ValueError('no calibration group')
+    planned = np.array([[outcomes[m['lineage'], i['id']] != 'planned' for i in items] for m in models])
+    if any('assigned' in m for m in models) and not np.array_equal(allocation(models, items), planned):
+        raise ValueError('responses differ from frozen assignments')
     stats = empirical(y[training])
     for j, (row, item) in enumerate(zip(stats, items)):
+        expected = int(planned[training, j].sum())
+        expected_held = int(planned[~training, j].sum())
+        observed_held = int(np.isfinite(y[~training, j]).sum())
         row.update(item=item['id'], source=item['source'], parent=item['parent'], reasons=missing[j],
+                   assigned=expected, planned_missing=len(roster)-expected, infrastructure=expected-row['n'],
+                   validation=dict(assigned=expected_held, n=observed_held, planned_missing=len(held)-expected_held,
+                                   infrastructure=expected_held-observed_held),
                    families=len({m['family'] for k, m in enumerate(roster) if np.isfinite(y[training, j][k])}))
     keep = np.array([r['category'] == 'candidate' for r in stats])
     ids = [i['id'] for i, k in zip(items, keep) if k]
@@ -95,9 +105,10 @@ def analyze(models, items, outcomes, runs, seed, thresholds=None):
     calibration = y[training][:, keep]
     validation = y[~training][:, keep]
     result = dict(items=stats, calibrated_items=ids, lineages=len(roster), held=len(held),
+                  allocation=describe(planned[training][:, keep]), connected=bool(ids) and connected(calibration),
                   families=len(set(m['family'] for m in roster)), sources=len({i['source'] for i in items}),
                   complete=not any('infrastructure' in r for r in missing), fits={}, status='insufficient')
-    if len(roster) < 5 or len(ids) < 3 or not connected(calibration):
+    if len(roster) < 5 or len(ids) < 3 or not result['connected']:
         result['reason'] = 'too_few_lineages_or_items_or_disconnected'
         return result
     result['status'] = 'exploratory'
@@ -115,12 +126,16 @@ def analyze(models, items, outcomes, runs, seed, thresholds=None):
             pairs = [[ids[i], ids[j]] for i, j in zip(*np.where(np.triu(q3, 1) > limit['max_q3']))]
             warnings = [k for k, v in diag.items() if v > limit[k]]
         se = np.sqrt(est.covariance.diagonal()).tolist() if est.covariance is not None else None
+        matching = leave_one_out(est, calibration)
+        observed = np.isfinite(calibration)
+        zones = [(observed & test).sum(0) for test in (matching < -.75, abs(matching) <= .75, matching > .75)]
         data = dict(converged=est.converged, message=est.message, stable=bool(stable), iterations=est.iterations,
                     boundary=est.boundary.tolist(), b=est.b.tolist(), a=est.a.tolist(), parameter_se=se,
                     regularized_delta_b=(alt.b-est.b).tolist(), regularized_delta_loga=np.log(alt.a/est.a).tolist(),
                     fit=diag, residual_limits=limit, residual_alerts=warnings, dependent_pairs=pairs,
                     infit=infit.tolist(), residual_q3=q3.tolist(), information=info,
-                    calibration=abilities(est, calibration, roster), dif=dif(calibration, leave_one_out(est, calibration), groups, ids))
+                    calibration_zones=dict(zip(ids, np.array(zones).T.tolist(), strict=True)),
+                    calibration=abilities(est, calibration, roster), dif=dif(calibration, matching, groups, ids))
         result['fits'][model] = data
         if not held or not ref.any() or not target.any():
             continue

@@ -49,8 +49,11 @@ def residual_statistics(y, theta, b, a):
 
 
 def trial(args):
-    seed, n, p, model, scenario, nodes = args
-    y, theta, b, a = generate(seed, n, p, model, scenario)
+    seed, n, p, model, scenario, nodes, *blocks = args
+    generation = 'normal' if blocks and scenario == 'missing' else scenario
+    y, theta, b, a = generate(seed, n, p, model, generation)
+    if blocks and scenario != 'normal':
+        y[~blocks[0]] = np.nan
     s = np.nansum(y, 0)
     keep = (s > 0) & (s < np.isfinite(y).sum(0))
     row = dict(seed=seed, excluded=int((~keep).sum()), converged=False, stable=False)
@@ -106,15 +109,21 @@ def main():
     parser.add_argument('--seed', type=int, default=0)
     parser.add_argument('--runs', type=int, default=500)
     parser.add_argument('--workers', type=int, default=1)
+    parser.add_argument('--blocks', type=Path, nargs=2, metavar=('SOURCES', 'ROSTER'))
     args = parser.parse_args()
     if min(args.models, args.items) < 3 or min(args.workers, args.runs) < 1 or args.seed < 0:
         parser.error('invalid design')
-    jobs = [(seed, args.models, args.items, args.model, args.scenario, args.nodes)
+    design = {k: v for k, v in vars(args).items() if k not in ('output', 'workers', 'blocks')}
+    blocks = []
+    if args.blocks:
+        from .blocks import describe, simulation_mask
+        blocks.append(simulation_mask(args.blocks, args.models, args.items))
+        design['blocks'] = describe(blocks[0])
+    jobs = [(seed, args.models, args.items, args.model, args.scenario, args.nodes, *blocks)
             for seed in range(args.seed, args.seed+args.runs)]
     with ProcessPoolExecutor(args.workers) as pool:
         rows = list(pool.map(trial, jobs))
     summary = summarize(rows, args.model, args.scenario)
-    design = {k: v for k, v in vars(args).items() if k not in ('output', 'workers')}
     with args.output.open('x', encoding='utf-8') as out:
         json.dump(dict(kind='simulation', design=design, summary=summary, trials=rows), out, allow_nan=False)
     print(json.dumps(summary))

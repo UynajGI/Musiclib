@@ -15,6 +15,8 @@ from .dif_power import summarize as power_summary
 def register(items, settings):
     if settings is None:
         return None
+    if settings.get('null_scenario', 'normal') not in ('normal', 'missing'):
+        raise ValueError('unknown null design')
     if settings['model'] not in ('rasch','2pl') or settings['nodes'] != 61:
         raise ValueError('unsupported calibration design')
     if any(type(settings[k]) is not int or settings[k] < 3 for k in ('models','items')):
@@ -44,6 +46,32 @@ def prediction_power(families, settings):
     return float(np.mean(lower>0))
 
 
+def quota_report(primary, design, settings):
+    retained = set(primary.get('calibrated_items', []))
+    rows = [r for r in primary.get('items', []) if r['item'] in retained]
+    n = primary.get('lineages', 0)
+    counts = primary.get('allocation', {})
+    expected = min((r['assigned'] for r in rows), default=0)
+    observed = min((r['n'] for r in rows), default=0)
+    anchors = {r['item'] for r in rows if r['n']==n and r['validation']['n']==primary['held']}
+    absent = sorted(set(settings.get('anchors', []))-anchors)
+    scenario = settings.get('null_scenario', 'normal')
+    if scenario == 'missing':
+        matched = bool(counts.get('balanced') and design.get('blocks') == counts)
+    else:
+        matched = not design.get('blocks') and expected == n
+    sources = len({r['source'] for r in rows})
+    incomplete = [r['item'] for r in rows if r['n']!=r['assigned'] or r['validation']['infrastructure']]
+    ready = bool(primary.get('connected') and primary.get('complete') and not incomplete and not absent
+                 and matched and n==settings['models'] and sources==len(rows)==settings['items'])
+    return dict(required_models=settings['models'], lineages=n, minimum_assigned=expected, minimum_observed=observed,
+                required_items=settings['items'], retained=len(rows), retained_sources=sources,
+                models_short=max(0,settings['models']-n), items_short=max(0,settings['items']-len(rows)),
+                sources_short=max(0,settings['items']-sources), connected=primary.get('connected',False),
+                incomplete=incomplete, missing_anchors=absent, scenario=scenario, allocation=counts,
+                assignment_matches=matched, ready=ready)
+
+
 def evaluate(primary, repeat, design, settings, power_report=None):
     checks = {}
     model = settings['model']
@@ -54,28 +82,32 @@ def evaluate(primary, repeat, design, settings, power_report=None):
     nulls = ('normal','missing')
     measured = design['complete'] and all(k in alarms for k in (*scenarios, *nulls))
     measured = measured and all(not alarms[k]['independent'] or alarms[k]['runs'] >= 500 for k in nulls)
+    reference = 'missing' if design.get('blocks') else 'normal'
     checks['recovery'] = criterion(measured, measured and design['recovery'] and all(
-        alarms[k]['ci'][0] > alarms['normal']['ci'][1] for k in scenarios), design)
+        alarms[k]['ci'][0] > alarms[reference]['ci'][1] for k in scenarios), design)
     retained = set(primary.get('calibrated_items', []))
-    n = min((r['n'] for r in primary.get('items', []) if r['item'] in retained), default=0)
-    quota = dict(required_models=settings['models'], minimum_observed=n, required_items=settings['items'],
-                 retained=len(retained), models_short=max(0,settings['models']-n),
-                 items_short=max(0,settings['items']-len(retained)))
-    active = bool(actual and primary.get('complete') and not quota['items_short'] and not quota['models_short'])
+    quota = quota_report(primary, design, settings)
+    active = bool(actual and quota['ready'])
     stable = active and actual['stable'] and not actual['residual_alerts'] and bool(actual['residual_limits'])
     checks['estimable'] = criterion(active, stable, quota)
     abilities = [r['theta'] for r in actual.get('validation', []) if r['theta'] is not None]
     zones = [sum(v < -.75 for v in abilities), sum(abs(v) <= .75 for v in abilities), sum(v > .75 for v in abilities)]
     information = actual.get('information', {})
-    checks['information'] = criterion(stable and bool(abilities), information.get('adequate') and min(zones)>0,
-                                      dict(held_counts=zones, fractions=information.get('zone_fractions')))
+    coverage = actual.get('calibration_zones', {})
+    gaps = [item for item, counts in coverage.items() if min(counts)==0]
+    covered = set(coverage)==retained and not gaps
+    checks['information'] = criterion(stable and bool(abilities) and covered,
+                                      information.get('adequate') and min(zones)>0,
+                                      dict(held_counts=zones, fractions=information.get('zone_fractions'),
+                                           calibration_counts=coverage, incomplete_zones=gaps))
     prediction = actual.get('prediction', {}).get('all')
     family_power = prediction_power(prediction["delta"]["families"],settings) if prediction else None
     available = bool(stable and prediction and (family_power or 0)>=.80 and prediction["delta"]["ci"])
     checks['prediction'] = criterion(available, available and prediction['delta']['ci'][1] < 0 and prediction['irt']['ece'] <= .05,
                                      dict(by_family=actual.get("prediction", {}), power=family_power))
     drift = None
-    if stable and repeat and repeat.get('fits', {}).get(model, {}).get('stable'):
+    if (stable and repeat and repeat.get('fits', {}).get(model, {}).get('stable')
+            and not repeat['fits'][model]['residual_alerts'] and quota_report(repeat, design, settings)['ready']):
         try:
             drift = anchor_drift(primary, repeat, settings['anchors'], model)
         except (KeyError, ValueError):
