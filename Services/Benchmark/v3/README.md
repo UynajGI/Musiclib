@@ -40,6 +40,20 @@ python -m Services.Benchmark.v3.tracks "$ROOT" "$BIND" "$WORK/tracks.json" --see
 
 来源图在生成任务之前检查作品、母题、改编、来源标识、文件、标准谱面、六音动机，以及四音前缀的移调音程和时值比例。连通分量存在多条主记录时拒绝导入。短动机相似需要人工核对。合成来源的独立性按上述检测范围解释。
 
+## DCMLab 非商业研究评测
+
+使用已获许可的 `CC BY-NC-SA 4.0` 资料。`DCML` 下三个子目录 `mozart`、`beethoven`、`chopin` 分别对应 [莫扎特钢琴奏鸣曲](https://github.com/DCMLab/mozart_piano_sonatas)、[贝多芬钢琴奏鸣曲](https://github.com/DCMLab/beethoven_piano_sonatas)、[肖邦玛祖卡](https://github.com/DCMLab/chopin_mazurkas)。程序只读每个子目录的 `notes/*.tsv`。
+
+```sh
+DCML_BIND=$(python -m Services.Benchmark.v3.dcml "$DCML" "$WORK/dcml")
+python -m Services.Benchmark.v3.dcml "$DCML" "$WORK/dcml" --replay "$DCML_BIND"
+MUSICLIB_DCML_ROOT="$DCML" python -m unittest Services.Benchmark.test_v3_dcml
+```
+
+三种模型在导入实谱之前由同一批合成训练序列拟合。实谱仅用于分布外评测。按奏鸣曲编号合并各乐章，玛祖卡采用独立曲目编号。当前三库共 201 个文件、102 个作品组。每部作品取首个与训练材料及已入选作品无相同前缀或六音动机的合格片段。按谱表和声部分组，略去装饰音和连音延续事件，同一时刻取最高音。八个发音事件按原音高投影至两小节等时值，给出前四音做续写，评测音域、前缀、时值和发展要求。原作节奏、力度和和声不在该投影的评分范围内。
+
+`inventory.json` 保存全部乐章原始字节摘要、行数和来源，记录选中片段的原表行号、音高、时值、拍位、连音和变换。`summary.json` 分别保存登记及入选数量、排除作品、按作品统计的首答率及各收藏结果。`sources.json`、`responses.json` 和其他逐谱材料由研究账户私有保管。
+
 ## 模拟、功效和历史回归
 
 ```sh
