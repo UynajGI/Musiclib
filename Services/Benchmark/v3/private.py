@@ -127,8 +127,17 @@ def model_for(manifest, lineage):
 
 
 def require_seal(root, binding, model):
-    if model['role'] == 'validation' and read(root/'sealed.json')['binding'] != binding:
+    if model['role'] != 'validation':
+        return
+    seal = read(root/'sealed.json')
+    if seal['binding'] != binding:
         raise ValueError('calibration seal mismatch')
+    manifest, _ = load(root, binding)
+    receipts = {m['lineage']:hashlib.sha256((root/(digest(m)+'.json')).read_bytes()).hexdigest()
+                for m in manifest['roster'] if m['role']=='calibration'}
+    if seal.get('receipts') != digest(receipts):
+        raise ValueError('calibration receipt mismatch')
+    audit(root, binding, receipts, verify_seal=True)
 
 
 def submit(root, binding, lineage, submission):
@@ -145,9 +154,9 @@ def frozen_parameters(result):
                       for key,row in result.get('fits', {}).items()})
 
 
-def audit(root, binding, receipts, thresholds=None, seal=False):
+def audit(root, binding, receipts, thresholds=None, seal=False, verify_seal=False):
     manifest, tasks = load(root, binding)
-    roster = [m for m in manifest['roster'] if not seal or m['role'] == 'calibration']
+    roster = [m for m in manifest['roster'] if not (seal or verify_seal) or m['role'] == 'calibration']
     items = manifest['items']
     if set(receipts) != {m['lineage'] for m in roster}:
         raise ValueError('incomplete submission receipts')
@@ -168,13 +177,15 @@ def audit(root, binding, receipts, thresholds=None, seal=False):
     valid = [m for m in roster if m['exposure'] == 'verified']
     known = {m['lineage'] for m in valid}
     if not any(m['role'] == 'calibration' for m in valid):
+        if seal or verify_seal:
+            raise ValueError('cannot seal without verified calibration models')
         return dict(status='insufficient', reason='no verified calibration models', excluded=len(roster))
     result = analyze(valid, items, {k:v for k,v in outcomes.items() if k[0] in known}, 5000, 23, thresholds)
     calibration_receipts = {m['lineage']:receipts[m['lineage']] for m in roster if m['role'] == 'calibration'}
     frozen = dict(binding=binding, parameters=frozen_parameters(result), receipts=digest(calibration_receipts))
     if seal:
         return save(root/'sealed.json', frozen)
-    if any(m['role'] == 'validation' for m in roster) and digest(read(root/'sealed.json')) != digest(frozen):
+    if (verify_seal or any(m['role'] == 'validation' for m in roster)) and digest(read(root/'sealed.json')) != digest(frozen):
         raise ValueError('frozen calibration changed')
     result.update(binding=binding, excluded=[m['lineage'] for m in roster if m['exposure'] == 'unknown'],
                   receipts=digest(receipts), scope='private')

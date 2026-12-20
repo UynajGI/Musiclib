@@ -153,6 +153,16 @@ class PrivateTest(unittest.TestCase):
             raw = invoke(other, batch)
             validation = dict(model=digest(held), responses=[dict(**row, request=digest(q), status='returned', tokens=0, cost=0)
                                                               for row,q in zip(raw, batch, strict=True)])
+            seal = root/'sealed.json'
+            original = read(seal)
+            for field in ('parameters','receipts'):
+                seal.unlink()
+                save(seal, dict(original, **{field:'changed'}))
+                with self.assertRaisesRegex(ValueError, 'calibration'):
+                    submit(root, binding, 'held', validation)
+                self.assertFalse((root/(digest(held)+'.json')).exists())
+            seal.unlink()
+            save(seal, original)
             other_receipt = submit(root, binding, 'held', validation)
             report = audit(root, binding, {'single':receipt, 'held':other_receipt})
             self.assertEqual(report['status'], 'insufficient')

@@ -109,7 +109,7 @@ python -m Services.Benchmark.v3.private submit "$PRIVATE" --binding "$LOCK" --li
 python -m Services.Benchmark.v3.private seal "$PRIVATE" --binding "$LOCK" --input calibration-receipts.json
 ```
 
-每个配置独立执行 `requests` 和 `submit`，分别保存文件。校准回执为从 `lineage` 到 `submit` 标准输出摘要的 JSON 对象。`seal` 根据校准回执重算并冻结题参。冻结后才可为验证模型执行 `requests` 和 `submit`。验证完成后用两组回执的并集执行以下命令。
+每个配置独立执行 `requests` 和 `submit`，分别保存文件。校准回执为从 `lineage` 到 `submit` 标准输出摘要的 JSON 对象。`seal` 根据校准回执重算并冻结题参。冻结后才可为验证模型执行 `requests` 和 `submit`。两步都会重新计算校准提交的回执、逐题评分和题参，并与封存记录核对。验证完成后用两组回执的并集执行以下命令。
 
 ```sh
 python -m Services.Benchmark.v3.private audit "$PRIVATE" --binding "$LOCK" --input receipts.json --output audit.json
