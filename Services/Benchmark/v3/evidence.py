@@ -75,19 +75,11 @@ def evaluate(primary, repeat, design, settings):
                 calibration=primary, replication=repeat)
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('root', type=Path)
-    parser.add_argument('binding')
-    parser.add_argument('receipts', type=Path)
-    parser.add_argument('output', type=Path)
-    parser.add_argument('--simulation', nargs='+', type=Path, required=True)
-    parser.add_argument('--replicate', nargs=3, metavar=('ROOT','BINDING','RECEIPTS'))
-    args = parser.parse_args()
+def verify(args):
     manifest, _ = load(args.root, args.binding)
     settings = manifest.get('settings')
     if not settings:
-        parser.error('pre-register the calibration design before opening submissions')
+        raise ValueError("missing registered calibration design")
     simulations = pool(args.simulation)
     if digest(simulations) != settings['simulation_digest']:
         raise ValueError('simulation summary changed')
@@ -113,7 +105,23 @@ def main():
             if not all(matches) or digest(matches[0]) != digest(matches[1]):
                 raise ValueError('anchor identity changed')
         repeat = audit(Path(path), binding, read(Path(receipts)), thresholds)
-    print(save(args.output, evaluate(first, repeat, design, settings)))
+    return evaluate(first, repeat, design, settings)
+
+
+def arguments():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("root", type=Path)
+    parser.add_argument("binding")
+    parser.add_argument("receipts", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--simulation", nargs="+", type=Path, required=True)
+    parser.add_argument("--replicate", nargs=3, metavar=("ROOT","BINDING","RECEIPTS"))
+    return parser
+
+
+def main():
+    args = arguments().parse_args()
+    print(save(args.output, verify(args)))
 
 
 if __name__ == '__main__':

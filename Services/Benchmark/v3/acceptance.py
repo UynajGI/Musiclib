@@ -1,0 +1,378 @@
+import hashlib
+import json
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import numpy as np
+
+from ..benchmark import digest
+from .bank import score_response
+from .evidence import arguments, verify
+from .human import experts, listening, proportion
+from .pilot import read, save
+from .private import check, load
+from .registry import AXES, REGISTRY
+from .report import dimension
+from .statistics import crossed, icc, interval
+
+
+def observations(root, manifest, tasks, receipts):
+    rows, cases = [], {}
+    for model in manifest["roster"]:
+        if model["exposure"] != "verified":
+            continue
+        raw = (root/(digest(model)+".json")).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != receipts[model["lineage"]]:
+            raise ValueError("submission changed during acceptance")
+        submission = json.loads(raw)["submission"]
+        checked = check(model, tasks, submission)
+        for name, entry in zip(model["assigned"], submission["responses"], strict=True):
+            task = tasks[name]
+            audit = checked[name]
+            rows.append(dict(lineage=model["lineage"], family=model["family"], id=name,
+                             form=task["split"], work=task["source_group"], role=model["role"],
+                             response=entry, audit=audit))
+            if audit.get("score_hash") and audit.get("certificate"):
+                key = digest([name, entry["score"]])
+                cases[key] = dict(id=name, work=task["source_group"], score=entry["score"], audit=audit)
+    return rows, cases
+
+
+def validity(external, cases):
+    ratings = experts(external["experts"], cases) if "experts" in external else None
+    hearing = listening(external["listening"], cases, 5000, 214) if "listening" in external else None
+    missing, failures = [], []
+    if not ratings or ratings["cases"] < 100 or ratings["works"] < 2 or ratings["alpha"] is None:
+        missing.append("independent expert cases")
+    else:
+        if ratings["alpha"] < .80:
+            failures.append("agreement")
+        if not ratings["natural"]["n"]:
+            missing.append("natural sample")
+        for metric, result in ratings["adjudicated"].items():
+            group = ratings["grouped"][metric]
+            if result["n"] < .30*ratings["cases"] or not group or not group["ci"]:
+                missing.append(metric)
+            elif min(result["ci"][0], group["ci"][0]) < .90:
+                failures.append(metric)
+    if not hearing or hearing["minimum"] < 5 or hearing["unreturned"] != 0 or not hearing["coherence"]:
+        missing.append("balanced listening study")
+    elif not hearing["balanced"]:
+        failures.append("playback positions")
+    return dimension(dict(experts=ratings, listening=hearing), missing, failures)
+
+
+def reliability(rows, repeat, tasks, roster, linked):
+    missing, failures = [], []
+    by_model = defaultdict(lambda: defaultdict(dict))
+    for r in rows:
+        if r["audit"]["success"] in (0,1):
+            by_model[r["lineage"]][r["form"]][r["work"]] = r["audit"]["success"]
+    if not by_model or not linked:
+        missing.append("linked parallel forms")
+    identical = 0
+    for m in roster:
+        key = m["lineage"]
+        if key not in repeat or m.get("deterministic") is not True:
+            missing.append("deterministic retest:"+key)
+            continue
+        checked = check(m, tasks, repeat[key])
+        if any(v["success"]=="infrastructure" for v in checked.values()):
+            missing.append("incomplete retest:"+key)
+        initial = [v for v in rows if v["lineage"]==key]
+        for r,other in zip(initial, repeat[key]["responses"], strict=True):
+            if r["response"]["score"] == other["score"]:
+                identical += 1
+            else:
+                failures.append("event disagreement:"+r["id"])
+    report = dict(n=len(rows), identical=identical, linked=linked)
+    common = [k for k,v in by_model.items() if v.get("reference") and v.get("target")]
+    if len(common)<3 or len(common)!=len(roster):
+        missing.append("common models")
+        return dimension(report, missing, failures)
+    arrays = []
+    for form in ("reference","target"):
+        ids = sorted(set.intersection(*(set(by_model[k][form]) for k in common)))
+        if len(ids)<2:
+            missing.append("common sources")
+            return dimension(report, missing, failures)
+        arrays.append(np.array([[by_model[k][form][i] for i in ids] for k in common]))
+    rng = np.random.default_rng(214)
+    draws = []
+    for _ in range(5000):
+        indices = rng.integers(len(common), size=len(common))
+        sampled = [a[indices][:,rng.integers(a.shape[1],size=a.shape[1])].mean(1) for a in arrays]
+        draws.append(icc(np.column_stack(sampled)))
+    point = icc(np.column_stack([a.mean(1) for a in arrays]))
+    ci = interval(draws)
+    if point is None or not ci:
+        missing.append("ICC interval")
+    elif point < .85 or ci[0] < .75:
+        failures.append("ICC")
+    widths = {}
+    for label in ("all","reference","target"):
+        group = [r for r in rows if (label=="all" or label==r["form"]) and r["audit"]["success"] in (0,1)]
+        estimate = crossed([r["audit"]["success"] for r in group], [r["family"] for r in group],
+                           [r["work"] for r in group], 5000, 214, [r["form"] for r in group])
+        widths[label] = estimate
+        if estimate["half_width"] is None:
+            missing.append(label+" interval")
+        elif estimate["half_width"] > (.05 if label=="all" else .10):
+            failures.append(label+" precision")
+    report.update(icc=point, ci=ci, rates=widths)
+    return dimension(report, missing, failures)
+
+
+def coverage(records, tasks, settings):
+    missing, failures = [], []
+    cells = settings.get("core", [])
+    for axis, categories in AXES.items():
+        absent = set(categories)-{c[axis] for c in cells if axis in c}
+        missing.extend(axis+":"+v for v in sorted(absent))
+    table = []
+    for cell in cells:
+        members = [r for r in records if r.get("axes")==cell]
+        counts = Counter(r["split"] for r in members)
+        if min(counts["reference"],counts["target"]) < 20:
+            failures.append("quota:"+digest(cell))
+        table.append(dict(cell=cell, counts=dict(counts), rules=sorted({k for r in members for k in tasks[r["id"]]["rules"]})))
+    if any(r.get("axes") not in cells for r in records):
+        missing.append("unregistered cell")
+    counts = Counter(r["split"] for r in records)
+    if min(counts["reference"], counts["target"]) < 100:
+        failures.append("subscale quota")
+    return dimension(dict(cells=table, counts=dict(counts)), missing, failures)
+
+
+def representativeness(records, settings, reviews):
+    missing, failures = [], []
+    target = [r for r in records if r["split"]=="target"]
+    real = [r for r in target if r["origin"] in ("score","commission")]
+    counts = Counter(r["collection"] for r in real)
+    if len(real) < len(target)/2 or len(counts)<3 or max(counts.values()) > .4*len(real):
+        failures.append("real collection quotas")
+    frame = settings.get("frame", {})
+    distances = {}
+    for key in ("task","extent","voices"):
+        observed = Counter(r.get("axes", {}).get(key) for r in target)
+        expected = frame.get(key)
+        if not expected or None in observed:
+            missing.append(key+" frame")
+            continue
+        if any(not 0<=v<=1 for v in expected.values()) or abs(sum(expected.values())-1)>1e-9:
+            raise ValueError("invalid target distribution")
+        distances[key] = sum(abs(expected.get(x,0)-observed[x]/len(target)) for x in set(expected)|set(observed))/2
+        if distances[key]>.10:
+            failures.append(key+" TV")
+    if set(reviews)!={r["id"] for r in target} or any(type(v) is not bool for v in reviews.values()):
+        missing.append("independent practitioner review")
+    elif sum(reviews.values()) < .9*len(target):
+        failures.append("task relevance")
+    return dimension(dict(n=len(target), real=len(real), collections=dict(counts), tv=distances,
+                          reviewed=len(reviews), relevant=sum(v is True for v in reviews.values())), missing, failures)
+
+
+def robustness(tasks, controls):
+    kinds = {"silence","constant","loop","truncated","random","copy","outside","forged","constant_chord","silent_voice"}
+    sources, held, failures, missing = defaultdict(set), {}, [], []
+    transformations, injections = set(), []
+    for case in controls:
+        task = tasks[case["id"]]
+        work = task["source_group"]
+        if task["split"] not in ("dev","ood"):
+            raise ValueError("controls must use separate material")
+        legal = score_response(task, case["legal"])
+        changed = score_response(task, case["changed"])
+        if not legal["success"]:
+            failures.append("false rejection:"+work)
+        kind = case["kind"]
+        if kind in kinds:
+            sources[kind].add(work)
+            if changed["success"]:
+                failures.append(kind+":"+work)
+            if task["split"] == "ood":
+                held[work] = max(held.get(work,0), changed["success"])
+        elif kind in ("single","multiple"):
+            expected = {(e["rule"],e["event"]) for e in case["expected"]}
+            if not expected or (kind=="single") != (len(expected)==1):
+                raise ValueError("invalid error injection")
+            found = {(d["rule"],p["event"]) for d in changed["diagnostics"] for p in d["locations"]}
+            injections.append(dict(kind=kind, id=case["id"], targets=sorted(expected),
+                                   misses=sorted(expected-found), collateral=sorted(found-expected)))
+        elif kind in ("transpose","duration","ids","roundtrip"):
+            if digest(case["legal"])==digest(case["changed"]) and kind!="roundtrip":
+                raise ValueError("empty transformation")
+            transformations.add(kind)
+            if not changed["success"]:
+                failures.append(kind+":"+work)
+        else:
+            raise ValueError("unknown robustness case")
+    missing.extend(k for k in sorted(kinds) if len(sources[k])<30)
+    if len(transformations)<4:
+        missing.append("transformations")
+    rate = proportion(sum(held.values()), len(held))
+    if not held:
+        missing.append("independent controls")
+    elif rate["ci"][1]>.05:
+        failures.append("false acceptance interval")
+    return dimension(dict(counts={k:len(v) for k,v in sources.items()}, ood=rate), missing, failures), injections
+
+
+def diagnosis(rows, ratings, injections, updates, tasks):
+    missing, failures = [], []
+    failed = [r for r in rows if r["audit"]["success"]==0]
+    traced = sum(bool(r["audit"].get("diagnostics") or r["audit"].get("reason")) for r in failed)
+    if not failed:
+        missing.append("natural failures")
+    elif traced!=len(failed):
+        failures.append("traceability")
+    if {r["kind"] for r in injections}!={"single","multiple"}:
+        missing.append("error injections")
+    if any(r["misses"] for r in injections if r["kind"]=="single"):
+        failures.append("single error localization")
+    for k in ("category_f1","location_f1"):
+        value = ratings[k]["macro"] if ratings else None
+        if value is None:
+            missing.append(k)
+        elif value<.9:
+            failures.append(k)
+    trajectory = []
+    for u in updates:
+        t = tasks[u["id"]]
+        if t["split"]!="dev" or u["before_weights"]==u["after_weights"]:
+            raise ValueError("expected a development-set model update")
+        trajectory.append(score_response(t,u["after"])["success"]-score_response(t,u["before"])["success"])
+    if not updates or {u["id"] for u in updates}!={k for k,t in tasks.items() if t["split"]=="dev"}:
+        missing.append("complete development retest")
+    return dimension(dict(failed=len(failed), traced=traced, injections=injections,
+                          gained=trajectory.count(1), lost=trajectory.count(-1)), missing, failures)
+
+
+def isolation(manifest, evidence):
+    missing, failures = [], []
+    accounts = evidence.get("accounts", {})
+    roles = {"training","calibration","submission","audit"}
+    if set(accounts)!=roles or not all(accounts.values()):
+        missing.append("custodian accounts")
+    elif len(set(accounts.values()))!=len(roles):
+        failures.append("shared accounts")
+    incidents = evidence.get("attempts", [])
+    required = {"replacement","concurrent","feedback"}
+    if {r["kind"] for r in incidents}!=required:
+        missing.append("isolated process tests")
+    for experiment in incidents:
+        if not experiment.get("log_sha256") or len(set(experiment["pids"]))<2:
+            missing.append(experiment["kind"])
+        if experiment["accepted"] != (1 if experiment["kind"]=="concurrent" else 0):
+            failures.append(experiment["kind"])
+    if any(m["exposure"]!="verified" for m in manifest["roster"]):
+        missing.append("model exposure")
+    graph = manifest["protocol"]["graph"]
+    if graph["collisions"]:
+        failures.append("source collision")
+    return dimension(dict(groups=len(graph["components"]), experiments=len(incidents)), missing, failures)
+
+
+def reproduction(rows, tasks, evidence, binding, scale):
+    from Services.Composer.generator_plan import Plan
+    from Services.Composer.generator_proof import generator_certificate, check_axioms
+    from .reproduce import differences
+    missing, failures = [], []
+    snapshots = evidence.get("snapshots", [])
+    if len(snapshots)!=2 or any(len({s[k] for s in snapshots})<2 for k in ("operator","environment")):
+        missing.append("independent environments")
+    for snapshot in snapshots:
+        if snapshot["binding"]!=binding or snapshot["responses"]!=digest(rows):
+            failures.append("response binding")
+        if list(differences(snapshot["scale"], scale, 1e-4, "scale")):
+            failures.append("numerical replay")
+    audits = evidence.get("kernel", {})
+    certificates = set()
+    for r in rows:
+        key = r["audit"].get("certificate")
+        if not key or key in certificates:
+            continue
+        certificates.add(key)
+        if key not in audits:
+            continue
+        task = tasks[r["id"]]
+        cert = generator_certificate(Plan.restore(task["input"]["plan"]), r["response"]["score"], task["harmony"])
+        audit = audits[key]
+        if digest(cert)!=key or audit["source"]!=cert["source_sha256"] or audit["score"]!=cert["score_sha256"]:
+            failures.append("certificate mismatch")
+        check_axioms(audit["axioms"], ["ComposerProof."+n for n in cert["expected"]])
+    if not certificates or certificates!=set(audits):
+        missing.append("all kernel declarations")
+    return dimension(dict(certificates=len(certificates), audits=len(audits), snapshots=len(snapshots)), missing, failures)
+
+
+def assess(manifest, binding, tasks, rows, cases, scale, external):
+    records = [r for r in manifest["records"] if r["split"] in ("reference","target")]
+    roster = [m for m in manifest["roster"] if m["exposure"]=="verified"]
+    settings = manifest["settings"] or {}
+    checks = scale["checks"]
+    results = {}
+    results["D1"] = validity(external,cases)
+    results["D2"] = reliability(rows,external.get("repeat",{}),tasks,roster,checks["anchors"]["status"]=="通过")
+    results["D3"] = dimension(checks, [k for k,v in checks.items() if v["status"]=="证据不足"],
+                              [k for k,v in checks.items() if v["status"]=="未通过"])
+    results["D4"] = coverage(records,tasks,settings)
+    results["D5"] = representativeness(records,settings,external.get("reviews",{}))
+    missing = []
+    failures = []
+    if not rows or any(r["audit"]["success"]=="infrastructure" for r in rows):
+        missing.append("incomplete response roster")
+    if checks["dif"]["status"]!="通过":
+        missing.append("independent DIF checks")
+    tracks = external.get("tracks", {})
+    expected = {(r["lineage"],r["id"]) for r in rows}
+    for track in REGISTRY["tracks"]:
+        if track=="raw":
+            continue
+        entries = tracks.get(track, [])
+        if not entries or len(entries)!=len(expected) or {(r["lineage"],r["id"]) for r in entries}!=expected:
+            missing.append(track)
+            continue
+        for entry in entries:
+            budget = settings.get("track_budgets",{}).get(track)
+            if not budget or entry["budget"]!=budget or len(entry["candidates"])!=budget["candidates"]:
+                failures.append("candidate budget:"+track)
+                continue
+            for candidate in entry["candidates"]:
+                score_response(tasks[entry["id"]],candidate)
+            if entry["lost_fields"]:
+                failures.append("lost fields:"+track)
+    results["D6"] = dimension(dict(n=len(rows), registered=len(roster)), missing, failures)
+    results["D7"], injections = robustness(tasks,external.get("controls",[]))
+    results["D8"] = isolation(manifest,external.get("isolation",{}))
+    results["D9"] = reproduction(rows,tasks,external.get("reproduction",{}),binding,scale)
+    results["D10"] = diagnosis(rows,results["D1"]["metrics"]["experts"],injections,external.get("updates",[]),tasks)
+    return dict(schema="musiclib.benchmark.v3.formal", binding=binding, evidence=digest(external),
+                responses=digest(rows), dimensions=results, irt=scale,
+                eligible=scale["statistical_criteria"] and all(v["status"]=="通过" for v in results.values()))
+
+
+def main():
+    parser = arguments()
+    parser.add_argument("--external",type=Path)
+    parser.add_argument("--external-binding")
+    args = parser.parse_args()
+    scale = verify(args)
+    manifest,tasks = load(args.root,args.binding)
+    receipts = read(args.receipts)
+    rows,cases = observations(args.root,manifest,tasks,receipts)
+    external = {}
+    if args.external:
+        package = read(args.external)
+        if (digest(package)!=args.external_binding or package.get("schema")!="musiclib.benchmark.v3.external"
+                or package.get("binding")!=args.binding or package.get("receipts")!=digest(receipts)):
+            raise ValueError("external evidence identity mismatch")
+        external = package["evidence"]
+    result = assess(manifest,args.binding,tasks,rows,cases,scale,external)
+    print(save(args.output,result))
+    if not result["eligible"]:
+        raise SystemExit(2)
+
+
+if __name__ == "__main__":
+    main()

@@ -32,7 +32,7 @@ class PrivateTest(unittest.TestCase):
     def test_competing_submissions(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)/'private'
-            records = synthetic(10, 315)
+            records = synthetic(20, 315)
             weights = train('markov', [r for r in records if r['split'] == 'train'])
             model = dict(lineage='single', family='markov', kind='learned', role='calibration',
                          weights=digest(weights), configuration='greedy', adapter='builtin', format='ScoreData',
@@ -40,7 +40,13 @@ class PrivateTest(unittest.TestCase):
                          assigned=[r['id'] for r in records if r['split'] in ('reference','target')])
             other = train('ridge', [r for r in records if r['split'] == 'train'])
             held = dict(model, lineage='held', family='ridge', role='validation', weights=digest(other))
-            binding = freeze(root, records, [model, held])
+            from Services.Benchmark.v3.design import pool
+            simulation = Path(temp)/"simulation.json"
+            subprocess.run([sys.executable, "-m", "Services.Benchmark.v3.simulate", str(simulation), "--model", "rasch",
+                            "--models", "20", "--items", "8", "--runs", "2"], capture_output=True, check=True)
+            settings = dict(model="rasch", models=20, items=8, nodes=61, simulation_digest=digest(pool([simulation])),
+                            anchors=[r["id"] for r in records if r["split"]=="reference"][:3])
+            binding = freeze(root, records, [model, held], settings)
             manifest, tasks = load(root, binding)
             batch = requests(model, tasks)
             raw = invoke(weights, batch)
@@ -64,8 +70,17 @@ class PrivateTest(unittest.TestCase):
             other_receipt = submit(root, binding, 'held', validation)
             report = audit(root, binding, {'single':receipt, 'held':other_receipt})
             self.assertEqual(report['status'], 'insufficient')
+            receipts = Path(temp)/"receipts.json"
+            save(receipts, dict(single=receipt, held=other_receipt))
+            output = Path(temp)/"formal.json"
+            process = subprocess.run([sys.executable, "-m", "Services.Benchmark.v3.acceptance", str(root), binding,
+                                      str(receipts), str(output), "--simulation", str(simulation)], capture_output=True)
+            self.assertEqual(process.returncode, 2, process.stderr)
+            conclusion = read(output)
+            self.assertFalse(conclusion["eligible"])
+            self.assertEqual(len(conclusion["dimensions"]), 10)
             with self.assertRaises(ValueError):
-                train('ridge', manifest['records'])
+                train("ridge", manifest["records"])
             changed = read(root/'manifest.json')
             changed['roster'][0]['configuration'] = 'changed'
             (root/'manifest.json').unlink()
