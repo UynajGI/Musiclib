@@ -39,10 +39,12 @@ def observations(root, manifest, tasks, receipts):
     return rows, cases
 
 
-def validity(external, cases):
-    ratings = experts(external["experts"], cases) if "experts" in external else None
-    hearing = listening(external["listening"], cases, 5000, 214) if "listening" in external else None
-    missing, failures = [], []
+def validity(external, cases, tasks, settings):
+    from .rule_evidence import verify_rules
+    ratings = experts(external['experts'], cases) if 'experts' in external else None
+    hearing = listening(external['listening'], cases, 5000, 214) if 'listening' in external else None
+    rules = verify_rules(tasks, settings, external.get('rule_scores', {}))
+    missing, failures = list(rules['missing']), list(rules['failures'])
     if not ratings or ratings["cases"] < 100 or ratings["works"] < 2 or ratings["alpha"] is None:
         missing.append("independent expert cases")
     else:
@@ -60,7 +62,7 @@ def validity(external, cases):
         missing.append("balanced listening study")
     elif not hearing["balanced"]:
         failures.append("playback positions")
-    return dimension(dict(experts=ratings, listening=hearing), missing, failures)
+    return dimension(dict(experts=ratings, listening=hearing, rule_checks=rules['metrics']), missing, failures)
 
 
 def retest(model, initial, evidence, tasks):
@@ -447,7 +449,7 @@ def assess(manifest, binding, tasks, rows, cases, scale, external):
     settings = manifest["settings"] or {}
     checks = scale["checks"]
     results = {}
-    results["D1"] = validity(external,cases)
+    results["D1"] = validity(external,cases,tasks,settings)
     results["D2"] = reliability(rows,external.get("repeat",{}),tasks,roster,checks["anchors"]["status"]=="通过")
     results["D3"] = dimension(checks, [k for k,v in checks.items() if v["status"]=="证据不足"],
                               [k for k,v in checks.items() if v["status"]=="未通过"])
