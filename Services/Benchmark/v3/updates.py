@@ -76,6 +76,30 @@ def confirm(records, target, development, archived):
     return result
 
 
+def confirmation_registration(records, target, development):
+    inputs = [r for r in records if r['split'] in ('train','dev')]
+    if (not isinstance(target, list) or not target
+            or any(r['split'] != 'target' or 'specification' in r for r in target)
+            or development.get('schema') != 'musiclib.benchmark.v3.update'
+            or development.get('sources') != digest(inputs)):
+        raise ValueError('independent target and development archive required')
+    source_graph([*records, *target])
+    return dict(family=development['family'], bank=digest(records), development=digest(development),
+                target=digest(target), count=len(target))
+
+
+def independent(records, target, development, archived):
+    registration = confirmation_registration(records, target, development)
+    inputs = [r for r in records if r['split'] in ('train','dev')]
+    saved = archived['confirmation'] if archived is not None else None
+    verified = confirm(inputs, target, development, saved)
+    result = dict(schema='musiclib.benchmark.v3.update.independent', family=development['family'],
+                  registration=registration, target_records=target, confirmation=verified)
+    if archived is not None and digest(result) != digest(archived):
+        raise ValueError('independent update archive mismatch')
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('sources', type=Path)
@@ -83,10 +107,13 @@ def main():
     parser.add_argument('--family', choices=FAMILIES, required=True)
     parser.add_argument('--target', type=Path)
     parser.add_argument('--development', type=Path)
+    parser.add_argument('--bank', type=Path)
     parser.add_argument('--replay')
     args = parser.parse_args()
     if bool(args.target) != bool(args.development):
         parser.error('--target and --development are required together')
+    if args.bank and not args.target:
+        parser.error('--bank requires --target and --development')
     archived = read(args.output) if args.replay else None
     if archived is not None and digest(archived) != args.replay:
         raise ValueError('update binding mismatch')
@@ -95,7 +122,13 @@ def main():
         development = read(args.development)
         if development['family'] != args.family:
             parser.error('development family mismatch')
-        result = confirm(records, read(args.target), development, archived)
+        if args.bank:
+            bank = read(args.bank)
+            if digest([r for r in bank if r['split'] in ('train','dev')]) != digest(records):
+                parser.error('training and development sources differ from bank')
+            result = independent(bank, read(args.target), development, archived)
+        else:
+            result = confirm(records, read(args.target), development, archived)
     else:
         result = run(records, args.family, archived)
     if archived is None:

@@ -125,6 +125,8 @@ class PrivateTest(unittest.TestCase):
             result = diagnosis([], None, [], [archive], records)
             metrics = result['metrics']['updates']['markov']
             self.assertEqual(metrics['independent']['before']['n'], 4)
+            self.assertFalse(metrics['independent_material'])
+            self.assertIn('independent new target material:markov', result['missing'])
             self.assertEqual(metrics['selected_weights'], digest(development[development['metrics']['selected']]))
             from copy import deepcopy
             broken = dict(archive, target='changed')
@@ -144,6 +146,64 @@ class PrivateTest(unittest.TestCase):
             development['metrics']['selected'] = 'changed'
             with self.assertRaisesRegex(ValueError, 'training update mismatch'):
                 diagnosis([], None, [], [development], records)
+
+    def test_registered_new_target_update(self):
+        from copy import deepcopy
+        from Services.Benchmark.v3.acceptance import diagnosis
+        from Services.Benchmark.v3.updates import confirmation_registration, run
+        sources = synthetic(40, 315)
+        records = sources[:20]
+        fresh = [r for r in sources[20:] if r['split']=='target']
+        inputs = [r for r in records if r['split'] in ('train','dev')]
+        development = run(inputs, 'markov', None)
+        registration = confirmation_registration(records, fresh, development)
+        settings = dict(update_confirmations=[registration])
+        with tempfile.TemporaryDirectory() as temp:
+            bank, target, source, update, output = [Path(temp)/p for p in
+                ('bank.json', 'target.json', 'train-dev.json', 'update.json', 'independent.json')]
+            save(bank, records)
+            save(target, fresh)
+            save(source, inputs)
+            save(update, development)
+            command = [sys.executable, '-m', 'Services.Benchmark.v3.updates', str(source), str(output),
+                       '--family', 'markov', '--target', str(target), '--development', str(update), '--bank', str(bank)]
+            binding = subprocess.check_output(command, text=True, timeout=120).strip()
+            self.assertEqual(subprocess.check_output([*command, '--replay', binding], text=True, timeout=120).strip(), binding)
+            archive = read(output)
+        self.assertEqual(archive['registration'], registration)
+        result = diagnosis([], None, [], [archive], records, settings)
+        self.assertEqual(result['failures'], [])
+        metrics = result['metrics']['updates']['markov']
+        self.assertTrue(metrics['independent_material'])
+        self.assertEqual(metrics['selected_weights'], digest(development[metrics['selected']]))
+        for phase in ('before','after'):
+            self.assertEqual(metrics['independent'][phase]['n'], len(fresh))
+            short = deepcopy(archive)
+            short['confirmation']['phases']['target_'+phase].pop()
+            self.assertIn('independent target retest:markov', diagnosis([], None, [], [short], records, settings)['missing'])
+        self.assertIn('registered independent target:markov', diagnosis([], None, [], [archive], records)['missing'])
+        self.assertIn('independent target retest:markov', diagnosis([], None, [], [], records, settings)['missing'])
+        for field in ('bank','development','target','count'):
+            altered = dict(update_confirmations=[{**registration, field:'changed'}])
+            report = diagnosis([], None, [], [archive], records, altered)
+            self.assertIn('independent update registration mismatch:markov', report['failures'])
+        with self.assertRaisesRegex(ValueError, 'duplicate source'):
+            confirmation_registration(records, [r for r in records if r['split']=='target'], development)
+        related = deepcopy(archive)
+        related['target_records'][0]['adaptations'] = [records[-1]['work']]
+        with self.assertRaisesRegex(ValueError, 'connected component'):
+            diagnosis([], None, [], [related], records, settings)
+        for phase, field in (('target_before','success'),('target_after','weights')):
+            broken = deepcopy(archive)
+            row = broken['confirmation']['phases'][phase][0]
+            row[field] = 1-row[field] if field=='success' else 'changed'
+            with self.assertRaisesRegex(ValueError, 'rescoring mismatch'):
+                diagnosis([], None, [], [broken], records, settings)
+        for field in ('selected_weights','target'):
+            broken = deepcopy(archive)
+            broken['confirmation'][field] = 'changed'
+            with self.assertRaisesRegex(ValueError, 'target update confirmation mismatch'):
+                diagnosis([], None, [], [broken], records, settings)
 
     def test_stochastic_retest(self):
         from Services.Benchmark.v3.acceptance import observations, reliability

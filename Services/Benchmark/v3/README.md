@@ -147,9 +147,18 @@ D6 以已核验模型名册中各 `assigned` 的交集作为共同任务。全�
 
 正式 `controls` 中每条给出 `id`、`kind`、`legal` 和 `changed`，只用开发来源。等价变换由评测端重新生成并核对。`transpose` 将各声部发声音符、音域和可选音高集合上移一个八度，`duration` 同时将时值分子和分母乘二，`ids` 在事件与锁定编号前加 `v3-`，`roundtrip` 执行 JSON 往返。选用适用这些变换的规则与材料，绝对音高要求另行复核。单错与多错注入记录另给 `expected`，每项标记目标 `rule` 和 `event`。
 
-D4 登记数组 `core`、`challenge` 和 `inapplicable`。正式验收逐来源核对谱面摘要、冻结来源权利摘要、谱面声部数、题面计划部件数、传统与题面 `domain`、任务类型和难度。难度须由来源 `level` 或正式题面规格中的 `difficulty` / `level` 明确记录，并与实际规则一致。`axes` 仅用于归组，不能代替这些核查。验收还将预期名册分配逐题和实答核对。信息不全记为证据缺项，材料彼此不一致记为失败。每个核心组合至少两个经核实的难度，参考与目标各至少 20 个来源。
+D4 登记数组 `core`、`challenge` 和 `inapplicable`。正式验收逐来源核对谱面和权利记录中的摘要、谱面声部数、题面计划部件数、传统与题面 `domain` 以及任务类型。组合中的 `level` 与来源等级一致，先导题另核对 `steps` 规则。每个核心组合的参考卷和目标卷各须至少 20 个独立来源，每卷分别至少含两个预设的 `difficulty` 档次。名册中各谱系的分配须与逐题实答一致。无实答或缺少预设难度记为证据缺项，材料彼此不一致或某卷只有一个难度档次记为失败。
 
-D10 `updates` 正式验收要求独立确认包 `musiclib.benchmark.v3.update.confirmation`。先运行下面的开发集命令并归档 `update.json`，训练、反馈修复和选模仅使用冻结 `train` 与 `dev`。再由独立执行者运行 `python -m Services.Benchmark.v3.updates train-dev.json confirmation.json --family markov --target frozen-target.json --development update.json`。`frozen-target.json` 按冻结名册顺序含完整 target 来源。确认包内嵌已选模的开发记录、完整目标来源摘要、`selection`、`selected_weights`、`phases.target_before`、`phases.target_after` 及目标卷统计。两阶段分别使用初始权重和更新权重，逐题保留题面摘要、权重摘要、原始谱面、用量、自动判定和诊断。验收端重新训练，并重新生成、评分和核对前后全部记录。使用 `--replay DIGEST` 重放确认包。独立执行者及开发记录早于目标卷开放的归档顺序由审计方核对。缺少完整独立 target 复测时 D10 为证据不足。改善、持平和退化均报告，旧 `musiclib.benchmark.v3.update` 记录继续支持历史复算。
+D10 正式更新复测使用 `musiclib.benchmark.v3.update.independent`。先按下节命令归档 `update.json`。独立执行者准备 `new-target.json`，其中每个来源的 `split` 为 `target`，沿用单声部两小节协议。`sources.json` 为原私有题库全部来源，含原目标卷与分布外材料。运行 `private freeze` 前，将 `Services.Benchmark.v3.updates.confirmation_registration(records, target, development)` 的返回值按模型家族写入 `settings.update_confirmations` 数组。三个参数分别读取原题库、新卷与开发记录。每项登记 `family`、原库摘要 `bank`、开发记录摘要 `development`、新卷摘要 `target` 和题数 `count`。来源图同时检查新卷内部和新卷与原全库之间的重合。
+
+冻结登记后，由独立执行者运行以下命令。
+
+```sh
+python -m Services.Benchmark.v3.updates train-dev.json independent.json --family markov \
+  --bank sources.json --target new-target.json --development update.json
+```
+
+加 `--replay DIGEST` 重放。将各登记家族的 `independent.json` 放入 `evidence.updates`。包内含完整新卷 `target_records` 和 `confirmation`，后者保存开发记录、`selection`、`selected_weights` 和两次逐题作答。验收端重新训练，用训练集反馈修复、按开发集首答选模，分别用初始权重和更新权重重生成 `phases.target_before` 和 `phases.target_after`，核对原始谱面、用量、权重、评分及诊断。至少一个家族须有实际权重更新和完整独立复测。报告列出改善、持平及退化。独立执行者身份、开发记录封存与新卷开放顺序由审计方核对。仅开发记录或省略 `--bank` 在原目标卷生成的 `musiclib.benchmark.v3.update.confirmation` 均可历史复算，D10 保留独立新卷缺项。
 
 ### 训练反馈与开发集复测
 

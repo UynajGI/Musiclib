@@ -172,31 +172,43 @@ class FormalTest(unittest.TestCase):
 
     def test_coverage_checks_source_prompt_and_response_roster(self):
         from Services.Benchmark.v3.acceptance import coverage, coverage_provenance
-        from Services.Benchmark.v3.bank import item
-        records = [r for r in synthetic(30, 315) if r['split'] in ('reference', 'target')]
-        for record in records:
+        from Services.Benchmark.v3.learners import train
+        from Services.Benchmark.v3.pilot import evaluate
+        from Services.Benchmark.v3.registry import PILOT_CORE
+        bank = synthetic(600, 315)
+        records = [r for r in bank if r['split'] in ('reference', 'target')]
+        for i, record in enumerate(records):
             record['axes'] = dict(ability='melody', tradition='western_tonal', task=record['kind'],
                                   extent='bars', voices='solo', level=record['level'])
+            record['difficulty'] = 'easy' if i < 120 else 'hard'
         tasks = {r['id']:item(r) for r in records}
         cell = records[0]['axes']
-        settings = dict(core=[cell], challenge=[], inapplicable=[])
-        roster = [dict(lineage='m', assigned=[r['id'] for r in records])]
-        rows = [dict(id=r['id'], lineage='m', family='f', work=r['work'],
-                     audit=dict(success=1)) for r in records]
-        for record in records:
-            record['difficulty'] = 'easy' if record['split'] == 'reference' else 'hard'
+        settings = dict(core=PILOT_CORE, challenge=[], inapplicable=[])
+        roster = [dict(lineage='m', assigned=list(tasks))]
+        model = train('markov', [r for r in bank if r['split']=='train'])
+        answers = evaluate(model, list(tasks.values()), 'first', None)
+        rows = [dict(row, lineage='m', family='markov', work=r['work'], form=r['split'])
+                for r,row in zip(records, answers, strict=True)]
+        self.assertEqual(len(rows), 240)
         baseline = coverage(records, tasks, settings, rows, roster)
-        self.assertTrue(baseline['metrics']['cells'])
-        self.assertTrue(any(v.startswith('preset difficulty levels:reference:') for v in baseline['failures']))
-        self.assertTrue(any(v.startswith('preset difficulty levels:target:') for v in baseline['failures']))
-        for alter, expected in (
-                (lambda r: r.update(axes=dict(r['axes'], tradition='raga_tala')), 'task tradition'),
-                (lambda r: r.update(axes=dict(r['axes'], voices='four')), 'source and prompt voices'),
-                (lambda r: r.update(level='L3' if r['level']=='L1' else 'L1'), 'difficulty evidence')):
-            changed = [dict(r) for r in records]
-            alter(changed[0])
-            changed_tasks = {r['id']:item(r) for r in changed}
-            self.assertIn(expected, coverage_provenance(changed[0], changed_tasks[changed[0]['id']])[0])
+        self.assertEqual(baseline['failures'], [])
+        self.assertEqual(len(baseline['metrics']['cells']), 6)
+        for group in baseline['metrics']['cells']:
+            for form in ('reference','target'):
+                self.assertEqual(group['observed'][form]['sources'], 20)
+                self.assertEqual(group['difficulty'][form], ['easy','hard'])
+        for form in ('reference','target'):
+            changed = [dict(r, difficulty='easy') if r['split']==form else r for r in records]
+            report = coverage(changed, tasks, settings, rows, roster)
+            self.assertCountEqual(report['failures'], ['preset difficulty levels:'+form+':'+digest(c) for c in PILOT_CORE])
+        for axis, value, expected in (('tradition','raga_tala','task tradition'),
+                                      ('voices','four','source and prompt voices')):
+            changed = [dict(r, axes={**r['axes'], axis:value}) for r in records]
+            altered = dict(settings, core=[{**c, axis:value} for c in PILOT_CORE])
+            report = coverage(changed, tasks, altered, rows, roster)
+            self.assertEqual(sum(v.startswith(expected+':') for v in report['failures']), 240)
+        altered = dict(records[0], level='L3' if records[0]['level']=='L1' else 'L1')
+        self.assertIn('difficulty evidence', coverage_provenance(altered, item(altered))[0])
         omitted = rows[:-1]
         report = coverage(records, tasks, settings, omitted, roster)
         self.assertIn('assigned responses:'+rows[-1]['id'], report['missing'])

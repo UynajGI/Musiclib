@@ -380,8 +380,8 @@ def robustness(tasks, controls, registration=None, unseen=None):
     return dimension(dict(counts={k:len(v) for k,v in sources.items()}, ood=rate), missing, failures), injections
 
 
-def diagnosis(rows, ratings, injections, updates, records):
-    from .updates import run
+def diagnosis(rows, ratings, injections, updates, records, settings=None):
+    from .updates import confirm, confirmation_registration, independent, run
     missing, failures = [], []
     failed = [r for r in rows if r["audit"]["success"]==0]
     traced = sum(bool(r["audit"].get("diagnostics") or r["audit"].get("reason")) for r in failed)
@@ -403,17 +403,42 @@ def diagnosis(rows, ratings, injections, updates, records):
             failures.append(k)
         if ratings and any(v['ci'] is None for v in ratings[k]['per_rule'].values()):
             missing.append(k+' source intervals')
-    from .updates import confirm
     target = [r for r in records if r['split'] == 'target']
     inputs = [r for r in records if r['split'] in ('train','dev')]
+    registered = (settings or {}).get('update_confirmations', [])
+    registrations = {r['family']:r for r in registered}
+    if len(registrations) != len(registered):
+        raise ValueError('duplicate independent update registration')
     summaries, seen = {}, set()
     for archive in updates:
         family = archive['family']
         if family in seen:
             raise ValueError('duplicate update experiment')
         seen.add(family)
+        if archive.get('schema') == 'musiclib.benchmark.v3.update.independent':
+            fresh = archive.get('target_records')
+            confirmation = archive.get('confirmation', {})
+            development = confirmation.get('development')
+            phases = confirmation.get('phases', {})
+            if (not isinstance(fresh, list) or not fresh or not isinstance(development, dict)
+                    or any(not isinstance(phases.get(k), list) or len(phases[k]) != len(fresh)
+                           for k in ('target_before','target_after'))):
+                missing.append('independent target retest:'+family)
+                continue
+            expected = confirmation_registration(records, fresh, development)
+            if family not in registrations:
+                missing.append('registered independent target:'+family)
+                continue
+            if digest(registrations[family]) != digest(expected):
+                failures.append('independent update registration mismatch:'+family)
+                continue
+            verified = independent(records, fresh, development, archive)['confirmation']
+            summaries[family] = dict(verified['development']['metrics'], independent=verified['metrics'],
+                                     independent_material=True, selected_weights=verified['selected_weights'])
+            continue
         if archive.get('schema') == 'musiclib.benchmark.v3.update':
-            summaries[family] = dict(run(inputs, family, archive)['metrics'], independent=None)
+            summaries[family] = dict(run(inputs, family, archive)['metrics'], independent=None,
+                                     independent_material=False)
             missing.append('independent target retest:'+family)
             continue
         if archive.get('schema') != 'musiclib.benchmark.v3.update.confirmation':
@@ -430,8 +455,10 @@ def diagnosis(rows, ratings, injections, updates, records):
             continue
         verified = confirm(inputs, target, archive['development'], archive)
         summaries[family] = dict(verified['development']['metrics'], independent=verified['metrics'],
-                                 selected_weights=verified['selected_weights'])
-    if not any(v['before_weights'] != v['after_weights'] and v['independent'] is not None
+                                 independent_material=False, selected_weights=verified['selected_weights'])
+        missing.append('independent new target material:'+family)
+    missing.extend('independent target retest:'+family for family in sorted(registrations.keys()-seen))
+    if not any(v['before_weights'] != v['after_weights'] and v['independent_material']
                for v in summaries.values()):
         missing.append('verified target update and independent retest')
     return dimension(dict(failed=len(failed), traced=traced, injections=injections, updates=summaries,
@@ -574,7 +601,7 @@ def assess(manifest, binding, tasks, rows, cases, scale, external, receipts, ker
                                             external.get('unseen'))
     results["D8"] = isolation(manifest,external.get("isolation",{}),receipts)
     results['D10'] = diagnosis(rows, results['D1']['metrics']['experts'], injections,
-                               external.get('updates', []), manifest['records'])
+                               external.get('updates', []), manifest['records'], settings)
     fields = replay_fields(binding, rows, scale, results, external)
     results["D9"] = reproduction(rows, tasks, external.get("reproduction", {}), fields, kernel)
     return dict(schema="musiclib.benchmark.v3.formal", binding=binding, evidence=digest(external),
