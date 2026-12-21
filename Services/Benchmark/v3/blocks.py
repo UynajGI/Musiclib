@@ -44,14 +44,40 @@ def pair_plan(mask, roster):
     return result
 
 
-def registered_blocks(paths):
+def joint_design(mask, roster, ids):
+    pairs = pair_plan(mask, roster)
+    labels = [pair_labels(roster, pair) for pair in pairs]
+    for focal, shift in zip(pairs, labels, strict=True):
+        selected = mask[:, focal['item_index']]
+        alternatives = []
+        for index, tested in enumerate(labels):
+            # Equal proportions at all three exposure levels imply identical response curves.
+            counts = np.array([np.bincount(shift[selected & (tested == k)]+1, minlength=3) for k in (0, 1)])
+            left, right = counts.sum(1)
+            if left and right and np.any(counts[0]*right != counts[1]*left):
+                alternatives.append(index)
+        focal['alternatives'] = alternatives
+    fields = ('lineage', 'family', 'format', 'adapter')
+    identity = digest([[m.get(k) for k in fields] for m in roster])
+    return dict(protocol='joint-bh-v1', roster_digest=identity, item_digest=digest(ids), blocks=describe(mask),
+                items=len(ids), pairs=pairs, missing=not bool(mask.all()), comparisons=len(ids)*len(pairs),
+                per_group=min((p['minimum_group'] for p in pairs), default=0))
+
+
+def registered_roster(paths):
     from .pilot import read
     from .private import assignments
     sources, roster = map(read, paths)
     items = assignments(sources, roster)
     verified = [m for m in roster if m['role']=='calibration' and m['exposure']=='verified']
-    mask = allocation(verified, items)
-    if not verified or not describe(mask)['balanced']:
+    if not verified:
+        raise ValueError('no verified calibration roster')
+    return allocation(verified, items), verified, [i['id'] for i in items]
+
+
+def registered_blocks(paths):
+    mask, verified, _ = registered_roster(paths)
+    if not describe(mask)['balanced']:
         raise ValueError('expected balanced incomplete blocks')
     return mask, verified
 

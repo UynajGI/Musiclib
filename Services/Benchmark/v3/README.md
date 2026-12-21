@@ -89,11 +89,11 @@ python -m Services.Benchmark.v3.design "$WORK/design.json" --simulation "$WORK"/
 
 DIF 使用剔除当前题后的能力匹配，联合检验组别主效应与能力交互，在两个组的共同能力区间计算最大绝对概率差，Benjamini–Hochberg 控制假发现率。`design`、`evidence` 和 `acceptance` 均支持 `--controls FILES...`。每种匹配的完整作答或缺失设计用定阈值组估计标准化最大统计量阈值，另用种子互斥的控制组估计误报率。未提供独立对照时同场景按种子排序后分半定阈值与复验。`alerts` 登记各组的种子、试验次数和缺失统计量的次数。冻结与复算须传入同一套文件。各失配场景的检出率区间下界须超过正常误报率区间上界。留出家族至多两个时只给逐家族结果。跨家族正式预测另要求 `settings.prediction_design` 预先登记有意义的平均对数损失改善 `minimum_gain` 和家族间标准差 `family_sd`，按家族正态随机效应模拟 5,000 次，功效至少 0.80。
 
-`python -m Services.Benchmark.v3.dif_power "$WORK/dif-power.json" --model rasch --per-group 120 --items 60 --comparisons 180 --runs 500 --workers 4` 模拟无偏、组别主效应和能力交互三种场景。按需要加 `--missing` 模拟 20% 随机缺失。两组等大，首题在能力网格上的最大概率差设为 0.10。逐次拟合 IRT，剔除本题后匹配能力，运行联合 Wald 检验并对全部预登记比较做 BH 校正。超出单一组对的检验按 p=1 保守计入。`detected` 统计校正后显著的次数，`material` 还要求估计差异达到 0.10，未估计成功的试验计入分母。
+`python -m Services.Benchmark.v3.dif_power "$WORK/dif-power.json" --model rasch --roster sources.json roster.json --items 60 --comparisons 180 --runs 500 --workers 4` 同时支持完整作答与平衡不完全区组，`--blocks` 为 `--roster` 的别名。`--comparisons` 等于家族、格式和适配器三个维度的组对总数乘以题数。示例中每个维度两组。旧 `--per-group 120` 和可选 `--missing` 仅供单组对历史复算。
 
-预登记平衡不完全区组时，把 `--per-group 120` 换成 `--blocks sources.json roster.json`，省略 `--missing`。按家族、格式和适配器逐对模拟，`--comparisons` 至少为全部组对数乘以题数。每个组对预选单组有效人数最少的一题注入偏差，并列时按两组合计有效人数、题库顺序依次选择。用全体校准谱系按原分配拟合，在当前组对内检验，输出各组对的功效。验收核对分配、各组成员、目标列和人数，并取全部组对及两种偏差中的最低功效。
+`joint-bh-v1` 按真实校准名册逐组对模拟全空、主效应与能力交互三种场景。每组对选单组有效人数最少的一题，并列按两组合计人数和题库顺序选择。两种备择在能力网格上的最大概率差均为 0.10。每次按原分配生成一张矩阵，拟合 IRT、剔除本题匹配能力，再用正式 `statistics.dif` 对三维全部组对和题目联合做 BH 校正。目标题上按实际分配比较两组中负向、零、正向效应的成员比例，分布不同的组对计入真实备择。全空场景中任意显著结果均为误报。逐次保留显著项序号 `hits`、目标题 `q` 和 `difference`，未估计成功的试验计入分母。
 
-正式验收预先在 `settings.dif_power_digest` 登记命令返回的摘要，向 `evidence` 或 `acceptance` 传 `--dif-power FILE`。每种设计至少 500 次，两种偏差场景的显著性检出率均需达到 0.80。核对实际最小组人数、比较总数、保留题数和缺失设计。
+在 `settings.dif_power_digest` 登记命令返回的摘要，向 `evidence` 或 `acceptance` 传 `--dif-power FILE`。验收核对名册、分配、题号顺序、组对及注入列。每个组对各场景至少 500 次。全空场景 FDR 须 ≤ 0.05，两个备择场景的 `detected`（q ≤ 0.05）和 `material`（同时满足绝对差 ≥ 0.10）检出率均须 ≥ 0.80。
 
 ## 私有提交与复校
 

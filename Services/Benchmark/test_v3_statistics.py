@@ -96,6 +96,46 @@ class StatisticsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'comparison count'):
             run_blocks(dict(design,comparisons=5),1,mask,roster)
 
+    def test_joint_dif_roster_and_overlap(self):
+        from Services.Benchmark.v3.blocks import joint_design
+        from Services.Benchmark.v3.dif_power import joint_outcome, run_blocks, summarize
+        n, p = 360, 6
+        roster = [dict(lineage=str(j), family=str(j//180), format=str(j%2), adapter=str(1-j//180),
+                       role='calibration', kind='learned') for j in range(n)]
+        ids = [str(i) for i in range(p)]
+        mask = np.ones((n,p), dtype=bool)
+        design = dict(items=p, comparisons=3*p, runs=1, seed=30000, model='rasch')
+        result = run_blocks(design, 1, mask, roster, ids)
+        spec = result['design']
+        self.assertFalse(spec['missing'])
+        self.assertEqual([v['alternatives'] for v in spec['pairs']], [[0,2], [1], [0,2]])
+        self.assertEqual(len(result['trials']), 9)
+        self.assertTrue(any(v['tested']==3*p for v in result['trials']))
+        for row in result['summary']['pairs']:
+            self.assertEqual(row['null']['fdr'], row['null']['any_false_positive']['estimate'])
+        y, *_ = generate(42, n, p, 'rasch', 'normal')
+        items = [dict(id=k, source=k, parent=k, scale='s', form='reference' if i < 3 else 'target')
+                 for i,k in enumerate(ids)]
+        outcomes = {(str(i),str(j)):int(v) for i,r in enumerate(y) for j,v in enumerate(r)}
+        actual = analyze(roster, items, outcomes, 50, 1)['dif_design']
+        self.assertEqual(actual, {k:spec[k] for k in actual})
+        self.assertNotEqual(actual, joint_design(mask, roster[::-1], ids))
+        self.assertNotEqual(actual, joint_design(mask, roster, ids[::-1]))
+        row = dict(pair=0, tested=18, hits=[0, 6, 12, 13], q=.05, difference=.099, scenario='uniform')
+        outcome = joint_outcome(spec, row)
+        self.assertTrue(outcome['detected'])
+        self.assertFalse(outcome['material'])
+        self.assertEqual(outcome['false_discoveries'], 2)
+        self.assertEqual(joint_outcome(spec, dict(row, scenario='null'))['false_discoveries'], 4)
+        result['trials'][0]['false_discoveries'] += 1
+        with self.assertRaisesRegex(ValueError, 'inconsistent joint DIF'):
+            summarize(spec, result['trials'])
+        mask[np.arange(n),3+np.arange(n)%3] = False
+        blocked = run_blocks(design, 1, mask, roster, ids)
+        self.assertTrue(blocked['design']['missing'])
+        self.assertEqual(blocked['design']['pairs'][0]['item_index'], 3)
+        self.assertEqual(blocked['design']['pairs'][0]['alternatives'], [0,2])
+
     def test_statistics(self):
         from Services.Benchmark.v3.evidence import prediction_power
         design = dict(prediction_design=dict(minimum_gain=.05, family_sd=.01))

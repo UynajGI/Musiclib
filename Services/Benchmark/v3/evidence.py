@@ -128,19 +128,20 @@ def evaluate(primary, repeat, design, settings, power_report=None):
         summary = power_summary(d, power_report["trials"])
         if digest(summary) != digest(power_report["summary"]):
             raise ValueError("DIF summary differs from trials")
-        ready = (d["runs"] >= 500 and d["model"] == model and d["items"] == len(retained)
-                 and d["comparisons"] >= len(tests) and minimum >= d["per_group"] >= 5
-                 and d["missing"] == (settings.get("null_scenario") == "missing"))
-        if settings.get('null_scenario') == 'missing':
-            ready = bool(ready and quota['ready'] and d.get('blocks')==primary.get('allocation')
-                         and d.get('pairs') and d['pairs']==primary.get('dif_pairs'))
-        else:
-            ready = ready and 'pairs' not in d
+        expected = primary.get('dif_design', {})
+        ready = (stable and d.get('protocol') == 'joint-bh-v1' and expected.get('protocol') == 'joint-bh-v1'
+                 and digest({k:d.get(k) for k in expected}) == digest(expected)
+                 and d['runs'] >= 500 and d['model'] == model and d['items'] == len(retained)
+                 and d['comparisons'] == len(tests) and minimum == d['per_group'] >= 5
+                 and d['missing'] == (settings.get('null_scenario') == 'missing'))
         rates = summary.get('pairs', [summary])
-        evidence.update(design=d, summary=summary, power=min(r[s]['detected']['estimate'] for r in rates
-                                                            for s in ('uniform', 'interaction')))
-    checks["dif"] = criterion(ready and by_dimension == {"family","format","adapter"} and not evidence["unestimated"],
-                              not evidence["material"] and (evidence["power"] or 0) >= .8, evidence)
+        power = {k:min(r[s][k]['estimate'] for r in rates for s in ('uniform', 'interaction'))
+                 for k in ('detected', 'material')}
+        evidence.update(design=d, summary=summary, power=min(power.values()), rates=power,
+                        null_fdr=max(r['null']['fdr'] for r in rates))
+    checks['dif'] = criterion(ready and by_dimension == {'family','format','adapter'} and not evidence['unestimated'],
+                              not evidence['material'] and (evidence['power'] or 0) >= .8
+                              and evidence['null_fdr'] <= .05, evidence)
     outstanding = [k for k, v in checks.items() if v['status'] != '通过']
     return dict(checks=checks, statistical_criteria=not outstanding, outstanding=outstanding,
                 calibration=primary, replication=repeat)
