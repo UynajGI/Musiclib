@@ -18,6 +18,7 @@ from .registry import REGISTRY
 BUDGET = dict(max_seconds_per_task=5, max_events=8, candidates=1, max_retries=0, tools=[], track='raw')
 HELD_OUT = ("reference", "target", "ood")
 PHASE_SPLITS = {"feedback": ("train",), "initial": ("dev",), "updated": ("dev",),
+                "target_before": ("target",), "target_after": ("target",),
                 "first": HELD_OUT, "repeat": HELD_OUT, "ood": ("ood",)}
 
 

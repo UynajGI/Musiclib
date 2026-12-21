@@ -155,6 +155,40 @@ class FormalTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             result(votes)
 
+    def test_coverage_checks_source_prompt_and_response_roster(self):
+        from Services.Benchmark.v3.acceptance import coverage, coverage_provenance
+        from Services.Benchmark.v3.bank import item
+        records = [r for r in synthetic(30, 315) if r['split'] in ('reference', 'target')]
+        for record in records:
+            record['axes'] = dict(ability='melody', tradition='western_tonal', task=record['kind'],
+                                  extent='bars', voices='solo', level=record['level'])
+        tasks = {r['id']:item(r) for r in records}
+        cell = records[0]['axes']
+        settings = dict(core=[cell], challenge=[], inapplicable=[])
+        roster = [dict(lineage='m', assigned=[r['id'] for r in records])]
+        rows = [dict(id=r['id'], lineage='m', family='f', work=r['work'],
+                     audit=dict(success=1)) for r in records]
+        for record in records:
+            record['difficulty'] = 'easy' if record['split'] == 'reference' else 'hard'
+        baseline = coverage(records, tasks, settings, rows, roster)
+        self.assertTrue(baseline['metrics']['cells'])
+        self.assertTrue(any(v.startswith('preset difficulty levels:reference:') for v in baseline['failures']))
+        self.assertTrue(any(v.startswith('preset difficulty levels:target:') for v in baseline['failures']))
+        for alter, expected in (
+                (lambda r: r.update(axes=dict(r['axes'], tradition='raga_tala')), 'task tradition'),
+                (lambda r: r.update(axes=dict(r['axes'], voices='four')), 'source and prompt voices'),
+                (lambda r: r.update(level='L3' if r['level']=='L1' else 'L1'), 'difficulty evidence')):
+            changed = [dict(r) for r in records]
+            alter(changed[0])
+            changed_tasks = {r['id']:item(r) for r in changed}
+            self.assertIn(expected, coverage_provenance(changed[0], changed_tasks[changed[0]['id']])[0])
+        omitted = rows[:-1]
+        report = coverage(records, tasks, settings, omitted, roster)
+        self.assertIn('assigned responses:'+rows[-1]['id'], report['missing'])
+        missing_cell = [dict(r) for r in records]
+        missing_cell[0]['axes'] = dict(cell, task='harmonization')
+        self.assertIn('unregistered cell', coverage(missing_cell, tasks, settings, rows, roster)['missing'])
+
     def test_exact_interval_boundaries(self):
         from Services.Benchmark.v3.human import proportion
         from Services.Benchmark.v3.registry import REGISTRY

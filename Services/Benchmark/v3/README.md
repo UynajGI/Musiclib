@@ -147,7 +147,9 @@ D6 以已核验模型名册中各 `assigned` 的交集作为共同任务。全�
 
 正式 `controls` 中每条给出 `id`、`kind`、`legal` 和 `changed`，只用开发来源。等价变换由评测端重新生成并核对。`transpose` 将各声部发声音符、音域和可选音高集合上移一个八度，`duration` 同时将时值分子和分母乘二，`ids` 在事件与锁定编号前加 `v3-`，`roundtrip` 执行 JSON 往返。选用适用这些变换的规则与材料，绝对音高要求另行复核。单错与多错注入记录另给 `expected`，每项标记目标 `rule` 和 `event`。
 
-D4 登记数组 `core`、`challenge` 和 `inapplicable`。前两类逐格填写 `registry.AXES` 的各维取值。第三类逐项给出 `cell` 和 `reason`。来源的 `axes` 关联组合，`difficulty` 单独记录事先确定的题目难度。每个核心组合至少两个难度，参考与目标各至少 20 个来源。逐格保留首答量、模型数、家族数、作品数和失败率。D5 对目标卷分别汇总实谱及委约作品、合成控制题的首答结果。
+D4 登记数组 `core`、`challenge` 和 `inapplicable`。正式验收逐来源核对谱面摘要、冻结来源权利摘要、谱面声部数、题面计划部件数、传统与题面 `domain`、任务类型和难度。难度须由来源 `level` 或正式题面规格中的 `difficulty` / `level` 明确记录，并与实际规则一致。`axes` 仅用于归组，不能代替这些核查。验收还将预期名册分配逐题和实答核对。信息不全记为证据缺项，材料彼此不一致记为失败。每个核心组合至少两个经核实的难度，参考与目标各至少 20 个来源。
+
+D10 `updates` 正式验收要求独立确认包 `musiclib.benchmark.v3.update.confirmation`。先运行下面的开发集命令并归档 `update.json`，训练、反馈修复和选模仅使用冻结 `train` 与 `dev`。再由独立执行者运行 `python -m Services.Benchmark.v3.updates train-dev.json confirmation.json --family markov --target frozen-target.json --development update.json`。`frozen-target.json` 按冻结名册顺序含完整 target 来源。确认包内嵌已选模的开发记录、完整目标来源摘要、`selection`、`selected_weights`、`phases.target_before`、`phases.target_after` 及目标卷统计。两阶段分别使用初始权重和更新权重，逐题保留题面摘要、权重摘要、原始谱面、用量、自动判定和诊断。验收端重新训练，并重新生成、评分和核对前后全部记录。使用 `--replay DIGEST` 重放确认包。独立执行者及开发记录早于目标卷开放的归档顺序由审计方核对。缺少完整独立 target 复测时 D10 为证据不足。改善、持平和退化均报告，旧 `musiclib.benchmark.v3.update` 记录继续支持历史复算。
 
 ### 训练反馈与开发集复测
 

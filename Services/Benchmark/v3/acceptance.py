@@ -165,8 +165,51 @@ def responses_for(records, rows):
                 empirical_failure=sum(1-r['audit']['success'] for r in sample)/len(sample) if sample else None)
 
 
-def coverage(records, tasks, settings, rows):
+def coverage_provenance(record, task):
+    axes = record.get('axes') if isinstance(record.get('axes'), dict) else {}
+    specification = record.get('specification', {})
+    score = record.get('score')
+    expected_domain = specification.get('tradition', record.get('tradition', 'western_tonal'))
+    explicit_level = specification.get('difficulty', specification.get('level', record.get('level')))
+    rule_level = 'L3' if 'steps' in task.get('rules', []) else 'L1'
+    parts = task.get('input', {}).get('plan', {}).get('parts', {})
+    count = len(score.get('voices', [])) if isinstance(score, dict) else 0
+    voices = {1:'solo', 2:'duo', 4:'four'}.get(count, 'ensemble')
+    issues, absent = [], []
+    if not isinstance(record.get('sha256'), str) or not isinstance(score, dict):
+        absent.append('source digest')
+    elif record['sha256'] != digest(score) or task.get('rights', {}).get('content_sha256') != record['sha256']:
+        issues.append('source digest')
+    if (task.get('source_group') != record.get('work') or task.get('split') != record.get('split')
+            or task.get('source_split') != record.get('split')):
+        issues.append('source partition')
+    if not record.get('kind') or not task.get('task_type'):
+        absent.append('task type')
+    elif record['kind'] != task['task_type'] or axes.get('task') != task['task_type']:
+        issues.append('task type')
+    if not expected_domain or not task.get('domain'):
+        absent.append('task tradition')
+    elif task['domain'] != expected_domain or axes.get('tradition') != task['domain']:
+        issues.append('task tradition')
+    if not count or not parts:
+        absent.append('source and prompt voices')
+    elif len(parts) != count or axes.get('voices') != voices:
+        issues.append('source and prompt voices')
+    if explicit_level is None:
+        absent.append('difficulty source')
+    elif explicit_level != record.get('level') or axes.get('level') != explicit_level:
+        issues.append('difficulty evidence')
+    elif explicit_level != rule_level and 'specification' not in record:
+        issues.append('difficulty rule')
+    return issues, absent
+
+
+def coverage(records, tasks, settings, rows, roster=()):
+    from .bank import source_graph
+    source_graph(records)
     missing, failures = [], []
+    if not roster:
+        missing.append('frozen response roster')
     cells = settings.get('core', [])
     challenges = settings.get('challenge', [])
     excluded = settings.get('inapplicable', [])
@@ -181,15 +224,47 @@ def coverage(records, tasks, settings, rows):
         absent = set(categories)-{c[axis] for c in cells if axis in c}
         missing.extend(axis+":"+v for v in sorted(absent))
     table = []
+    provenance = {r['id']:coverage_provenance(r, tasks[r['id']]) for r in records}
+    assignments = defaultdict(list)
+    for row in rows:
+        assignments[row['id']].append(row)
+    expected_ids = {r['id'] for r in records}
+    if set(assignments)-expected_ids:
+        failures.append('unregistered responses')
+    if {r['id'] for r in records if r['split'] == 'target'} - set(assignments):
+        missing.append('target responses')
+    for name, (issues, absent) in provenance.items():
+        if issues:
+            failures.extend(f'{issue}:{name}' for issue in issues)
+        if absent:
+            missing.extend(f'{field}:{name}' for field in absent)
+    declared_ids = {model['lineage']:set(model.get('assigned', [])) for model in roster}
+    for record in records:
+        actual = assignments.get(record['id'], [])
+        expected = {lineage for lineage, ids in declared_ids.items() if record['id'] in ids}
+        if (not actual or {row['lineage'] for row in actual} != expected or len(actual) != len(expected)
+                or any(type(row['audit']['success']) is not int or row['audit']['success'] not in (0,1)
+                       for row in actual)):
+            missing.append('assigned responses:'+record['id'])
+        if any(row['work'] != record['work'] or row.get('form', record['split']) != record['split'] for row in actual):
+            failures.append('response source:'+record['id'])
+    evidence = dict(provenance={key:value for key,value in provenance.items() if any(value)},
+                    assignments={key:len(value) for key,value in assignments.items() if key in expected_ids})
     for cell in cells + challenges:
-        members = [r for r in records if r.get('axes') == cell]
+        members = [r for r in records if r.get('axes') == cell and not any(provenance[r['id']])]
         counts = Counter(r['split'] for r in members)
         core = cell in cells
         if core and min(counts['reference'], counts['target']) < 20:
             failures.append('quota:'+digest(cell))
-        levels = sorted({r['difficulty'] for r in members if r.get('difficulty')})
-        if core and len(levels) < 2:
-            missing.append('preset difficulty levels:'+digest(cell))
+        levels = {form:sorted({r['difficulty'] for r in members if r['split'] == form and r.get('difficulty')})
+                  for form in ('reference', 'target')}
+        for form, values in levels.items():
+            if not core:
+                continue
+            if any(not r.get('difficulty') for r in members if r['split'] == form) or not values:
+                missing.append('preset difficulty levels:'+form+':'+digest(cell))
+            elif len(values) < 2:
+                failures.append('preset difficulty levels:'+form+':'+digest(cell))
         observed = {form:responses_for([r for r in members if r['split']==form], rows)
                     for form in ('reference','target')}
         if core and any(not v['models'] for v in observed.values()):
@@ -200,10 +275,13 @@ def coverage(records, tasks, settings, rows):
         table.append(dict(cell=cell, core=core, counts=dict(counts), rules=rules, observed=observed, difficulty=levels))
     if any(r.get('axes') not in cells + challenges for r in records):
         missing.append('unregistered cell')
+    for record in records:
+        if record.get('axes') in cells + challenges and any(provenance[record['id']]):
+            missing.append('unverified cell member:'+record['id'])
     counts = Counter(r["split"] for r in records)
     if min(counts["reference"], counts["target"]) < 100:
         failures.append("subscale quota")
-    return dimension(dict(cells=table, counts=dict(counts), inapplicable=excluded), missing, failures)
+    return dimension(dict(cells=table, counts=dict(counts), inapplicable=excluded, sources=evidence), missing, failures)
 
 
 def representativeness(records, settings, reviews, rows):
@@ -321,18 +399,37 @@ def diagnosis(rows, ratings, injections, updates, records):
             failures.append(k)
         if ratings and any(v['ci'] is None for v in ratings[k]['per_rule'].values()):
             missing.append(k+' source intervals')
+    from .updates import confirm
+    target = [r for r in records if r['split'] == 'target']
     inputs = [r for r in records if r['split'] in ('train','dev')]
-    summaries = {}
+    summaries, seen = {}, set()
     for archive in updates:
-        if archive.get('schema') != 'musiclib.benchmark.v3.update':
-            missing.append('replayable update archive')
-            continue
         family = archive['family']
-        if family in summaries:
+        if family in seen:
             raise ValueError('duplicate update experiment')
-        summaries[family] = run(inputs, family, archive)['metrics']
-    if not any(v['before_weights'] != v['after_weights'] for v in summaries.values()):
-        missing.append('verified weight update and development retest')
+        seen.add(family)
+        if archive.get('schema') == 'musiclib.benchmark.v3.update':
+            summaries[family] = dict(run(inputs, family, archive)['metrics'], independent=None)
+            missing.append('independent target retest:'+family)
+            continue
+        if archive.get('schema') != 'musiclib.benchmark.v3.update.confirmation':
+            missing.append('replayable update archive:'+family)
+            continue
+        phases = archive.get('phases', {})
+        required = ('target_before', 'target_after')
+        if (not target or any(not isinstance(phases.get(k), list) or len(phases[k]) != len(target) for k in required)
+                or not isinstance(archive.get('development'), dict)):
+            missing.append('independent target retest:'+family)
+            continue
+        if archive.get('target') != digest(target):
+            failures.append('frozen target roster:'+family)
+            continue
+        verified = confirm(inputs, target, archive['development'], archive)
+        summaries[family] = dict(verified['development']['metrics'], independent=verified['metrics'],
+                                 selected_weights=verified['selected_weights'])
+    if not any(v['before_weights'] != v['after_weights'] and v['independent'] is not None
+               for v in summaries.values()):
+        missing.append('verified target update and independent retest')
     return dimension(dict(failed=len(failed), traced=traced, injections=injections, updates=summaries,
                           gained=sum(v['gained'] for v in summaries.values()),
                           lost=sum(v['lost'] for v in summaries.values())), missing, failures)
@@ -466,13 +563,14 @@ def assess(manifest, binding, tasks, rows, cases, scale, external, receipts, ker
     results['D2'] = reliability(rows,external.get('repeat',{}),tasks,roster,comparison)
     results["D3"] = dimension(checks, [k for k,v in checks.items() if v["status"]=="证据不足"],
                               [k for k,v in checks.items() if v["status"]=="未通过"])
-    results["D4"] = coverage(records,tasks,settings,rows)
+    results['D4'] = coverage(records, tasks, settings, rows, roster)
     results["D5"] = representativeness(records,settings,external.get("reviews",{}),rows)
     results['D6'] = fairness(rows, tasks, roster, settings, external.get('tracks', {}), checks['dif'])
     results['D7'], injections = robustness(tasks, external.get('controls', []), settings.get('unseen'),
                                             external.get('unseen'))
     results["D8"] = isolation(manifest,external.get("isolation",{}),receipts)
-    results["D10"] = diagnosis(rows,results["D1"]["metrics"]["experts"],injections,external.get("updates",[]),manifest['records'])
+    results['D10'] = diagnosis(rows, results['D1']['metrics']['experts'], injections,
+                               external.get('updates', []), manifest['records'])
     fields = replay_fields(binding, rows, scale, results, external)
     results["D9"] = reproduction(rows, tasks, external.get("reproduction", {}), fields, kernel)
     return dict(schema="musiclib.benchmark.v3.formal", binding=binding, evidence=digest(external),

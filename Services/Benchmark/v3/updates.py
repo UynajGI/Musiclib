@@ -44,17 +44,60 @@ def run(records, family, archived):
     return result
 
 
+def confirm(records, target, development, archived):
+    if (not target or any(r['split'] != 'target' or 'specification' in r for r in target)
+            or development.get('schema') != 'musiclib.benchmark.v3.update'):
+        raise ValueError('frozen target and development archive required')
+    source_graph([*records, *target])
+    family = development['family']
+    replayed = run(records, family, development)
+    selected = replayed['metrics']['selected']
+    phases = {}
+    tasks = [item(r) for r in target]
+    for label, phase in (('initial', 'target_before'), ('updated', 'target_after')):
+        saved = archived['phases'][phase] if archived is not None else None
+        phases[phase] = evaluate(replayed[label], tasks, phase, saved)
+    before, after = phases.values()
+    delta = [b['success']-a['success'] for a,b in zip(before, after, strict=True)]
+    correct = sum(r['success'] for r in before)
+    metrics = dict(before=proportion(correct, len(target)),
+                   after=proportion(sum(r['success'] for r in after), len(target)),
+                   gained=delta.count(1), lost=delta.count(-1), unchanged=delta.count(0),
+                   repaired=proportion(delta.count(1), len(target)-correct),
+                   introduced=proportion(delta.count(-1), correct),
+                   difference=crossed(delta, [family]*len(target), [r['work'] for r in target], 5000, 214),
+                   regressions=[dict(id=r['id'], diagnostics=r['audit']['diagnostics'], failure=r['failure'])
+                                for r,d in zip(after,delta,strict=True) if d<0])
+    result = dict(schema='musiclib.benchmark.v3.update.confirmation', family=family,
+                  development=development, target=digest(target), selection=selected,
+                  selected_weights=digest(replayed[selected]), phases=phases, metrics=metrics)
+    if archived is not None and digest(result) != digest(archived):
+        raise ValueError('target update confirmation mismatch')
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('sources', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--family', choices=FAMILIES, required=True)
+    parser.add_argument('--target', type=Path)
+    parser.add_argument('--development', type=Path)
     parser.add_argument('--replay')
     args = parser.parse_args()
+    if bool(args.target) != bool(args.development):
+        parser.error('--target and --development are required together')
     archived = read(args.output) if args.replay else None
     if archived is not None and digest(archived) != args.replay:
         raise ValueError('update binding mismatch')
-    result = run(read(args.sources), args.family, archived)
+    records = read(args.sources)
+    if args.target:
+        development = read(args.development)
+        if development['family'] != args.family:
+            parser.error('development family mismatch')
+        result = confirm(records, read(args.target), development, archived)
+    else:
+        result = run(records, args.family, archived)
     if archived is None:
         save(args.output, result)
     print(digest(result))

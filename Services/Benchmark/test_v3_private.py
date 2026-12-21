@@ -104,20 +104,46 @@ class PrivateTest(unittest.TestCase):
             run(records, 'markov', None)
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp)/'train-dev.json'
+            target_path = Path(temp)/'target.json'
             output = Path(temp)/'updated.json'
             save(source, inputs)
-            command = [sys.executable, '-m', 'Services.Benchmark.v3.updates', str(source), str(output), '--family', 'markov']
+            save(target_path, [r for r in records if r['split']=='target'])
+            command = [sys.executable, '-m', 'Services.Benchmark.v3.updates', str(source), str(output),
+                       '--family', 'markov']
             binding = subprocess.check_output(command, text=True, timeout=120).strip()
             replayed = subprocess.check_output([*command, '--replay', binding], text=True, timeout=120).strip()
             self.assertEqual(binding, replayed)
-            archive = read(output)
+            development = read(output)
+            result = diagnosis([], None, [], [development], records)
+            self.assertIn('independent target retest:markov', result['missing'])
+            confirmation = Path(temp)/'confirmation.json'
+            command = [sys.executable, '-m', 'Services.Benchmark.v3.updates', str(source), str(confirmation),
+                       '--family', 'markov', '--target', str(target_path), '--development', str(output)]
+            binding = subprocess.check_output(command, text=True, timeout=120).strip()
+            self.assertEqual(subprocess.check_output([*command, '--replay', binding], text=True, timeout=120).strip(), binding)
+            archive = read(confirmation)
             result = diagnosis([], None, [], [archive], records)
             metrics = result['metrics']['updates']['markov']
-            self.assertEqual(metrics['gained']+metrics['lost']+metrics['unchanged'], 4)
-            self.assertEqual(metrics['difference']['sources'], 4)
-            archive['metrics']['selected'] = 'changed'
+            self.assertEqual(metrics['independent']['before']['n'], 4)
+            self.assertEqual(metrics['selected_weights'], digest(development[development['metrics']['selected']]))
+            from copy import deepcopy
+            broken = dict(archive, target='changed')
+            self.assertIn('frozen target roster:markov', diagnosis([], None, [], [broken], records)['failures'])
+            short = deepcopy(archive)
+            short['phases']['target_after'].pop()
+            self.assertIn('independent target retest:markov', diagnosis([], None, [], [short], records)['missing'])
+            for field in ('success', 'weights'):
+                broken = deepcopy(archive)
+                row = broken['phases']['target_after'][0]
+                row[field] = 1-row[field] if field == 'success' else 'changed'
+                with self.assertRaises(ValueError):
+                    diagnosis([], None, [], [broken], records)
+            broken = dict(archive, selected_weights='changed')
+            with self.assertRaisesRegex(ValueError, 'target update confirmation mismatch'):
+                diagnosis([], None, [], [broken], records)
+            development['metrics']['selected'] = 'changed'
             with self.assertRaisesRegex(ValueError, 'training update mismatch'):
-                diagnosis([], None, [], [archive], records)
+                diagnosis([], None, [], [development], records)
 
     def test_stochastic_retest(self):
         from Services.Benchmark.v3.acceptance import observations, reliability
