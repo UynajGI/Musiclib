@@ -200,6 +200,47 @@ class PrivateTest(unittest.TestCase):
             self.assertEqual(failure['success'], 0)
             self.assertIn(rule, [r['rule'] for r in failure['diagnostics']])
 
+    def test_prepare_preserves_development_for_polyphonic_tasks(self):
+        from copy import deepcopy
+        from Services.Composer.composer import build_score
+        from Services.Composer.generator_plan import Plan
+        from Services.Benchmark.v3.bank import key, score_response
+        from Services.Benchmark.v3.private import prepare
+        records = synthetic(160, 315)
+        controls = []
+        for record in records:
+            if record['split'] != 'dev':
+                continue
+            voice = record['score']['voices'][0]
+            durations = [e['duration'] for e in voice]
+            width = sum(d[0] for d in durations[:4])
+            names = ('lead', 'middle', 'bass')
+            plan = Plan(key='C major', meter=(width,4), sections=[('A',2)],
+                        parts={name:(40,100) for name in names}).harmony(['I'])
+            for name in names:
+                plan = plan.rhythm(name, [[d[0] for d in durations[:4]], [d[0] for d in durations[4:]]])
+            record['score'] = build_score([[dict(pitch=key(e)+shift, duration=e['duration']) for e in voice]
+                                           for shift in (0,4,7)])
+            record['sha256'] = digest(record['score'])
+            record['kind'] = 'constrained_generation'
+            record['specification'] = dict(plan=plan.data, rules=['range'], harmony=['I','I'],
+                                           tradition='western_tonal', development=True)
+            constant = build_score([[dict(pitch=pitch, duration=d) for d in durations] for pitch in (60,64,67)])
+            controls.append((record['id'],constant))
+        tasks, profile = prepare(records)
+        self.assertEqual(len(controls),32)
+        for name, constant in controls:
+            self.assertIs(tasks[name]['input']['development'], True)
+            verdict = score_response(tasks[name],constant)
+            self.assertEqual(verdict['success'],0)
+            self.assertIn('development', {d['rule'] for d in verdict['diagnostics']})
+        source = next(r for r in records if 'specification' in r)
+        damaged = deepcopy(source)
+        damaged['specification']['development'] = 'yes'
+        from Services.Benchmark.v3.bank import imported_task
+        with self.assertRaisesRegex(ValueError, 'development must be a boolean'):
+            imported_task(damaged)
+
     def test_competing_submissions(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)/'private'

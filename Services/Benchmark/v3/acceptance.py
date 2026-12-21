@@ -49,6 +49,8 @@ def validity(external, cases, tasks, settings):
     hearing = listening(external['listening'], cases, 5000, 214) if 'listening' in external else None
     rules = verify_rules(tasks, settings, external.get('rule_scores', {}))
     missing, failures = list(rules['missing']), list(rules['failures'])
+    if ratings and (ratings['unresolved'] or ratings['natural_unresolved']):
+        missing.append('unresolved expert judgments')
     if not ratings or ratings["cases"] < 100 or ratings["works"] < 2 or ratings["alpha"] is None:
         missing.append("independent expert cases")
     else:
@@ -391,6 +393,8 @@ def diagnosis(rows, ratings, injections, updates, records):
         missing.append("error injections")
     if any(r["misses"] for r in injections if r["kind"]=="single"):
         failures.append("single error localization")
+    if ratings and ratings.get('diagnostic_unresolved'):
+        missing.append('unresolved diagnostic judgments')
     for k in ("category_f1","location_f1"):
         value = ratings[k]["macro"] if ratings else None
         if value is None:

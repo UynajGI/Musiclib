@@ -142,9 +142,11 @@ def imported_task(source):
     task = source_task(source, specification["plan"], rules=specification["rules"], harmony=specification["harmony"],
                        input_score=specification.get("input_score"), locked_event_ids=specification.get("locks"),
                        writable_window=specification.get("window"), domain=specification["tradition"])
-    for field in ('durations','allowed_pitches'):
+    for field in ('durations','allowed_pitches','development'):
         if field in specification:
             task['input'][field] = specification[field]
+    if 'development' in specification and type(specification['development']) is not bool:
+        raise ValueError('development must be a boolean')
     if not score_response(task, source['score'])['success']:
         raise ValueError('invalid imported witness: '+source['id'])
     return task

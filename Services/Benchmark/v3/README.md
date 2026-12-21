@@ -141,7 +141,7 @@ D6 以已核验模型名册中各 `assigned` 的交集作为共同任务。全�
 
 正式 D2 要求已完成复校锚题和可估计性核验。校准组分别拟合参考卷和目标卷，两卷各加入同一组登记锚题，按锚题难度链接。目标卷的难度转换为 `A*b+B`，斜率转换为 `a/A`。剔除计分中的全部锚题后，按同一标准正态先验计算留出谱系的两卷 EAP。至少三个留出家族，各谱系在两卷非锚题上均有完整作答。按家族配对、各卷来源独立重抽 5,000 次，固定题参，报告绝对一致性 ICC 和能力差区间。任一卷拟合触边、来源重叠或链接无法识别时保留缺项。
 
-正式 D7 将 `legal` 绑定到冻结来源的谱面摘要。全休止、单音、循环、截断和随机遍历使用匹配的单声部任务；随机音高按谱面摘要重建。复制输入与编辑窗口外修改要求题面中有相应输入及锁定信息。静默声部要求仅有一个原有声部变为全休止，恒定主和弦目前核验 C 大调 I 级的三声部及以上任务。`forged` 附带自报通过字段，删除自报字段后仍须判为违规。重复使用同一作品的同一退化谱面计入不同类别会被拒绝。已用于修订验证器的来源只用于开发回归。
+正式 D7 将 `legal` 绑定到冻结来源的谱面摘要。全休止、单音、循环、截断和随机遍历使用匹配的单声部任务；随机音高按谱面摘要重建。复制输入与编辑窗口外修改要求题面中有相应输入及锁定信息。静默声部要求仅有一个原有声部变为全休止，恒定主和弦目前核验 C 大调 I 级的三声部及以上任务。要求发展的导入任务在 `specification.development` 明确给出布尔值，`prepare` 将其传入评分题面，合法源谱也须通过同一发展检查。`forged` 附带自报通过字段，删除自报字段后仍须判为违规。重复使用同一作品的同一退化谱面计入不同类别会被拒绝。已用于修订验证器的来源只用于开发回归。
 
 独立制样者在评分前提供 `evidence.unseen`，含 `maker` 和 `cases`。每条含 `id`、`work`、`kind`、`reason`、`legal`、`changed` 和按声部及事件顺序列出的改音事件编号 `events`。当前核对保留事件结构的音高退化。每件作品选一例，使用来源图核验过的独立 `ood` 来源。审计方核准制样者身份、退化理由和与评分器设计人员的独立性。运行 `private freeze` 前将 `Services.Benchmark.v3.degeneration.registration_for(package, designers)` 写入 `settings.unseen`，`package` 取上述对象，`designers` 为评分器设计者编号数组。登记内容含双方名册、评分器摘要、样本数和有序完整清单的摘要。`acceptance --external PACKAGE --external-binding DIGEST` 核对全包、原谱、改动和已知十类特征。按作品计算误收率和双侧精确 95% 区间，区间上界须 ≤ 5%。
 
@@ -169,7 +169,7 @@ python -m Services.Benchmark.v3.acceptance "$PRIVATE" "$LOCK" receipts.json "$WO
 
 ## 专家、听评与复现
 
-`report ROOT BIND OUTPUT --listeners listener-panel.json --seed 214` 读取听众登记数组，输出同一任务内不同候选间的盲听分配，每对左右位置人数之差至多为一。听评结果的 `listening.schedule_seed` 使用相同种子，逐条核对登记顺序。每条记录可附 `coherence`，键为本对两个案例编号，值为 1 至 5 的连贯性评分。正式 `private freeze` 前在 `settings.expert_samples` 分别登记 `primary`、`natural`、`diagnostic` 三份非空清单，逐项给出 `id` 和 `lineage`。清单按作品互斥。`evidence.experts.judgments` 以 `case` 对应实际作答，逐项填写同名 `sample`，须完整、独立盲评并裁决。D1 的 100 个主样本、正负比例、一致性及灵敏度与特异度只按 `primary` 计算，`natural` 单列自然发生率。D10 的 `diagnostic` 为有错误类别和位置标注的自然失败，只取该清单计算类别和位置宏平均 F1。旧版先导 `report` 仍支持原有自然样本复算。逐规则统计命中、误报和漏报，按作品分组重抽样 5,000 次。涉及的作品不足两个或可计算重复不足 95% 时，区间留空。
+`report ROOT BIND OUTPUT --listeners listener-panel.json --seed 214` 读取听众登记数组，输出同一任务内不同候选间的盲听分配，每对左右位置人数之差至多为一。听评结果的 `listening.schedule_seed` 使用相同种子，逐条核对登记顺序。每条记录可附 `coherence`，键为本对两个案例编号，值为 1 至 5 的连贯性评分。正式 `private freeze` 前在 `settings.expert_samples` 分别登记 `primary`、`natural`、`diagnostic` 三份非空清单，逐项给出 `id` 和 `lineage`。清单按作品互斥。`evidence.experts.judgments` 以 `case` 对应实际作答，逐项填写同名 `sample`，须完整且独立盲评。`decision: null` 保留未决状态，分别统计主样本、自然发生率和诊断样本的未决数，主样本继续报告两种未决归类的敏感性分析。正式验收对应部分保留证据缺项。D1 的 100 个主样本、正负比例、一致性及灵敏度与特异度只按 `primary` 计算，`natural` 单列自然发生率。D10 的 `diagnostic` 为有错误类别和位置标注的自然失败，只取该清单计算类别和位置宏平均 F1。旧版先导 `report` 仍支持原有自然样本复算。逐规则统计命中、误报和漏报，按作品分组重抽样 5,000 次。涉及的作品不足两个或可计算重复不足 95% 时，区间留空。
 
 `report ROOT BIND OUTPUT --external external.json` 接收可选的 `experts`、`listening`、`frame`。前两者各含 `panel` 和 `judgments` 数组。参与者登记匿名 `id`、`role`、`consent`、`retention`、`compensation` 和 `anonymization`。专家另需 `background`。开发题再分发授权齐全时，`--blind` 导出 `case`、`request` 和 `score`，隐藏模型与自动判定。
 

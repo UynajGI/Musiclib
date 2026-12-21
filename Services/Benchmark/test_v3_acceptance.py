@@ -129,6 +129,21 @@ class FormalTest(unittest.TestCase):
                 experts(dict(data, judgments=subset), cases, samples)
         with self.assertRaises(ValueError):
             experts(data, cases, dict(samples, diagnostic=samples['natural']))
+        unresolved = dict(data, judgments=[dict(row, decision=None, adjudication=None) for row in judgments])
+        pending = experts(unresolved, cases, samples)
+        self.assertEqual(pending['unresolved'], 1)
+        self.assertEqual(pending['natural_unresolved'], 1)
+        self.assertEqual(pending['diagnostic_unresolved'], 1)
+        self.assertEqual(pending['total'], 3)
+        self.assertEqual(pending['cases'], 1)
+        self.assertEqual(pending['category_f1']['cases'], 0)
+        self.assertIsNone(pending['natural']['ci'])
+        self.assertEqual(len(pending['sensitivity_analysis']), 2)
+        from Services.Benchmark.v3.acceptance import validity, diagnosis
+        report = validity({'experts':unresolved}, cases, {}, {'expert_samples':samples})
+        self.assertIn('unresolved expert judgments', report['missing'])
+        report = diagnosis([], pending, [], [], [])
+        self.assertIn('unresolved diagnostic judgments', report['missing'])
 
     def test_two_review_panels(self):
         from Services.Benchmark.v3.acceptance import representativeness

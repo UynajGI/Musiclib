@@ -104,7 +104,7 @@ def experts(data, cases, samples=None):
     members = panel(data['panel'], 'expert')
     seen, ratings, resolved, unresolved, categories, locations = set(), [], [], [], [], []
     resolved_works, natural, diagnostic_works, primary = [], [], [], set()
-    natural_unresolved = 0
+    natural_unresolved, diagnostic_unresolved = 0, 0
     for row in data['judgments']:
         name = row['case']
         if name not in cases or name in seen or not row['blind'] or not row['independent']:
@@ -117,7 +117,7 @@ def experts(data, cases, samples=None):
         if sample not in ('primary', 'natural', 'diagnostic'):
             raise ValueError('unknown expert sample')
         if selections is not None and (selections.get(name) != sample or row['blind'] is not True
-                                       or row['independent'] is not True or row['decision'] is None):
+                                       or row['independent'] is not True):
             raise ValueError('incomplete or misassigned formal judgment')
         if sample == 'primary':
             primary.add(name)
@@ -128,6 +128,8 @@ def experts(data, cases, samples=None):
                 natural_unresolved += 1
             elif sample == 'primary':
                 unresolved.append(audit['success'])
+            else:
+                diagnostic_unresolved += 1
             continue
         if type(row['decision']) is not int or row['decision'] not in (0, 1) or not row['adjudication']:
             raise ValueError('missing adjudication')
@@ -160,6 +162,7 @@ def experts(data, cases, samples=None):
                 natural=proportion(sum(natural), len(natural)), natural_unresolved=natural_unresolved, grouped=grouped,
                 alpha=alpha(ratings), adjudicated=confusion(resolved), unresolved=len(unresolved),
                 sensitivity_analysis=[confusion(resolved+[(v, t) for v in unresolved]) for t in (0, 1)],
+                diagnostic_unresolved=diagnostic_unresolved,
                 category_f1=f1(categories, diagnostic_works), location_f1=f1(locations, diagnostic_works))
 
 
