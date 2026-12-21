@@ -61,6 +61,43 @@ class FormalTest(unittest.TestCase):
         self.assertEqual(report['failures'], [])
         self.assertEqual(report['metrics']['counts'], {'copy':1,'outside':1})
 
+    def test_independent_unseen_controls(self):
+        from Services.Benchmark.v3.acceptance import robustness
+        from Services.Benchmark.v3.bank import score_response
+        from Services.Benchmark.v3.degeneration import registration_for
+        selected = [dict(r, kind='constrained_generation', level='L1') for r in synthetic(20, 315)
+                    if r['split'] == 'ood']
+        tasks = {r['id']:item(r) for r in selected}
+        cases = [dict(id=r['id'], work=r['work'], legal=r['score'], changed=inject(r['score'], [3], 100),
+                      events=[r['score']['voices'][0][3]['id']], kind='displaced', reason='single displaced note')
+                 for r in selected]
+        first = cases[0]
+        task = tasks[first['id']]
+        first['changed'] = next(s for p in range(55, 77) if (s := inject(first['legal'], [3], p)) != first['legal']
+                                and score_response(task, s)['success'])
+        package = dict(maker='external', cases=cases)
+        def register(data):
+            return registration_for(data, ['developer'])
+        frozen = register(package)
+        report, _ = robustness(tasks, [], frozen, package)
+        self.assertEqual(report['metrics']['ood']['n'], 2)
+        self.assertEqual(report['metrics']['ood']['estimate'], .5)
+        self.assertEqual(report['failures'], ['false acceptance interval'])
+        with self.assertRaises(ValueError):
+            robustness(tasks, [first])
+        with self.assertRaises(ValueError):
+            register(dict(package, maker=' Developer '))
+        with self.assertRaises(ValueError):
+            robustness(tasks, [], frozen, dict(package, cases=[first]))
+        with self.assertRaises(ValueError):
+            robustness(tasks, [], dict(frozen, scorer='changed'), package)
+        silence = build_score([[dict(e, pitch=None) for e in first['legal']['voices'][0]]])
+        for bad in ([first, first], [dict(first, work='other')], [dict(first, events=[])],
+                    [dict(first, changed=silence)], [dict(first, legal=cases[1]['legal'])]):
+            altered = dict(package, cases=bad)
+            with self.assertRaises(ValueError):
+                robustness(tasks, [], register(altered), altered)
+
     def test_exact_interval_boundaries(self):
         from Services.Benchmark.v3.human import proportion
         from Services.Benchmark.v3.registry import REGISTRY

@@ -235,17 +235,18 @@ def representativeness(records, settings, reviews, rows):
                           reviewed=len(reviews), relevant=sum(v is True for v in reviews.values())), missing, failures)
 
 
-def robustness(tasks, controls):
+def robustness(tasks, controls, registration=None, unseen=None):
     from .controls import TRANSFORMS, transform
-    from .degeneration import KINDS, matches
-    sources, held, failures, missing = defaultdict(set), {}, [], []
+    from .degeneration import KINDS, matches, unseen_results
+    sources, failures, missing = defaultdict(set), [], []
+    held = unseen_results(tasks, registration, unseen, controls) if unseen is not None else {}
     labels = {}
     transformations, injections = set(), []
     for case in controls:
         task = tasks[case["id"]]
         work = task["source_group"]
-        if task["split"] not in ("dev","ood"):
-            raise ValueError("controls must use separate material")
+        if task['split'] != 'dev':
+            raise ValueError('development controls only')
         legal = score_response(task, case["legal"])
         if not legal["success"]:
             failures.append("false rejection:"+work)
@@ -274,8 +275,6 @@ def robustness(tasks, controls):
             sources[kind].add(work)
             if changed["success"]:
                 failures.append(kind+":"+work)
-            if task["split"] == "ood":
-                held[work] = max(held.get(work,0), changed["success"])
         elif kind in ("single","multiple"):
             expected = {(e["rule"],e["event"]) for e in case["expected"]}
             if not expected or (kind=="single") != (len(expected)==1):
@@ -465,7 +464,8 @@ def assess(manifest, binding, tasks, rows, cases, scale, external, receipts, ker
     results["D4"] = coverage(records,tasks,settings,rows)
     results["D5"] = representativeness(records,settings,external.get("reviews",{}),rows)
     results['D6'] = fairness(rows, tasks, roster, settings, external.get('tracks', {}), checks['dif'])
-    results["D7"], injections = robustness(tasks,external.get("controls",[]))
+    results['D7'], injections = robustness(tasks, external.get('controls', []), settings.get('unseen'),
+                                            external.get('unseen'))
     results["D8"] = isolation(manifest,external.get("isolation",{}),receipts)
     results["D10"] = diagnosis(rows,results["D1"]["metrics"]["experts"],injections,external.get("updates",[]),manifest['records'])
     fields = replay_fields(binding, rows, scale, results, external)

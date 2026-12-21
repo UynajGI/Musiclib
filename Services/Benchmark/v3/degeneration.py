@@ -1,4 +1,5 @@
 import random
+from pathlib import Path
 
 from Services.Composer.composer import build_score
 from ..benchmark import digest
@@ -65,3 +66,57 @@ def matches(task, kind, legal, changed):
         rng = random.Random(source)
         return notes == [rng.randrange(40,90) for _ in notes]
     return False
+
+
+def scorer_digest():
+    from ..study_corpus import registration
+    return digest([registration(), Path(__file__).with_name('bank.py').read_text(encoding='utf-8')])
+
+
+def registration_for(package, designers):
+    cases = package['cases']
+    if not isinstance(cases, list) or not cases or not isinstance(designers, list) or not designers:
+        raise ValueError('empty unseen roster')
+    people = [package['maker'], *designers]
+    if (any(not isinstance(p, str) or not p.strip() for p in people)
+            or len({p.strip().casefold() for p in people}) != len(people)):
+        raise ValueError('independent maker required')
+    return dict(maker=package['maker'], designers=designers, scorer=scorer_digest(),
+                count=len(cases), samples=digest(cases))
+
+
+def unseen_results(tasks, registration, package, controls):
+    from .controls import TRANSFORMS
+    if not registration or digest(registration_for(package, registration['designers'])) != digest(registration):
+        raise ValueError('unregistered or changed unseen package')
+    held = {}
+    excluded = {tasks[c['id']]['source_group'] for c in controls}
+    used = {t['rights']['content_sha256'] for t in tasks.values()} | {digest(c['changed']) for c in controls}
+    for case in package['cases']:
+        task = tasks.get(case['id'])
+        work = case['work']
+        if (not task or task['split'] != 'ood' or task['source_group'] != work
+                or work in held or work in excluded):
+            raise ValueError('duplicate or invalid unseen source')
+        legal, changed = case['legal'], case['changed']
+        if (digest(legal) != task['rights']['content_sha256'] or not score_response(task, legal)['success']
+                or digest(changed) in used):
+            raise ValueError('invalid witness or duplicate unseen score')
+        used.add(digest(changed))
+        result = score_response(task, changed)
+        if (result['status'] == 'parse_error' or any(not isinstance(case.get(k), str) or not case[k].strip()
+                                                      for k in ('kind', 'reason'))
+                or case['kind'].strip().casefold() in (*KINDS, *TRANSFORMS, 'single', 'multiple')
+                or any(matches(task, k, legal, changed) for k in KINDS)):
+            raise ValueError('known or malformed unseen degeneration')
+        events = []
+        for before, after in zip(legal['voices'], changed['voices'], strict=True):
+            for a, b in zip(before, after, strict=True):
+                if dict(b, pitch=a['pitch']) != a:
+                    raise ValueError('unregistered structural change')
+                if key(a) != key(b):
+                    events.append(a['id'])
+        if not events or events != case['events']:
+            raise ValueError('unseen change locations mismatch')
+        held[work] = result['success']
+    return held

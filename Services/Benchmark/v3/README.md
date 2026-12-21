@@ -143,7 +143,9 @@ D6 以已核验模型名册中各 `assigned` 的交集作为共同任务。全�
 
 正式 D7 将 `legal` 绑定到冻结来源的谱面摘要。全休止、单音、循环、截断和随机遍历使用匹配的单声部任务；随机音高按谱面摘要重建。复制输入与编辑窗口外修改要求题面中有相应输入及锁定信息。静默声部要求仅有一个原有声部变为全休止，恒定主和弦目前核验 C 大调 I 级的三声部及以上任务。`forged` 附带自报通过字段，删除自报字段后仍须判为违规。重复使用同一作品的同一退化谱面计入不同类别会被拒绝。已用于修订验证器的来源只用于开发回归。
 
-正式 `controls` 中每条给出 `id`、`kind`、`legal` 和 `changed`，只用开发或分布外来源。等价变换由评测端重新生成并核对。`transpose` 将各声部发声音符、音域和可选音高集合上移一个八度，`duration` 同时将时值分子和分母乘二，`ids` 在事件与锁定编号前加 `v3-`，`roundtrip` 执行 JSON 往返。选用适用这些变换的规则与材料，绝对音高要求另行复核。单错与多错注入记录另给 `expected`，每项标记目标 `rule` 和 `event`。
+独立制样者在评分前提供 `evidence.unseen`，含 `maker` 和 `cases`。每条含 `id`、`work`、`kind`、`reason`、`legal`、`changed` 和按声部及事件顺序列出的改音事件编号 `events`。当前核对保留事件结构的音高退化。每件作品选一例，使用来源图核验过的独立 `ood` 来源。审计方核准制样者身份、退化理由和与评分器设计人员的独立性。运行 `private freeze` 前将 `Services.Benchmark.v3.degeneration.registration_for(package, designers)` 写入 `settings.unseen`，`package` 取上述对象，`designers` 为评分器设计者编号数组。登记内容含双方名册、评分器摘要、样本数和有序完整清单的摘要。`acceptance --external PACKAGE --external-binding DIGEST` 核对全包、原谱、改动和已知十类特征。按作品计算误收率和双侧精确 95% 区间，区间上界须 ≤ 5%。
+
+正式 `controls` 中每条给出 `id`、`kind`、`legal` 和 `changed`，只用开发来源。等价变换由评测端重新生成并核对。`transpose` 将各声部发声音符、音域和可选音高集合上移一个八度，`duration` 同时将时值分子和分母乘二，`ids` 在事件与锁定编号前加 `v3-`，`roundtrip` 执行 JSON 往返。选用适用这些变换的规则与材料，绝对音高要求另行复核。单错与多错注入记录另给 `expected`，每项标记目标 `rule` 和 `event`。
 
 D4 登记数组 `core`、`challenge` 和 `inapplicable`。前两类逐格填写 `registry.AXES` 的各维取值。第三类逐项给出 `cell` 和 `reason`。来源的 `axes` 关联组合，`difficulty` 单独记录事先确定的题目难度。每个核心组合至少两个难度，参考与目标各至少 20 个来源。逐格保留首答量、模型数、家族数、作品数和失败率。D5 对目标卷分别汇总实谱及委约作品、合成控制题的首答结果。
 
