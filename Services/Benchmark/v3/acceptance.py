@@ -36,13 +36,16 @@ def observations(root, manifest, tasks, receipts):
                              response=entry, audit=audit))
             if audit.get("score_hash") and audit.get("certificate"):
                 key = digest([name, entry["score"]])
-                cases[key] = dict(id=name, work=task["source_group"], score=entry["score"], audit=audit)
+                case = cases.setdefault(key, dict(id=name, work=task['source_group'], score=entry['score'],
+                                                  audit=audit, lineages=[]))
+                case['lineages'].append(model['lineage'])
     return rows, cases
 
 
 def validity(external, cases, tasks, settings):
     from .rule_evidence import verify_rules
-    ratings = experts(external['experts'], cases) if 'experts' in external else None
+    samples = settings.get('expert_samples')
+    ratings = experts(external['experts'], cases, samples) if samples and 'experts' in external else None
     hearing = listening(external['listening'], cases, 5000, 214) if 'listening' in external else None
     rules = verify_rules(tasks, settings, external.get('rule_scores', {}))
     missing, failures = list(rules['missing']), list(rules['failures'])
@@ -223,16 +226,18 @@ def representativeness(records, settings, reviews, rows):
         distances[key] = sum(abs(expected.get(x,0)-observed[x]/len(target)) for x in set(expected)|set(observed))/2
         if distances[key]>.10:
             failures.append(key+" TV")
-    if set(reviews)!={r["id"] for r in target} or any(type(v) is not bool for v in reviews.values()):
-        missing.append("independent practitioner review")
-    elif sum(reviews.values()) < .9*len(target):
-        failures.append("task relevance")
+    from .human import relevance
+    review = relevance({r['id'] for r in target}, settings.get('reviewers'), reviews)
+    if review is None:
+        missing.append('independent practitioner review')
+    elif review['external']['estimate'] < .9:
+        failures.append('task relevance')
     synthetic = [r for r in target if r['origin']=='synthetic']
     rates = dict(real=responses_for(real, rows), synthetic=responses_for(synthetic, rows))
     if not synthetic or not all(v['responses'] for v in rates.values()):
         missing.append('real and synthetic control outcomes')
     return dimension(dict(n=len(target), real=len(real), collections=dict(counts), tv=distances, rates=rates,
-                          reviewed=len(reviews), relevant=sum(v is True for v in reviews.values())), missing, failures)
+                          review=review), missing, failures)
 
 
 def robustness(tasks, controls, registration=None, unseen=None):

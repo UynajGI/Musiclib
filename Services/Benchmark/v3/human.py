@@ -81,10 +81,29 @@ def f1(rows, works):
                 macro=float(np.mean([v['f1'] for v in per_rule.values()])) if per_rule else None)
 
 
-def experts(data, cases):
+def registered_cases(cases, samples):
+    if set(samples) != {'primary', 'natural', 'diagnostic'}:
+        raise ValueError('missing or unknown expert sample')
+    index = {(case['id'], lineage):key for key, case in cases.items() for lineage in case['lineages']}
+    selections, works = {}, {}
+    for sample, records in samples.items():
+        if not isinstance(records, list) or not records:
+            raise ValueError('empty expert sample')
+        for record in records:
+            key = index.get((record['id'], record['lineage']))
+            if key is None or key in selections:
+                raise ValueError('missing or duplicate registered response')
+            if works.setdefault(cases[key]['work'], sample) != sample:
+                raise ValueError('expert samples share a source')
+            selections[key] = sample
+    return selections
+
+
+def experts(data, cases, samples=None):
+    selections = registered_cases(cases, samples) if samples is not None else None
     members = panel(data['panel'], 'expert')
     seen, ratings, resolved, unresolved, categories, locations = set(), [], [], [], [], []
-    resolved_works, natural, natural_works, primary = [], [], [], set()
+    resolved_works, natural, diagnostic_works, primary = [], [], [], set()
     natural_unresolved = 0
     for row in data['judgments']:
         name = row['case']
@@ -94,15 +113,20 @@ def experts(data, cases):
         votes = row['votes']
         if set(votes)-members or len(votes) < 3 or any(type(v) is not int or v not in (0,1) for v in votes.values()):
             raise ValueError('invalid independent votes')
-        is_natural = row.get('sample') == 'natural'
-        if not is_natural:
+        sample = row.get('sample', 'primary' if selections is None else None)
+        if sample not in ('primary', 'natural', 'diagnostic'):
+            raise ValueError('unknown expert sample')
+        if selections is not None and (selections.get(name) != sample or row['blind'] is not True
+                                       or row['independent'] is not True or row['decision'] is None):
+            raise ValueError('incomplete or misassigned formal judgment')
+        if sample == 'primary':
             primary.add(name)
             ratings.append(list(votes.values()))
         audit = cases[name]['audit']
         if row['decision'] is None:
-            if is_natural:
+            if sample == 'natural':
                 natural_unresolved += 1
-            else:
+            elif sample == 'primary':
                 unresolved.append(audit['success'])
             continue
         if type(row['decision']) is not int or row['decision'] not in (0, 1) or not row['adjudication']:
@@ -110,16 +134,24 @@ def experts(data, cases):
         events = {event['id'] for voice in cases[name]['score']['voices'] for event in voice}
         if any(set(d['events'])-events for d in row['errors']):
             raise ValueError('annotation refers to an absent event')
-        if not is_natural:
+        if sample == 'primary':
             resolved.append((audit['success'], row['decision']))
             resolved_works.append(cases[name]['work'])
             continue
-        natural.append(row['decision'])
-        natural_works.append(cases[name]['work'])
+        if sample == 'natural':
+            natural.append(row['decision'])
+            if selections is not None:
+                continue
+        if sample == 'diagnostic' and (row['decision'] != 0 or not row['errors']
+                                       or any(not d['rule'] or not d['events'] for d in row['errors'])):
+            raise ValueError('diagnostic sample requires adjudicated errors and locations')
+        diagnostic_works.append(cases[name]['work'])
         actual = {(d['rule'], p['event']) for d in audit['diagnostics'] for p in d['locations']}
         expected = {(d['rule'], e) for d in row['errors'] for e in d['events']}
         categories.append(({(d['rule'],) for d in audit['diagnostics']}, {(d['rule'],) for d in row['errors']}))
         locations.append((actual, expected))
+    if selections is not None and seen != set(selections):
+        raise ValueError('incomplete registered expert judgments')
     grouped = {}
     for label, metric in [(1, 'sensitivity'), (0, 'specificity')]:
         pairs = [(int(a==b), s) for (a,b),s in zip(resolved,resolved_works,strict=True) if b==label]
@@ -128,7 +160,34 @@ def experts(data, cases):
                 natural=proportion(sum(natural), len(natural)), natural_unresolved=natural_unresolved, grouped=grouped,
                 alpha=alpha(ratings), adjudicated=confusion(resolved), unresolved=len(unresolved),
                 sensitivity_analysis=[confusion(resolved+[(v, t) for v in unresolved]) for t in (0, 1)],
-                category_f1=f1(categories, natural_works), location_f1=f1(locations, natural_works))
+                category_f1=f1(categories, diagnostic_works), location_f1=f1(locations, diagnostic_works))
+
+
+def relevance(targets, roster, reviews):
+    groups = ('designers', 'practitioners')
+    if not roster or set(roster) != set(groups) or not targets:
+        return None
+    if any(not isinstance(roster[g], list) or not roster[g] for g in groups):
+        return None
+    voters = [p for g in groups for p in roster[g]]
+    if (any(not isinstance(p, str) or not p.strip() for p in voters)
+            or len({p.strip().casefold() for p in voters}) != len(voters)):
+        raise ValueError('duplicate or invalid reviewer')
+    if set(reviews) != targets:
+        return None
+    counts = {}
+    for name in sorted(targets):
+        votes = reviews[name]
+        if (not isinstance(votes, dict) or set(votes) != set(voters)
+                or any(type(v) is not bool for v in votes.values())):
+            return None
+        counts[name] = {g:sum(votes[p] for p in roster[g]) for g in groups}
+    sizes = {g:len(roster[g]) for g in groups}
+    passed = {g:{k for k, v in counts.items() if 2*v[g] > sizes[g]} for g in groups}
+    return dict(n=len(targets), sizes=sizes, votes=counts,
+                divided={g:sum(0 < v[g] < sizes[g] for v in counts.values()) for g in groups},
+                disagreement=sorted(passed['designers'] ^ passed['practitioners']),
+                external=proportion(len(passed['practitioners']), len(targets)))
 
 
 def schedule(cases, members, seed):

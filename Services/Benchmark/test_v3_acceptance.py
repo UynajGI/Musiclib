@@ -98,6 +98,63 @@ class FormalTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 robustness(tasks, [], register(altered), altered)
 
+    def test_separate_registered_samples(self):
+        from Services.Benchmark.v3.bank import score_response
+        from Services.Benchmark.v3.human import experts
+        groups = ['primary', 'natural', 'diagnostic']
+        samples, cases, judgments = {}, {}, []
+        panel = [dict(id=p, role='expert', consent=True, retention='year', compensation='paid',
+                      anonymization='coded', background='composition') for p in 'abc']
+        for r, sample in zip(synthetic(10, 315)[5:8], groups, strict=True):
+            task = item(dict(r, kind='constrained_generation', level='L1'))
+            score = inject(r['score'], [3], 100) if sample == 'diagnostic' else r['score']
+            audit = score_response(task, score)
+            name = digest([r['id'], score])
+            samples[sample] = [dict(id=r['id'], lineage='m')]
+            cases[name] = dict(id=r['id'], work=r['work'], lineages=['m'], score=score, audit=audit)
+            errors = [dict(rule='range', events=[score['voices'][0][3]['id']])] if not audit['success'] else []
+            judgments.append(dict(case=name, sample=sample, independent=True, blind=True,
+                                  votes={p:audit['success'] for p in 'abc'}, decision=audit['success'],
+                                  adjudication='reviewed', errors=errors))
+        data = dict(panel=panel, judgments=judgments)
+        result = experts(data, cases, samples)
+        self.assertEqual(result['cases'], 1)
+        self.assertEqual(result['natural']['estimate'], 1.)
+        self.assertEqual(result['location_f1']['cases'], 1)
+        self.assertEqual(result['category_f1']['cases'], 1)
+        for subset in (judgments[:-1], judgments+[judgments[1]],
+                       [dict(judgments[0], sample='other'), *judgments[1:]],
+                       [*judgments[:2], dict(judgments[2], sample='natural')]):
+            with self.assertRaises(ValueError):
+                experts(dict(data, judgments=subset), cases, samples)
+        with self.assertRaises(ValueError):
+            experts(data, cases, dict(samples, diagnostic=samples['natural']))
+
+    def test_two_review_panels(self):
+        from Services.Benchmark.v3.acceptance import representativeness
+        axes = dict(task='edit', extent='short', voices='one')
+        settings = dict(frame={k:{v:1.} for k,v in axes.items()},
+                        reviewers=dict(designers=['a'], practitioners=['b', 'c']))
+        records = [dict(id=str(i), split='target', axes=axes, collection=str(i%3),
+                        origin='score' if i<6 else 'synthetic') for i in range(10)]
+        rows = [dict(id=r['id'], audit=dict(success=1), lineage='m', family='f', work=r['id']) for r in records]
+        votes = {r['id']:dict(a=False, b=True, c=r['id']!='0') for r in records}
+        def result(v):
+            return representativeness(records, settings, v, rows)
+        report = result(votes)
+        self.assertEqual(report['status'], '通过', report)
+        review = report['metrics']['review']
+        self.assertEqual(review['external']['estimate'], .9)
+        self.assertEqual(len(review['disagreement']), 9)
+        self.assertEqual(review['divided']['practitioners'], 1)
+        self.assertEqual(result({k:True for k in votes})['status'], '证据不足')
+        self.assertEqual(result({k:dict(a=True) for k in votes})['status'], '证据不足')
+        votes['1']['c'] = False
+        self.assertEqual(result(votes)['status'], '未通过')
+        settings['reviewers']['practitioners'].append('A')
+        with self.assertRaises(ValueError):
+            result(votes)
+
     def test_exact_interval_boundaries(self):
         from Services.Benchmark.v3.human import proportion
         from Services.Benchmark.v3.registry import REGISTRY
