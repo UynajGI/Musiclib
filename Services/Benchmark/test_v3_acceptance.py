@@ -145,6 +145,37 @@ class FormalTest(unittest.TestCase):
         report = diagnosis([], pending, [], [], [])
         self.assertIn('unresolved diagnostic judgments', report['missing'])
 
+    def test_expert_sharp_bounds(self):
+        from itertools import product
+        from Services.Benchmark.v3.human import experts, sharp_bounds
+        panel = [dict(id=p, role='expert', consent=True, retention='year', compensation='paid',
+                      anonymization='coded', background='composition') for p in 'abc']
+        judgments, cases = [], {}
+        for i, auto in enumerate([1, 0, 0, 0, 1, 1]):
+            cases[i] = dict(work=str(i), score=dict(voices=[]), audit=dict(success=auto))
+            judgments.append(dict(case=i, independent=True, blind=True, votes={p:auto for p in 'abc'},
+                                  decision=auto if i < 2 else None, adjudication='reviewed' if i < 2 else None,
+                                  errors=[]))
+        result = experts(dict(panel=panel, judgments=judgments), cases)
+        self.assertEqual(result['unresolved'], 4)
+        for name in ('sensitivity', 'specificity'):
+            self.assertEqual(result['sharp_bounds'][name], dict(lower=1/3, upper=1., undefined_possible=False))
+            self.assertEqual(sorted(row[name]['estimate'] for row in result['sensitivity_analysis']), [.6, 1.])
+        for resolved in ([], [(1, 1)], [(0, 0)], [(1, 0), (0, 1)], [(1, 1), (0, 0)]):
+            for n in range(5):
+                for pending in product((0, 1), repeat=n):
+                    bounds = sharp_bounds(resolved, pending)
+                    for truth, name in enumerate(('specificity', 'sensitivity')):
+                        estimates = []
+                        for labels in product((0, 1), repeat=n):
+                            rows = resolved + list(zip(pending, labels, strict=True))
+                            group = [auto for auto, label in rows if label == truth]
+                            if group:
+                                estimates.append(group.count(truth) / len(group))
+                        self.assertEqual(bounds[name], dict(lower=min(estimates, default=None),
+                                                            upper=max(estimates, default=None),
+                                                            undefined_possible=len(estimates) < 2**n))
+
     def test_two_review_panels(self):
         from Services.Benchmark.v3.acceptance import representativeness
         axes = dict(task='edit', extent='short', voices='one')

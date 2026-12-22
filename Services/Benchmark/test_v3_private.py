@@ -126,7 +126,10 @@ class PrivateTest(unittest.TestCase):
             metrics = result['metrics']['updates']['markov']
             self.assertEqual(metrics['independent']['before']['n'], 4)
             self.assertFalse(metrics['independent_material'])
-            self.assertIn('independent new target material:markov', result['missing'])
+            self.assertNotIn('independent new target material:markov', result['missing'])
+            self.assertNotIn('independent target retest:markov', result['missing'])
+            self.assertEqual('verified target update and independent retest' in result['missing'],
+                             metrics['before_weights'] == metrics['after_weights'])
             self.assertEqual(metrics['selected_weights'], digest(development[development['metrics']['selected']]))
             from copy import deepcopy
             broken = dict(archive, target='changed')
@@ -158,6 +161,11 @@ class PrivateTest(unittest.TestCase):
         development = run(inputs, 'markov', None)
         registration = confirmation_registration(records, fresh, development)
         settings = dict(update_confirmations=[registration])
+        from Services.Benchmark.v3.updates import confirm
+        ordinary = confirm(inputs, [r for r in records if r['split'] == 'target'], development, None)
+        replacement = diagnosis([], None, [], [ordinary], records, settings)
+        self.assertIn('independent update registration mismatch:markov', replacement['failures'])
+        self.assertIn('verified target update and independent retest', replacement['missing'])
         with tempfile.TemporaryDirectory() as temp:
             bank, target, source, update, output = [Path(temp)/p for p in
                 ('bank.json', 'target.json', 'train-dev.json', 'update.json', 'independent.json')]

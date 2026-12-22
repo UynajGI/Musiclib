@@ -54,6 +54,19 @@ def confusion(rows):
     return result
 
 
+def sharp_bounds(resolved, unresolved):
+    result = {}
+    for truth, name in [(1, 'sensitivity'), (0, 'specificity')]:
+        group = [auto for auto, label in resolved if label == truth]
+        n, correct = len(group), group.count(truth)
+        matches = unresolved.count(truth)
+        misses = len(unresolved) - matches
+        lower = correct / (n + misses) if n + misses else (1.0 if matches else None)
+        upper = (correct + matches) / (n + matches) if n + matches else (0.0 if misses else None)
+        result[name] = dict(lower=lower, upper=upper, undefined_possible=n == 0)
+    return result
+
+
 def f1(rows, works):
     counts = defaultdict(lambda: defaultdict(Counter))
     for (actual, expected), work in zip(rows, works, strict=True):
@@ -162,7 +175,7 @@ def experts(data, cases, samples=None):
                 natural=proportion(sum(natural), len(natural)), natural_unresolved=natural_unresolved, grouped=grouped,
                 alpha=alpha(ratings), adjudicated=confusion(resolved), unresolved=len(unresolved),
                 sensitivity_analysis=[confusion(resolved+[(v, t) for v in unresolved]) for t in (0, 1)],
-                diagnostic_unresolved=diagnostic_unresolved,
+                sharp_bounds=sharp_bounds(resolved, unresolved), diagnostic_unresolved=diagnostic_unresolved,
                 category_f1=f1(categories, diagnostic_works), location_f1=f1(locations, diagnostic_works))
 
 

@@ -453,12 +453,14 @@ def diagnosis(rows, ratings, injections, updates, records, settings=None):
         if archive.get('target') != digest(target):
             failures.append('frozen target roster:'+family)
             continue
+        if family in registrations:
+            failures.append('independent update registration mismatch:'+family)
+            continue
         verified = confirm(inputs, target, archive['development'], archive)
         summaries[family] = dict(verified['development']['metrics'], independent=verified['metrics'],
                                  independent_material=False, selected_weights=verified['selected_weights'])
-        missing.append('independent new target material:'+family)
     missing.extend('independent target retest:'+family for family in sorted(registrations.keys()-seen))
-    if not any(v['before_weights'] != v['after_weights'] and v['independent_material']
+    if not any(v['before_weights'] != v['after_weights'] and v['independent'] is not None
                for v in summaries.values()):
         missing.append('verified target update and independent retest')
     return dimension(dict(failed=len(failed), traced=traced, injections=injections, updates=summaries,

@@ -149,7 +149,9 @@ D6 以已核验模型名册中各 `assigned` 的交集作为共同任务。全�
 
 D4 登记数组 `core`、`challenge` 和 `inapplicable`。正式验收逐来源核对谱面和权利记录中的摘要、谱面声部数、题面计划部件数、传统与题面 `domain` 以及任务类型。组合中的 `level` 与来源等级一致，先导题另核对 `steps` 规则。每个核心组合的参考卷和目标卷各须至少 20 个独立来源，每卷分别至少含两个预设的 `difficulty` 档次。名册中各谱系的分配须与逐题实答一致。无实答或缺少预设难度记为证据缺项，材料彼此不一致或某卷只有一个难度档次记为失败。
 
-D10 正式更新复测使用 `musiclib.benchmark.v3.update.independent`。先按下节命令归档 `update.json`。独立执行者准备 `new-target.json`，其中每个来源的 `split` 为 `target`，沿用单声部两小节协议。`sources.json` 为原私有题库全部来源，含原目标卷与分布外材料。运行 `private freeze` 前，将 `Services.Benchmark.v3.updates.confirmation_registration(records, target, development)` 的返回值按模型家族写入 `settings.update_confirmations` 数组。三个参数分别读取原题库、新卷与开发记录。每项登记 `family`、原库摘要 `bank`、开发记录摘要 `development`、新卷摘要 `target` 和题数 `count`。来源图同时检查新卷内部和新卷与原全库之间的重合。
+D10 先按下节命令归档 `update.json`。独立执行者可在冻结的原目标卷上运行 `python -m Services.Benchmark.v3.updates train-dev.json confirmation.json --family markov --target target.json --development update.json`，将 `musiclib.benchmark.v3.update.confirmation` 包放入 `evidence.updates`。原卷须按冻结顺序提供全部目标来源。
+
+若另行登记新卷，该家族必须提交 `musiclib.benchmark.v3.update.independent`，用原卷替换登记新卷记为失败。独立执行者准备 `new-target.json`，其中每个来源的 `split` 为 `target`，沿用单声部两小节协议。`sources.json` 为原私有题库全部来源，含原目标卷与分布外材料。运行 `private freeze` 前，将 `Services.Benchmark.v3.updates.confirmation_registration(records, target, development)` 的返回值按模型家族写入 `settings.update_confirmations` 数组。三个参数分别读取原题库、新卷与开发记录。每项登记 `family`、原库摘要 `bank`、开发记录摘要 `development`、新卷摘要 `target` 和题数 `count`。来源图同时检查新卷内部和新卷与原全库之间的重合。
 
 冻结登记后，由独立执行者运行以下命令。
 
@@ -158,7 +160,7 @@ python -m Services.Benchmark.v3.updates train-dev.json independent.json --family
   --bank sources.json --target new-target.json --development update.json
 ```
 
-加 `--replay DIGEST` 重放。将各登记家族的 `independent.json` 放入 `evidence.updates`。包内含完整新卷 `target_records` 和 `confirmation`，后者保存开发记录、`selection`、`selected_weights` 和两次逐题作答。验收端重新训练，用训练集反馈修复、按开发集首答选模，分别用初始权重和更新权重重生成 `phases.target_before` 和 `phases.target_after`，核对原始谱面、用量、权重、评分及诊断。至少一个家族须有实际权重更新和完整独立复测。报告列出改善、持平及退化。独立执行者身份、开发记录封存与新卷开放顺序由审计方核对。仅开发记录或省略 `--bank` 在原目标卷生成的 `musiclib.benchmark.v3.update.confirmation` 均可历史复算，D10 保留独立新卷缺项。
+加 `--replay DIGEST` 重放。将各登记家族的 `independent.json` 放入 `evidence.updates`。包内含完整新卷 `target_records` 和 `confirmation`，后者保存开发记录、`selection`、`selected_weights` 和两次逐题作答。验收端重新训练，用训练集反馈修复、按开发集首答选模，分别用初始权重和更新权重重生成 `phases.target_before` 和 `phases.target_after`，核对原始谱面、用量、权重、评分及诊断。至少一个家族须有实际权重更新和完整独立复测。报告列出改善、持平及退化。独立执行者身份、开发记录封存与新卷开放顺序由审计方核对。`independent` 记录通过逐题核验的复测统计；`independent_material` 仅表示使用独立新卷。仅提交开发记录或复测缺答均保留缺项。
 
 ### 训练反馈与开发集复测
 
@@ -178,7 +180,7 @@ python -m Services.Benchmark.v3.acceptance "$PRIVATE" "$LOCK" receipts.json "$WO
 
 ## 专家、听评与复现
 
-`report ROOT BIND OUTPUT --listeners listener-panel.json --seed 214` 读取听众登记数组，输出同一任务内不同候选间的盲听分配，每对左右位置人数之差至多为一。听评结果的 `listening.schedule_seed` 使用相同种子，逐条核对登记顺序。每条记录可附 `coherence`，键为本对两个案例编号，值为 1 至 5 的连贯性评分。正式 `private freeze` 前在 `settings.expert_samples` 分别登记 `primary`、`natural`、`diagnostic` 三份非空清单，逐项给出 `id` 和 `lineage`。清单按作品互斥。`evidence.experts.judgments` 以 `case` 对应实际作答，逐项填写同名 `sample`，须完整且独立盲评。`decision: null` 保留未决状态，分别统计主样本、自然发生率和诊断样本的未决数，主样本继续报告两种未决归类的敏感性分析。正式验收对应部分保留证据缺项。D1 的 100 个主样本、正负比例、一致性及灵敏度与特异度只按 `primary` 计算，`natural` 单列自然发生率。D10 的 `diagnostic` 为有错误类别和位置标注的自然失败，只取该清单计算类别和位置宏平均 F1。旧版先导 `report` 仍支持原有自然样本复算。逐规则统计命中、误报和漏报，按作品分组重抽样 5,000 次。涉及的作品不足两个或可计算重复不足 95% 时，区间留空。
+`report ROOT BIND OUTPUT --listeners listener-panel.json --seed 214` 读取听众登记数组，输出同一任务内不同候选间的盲听分配，每对左右位置人数之差至多为一。听评结果的 `listening.schedule_seed` 使用相同种子，逐条核对登记顺序。每条记录可附 `coherence`，键为本对两个案例编号，值为 1 至 5 的连贯性评分。正式 `private freeze` 前在 `settings.expert_samples` 分别登记 `primary`、`natural`、`diagnostic` 三份非空清单，逐项给出 `id` 和 `lineage`。清单按作品互斥。`evidence.experts.judgments` 以 `case` 对应实际作答，逐项填写同名 `sample`，须完整且独立盲评。`decision: null` 保留未决状态，分别统计主样本、自然发生率和诊断样本的未决数，主样本 `sensitivity_analysis` 依次列出未决全判 0、全判 1 的情景。`sharp_bounds` 分别列出灵敏度和特异度在全部可定义分配中的最小值与最大值：令未决中与目标类别不符的自动判定计入该类得到下界，符合的计入该类得到上界。存在零分母的分配时 `undefined_possible` 为真，所有分配均无定义时两端为 `null`。正式验收对应部分保留证据缺项。D1 的 100 个主样本、正负比例、一致性及灵敏度与特异度只按 `primary` 计算，`natural` 单列自然发生率。D10 的 `diagnostic` 为有错误类别和位置标注的自然失败，只取该清单计算类别和位置宏平均 F1。旧版先导 `report` 仍支持原有自然样本复算。逐规则统计命中、误报和漏报，按作品分组重抽样 5,000 次。涉及的作品不足两个或可计算重复不足 95% 时，区间留空。
 
 `report ROOT BIND OUTPUT --external external.json` 接收可选的 `experts`、`listening`、`frame`。前两者各含 `panel` 和 `judgments` 数组。参与者登记匿名 `id`、`role`、`consent`、`retention`、`compensation` 和 `anonymization`。专家另需 `background`。开发题再分发授权齐全时，`--blind` 导出 `case`、`request` 和 `score`，隐藏模型与自动判定。
 
