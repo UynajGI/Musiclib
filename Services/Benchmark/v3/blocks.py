@@ -5,6 +5,11 @@ import numpy as np
 from ..benchmark import digest
 
 
+DIF_PROTOCOL = 'joint-bh-v2'
+MEAN_GAPS = (0., .5)
+PROBABILITY_DIFFERENCE = .10
+
+
 def allocation(roster, items):
     assigned = [set(m['assigned']) for m in roster]
     return np.array([[i['id'] in row for i in items] for row in assigned], dtype=bool)
@@ -59,7 +64,8 @@ def joint_design(mask, roster, ids):
         focal['alternatives'] = alternatives
     fields = ('lineage', 'family', 'format', 'adapter')
     identity = digest([[m.get(k) for k in fields] for m in roster])
-    return dict(protocol='joint-bh-v1', roster_digest=identity, item_digest=digest(ids), blocks=describe(mask),
+    return dict(protocol=DIF_PROTOCOL, mean_gaps=list(MEAN_GAPS), probability_difference=PROBABILITY_DIFFERENCE,
+                roster_digest=identity, item_digest=digest(ids), blocks=describe(mask),
                 items=len(ids), pairs=pairs, missing=not bool(mask.all()), comparisons=len(ids)*len(pairs),
                 per_group=min((p['minimum_group'] for p in pairs), default=0))
 

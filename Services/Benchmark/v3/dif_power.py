@@ -6,6 +6,7 @@ import numpy as np
 from scipy.special import expit
 
 from ..benchmark import digest
+from .blocks import DIF_PROTOCOL, MEAN_GAPS, PROBABILITY_DIFFERENCE
 from .calibration import leave_one_out
 from .human import proportion
 from .irt import empirical, fit
@@ -39,9 +40,11 @@ def trial(job):
     target = 0
     labels = np.repeat([0,1], n)
     if block:
-        index, mask, labels, groups = block
+        index, mask, labels, groups, gap = block
         target = design['pairs'][index]['item_index']
     theta = rng.standard_normal(len(labels))
+    if block and gap is not None:
+        theta += np.where(labels >= 0, labels-.5, 0.) * gap
     difficulty = rng.uniform(-1.5,1.5,p)
     slopes = np.ones(p) if design['model']=='rasch' else np.exp(rng.normal(0,.2,p))
     logits = (theta[:,None]-difficulty)*slopes
@@ -57,6 +60,8 @@ def trial(job):
     row = dict(scenario=scenario, seed=seed, estimable=False, detected=False, material=False, false_discoveries=0, rejected=0)
     if block:
         row.update(pair=index, tested=0, hits=[], q=None, difference=None)
+        if gap is not None:
+            row.update(mean_gap=gap)
         if not use.all() or any(r['category'] != 'candidate' for r in empirical(y)):
             return row
     if not use[target] or use.sum()<3:
@@ -108,22 +113,41 @@ def joint_outcome(design, row):
                 rejected=len(hits), false_discoveries=len(set(hits)-alternatives))
 
 
+def stress_blocks(design):
+    protocol = design.get('protocol')
+    if protocol not in (None, 'joint-bh-v1', DIF_PROTOCOL):
+        raise ValueError('unknown DIF protocol')
+    gaps = (None,)
+    if protocol == DIF_PROTOCOL:
+        if (digest(design.get('mean_gaps')) != digest(MEAN_GAPS)
+                or design.get('probability_difference') != PROBABILITY_DIFFERENCE):
+            raise ValueError('invalid DIF stress design')
+        gaps = MEAN_GAPS
+    return [(index, gap) for index in range(len(design['pairs'])) for gap in gaps]
+
+
 def summarize(design, trials):
     if 'pairs' not in design:
+        if design.get('protocol') in ('joint-bh-v1', DIF_PROTOCOL):
+            raise ValueError('missing joint DIF pairs')
         return scenario_rates(design, trials)
+    blocks = stress_blocks(design)
     size = len(SCENARIOS)*design['runs']
-    if not design['pairs'] or len(trials)!=size*len(design['pairs']):
+    if not blocks or len(trials)!=size*len(blocks):
         raise ValueError('incomplete DIF blocks')
     rates = []
-    for index in range(len(design['pairs'])):
-        part = trials[index*size:(index+1)*size]
-        if any(row.get('pair')!=index for row in part):
-            raise ValueError('DIF pair changed')
-        if design.get('protocol') == 'joint-bh-v1':
+    for offset, (index, gap) in enumerate(blocks):
+        part = trials[offset*size:(offset+1)*size]
+        if any(row.get('pair')!=index or row.get('mean_gap')!=gap for row in part):
+            raise ValueError('DIF pair or mean gap changed')
+        if design.get('protocol') in ('joint-bh-v1', DIF_PROTOCOL):
             for row in part:
                 if any(row[k] != v for k,v in joint_outcome(design, row).items()):
                     raise ValueError('inconsistent joint DIF trial')
-        rates.append(scenario_rates(design, part))
+        rate = scenario_rates(design, part)
+        if gap is not None:
+            rate.update(pair=index, mean_gap=gap)
+        rates.append(rate)
     return dict(pairs=rates)
 
 
@@ -157,7 +181,13 @@ def run_blocks(design, workers, mask, roster, ids=None):
     if not plan['pairs'] or design['comparisons'] != plan['comparisons']:
         raise ValueError('DIF comparison count')
     labels = {key:[m[key] for m in roster] for key in ('family','format','adapter')}
-    groups = [(index, mask, pair_labels(roster, pair), labels) for index,pair in enumerate(plan['pairs'])]
+    if design.get('protocol') == 'joint-bh-v1':
+        plan['protocol'] = 'joint-bh-v1'
+        del plan['mean_gaps'], plan['probability_difference']
+    elif design.get('protocol', DIF_PROTOCOL) != DIF_PROTOCOL:
+        raise ValueError('unknown DIF protocol')
+    groups = [(index, mask, pair_labels(roster, plan['pairs'][index]), labels, gap)
+              for index, gap in stress_blocks(plan)]
     return execute(dict(design, **plan), workers, groups)
 
 
@@ -178,6 +208,7 @@ def main():
     groups = parser.add_mutually_exclusive_group(required=True)
     groups.add_argument('--per-group',type=int)
     groups.add_argument('--blocks','--roster',type=Path,nargs=2,metavar=('SOURCES','ROSTER'))
+    parser.add_argument('--protocol', choices=(DIF_PROTOCOL, 'joint-bh-v1'))
     parser.add_argument('--items',type=int,required=True)
     parser.add_argument('--comparisons',type=int,required=True)
     parser.add_argument('--missing',action='store_true')
@@ -185,7 +216,11 @@ def main():
     parser.add_argument('--runs',type=int,default=500)
     parser.add_argument('--seed',type=int,default=30000)
     args = parser.parse_args()
-    design = {k:v for k,v in vars(args).items() if k not in ('output','workers','blocks')}
+    design = {k:v for k,v in vars(args).items() if k not in ('output','workers','blocks','protocol')}
+    if args.protocol:
+        if not args.blocks:
+            parser.error('--protocol requires --roster')
+        design['protocol'] = args.protocol
     if args.blocks:
         from .blocks import registered_roster
         if args.missing:

@@ -87,7 +87,9 @@ def dif(y, theta, groups, ids):
                 response = y[mask, j]
                 row = dict(dimension=dimension, comparison=[str(left), str(right)], item=item,
                            n=len(group), minimum_group=int(min(group.sum(), len(group)-group.sum())),
-                           matched_difference=None, p=None, q=None, material=None)
+                           matched_difference=None, p=None, q=None, material=None, ability_gap=None)
+                if row['minimum_group']:
+                    row['ability_gap'] = float(abs(ability[group==1].mean() - ability[group==0].mean()))
                 rows.append(row)
                 if any((group == v).sum() < 5 or np.ptp(response[group == v]) == 0 for v in (0, 1)):
                     continue

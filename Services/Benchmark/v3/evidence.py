@@ -5,6 +5,7 @@ import numpy as np
 from scipy.stats import t
 
 from ..benchmark import digest
+from .blocks import DIF_PROTOCOL, MEAN_GAPS
 from .calibration import anchor_drift
 from .design import pool
 from .pilot import read, save
@@ -72,6 +73,26 @@ def quota_report(primary, design, settings):
                 assignment_matches=matched, ready=ready)
 
 
+def dif_metrics(summary):
+    rates = summary.get('pairs', [summary])
+    alternatives = [r[s] for r in rates for s in ('uniform', 'interaction')]
+    minima = {k:min(row[k]['estimate'] for row in alternatives) for k in ('detected', 'material')}
+    return dict(power=minima['detected'], rates=minima, null_fdr=max(r['null']['fdr'] for r in rates),
+                alternative_fdr=max(row['fdr'] for row in alternatives))
+
+
+def dif_criterion(ready, tests, evidence):
+    gaps = [r['ability_gap'] for r in tests if r.get('ability_gap') is not None]
+    covered = bool(tests and len(gaps) == len(tests) and all(0 <= gap <= max(MEAN_GAPS) for gap in gaps))
+    dimensions = {r['dimension'] for r in tests}
+    evidence.update(total=len(tests), unestimated=sum(r['q'] is None for r in tests),
+                    material=sum(r['material'] is True for r in tests), dimensions=sorted(dimensions),
+                    max_ability_gap=max(gaps, default=None), within_stress_range=covered)
+    return criterion(ready and covered and dimensions == {'family','format','adapter'} and not evidence['unestimated'],
+                     not evidence['material'] and (evidence['power'] or 0) >= .8
+                     and max(evidence['null_fdr'], evidence['alternative_fdr']) <= .05, evidence)
+
+
 def evaluate(primary, repeat, design, settings, power_report=None):
     checks = {}
     model = settings['model']
@@ -114,12 +135,9 @@ def evaluate(primary, repeat, design, settings, power_report=None):
             pass
     checks['anchors'] = criterion(bool(drift), bool(drift) and drift['stable_fraction'] >= .9, drift)
     tests = actual.get('dif', [])
-    by_dimension = {r['dimension'] for r in tests}
-    evidence = dict(total=len(tests), unestimated=sum(r['q'] is None for r in tests),
-                    material=sum(r['material'] is True for r in tests), dimensions=sorted(by_dimension))
     minimum = min((r['minimum_group'] for r in tests), default=0)
     ready = False
-    evidence.update(minimum_group=minimum, power=None)
+    evidence = dict(minimum_group=minimum, power=None)
     if power_report is not None:
         if (power_report.get("schema") != "musiclib.benchmark.v3.dif_power"
                 or digest(power_report) != settings.get("dif_power_digest")):
@@ -129,19 +147,13 @@ def evaluate(primary, repeat, design, settings, power_report=None):
         if digest(summary) != digest(power_report["summary"]):
             raise ValueError("DIF summary differs from trials")
         expected = primary.get('dif_design', {})
-        ready = (stable and d.get('protocol') == 'joint-bh-v1' and expected.get('protocol') == 'joint-bh-v1'
+        ready = (stable and d.get('protocol') == expected.get('protocol') == DIF_PROTOCOL
                  and digest({k:d.get(k) for k in expected}) == digest(expected)
                  and d['runs'] >= 500 and d['model'] == model and d['items'] == len(retained)
                  and d['comparisons'] == len(tests) and minimum == d['per_group'] >= 5
                  and d['missing'] == (settings.get('null_scenario') == 'missing'))
-        rates = summary.get('pairs', [summary])
-        power = {k:min(r[s][k]['estimate'] for r in rates for s in ('uniform', 'interaction'))
-                 for k in ('detected', 'material')}
-        evidence.update(design=d, summary=summary, power=min(power.values()), rates=power,
-                        null_fdr=max(r['null']['fdr'] for r in rates))
-    checks['dif'] = criterion(ready and by_dimension == {'family','format','adapter'} and not evidence['unestimated'],
-                              not evidence['material'] and (evidence['power'] or 0) >= .8
-                              and evidence['null_fdr'] <= .05, evidence)
+        evidence.update(design=d, summary=summary, **dif_metrics(summary))
+    checks['dif'] = dif_criterion(ready, tests, evidence)
     outstanding = [k for k, v in checks.items() if v['status'] != '通过']
     return dict(checks=checks, statistical_criteria=not outstanding, outstanding=outstanding,
                 calibration=primary, replication=repeat)

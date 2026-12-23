@@ -109,8 +109,26 @@ class StatisticsTest(unittest.TestCase):
         spec = result['design']
         self.assertFalse(spec['missing'])
         self.assertEqual([v['alternatives'] for v in spec['pairs']], [[0,2], [1], [0,2]])
-        self.assertEqual(len(result['trials']), 9)
+        self.assertEqual(spec['protocol'], 'joint-bh-v2')
+        self.assertEqual(spec['probability_difference'], .10)
+        self.assertEqual(spec['mean_gaps'], [0., .5])
+        self.assertEqual(len(result['trials']), 18)
+        self.assertEqual([(r['pair'], r['mean_gap']) for r in result['summary']['pairs']],
+                         [(i, gap) for i in range(3) for gap in (0., .5)])
         self.assertTrue(any(v['tested']==3*p for v in result['trials']))
+        old = run_blocks(dict(design, protocol='joint-bh-v1'), 1, mask, roster, ids)
+        self.assertEqual(len(old['trials']), 9)
+        self.assertEqual(summarize(old['design'], old['trials']), old['summary'])
+        self.assertEqual([{k:v for k,v in r.items() if k != 'mean_gap'} for r in result['trials']
+                          if not r['mean_gap']], old['trials'])
+        with self.assertRaisesRegex(ValueError, 'stress design'):
+            summarize(dict(spec, mean_gaps=[0.]), result['trials'])
+        with self.assertRaisesRegex(ValueError, 'stress design'):
+            summarize(dict(spec, probability_difference=.15), result['trials'])
+        with self.assertRaisesRegex(ValueError, 'mean gap'):
+            summarize(spec, [dict(result['trials'][0], mean_gap=.5), *result['trials'][1:]])
+        with self.assertRaisesRegex(ValueError, 'incomplete DIF blocks'):
+            summarize(spec, [r for r in result['trials'] if not r['mean_gap']])
         for row in result['summary']['pairs']:
             self.assertEqual(row['null']['fdr'], row['null']['any_false_positive']['estimate'])
         y, *_ = generate(42, n, p, 'rasch', 'normal')
@@ -135,6 +153,37 @@ class StatisticsTest(unittest.TestCase):
         self.assertTrue(blocked['design']['missing'])
         self.assertEqual(blocked['design']['pairs'][0]['item_index'], 3)
         self.assertEqual(blocked['design']['pairs'][0]['alternatives'], [0,2])
+
+    def test_dif_power_and_fdr_boundaries(self):
+        from Services.Benchmark.v3.dif_power import joint_outcome, scenario_rates
+        from Services.Benchmark.v3.evidence import dif_criterion, dif_metrics
+        from Services.Benchmark.v3.statistics import dif
+        design = dict(items=3, pairs=[dict(item_index=0, alternatives=[0])], comparisons=3, seed=0, runs=20)
+        trials = []
+        for scenario in ('null', 'uniform', 'interaction'):
+            for seed in range(20):
+                detected = scenario != 'null' and seed < 16
+                hits = ([0] if detected else []) + ([2] if seed == 19 else [])
+                row = dict(pair=0, tested=3, seed=seed, scenario=scenario, hits=hits,
+                           q=.05 if detected else .051, difference=.099)
+                trials.append(dict(row, **joint_outcome(design, row)))
+        metrics = dif_metrics(scenario_rates(design, trials))
+        self.assertEqual(metrics['rates'], dict(detected=.8, material=0.))
+        self.assertEqual(metrics['power'], .8)
+        self.assertEqual(metrics['alternative_fdr'], .05)
+        self.assertEqual(metrics['null_fdr'], .05)
+        labels = np.repeat([0,1], 200)
+        groups = {dimension:labels for dimension in ('family','format','adapter')}
+        theta = np.tile(np.linspace(-2, 2, 200), 2)
+        response = np.tile(np.random.default_rng(315).binomial(1, .5, 200), 2)
+        tests = dif(response[:, None], theta[:, None], groups, ['item'])
+        self.assertEqual(dif_criterion(True, tests, metrics.copy())['status'], '通过')
+        for field in ('null_fdr', 'alternative_fdr'):
+            self.assertEqual(dif_criterion(True, tests, {**metrics, field:.051})['status'], '未通过')
+        self.assertEqual(dif_criterion(True, tests, dict(metrics, power=.799))['status'], '未通过')
+        shifted = dif(response[:, None], (theta+.6*labels)[:, None], groups, ['item'])
+        self.assertAlmostEqual(shifted[0]['ability_gap'], .6)
+        self.assertEqual(dif_criterion(True, shifted, metrics.copy())['status'], '证据不足')
 
     def test_statistics(self):
         from Services.Benchmark.v3.evidence import prediction_power
