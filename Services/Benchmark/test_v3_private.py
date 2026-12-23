@@ -378,7 +378,11 @@ class PrivateTest(unittest.TestCase):
                 assignments(records,[model,dict(subset,unsupported=subset['assigned'][:1])])
             assignments(records,[model,subset])
             rows = [r for r in all_rows if r['lineage']=='single' or r['id'] in subset['assigned']]
+            from Services.Benchmark.v3.native_io import encode
+            with self.assertRaisesRegex(ValueError, 'format'):
+                assignments(records, [model, dict(subset, native_format='midi')])
             logs = [dict(lineage=r['lineage'], id=r['id'], request=r['response']['request'], lost_fields=[],
+                         native=encode(r['response']['score'], 'ScoreData'),
                          score_sha256=digest(r['response']['score']),roundtrip=r['response']['score'])
                     for r in rows if r['id'] in subset['assigned']]
             dif = conclusion['irt']['checks']['dif']

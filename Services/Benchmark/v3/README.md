@@ -137,6 +137,10 @@ python -m Services.Benchmark.v3.evidence "$PRIVATE" "$LOCK" receipts.json eviden
 
 D6 以已核验模型名册中各 `assigned` 的交集作为共同任务。全量首答核对每条分配，四轨比较只使用共同任务。分配不完整的模型须预先在名册中列明 `unsupported` 不支持的题号数组，无不支持题时填空数组。评测端分别统计不支持比例和其余计划未分配题数。`evidence.tracks.raw` 为共同任务逐模型提供 `lineage`、`id`、首次提交中的 `request`、`score_sha256`、`roundtrip` 和 `lost_fields`。无返回谱面时 `roundtrip` 为 `null`，摘要取 `digest(None)`。原始谱面和用量从封存首答读取。
 
+模型内部表示登记在 `format`，评分接口 `output_format` 固定为 `ScoreData`，传输格式 `native_format` 取 `ScoreData`（默认）、`musicxml` 或 `lilypond`。对共同任务的每份返回谱，原始轨记录及另外三轨每条 `calls` 记录均须提供 `native`，包括未选中的候选。无谱时省略或填 `null`。在传输端用 `Services.Benchmark.v3.native_io.encode(score, name)` 生成载荷，保留 `format`、原始字节的 Base64 `bytes`、`bytes_sha256`、`source_sha256`、分声部的 `ids` 与 `durations` 及两者的 `*_sha256`。评测端读取实际字节，逐声部逐事件核对音高拼写和有理时值；记谱格式用附表恢复原编号及未约分时值，再比较完整评分谱摘要。
+
+冻结前从来源清单选取非空子集 `sources`，调用 `native_io.build_package(sources)`，把 `native_io.registration(package)` 写入 `settings.native_io`，包本身放入 `evidence.tracks.native_io`。参考包覆盖 MusicXML、LilyPond 和 MIDI。MIDI 只比较各轨结束时间及发声音符的轨号、键号、起止 tick，无法表示的来源须复现写入错误；MIDI 不用于评分。
+
 `settings.rule_cases` 在冻结前按规则登记 `legal`、`violation`、`boundary`、`missing`、`outside` 五类独立检查。每条登记 `rule`、`kind`、`id` 和谱面摘要 `score`。`id` 指向开发或分布外任务，`evidence.rule_scores` 存放摘要到实际谱面的映射。对 `range` 和先导 `steps` 直接核对上下界与音程，其他规则的临界条目另登记 `criterion` 和实际规则检查行的 `check` 摘要。判定重新运行评分器，不读取外部通过标签。`outside` 要求评分器给出不适用，`missing` 要求解析失败或判据缺失。
 
 正式 D2 要求已完成复校锚题和可估计性核验。校准组分别拟合参考卷和目标卷，两卷各加入同一组登记锚题，按锚题难度链接。目标卷的难度转换为 `A*b+B`，斜率转换为 `a/A`。剔除计分中的全部锚题后，按同一标准正态先验计算留出谱系的两卷 EAP。至少三个留出家族，各谱系在两卷非锚题上均有完整作答。按家族配对、各卷来源独立重抽 5,000 次，固定题参，报告绝对一致性 ICC 和能力差区间。任一卷拟合触边、来源重叠或链接无法识别时保留缺项。

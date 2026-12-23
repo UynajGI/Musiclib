@@ -2,6 +2,7 @@ from collections import Counter
 
 from ..benchmark import digest, task_request
 from .bank import score_response
+from .native_io import verify as verify_native_io, verify_response
 from .registry import REGISTRY
 from .report import dimension
 
@@ -10,7 +11,7 @@ USAGE = ('elapsed_ns', 'cpu_ns', 'tokens', 'cost')
 TOOLS = {'sampling': [], 'feedback_repair': ['diagnostics'], 'tool_assisted': ['hard_rule_filter']}
 
 
-def track_result(task, track, budget, entry):
+def track_result(task, track, budget, entry, native_format='ScoreData'):
     if (entry['budget'] != budget or budget['track'] != track or budget['tools'] != TOOLS[track]
             or budget['max_events'] != task['budget']['max_events']
             or type(budget['candidates']) is not int or budget['candidates'] < 1
@@ -32,6 +33,7 @@ def track_result(task, track, budget, entry):
         usage.update({k:call[k] for k in USAGE})
         if track == 'feedback_repair' and index == 1 and call['feedback'] != digest(feedback):
             raise ValueError('feedback mismatch')
+        verify_response(call.get('native'), score, native_format)
         if call['status'] != 'returned':
             if score is not None or call['status'] not in ('infrastructure','invalid','refused','timeout'):
                 raise ValueError('call status')
@@ -60,7 +62,8 @@ def track_result(task, track, budget, entry):
                 calls=len(outcomes), over_budget=exceeded)
 
 
-def fairness(rows, tasks, roster, settings, tracks, dif):
+def fairness(rows, tasks, roster, settings, tracks, dif, sources=None):
+    formats = {m['lineage']: m.get('native_format', 'ScoreData') for m in roster}
     missing, failures = [], []
     if not rows or any(r['audit']['success']=='infrastructure' for r in rows):
         missing.append('incomplete response roster')
@@ -97,6 +100,27 @@ def fairness(rows, tasks, roster, settings, tracks, dif):
                     or record.get('score_sha256')!=digest(response['score'])
                     or 'roundtrip' not in record or digest(record['roundtrip'])!=digest(response['score'])):
                 failures.append('raw adapter roundtrip:'+':'.join(key))
+            try:
+                verify_response(record.get('native'), response['score'], formats[row['lineage']])
+            except (KeyError, TypeError, ValueError, ArithmeticError) as error:
+                failures.append('raw adapter roundtrip:'+':'.join(key)+':'+str(error))
+    native_summary = None
+    native_package = tracks.get('native_io')
+    native_registration = settings.get('native_io')
+    if not native_package or not native_registration or sources is None:
+        missing.append('native format roundtrip evidence')
+    else:
+        source_map = {source['id']: source for source in sources}
+        registered_ids = native_registration.get('sources', []) if isinstance(native_registration, dict) else []
+        if (not isinstance(registered_ids, list) or not registered_ids
+                or any(name not in source_map for name in registered_ids)):
+            missing.append('native format source roster')
+        else:
+            try:
+                native_summary = verify_native_io(native_package, [source_map[name] for name in registered_ids],
+                                                  native_registration)
+            except (KeyError, TypeError, ValueError) as error:
+                failures.append('native format roundtrip:'+str(error))
     totals = {'raw':dict(n=len(comparison), calls=len(comparison), successes=sum(r['audit']['success']==1 for r in comparison),
                          usage={k:sum(r['response'][k] for r in comparison) for k in USAGE})}
     for track in REGISTRY['tracks']:
@@ -110,11 +134,11 @@ def fairness(rows, tasks, roster, settings, tracks, dif):
         checked = []
         for entry in entries:
             try:
-                observed = track_result(tasks[entry['id']], track, budget, entry)
+                observed = track_result(tasks[entry['id']], track, budget, entry, formats[entry['lineage']])
             except KeyError as exc:
                 missing.append(f'{track} log:{exc}')
                 continue
-            except ValueError as exc:
+            except (ValueError, TypeError, ArithmeticError) as exc:
                 failures.append(f'{track}:{entry["lineage"]}:{entry["id"]}:{exc}')
                 continue
             if observed['incomplete']:
@@ -124,5 +148,5 @@ def fairness(rows, tasks, roster, settings, tracks, dif):
                              successes=sum(r['success'] for r in checked), over_budget=sum(r['over_budget'] for r in checked),
                              usage={k:sum(r['usage'][k] for r in checked) for k in USAGE})
     return dimension(dict(n=len(rows), registered=len(roster), common=len(common), comparison_n=len(comparison),
-                          common_digest=digest(sorted(common)), support=support, tracks=totals),
-                     sorted(set(missing)), failures)
+                          common_digest=digest(sorted(common)), support=support, tracks=totals,
+                          native_formats=formats, native_io=native_summary), sorted(set(missing)), failures)

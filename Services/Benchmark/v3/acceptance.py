@@ -598,7 +598,8 @@ def assess(manifest, binding, tasks, rows, cases, scale, external, receipts, ker
                               [k for k,v in checks.items() if v["status"]=="未通过"])
     results['D4'] = coverage(records, tasks, settings, rows, roster)
     results["D5"] = representativeness(records,settings,external.get("reviews",{}),rows)
-    results['D6'] = fairness(rows, tasks, roster, settings, external.get('tracks', {}), checks['dif'])
+    results['D6'] = fairness(rows, tasks, roster, settings, external.get('tracks', {}), checks['dif'],
+                            manifest['records'])
     results['D7'], injections = robustness(tasks, external.get('controls', []), settings.get('unseen'),
                                             external.get('unseen'))
     results["D8"] = isolation(manifest,external.get("isolation",{}),receipts)

@@ -35,6 +35,7 @@ class PilotTest(unittest.TestCase):
             output = tracks(bank, tasks, runs, 17)
             from Services.Benchmark.benchmark import digest, task_request
             from Services.Benchmark.v3.fairness import track_result
+            from Services.Benchmark.v3.native_io import encode
             from Services.Benchmark.v3.pilot import BUDGET
             import json
             for row in output['rows']:
@@ -45,7 +46,7 @@ class PilotTest(unittest.TestCase):
                 task = dict(tasks[row['id']], budget=BUDGET)
                 request = digest(task_request(task, budget))
                 scores = [d['raw']['score'] for d in row['draws']]
-                calls = [dict(request=request, status='returned', score_sha256=digest(score),
+                calls = [dict(request=request, status='returned', score_sha256=digest(score), native=encode(score, 'ScoreData'),
                               elapsed_ns=d['raw']['elapsed_ns']+(d['checker_ns'] if track=='tool_assisted' else 0),
                               cpu_ns=d['raw']['cpu_ns'], tokens=0, cost=0, roundtrip=json.loads(json.dumps(score)))
                          for score,d in zip(scores,row['draws'],strict=True)]

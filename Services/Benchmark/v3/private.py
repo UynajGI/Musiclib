@@ -6,6 +6,7 @@ from pathlib import Path
 from ..benchmark import digest, task_request
 from .bank import imported_task, item, score_response, source_graph
 from .calibration import analyze, matrix
+from .native_io import TRANSPORTS
 from .pilot import BUDGET, protocol as pilot_protocol, read, save
 
 
@@ -42,7 +43,8 @@ def assignments(records, roster):
     for m in roster:
         if not all(isinstance(m.get(k), str) and m[k].strip() for k in ('lineage','family','weights','pretraining','format','adapter','license','configuration')):
             raise ValueError('missing model provenance')
-        if m['track'] != 'raw' or m.get('output_format', 'ScoreData') != 'ScoreData' or m['exposure'] not in ('verified', 'unknown'):
+        if (m['track'] != 'raw' or m.get('output_format', 'ScoreData') != 'ScoreData'
+                or m.get('native_format', 'ScoreData') not in TRANSPORTS or m['exposure'] not in ('verified', 'unknown')):
             raise ValueError('unknown track, format or exposure')
         if not set(m['assigned']) <= keys or len(set(m['assigned'])) != len(m['assigned']) or not m['assigned']:
             raise ValueError('invalid assignment')
