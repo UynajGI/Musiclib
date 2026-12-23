@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 import tempfile
@@ -308,6 +309,33 @@ class PrivateTest(unittest.TestCase):
         from Services.Benchmark.v3.bank import imported_task
         with self.assertRaisesRegex(ValueError, 'development must be a boolean'):
             imported_task(damaged)
+
+    def test_local_certificates_without_external_kernel(self):
+        from Services.Benchmark.v3.acceptance import replay_fields, reproduction
+        from Services.Benchmark.v3.bank import item, score_response
+        from Services.Benchmark.v3.certificates import export_rows
+        source = next(r for r in synthetic(10, 315) if r['split'] == 'reference')
+        task, score = item(source), source['score']
+        tasks = {source['id']: task}
+        rows = [dict(id=source['id'], family='witness', lineage='witness', response=dict(score=score),
+                     audit=score_response(task, score))]
+        fields = replay_fields(digest(tasks), rows, {}, {}, {})
+        root = os.environ.get('COMPOSER_LEAN_ROOT')
+        with tempfile.TemporaryDirectory() as temp:
+            archive = export_rows(tasks, rows, Path(temp)/'certificates', Path(root) if root else None)
+        self.assertEqual(len(archive['entries']), 1)
+        self.assertEqual(archive['audited'], int(bool(root)))
+        local = archive['entries']
+        result = reproduction(rows, tasks, {}, fields, local)
+        self.assertEqual(result['status'], '证据不足')
+        self.assertIn('external kernel audit', result['missing'])
+        self.assertEqual(result['failures'], [])
+        conflict = reproduction(rows, tasks, dict(kernel={}), fields, local)
+        self.assertEqual(conflict['status'], '未通过')
+        self.assertIn('kernel replay mismatch', conflict['failures'])
+        matched = reproduction(rows, tasks, dict(kernel=local), fields, local)
+        self.assertEqual(matched['failures'], [])
+        self.assertNotIn('external kernel audit', matched['missing'])
 
     def test_competing_submissions(self):
         with tempfile.TemporaryDirectory() as temp:

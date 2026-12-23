@@ -635,10 +635,15 @@ def reproduction(rows, tasks, evidence, fields, kernel=None):
         for key in fields:
             if next(differences(snapshots[0].get(key), snapshots[1].get(key), tolerance, key), None):
                 failures.append('snapshot disagreement:'+key)
-    audits = evidence.get("kernel", {})
     if kernel is None:
         missing.append("independent Lean execution")
-    elif digest(kernel) != digest(audits):
+    audits = evidence.get("kernel", {})
+    if 'kernel' not in evidence:
+        missing.append('external kernel audit')
+    elif not isinstance(audits, dict):
+        failures.append('invalid external kernel audit')
+        audits = {}
+    elif kernel is not None and digest(kernel) != digest(audits):
         failures.append("kernel replay mismatch")
     certificates = set()
     for r in rows:
