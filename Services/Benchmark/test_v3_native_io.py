@@ -40,6 +40,20 @@ class NativeFormatTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'ID'):
             encode(score, 'ScoreData')
 
+    def test_duplicate_scoredata_fields_after_rehash(self):
+        score = build_score([[60, 61]])
+        native = encode(score, 'ScoreData')
+        raw = base64.b64decode(native['bytes'])
+        for key, duplicate in ((b'"voices":', b'"voices":[],'), (b'"id":', b'"id":"another",'),
+                               (b'"letter":', b'"letter":"B",'), (b'"pitch":', b'"p\\u0069tch":null,')):
+            changed = raw.replace(key, duplicate+key, 1)
+            self.assertNotEqual(changed, raw)
+            self.assertEqual(json.loads(changed), score)
+            payload = dict(native, bytes=base64.b64encode(changed).decode(),
+                           bytes_sha256=hashlib.sha256(changed).hexdigest())
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'duplicate ScoreData field'):
+                verify_response(payload, score, 'ScoreData')
+
     def test_projection_end_ticks_and_unrepresentable_duration(self):
         score = build_score([[60, None], [None, None]])
         other = build_score([[dict(pitch=60, duration=[1, 7])]])

@@ -67,13 +67,20 @@ def build_package(sources):
     return dict(schema='musiclib.benchmark.v3.native-io', records=records)
 
 
+def unique_fields(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError('duplicate ScoreData field')
+    return result
+
+
 def decode(record, name):
     try:
         raw = base64.b64decode(record['bytes'], validate=True)
         if hashlib.sha256(raw).hexdigest() != record['bytes_sha256']:
             raise ValueError('original bytes digest')
         if name == 'ScoreData':
-            return json.loads(raw.decode('utf-8'))
+            return json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
         return FORMATS[name].read(raw)
     except (ValueError, TypeError, AttributeError, ArithmeticError, ParseError,
             OSError, EOFError, RecursionError, struct.error, LookupError) as error:
