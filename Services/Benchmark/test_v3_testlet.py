@@ -1,4 +1,5 @@
 import unittest
+from dataclasses import replace
 
 import numpy as np
 from scipy.integrate import quad_vec
@@ -23,6 +24,46 @@ class TestletTest(unittest.TestCase):
         np.testing.assert_allclose(pred.probability, weights @ expit(logits), atol=1e-12)
         np.testing.assert_allclose(pred.theta, weights @ z, atol=1e-12)
         np.testing.assert_allclose(pred.conditional_sd**2, weights @ (z**2) - pred.theta**2, atol=1e-12)
+
+    def test_information_matches_rasch_and_updates_zones(self):
+        y = np.tile([[0, 0, 1, 1], [1, 1, 0, 0]], (1, 12))
+        rasch = irt.fit(y, 'rasch')
+        model = testlet.fit(y, ['b', 'a']*24)
+        baseline = replace(model, b=rasch.b, sigma=np.zeros(2)).information()
+        expected = rasch.information()
+        self.assertEqual(baseline['grid'], expected['grid'])
+        self.assertEqual(np.shape(baseline['groups']), (17, 2))
+        for key in ('total', 'se', 'zone_fractions'):
+            np.testing.assert_allclose(baseline[key], expected[key], rtol=0., atol=1e-13)
+        self.assertTrue(baseline['adequate'])
+        dependent = replace(model, b=rasch.b, sigma=np.array([4.98, 0.])).information()
+        self.assertEqual(dependent['zone_fractions'], [.4, 1., .4])
+        self.assertFalse(dependent['adequate'])
+        groups = np.asarray(dependent['groups'])
+        np.testing.assert_allclose(groups[:, 1], np.asarray(baseline['groups'])[:, 1], atol=1e-13)
+        np.testing.assert_allclose(groups.sum(1), dependent['total'], atol=1e-13)
+        np.testing.assert_allclose(groups.sum(1)**-.5, dependent['se'], atol=1e-13)
+
+    def test_group_information_against_integrated_patterns(self):
+        y = np.indices((2,)*6).reshape(6, -1).T
+        model = testlet.fit(y, [9, 2]*3)
+        b = np.array([.3, -.8, 1.5, -.9, -.1, 1.2])
+        sigma = np.array([4.98, .65])
+        result = replace(model, b=b, sigma=sigma).information()
+        grid = np.asarray(result['grid'])
+        groups = np.asarray(result['groups'])
+        self.assertTrue(np.all((groups > 0.) & (groups <= sigma**-2)))
+        patterns = np.indices((2,)*3).reshape(3, -1).T
+        for j, scale in enumerate(sigma):
+            def integrand(u):
+                p = expit(grid[:, None] + scale*u - b[j::2])
+                mass = np.where(patterns[:, None, :], p, 1-p).prod(2)
+                density = np.exp(-.5*u**2)/np.sqrt(2*np.pi)
+                return density*np.stack((mass, mass*u/scale))
+
+            integral, _ = quad_vec(integrand, -np.inf, np.inf, epsabs=1e-13, epsrel=1e-12)
+            mass, slope = integral
+            np.testing.assert_allclose(groups[:, j], (slope**2/mass).sum(0), atol=1e-11, rtol=0.)
 
     def test_full_cartesian_integral(self):
         z, lw = irt.quadrature(15)

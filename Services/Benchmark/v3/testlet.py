@@ -32,6 +32,50 @@ class Fit:
     def predict_fixed(self, y, reference):
         return predict_fixed(y, reference, self.groups, self.b, self.sigma, self.nodes)
 
+    def information(self):
+        grid = np.arange(-2, 2.01, .25)
+        groups = np.empty((len(grid), len(self.group_labels)))
+        for j, (label, scale) in enumerate(zip(self.group_labels, self.sigma, strict=True)):
+            items = [i for i, group in enumerate(self.groups) if group == label]
+            groups[:, j] = _group_information(grid, self.b[items], scale, self.nodes)
+        total = groups.sum(1)
+        se = total**-.5
+        zones = [grid < -.75, abs(grid) <= .75, grid > .75]
+        fractions = [float(np.mean(se[mask] <= .5)) for mask in zones]
+        return dict(grid=grid.tolist(), groups=groups.tolist(), total=total.tolist(), se=se.tolist(),
+                    zone_fractions=fractions, adequate=min(fractions) >= .8)
+
+
+def _score_distribution(h, b):
+    # Conditional on the Rasch total, the response pattern is independent of h.
+    p = expit(h[:, None] - b)
+    mass = np.zeros((len(h), len(b)+1))
+    mass[:, 0] = 1.
+    for j, chance in enumerate(p.T, 1):
+        q = chance[:, None]
+        mass[:, 1:j+1] = mass[:, 1:j+1]*(1-q) + mass[:, :j]*q
+        mass[:, 0] *= 1-chance
+    return mass, mass * (np.arange(len(b)+1) - p.sum(1, keepdims=True))
+
+
+def _group_information(grid, b, scale, nodes):
+    if scale == 0.:
+        p = expit(grid[:, None] - b)
+        return (p * (1-p)).sum(1)
+    if scale < min(1., 3./np.sqrt(len(b))):
+        z, lw = quadrature(nodes)
+        h = (grid[:, None] + scale*z).ravel()
+        mass, slope = (np.exp(lw) @ table.reshape(len(grid), len(z), -1)
+                       for table in _score_distribution(h, b))
+    else:
+        step = min(.1, 1./np.sqrt(len(b)))
+        radius = int(np.ceil((grid[-1] + 10*scale)/step))
+        h = step*np.arange(-radius, radius+1)
+        squared = ((h - grid[:, None])/scale)**2
+        kernel = np.exp(-.5*squared) * (step/(scale*np.sqrt(2*np.pi)))
+        mass, slope = (kernel @ table for table in _score_distribution(h, b))
+    return np.divide(slope**2, mass, out=np.zeros_like(mass), where=mass > 0).sum(1)
+
 
 def _patterns(x, m, groups):
     if isinstance(groups, (str, bytes)) or len(groups) != x.shape[1]:
