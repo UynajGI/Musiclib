@@ -273,6 +273,10 @@ def coverage_provenance(record, task):
     return issues, absent
 
 
+def form_counts():
+    return Counter(reference=0, target=0)
+
+
 def coverage(records, tasks, settings, rows, roster=()):
     from .bank import source_graph
     source_graph(records)
@@ -321,7 +325,8 @@ def coverage(records, tasks, settings, rows, roster=()):
                     assignments={key:len(value) for key,value in assignments.items() if key in expected_ids})
     for cell in cells + challenges:
         members = [r for r in records if r.get('axes') == cell and not any(provenance[r['id']])]
-        counts = Counter(r['split'] for r in members)
+        counts = form_counts()
+        counts.update(r['split'] for r in members)
         core = cell in cells
         if core and min(counts['reference'], counts['target']) < 20:
             failures.append('quota:'+digest(cell))
@@ -347,8 +352,8 @@ def coverage(records, tasks, settings, rows, roster=()):
     for record in records:
         if record.get('axes') in cells + challenges and any(provenance[record['id']]):
             missing.append('unverified cell member:'+record['id'])
-    scales = defaultdict(Counter)
-    counts = Counter()
+    scales = defaultdict(form_counts)
+    counts = form_counts()
     for record in records:
         scale = record.get('scale', 'melody')
         if not isinstance(scale, str) or not scale.strip():

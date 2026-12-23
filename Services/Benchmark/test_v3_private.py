@@ -437,6 +437,10 @@ class PrivateTest(unittest.TestCase):
             self.assertEqual(audit_status['status'], '证据不足')
             self.assertIn('independent Lean execution', audit_status['missing'])
             self.assertIn('kernel replay mismatch', reproduction(rows, tasks, logs, fields, {})['failures'])
+            coverage = evidence['dimensions']['D4']
+            self.assertIn('unregistered cell', coverage['missing'])
+            self.assertEqual(coverage['metrics']['counts'], {'reference':0, 'target':0})
+            self.assertEqual(coverage['metrics']['subscales']['melody'], {'reference':0, 'target':0})
             evidence['dimensions']['D4']['metrics']['counts']['target'] += 1
             self.assertIn('replay mismatch:0:dimensions', reproduction(rows, tasks, logs, fields)['failures'])
             next(iter(archive['entries'].values()))['names'] = []

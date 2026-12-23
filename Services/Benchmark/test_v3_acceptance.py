@@ -224,7 +224,9 @@ class FormalTest(unittest.TestCase):
         baseline = coverage(records, tasks, settings, rows, roster)
         self.assertEqual(baseline['failures'], [])
         self.assertEqual(len(baseline['metrics']['cells']), 6)
+        self.assertEqual(baseline['metrics']['counts'], {'reference':120, 'target':120})
         for group in baseline['metrics']['cells']:
+            self.assertEqual(group['counts'], {'reference':20, 'target':20})
             for form in ('reference','target'):
                 self.assertEqual(group['observed'][form]['sources'], 20)
                 self.assertEqual(group['difficulty'][form], ['easy','hard'])
@@ -245,7 +247,8 @@ class FormalTest(unittest.TestCase):
             altered = dict(settings, core=[{**c, axis:value} for c in PILOT_CORE])
             report = coverage(changed, tasks, altered, rows, roster)
             self.assertEqual(sum(v.startswith(expected+':') for v in report['failures']), 240)
-            self.assertEqual(report['metrics']['counts'], {})
+            self.assertEqual(report['metrics']['counts'], {'reference':0, 'target':0})
+            self.assertTrue(all(group['counts'] == {'reference':0, 'target':0} for group in report['metrics']['cells']))
             self.assertTrue(all(not group['observed'][form]['responses'] for group in report['metrics']['cells']
                                 for form in ('reference', 'target')))
         altered = dict(records[0], level='L3' if records[0]['level']=='L1' else 'L1')
