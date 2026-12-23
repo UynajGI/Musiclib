@@ -135,7 +135,17 @@ class StatisticsTest(unittest.TestCase):
         items = [dict(id=k, source=k, parent=k, scale='s', form='reference' if i < 3 else 'target')
                  for i,k in enumerate(ids)]
         outcomes = {(str(i),str(j)):int(v) for i,r in enumerate(y) for j,v in enumerate(r)}
-        actual = analyze(roster, items, outcomes, 50, 1)['dif_design']
+        from Services.Benchmark.v3.evidence import aligned_dif_tests
+        observed = analyze(roster, items, outcomes, 50, 1)
+        actual = observed['dif_design']
+        tests = observed['fits']['rasch']['dif']
+        self.assertTrue(aligned_dif_tests(tests, actual['pairs'], ids))
+        self.assertFalse(aligned_dif_tests(tests, actual['pairs'], ids[::-1]))
+        self.assertFalse(aligned_dif_tests(tests[:p]+tests[:p]+tests[2*p:], actual['pairs'], ids))
+        for names in (['0','0'], ['0',''], ['0'], ['1','0']):
+            pairs = [dict(actual['pairs'][0], comparison=names), *actual['pairs'][1:]]
+            altered = [dict(t, comparison=names) for t in tests[:p]] + tests[p:]
+            self.assertFalse(aligned_dif_tests(altered, pairs, ids))
         self.assertEqual(actual, {k:spec[k] for k in actual})
         self.assertNotEqual(actual, joint_design(mask, roster[::-1], ids))
         self.assertNotEqual(actual, joint_design(mask, roster, ids[::-1]))

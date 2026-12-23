@@ -81,6 +81,21 @@ def dif_metrics(summary):
                 alternative_fdr=max(row['fdr'] for row in alternatives))
 
 
+def aligned_dif_tests(tests, pairs, items):
+    if not pairs or not items or len(tests) != len(pairs)*len(items):
+        return False
+    expected = []
+    for pair in pairs:
+        labels = pair.get('comparison')
+        if (not isinstance(labels, list) or len(labels) != 2
+                or not all(isinstance(label, str) and label.strip() for label in labels)
+                or labels[0] >= labels[1]):
+            return False
+        expected.extend((pair['dimension'], labels, item) for item in items)
+    observed = [(row['dimension'], row.get('comparison'), row.get('item')) for row in tests]
+    return observed == expected and len({digest(key) for key in expected}) == len(expected)
+
+
 def dif_criterion(ready, tests, evidence):
     gaps = [r['ability_gap'] for r in tests if r.get('ability_gap') is not None]
     covered = bool(tests and len(gaps) == len(tests) and all(0 <= gap <= max(MEAN_GAPS) for gap in gaps))
@@ -137,7 +152,9 @@ def evaluate(primary, repeat, design, settings, power_report=None):
     tests = actual.get('dif', [])
     minimum = min((r['minimum_group'] for r in tests), default=0)
     ready = False
-    evidence = dict(minimum_group=minimum, power=None)
+    expected = primary.get('dif_design', {})
+    aligned = aligned_dif_tests(tests, expected.get('pairs', []), primary.get('calibrated_items', []))
+    evidence = dict(minimum_group=minimum, power=None, aligned_tests=aligned)
     if power_report is not None:
         if (power_report.get("schema") != "musiclib.benchmark.v3.dif_power"
                 or digest(power_report) != settings.get("dif_power_digest")):
@@ -146,8 +163,7 @@ def evaluate(primary, repeat, design, settings, power_report=None):
         summary = power_summary(d, power_report["trials"])
         if digest(summary) != digest(power_report["summary"]):
             raise ValueError("DIF summary differs from trials")
-        expected = primary.get('dif_design', {})
-        ready = (stable and d.get('protocol') == expected.get('protocol') == DIF_PROTOCOL
+        ready = (stable and aligned and d.get('protocol') == expected.get('protocol') == DIF_PROTOCOL
                  and digest({k:d.get(k) for k in expected}) == digest(expected)
                  and d['runs'] >= 500 and d['model'] == model and d['items'] == len(retained)
                  and d['comparisons'] == len(tests) and minimum == d['per_group'] >= 5
