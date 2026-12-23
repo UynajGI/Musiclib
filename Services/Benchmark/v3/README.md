@@ -95,6 +95,24 @@ DIF 使用剔除当前题后的能力匹配，联合检验组别主效应与能�
 
 在 `settings.dif_power_digest` 登记命令返回的摘要，向 `evidence` 或 `acceptance` 传 `--dif-power FILE`。验收核对名册、分配、题号顺序、组对及注入列。每个组对、每档均值差、每种场景至少 500 次。全空及两种备择的 FDR 均须 ≤ 0.05。功效取所有组对、两档均值差和两个备择场景中最低的 `detected`（q ≤ 0.05）检出率，须 ≥ 0.80。另报 `material`（q ≤ 0.05 且绝对概率差 ≥ 0.10）检出率。实答仍要求无 `material` 项。逐条核对实答检验的维度、两个不同的有效组标签及题号，缺失、重复或顺序错配均记为证据不足。剔除本题后按实际作答者计算两组能力后验均值（EAP）的组均值差，`within_stress_range` 仅描述模拟范围覆盖情况。绝对差超过 0.5、差值缺失或缺少两档压力试验时均记为证据不足；范围内仍须核验分组、作答分配和完整统计条件。
 
+## Rasch 题组随机效应（开发研究）
+
+`testlet` 用于研究局部依赖，尚未接入正式验收。每个谱系的共同能力 θ 与各题组效应 `u_g` 相互独立，均服从标准正态分布。同组题共享随机偏移 `σ_g u_g`，题 i 的通过概率为 `expit(θ + σ_g u_g − b_i)`。难度 b 限于 [−6, 6]，题组标准差 σ 限于 [0, 6]。共同能力默认用 61 个 Gauss–Hermite 节点积分；组内小尺度用 Gauss–Hermite 积分，大尺度改用等距网格上的正态卷积。
+
+```python
+from Services.Benchmark.v3 import testlet
+
+model = testlet.fit(calibration, groups)
+prediction = model.predict_fixed(retest, reference)
+information = model.information()
+```
+
+`calibration` 和 `retest` 的行对应谱系，列对应同一顺序的题目。通过记 1、失败记 0、缺失记 `NaN`。`groups` 按列给出非空字符串或整数标签。校准至少需要两个题组，每组至少有一对题由同一谱系共同作答，每题须同时有通过和失败记录。检查 `model.converged`、`b_boundary` 和 `sigma_boundary`，按 `model.group_labels` 的首次出现顺序读取 `model.sigma`。
+
+`reference` 是逐题布尔掩码。固定题参后仅以标为真的已答题更新后验，`prediction.probability` 返回所有题的预测概率。`observed` 为每行参考题实答数；为零时共同能力后验均值 `theta` 为 0，条件标准差 `conditional_sd` 为 1。已有参数可直接调用 `testlet.predict_fixed(retest, reference, groups, b, sigma, nodes)`。
+
+`information()` 在固定参数下按各题组总分的边际概率及其对 θ 的导数计算信息量，再跨组求和。`grid` 从 −2 至 2，步长 0.25；`groups` 为 17 行、每组一列，`total` 为总信息，`se` 为总信息平方根的倒数。`zone_fractions` 依次给出 θ < −0.75、|θ| ≤ 0.75、θ > 0.75 各区间内 `se ≤ 0.5` 的网格点比例，三区均达到 0.80 时 `adequate` 为真。
+
 ## 私有提交与复校
 
 私有评测可在来源记录中增加 `specification`，直接提供 Composer 序列化 `plan`、`rules`、`harmony` 和 `tradition`，按需提供 `input_score`、`locks`、`window`、`durations` 和 `allowed_pitches`。此路径支持多声部，评分前复核 `score` 是否满足题意。`scale` 标识分量表，一份私有名册关联一个分量表。`max_events` 为整份名册共同事件上限，默认 8。超过八事件的谱例按统一预算显式登记。内置三种先导模型使用前述单声部协议。
