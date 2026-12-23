@@ -5,7 +5,8 @@ from pathlib import Path
 
 import numpy as np
 
-from ..benchmark import digest
+from Services.Composer.generator_plan import boundary
+from ..benchmark import _beat, digest
 from .bank import score_response
 from .evidence import arguments, verify
 from .human import experts, listening, proportion
@@ -167,6 +168,40 @@ def responses_for(records, rows):
                 empirical_failure=sum(1-r['audit']['success'] for r in sample)/len(sample) if sample else None)
 
 
+def measured_abilities(task, score):
+    result = score_response(task, score)
+    if not result['success']:
+        return set()
+    abilities = {'melody'} if task['input'].get('development') is True else set()
+    formal = {rule['id']: rule['kind'] for rule in task['input']['plan']['rules'] if 'kind' in rule}
+    by_kind = {'pitch': 'pitch_interval', 'melodic': 'melody', 'leap-recovery': 'melody',
+               'vertical': 'pitch_interval', 'sonority': 'harmony'}
+    by_id = {'spelling': 'pitch_interval', 'parallel-perfect': 'counterpoint',
+             'parallel_perfect': 'counterpoint', 'satb': 'harmony', 'chorale': 'harmony'}
+    for check in result['program']:
+        if check['severity'] != 'hard' or not check['applicable'] or check['valid'] is not True:
+            continue
+        key = check['rule_id']
+        ability = by_kind.get(formal[key]) if key in formal else by_id.get(key)
+        if ability:
+            abilities.add(ability)
+    return abilities
+
+
+def extent_evidence(plan, voices):
+    bars = plan.get('bars')
+    if type(bars) is not int or bars < 1 or not plan.get('sections') or not plan.get('width'):
+        return None
+    if sum(n for _, n in plan['sections']) != bars:
+        return 'inconsistent'
+    end = boundary(plan, bars)
+    if any(sum(_beat(e['duration']) for e in voice) != end for voice in voices):
+        return 'inconsistent'
+    if bars == 1 and all(len(voice) == 1 and voice[0]['pitch'] is not None for voice in voices):
+        return 'notes_chords'
+    return 'bars'
+
+
 def coverage_provenance(record, task):
     axes = record.get('axes') if isinstance(record.get('axes'), dict) else {}
     specification = record.get('specification', {})
@@ -174,7 +209,8 @@ def coverage_provenance(record, task):
     expected_domain = specification.get('tradition', record.get('tradition', 'western_tonal'))
     explicit_level = specification.get('difficulty', specification.get('level', record.get('level')))
     rule_level = 'L3' if 'steps' in task.get('rules', []) else 'L1'
-    parts = task.get('input', {}).get('plan', {}).get('parts', {})
+    plan = task.get('input', {}).get('plan', {})
+    parts = plan.get('parts', {})
     count = len(score.get('voices', [])) if isinstance(score, dict) else 0
     voices = {1:'solo', 2:'duo', 4:'four'}.get(count, 'ensemble')
     issues, absent = [], []
@@ -203,6 +239,37 @@ def coverage_provenance(record, task):
         issues.append('difficulty evidence')
     elif explicit_level != rule_level and 'specification' not in record:
         issues.append('difficulty rule')
+    imported = 'specification' in record
+    scale = record.get('scale', None if imported else 'melody')
+    if not isinstance(scale, str) or not scale.strip():
+        absent.append('subscale')
+    if not count or not parts:
+        return issues, absent
+    lines = score['voices']
+    extent = extent_evidence(plan, lines)
+    if extent == 'inconsistent':
+        issues.append('extent evidence')
+        return issues, absent
+    if not extent:
+        absent.append('extent evidence')
+        return issues, absent
+    abilities = measured_abilities(task, score) if imported else {'melody'}
+    if not abilities or not axes.get('ability'):
+        absent.append('ability evidence')
+    elif axes['ability'] not in abilities or (not imported and task['input'].get('development') is not True):
+        issues.append('ability evidence')
+    if not axes.get('extent'):
+        absent.append('extent evidence')
+    elif not imported:
+        voice = lines[0]
+        if (axes['extent'] != 'bars' or plan['bars'] != 2 or len(voice) != 8
+                or any(e['pitch'] is None for e in voice)
+                or sum(_beat(e['duration']) for e in voice[:4]) != boundary(plan, 1)):
+            issues.append('extent evidence')
+    elif axes['extent'] not in ('notes_chords', 'bars'):
+        absent.append('extent evidence')
+    elif axes['extent'] != extent:
+        issues.append('extent evidence')
     return issues, absent
 
 
@@ -280,10 +347,23 @@ def coverage(records, tasks, settings, rows, roster=()):
     for record in records:
         if record.get('axes') in cells + challenges and any(provenance[record['id']]):
             missing.append('unverified cell member:'+record['id'])
-    counts = Counter(r["split"] for r in records)
-    if min(counts["reference"], counts["target"]) < 100:
-        failures.append("subscale quota")
-    return dimension(dict(cells=table, counts=dict(counts), inapplicable=excluded, sources=evidence), missing, failures)
+    scales = defaultdict(Counter)
+    counts = Counter()
+    for record in records:
+        scale = record.get('scale', 'melody')
+        if not isinstance(scale, str) or not scale.strip():
+            continue
+        group = scales[scale]
+        if record.get('axes') not in cells + challenges or any(provenance[record['id']]):
+            continue
+        group[record['split']] += 1
+        counts[record['split']] += 1
+    minimum = REGISTRY['thresholds']['independent_sources_per_scale']
+    for scale, group in scales.items():
+        if min(group['reference'], group['target']) < minimum:
+            failures.append('subscale quota:'+scale)
+    return dimension(dict(cells=table, counts=dict(counts), subscales=dict(scales),
+                          inapplicable=excluded, sources=evidence), missing, failures)
 
 
 def representativeness(records, settings, reviews, rows):

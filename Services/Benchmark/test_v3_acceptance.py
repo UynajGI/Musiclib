@@ -232,12 +232,22 @@ class FormalTest(unittest.TestCase):
             changed = [dict(r, difficulty='easy') if r['split']==form else r for r in records]
             report = coverage(changed, tasks, settings, rows, roster)
             self.assertCountEqual(report['failures'], ['preset difficulty levels:'+form+':'+digest(c) for c in PILOT_CORE])
+        self.assertEqual(baseline['metrics']['subscales']['melody'], {'reference':120, 'target':120})
+        split = [dict(r, scale='first' if i < 120 else 'second') for i, r in enumerate(records)]
+        self.assertCountEqual(coverage(split, tasks, settings, rows, roster)['failures'],
+                              ['subscale quota:first', 'subscale quota:second'])
         for axis, value, expected in (('tradition','raga_tala','task tradition'),
-                                      ('voices','four','source and prompt voices')):
+                                      ('voices','four','source and prompt voices'),
+                                      ('ability','orchestration','ability evidence'),
+                                      ('extent','work','extent evidence'),
+                                      ('extent','notes_chords','extent evidence')):
             changed = [dict(r, axes={**r['axes'], axis:value}) for r in records]
             altered = dict(settings, core=[{**c, axis:value} for c in PILOT_CORE])
             report = coverage(changed, tasks, altered, rows, roster)
             self.assertEqual(sum(v.startswith(expected+':') for v in report['failures']), 240)
+            self.assertEqual(report['metrics']['counts'], {})
+            self.assertTrue(all(not group['observed'][form]['responses'] for group in report['metrics']['cells']
+                                for form in ('reference', 'target')))
         altered = dict(records[0], level='L3' if records[0]['level']=='L1' else 'L1')
         self.assertIn('difficulty evidence', coverage_provenance(altered, item(altered))[0])
         omitted = rows[:-1]
@@ -246,6 +256,31 @@ class FormalTest(unittest.TestCase):
         missing_cell = [dict(r) for r in records]
         missing_cell[0]['axes'] = dict(cell, task='harmonization')
         self.assertIn('unregistered cell', coverage(missing_cell, tasks, settings, rows, roster)['missing'])
+
+    def test_imported_coverage_requires_applicable_rules_and_measured_extent(self):
+        from Services.Benchmark.v3.acceptance import coverage_provenance
+        from Services.Benchmark.v3.bank import imported_task
+        for level in ('L1', 'L3'):
+            original = next(r for r in synthetic(20, 315) if r['split'] == 'reference' and r['level'] == level)
+            axes = dict(ability='melody', tradition='western_tonal', task='constrained_generation',
+                        extent='bars', voices='solo', level=level)
+            source = dict(original, axes=axes, scale='melody', kind=axes['task'])
+            pilot = item(source)
+            source['specification'] = dict(plan=pilot['input']['plan'], rules=pilot['rules'],
+                                           harmony=pilot['harmony'], tradition=axes['tradition'])
+            task = imported_task(source)
+            issues, absent = coverage_provenance(source, task)
+            self.assertEqual(issues, [])
+            self.assertEqual(absent, ['ability evidence'] if level == 'L1' else [])
+            source['specification']['development'] = True
+            task = imported_task(source)
+            self.assertEqual(coverage_provenance(source, task), ([], []))
+            altered = dict(source, axes=dict(axes, ability='orchestration', extent='work'))
+            self.assertEqual(coverage_provenance(altered, task), (['ability evidence'], ['extent evidence']))
+            altered = dict(source, axes=dict(axes, extent='notes_chords'))
+            self.assertIn('extent evidence', coverage_provenance(altered, task)[0])
+            task['input']['plan']['bars'] += 1
+            self.assertIn('extent evidence', coverage_provenance(source, task)[0])
 
     def test_exact_interval_boundaries(self):
         from Services.Benchmark.v3.human import proportion

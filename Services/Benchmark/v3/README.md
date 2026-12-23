@@ -153,6 +153,8 @@ D6 以已核验模型名册中各 `assigned` 的交集作为共同任务。全�
 
 D4 登记数组 `core`、`challenge` 和 `inapplicable`。正式验收逐来源核对谱面和权利记录中的摘要、谱面声部数、题面计划部件数、传统与题面 `domain` 以及任务类型。组合中的 `level` 与来源等级一致，先导题另核对 `steps` 规则。每个核心组合的参考卷和目标卷各须至少 20 个独立来源，每卷分别至少含两个预设的 `difficulty` 档次。名册中各谱系的分配须与逐题实答一致。无实答或缺少预设难度记为证据缺项，材料彼此不一致或某卷只有一个难度档次记为失败。
 
+内置正式题只计 `melody`、`bars`，按单声部八个发声音符、每四音一小节和旋律发展检查核验。导入题须登记 `scale`。验收对来源谱重新评分，按实际适用且通过的硬规则核对能力：音高、纵向音程或拼写对应 `pitch_interval`，旋律音程、跳进解决或显式发展检查对应 `melody`，和弦音集、SATB 或圣咏写作对应 `harmony`，平行纯音程对应 `counterpoint`。只有音域规则时，能力依据缺失。规模检查比对段落小节数、计划边界和各声部总时值；一小节内各声部仅一个发声音符计 `notes_chords`，其余完整小节可计 `bars`。乐句至全曲的结构依据尚未接入，申报这些规模的导入题记为缺项。未核实的题目不计入组合、实答和分量表统计；每个 `scale` 分别核对两卷各至少 100 个独立来源。
+
 D10 先按下节命令归档 `update.json`。独立执行者可在冻结的原目标卷上运行 `python -m Services.Benchmark.v3.updates train-dev.json confirmation.json --family markov --target target.json --development update.json`，将 `musiclib.benchmark.v3.update.confirmation` 包放入 `evidence.updates`。原卷须按冻结顺序提供全部目标来源。
 
 若另行登记新卷，该家族必须提交 `musiclib.benchmark.v3.update.independent`，用原卷替换登记新卷记为失败。独立执行者准备 `new-target.json`，其中每个来源的 `split` 为 `target`，沿用单声部两小节协议。`sources.json` 为原私有题库全部来源，含原目标卷与分布外材料。运行 `private freeze` 前，将 `Services.Benchmark.v3.updates.confirmation_registration(records, target, development)` 的返回值按模型家族写入 `settings.update_confirmations` 数组。三个参数分别读取原题库、新卷与开发记录。每项登记 `family`、原库摘要 `bank`、开发记录摘要 `development`、新卷摘要 `target` 和题数 `count`。来源图同时检查新卷内部和新卷与原全库之间的重合。
