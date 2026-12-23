@@ -49,17 +49,67 @@ def _patterns(x, m, groups):
     return tuple(columns), blocks
 
 
+class _Hermite:
+    def __init__(self, b, scale, x, m, z, lw):
+        self.z = z
+        latent = z[:, None] + scale*z[None, :]
+        logits = latent.reshape(-1, 1) - b
+        joint = (x @ logits.T - m @ np.logaddexp(0, logits).T).reshape(len(x), len(z), len(z)) + lw
+        self.log_mass = logsumexp(joint, axis=2)
+        self.inner = np.exp(joint - self.log_mass[:, :, None])
+        self.probability = expit(logits)
+
+    def gradient(self, totals, x, m):
+        joint = (self.inner * totals[:, :, None]).reshape(len(x), -1)
+        residual = joint.T @ x - (joint.T @ m) * self.probability
+        return residual.sum(0), -(residual.sum(1).reshape(-1, len(self.z)).sum(0) @ self.z)
+
+    def predict(self, weights, inverse):
+        prob = self.probability.reshape(len(self.z), len(self.z), -1)
+        conditional = np.einsum('htu,tuj->htj', self.inner, prob)
+        return np.einsum('nt,ntj->nj', weights, conditional[inverse])
+
+
+class _Convolution:
+    def __init__(self, b, scale, x, m, z):
+        # A common h grid resolves narrow response likelihoods even when sigma spreads the Hermite nodes apart.
+        step = min(.1, 1./np.sqrt(len(b)))
+        radius = int(np.ceil((z[-1] + 10*scale)/step))
+        h = step*np.arange(-radius, radius+1)
+        logits = h[:, None] - b
+        self.probability = expit(logits)
+        log_likelihood = x @ logits.T - m @ np.logaddexp(0, logits).T
+        peak = log_likelihood.max(1, keepdims=True)
+        self.likelihood = np.exp(log_likelihood - peak)
+        squared = ((h - z[:, None])/scale)**2
+        self.kernel = np.exp(-.5*squared) * (step/(scale*np.sqrt(2*np.pi)))
+        self.derivative = self.kernel * ((squared - 1.)/scale)
+        self.mass = np.maximum(self.likelihood @ self.kernel.T, np.finfo(float).tiny)
+        self.log_mass = np.log(self.mass) + peak
+
+    def gradient(self, totals, x, m):
+        factors = totals / self.mass
+        joint = (factors @ self.kernel) * self.likelihood
+        residual = joint.T @ x - (joint.T @ m) * self.probability
+        scale = -np.sum((factors @ self.derivative) * self.likelihood)
+        return residual.sum(0), scale
+
+    def predict(self, weights, inverse):
+        joint = ((weights / self.mass[inverse]) @ self.kernel) * self.likelihood[inverse]
+        return joint @ self.probability
+
+
 def _integrate(b, sigma, blocks, z, lw):
     n = len(blocks[0][1])
     outer = np.broadcast_to(lw, (n, len(z))).copy()
     local = []
     for (items, inverse, x, m), scale in zip(blocks, sigma, strict=True):
-        latent = z[:, None] + scale*z[None, :]
-        logits = latent.reshape(-1, 1) - b[items]
-        joint = (x @ logits.T - m @ np.logaddexp(0, logits).T).reshape(len(x), len(z), len(z)) + lw
-        marginal = logsumexp(joint, axis=2)
-        outer += marginal[inverse]
-        local.append((np.exp(joint - marginal[:, :, None]), expit(logits)))
+        if scale < min(1., 3./np.sqrt(len(items))):
+            block = _Hermite(b[items], scale, x, m, z, lw)
+        else:
+            block = _Convolution(b[items], scale, x, m, z)
+        outer += block.log_mass[inverse]
+        local.append(block)
     ll = logsumexp(outer, axis=1)
     return ll, np.exp(outer - ll[:, None]), local
 
@@ -67,13 +117,10 @@ def _integrate(b, sigma, blocks, z, lw):
 def _objective(params, p, blocks, z, lw):
     ll, weights, local = _integrate(params[:p], params[p:], blocks, z, lw)
     gradient = np.empty_like(params)
-    for g, ((items, inverse, x, m), (inner, probability)) in enumerate(zip(blocks, local, strict=True)):
-        totals = np.zeros(inner.shape[:2])
+    for g, ((items, inverse, x, m), block) in enumerate(zip(blocks, local, strict=True)):
+        totals = np.zeros_like(block.log_mass)
         np.add.at(totals, inverse, weights)
-        joint = (inner * totals[:, :, None]).reshape(len(x), -1)
-        residual = joint.T @ x - (joint.T @ m) * probability
-        gradient[items] = residual.sum(0)
-        gradient[p+g] = -(residual.sum(1).reshape(len(z), len(z)).sum(0) @ z)
+        gradient[items], gradient[p+g] = block.gradient(totals, x, m)
     return -float(ll.sum()), gradient
 
 
@@ -101,9 +148,8 @@ def predict_fixed(y, reference, groups, b, sigma, nodes):
     z, lw = quadrature(nodes)
     _, weights, local = _integrate(b, sigma, blocks, z, lw)
     probability = np.empty_like(x)
-    for (items, inverse, _, _), (inner, prob) in zip(blocks, local, strict=True):
-        conditional = np.einsum('htu,tuj->htj', inner, prob.reshape(len(z), len(z), -1))
-        probability[:, items] = np.einsum('nt,ntj->nj', weights, conditional[inverse])
+    for (items, inverse, _, _), block in zip(blocks, local, strict=True):
+        probability[:, items] = block.predict(weights, inverse)
     theta = weights @ z
     sd = np.sqrt((weights * (z - theta[:, None])**2).sum(1))
     observed = m.sum(1).astype(int)

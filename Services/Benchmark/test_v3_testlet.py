@@ -1,6 +1,7 @@
 import unittest
 
 import numpy as np
+from scipy.integrate import quad_vec
 from scipy.special import expit
 
 from Services.Benchmark.v3 import irt, testlet
@@ -48,11 +49,56 @@ class TestletTest(unittest.TestCase):
     def test_gradient(self):
         y = [[0, 1, 1, 1], [np.nan, 0, 1, 0], [1, 1, 1, 1], [0, 1, 1, 1]]
         groups = [2, 1, 2, 1]
-        params = np.array([.8, -.2, .6, -1., .3, .7])
-        _, gradient = testlet.objective(params, y, groups, 31)
-        numeric = [(testlet.objective(params+d, y, groups, 31)[0]
-                    - testlet.objective(params-d, y, groups, 31)[0])/2e-5 for d in np.eye(len(params))*1e-5]
-        np.testing.assert_allclose(gradient, numeric, atol=1e-7)
+        for scale in (.7, 4.98):
+            params = np.array([.8, -.2, .6, -1., .3, scale])
+            _, gradient = testlet.objective(params, y, groups, 31)
+            numeric = [(testlet.objective(params+d, y, groups, 31)[0]
+                        - testlet.objective(params-d, y, groups, 31)[0])/2e-5 for d in np.eye(len(params))*1e-5]
+            np.testing.assert_allclose(gradient, numeric, atol=1e-7)
+
+    def test_large_scale_against_collapsed_normal(self):
+        row = np.array([1, 0, 1, 1, 0, 1, 1, 0, 1, 0, np.nan])
+        b = np.linspace(-1.5, 1.5, len(row))
+        sigma = 4.98
+        variance = 1. + sigma**2
+        observed = np.isfinite(row)
+        groups = ['a']*len(row)
+
+        def integrand(h):
+            p = expit(h-b)
+            likelihood = np.prod(np.where(row, p, 1-p)[observed])
+            density = np.exp(-.5*h**2/variance)/np.sqrt(2*np.pi*variance)
+            theta = h/variance
+            score = (h**2/variance-1.)*sigma/variance
+            return density * likelihood * np.r_[1., theta, theta**2 + sigma**2/variance, score, p]
+
+        integral, _ = quad_vec(integrand, -np.inf, np.inf, epsabs=1e-15, epsrel=1e-12)
+        mass = integral[0]
+        theta, second, score = integral[1:4]/mass
+        probability = integral[4:]/mass
+        for nodes in (61, 91, 151):
+            with self.subTest(nodes=nodes):
+                value, grad = testlet.objective(np.r_[b, sigma], [row], groups, nodes)
+                self.assertAlmostEqual(value, -np.log(mass), places=10)
+                np.testing.assert_allclose(grad[:-1], np.where(observed, row - probability, 0.), atol=1e-10)
+                self.assertAlmostEqual(grad[-1], -score, places=10)
+                pred = testlet.predict_fixed([row], observed, groups, b, [sigma], nodes)
+                self.assertAlmostEqual(pred.theta[0], theta, places=10)
+                self.assertAlmostEqual(pred.conditional_sd[0]**2, second-theta**2, places=10)
+                np.testing.assert_allclose(pred.probability[0], probability, rtol=0., atol=1e-10)
+
+    def test_large_scale_fit_stable_across_orders(self):
+        rng = np.random.default_rng(417)
+        theta = rng.normal(size=(2400, 1))
+        effects = rng.normal(size=(len(theta), 2))*[4.98, 1.5]
+        b = np.tile(np.linspace(-1., 1., 4), 2)
+        y = rng.binomial(1, expit(theta + np.repeat(effects, 4, axis=1) - b))
+        groups = np.repeat([3, 1], 4)
+        low, high = (testlet.fit(y, groups, nodes) for nodes in (61, 91))
+        self.assertTrue(low.converged and high.converged, (low.message, high.message))
+        self.assertAlmostEqual(low.sigma[0], 4.98, delta=.8)
+        np.testing.assert_allclose(low.sigma, high.sigma, atol=1e-4)
+        np.testing.assert_allclose(low.b, high.b, atol=1e-4)
 
     def test_targets_hidden_and_prior_without_reference_answers(self):
         y = np.array([[1., 0., 1.], [1., 1., 0.], [np.nan, 1., 0.], [np.nan]*3])
