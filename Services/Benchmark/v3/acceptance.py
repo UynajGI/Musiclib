@@ -178,10 +178,10 @@ def measured_abilities(task, score):
                'vertical': 'pitch_interval', 'sonority': 'harmony'}
     by_id = {'spelling': 'pitch_interval', 'parallel-perfect': 'counterpoint',
              'parallel_perfect': 'counterpoint', 'satb': 'harmony', 'chorale': 'harmony'}
-    for check in result['program']:
-        if check['severity'] != 'hard' or not check['applicable'] or check['valid'] is not True:
+    for rule_result in result['program']:
+        if rule_result['severity'] != 'hard' or not rule_result['applicable'] or rule_result['valid'] is not True:
             continue
-        key = check['rule_id']
+        key = rule_result['rule_id']
         ability = by_kind.get(formal[key]) if key in formal else by_id.get(key)
         if ability:
             abilities.add(ability)
