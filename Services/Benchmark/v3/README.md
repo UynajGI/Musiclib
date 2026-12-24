@@ -145,6 +145,14 @@ python -m Services.Benchmark.v3.evidence "$PRIVATE" "$LOCK" receipts.json eviden
 
 ## 正式证据验收
 
+专家和听众的 `panel[].id` 须为可打印的非空字符串，首尾不含空白。同一名单经 Unicode NFKC 规范化和大小写折叠后不得有重复编号。评分、排期和投票沿用原编号。专家盲评与听众盲听逐条要求 `blind` 为 JSON 布尔值 `true`。
+
+D2 可在冻结前登记 `settings.precision_subgroups`，例如 `[{"level":"L1","voices":"solo"},{"task":"local_edit"}]`。每组按来源 `axes` 同时匹配列出的轴值。数组和各组定义都须非空，轴名和取值须在 `registry.AXES` 内，交换键序仍算同一组。`metrics.rates` 保留总体和两卷，另以 `subgroup:level=L1,voices=solo` 等键报告各组。各组按模型家族和作品交叉重抽 5,000 次，作品在卷内重抽。95% 区间半宽上限为总体 0.05、各卷和各登记子组 0.10。无实答或区间不可估时列为证据不足。省略该设置时沿用总体和两卷检查。
+
+D3 在每个拟合结果的 `validation` 中逐谱系列出保留题的参考卷实答数 `reference_n` 和目标卷实答数 `target_n`。两者均为正且参考卷能力估计有限的谱系参与预测和三区统计。`checks.information.evidence.held_counts` 按低、中、高能力区列出谱系数，`held_target_n` 为这些谱系的目标卷实答总数。
+
+采样、反馈修复和工具辅助轨道在每次调用的请求、响应、格式载荷、反馈和用量记录齐备后写入 `call['binding'] = call_binding(model, task_id, track, index, call)`。从 `Services.Benchmark.v3.fairness` 导入 `call_binding`，`model` 取冻结名册中的完整记录，`index` 是从零起的候选序号。计算摘要时排除 `binding` 自身。提交方随后封存整个外部包。验收端逐条重算，旧包缺摘要记为证据不足，摘要冲突记为未通过。开发命令 `tracks` 在 `models` 保存开发模型身份，在各非首答轨的 `rows[].entry` 保存对应记录。重放时向 `track_result` 传入 `model=output['models'][row['family']]`。
+
 `python -m Services.Benchmark.v3.isolation "$WORK/processes.json"` 在新建临时合成题库中训练 Markov 模型，保存真实首答，待两个提交进程均准备完毕后同时发出开始信号，核对唯一回执并按原题重新评分。另启动四个进程，分别给开发、参考、目标和分布外来源加上训练许可，核验训练入口仍按分区拒绝。最后待复核子进程就绪，由父进程原子替换临时题库清单，再通知子进程按原承诺复核。只记录预期的拒绝原因，子进程异常时直接报错。报告限定为 `temporary_synthetic_bank`，`accounts` 留空。
 
 正式 `isolation` 证据的 `scope` 为 `private`，`binding` 为正式题库摘要，`accounts` 分别登记 `training`、`calibration`、`submission`、`audit` 的账户。`attempts` 中每项记录 `kind`、`pids`、`records`、`accepted` 及 `log_sha256`，最后一项取 `digest(records)`。逐进程记录包含 `pid`、布尔值 `accepted`、接纳时的 `receipt` 或拒绝时的 `reason`。反馈记录另含 `split`。并发试验在 `attempts` 中登记 `lineage`，接纳回执须与正式提交台账一致。三种拒绝原因依次为 `frozen manifest mismatch`、`duplicate submission`、`unauthorized feedback`，对应 `replacement`、`concurrent` 和 `feedback`。先导进程报告单独归档。
@@ -167,11 +175,13 @@ D6 以已核验模型名册中各 `assigned` 的交集作为共同任务。全�
 
 独立制样者在评分前提供 `evidence.unseen`，含 `maker` 和 `cases`。每条含 `id`、`work`、`kind`、`reason`、`legal`、`changed` 和按声部及事件顺序列出的改音事件编号 `events`。当前核对保留事件结构的音高退化。每件作品选一例，使用来源图核验过的独立 `ood` 来源。审计方核准制样者身份、退化理由和与评分器设计人员的独立性。运行 `private freeze` 前将 `Services.Benchmark.v3.degeneration.registration_for(package, designers)` 写入 `settings.unseen`，`package` 取上述对象，`designers` 为评分器设计者编号数组。登记内容含双方名册、评分器摘要、样本数和有序完整清单的摘要。`acceptance --external PACKAGE --external-binding DIGEST` 核对全包、原谱、改动和已知十类特征。按作品计算误收率和双侧精确 95% 区间，区间上界须 ≤ 5%。
 
-正式 `controls` 中每条给出 `id`、`kind`、`legal` 和 `changed`，只用开发来源。等价变换由评测端重新生成并核对。`transpose` 将各声部发声音符、音域和可选音高集合上移一个八度，`duration` 同时将时值分子和分母乘二，`ids` 在事件与锁定编号前加 `v3-`，`roundtrip` 执行 JSON 往返。选用适用这些变换的规则与材料，绝对音高要求另行复核。单错与多错注入记录另给 `expected`，每项标记目标 `rule` 和 `event`。
+正式 `controls` 中每条给出 `id`、`kind`、`legal` 和 `changed`，只用开发来源。等价变换由评测端重新生成并核对。`transpose` 将各声部发声音符、音域和可选音高集合上移一个八度，`duration` 同时将时值分子和分母乘二，`ids` 在事件与锁定编号前加 `v3-`，`roundtrip` 执行 JSON 往返。选用适用这些变换的规则与材料，绝对音高要求另行复核。单错与多错注入记录另给 `expected`，每项标记目标 `rule` 和 `event`。当前注入器只支持已登记的 `range`。在合规原谱上，仅将发声音符的音高改到所属声部音域之外，保留声部、事件编号、顺序和时值。`single` 须改一个事件，`multiple` 须改至少两个。验收端按题面音域独立计算越界事件，要求与 `expected` 逐一对应且无重复，再用评分器的诊断统计漏报 `misses` 和连带错误 `collateral`。
 
 D4 登记数组 `core`、`challenge` 和 `inapplicable`。正式验收逐来源核对谱面和权利记录中的摘要、谱面声部数、题面计划部件数、传统与题面 `domain` 以及任务类型。组合中的 `level` 与来源等级一致，先导题另核对 `steps` 规则。每个核心组合的参考卷和目标卷各须至少 20 个独立来源，每卷分别至少含两个预设的 `difficulty` 档次。名册中各谱系的分配须与逐题实答一致。无实答或缺少预设难度记为证据缺项，材料彼此不一致或某卷只有一个难度档次记为失败。
 
-内置正式题只计 `melody`、`bars`，按单声部八个发声音符、每四音一小节和旋律发展检查核验。导入题须登记 `scale`。验收对来源谱重新评分，按实际适用且通过的硬规则核对能力：音高、纵向音程或拼写对应 `pitch_interval`，旋律音程、跳进解决或显式发展检查对应 `melody`，和弦音集、SATB 或圣咏写作对应 `harmony`，平行纯音程对应 `counterpoint`。只有音域规则时，能力依据缺失。规模检查比对段落小节数、计划边界和各声部总时值；一小节内各声部仅一个发声音符计 `notes_chords`，其余完整小节可计 `bars`。乐句至全曲的结构依据尚未接入，申报这些规模的导入题记为缺项。未核实的题目不计入组合、实答和分量表统计；每个 `scale` 分别核对两卷各至少 100 个独立来源。
+内置正式题只计 `melody`、`bars`，按单声部八个发声音符、每四音一小节和旋律发展检查核验。导入题须登记 `scale`。验收对来源谱重新评分，按实际适用且通过的硬规则核对能力：音高、纵向音程或拼写对应 `pitch_interval`，旋律音程、跳进解决或显式发展检查对应 `melody`，和弦音集、SATB 或圣咏写作对应 `harmony`，平行纯音程对应 `counterpoint`。只有音域规则时，能力依据缺失。规模检查比对段落小节数、计划边界和各声部总时值；一小节内各声部仅一个发声音符计 `notes_chords`，其余完整小节可计 `bars`。长篇导入题使用 Composer 的 `Plan.movements` 层级，逐一核对乐章与段落的起止索引、乐句边界和各声部事件时值。每个乐句至少一个声部有两个发声事件，所有声部均在乐句分界处结束或开始事件。单个乐句计 `phrase`，同段多个乐句计 `section`，多个段落计 `form`。单段计划也可用覆盖全段的 `Plan.phrase` 登记乐句。存在文法时逐项核对文法允许的时值与休止位置。仅有段名和小节数时保留 `bars`。
+
+`work` 还要求可核验的曲式和真实谱面或委约来源。冻结前依据收藏方或委约方确认的全谱范围，在 `settings.complete_works` 以题号为键登记 `work`、`uri`、`sha256`、`plan_sha256`、`start`、`end`。两个摘要分别取全谱 ScoreData 与题面计划的 `digest`，起止位置以四分音符为单位，从零到各声部共同终点。验收端比对来源、题面许可与全谱登记。缺少完整范围登记时，申报全曲记为证据不足。边界、摘要或来源冲突记为未通过。未核实的题目不计入组合、实答和分量表统计；每个 `scale` 分别核对两卷各至少 100 个独立来源。
 
 D10 先按下节命令归档 `update.json`。独立执行者可在冻结的原目标卷上运行 `python -m Services.Benchmark.v3.updates train-dev.json confirmation.json --family markov --target target.json --development update.json`，将 `musiclib.benchmark.v3.update.confirmation` 包放入 `evidence.updates`。原卷须按冻结顺序提供全部目标来源。
 
