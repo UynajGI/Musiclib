@@ -224,6 +224,11 @@ class FormalGatesTest(unittest.TestCase):
         fields = dict(binding=digest('unit'), report={})
         a = finish_snapshot(fields, 'auditor', 'one', begin_execution())
         self.assertEqual(snapshot_provenance(a), 'verified')
+        import os
+        if hasattr(os, 'getuid'):
+            import pwd
+            from Services.Benchmark.v3.human import identity_key
+            self.assertEqual(a['execution']['account'], digest(identity_key(pwd.getpwuid(os.getuid()).pw_name)))
         b = dict(a, operator='other', environment='two')
         self.assertEqual(snapshot_provenance(b), 'mismatch')
         self.assertEqual(snapshot_protocol([a,b]), (False, 1e-6))

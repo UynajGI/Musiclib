@@ -26,8 +26,15 @@ def runtime():
 
 
 def begin_execution():
-    return dict(run_id=uuid.uuid4().hex, pid=os.getpid(), account=digest(identity_key(getpass.getuser())),
-                started_ns=time.time_ns())
+    if hasattr(os, 'getuid'):
+        import pwd
+        account = pwd.getpwuid(os.getuid()).pw_name
+    else:
+        account = getpass.getuser()
+    identity = identity_key(account)
+    if identity is None:
+        raise ValueError('missing execution account')
+    return dict(run_id=uuid.uuid4().hex, pid=os.getpid(), account=digest(identity), started_ns=time.time_ns())
 
 
 def finish_snapshot(fields, operator, environment, execution):
