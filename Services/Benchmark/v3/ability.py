@@ -4,11 +4,9 @@ from Services.Composer.ensemble import _MODELS
 from Services.Composer.generator_check import verify_plan
 from Services.Composer.generator_plan import Plan, boundary, q, rhythm_options, scale, section_bars, spell
 from ..benchmark import _inside_window, _locate, digest
-from .bank import KINDS, imported_task, key
-
-
-class MissingEvidence(ValueError):
-    pass
+from .bank import imported_task, key
+from .task_contract import SCHEMA, MissingEvidence
+from .task_protocol import compile_task
 
 
 class Witness:
@@ -237,11 +235,11 @@ def _assess(ability, record, task, score):
         raise ValueError('source score digest mismatch')
     if axes.get('tradition') != task['domain'] or axes.get('task') != task['task_type']:
         raise ValueError('axis and task mismatch')
-    if task['domain'] != 'western_tonal' or task['task_type'] not in KINDS:
-        raise MissingEvidence('unsupported tradition or task')
+    if task['domain'] != 'western_tonal':
+        raise MissingEvidence('unsupported tradition')
     if any(e.get('tie') for voice in score['voices'] for e in voice):
         raise MissingEvidence('tied attack semantics unsupported')
-    expected = imported_task(record)
+    expected = compile_task(record) if task.get('schema') == SCHEMA else imported_task(record)
     if digest(expected) != digest(task):
         raise ValueError('source specification and task mismatch')
     plan = Plan.restore(task['input']['plan'])

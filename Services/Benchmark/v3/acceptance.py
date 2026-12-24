@@ -7,6 +7,7 @@ import numpy as np
 
 from Services.Composer.generator_plan import boundary
 from ..benchmark import _beat, digest
+from .ability import ABILITIES, assess_ability
 from .bank import score_response
 from .evidence import arguments, verify
 from .human import experts, identity_key, listening, proportion
@@ -426,11 +427,16 @@ def coverage_provenance(record, task, complete=None):
     if not extent:
         absent.append('extent evidence')
         return issues, absent
-    abilities = measured_abilities(task, score) if imported else {'melody'}
-    if not abilities or not axes.get('ability'):
-        absent.append('ability evidence')
-    elif axes['ability'] not in abilities or (not imported and task['input'].get('development') is not True):
-        issues.append('ability evidence')
+    if imported and axes.get('ability') in ABILITIES:
+        proof = assess_ability(record, task, score)
+        if not proof['passed']:
+            (absent if proof['status'] == 'missing' else issues).append('ability evidence')
+    else:
+        abilities = measured_abilities(task, score) if imported else {'melody'}
+        if not abilities or not axes.get('ability'):
+            absent.append('ability evidence')
+        elif axes['ability'] not in abilities or (not imported and task['input'].get('development') is not True):
+            issues.append('ability evidence')
     if not axes.get('extent'):
         absent.append('extent evidence')
     elif not imported:
