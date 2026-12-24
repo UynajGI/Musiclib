@@ -11,7 +11,14 @@ USAGE = ('elapsed_ns', 'cpu_ns', 'tokens', 'cost')
 TOOLS = {'sampling': [], 'feedback_repair': ['diagnostics'], 'tool_assisted': ['hard_rule_filter']}
 
 
-def track_result(task, track, budget, entry, native_format='ScoreData'):
+def call_binding(model, task_id, track, index, call):
+    payload = {k:v for k,v in call.items() if k != 'binding'}
+    return digest(dict(model=digest(model), id=task_id, track=track, candidate=index, call=payload))
+
+
+def track_result(task, track, budget, entry, native_format='ScoreData', model=None):
+    if model is not None and (model['lineage'] != entry['lineage'] or task['task_id'] != entry['id']):
+        raise ValueError('track identity')
     if (entry['budget'] != budget or budget['track'] != track or budget['tools'] != TOOLS[track]
             or budget['max_events'] != task['budget']['max_events']
             or type(budget['candidates']) is not int or budget['candidates'] < 1
@@ -21,6 +28,12 @@ def track_result(task, track, budget, entry, native_format='ScoreData'):
     request = digest(task_request(task, budget))
     if entry['request'] != request:
         raise ValueError('track prompt')
+    if model is not None:
+        for index, call in enumerate(entry['calls']):
+            if 'binding' in call and call['binding'] != call_binding(model, entry['id'], track, index, call):
+                raise ValueError('call identity mismatch')
+        if any('binding' not in call for call in entry['calls']):
+            raise KeyError('binding')
     usage = Counter()
     outcomes = []
     incomplete = False
@@ -63,6 +76,7 @@ def track_result(task, track, budget, entry, native_format='ScoreData'):
 
 
 def fairness(rows, tasks, roster, settings, tracks, dif, sources=None):
+    models = {m['lineage']: m for m in roster}
     formats = {m['lineage']: m.get('native_format', 'ScoreData') for m in roster}
     missing, failures = [], []
     if not rows or any(r['audit']['success']=='infrastructure' for r in rows):
@@ -134,7 +148,8 @@ def fairness(rows, tasks, roster, settings, tracks, dif, sources=None):
         checked = []
         for entry in entries:
             try:
-                observed = track_result(tasks[entry['id']], track, budget, entry, formats[entry['lineage']])
+                model = models[entry['lineage']]
+                observed = track_result(tasks[entry['id']], track, budget, entry, formats[entry['lineage']], model)
             except KeyError as exc:
                 missing.append(f'{track} log:{exc}')
                 continue

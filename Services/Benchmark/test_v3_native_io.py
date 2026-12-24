@@ -6,7 +6,7 @@ from copy import deepcopy
 
 from Services.Benchmark.benchmark import digest, task_request
 from Services.Benchmark.v3.bank import item, score_response, synthetic
-from Services.Benchmark.v3.fairness import TOOLS, fairness
+from Services.Benchmark.v3.fairness import TOOLS, call_binding, fairness
 from Services.Benchmark.v3.native_io import TRANSPORTS, build_package, encode, registration, verify, verify_response
 from Services.Benchmark.v3.pilot import BUDGET
 from Services.Composer.composer import build_score
@@ -101,7 +101,23 @@ class NativeFormatTest(unittest.TestCase):
         def check():
             return fairness(rows, {key: task}, roster, settings, tracks, dict(status='通过'), [source])
 
+        self.assertEqual(check()['status'], '证据不足')
+        for track in budgets:
+            for model, entry in zip(roster, tracks[track], strict=True):
+                for index, call in enumerate(entry['calls']):
+                    call['binding'] = call_binding(model, key, track, index, call)
         self.assertEqual(check()['status'], '通过')
+        for track in budgets:
+            first, second = tracks[track][:2]
+            tracks[track][1] = dict(first, lineage=second['lineage'])
+            self.assertTrue(any('call identity mismatch' in problem for problem in check()['failures']))
+            tracks[track][1] = second
+            first['calls'].reverse()
+            self.assertEqual(check()['status'], '未通过')
+            first['calls'].reverse()
+            first['calls'][0]['tokens'] += 1
+            self.assertEqual(check()['status'], '未通过')
+            first['calls'][0]['tokens'] -= 1
         for record in records:
             payload = record.pop('native')
             self.assertEqual(check()['status'], '未通过')
@@ -110,4 +126,6 @@ class NativeFormatTest(unittest.TestCase):
         call.pop('native')
         call.update(status='refused', score_sha256=digest(None), roundtrip=None)
         tracks['sampling'][0]['candidates'][1] = None
+        self.assertEqual(check()['status'], '未通过')
+        call['binding'] = call_binding(roster[0], key, 'sampling', 1, call)
         self.assertEqual(check()['status'], '通过')

@@ -40,7 +40,14 @@ class PilotTest(unittest.TestCase):
             import json
             for row in output['rows']:
                 track = row['phase']
-                if track not in ('sampling', 'tool_assisted'):
+                if track == 'raw':
+                    continue
+                model = output['models'][row['family']]
+                checked = track_result(dict(tasks[row['id']], budget=BUDGET), track, output['budgets'][track],
+                                       row['entry'], model=model)
+                self.assertEqual(checked['success'], row['success'])
+                self.assertEqual(checked['usage']['elapsed_ns'], row['elapsed_ns'])
+                if track == 'feedback_repair':
                     continue
                 budget = output['budgets'][track]
                 task = dict(tasks[row['id']], budget=BUDGET)
