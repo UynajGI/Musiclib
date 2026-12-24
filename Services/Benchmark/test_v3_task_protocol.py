@@ -5,7 +5,7 @@ from copy import deepcopy
 from Services.Benchmark.benchmark import TASK_TYPES as LEGACY_TASKS, add_composer_rule, digest
 from Services.Benchmark.v3.registry import AXES
 from Services.Benchmark.v3.task_protocol import (MissingEvidence, TASK_TYPES, adapter_request, check_task,
-                                                 compile_task, evaluate)
+                                                 compile_task, evaluate, witness_response)
 from Services.Composer.composer import build_score
 from Services.Composer.generator_plan import Plan
 
@@ -103,6 +103,24 @@ class TaskProtocolTest(unittest.TestCase):
         self.assertEqual(seen, set(AXES['task']))
         self.assertEqual(TASK_TYPES, seen)
         self.assertEqual(LEGACY_TASKS, {'continuation', 'constrained_generation', 'local_edit'})
+
+    def test_special_witness_response_schemas(self):
+        for kind in ('error_detection', 'orchestration'):
+            record, _, _ = case(kind)
+            task = compile_task(record)
+            original = deepcopy(record)
+            response = witness_response(record, task)
+            self.assertEqual(record, original)
+            self.assertEqual(evaluate(task, response)['success'], 1)
+            if kind == 'error_detection':
+                self.assertEqual(set(response), {'errors'})
+                self.assertTrue(response['errors'])
+            else:
+                self.assertEqual(set(response), {'score', 'instruments'})
+                self.assertEqual(response['instruments'], record['instruments'])
+        record, answer, _ = case('constrained_generation')
+        task = compile_task(record)
+        self.assertEqual(witness_response(record, task), answer)
 
     def test_spelling_detection_exact_pairs(self):
         record, answer, _ = case('error_detection')

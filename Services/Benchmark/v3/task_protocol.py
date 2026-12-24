@@ -50,6 +50,30 @@ def adapter_request(task):
     return deepcopy(task)
 
 
+def witness_response(record, task):
+    """Convert a private reference record to the task's response schema."""
+    check_task(task)
+    require(isinstance(record, dict) and digest(record['score']) == record.get('sha256'),
+            'private reference digest mismatch')
+    kind = task['task_type']
+    if kind == 'error_detection':
+        source = task['input'].get('score')
+        require(source is not None, 'error detection requires a private input score')
+        source_index, reference_index = score_index(source), score_index(record['score'])
+        require(source_index.keys() == reference_index.keys() and all(
+                source_index[eid][:3] == reference_index[eid][:3]
+                and (source_index[eid][3]['pitch'] is None) == (reference_index[eid][3]['pitch'] is None)
+                for eid in source_index), 'detection witness changes the input event grid')
+        errors = [dict(category=category, event_ids=list(event_ids))
+                  for category, event_ids in sorted(_categories(task))]
+        return dict(errors=errors)
+    if kind == 'orchestration':
+        instruments = record.get('instruments')
+        require(isinstance(instruments, dict), 'orchestration witness requires private instruments')
+        return dict(score=deepcopy(record['score']), instruments=deepcopy(instruments))
+    return deepcopy(record['score'])
+
+
 def _compile(record):
     spec = record['specification']
     kind = record['kind']
