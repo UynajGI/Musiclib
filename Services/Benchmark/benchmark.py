@@ -697,10 +697,18 @@ def _contains_answer_key(value: Any) -> bool:
                  'solution', 'gold', 'goldanswer', 'groundtruth', 'targetscore', 'referencescore'}
     if isinstance(value, dict):
         for key, child in value.items():
-            if key == 'plan' and isinstance(child, dict) and child.get('shares'):
+            if key == 'plan' and isinstance(child, dict) and (child.get('shares') or child.get('motives')):
                 child = copy.deepcopy(child)
                 sections = [row[0] for row in child.get('sections', []) if isinstance(row, list) and len(row) == 2]
-                for link in child['shares']:
+                parts = child.get('parts')
+                if not isinstance(child.get('motives', []), list) or not isinstance(child.get('shares', []), list):
+                    return True
+                for link in child.get('motives', []):
+                    if (isinstance(link, dict) and isinstance(parts, dict) and isinstance(link.get('target'), str)
+                            and isinstance(link.get('part'), str) and link['target'] in parts and link['part'] in parts
+                            and set(link) == {'part', 'target', 'start', 'end', 'at', 'transpose', 'axis', 'reverse', 'stretch'}):
+                        del link['target']
+                for link in child.get('shares', []):
                     if (isinstance(link, dict) and isinstance(link.get('target'), str)
                             and link['target'] in sections and link.get('source') in sections
                             and set(link) == {'part', 'target_part', 'source', 'target', 'fields', 'transpose'}):

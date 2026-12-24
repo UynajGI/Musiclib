@@ -9,6 +9,9 @@ from Services.Benchmark.benchmark import digest
 from Services.Benchmark.v3.bank_plan import AXES, FORMS, registration
 from Services.Benchmark.v3.pilot import read
 from Services.Benchmark.v3.rebuild import checked, evidence, historical, run
+from Services.Benchmark.v3.structure import meter_duration
+from Services.Benchmark.v3.structure_scan import sample
+from Services.Benchmark.v3.structure_dcml import infer_measures
 
 
 class BankPlanTest(unittest.TestCase):
@@ -26,6 +29,16 @@ class BankPlanTest(unittest.TestCase):
                 self.assertEqual(cell['difficulty'][form], dict(standard=10, advanced=10))
         self.assertEqual(plan['minimum']['per_form'], 500)
         self.assertEqual(plan['minimum']['per_form_all_scales'], 1200)
+
+    def test_adjacent_boundaries_and_meter(self):
+        self.assertEqual(meter_duration('(6)/(8)'), 3)
+        self.assertIsNone(meter_duration('(3)9/8'))
+        notes = [dict(mc=i, measure=str(i), quarterbeats=str(4*i-3), beat_offset='1',
+                      source=dict(line=i, raw=dict(timesig='4/4'))) for i in range(1, 4)]
+        bars = infer_measures(notes)
+        self.assertEqual(list(bars), [1, 2])
+        self.assertEqual(bars[1]['duration_qb'], '4')
+        self.assertFalse(infer_measures(notes + [dict(notes[1], quarterbeats='6')]))
 
     def test_tampered_input(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -54,6 +67,12 @@ class HistoricalTest(unittest.TestCase):
             self.assertEqual((data['files'], data['works'], data['eligible_new']), (2289, 1043, 0))
             self.assertEqual(data['permissions'], {'historical_only': 1041, 'missing': 2})
             self.assertEqual(data['collections']['lieder']['aliases'], 48)
+            with (output/'inventory.jsonl').open(encoding='utf-8') as ledger:
+                groups = [json.loads(row) for row in ledger]
+            selected = sample(groups, 100)
+            self.assertEqual(selected, sample(groups[::-1], 100))
+            self.assertEqual(len({g['work'] for g in selected}), 100)
+            self.assertEqual(len({g['collection'] for g in selected}), 7)
             with (output/'exposure.jsonl').open(encoding='utf-8') as ledger:
                 records = [json.loads(row) for row in ledger]
             self.assertFalse(any(r['eligible_new'] for r in records))

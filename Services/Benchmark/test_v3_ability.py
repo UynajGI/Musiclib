@@ -1,7 +1,7 @@
 import unittest
 from copy import deepcopy
 
-from Services.Benchmark.benchmark import digest
+from Services.Benchmark.benchmark import _contains_answer_key, digest
 from Services.Benchmark.v3.ability import ABILITIES, assess_ability
 from Services.Benchmark.v3.bank import imported_task
 from Services.Benchmark.v3.task_protocol import compile_task
@@ -64,6 +64,12 @@ class AbilityTest(unittest.TestCase):
     def test_motif(self):
         p = plan('x', [('A', 1)], 4).develop('x', (0, 2), at=2)
         self.check_evidence(source('motif_theme', p, build_score([[60, 62]*2]), ['I']))
+        data = p.data
+        self.assertFalse(_contains_answer_key({'plan': data}))
+        data['motives'][0]['target'] = 'undeclared'
+        self.assertTrue(_contains_answer_key({'plan': data}))
+        data['motives'][0]['target'] = {'voices': []}
+        self.assertTrue(_contains_answer_key({'plan': data}))
 
     def test_form(self):
         p = plan('x', [('A', 1), ('B', 1), ('C', 1)], 2).share('x', source='A', target='C', fields=['theme'])
@@ -85,5 +91,5 @@ class AbilityTest(unittest.TestCase):
     def test_modulation(self):
         p = plan('xyz', [('A', 1), ('B', 2)], 1)
         p = p.progression([(1, 'I'), (1, 'V'), (1, 'I')], keys={'B': 'F major'})
-        chords = [(48, 64, 67), (48, 64, 67), (53, 65, 69)]
+        chords = [(48, 64, 67), (48, 64, 67), (53, 60, 69)]
         self.check_evidence(source('modulation', p, build_score([list(v) for v in zip(*chords)]), ['I', 'V', 'I']))
