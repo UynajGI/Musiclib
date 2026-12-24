@@ -108,10 +108,9 @@ def _compile(record):
     if any(row['severity'] == 'hard' and not row['applicable'] for row in result['program']):
         raise MissingEvidence('inapplicable reference rule')
     if kind == 'error_detection':
-        categories = _categories(task)
-        observed = {(item['rule'], tuple(sorted(loc['event'] for loc in item['locations'])))
-                    for item in result['diagnostics']}
-        require(categories <= observed, 'detection witness lost declared input errors')
+        require(result['success'], 'invalid private legal reference: ' +
+                ','.join(row['rule'] for row in result['diagnostics']))
+        _categories(task)
         return task
     if not result['success']:
         if any(row['severity'] == 'hard' and not row['applicable'] for row in result['program']):
