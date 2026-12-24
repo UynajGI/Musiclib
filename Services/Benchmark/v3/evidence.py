@@ -67,6 +67,27 @@ def prediction_power(families, settings):
     return float(np.mean(lower>0))
 
 
+def prediction_criterion(stable, actual, held, settings):
+    coverage = actual.get('prediction_coverage', {})
+    by_family = actual.get('prediction', {})
+    missing = [name for name, row in coverage.items() if not row['eligible'] or not row['predicted_n']]
+    eligible = len(coverage)-len(missing)
+    power = prediction_power(eligible, settings)
+    joint = by_family.get('all')
+    delta = joint['delta'] if joint else {}
+    ci = delta.get('ci')
+    complete = (not missing and 'all' not in coverage and set(by_family) == set(coverage) | {'all'}
+                and sum(row['registered'] for row in coverage.values()) == held
+                and delta.get('families') == eligible and delta.get('n') == sum(row['predicted_n'] for row in coverage.values())
+                and all(by_family[name] and by_family[name]['delta']['n'] == row['predicted_n']
+                        for name, row in coverage.items()))
+    available = bool(stable and complete and (power or 0) >= .80 and delta.get('degenerate') is False
+                     and delta.get('sources', 0) > 1 and ci and ci[1] > ci[0])
+    return criterion(available, available and ci[1] < 0 and joint['irt']['ece'] <= .05,
+                     dict(by_family=by_family, coverage=coverage, missing_families=missing,
+                          eligible_families=eligible, power=power))
+
+
 def quota_report(primary, design, settings):
     retained = set(primary.get('calibrated_items', []))
     rows = [r for r in primary.get('items', []) if r['item'] in retained]
@@ -159,11 +180,7 @@ def evaluate(primary, repeat, design, settings, power_report=None):
                                       dict(held_counts=zones, held_target_n=sum(r['target_n'] for r in predicted),
                                            fractions=information.get('zone_fractions'),
                                            calibration_counts=coverage, incomplete_zones=gaps))
-    prediction = actual.get('prediction', {}).get('all')
-    family_power = prediction_power(prediction["delta"]["families"],settings) if prediction else None
-    available = bool(stable and prediction and (family_power or 0)>=.80 and prediction["delta"]["ci"])
-    checks['prediction'] = criterion(available, available and prediction['delta']['ci'][1] < 0 and prediction['irt']['ece'] <= .05,
-                                     dict(by_family=actual.get("prediction", {}), power=family_power))
+    checks['prediction'] = prediction_criterion(stable, actual, primary.get('held', 0), settings)
     drift = None
     if (stable and repeat and repeat.get('fits', {}).get(model, {}).get('stable')
             and not repeat['fits'][model]['residual_alerts'] and quota_report(repeat, design, settings)['ready']):

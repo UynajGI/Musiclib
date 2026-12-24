@@ -152,7 +152,22 @@ def prediction(actual, prob, baseline, families, sources, runs, seed):
                 bins.append(dict(bin=k, n=int(mask.sum()), predicted=float(v[mask].mean()), actual=float(y[mask].mean())))
         return dict(log_loss=float(loss(v).mean()), brier=float(np.mean((v-y)**2)), bins=bins,
                     ece=sum(abs(b['predicted']-b['actual'])*b['n'] for b in bins)/len(v))
-    return dict(irt=metrics(p), baseline=metrics(base), delta=crossed(loss(p)-loss(base), f, s, runs, seed))
+    differences = loss(p)-loss(base)
+    delta = crossed(differences, f, s, runs, seed)
+    ci = delta['ci']
+    reasons = []
+    if delta['families'] == 1:
+        reasons.append('single_family')
+    if delta['sources'] == 1:
+        reasons.append('single_source')
+    elif ci is None:
+        reasons.append('insufficient_draws')
+    if np.ptp(differences) <= 1e-12:
+        reasons.append('constant_difference')
+    elif ci and ci[1]-ci[0] <= 1e-12:
+        reasons.append('zero_width')
+    delta.update(degenerate=bool(reasons), reasons=reasons)
+    return dict(irt=metrics(p), baseline=metrics(base), delta=delta)
 
 
 def power(n_sources, n_per_group, comparisons, runs, seed, discordance):

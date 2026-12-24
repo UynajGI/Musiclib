@@ -151,7 +151,9 @@ D5 的两组评审编号合并查重，D8 的四个保管账户互相查重，D9
 
 D2 可在冻结前登记 `settings.precision_subgroups`，例如 `[{"level":"L1","voices":"solo"},{"task":"local_edit"}]`。每组按来源 `axes` 同时匹配列出的轴值。数组和各组定义都须非空，轴名和取值须在 `registry.AXES` 内，交换键序仍算同一组。`metrics.rates` 保留总体和两卷，另以 `subgroup:level=L1,voices=solo` 等键报告各组。各组按模型家族和作品交叉重抽 5,000 次，作品在卷内重抽。95% 区间半宽上限为总体 0.05、各卷和各登记子组 0.10。无实答或区间不可估时列为证据不足。省略该设置时沿用总体和两卷检查。
 
-D3 在每个拟合结果的 `validation` 中逐谱系列出保留题的参考卷实答数 `reference_n` 和目标卷实答数 `target_n`。两者均为正且参考卷能力估计有限的谱系参与预测和三区统计。`checks.information.evidence.held_counts` 按低、中、高能力区列出谱系数，`held_target_n` 为这些谱系的目标卷实答总数。
+D3 在每个拟合结果的 `validation` 中逐谱系列出家族、保留题的参考卷实答数 `reference_n` 和目标卷实答数 `target_n`。两者均为正且参考卷能力估计有限的谱系参与预测和三区统计。`checks.information.evidence.held_counts` 按低、中、高能力区列出谱系数，`held_target_n` 为这些谱系的目标卷实答总数。
+
+`prediction_coverage` 按验证名册逐家族列出登记和可评谱系数 `registered`、`eligible`，两卷实答数和纳入预测的目标卷实答数 `predicted_n`。`reasons` 区分缺少参考卷或目标卷实答、两卷实答来自不同谱系、能力估计无效。可评家族至少三个时保留合并诊断 `prediction.all`，`all` 为保留名。功效使用可评家族数。任何登记家族无可评谱系时，`checks.prediction` 记为证据不足，并在 `missing_families` 列出家族。预测损失差的交叉重抽样只有一个家族或来源、损失差恒定、有效重抽样次数不足或区间宽度不超过 10⁻¹² 时，`delta.degenerate` 为真，`delta.reasons` 列明原因。退化区间仅供诊断。
 
 采样、反馈修复和工具辅助轨道在每次调用的请求、响应、格式载荷、反馈和用量记录齐备后写入 `call['binding'] = call_binding(model, task_id, track, index, call)`。从 `Services.Benchmark.v3.fairness` 导入 `call_binding`，`model` 取冻结名册中的完整记录，`index` 是从零起的候选序号。计算摘要时排除 `binding` 自身。提交方随后封存整个外部包。验收端逐条重算，旧包缺摘要记为证据不足，摘要冲突记为未通过。开发命令 `tracks` 在 `models` 保存开发模型身份，在各非首答轨的 `rows[].entry` 保存对应记录。重放时向 `track_result` 传入 `model=output['models'][row['family']]`。
 

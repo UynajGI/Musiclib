@@ -78,6 +78,26 @@ def abilities(est, y, models):
     return rows
 
 
+def prediction_coverage(families, reference_n, target_n, eligible):
+    coverage = {}
+    for name in sorted(set(families)):
+        registered = families == name
+        use = registered & eligible
+        nr = int(reference_n[registered].sum())
+        nt = int(target_n[registered].sum())
+        reasons = []
+        if not nr:
+            reasons.append('no_reference')
+        if not nt:
+            reasons.append('no_target')
+        if not reasons and not use.any():
+            paired = registered & (reference_n > 0) & (target_n > 0)
+            reasons.append('nonfinite_ability' if paired.any() else 'no_paired_lineage')
+        coverage[str(name)] = dict(registered=int(registered.sum()), eligible=int(use.sum()),
+                                   reference_n=nr, target_n=nt, predicted_n=int(target_n[use].sum()), reasons=reasons)
+    return coverage
+
+
 def analyze(models, items, outcomes, runs, seed, thresholds=None):
     y, missing = matrix(models, items, outcomes)
     training = np.array([m['role'] == 'calibration' for m in models])
@@ -101,7 +121,7 @@ def analyze(models, items, outcomes, runs, seed, thresholds=None):
     keep = np.array([r['category'] == 'candidate' for r in stats])
     ids = [i['id'] for i, k in zip(items, keep) if k]
     forms = np.array([i['form'] for i, k in zip(items, keep) if k])
-    ref, target = forms == 'reference', forms == 'target'
+    target = forms == 'target'
     calibration = y[training][:, keep]
     validation = y[~training][:, keep]
     result = dict(items=stats, calibrated_items=ids, lineages=len(roster), held=len(held),
@@ -140,29 +160,29 @@ def analyze(models, items, outcomes, runs, seed, thresholds=None):
                     calibration_zones=dict(zip(ids, np.array(zones).T.tolist(), strict=True)),
                     calibration=abilities(est, calibration, roster), dif=dif(calibration, matching, groups, ids))
         result['fits'][model] = data
-        if not held or not ref.any() or not target.any():
+        if not held:
             continue
         reference_only = validation.copy()
         reference_only[:, target] = np.nan
-        t, _, _ = est.ability(reference_only)
+        data['validation'] = abilities(est, reference_only, held)
+        t = np.asarray([row['theta'] for row in data['validation']], float)
         prob = expit((t[:, None]-est.b[target])*est.a[target])
         base = np.broadcast_to(np.nanmean(calibration[:, target], axis=0), prob.shape)
         families = np.array([m['family'] for m in held])
         sources = [i['source'] for i, k in zip(items, keep) if k and i['form'] == 'target']
-        data['validation'] = abilities(est, reference_only, held)
-        data['prediction'] = {}
         reference_n = np.isfinite(reference_only).sum(1)
         target_n = np.isfinite(validation[:, target]).sum(1)
         eligible = np.isfinite(t) & (reference_n > 0) & (target_n > 0)
-        for row, nr, nt in zip(data['validation'], reference_n, target_n, strict=True):
-            row.update(reference_n=int(nr), target_n=int(nt))
-        eligible_families = set(families[eligible])
-        data['prediction_scope'] = 'family_only' if len(eligible_families) <= 2 else 'joint_exploratory'
-        aggregate = ['all'] if len(eligible_families) > 2 else []
-        for name in [*aggregate, *sorted(set(families))]:
-            rows = eligible & (families == name) if name != 'all' else eligible
-            data['prediction'][str(name)] = prediction(validation[rows][:, target], prob[rows], base[rows],
-                                                       families[rows], sources, runs, seed)
+        for row, m, nr, nt in zip(data['validation'], held, reference_n, target_n, strict=True):
+            row.update(family=m['family'], reference_n=int(nr), target_n=int(nt))
+        data['prediction_coverage'] = prediction_coverage(families, reference_n, target_n, eligible)
+        joint = len(set(families[eligible])) > 2
+        data['prediction_scope'] = 'joint_exploratory' if joint else 'family_only'
+        masks = {str(name): eligible & (families == name) for name in sorted(set(families))}
+        if joint:
+            masks['all'] = eligible
+        data['prediction'] = {name: prediction(validation[rows][:, target], prob[rows], base[rows],
+                                               families[rows], sources, runs, seed) for name, rows in masks.items()}
     return result
 
 

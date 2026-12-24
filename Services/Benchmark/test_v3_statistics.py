@@ -52,6 +52,73 @@ class StatisticsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             matrix(models, items, outcomes)
 
+    def test_registered_prediction_families(self):
+        from Services.Benchmark.v3.evidence import evaluate, prediction_power
+        y, *_ = generate(713, 1800, 16, 'rasch', 'normal')
+        models = [dict(lineage=str(i), family='train' if i < 600 else str((i-600)//300),
+                       kind='learned', format='json', adapter='own',
+                       role='calibration' if i < 600 else 'validation') for i in range(len(y))]
+        items = [dict(id=str(j), source=str(j), parent=str(j), scale='s', form='target' if j%2 else 'reference')
+                 for j in range(16)]
+        outcomes = {(str(i), str(j)):int(v) for i, row in enumerate(y) for j, v in enumerate(row)}
+        limits = dict(rasch=dict(max_q3=1., root=16., max_infit_error=5., ability_kurtosis_error=5.))
+        settings = dict(model='rasch', models=600, items=16, anchors=['0', '2', '4'],
+                        prediction_design=dict(minimum_gain=.05, family_sd=.01))
+        for complete in (True, False):
+            if not complete:
+                for i in range(1500, 1800):
+                    for j in range(1, 16, 2):
+                        outcomes[str(i), str(j)] = 'planned'
+            report = analyze(models, items, outcomes, 500, 1, limits)
+            checks = evaluate(report, None, dict(complete=False, alerts={}), settings)['checks']
+            self.assertEqual(checks['estimable']['status'], '通过')
+            check = checks['prediction']
+            self.assertEqual(check['status'], '通过' if complete else '证据不足')
+            evidence = check['evidence']
+            n = 4 if complete else 3
+            self.assertEqual(evidence['power'], prediction_power(n, settings))
+            self.assertGreater(evidence['power'], .8)
+            self.assertEqual(evidence['missing_families'], [] if complete else ['3'])
+            delta = evidence['by_family']['all']['delta']
+            self.assertEqual(delta['families'], n)
+            self.assertEqual(delta['n'], n*300*8)
+            self.assertFalse(delta['degenerate'])
+            self.assertLess(delta['ci'][1], 0)
+            self.assertLess(evidence['by_family']['all']['irt']['ece'], .05)
+            self.assertEqual(evidence['coverage']['3'], dict(registered=300, eligible=300 if complete else 0,
+                             reference_n=2400, target_n=2400 if complete else 0, predicted_n=2400 if complete else 0,
+                             reasons=[] if complete else ['no_target']))
+            if not complete:
+                self.assertIsNone(evidence['by_family']['3'])
+        with self.assertRaisesRegex(ValueError, 'independent model roster'):
+            matrix([*models[:-1], dict(models[-1], family='all')], items, outcomes)
+
+    def test_degenerate_prediction(self):
+        from Services.Benchmark.v3.calibration import prediction_coverage
+        from Services.Benchmark.v3.evidence import prediction_criterion
+        from Services.Benchmark.v3.statistics import prediction
+        labels = np.array(['a', 'b', 'c'])
+        actual = np.array([[1, 0], [0, 1], [1, 0]])
+        settings = dict(prediction_design=dict(minimum_gain=.05, family_sd=.01))
+        counts = np.full(3, 2)
+        coverage = prediction_coverage(labels, counts, counts, counts > 0)
+        for sources, reason in ((['x','x'], 'single_source'), (['x','y'], 'constant_difference')):
+            prob = np.where(actual, .99, .01)
+            baseline = np.full(actual.shape, .5)
+            if reason == 'single_source':
+                baseline[:, 0] = .6
+            masks = {name:labels == name for name in labels}
+            masks['all'] = counts > 0
+            results = {name:prediction(actual[m], prob[m], baseline[m], labels[m], sources, 500, 1)
+                       for name, m in masks.items()}
+            delta = results['all']['delta']
+            self.assertTrue(delta['degenerate'])
+            self.assertIn(reason, delta['reasons'])
+            self.assertLess(delta['mean'], 0)
+            fit = dict(prediction_coverage=coverage, prediction=results)
+            self.assertEqual(prediction_criterion(True, fit, 3, settings)['status'], '证据不足')
+        self.assertEqual(crossed([0, 0], ['a', 'b'], ['x', 'y'], 50, 1)['ci'], [0., 0.])
+
     def test_matching_excludes_tested_item(self):
         from Services.Benchmark.v3.irt import fit
         from Services.Benchmark.v3.statistics import dif
