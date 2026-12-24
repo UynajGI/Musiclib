@@ -5,9 +5,9 @@ from pathlib import Path
 
 import numpy as np
 
-from .v3.p1_design import _icc, grid, simulate
-from .v3.p1_study import cohort, historical
-from .v3.statistics import icc
+from Services.Benchmark.v3.p1_design import _icc, grid, simulate
+from Services.Benchmark.v3.p1_study import cohort, historical
+from Services.Benchmark.v3.statistics import icc
 
 
 class DesignTest(unittest.TestCase):

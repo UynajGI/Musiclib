@@ -38,6 +38,7 @@ class RetestPlanTest(unittest.TestCase):
         self.assertEqual(resources['families']['validation']['short'], 0)
         self.assertEqual(resources['parallel_validation_families']['short'], 1)
         self.assertEqual(resources['target_design']['short'], 398)
+        self.assertEqual(resources['sources']['reference']['available'], 2)
         self.assertEqual(self.plan(samples=8)['resources'], resources)
         records = [dict(id=i['id'], work=i['source'], parent=i['parent'], split=i['form']) for i in self.items]
         registered = list(registered_models(json.loads(json.dumps(plan))))

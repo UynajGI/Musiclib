@@ -88,7 +88,7 @@ def plan_retest(roster, items, anchors, *, required_calibration, required_valida
         lineages_per_item={role: _gap(quotas[role], sum(families[role].values())) for role in ROLES},
         families={role: _gap(n, len(families[role])) for role, n in zip(ROLES, (4, 2), strict=True)},
         parallel_validation_families=_gap(3, len(families['validation'])),
-        sources={form: _gap(scale_minimum, counts[form]) for form in FORMS},
+        sources={form: _gap(scale_minimum, scored[form]) for form in FORMS},
         target_design=_gap(required_target_sources, counts['target']))
     primary = len(roster)*len(items)
     deterministic = sum(m['deterministic'] for m in roster)*len(items)
