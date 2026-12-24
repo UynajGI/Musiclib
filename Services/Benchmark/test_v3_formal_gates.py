@@ -103,6 +103,29 @@ class FormalGatesTest(unittest.TestCase):
         swapped[0][0]['calls'], swapped[1][0]['calls'] = swapped[1][0]['calls'], swapped[0][0]['calls']
         self.assertTrue(run(swapped)[2])
 
+    def test_d2_deterministic_copy_is_not_a_second_execution(self):
+        model = dict(lineage='m', deterministic=True, assigned=['a'])
+        row = self.row(None, 'refused')
+        submission = dict(model=digest(model), responses=[row['response']])
+        def run(data):
+            return retest(model, [row], data, {'a':self.task})
+        summary, pairs, errors = run(submission)
+        self.assertEqual((summary['identical'], pairs, errors), (1, [], []))
+        self.assertTrue(summary['incomplete'])
+        receipts = []
+        for i in (1, 2):
+            receipt = dict(call_id='unit-'+str(i), model=digest(model), lineage='m', id='a', round=i, draw=1,
+                           request=digest(self.request), response=digest(row['response']))
+            receipts.append(dict(receipt, binding=digest(receipt)))
+        evidence = dict(submission=submission, initial_calls=receipts[:1], calls=receipts[1:])
+        summary, pairs, errors = run(evidence)
+        self.assertTrue(summary['calls_complete'])
+        self.assertEqual((summary['verified_calls'], len(pairs), errors), (2, 1, []))
+        self.assertTrue(run(dict(evidence, calls=evidence['initial_calls']))[2])
+        changed = deepcopy(evidence)
+        changed['submission']['responses'][0]['elapsed_ns'] += 1
+        self.assertTrue(run(changed)[2])
+
     def test_d3_link_prerequisites_preserve_failures(self):
         passed, failed, missing = (dict(status=s) for s in ('通过', '未通过', '证据不足'))
         for fit, anchors in ((missing, missing), (failed, missing), (passed, missing)):

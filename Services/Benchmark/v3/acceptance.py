@@ -94,9 +94,12 @@ def verify_retest_calls(model, tasks, draws, seen):
                     failures.append('invalid or repeated retest call:'+label)
                     continue
                 seen.add(identifier)
+                actual_request = prompt if model['deterministic'] else dict(prompt, sample_seed=draw['seed'])
                 expected = dict(call_id=call['call_id'], model=digest(model), lineage=model['lineage'],
-                                id=name, round=round_no, draw=index, seed=draw['seed'],
-                                request=digest(dict(prompt, sample_seed=draw['seed'])), response=digest(row))
+                                id=name, round=round_no, draw=index,
+                                request=digest(actual_request), response=digest(row))
+                if not model['deterministic']:
+                    expected['seed'] = draw['seed']
                 if not expected.keys() <= call.keys() or 'binding' not in call:
                     continue
                 if digest(call) != digest(dict(expected, binding=digest(expected))):
@@ -108,31 +111,36 @@ def verify_retest_calls(model, tasks, draws, seen):
 
 def retest(model, initial, evidence, tasks, seen=None):
     deterministic = model['deterministic']
-    failures, pairs, variances = [], [], []
-    verified = None
+    if ([r['id'] for r in initial] != model['assigned'] or not initial
+            or any(r['lineage'] != model['lineage'] for r in initial)):
+        raise ValueError('sealed retest roster mismatch')
+    pairs, variances = [], []
+    archived = dict(model=digest(model), responses=[r['response'] for r in initial])
     if deterministic:
-        batches = [[evidence]]
+        submission = evidence.get('submission', evidence)
+        draws = [[dict(submission=archived, calls=evidence.get('initial_calls'))],
+                 [dict(submission=submission, calls=evidence.get('calls'))]]
+        batches = [[submission]]
     else:
         draws = evidence.get('rounds', [])
         if not draws or any(not group or any('submission' not in d or 'seed' not in d for d in group) for group in draws):
             return dict(n=len(initial), deterministic=False, identical=None, incomplete=True, verified_calls=0,
-                        samples_per_round=None, mean_within_task_variance=None), [], []
+                        samples_per_round=None, calls_complete=False, mean_within_task_variance=None), [], []
         seeds = [[d['seed'] for d in group] for group in draws]
         if (len(seeds) != 2 or len(seeds[0]) < 5 or len(seeds[0]) != len(seeds[1])
                 or any(type(s) is not int or s < 0 for group in seeds for s in group)
                 or len(set(seeds[0]+seeds[1])) != 2*len(seeds[0]) or seeds != model['retest_seeds']):
             raise ValueError('retest seeds do not match registration')
         batches = [[d['submission'] for d in group] for group in draws]
-        archived = dict(model=digest(model), responses=[r['response'] for r in initial])
         if digest(batches[0][0]) != digest(archived):
             raise ValueError('first sample differs from sealed responses')
     checked = [[check(model, tasks, batch) for batch in group] for group in batches]
     incomplete = any(v['success']=='infrastructure' for group in checked for batch in group for v in batch.values())
-    if not deterministic:
-        verified, failures = verify_retest_calls(model, tasks, draws, set() if seen is None else seen)
-        if verified != len(model['assigned'])*sum(map(len, draws)):
-            return dict(n=len(initial), deterministic=False, identical=None, incomplete=True, verified_calls=verified,
-                        samples_per_round=len(batches[0]), mean_within_task_variance=None), [], failures
+    verified, failures = verify_retest_calls(model, tasks, draws, set() if seen is None else seen)
+    complete = verified == len(model['assigned'])*sum(map(len, draws))
+    if not deterministic and not complete:
+        return dict(n=len(initial), deterministic=False, identical=None, incomplete=True, verified_calls=verified,
+                    samples_per_round=len(batches[0]), calls_complete=False, mean_within_task_variance=None), [], failures
     identical = 0
     for index, row in enumerate(initial):
         name = row['id']
@@ -145,7 +153,7 @@ def retest(model, initial, evidence, tasks, seen=None):
                 failures.append('event disagreement:'+name)
         first = row['audit']['success']
         second = checked[-1][0][name]['success']
-        if first in (0,1) and second in (0,1):
+        if complete and first in (0,1) and second in (0,1):
             pairs.append((second-first,row['family'],row['work'],row['form']))
         if not deterministic:
             for group in checked:
@@ -153,7 +161,8 @@ def retest(model, initial, evidence, tasks, seen=None):
                 if 'infrastructure' not in scores:
                     variances.append(float(np.var(scores, ddof=1)))
     summary = dict(n=len(initial), deterministic=deterministic, identical=identical if deterministic else None,
-                   samples_per_round=1 if deterministic else len(batches[0]), incomplete=incomplete, verified_calls=verified,
+                   samples_per_round=1 if deterministic else len(batches[0]), incomplete=incomplete or not complete,
+                   verified_calls=verified, calls_complete=complete,
                    mean_within_task_variance=float(np.mean(variances)) if variances else None)
     return summary, pairs, failures
 
@@ -172,6 +181,8 @@ def reliability(rows, repeat, tasks, roster, comparison, settings=None, records=
             continue
         initial = [v for v in rows if v['lineage']==key]
         summary, differences, errors = retest(m, initial, repeat[key], tasks, seen)
+        if not summary['calls_complete']:
+            missing.append('independent execution receipts:'+key)
         if summary['incomplete'] or len(differences) != len(initial):
             missing.append('incomplete retest:'+key)
         retests[key] = summary
