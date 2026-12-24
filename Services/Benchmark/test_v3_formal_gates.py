@@ -10,7 +10,7 @@ from Services.Benchmark.v3.fairness import fairness
 from Services.Benchmark.v3.pilot import BUDGET
 from Services.Benchmark.v3.private import check_response
 from Services.Benchmark.v3.reproduce import begin_execution, finish_snapshot, snapshot_protocol, snapshot_provenance
-from Services.Benchmark.v3.rule_evidence import check_case
+from Services.Benchmark.v3.rule_evidence import check_case, missing_criterion
 from Services.Composer.generator_plan import Plan
 
 
@@ -45,10 +45,26 @@ class FormalGatesTest(unittest.TestCase):
         del score['voices'][0][0]['pitch']
         self.assertTrue(check_case(self.task, 'range', case, score)['matched'])
         self.assertFalse(check_case(self.task, 'range', dict(case, path='voices[0][1].pitch'), score)['matched'])
+        for rule in ('range', 'steps'):
+            task = dict(self.task, rules=[rule])
+            self.assertTrue(check_case(task, rule, dict(kind='missing'), score)['matched'])
+            for field in ('id', 'duration'):
+                wrong = rests(4)
+                del wrong['voices'][0][0][field]
+                self.assertFalse(check_case(task, rule, dict(kind='missing'), wrong)['matched'])
         invalid = rests(4)
         invalid['voices'][0][0]['id'] = ''
         for value in (None, {}, invalid, dict(score, version=2), dict(score, fake=True)):
             self.assertFalse(check_case(self.task, 'range', case, value)['matched'])
+
+    def test_d1_uncheckable_requires_same_rule_and_specific_reason(self):
+        case = dict(reason='pitch spelling lost in projection')
+        item = dict(rule_id='spelling', layer='uncheckable', valid=None, applicable=False, coverage=0, **case)
+        self.assertTrue(missing_criterion('spelling', case, item))
+        self.assertFalse(missing_criterion('other', case, item))
+        self.assertFalse(missing_criterion('spelling', dict(reason='other reason'), item))
+        for reason in ('', None, 'uncheckable', 'unknown'):
+            self.assertFalse(missing_criterion('spelling', dict(reason=reason), dict(item, reason=reason)))
 
     def test_d2_identical_outcomes_need_independent_calls(self):
         seeds = [list(range(5)), list(range(5, 10))]

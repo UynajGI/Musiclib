@@ -245,7 +245,7 @@ python -m Services.Benchmark.v3.reproduce aggregate "$WORK/snapshot.json" "$WORK
 
 以下要求用于新冻结的正式评测。历史协议按原源码摘要回放。
 
-- D1 的 `missing` 样例仅允许一个必填事件字段缺失，诊断路径和缺失字段须一致。可用 `field`、`path` 预登记字段名和位置。
+- D1 的 `missing` 格式样例仅允许一个必填事件字段缺失，诊断路径和缺失字段须一致。`range`、`steps` 默认要求缺少 `pitch`；其他情况预先登记必要字段 `field`，可附 `path` 指定位置。判据缺失样例另用 `reason` 登记具体原因，须与相同规则的 `uncheckable` 实测原因一致，通用状态名不计。
 - D2 随机复测每个 `rounds` 条目须另附与 `submission.responses` 同序的 `calls`。每条记录包含全局唯一 `call_id`、`lineage`、`model`（完整模型配置的 `digest`）、题号 `id`、从 1 起的轮次 `round` 和轮内序号 `draw`、实际调用的 `seed`、`request`、`response` 及 `binding`。每轮每题按登记种子调用；`request` 取 `digest(dict(原请求, sample_seed=seed))`，`response` 取对应完整响应记录的 `digest`，`binding` 取除自身外该条调用记录的 `digest`。原始提交仍使用未附种子的请求摘要。缺回执不计重测差值或方差。
 - D3 未能估计或链接量尺时列证据不足，逐项保留 `metrics` 和 `failures`。已链接但漂移超标仍计失败。D6 单列 DIF 证据不足与未通过。
 - D4 复杂度 `level` 对应 L1–L7，`difficulty` 是独立的预设难度标签。`specification` 内外重复登记的同名字段须一致。

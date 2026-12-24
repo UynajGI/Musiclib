@@ -22,7 +22,7 @@ def boundary(task, score, rule, found, case):
     return any(digest(r)==case['check'] for r in found['checks'])
 
 
-def missing_field(case, score, result):
+def missing_field(rule, case, score, result):
     if result['status'] != 'parse_error' or len(result['diagnostics']) != 1:
         return False
     diagnostic = result['diagnostics'][0]
@@ -51,8 +51,17 @@ def missing_field(case, score, result):
     if len(absent) != 1:
         return False
     path, field = absent[0]
-    return (diagnostic.get('path') == path == case.get('path', path)
-            and diagnostic.get('actual') == 'missing '+field and case.get('field', field) == field)
+    expected = case.get('field', 'pitch' if rule in ('range', 'steps') else None)
+    return (field == expected and diagnostic.get('path') == path == case.get('path', path)
+            and diagnostic.get('actual') == 'missing '+field)
+
+
+def missing_criterion(rule, case, found):
+    reason = case.get('reason')
+    return bool(found and found['rule_id'] == rule and found['layer'] == 'uncheckable'
+                and found['valid'] is None and not found['applicable'] and not found['coverage']
+                and isinstance(reason, str) and reason.strip() and reason == found.get('reason')
+                and reason.strip().casefold() not in ('uncheckable', 'unknown', 'missing', 'not_applicable'))
 
 
 def check_case(task, rule, case, score):
@@ -60,7 +69,11 @@ def check_case(task, rule, case, score):
     result = score_response(task, score)
     found = next((v for v in result['program'] if v['rule_id']==rule),None)
     if kind == 'missing':
-        accepted = missing_field(case, score, result)
+        if 'reason' in case:
+            accepted = (not result['success'] and result['status'] != 'parse_error' and 'field' not in case
+                        and 'path' not in case and missing_criterion(rule, case, found))
+        else:
+            accepted = missing_field(rule, case, score, result)
     elif not found:
         accepted = False
     elif kind == 'outside':
