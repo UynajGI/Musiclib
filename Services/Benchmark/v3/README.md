@@ -147,6 +147,8 @@ python -m Services.Benchmark.v3.evidence "$PRIVATE" "$LOCK" receipts.json eviden
 
 专家和听众的 `panel[].id` 须为可打印的非空字符串，首尾不含空白。同一名单经 Unicode NFKC 规范化和大小写折叠后不得有重复编号。评分、排期和投票沿用原编号。专家盲评与听众盲听逐条要求 `blind` 为 JSON 布尔值 `true`。
 
+D5 的两组评审编号合并查重，D8 的四个保管账户互相查重，D9 的两份快照分别核对 `operator` 与 `environment`。这些标识均沿用上述字符与规范化规则。两份快照的执行者和环境都须独立。环境名规范化后相同，快照间数值复算容差为 10⁻⁶；不同环境为 10⁻⁴。
+
 D2 可在冻结前登记 `settings.precision_subgroups`，例如 `[{"level":"L1","voices":"solo"},{"task":"local_edit"}]`。每组按来源 `axes` 同时匹配列出的轴值。数组和各组定义都须非空，轴名和取值须在 `registry.AXES` 内，交换键序仍算同一组。`metrics.rates` 保留总体和两卷，另以 `subgroup:level=L1,voices=solo` 等键报告各组。各组按模型家族和作品交叉重抽 5,000 次，作品在卷内重抽。95% 区间半宽上限为总体 0.05、各卷和各登记子组 0.10。无实答或区间不可估时列为证据不足。省略该设置时沿用总体和两卷检查。
 
 D3 在每个拟合结果的 `validation` 中逐谱系列出保留题的参考卷实答数 `reference_n` 和目标卷实答数 `target_n`。两者均为正且参考卷能力估计有限的谱系参与预测和三区统计。`checks.information.evidence.held_counts` 按低、中、高能力区列出谱系数，`held_target_n` 为这些谱系的目标卷实答总数。
@@ -155,7 +157,7 @@ D3 在每个拟合结果的 `validation` 中逐谱系列出保留题的参考卷
 
 `python -m Services.Benchmark.v3.isolation "$WORK/processes.json"` 在新建临时合成题库中训练 Markov 模型，保存真实首答，待两个提交进程均准备完毕后同时发出开始信号，核对唯一回执并按原题重新评分。另启动四个进程，分别给开发、参考、目标和分布外来源加上训练许可，核验训练入口仍按分区拒绝。最后待复核子进程就绪，由父进程原子替换临时题库清单，再通知子进程按原承诺复核。只记录预期的拒绝原因，子进程异常时直接报错。报告限定为 `temporary_synthetic_bank`，`accounts` 留空。
 
-正式 `isolation` 证据的 `scope` 为 `private`，`binding` 为正式题库摘要，`accounts` 分别登记 `training`、`calibration`、`submission`、`audit` 的账户。`attempts` 中每项记录 `kind`、`pids`、`records`、`accepted` 及 `log_sha256`，最后一项取 `digest(records)`。逐进程记录包含 `pid`、布尔值 `accepted`、接纳时的 `receipt` 或拒绝时的 `reason`。反馈记录另含 `split`。并发试验在 `attempts` 中登记 `lineage`，接纳回执须与正式提交台账一致。三种拒绝原因依次为 `frozen manifest mismatch`、`duplicate submission`、`unauthorized feedback`，对应 `replacement`、`concurrent` 和 `feedback`。先导进程报告单独归档。
+正式 `isolation` 证据的 `scope` 为 `private`，`binding` 为正式题库摘要，`accounts` 分别登记 `training`、`calibration`、`submission`、`audit` 的账户。`attempts` 中每项记录 `kind`、`pids`、`records`、`accepted` 及 `log_sha256`，最后一项取 `digest(records)`。逐进程记录包含 `pid`、布尔值 `accepted`、接纳时的 `receipt` 或拒绝时的 `reason`。每项实验的 `records` 须包含至少两个不同的正整数 PID，且均在 `pids` 中登记。替换试验由两个工作进程分别重载题库。反馈记录另含 `split`。并发试验在 `attempts` 中登记 `lineage`，接纳回执须与正式提交台账一致。三种拒绝原因依次为 `frozen manifest mismatch`、`duplicate submission`、`unauthorized feedback`，对应 `replacement`、`concurrent` 和 `feedback`。先导进程报告单独归档。
 
 `python -m Services.Benchmark.v3.acceptance ROOT BINDING RECEIPTS OUTPUT --simulation FILES... --replicate ROOT2 BINDING2 RECEIPTS2 --external PACKAGE --external-binding DIGEST` 复核私有题库、原始提交、量尺、独立复校和外部记录。缺项或未达标时写出十项明细并返回退出码 2。`PACKAGE` 的 `schema` 固定为 `musiclib.benchmark.v3.external`，`binding` 等于题库承诺，`receipts` 为回执表的 `digest`，`DIGEST` 为整份证据包的 `digest`。省略外部输入时缺失部分标为证据不足。
 
@@ -180,6 +182,8 @@ D6 以已核验模型名册中各 `assigned` 的交集作为共同任务。全�
 D4 登记数组 `core`、`challenge` 和 `inapplicable`。正式验收逐来源核对谱面和权利记录中的摘要、谱面声部数、题面计划部件数、传统与题面 `domain` 以及任务类型。组合中的 `level` 与来源等级一致，先导题另核对 `steps` 规则。内置来源仅生成 `L1`、`L3` 和 `western_tonal`。其余传统与 `L2`、`L4`–`L7` 可通过导入记录的字段相等性检查，但目前没有独立传统或难度校准证据，不能据此宣称已验证覆盖。每个核心组合的参考卷和目标卷各须至少 20 个独立来源，每卷分别至少含两个预设的 `difficulty` 档次。名册中各谱系的分配须与逐题实答一致。无实答或缺少预设难度记为证据缺项，材料彼此不一致或某卷只有一个难度档次记为失败。
 
 内置正式题只计 `melody`、`bars`，按单声部八个发声音符、每四音一小节和旋律发展检查核验。导入题须登记 `scale`。验收对来源谱重新评分，按实际适用且通过的硬规则核对能力：音高、纵向音程或拼写对应 `pitch_interval`，旋律音程、跳进解决或显式发展检查对应 `melody`，和弦音集、SATB 或圣咏写作对应 `harmony`，平行纯音程对应 `counterpoint`。只有音域规则时，能力依据缺失。当前自动能力映射未覆盖 `mode`、`rhythm_meter`、`modulation`、`motif_theme`、`form`、`texture`、`orchestration` 和 `playability`，这些轴不得仅凭 `specification` 标签计入已核验覆盖。规模检查比对段落小节数、计划边界和各声部总时值；一小节内各声部仅一个发声音符计 `notes_chords`，其余完整小节可计 `bars`。长篇导入题使用 Composer 的 `Plan.movements` 层级，逐一核对乐章与段落的起止索引、乐句边界和各声部事件时值。每个乐句至少一个声部有两个发声事件，所有声部均在乐句分界处结束或开始事件。单个乐句须由逐事件核对通过的 `Plan.phrase` 文法支持。`section` 与 `form` 至少四小节，且各叶段至少两小节，避免两小节仅靠分段标签升级。一个段落内有多个经事件边界核验的叶段计 `section`，两个以上段落且各有实有小节边界计 `form`。单段计划也可用覆盖全段的 `Plan.phrase` 登记乐句。存在文法时逐项核对文法允许的时值与休止位置。仅有段名和小节数时保留 `bars`。
+
+`Plan.form` 也可提供 `extent=form` 的依据。`returns` 指定再现主题的声部，`shares[].fields` 含 `theme`。验收逐项比较源段与再现段的小节数、逐事件时值、休止位置及按 `transpose` 移调后的音高。再现段须在源段结束后开始，所核对的主题至少有两个发声事件。总长与各叶段的小节数要求同上。仅共享节奏、仅共享音高或同段自引用均不计作主题再现。
 
 `work` 还要求可核验的曲式和真实谱面或委约来源。冻结前依据收藏方或委约方确认的全谱范围，在 `settings.complete_works` 以题号为键登记 `work`、`uri`、`sha256`、`plan_sha256`、`start`、`end`。两个摘要分别取全谱 ScoreData 与题面计划的 `digest`，起止位置以四分音符为单位，从零到各声部共同终点。验收端比对来源、题面许可与全谱登记。缺少完整范围登记时，申报全曲记为证据不足。边界、摘要或来源冲突记为未通过。未核实的题目不计入组合、实答和分量表统计；每个 `scale` 分别核对两卷各至少 100 个独立来源。
 
