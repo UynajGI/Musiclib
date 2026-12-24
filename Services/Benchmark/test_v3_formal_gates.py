@@ -145,12 +145,15 @@ class FormalGatesTest(unittest.TestCase):
 
     def test_d8_work_aliases_and_edit_window(self):
         a, b = source('a', 'dev', rests(1, 1, 1, 1)), source('b', 'target', rests(1, 2, 1, 2))
-        self.assertEqual(len(source_graph([a,b])['components']), 2)
+        graph = source_graph([a,b])
+        self.assertEqual(len(graph['components']), 2)
+        self.assertEqual(graph['comparisons'], 14)
         for left, right in ((a, dict(b, parent='a')), (dict(a, parent='x'), dict(b, adaptations=['x']))):
             with self.assertRaisesRegex(ValueError, 'component'):
                 source_graph([left, right])
         for r in (a, b):
             r.update(kind='local_edit', specification=dict(window=dict(start=0, end=1)))
+        self.assertEqual(source_graph([a, dict(b, split='dev')])['comparisons'], graph['comparisons'])
         with self.assertRaisesRegex(ValueError, 'edit_window'):
             source_graph([a,b])
 

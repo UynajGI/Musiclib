@@ -60,7 +60,7 @@ def edit_windows(record):
 
 
 def source_graph(records):
-    owners, collisions, windows = {}, [], {}
+    owners, collisions, windows, identities = {}, [], {}, {}
     parent = {}
     def root(i):
         while parent[i] != i:
@@ -81,8 +81,14 @@ def source_graph(records):
         if (not isinstance(r.get('adaptations'), list)
                 or any(not isinstance(work, str) or not work.strip() for work in r['adaptations'])):
             raise ValueError('invalid adaptation identifiers')
-        links = [('work', work.strip()) for work in (r['work'], r['parent'], *r['adaptations'])]
-        links.append(('uri', r['uri']))
+        for work in (r['work'], r['parent'], *r['adaptations']):
+            prior = identities.setdefault(work.strip(), name)
+            if root(prior) != root(name):
+                parent[root(name)] = root(prior)
+                collisions.append([name, prior, 'work'])
+        # Frozen v3 archives count the original field-specific keys, including self-parent links.
+        links = [('work', r['work']), ('parent', r['parent']), ('uri', r['uri'])]
+        links.extend(('work', work) for work in r['adaptations'])
         links.extend(signatures(r['score']))
         for signature in edit_windows(r):
             prior, split = windows.setdefault(signature, (name, r['split']))
