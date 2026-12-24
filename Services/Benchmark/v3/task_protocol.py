@@ -53,17 +53,9 @@ def adapter_request(task):
 def witness_response(record, task):
     """Convert a private reference record to the task's response schema."""
     check_task(task)
-    require(isinstance(record, dict) and digest(record['score']) == record.get('sha256'),
-            'private reference digest mismatch')
+    require(compile_task(record) == task, 'private record does not match the public task')
     kind = task['task_type']
     if kind == 'error_detection':
-        source = task['input'].get('score')
-        require(source is not None, 'error detection requires a private input score')
-        source_index, reference_index = score_index(source), score_index(record['score'])
-        require(source_index.keys() == reference_index.keys() and all(
-                source_index[eid][:3] == reference_index[eid][:3]
-                and (source_index[eid][3]['pitch'] is None) == (reference_index[eid][3]['pitch'] is None)
-                for eid in source_index), 'detection witness changes the input event grid')
         errors = [dict(category=category, event_ids=list(event_ids))
                   for category, event_ids in sorted(_categories(task))]
         return dict(errors=errors)
@@ -97,9 +89,14 @@ def _compile(record):
     task = assemble(kind, record['split'], spec['tradition'], level, difficulty, inputs, spec['rules'],
                     spec['harmony'], spec.get('locks', []), spec.get('window'))
     check_task(task)
+    _legal_reference(task, record)
+    return task
+
+
+def _legal_reference(task, record):
     witness = record['score']
-    if kind == 'error_detection':
-        original = score_index(inputs['score'])
+    if task['task_type'] == 'error_detection':
+        original = score_index(task['input']['score'])
         reference = score_index(witness)
         require(original.keys() == reference.keys() and all(original[k][:3] == reference[k][:3]
                 and (original[k][3]['pitch'] is None) == (reference[k][3]['pitch'] is None) for k in original),
@@ -107,16 +104,8 @@ def _compile(record):
     result = audit_score(task, witness, record.get('instruments'), False)
     if any(row['severity'] == 'hard' and not row['applicable'] for row in result['program']):
         raise MissingEvidence('inapplicable reference rule')
-    if kind == 'error_detection':
-        require(result['success'], 'invalid private legal reference: ' +
-                ','.join(row['rule'] for row in result['diagnostics']))
-        _categories(task)
-        return task
-    if not result['success']:
-        if any(row['severity'] == 'hard' and not row['applicable'] for row in result['program']):
-            raise MissingEvidence('inapplicable reference rule')
-        raise ValueError('invalid private reference: ' + ','.join(row['rule'] for row in result['diagnostics']))
-    return task
+    require(result['success'], 'invalid private legal reference: ' +
+            ','.join(row['rule'] for row in result['diagnostics']))
 
 
 def compile_task(record):

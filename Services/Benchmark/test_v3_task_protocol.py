@@ -122,6 +122,29 @@ class TaskProtocolTest(unittest.TestCase):
         task = compile_task(record)
         self.assertEqual(witness_response(record, task), answer)
 
+    def test_detection_legal_reference_and_input_errors_are_independent(self):
+        record, answer, _ = case('error_detection')
+        original = deepcopy(record)
+        task = compile_task(record)
+        self.assertEqual(witness_response(record, task), answer)
+        self.assertEqual(record, original)
+        self.assertNotEqual(record['score'], record['specification']['input_score'])
+        illegal = deepcopy(record)
+        illegal['score'] = deepcopy(record['specification']['input_score'])
+        illegal['sha256'] = digest(illegal['score'])
+        with self.assertRaisesRegex(ValueError, 'invalid private legal reference'):
+            compile_task(illegal)
+        with self.assertRaisesRegex(ValueError, 'invalid private legal reference'):
+            witness_response(illegal, task)
+        no_error = deepcopy(record)
+        no_error['specification']['input_score'] = deepcopy(record['score'])
+        with self.assertRaisesRegex(MissingEvidence, 'no demonstrable input error'):
+            compile_task(no_error)
+        shifted = deepcopy(record)
+        shifted['specification']['input_score']['voices'][1][0]['pitch']['alter'] = 0
+        with self.assertRaisesRegex(ValueError, 'private record does not match'):
+            witness_response(shifted, task)
+
     def test_spelling_detection_exact_pairs(self):
         record, answer, _ = case('error_detection')
         task = compile_task(record)
