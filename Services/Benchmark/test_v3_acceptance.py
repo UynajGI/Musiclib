@@ -352,6 +352,63 @@ class FormalTest(unittest.TestCase):
             task['input']['plan']['bars'] += 1
             self.assertIn('extent evidence', coverage_provenance(source, task)[0])
 
+    def test_imported_structural_extents(self):
+        from Services.Benchmark.v3.acceptance import coverage, coverage_provenance, extent_evidence
+        from Services.Benchmark.v3.bank import imported_task
+        from Services.Composer.generator_plan import Grammar, Plan
+        original = next(r for r in synthetic(20, 315) if r['split'] == 'reference')
+        lines = original['score']['voices']
+        width = sum(e['duration'][0] for e in lines[0][:4])
+        options = dict(key='C major', meter=(width, 4), parts={'lead': (0, 127)})
+        axes = dict(ability='melody', tradition='western_tonal', task='constrained_generation',
+                    voices='solo', level=original['level'])
+        shapes = dict(phrase={'A': {'a':2}}, section={'A': {'a':1, 'b':1}},
+                      form={'A': {'a':1}, 'B': {'b':1}})
+        for extent, shape in shapes.items():
+            plan = Plan.movements(movements={'I':shape}, **options).harmony(['I']).data
+            specification = dict(plan=plan, rules=['range'], harmony=['I','I'], development=True,
+                                 tradition=axes['tradition'])
+            source = dict(original, axes=dict(axes, extent=extent), scale='melody', kind=axes['task'],
+                          specification=specification)
+            task = imported_task(source)
+            self.assertEqual(coverage_provenance(source, task), ([], []))
+            broken = deepcopy(plan)
+            broken['groups'][0]['end'] += 1
+            self.assertEqual(extent_evidence(broken, lines), 'inconsistent')
+            del broken['groups']
+            self.assertEqual(extent_evidence(broken, lines), 'bars')
+            short = [lines[0][:-1]]
+            self.assertEqual(extent_evidence(plan, short), 'inconsistent')
+        crossed = deepcopy(lines)
+        crossed[0][3]['duration'][0] += crossed[0][4]['duration'][0]
+        del crossed[0][4]
+        self.assertEqual(extent_evidence(plan, crossed), 'inconsistent')
+        relabeled = dict(source, axes=dict(axes, extent='work'), origin='commission')
+        registration = dict(work=source['work'], uri=source['uri'], sha256=source['sha256'], plan_sha256=digest(plan),
+                            start=0, end=2*width)
+        self.assertIn('extent evidence', coverage_provenance(relabeled, task, registration)[0])
+        work = dict(relabeled, collection='test collection', license='test license', permission='test permission',
+                    uri='urn:test:complete-work')
+        task = imported_task(work)
+        registration['uri'] = work['uri']
+        self.assertEqual(coverage_provenance(work, task), ([], ['extent evidence']))
+        self.assertEqual(coverage_provenance(work, task, registration), ([], []))
+        for field in registration:
+            changed = {**registration, field:1 if field in ('start','end') else 'other'}
+            self.assertIn('extent evidence', coverage_provenance(work, task, changed)[0])
+        self.assertIn('extent evidence', coverage_provenance(source, task, registration)[0])
+        settings = dict(challenge=[work['axes']], complete_works={work['id']:registration})
+        report = coverage([work], {work['id']:task}, settings, [])
+        self.assertEqual(report['metrics']['counts']['reference'], 1)
+        settings['complete_works'] = {'other':registration}
+        with self.assertRaisesRegex(ValueError, 'complete work'):
+            coverage([work], {work['id']:task}, settings, [])
+        base = Plan(sections=[('A', 2)], **options)
+        pattern = ' '.join(f"X({e['duration'][0]})" for e in lines[0])
+        phrase = base.phrase('lead', 'A', Grammar.bar(2*width, [(1, pattern)]))
+        self.assertEqual(extent_evidence(phrase.data, lines), 'phrase')
+        self.assertEqual(extent_evidence(phrase.data, crossed), 'inconsistent')
+
     def test_exact_interval_boundaries(self):
         from Services.Benchmark.v3.human import proportion
         from Services.Benchmark.v3.registry import REGISTRY

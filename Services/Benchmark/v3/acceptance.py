@@ -195,21 +195,80 @@ def measured_abilities(task, score):
     return abilities
 
 
-def extent_evidence(plan, voices):
+def structural_extent(plan, voices):
+    from itertools import accumulate
+    from Services.Composer.generator_plan import Plan, section_bars
+    from Services.Composer.generator_structure import phrase_rows
+    Plan.restore(plan)
+    sections = plan['sections']
+    cuts = [boundary(plan, bar) for bar in accumulate((n for _, n in sections), initial=0)]
+    if not plan.get('groups') and not plan.get('phrases'):
+        return 'bars'
+    positions = {}
+    sounding = set()
+    for part, voice in zip(plan['names'], voices, strict=True):
+        offsets = list(accumulate((_beat(e['duration']) for e in voice), initial=0))
+        indices = {t:i for i, t in enumerate(offsets)}
+        if any(t not in indices for t in cuts):
+            return 'inconsistent'
+        positions[part] = indices
+        for i, (a, b) in enumerate(zip(cuts, cuts[1:])):
+            if sum(e['pitch'] is not None for e in voice[indices[a]:indices[b]]) >= 2:
+                sounding.add(i)
+    spans = set()
+    for entry in plan.get('phrases', []):
+        part = entry['part']
+        bars = section_bars(plan, entry['section'])
+        start, stop = boundary(plan, bars.start), boundary(plan, bars.stop)
+        indices = positions[part]
+        segment = voices[plan['names'].index(part)][indices[start]:indices[stop]]
+        observed = [(e['pitch'] is None, _beat(e['duration'])) for e in segment]
+        if not any(observed == [(role == 'R', _beat(d)) for role, d in row['events']]
+                   for row in phrase_rows(plan, entry)):
+            return 'inconsistent'
+        spans.add((start, stop))
+    if len(sounding) != len(sections):
+        return 'bars'
+    if not plan.get('groups'):
+        return 'phrase' if len(sections) == 1 and spans == {(cuts[0], cuts[-1])} else 'bars'
+    paragraphs = [g for g in plan['groups'] if '/' in g['path']]
+    if len(paragraphs) > 1:
+        return 'form'
+    return 'section' if len(sections) > 1 else 'phrase'
+
+
+def extent_evidence(plan, voices, record=None, complete=None):
     bars = plan.get('bars')
-    if type(bars) is not int or bars < 1 or not plan.get('sections') or not plan.get('width'):
+    if not bars or not plan.get('sections') or not plan.get('width') or not voices:
         return None
-    if sum(n for _, n in plan['sections']) != bars:
+    try:
+        if type(bars) is not int or bars < 1 or sum(n for _, n in plan['sections']) != bars:
+            return 'inconsistent'
+        end = boundary(plan, bars)
+        if any(sum(_beat(e['duration']) for e in voice) != end for voice in voices):
+            return 'inconsistent'
+        extent = structural_extent(plan, voices)
+        if complete is not None:
+            if not isinstance(complete, dict) or not record or extent != 'form':
+                return 'inconsistent'
+            if not {'work', 'uri', 'sha256', 'plan_sha256', 'start', 'end'} <= complete.keys():
+                return None
+            if (record.get('origin') not in ('score', 'commission') or record.get('evaluation') is not True
+                    or record.get('collection') == 'generated' or record.get('license') == 'project-generated'
+                    or record.get('permission') == 'generated-in-project'
+                    or any(not record.get(k) or record[k] != complete[k] for k in ('work','uri','sha256'))
+                    or digest(plan) != complete['plan_sha256'] or _beat(complete['start']) != 0
+                    or _beat(complete['end']) != end):
+                return 'inconsistent'
+            return 'work'
+        if bars == 1 and all(len(voice) == 1 and voice[0]['pitch'] is not None for voice in voices):
+            return 'notes_chords'
+        return extent
+    except (ValueError, TypeError, KeyError, IndexError, ArithmeticError, AttributeError):
         return 'inconsistent'
-    end = boundary(plan, bars)
-    if any(sum(_beat(e['duration']) for e in voice) != end for voice in voices):
-        return 'inconsistent'
-    if bars == 1 and all(len(voice) == 1 and voice[0]['pitch'] is not None for voice in voices):
-        return 'notes_chords'
-    return 'bars'
 
 
-def coverage_provenance(record, task):
+def coverage_provenance(record, task, complete=None):
     axes = record.get('axes') if isinstance(record.get('axes'), dict) else {}
     specification = record.get('specification', {})
     score = record.get('score')
@@ -253,7 +312,12 @@ def coverage_provenance(record, task):
     if not count or not parts:
         return issues, absent
     lines = score['voices']
-    extent = extent_evidence(plan, lines)
+    extent = extent_evidence(plan, lines, record, complete)
+    if imported and 'plan' in specification and digest(specification['plan']) != digest(plan):
+        extent = 'inconsistent'
+    if complete is not None and (task.get('rights', {}).get('source_uri') != record.get('uri')
+                                 or task.get('license_id') != record.get('license')):
+        extent = 'inconsistent'
     if extent == 'inconsistent':
         issues.append('extent evidence')
         return issues, absent
@@ -273,7 +337,8 @@ def coverage_provenance(record, task):
                 or any(e['pitch'] is None for e in voice)
                 or sum(_beat(e['duration']) for e in voice[:4]) != boundary(plan, 1)):
             issues.append('extent evidence')
-    elif axes['extent'] not in ('notes_chords', 'bars'):
+    elif ((extent == 'bars' and axes['extent'] in ('phrase','section','form','work'))
+          or (axes['extent'] == 'work' and complete is None)):
         absent.append('extent evidence')
     elif axes['extent'] != extent:
         issues.append('extent evidence')
@@ -304,7 +369,10 @@ def coverage(records, tasks, settings, rows, roster=()):
         absent = set(categories)-{c[axis] for c in cells if axis in c}
         missing.extend(axis+":"+v for v in sorted(absent))
     table = []
-    provenance = {r['id']:coverage_provenance(r, tasks[r['id']]) for r in records}
+    complete = settings.get('complete_works', {})
+    if not isinstance(complete, dict) or complete.keys() - {r['id'] for r in records}:
+        raise ValueError('invalid complete work registration')
+    provenance = {r['id']:coverage_provenance(r, tasks[r['id']], complete.get(r['id'])) for r in records}
     assignments = defaultdict(list)
     for row in rows:
         assignments[row['id']].append(row)
