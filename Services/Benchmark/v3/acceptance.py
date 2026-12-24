@@ -430,7 +430,10 @@ def coverage_provenance(record, task, complete=None):
     if imported and axes.get('ability') in ABILITIES:
         proof = assess_ability(record, task, score)
         if not proof['passed']:
-            (absent if proof['status'] == 'missing' else issues).append('ability evidence')
+            if proof['status'] == 'missing' and not measured_abilities(task, score):
+                absent.append('ability evidence')
+            else:
+                issues.append('ability evidence')
     else:
         abilities = measured_abilities(task, score) if imported else {'melody'}
         if not abilities or not axes.get('ability'):
