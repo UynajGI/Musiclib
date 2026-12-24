@@ -25,13 +25,19 @@ def alpha(ratings):
     return 1-observed/(2*s*(n-s)/(n-1))
 
 
+def identity_key(name):
+    if not isinstance(name, str) or not name or name.strip() != name or not name.isprintable():
+        return None
+    return normalize('NFKC', name).casefold()
+
+
 def panel(rows, role):
     ids = {}
     for person in rows:
         name = person.get('id')
-        if not isinstance(name, str) or not name or name.strip() != name or not name.isprintable():
+        normalized = identity_key(name)
+        if normalized is None:
             raise ValueError('invalid participant ID')
-        normalized = normalize('NFKC', name).casefold()
         if not all(person[k] for k in ('consent', 'retention', 'compensation', 'anonymization')):
             raise ValueError('participant documentation missing')
         if normalized in ids or person['role'] != role or (role == 'expert' and not person['background']):
@@ -190,8 +196,8 @@ def relevance(targets, roster, reviews):
     if any(not isinstance(roster[g], list) or not roster[g] for g in groups):
         return None
     voters = [p for g in groups for p in roster[g]]
-    if (any(not isinstance(p, str) or not p.strip() for p in voters)
-            or len({p.strip().casefold() for p in voters}) != len(voters)):
+    identities = {identity_key(p) for p in voters}
+    if None in identities or len(identities) != len(voters):
         raise ValueError('duplicate or invalid reviewer')
     if set(reviews) != targets:
         return None

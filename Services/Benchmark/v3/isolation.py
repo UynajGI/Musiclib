@@ -107,7 +107,7 @@ def check(root):
     changed = read(bank/"manifest.json")
     changed["records"][0]["split"] = "target"
     save(bank/"changed.json", changed)
-    replacement = processes([root], "replacement", binding)
+    replacement = processes([root, root], "replacement", binding)
     passed = len(receipts) == 1 and feedback["accepted"] == replacement["accepted"] == 0
     return dict(schema="musiclib.benchmark.v3.process_checks", scope="temporary_synthetic_bank", accounts={},
                 binding=binding, attempts=[concurrent,feedback,replacement], process_checks_passed=passed)

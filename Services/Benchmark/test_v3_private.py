@@ -87,6 +87,24 @@ class PrivateTest(unittest.TestCase):
             attempt = report['attempts'][0]
             attempt['lineage'] = 'markov'
             receipt = next(r['receipt'] for r in attempt['records'] if r['accepted'])
+            accounts = dict(training='train', calibration='fit', submission='submit', audit='inspect')
+            process_logs = dict(report, scope='private', accounts=accounts)
+            def assess(logs):
+                return isolation(manifest, logs, {'markov':receipt})
+            self.assertEqual(assess(process_logs)['status'], '通过')
+            for name in ('TRAIN', 'ｆｉＴ', 'Submit'):
+                changed = dict(process_logs, accounts=dict(accounts, audit=name))
+                self.assertIn('shared accounts', assess(changed)['failures'])
+            for name in (' audit', 'audit ', 'audit\u200b', '', None, 1):
+                changed = dict(process_logs, accounts=dict(accounts, audit=name))
+                self.assertIn('invalid custodian account', assess(changed)['failures'])
+            for experiment in report['attempts']:
+                kind = experiment['kind']
+                worker = experiment['records'][0]['pid']
+                records = [dict(r, pid=worker) for r in experiment['records']]
+                changed = dict(experiment, records=records, log_sha256=digest(records))
+                attempts = [changed if e['kind'] == kind else e for e in report['attempts']]
+                self.assertIn('process roster:'+kind, assess(dict(process_logs, attempts=attempts))['failures'])
             self.assertIn('concurrent ledger mismatch', isolation(manifest, dict(report,scope='private'),
                           {'markov':digest(receipt)})['failures'])
             rejected = next(r for r in attempt['records'] if not r['accepted'])
@@ -464,6 +482,25 @@ class PrivateTest(unittest.TestCase):
             audit_status = reproduction(rows, tasks, logs, fields)
             self.assertEqual(audit_status['status'], '证据不足')
             self.assertIn('independent Lean execution', audit_status['missing'])
+            from Services.Benchmark.v3.reproduce import compare
+            second = dict(evidence, operator='reviewer', environment='other')
+            def check_snapshots(other):
+                pair = dict(logs, snapshots=[evidence, other])
+                return reproduction(rows, tasks, pair, fields)
+            self.assertNotIn('independent environments', check_snapshots(second)['missing'])
+            for field, alias in [('operator', 'ＴＥＳＴＥＲ'), ('environment', 'Ｃurrent')]:
+                for name in (alias, ' new', 'new ', 'x\u200b', '', 1, None):
+                    changed = {**second, field:name}
+                    self.assertIn('independent environments', check_snapshots(changed)['missing'])
+            first = dict(operator='tester', environment='current', binding=binding, evidence=evidence['evidence'],
+                         discrete=evidence['responses'], report=dict(value=0.0))
+            other = dict(first, operator='other', environment='test', report=dict(value=1e-5))
+            self.assertTrue(compare(first, other)['matches'])
+            self.assertFalse(compare(first, dict(other, operator='Ｔｅｓｔｅｒ'))['independent'])
+            same = compare(first, dict(other, environment='ＣＵＲＲＥＮＴ'))
+            self.assertFalse(same['independent'])
+            self.assertEqual(same['tolerance'], 1e-6)
+            self.assertEqual(same['mismatches'], ['report/value'])
             self.assertIn('kernel replay mismatch', reproduction(rows, tasks, logs, fields, {})['failures'])
             coverage = evidence['dimensions']['D4']
             self.assertIn('unregistered cell', coverage['missing'])

@@ -9,7 +9,7 @@ from Services.Composer.generator_plan import boundary
 from ..benchmark import _beat, digest
 from .bank import score_response
 from .evidence import arguments, verify
-from .human import experts, listening, proportion
+from .human import experts, identity_key, listening, proportion
 from .pilot import read, save
 from .private import check, load
 from .fairness import fairness
@@ -638,9 +638,11 @@ def isolation(manifest, evidence, receipts=None):
         missing.append("private bank process logs")
     accounts = evidence.get("accounts", {})
     roles = {"training","calibration","submission","audit"}
-    if set(accounts)!=roles or not all(isinstance(v,str) and v.strip() for v in accounts.values()):
+    if not isinstance(accounts, dict) or set(accounts) != roles:
         missing.append("custodian accounts")
-    elif len({v.strip() for v in accounts.values()})!=len(roles):
+    elif None in (identities := {identity_key(v) for v in accounts.values()}):
+        failures.append("invalid custodian account")
+    elif len(identities) != len(roles):
         failures.append("shared accounts")
     incidents = evidence.get("attempts", [])
     required = {"replacement","concurrent","feedback"}
@@ -650,15 +652,18 @@ def isolation(manifest, evidence, receipts=None):
         kind = experiment["kind"]
         logs = experiment.get("records", [])
         pids = experiment.get("pids", [])
-        if not logs or len(set(pids)) < 2 or not experiment.get("log_sha256"):
+        if not logs or not pids or not experiment.get("log_sha256"):
             missing.append(kind)
             continue
-        if digest(logs) != experiment["log_sha256"] or any(type(pid) is not int or pid < 1 for pid in pids):
+        if (digest(logs) != experiment["log_sha256"] or not isinstance(pids, list)
+                or any(type(pid) is not int or pid < 1 for pid in pids)):
             failures.append("process log digest or PID:"+kind)
             continue
+        if any(type(r.get('pid')) is not int for r in logs):
+            failures.append("process roster:"+kind)
+            continue
         observed = {r["pid"] for r in logs}
-        if (not observed <= set(pids) or (kind == "concurrent" and len(observed) < 2)
-                or any(type(r["pid"]) is not int for r in logs)):
+        if not observed <= set(pids) or len(observed) < 2:
             failures.append("process roster:"+kind)
         if any(type(r["accepted"]) is not bool or not r.get("receipt" if r["accepted"] else "reason") for r in logs):
             missing.append("process outcome:"+kind)
@@ -695,11 +700,11 @@ def replay_fields(binding, rows, scale, dimensions, external):
 def reproduction(rows, tasks, evidence, fields, kernel=None):
     from Services.Composer.generator_plan import Plan
     from Services.Composer.generator_proof import generator_certificate, check_axioms
-    from .reproduce import differences
+    from .reproduce import differences, snapshot_protocol
     missing, failures = [], []
     snapshots = evidence.get("snapshots", [])
-    if len(snapshots)!=2 or any(len({s.get(k, '').strip() for s in snapshots} - {''})<2
-                                for k in ("operator","environment")):
+    independent, tolerance = snapshot_protocol(snapshots)
+    if not independent:
         missing.append("independent environments")
     for index, snapshot in enumerate(snapshots):
         if snapshot.get('schema') != 'musiclib.benchmark.v3.private.snapshot' or not snapshot.get('runtime'):
@@ -710,7 +715,6 @@ def reproduction(rows, tasks, evidence, fields, kernel=None):
             elif next(differences(snapshot[key], expected, 1e-4, key), None):
                 failures.append(f'replay mismatch:{index}:{key}')
     if len(snapshots) == 2:
-        tolerance = 1e-6 if snapshots[0].get('environment') == snapshots[1].get('environment') else 1e-4
         for key in fields:
             if next(differences(snapshots[0].get(key), snapshots[1].get(key), tolerance, key), None):
                 failures.append('snapshot disagreement:'+key)
@@ -791,7 +795,7 @@ def main():
     args = parser.parse_args()
     if args.lean_root and not args.certificates:
         parser.error('--lean-root requires --certificates')
-    if args.snapshot and not all(v.strip() for v in args.snapshot):
+    if args.snapshot and any(identity_key(v) is None for v in args.snapshot):
         parser.error('operator and environment required')
     scale = verify(args)
     manifest,tasks = load(args.root,args.binding)
@@ -816,7 +820,7 @@ def main():
         from .reproduce import runtime
         fields = replay_fields(args.binding, rows, scale, result['dimensions'], external)
         snapshot = dict(fields, schema='musiclib.benchmark.v3.private.snapshot', runtime=runtime(),
-                        operator=args.snapshot[0].strip(), environment=args.snapshot[1].strip())
+                        operator=args.snapshot[0], environment=args.snapshot[1])
         print(save(args.output, snapshot))
         return
     print(save(args.output,result))

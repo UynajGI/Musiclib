@@ -8,6 +8,7 @@ import numpy as np
 import scipy
 
 from ..benchmark import digest
+from .human import identity_key
 from .pilot import read, replay, save
 from .report import build
 
@@ -17,7 +18,7 @@ def runtime():
 
 
 def snapshot(root, binding, operator, environment, external):
-    if not operator.strip() or not environment.strip():
+    if identity_key(operator) is None or identity_key(environment) is None:
         raise ValueError('operator and environment required')
     records, tasks, runs, calibration = replay(root, binding)
     report = build(records, tasks, runs, calibration, external)
@@ -49,9 +50,16 @@ def differences(a, b, tolerance, path):
         yield path
 
 
+def snapshot_protocol(snapshots):
+    operators = {identity_key(s.get('operator')) for s in snapshots}
+    environments = {identity_key(s.get('environment')) for s in snapshots}
+    separate = len(environments - {None}) == 2
+    independent = len(snapshots) == 2 and separate and len(operators - {None}) == 2
+    return independent, 1e-4 if separate else 1e-6
+
+
 def compare(first, second):
-    independent = first['operator'] != second['operator'] and first['environment'] != second['environment']
-    tolerance = 1e-4 if first['environment'] != second['environment'] else 1e-6
+    independent, tolerance = snapshot_protocol([first, second])
     fields = ('binding','discrete','evidence','report')
     mismatches = sorted(path for k in fields for path in differences(first[k], second[k], tolerance, k))
     return dict(independent=independent, tolerance=tolerance, mismatches=mismatches,

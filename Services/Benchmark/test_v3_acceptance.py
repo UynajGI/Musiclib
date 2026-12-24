@@ -264,9 +264,10 @@ class FormalTest(unittest.TestCase):
         self.assertEqual(result({k:dict(a=True) for k in votes})['status'], '证据不足')
         votes['1']['c'] = False
         self.assertEqual(result(votes)['status'], '未通过')
-        settings['reviewers']['practitioners'].append('A')
-        with self.assertRaises(ValueError):
-            result(votes)
+        for name in ('A', 'Ａ', 'Ｂ', ' x', 'x ', 'x\u200b', '', None, 1):
+            settings['reviewers']['practitioners'] = ['b', 'c', name]
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                result(votes)
 
     def test_coverage_checks_source_prompt_and_response_roster(self):
         from Services.Benchmark.v3.acceptance import coverage, coverage_provenance
