@@ -4,7 +4,7 @@ from copy import deepcopy
 from Services.Benchmark.benchmark import digest, make_task, task_request
 from Services.Benchmark.v3.acceptance import (coverage_provenance, diagnosis, discrimination, permission_issues,
                                                preset_difficulty, representativeness, retest)
-from Services.Benchmark.v3.bank import source_graph
+from Services.Benchmark.v3.bank import edit_windows, source_graph
 from Services.Benchmark.v3.controls import transformation_coverage, voice_permutation
 from Services.Benchmark.v3.fairness import fairness
 from Services.Benchmark.v3.pilot import BUDGET
@@ -144,7 +144,7 @@ class FormalGatesTest(unittest.TestCase):
             voice_permutation(self.task, dict(legal=rests(4), changed=rests(4), permutation=[0]))
 
     def test_d8_work_aliases_and_edit_window(self):
-        a, b = source('a', 'dev', rests(1, 1, 1, 1)), source('b', 'target', rests(1, 2, 1, 2))
+        a, b = source('a', 'dev', rests(1, 1, 1, 1)), source('b', 'target', rests(1, 1, 1, 2))
         graph = source_graph([a,b])
         self.assertEqual(len(graph['components']), 2)
         self.assertEqual(graph['comparisons'], 14)
@@ -156,6 +156,14 @@ class FormalGatesTest(unittest.TestCase):
         self.assertEqual(source_graph([a, dict(b, split='dev')])['comparisons'], graph['comparisons'])
         with self.assertRaisesRegex(ValueError, 'edit_window'):
             source_graph([a,b])
+
+    def test_d8_short_edit_windows_share_context_across_schemas(self):
+        implicit = dict(source('a', 'dev', rests(1, 1, 1, 1, 1, 1, 1, 1)), kind='local_edit')
+        explicit = dict(source('b', 'target', rests(3, 1, 1, 1, 1, 1, 1, 2)), kind='local_edit',
+                        specification=dict(window=dict(start=5, end=7)))
+        self.assertEqual(list(edit_windows(implicit)), list(edit_windows(explicit)))
+        different = dict(explicit, score=rests(3, 1, 1, 1, 1, 2, 1, 2))
+        self.assertNotEqual(list(edit_windows(implicit)), list(edit_windows(different)))
 
     def test_d9_receipt_binds_environment_and_operator(self):
         fields = dict(binding=digest('unit'), report={})

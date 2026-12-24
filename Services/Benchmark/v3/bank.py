@@ -40,18 +40,29 @@ def edit_windows(record):
     if window is None:
         if 'specification' in record or record.get('kind') != 'local_edit':
             return
-        # The pilot edits two events; retain the surrounding two on either side to identify the passage.
         voice = record['score']['voices'][0]
         if len(voice) != 8:
             raise ValueError('invalid pilot edit window')
-        window = dict(start=_beat(voice[0]['duration']), end=sum(_beat(e['duration']) for e in voice[:7]))
+        durations = [_beat(e['duration']) for e in voice]
+        window = dict(start=sum(durations[:3]), end=sum(durations[:5]))
     start, end = _beat(window['start']), _beat(window['end'])
     if not 0 <= start < end:
         raise ValueError('invalid edit window')
     for score in (record['score'], specification.get('input_score')):
         if score is None:
             continue
-        events = [(vi, a, b, key(event)) for vi, a, b, event in _locate(score).values() if start <= a < b <= end]
+        voices = defaultdict(list)
+        for vi, a, b, event in _locate(score).values():
+            voices[vi].append((a, b, key(event)))
+        events = []
+        for vi, voice in voices.items():
+            inside = [i for i, (a, b, _) in enumerate(voice) if start <= a < b <= end]
+            if not inside:
+                continue
+            # Very short editable passages can be common even among unrelated works.
+            context = 2 if len(inside) <= 2 else 0
+            for a, b, p in voice[max(0, inside[0]-context):inside[-1]+1+context]:
+                events.append((vi, a, b, p))
         if not events:
             raise ValueError('empty edit window')
         first = next((p for _, _, _, p in events if p is not None), 0)

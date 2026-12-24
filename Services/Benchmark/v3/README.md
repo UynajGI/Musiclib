@@ -251,6 +251,8 @@ python -m Services.Benchmark.v3.reproduce aggregate "$WORK/snapshot.json" "$WORK
 - D4 复杂度 `level` 对应 L1–L7，`difficulty` 是独立的预设难度标签。`specification` 内外重复登记的同名字段须一致。
 - D5 真实来源的 `permission_evidence` 分设 `training`、`evaluation`。每项含作品 `work`、用途 `scope`、与来源权限一致的布尔值 `allowed`、许可 `uri`、条款原文 `statement`、除 `sha256` 自身外整项的 `digest` 作为 `sha256`。明确禁止训练可计入权限已核实的评测来源。未知权限不计入真实来源配额。
 - D7 按开发题及规则核对变换，并检查两卷任务类型及单、多声部的规则覆盖。`roundtrip` 须附 `native` 记谱文件载荷（`musicxml` 或 `lilypond`），JSON 拷贝不计。`voices` 须附非恒等 `permutation`，按新顺序给出原声部下标，从 0 起算；`ids` 仅作事件编号回归。
-- D8 作品、母题与改编编号共同查重。跨集检查导入题 `specification.window` 内的输入及答案，先导二事件编辑另保留两侧各两个事件作为上下文。
+- D8 作品、母题与改编编号共同查重。跨集比较导入题 `specification.window` 范围内的答案及所附 `input_score`，先导 `local_edit` 取原谱第 4、5 个事件。两种窗口逐声部取完全落在区间内的事件，只有一至两个事件时向两侧各取至多两个相邻事件。按声部编号、相对首个发声音高的音程、相对窗口的起点和时值比例比较；短窗口上下文不同不触发该项，原有文件、标准谱面、动机、前缀检查独立保留。身份及窗口检查均不增加旧版 `comparisons` 计数。
 - D9 新快照记录解释器和依赖版本、主机与安装目录摘要、可执行文件摘要、账户摘要、进程号、运行编号、起止时间及整份快照的 `receipt`。跨环境复算要求环境标识、运行编号和实际主机或安装目录可区分；独立复现还要求执行者和账户均不同。执行身份及许可条款的真实性由独立审计者核验。
 - D10 按冻结任务与原始响应复算失败诊断。`metrics.index` 按规则列出事件坐标、格式路径或全局与调用证据摘要；事件坐标的 `source` 区分输入与返回谱面。
+
+来源层的 `uri` 指向作品，`license` 标识许可，`permission` 记录授权依据。`training`、`evaluation`、`redistribute` 分别控制训练、评测和再分发。所有入库来源须允许评测；训练还须属于 `train` 且 `training=true`。`permission_evidence` 用于核对 `target` 中真实乐谱和委约作品的训练及评测决定，不改变分区、训练导出或再分发权限。可从已绑定的同一许可文件分别摘录两项决定，凭据中的 `uri` 指向许可文件。明示禁止训练时，来源 `training` 和对应凭据 `allowed` 均填 `false`；仅有禁用标记而无条款依据时，保留禁用策略，D5 将该来源列为未核实。现有七库的 `ood` 记录不进入 D5 分母，无需补写字段。
