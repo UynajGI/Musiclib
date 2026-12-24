@@ -30,9 +30,14 @@ def _categories(task):
 
 def check_task(task):
     try:
+        public = deepcopy(task)
+        task_id = public.pop('task_id', None)
+        require(isinstance(task_id, str) and task_id == digest(public), 'task fields or public digest mismatch')
         rebuilt = assemble(task['task_type'], task['split'], task['domain'], task['level'], task['difficulty'],
                            task['input'], task['rules'], task['harmony'], task['locked_event_ids'], task['writable_window'])
-        require(digest(rebuilt) == digest(task), 'task fields or public digest mismatch')
+        rebuilt_public = deepcopy(rebuilt)
+        rebuilt_public.pop('task_id', None)
+        require(rebuilt_public == public, 'task fields or public digest mismatch')
         if task['task_type'] in ERRORS:
             _categories(task)
     except _INVALID as exc:
@@ -76,6 +81,14 @@ def _compile(record):
                 and (original[k][3]['pitch'] is None) == (reference[k][3]['pitch'] is None) for k in original),
                 'unrelated detection witness')
     result = audit_score(task, witness, record.get('instruments'), False)
+    if any(row['severity'] == 'hard' and not row['applicable'] for row in result['program']):
+        raise MissingEvidence('inapplicable reference rule')
+    if kind == 'error_detection':
+        categories = _categories(task)
+        observed = {(item['rule'], tuple(sorted(loc['event'] for loc in item['locations'])))
+                    for item in result['diagnostics']}
+        require(categories <= observed, 'detection witness lost declared input errors')
+        return task
     if not result['success']:
         if any(row['severity'] == 'hard' and not row['applicable'] for row in result['program']):
             raise MissingEvidence('inapplicable reference rule')
