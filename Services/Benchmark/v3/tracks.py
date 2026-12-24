@@ -22,9 +22,9 @@ def export_entry(model, task, budget, responses, selected):
         call = dict(request=request, status='returned', score_sha256=digest(score), roundtrip=deepcopy(score),
                     native=encode(score, 'ScoreData'), tokens=0, cost=0,
                     elapsed_ns=response['elapsed_ns'], cpu_ns=response['cpu_ns'])
-        for key in ('seed', 'invocation', 'feedback'):
-            if key in response:
-                call[key] = response[key]
+        for field in ('seed', 'invocation', 'feedback'):
+            if field in response:
+                call[field] = response[field]
         call['binding'] = call_binding(model, task['task_id'], budget['track'], index, call)
         calls.append(call)
     return dict(lineage=model['lineage'], id=task['task_id'], budget=budget, request=request, calls=calls,
