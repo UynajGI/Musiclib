@@ -196,7 +196,7 @@ def measured_abilities(task, score):
 
 
 def structural_extent(plan, voices):
-    from itertools import accumulate
+    from itertools import accumulate, pairwise
     from Services.Composer.generator_check import midi
     from Services.Composer.generator_plan import Plan, section_bars
     from Services.Composer.generator_structure import phrase_rows
@@ -205,7 +205,8 @@ def structural_extent(plan, voices):
     themes = [link for link in plan.get('shares', []) if 'theme' in link['fields']]
     if not plan.get('groups') and not plan.get('phrases') and not themes:
         return 'bars'
-    cuts = [boundary(plan, bar) for bar in accumulate((n for _, n in sections), initial=0)]
+    bar_cuts = list(accumulate((n for _, n in sections), initial=0))
+    cuts = [boundary(plan, bar) for bar in bar_cuts]
     positions = {}
     sounding = set()
     for part, voice in zip(plan['names'], voices, strict=True):
@@ -214,7 +215,7 @@ def structural_extent(plan, voices):
         if any(t not in indices for t in cuts):
             return 'inconsistent'
         positions[part] = indices
-        for i, (a, b) in enumerate(zip(cuts, cuts[1:])):
+        for i, (a, b) in enumerate(pairwise(cuts)):
             if sum(e['pitch'] is not None for e in voice[indices[a]:indices[b]]) >= 2:
                 sounding.add(i)
 
@@ -245,8 +246,11 @@ def structural_extent(plan, voices):
         if not any(observed == [(role == 'R', _beat(d)) for role, d in row['events']]
                    for row in phrase_rows(plan, entry)):
             return 'inconsistent'
-        spans.add((bars.start, bars.stop))
+        if sum(not rest for rest, _ in observed) >= 2:
+            spans.add((bars.start, bars.stop))
     if len(sounding) != len(sections):
+        return 'bars'
+    if plan.get('groups') and not set(pairwise(bar_cuts)) <= spans:
         return 'bars'
     if not plan.get('groups') and len(sections) == 1:
         return 'phrase' if spans == {(0, plan['bars'])} else 'bars'

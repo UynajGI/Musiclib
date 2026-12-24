@@ -131,8 +131,10 @@ def experts(data, cases, samples=None):
     natural_unresolved, diagnostic_unresolved = 0, 0
     for row in data['judgments']:
         name = row['case']
-        if name not in cases or name in seen or row.get('blind') is not True or not row['independent']:
+        if name not in cases or name in seen or row.get('blind') is not True:
             raise ValueError('unknown, duplicate or unblinded case')
+        if row.get('independent') is not True:
+            raise ValueError('independent expert judgment required')
         seen.add(name)
         votes = row['votes']
         if set(votes)-members or len(votes) < 3 or any(type(v) is not int or v not in (0,1) for v in votes.values()):
@@ -140,7 +142,7 @@ def experts(data, cases, samples=None):
         sample = row.get('sample', 'primary' if selections is None else None)
         if sample not in ('primary', 'natural', 'diagnostic'):
             raise ValueError('unknown expert sample')
-        if selections is not None and (selections.get(name) != sample or row['independent'] is not True):
+        if selections is not None and selections.get(name) != sample:
             raise ValueError('incomplete or misassigned formal judgment')
         if sample == 'primary':
             primary.add(name)

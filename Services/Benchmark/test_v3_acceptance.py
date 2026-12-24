@@ -74,10 +74,13 @@ class FormalTest(unittest.TestCase):
         cases = {k:dict(id='one', work='w', score=dict(voices=[]), audit=dict(success=1)) for k in 'xy'}
         protocol = dict(panel=[dict(people[0], role='listener')], render='r', loudness='l',
                         randomization='r', presentation='p')
+        vote = dict(case='x', blind=True, decision=None, votes=dict.fromkeys('abc', 1))
+        for invalid in (vote, *(dict(vote, independent=v) for v in (1, 'true', 'false', False, None, [True]))):
+            with self.assertRaisesRegex(ValueError, 'independent'):
+                experts(dict(panel=people, judgments=[invalid]), cases)
         for blind in (1, 'false'):
-            vote = dict(case='x', blind=blind, independent=True, decision=None, votes=dict.fromkeys('abc', 1))
             with self.assertRaises(ValueError):
-                experts(dict(panel=people, judgments=[vote]), cases)
+                experts(dict(panel=people, judgments=[dict(vote, blind=blind, independent=True)]), cases)
             pair = dict(left='x', right='y', preferred='x', listener='a', blind=blind)
             with self.assertRaises(ValueError):
                 listening(dict(protocol, judgments=[pair]), cases, 10, 214)
@@ -190,6 +193,7 @@ class FormalTest(unittest.TestCase):
         self.assertEqual(result['location_f1']['cases'], 1)
         self.assertEqual(result['category_f1']['cases'], 1)
         for subset in (judgments[:-1], judgments+[judgments[1]],
+                       [dict(judgments[0], independent=1), *judgments[1:]],
                        [dict(judgments[0], sample='other'), *judgments[1:]],
                        [*judgments[:2], dict(judgments[2], sample='natural')]):
             with self.assertRaises(ValueError):
@@ -373,7 +377,13 @@ class FormalTest(unittest.TestCase):
         for extent, shape in shapes.items():
             plan = Plan.movements(movements={'I':shape}, **options)
             plan = add_composer_rule(plan, 'steps', 'melodic', 'lead', allowed=[-2,-1,0,1,2])
-            plan = plan.harmony(['I']*4).data
+            plan = plan.harmony(['I']*4)
+            for i, (section, length) in enumerate(plan.data['sections']):
+                self.assertEqual(extent_evidence(plan.data, lines), 'bars')
+                pattern = ' '.join(f"X({e['duration'][0]})" for e in lines[0][i*4:(i+1)*4])
+                plan = plan.phrase('lead', section, Grammar.bar(length*width, [(1, pattern)]))
+            plan = plan.data
+            self.assertEqual(extent_evidence(plan, lines), extent)
             specification = dict(plan=plan, rules=['range','steps'], harmony=['I']*4,
                                  tradition=axes['tradition'])
             source = dict(original, score=score, sha256=digest(score), work='work-'+extent,
@@ -382,9 +392,13 @@ class FormalTest(unittest.TestCase):
             task = imported_task(source)
             sources[extent], tasks[source['id']] = source, task
             self.assertEqual(coverage_provenance(source, task), ([], []))
-            first = ' '.join(f"X({e['duration'][0]})" for e in lines[0][:4])
-            grouped = Plan.restore(plan).phrase('lead', 'I/A/a', Grammar.bar(2*width, [(1, first)]))
-            self.assertEqual(extent_evidence(grouped.data, lines), extent)
+            incomplete = dict(plan, phrases=plan['phrases'][1:])
+            self.assertEqual(extent_evidence(incomplete, lines), 'bars')
+            whole = ' '.join(f"X({e['duration'][0]})" for e in lines[0])
+            grouped = Plan.restore(incomplete).phrase('lead', 'I', Grammar.bar(4*width, [(1, whole)]))
+            self.assertEqual(extent_evidence(grouped.data, lines), 'bars')
+            wrong = Plan.restore(plan).phrase('lead', 'I/A/a', Grammar.bar(2*width, [(1, f'X({2*width})')]))
+            self.assertEqual(extent_evidence(wrong.data, lines), 'inconsistent')
             broken = deepcopy(plan)
             broken['groups'][0]['end'] += 1
             self.assertEqual(extent_evidence(broken, lines), 'inconsistent')
