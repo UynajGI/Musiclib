@@ -381,6 +381,9 @@ class FormalTest(unittest.TestCase):
             task = imported_task(source)
             sources[extent], tasks[source['id']] = source, task
             self.assertEqual(coverage_provenance(source, task), ([], []))
+            first = ' '.join(f"X({e['duration'][0]})" for e in lines[0][:4])
+            grouped = Plan.restore(plan).phrase('lead', 'I/A/a', Grammar.bar(2*width, [(1, first)]))
+            self.assertEqual(extent_evidence(grouped.data, lines), extent)
             broken = deepcopy(plan)
             broken['groups'][0]['end'] += 1
             self.assertEqual(extent_evidence(broken, lines), 'inconsistent')
