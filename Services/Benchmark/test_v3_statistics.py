@@ -117,7 +117,8 @@ class StatisticsTest(unittest.TestCase):
             self.assertLess(delta['mean'], 0)
             fit = dict(prediction_coverage=coverage, prediction=results)
             self.assertEqual(prediction_criterion(True, fit, 3, settings)['status'], '证据不足')
-        self.assertEqual(crossed([0, 0], ['a', 'b'], ['x', 'y'], 50, 1)['ci'], [0., 0.])
+        self.assertIsNone(crossed([0, 0], ['a', 'b'], ['x', 'y'], 50, 1)['ci'])
+        self.assertEqual(crossed([0]*4, list('aabb'), list('xyxy'), 50, 1)['ci'], [0., 0.])
 
     def test_matching_excludes_tested_item(self):
         from Services.Benchmark.v3.irt import fit
@@ -285,9 +286,9 @@ class StatisticsTest(unittest.TestCase):
         from copy import deepcopy
         from Services.Benchmark.benchmark import digest
         from Services.Benchmark.v3.evidence import evaluate
-        for power in (old, previous, result):
-            settings = dict(model='rasch', models=n, items=p, dif_power_digest=digest(power))
-            check = evaluate(observed, None, dict(complete=False, alerts={}), settings, power)['checks']['dif']
+        for report in (old, previous, result):
+            settings = dict(model='rasch', models=n, items=p, dif_power_digest=digest(report))
+            check = evaluate(observed, None, dict(complete=False, alerts={}), settings, report)['checks']['dif']
             self.assertEqual(check['status'], '证据不足')
         forged = deepcopy(result)
         forged['summary']['pairs'][0]['uniform']['fdr'] += .01
