@@ -145,6 +145,24 @@ class StatisticsTest(unittest.TestCase):
         self.assertTrue(result['material'])
         self.assertGreater(result['interaction'], 1.)
 
+    def test_dif_registered_family_correction(self):
+        from Services.Benchmark.v3.evidence import verified_dif_correction
+        from Services.Benchmark.v3.statistics import dif, dif_bh
+        self.assertEqual(dif_bh([.02, .9, None]), [.06, 1., None])
+        self.assertEqual(dif_bh([None, None]), [None, None])
+        labels = np.repeat([0, 1], 200)
+        theta = np.tile(np.repeat([-1., 1.], 100), 2)
+        index = np.arange(len(labels)) % 100
+        y = np.column_stack((index < 44+12*labels, index < 50, index < 100)).astype(float)
+        tests = dif(y, np.broadcast_to(theta[:, None], y.shape), {'family': labels}, ['a', 'b', 'c'])
+        self.assertTrue(verified_dif_correction(tests))
+        self.assertAlmostEqual(tests[0]['q'], 3*tests[0]['p'])
+        self.assertAlmostEqual(tests[1]['q'], 1.)
+        self.assertIsNone(tests[2]['p'])
+        self.assertIsNone(tests[2]['q'])
+        self.assertIsNone(tests[2]['material'])
+        self.assertFalse(verified_dif_correction([dict(tests[0], q=2*tests[0]['p']), *tests[1:]]))
+
     def test_dif_power(self):
         from Services.Benchmark.v3.dif_power import effect, run, summarize
         grid = np.arange(-2, 2.01, .25)
@@ -178,6 +196,21 @@ class StatisticsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'comparison count'):
             run_blocks(dict(design,comparisons=5),1,mask,roster)
 
+    def test_early_dif_trials_keep_full_family(self):
+        from Services.Benchmark.v3.dif_power import run_blocks, summarize
+        mask = np.ones((10, 32), dtype=bool)
+        roster = [dict(family=str(i//5), format='json', adapter='own') for i in range(10)]
+        design = dict(items=32, comparisons=32, runs=1, seed=30000, model='rasch')
+        report = run_blocks(design, 1, mask, roster)
+        trials = report['trials']
+        self.assertEqual(summarize(report['design'], trials), report['summary'])
+        index = next(i for i, row in enumerate(trials) if not row['tested'])
+        self.assertEqual(trials[index]['pvalues'], [None]*32)
+        self.assertIsNone(trials[index]['q'])
+        trials[index]['pvalues'].pop()
+        with self.assertRaisesRegex(ValueError, 'p-values'):
+            summarize(report['design'], trials)
+
     def test_joint_dif_roster_and_overlap(self):
         from Services.Benchmark.v3.blocks import joint_design
         from Services.Benchmark.v3.dif_power import joint_outcome, run_blocks, summarize
@@ -191,18 +224,38 @@ class StatisticsTest(unittest.TestCase):
         spec = result['design']
         self.assertFalse(spec['missing'])
         self.assertEqual([v['alternatives'] for v in spec['pairs']], [[0,2], [1], [0,2]])
-        self.assertEqual(spec['protocol'], 'joint-bh-v2')
+        self.assertEqual(spec['protocol'], 'joint-bh-v3')
         self.assertEqual(spec['probability_difference'], .10)
         self.assertEqual(spec['mean_gaps'], [0., .5])
         self.assertEqual(len(result['trials']), 18)
         self.assertEqual([(r['pair'], r['mean_gap']) for r in result['summary']['pairs']],
                          [(i, gap) for i in range(3) for gap in (0., .5)])
-        self.assertTrue(any(v['tested']==3*p for v in result['trials']))
+        trials = result['trials']
+        self.assertTrue(all(len(v['pvalues']) == 3*p for v in trials))
+        index = next(i for i, v in enumerate(trials) if v['tested'] == 3*p)
+        complete = trials[index]
+        altered = dict(tested=complete['tested']-1, hits=[] if complete['hits'] else [0],
+                       q=1. if complete['q'] == 0 else 0., rejected=complete['rejected']+1,
+                       false_discoveries=complete['false_discoveries']+1)
+        for key, value in altered.items():
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'joint DIF'):
+                summarize(spec, [*trials[:index], dict(complete, **{key:value}), *trials[index+1:]])
+        for value in (None, True, -1., 1.1, float('nan')):
+            changed = dict(complete, pvalues=[value, *complete['pvalues'][1:]])
+            with self.subTest(p=value), self.assertRaisesRegex(ValueError, 'DIF'):
+                summarize(spec, [*trials[:index], changed, *trials[index+1:]])
         old = run_blocks(dict(design, protocol='joint-bh-v1'), 1, mask, roster, ids)
+        previous = run_blocks(dict(design, protocol='joint-bh-v2'), 1, mask, roster, ids)
         self.assertEqual(len(old['trials']), 9)
-        self.assertEqual(summarize(old['design'], old['trials']), old['summary'])
-        self.assertEqual([{k:v for k,v in r.items() if k != 'mean_gap'} for r in result['trials']
+        self.assertEqual(len(previous['trials']), 18)
+        for historical in (old, previous):
+            self.assertEqual(summarize(historical['design'], historical['trials']), historical['summary'])
+            self.assertTrue(all('pvalues' not in row for row in historical['trials']))
+        self.assertEqual([{k:v for k,v in r.items() if k != 'mean_gap'} for r in previous['trials']
                           if not r['mean_gap']], old['trials'])
+        self.assertEqual({k:v for k,v in complete.items() if k != 'pvalues'}, previous['trials'][index])
+        with self.assertRaisesRegex(ValueError, 'p-values'):
+            summarize(spec, previous['trials'])
         with self.assertRaisesRegex(ValueError, 'stress design'):
             summarize(dict(spec, mean_gaps=[0.]), result['trials'])
         with self.assertRaisesRegex(ValueError, 'stress design'):
@@ -229,9 +282,22 @@ class StatisticsTest(unittest.TestCase):
             altered = [dict(t, comparison=names) for t in tests[:p]] + tests[p:]
             self.assertFalse(aligned_dif_tests(altered, pairs, ids))
         self.assertEqual(actual, {k:spec[k] for k in actual})
+        from copy import deepcopy
+        from Services.Benchmark.benchmark import digest
+        from Services.Benchmark.v3.evidence import evaluate
+        for power in (old, previous, result):
+            settings = dict(model='rasch', models=n, items=p, dif_power_digest=digest(power))
+            check = evaluate(observed, None, dict(complete=False, alerts={}), settings, power)['checks']['dif']
+            self.assertEqual(check['status'], '证据不足')
+        forged = deepcopy(result)
+        forged['summary']['pairs'][0]['uniform']['fdr'] += .01
+        with self.assertRaisesRegex(ValueError, 'summary differs'):
+            evaluate(observed, None, dict(complete=False, alerts={}), dict(settings, dif_power_digest=digest(forged)), forged)
         self.assertNotEqual(actual, joint_design(mask, roster[::-1], ids))
         self.assertNotEqual(actual, joint_design(mask, roster, ids[::-1]))
-        row = dict(pair=0, tested=18, hits=[0, 6, 12, 13], q=.05, difference=.099, scenario='uniform')
+        hits = [0, 6, 12, 13]
+        row = dict(pair=0, tested=18, hits=hits, q=0., difference=.099, scenario='uniform',
+                   pvalues=[0. if k in hits else 1. for k in range(18)])
         outcome = joint_outcome(spec, row)
         self.assertTrue(outcome['detected'])
         self.assertFalse(outcome['material'])
@@ -270,6 +336,9 @@ class StatisticsTest(unittest.TestCase):
         response = np.tile(np.random.default_rng(315).binomial(1, .5, 200), 2)
         tests = dif(response[:, None], theta[:, None], groups, ['item'])
         self.assertEqual(dif_criterion(True, tests, metrics.copy())['status'], '通过')
+        for change in (dict(q=.01), dict(material=True), dict(p=None), dict(p=True)):
+            altered = [dict(tests[0], **change), *tests[1:]]
+            self.assertEqual(dif_criterion(True, altered, metrics.copy())['status'], '证据不足')
         for field in ('null_fdr', 'alternative_fdr'):
             self.assertEqual(dif_criterion(True, tests, {**metrics, field:.051})['status'], '未通过')
         self.assertEqual(dif_criterion(True, tests, dict(metrics, power=.799))['status'], '未通过')

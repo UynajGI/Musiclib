@@ -5,7 +5,8 @@ import numpy as np
 from ..benchmark import digest
 
 
-DIF_PROTOCOL = 'joint-bh-v2'
+DIF_PROTOCOL = 'joint-bh-v3'
+HISTORICAL_DIF_PROTOCOLS = ('joint-bh-v1', 'joint-bh-v2')
 MEAN_GAPS = (0., .5)
 PROBABILITY_DIFFERENCE = .10
 

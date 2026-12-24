@@ -71,6 +71,13 @@ def adjust(pvalues, method):
     return np.clip(sorted_q[np.argsort(order)], 0., 1.)
 
 
+def dif_bh(pvalues):
+    if any(p is not None and (type(p) not in (float, int) or not 0 <= p <= 1) for p in pvalues):
+        raise ValueError('invalid DIF p-value')
+    adjusted = adjust([1. if p is None else p for p in pvalues], 'bh')
+    return [None if p is None else float(q) for p, q in zip(pvalues, adjusted, strict=True)]
+
+
 def dif(y, theta, groups, ids):
     if y.ndim != 2 or theta.shape != y.shape or y.shape[1] != len(ids):
         raise ValueError("DIF requires one matching ability column per tested item")
@@ -115,9 +122,9 @@ def dif(y, theta, groups, ids):
                 # Joint Wald test, chi-square survival with two degrees of freedom.
                 row.update(p=float(np.exp(-statistic/2)), matched_difference=float(effects[np.argmax(abs(effects))]),
                            grid=grid.tolist(), effects=effects.tolist(), offset=float(offset), interaction=float(interaction))
-    valid = [r for r in rows if r['p'] is not None]
-    for row, q in zip(valid, adjust([r['p'] for r in valid], 'bh')):
-        row.update(q=float(q), material=bool(q <= .05 and abs(row['matched_difference']) >= .1))
+    for row, q in zip(rows, dif_bh([r['p'] for r in rows]), strict=True):
+        if q is not None:
+            row.update(q=q, material=q <= .05 and abs(row['matched_difference']) >= .1)
     return rows
 
 

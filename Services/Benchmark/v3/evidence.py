@@ -11,6 +11,7 @@ from .design import pool
 from .pilot import read, save
 from .private import audit, load
 from .dif_power import summarize as power_summary
+from .statistics import dif_bh
 
 
 def precision_subgroups(settings):
@@ -137,14 +138,34 @@ def aligned_dif_tests(tests, pairs, items):
     return observed == expected and len({digest(key) for key in expected}) == len(expected)
 
 
+def verified_dif_correction(tests):
+    if not tests or any(not {'p', 'q', 'matched_difference', 'material'} <= row.keys() for row in tests):
+        return False
+    try:
+        adjusted = dif_bh([row['p'] for row in tests])
+    except ValueError:
+        return False
+    for row, q in zip(tests, adjusted, strict=True):
+        difference = row['matched_difference']
+        if row['q'] != q or isinstance(row['q'], bool) or (difference is None) != (q is None):
+            return False
+        if difference is not None and (type(difference) not in (int, float) or not -1 <= difference <= 1):
+            return False
+        material = None if q is None else q <= .05 and abs(difference) >= .10
+        if row['material'] is not material:
+            return False
+    return True
+
+
 def dif_criterion(ready, tests, evidence):
+    verified = verified_dif_correction(tests)
     gaps = [r['ability_gap'] for r in tests if r.get('ability_gap') is not None]
     covered = bool(tests and len(gaps) == len(tests) and all(0 <= gap <= max(MEAN_GAPS) for gap in gaps))
     dimensions = {r['dimension'] for r in tests}
-    evidence.update(total=len(tests), unestimated=sum(r['q'] is None for r in tests),
-                    material=sum(r['material'] is True for r in tests), dimensions=sorted(dimensions),
-                    max_ability_gap=max(gaps, default=None), within_stress_range=covered)
-    return criterion(ready and covered and dimensions == {'family','format','adapter'} and not evidence['unestimated'],
+    evidence.update(total=len(tests), unestimated=sum(r.get('q') is None for r in tests),
+                    material=sum(r.get('material') is True for r in tests), dimensions=sorted(dimensions),
+                    max_ability_gap=max(gaps, default=None), within_stress_range=covered, correction_verified=verified)
+    return criterion(ready and verified and covered and dimensions == {'family','format','adapter'} and not evidence['unestimated'],
                      not evidence['material'] and (evidence['power'] or 0) >= .8
                      and max(evidence['null_fdr'], evidence['alternative_fdr']) <= .05, evidence)
 

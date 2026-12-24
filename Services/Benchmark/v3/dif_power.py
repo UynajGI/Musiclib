@@ -6,15 +6,16 @@ import numpy as np
 from scipy.special import expit
 
 from ..benchmark import digest
-from .blocks import DIF_PROTOCOL, MEAN_GAPS, PROBABILITY_DIFFERENCE
+from .blocks import DIF_PROTOCOL, HISTORICAL_DIF_PROTOCOLS, MEAN_GAPS, PROBABILITY_DIFFERENCE
 from .calibration import leave_one_out
 from .human import proportion
 from .irt import empirical, fit
 from .pilot import save
-from .statistics import adjust, dif
+from .statistics import adjust, dif, dif_bh
 
 
 SCENARIOS = ('null', 'uniform', 'interaction')
+JOINT_PROTOCOLS = (DIF_PROTOCOL, *HISTORICAL_DIF_PROTOCOLS)
 
 
 def effect(scenario):
@@ -60,6 +61,8 @@ def trial(job):
     row = dict(scenario=scenario, seed=seed, estimable=False, detected=False, material=False, false_discoveries=0, rejected=0)
     if block:
         row.update(pair=index, tested=0, hits=[], q=None, difference=None)
+        if design['protocol'] == DIF_PROTOCOL:
+            row['pvalues'] = [None]*design['comparisons']
         if gap is not None:
             row.update(mean_gap=gap)
         if not use.all() or any(r['category'] != 'candidate' for r in empirical(y)):
@@ -76,9 +79,16 @@ def trial(job):
         if [focal['dimension'], focal['comparison'], focal['item']] != [
                 design['pairs'][index]['dimension'], design['pairs'][index]['comparison'], target]:
             raise ValueError('DIF test order differs from roster')
-        hits = [k for k, t in enumerate(tests) if t['q'] is not None and t['q'] <= .05]
-        row.update(tested=sum(t['q'] is not None for t in tests), hits=hits,
-                   q=focal['q'], difference=focal['matched_difference'])
+        if design['protocol'] == DIF_PROTOCOL:
+            row['pvalues'] = [t['p'] for t in tests]
+            adjusted = [t['q'] for t in tests]
+        else:
+            valid = [t['p'] for t in tests if t['p'] is not None]
+            historical = iter(adjust(valid, 'bh').tolist())
+            adjusted = [next(historical) if t['p'] is not None else None for t in tests]
+        hits = [k for k, q in enumerate(adjusted) if q is not None and q <= .05]
+        row.update(tested=sum(q is not None for q in adjusted), hits=hits,
+                   q=adjusted[index*p+target], difference=focal['matched_difference'])
         row.update(joint_outcome(design, row))
         return row
     tests = dif(values[selected], leave_one_out(est,values)[selected], {'group':labels[selected]},
@@ -99,12 +109,25 @@ def joint_outcome(design, row):
     p, index = design['items'], row['pair']
     pair = design['pairs'][index]
     target = pair['item_index']
+    if not {'q', 'difference', 'hits', 'tested'} <= row.keys():
+        raise ValueError('incomplete joint DIF results')
     q, diff, hits = row['q'], row['difference'], row['hits']
-    if (type(row['tested']) is not int or not len(hits) <= row['tested'] <= design['comparisons']
+    if (type(row['tested']) is not int or not isinstance(hits, list)
+            or not len(hits) <= row['tested'] <= design['comparisons']
             or any(type(k) is not int or not 0 <= k < design['comparisons'] for k in hits)
             or sorted(set(hits)) != hits or (q is None) != (diff is None)
-            or (q is not None and not (0 <= q <= 1 and -1 <= diff <= 1 and row['tested']))):
+            or (q is not None and (type(q) not in (int, float) or type(diff) not in (int, float)
+                                   or not (0 <= q <= 1 and -1 <= diff <= 1 and row['tested'])))):
         raise ValueError('invalid joint DIF results')
+    if design.get('protocol') == DIF_PROTOCOL:
+        values = row.get('pvalues')
+        if not isinstance(values, list) or len(values) != design['comparisons']:
+            raise ValueError('incomplete joint DIF p-values')
+        adjusted = dif_bh(values)
+        expected = [k for k, value in enumerate(adjusted) if value is not None and value <= .05]
+        if (row['tested'] != sum(value is not None for value in values)
+                or q != adjusted[index*p+target] or hits != expected):
+            raise ValueError('inconsistent joint DIF correction')
     detected = q is not None and q <= .05
     if detected != (index*p+target in hits):
         raise ValueError('inconsistent joint DIF hits')
@@ -115,10 +138,15 @@ def joint_outcome(design, row):
 
 def stress_blocks(design):
     protocol = design.get('protocol')
-    if protocol not in (None, 'joint-bh-v1', DIF_PROTOCOL):
+    if protocol is not None and protocol not in JOINT_PROTOCOLS:
         raise ValueError('unknown DIF protocol')
-    gaps = (None,)
     if protocol == DIF_PROTOCOL:
+        if (design['comparisons'] != len(design['pairs'])*design['items']
+                or any(type(pair['item_index']) is not int or not 0 <= pair['item_index'] < design['items']
+                       for pair in design['pairs'])):
+            raise ValueError('invalid joint DIF comparison count or item')
+    gaps = (None,)
+    if protocol in ('joint-bh-v2', DIF_PROTOCOL):
         if (digest(design.get('mean_gaps')) != digest(MEAN_GAPS)
                 or design.get('probability_difference') != PROBABILITY_DIFFERENCE):
             raise ValueError('invalid DIF stress design')
@@ -128,7 +156,7 @@ def stress_blocks(design):
 
 def summarize(design, trials):
     if 'pairs' not in design:
-        if design.get('protocol') in ('joint-bh-v1', DIF_PROTOCOL):
+        if design.get('protocol') is not None:
             raise ValueError('missing joint DIF pairs')
         return scenario_rates(design, trials)
     blocks = stress_blocks(design)
@@ -138,11 +166,13 @@ def summarize(design, trials):
     rates = []
     for offset, (index, gap) in enumerate(blocks):
         part = trials[offset*size:(offset+1)*size]
-        if any(row.get('pair')!=index or row.get('mean_gap')!=gap for row in part):
+        if any(type(row.get('pair')) is not int or row['pair'] != index or row.get('mean_gap') != gap
+               or isinstance(row.get('mean_gap'), bool) for row in part):
             raise ValueError('DIF pair or mean gap changed')
-        if design.get('protocol') in ('joint-bh-v1', DIF_PROTOCOL):
+        if design.get('protocol') in JOINT_PROTOCOLS:
             for row in part:
-                if any(row[k] != v for k,v in joint_outcome(design, row).items()):
+                outcome = joint_outcome(design, row)
+                if any(type(row.get(k)) is not type(v) or row[k] != v for k, v in outcome.items()):
                     raise ValueError('inconsistent joint DIF trial')
         rate = scenario_rates(design, part)
         if gap is not None:
@@ -181,11 +211,12 @@ def run_blocks(design, workers, mask, roster, ids=None):
     if not plan['pairs'] or design['comparisons'] != plan['comparisons']:
         raise ValueError('DIF comparison count')
     labels = {key:[m[key] for m in roster] for key in ('family','format','adapter')}
-    if design.get('protocol') == 'joint-bh-v1':
-        plan['protocol'] = 'joint-bh-v1'
-        del plan['mean_gaps'], plan['probability_difference']
-    elif design.get('protocol', DIF_PROTOCOL) != DIF_PROTOCOL:
+    protocol = design.get('protocol', DIF_PROTOCOL)
+    if protocol not in JOINT_PROTOCOLS:
         raise ValueError('unknown DIF protocol')
+    plan['protocol'] = protocol
+    if protocol == 'joint-bh-v1':
+        del plan['mean_gaps'], plan['probability_difference']
     groups = [(index, mask, pair_labels(roster, plan['pairs'][index]), labels, gap)
               for index, gap in stress_blocks(plan)]
     return execute(dict(design, **plan), workers, groups)
@@ -208,7 +239,7 @@ def main():
     groups = parser.add_mutually_exclusive_group(required=True)
     groups.add_argument('--per-group',type=int)
     groups.add_argument('--blocks','--roster',type=Path,nargs=2,metavar=('SOURCES','ROSTER'))
-    parser.add_argument('--protocol', choices=(DIF_PROTOCOL, 'joint-bh-v1'))
+    parser.add_argument('--protocol', choices=JOINT_PROTOCOLS)
     parser.add_argument('--items',type=int,required=True)
     parser.add_argument('--comparisons',type=int,required=True)
     parser.add_argument('--missing',action='store_true')
