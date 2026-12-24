@@ -50,6 +50,7 @@ def _predict(calibration, reference, target, model):
         raise ValueError(f'{model} cannot predict the complete held-out target matrix')
     diagnostics = dict(converged=est.converged, iterations=est.iterations, message=est.message,
                        boundary=est.boundary.tolist(), covariance_available=est.covariance is not None,
+                       information=est.information(),
                        stable=bool(est.converged and est.covariance is not None and not est.boundary.any()),
                        a=est.a.tolist(), b=est.b.tolist(), theta=theta.tolist(), posterior_sd=sd.tolist(),
                        se=[float(v) if np.isfinite(v) else None for v in se], probabilities=prob.tolist())

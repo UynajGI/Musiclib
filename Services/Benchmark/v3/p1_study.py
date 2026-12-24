@@ -9,6 +9,7 @@ from ..benchmark import digest
 from .bank_plan import registration
 from .p1_design import grid
 from .p1_prediction import run as predict
+from .p1_stability import split_calibration
 from .pilot import save
 from .rebuild import checked
 from .registry import REGISTRY
@@ -65,7 +66,7 @@ def study(root, inputs, seed):
         raise ValueError('invalid historical family partition')
     cal = np.array([m['role'] == 'calibration' for m in roster])
     minimum = registration()['minimum']
-    sizes = [60, 120, minimum['per_form'], minimum['per_form_all_scales']]
+    sizes = [60, 120, minimum['per_form'], minimum['per_form_all_scales'], 1500]
     draws = REGISTRY['resamples']
     observed = historical(y, families, sources, forms, draws)
     plans = {}
@@ -79,6 +80,7 @@ def study(root, inputs, seed):
     return dict(schema='musiclib.benchmark.p1.planning.1', formal=False, inputs_sha256=INPUTS_SHA,
                 history=observed, heldout=held, matrix_digest=digest(y.tolist()), seed=seed,
                 prediction=predict(y, families, sources, forms, held, draws, seed+3000),
+                stability=split_calibration(y[cal], np.asarray(families)[cal], forms, count=10, seed=seed+4000),
                 estimand='equal families and strata, lineage within family; raw rates, no anchor link',
                 strata=sorted(set(strata)), designs=plans, approximate_unmatched_dif_and_paired_power=risks)
 
