@@ -8,6 +8,7 @@ import numpy as np
 from ..benchmark import digest
 from .bank_plan import registration
 from .p1_design import grid
+from .p1_prediction import run as predict
 from .pilot import save
 from .rebuild import checked
 from .registry import REGISTRY
@@ -77,6 +78,7 @@ def study(root, inputs, seed):
                  (n, m, c, d) for n in sizes for m in (60, 300, 600, 2400) for c in (1, 3) for d in (.15, .30))]
     return dict(schema='musiclib.benchmark.p1.planning.1', formal=False, inputs_sha256=INPUTS_SHA,
                 history=observed, heldout=held, matrix_digest=digest(y.tolist()), seed=seed,
+                prediction=predict(y, families, sources, forms, held, draws, seed+3000),
                 estimand='equal families and strata, lineage within family; raw rates, no anchor link',
                 strata=sorted(set(strata)), designs=plans, approximate_unmatched_dif_and_paired_power=risks)
 
