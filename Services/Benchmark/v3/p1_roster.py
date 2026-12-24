@@ -90,6 +90,9 @@ def plan_retest(roster, items, anchors, *, required_calibration, required_valida
         parallel_validation_families=_gap(3, len(families['validation'])),
         sources={form: _gap(scale_minimum, scored[form]) for form in FORMS},
         target_design=_gap(required_target_sources, counts['target']))
+    groups = {role: dict(independent_families=len(families[role]),
+                         independent_lineages=sum(families[role].values()),
+                         primary_observations=sum(families[role].values())*len(items)) for role in ROLES}
     primary = len(roster)*len(items)
     deterministic = sum(m['deterministic'] for m in roster)*len(items)
     extra = 2*(samples-1)*(primary-deterministic)
@@ -97,7 +100,7 @@ def plan_retest(roster, items, anchors, *, required_calibration, required_valida
                  deterministic_pairs=deterministic)
     plan = dict(schema='musiclib.benchmark.v3.p1_retest', roster=roster, items=items, anchors=anchors,
                 scored=scored, rounds=2, samples=samples, seed=seed, family_lineages=families,
-                resources=resources, calls=calls)
+                groups=groups, resources=resources, calls=calls)
     return dict(plan, binding=digest(plan))
 
 
@@ -121,6 +124,7 @@ def iter_assignments(plan):
                     yield dict(model=binding, lineage=model['lineage'], family=model['family'], role=model['role'],
                                id=item['id'], form=item['form'], source=item['source'], parent=item['parent'],
                                anchor=item['id'] in anchors, round=round_no, draw=draw, purpose=purpose,
+                               primary_observation=purpose == 'primary',
                                compare_events=model['deterministic'] and round_no == 2,
                                seed=seed, sample_seed=None if seed is None else seed*len(plan['items'])+position)
 

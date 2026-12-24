@@ -39,7 +39,18 @@ class RetestPlanTest(unittest.TestCase):
         self.assertEqual(resources['parallel_validation_families']['short'], 1)
         self.assertEqual(resources['target_design']['short'], 398)
         self.assertEqual(resources['sources']['reference']['available'], 2)
+        self.assertEqual(resources['families']['calibration']['short'], 2)
+        self.assertEqual(plan['groups'], dict(
+            calibration=dict(independent_families=2, independent_lineages=3, primary_observations=21),
+            validation=dict(independent_families=2, independent_lineages=2, primary_observations=14)))
         self.assertEqual(self.plan(samples=8)['resources'], resources)
+        self.assertEqual(self.plan(samples=8)['groups'], plan['groups'])
+        stochastic = deepcopy(self.models)
+        for model in self.models:
+            model['deterministic'] = True
+        self.assertEqual(self.plan()['groups'], plan['groups'])
+        self.assertEqual(self.plan()['resources'], resources)
+        self.models = stochastic
         records = [dict(id=i['id'], work=i['source'], parent=i['parent'], split=i['form']) for i in self.items]
         registered = list(registered_models(json.loads(json.dumps(plan))))
         self.assertEqual(assignments(records, registered), self.items)
@@ -60,6 +71,7 @@ class RetestPlanTest(unittest.TestCase):
         rounds = Counter()
         for call in calls:
             model = models[call['lineage']]
+            self.assertEqual(call['primary_observation'], call['round'] == 1 and call['draw'] == 1)
             self.assertEqual(call['model'], digest(model))
             rounds[call['lineage'], call['id'], call['round']] += 1
             if call['draw'] == 1:
