@@ -1,4 +1,5 @@
 from collections import Counter, defaultdict
+from unicodedata import normalize
 
 import numpy as np
 from scipy.stats import binomtest
@@ -25,14 +26,18 @@ def alpha(ratings):
 
 
 def panel(rows, role):
-    ids = set()
+    ids = {}
     for person in rows:
-        if not all(person[k] for k in ('id', 'consent', 'retention', 'compensation', 'anonymization')):
+        name = person.get('id')
+        if not isinstance(name, str) or not name or name.strip() != name or not name.isprintable():
+            raise ValueError('invalid participant ID')
+        normalized = normalize('NFKC', name).casefold()
+        if not all(person[k] for k in ('consent', 'retention', 'compensation', 'anonymization')):
             raise ValueError('participant documentation missing')
-        if person['id'] in ids or person['role'] != role or (role == 'expert' and not person['background']):
+        if normalized in ids or person['role'] != role or (role == 'expert' and not person['background']):
             raise ValueError('invalid panel')
-        ids.add(person['id'])
-    return ids
+        ids[normalized] = name
+    return set(ids.values())
 
 
 def blind_cases(records, runs):
@@ -120,7 +125,7 @@ def experts(data, cases, samples=None):
     natural_unresolved, diagnostic_unresolved = 0, 0
     for row in data['judgments']:
         name = row['case']
-        if name not in cases or name in seen or not row['blind'] or not row['independent']:
+        if name not in cases or name in seen or row.get('blind') is not True or not row['independent']:
             raise ValueError('unknown, duplicate or unblinded case')
         seen.add(name)
         votes = row['votes']
@@ -129,8 +134,7 @@ def experts(data, cases, samples=None):
         sample = row.get('sample', 'primary' if selections is None else None)
         if sample not in ('primary', 'natural', 'diagnostic'):
             raise ValueError('unknown expert sample')
-        if selections is not None and (selections.get(name) != sample or row['blind'] is not True
-                                       or row['independent'] is not True):
+        if selections is not None and (selections.get(name) != sample or row['independent'] is not True):
             raise ValueError('incomplete or misassigned formal judgment')
         if sample == 'primary':
             primary.add(name)
@@ -238,7 +242,7 @@ def listening(data, cases, runs, seed):
         listener = row['listener']
         if left == right or listener not in members or listener in pairs[pair] or row['preferred'] not in pair:
             raise ValueError('invalid listener or duplicate preference')
-        if cases[left]['id'] != cases[right]['id'] or not row['blind']:
+        if cases[left]['id'] != cases[right]['id'] or row.get('blind') is not True:
             raise ValueError('unmatched listening pair')
         if planned is not None:
             if (listener, left, right) not in planned:

@@ -406,7 +406,7 @@ def representativeness(records, settings, reviews, rows):
 
 
 def robustness(tasks, controls, registration=None, unseen=None):
-    from .controls import TRANSFORMS, transform
+    from .controls import TRANSFORMS, injection_targets, transform
     from .degeneration import KINDS, matches, unseen_results
     sources, failures, missing = defaultdict(set), [], []
     held = unseen_results(tasks, registration, unseen, controls) if unseen is not None else {}
@@ -446,9 +446,9 @@ def robustness(tasks, controls, registration=None, unseen=None):
             if changed["success"]:
                 failures.append(kind+":"+work)
         elif kind in ("single","multiple"):
-            expected = {(e["rule"],e["event"]) for e in case["expected"]}
-            if not expected or (kind=="single") != (len(expected)==1):
-                raise ValueError("invalid error injection")
+            if changed['status'] == 'parse_error':
+                raise ValueError('malformed error injection')
+            expected = injection_targets(task, case)
             found = {(d["rule"],p["event"]) for d in changed["diagnostics"] for p in d["locations"]}
             injections.append(dict(kind=kind, id=case["id"], targets=sorted(expected),
                                    misses=sorted(expected-found), collateral=sorted(found-expected)))

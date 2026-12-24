@@ -73,6 +73,32 @@ def inject(original, indices, pitch):
     return score
 
 
+def injection_targets(task, case):
+    plan = task['input']['plan']
+    if 'range' not in task['rules'] or not isinstance(case.get('expected'), list):
+        raise ValueError('unregistered error injection')
+    targets = set()
+    for part, before, after in zip(plan['names'], case['legal']['voices'], case['changed']['voices'], strict=True):
+        low, high = plan['parts'][part]
+        for old, new in zip(before, after, strict=True):
+            pitch = key(old)
+            if pitch is not None and not low <= pitch <= high:
+                raise ValueError('out-of-range baseline')
+            if old == new:
+                continue
+            if (dict(old, pitch=new['pitch']) != new or pitch is None or key(new) is None
+                    or low <= key(new) <= high):
+                raise ValueError('invalid range injection')
+            targets.add(('range', old['id']))
+    expected = case['expected']
+    if (not targets or (case['kind'] == 'single') != (len(targets) == 1) or len(targets) != len(expected)
+            or any(not isinstance(e, dict) or e.get('rule') != 'range' or not isinstance(e.get('event'), str)
+                   or ('range', e['event']) not in targets for e in expected)
+            or len({e['event'] for e in expected}) != len(targets)):
+        raise ValueError('invalid error injection')
+    return targets
+
+
 def degenerates(record, task):
     original = record['score']
     voice = original['voices'][0]

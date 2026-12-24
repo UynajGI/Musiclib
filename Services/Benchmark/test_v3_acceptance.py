@@ -39,6 +39,48 @@ class FormalTest(unittest.TestCase):
                 r['work']=0
         self.assertIsNone(compare())
 
+    def test_panel_identity_and_blinding(self):
+        from Services.Benchmark.v3.human import experts, listening, panel
+        people = [dict(id=p, role='expert', consent=True, retention='year', compensation='paid',
+                       anonymization='coded', background='composition') for p in 'abc']
+        for name in (1, [], ' ', ' d', 'd ', 'A', 'Ａ'):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                panel([*people, dict(people[0], id=name)], 'expert')
+        cases = {k:dict(id='one', work='w', score=dict(voices=[]), audit=dict(success=1)) for k in 'xy'}
+        protocol = dict(panel=[dict(people[0], role='listener')], render='r', loudness='l',
+                        randomization='r', presentation='p')
+        for blind in (1, 'false'):
+            vote = dict(case='x', blind=blind, independent=True, decision=None, votes=dict.fromkeys('abc', 1))
+            with self.assertRaises(ValueError):
+                experts(dict(panel=people, judgments=[vote]), cases)
+            pair = dict(left='x', right='y', preferred='x', listener='a', blind=blind)
+            with self.assertRaises(ValueError):
+                listening(dict(protocol, judgments=[pair]), cases, 10, 214)
+
+    def test_verified_injection_targets(self):
+        from Services.Benchmark.v3.acceptance import robustness
+        source = next(r for r in synthetic(20, 315) if r['split'] == 'dev')
+        task = item(dict(source, kind='constrained_generation'))
+        tasks = {source['id']:task}
+        legal = source['score']
+        upper = task['input']['register'][1]
+        expected = [dict(rule='range', event=legal['voices'][0][i]['id']) for i in (3, 4)]
+        one = dict(kind='single', id=source['id'], legal=legal, changed=inject(legal, [3], upper+1),
+                   expected=expected[:1])
+        two = dict(one, kind='multiple', changed=inject(legal, [3, 4], upper+1), expected=expected)
+        _, results = robustness(tasks, [one, two])
+        self.assertEqual([len(row['targets']) for row in results], [1, 2])
+        self.assertEqual([row['misses'] for row in results], [[], []])
+        for bad in (dict(two, changed=legal), dict(two, changed=one['changed']), dict(two, kind='single'),
+                    dict(one, expected=expected[1:]), dict(one, expected=expected[:1]*2),
+                    dict(one, changed=inject(legal, [3], upper)), dict(one, changed=two['changed']),
+                    dict(two, expected=[expected[0], dict(expected[1], rule='unknown')])):
+            with self.subTest(expected=bad['expected']), self.assertRaises(ValueError):
+                robustness(tasks, [bad])
+        report, results = robustness(tasks, [dict(two, legal=one['changed'])])
+        self.assertEqual(results, [])
+        self.assertEqual(report['status'], '未通过')
+
     def test_controls_reject_relabeling(self):
         from Services.Benchmark.v3.acceptance import robustness
         from Services.Benchmark.v3.controls import degenerates
