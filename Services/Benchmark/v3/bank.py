@@ -3,7 +3,7 @@ from collections import defaultdict
 from itertools import product
 
 from Services.Composer.composer import _midi_pitch, build_score, score_events, validate_score
-from Services.Composer.generator_plan import Plan
+from Services.Composer.generator_plan import Plan, bar_at, boundary
 from ..benchmark import _beat, _locate, add_composer_rule, audit_candidate, digest, make_task
 
 
@@ -34,8 +34,33 @@ def signatures(score):
                 yield 'prefix', digest([contour[:4], rhythm[:4]])
 
 
+def edit_windows(record):
+    specification = record.get('specification', {})
+    window = specification.get('window')
+    if window is None:
+        if 'specification' in record or record.get('kind') != 'local_edit':
+            return
+        # The pilot edits two events; retain the surrounding two on either side to identify the passage.
+        voice = record['score']['voices'][0]
+        if len(voice) != 8:
+            raise ValueError('invalid pilot edit window')
+        window = dict(start=_beat(voice[0]['duration']), end=sum(_beat(e['duration']) for e in voice[:7]))
+    start, end = _beat(window['start']), _beat(window['end'])
+    if not 0 <= start < end:
+        raise ValueError('invalid edit window')
+    for score in (record['score'], specification.get('input_score')):
+        if score is None:
+            continue
+        events = [(vi, a, b, key(event)) for vi, a, b, event in _locate(score).values() if start <= a < b <= end]
+        if not events:
+            raise ValueError('empty edit window')
+        first = next((p for _, _, _, p in events if p is not None), 0)
+        yield digest([(vi, str((a-start)/(end-start)), str((b-a)/(end-start)), p-first if p is not None else None)
+                      for vi, a, b, p in events])
+
+
 def source_graph(records):
-    owners, collisions = {}, []
+    owners, collisions, windows = {}, [], {}
     parent = {}
     def root(i):
         while parent[i] != i:
@@ -53,9 +78,16 @@ def source_graph(records):
             raise ValueError('invalid rights record')
         if not r['evaluation'] or (r['split'] == 'train' and not r['training']) or digest(r['score']) != r['sha256']:
             raise ValueError('source not authorized or score digest mismatch')
-        links = [('work', r['work']), ('parent', r['parent']), ('uri', r['uri'])]
-        links.extend(('work', work) for work in r['adaptations'])
+        if (not isinstance(r.get('adaptations'), list)
+                or any(not isinstance(work, str) or not work.strip() for work in r['adaptations'])):
+            raise ValueError('invalid adaptation identifiers')
+        links = [('work', work.strip()) for work in (r['work'], r['parent'], *r['adaptations'])]
+        links.append(('uri', r['uri']))
         links.extend(signatures(r['score']))
+        for signature in edit_windows(r):
+            prior, split = windows.setdefault(signature, (name, r['split']))
+            if split != r['split']:
+                collisions.append([name, prior, 'edit_window'])
         for signature in links:
             prior = owners.setdefault(signature, name)
             if prior != name and root(prior) != root(name):
@@ -194,7 +226,7 @@ def item(source):
 
 def format_failure(task, score, path, problem):
     diagnostic = dict(task=task['task_id'], version=task['version'], rule='parse_error', expected='ScoreData v1',
-                      actual=problem, path=path, locations=[], scope='format')
+                      actual=problem, path=path, locations=[], scope='format', applicability='returned ScoreData')
     try:
         score_hash = digest(score)
     except (TypeError, ValueError):
@@ -244,8 +276,12 @@ def score_response(task, score):
             if actual != expected:
                 return format_failure(task, score, paths[actual], 'expected registered event ID '+expected)
     result = audit_candidate(task if task["split"] == "train" else dict(task, split="dev"), score)
+    if result.status == 'parse_error':
+        return format_failure(task, score, '$', result.projection['error'])
     locations = _locate(score) if result.parseable and result.status != 'task_mismatch' else {}
-    width = _beat(task['input']['plan']['width'])
+    plan = task['input']['plan']
+    parent = task['input'].get('score') or (plan.get('edit') or {}).get('score')
+    original = _locate(parent) if parent else {}
     errors = list(result.counterexamples)
     if expected_ids is not None and len(ids) != len(expected_ids):
         errors.append(dict(kind='event_ids', expected=expected_ids, actual=ids))
@@ -255,19 +291,39 @@ def score_response(task, score):
             if not develops(pitches):
                 errors.append(dict(kind='development', events=[e['id'] for e in voice], actual=pitches))
     if not result.reward and not errors:
-        errors.append(dict(kind=result.status, projection=result.projection))
+        errors.append(dict(kind=result.status, projection=result.projection,
+                           failed_rules=[r['rule_id'] for r in result.rule_results
+                                         if r['severity'] == 'hard' and r['valid'] is not True]))
     diagnostics = []
     for error in errors:
         refs = [error.get('event'), *error.get('event_ids', []), *error.get('events', [])]
-        matched = [v for v in refs if isinstance(v, str) and v in locations]
+        matched = [v for v in refs if isinstance(v, str) and (v in locations or v in original)]
         coordinates = []
         for eid in dict.fromkeys(matched):
-            vi, start, end, _ = locations[eid]
-            coordinates.append(dict(event=eid, voice=vi, bar=int(start//width)+1, beat=str(start%width+1),
-                                    start=str(start), end=str(end)))
-        diagnostics.append(dict(task=task['task_id'], version=task['version'], rule=error.get('rule', error['kind']),
-                                expected=error.get('expected', task['input']['plan']['rules']), actual=error,
-                                locations=coordinates, scope='event' if coordinates else 'score'))
+            vi, start, end, _ = locations[eid] if eid in locations else original[eid]
+            bar = bar_at(plan, start)
+            coordinates.append(dict(event=eid, voice=vi, bar=bar+1, beat=str(start-boundary(plan, bar)+1),
+                                    start=str(start), end=str(end), source='response' if eid in locations else 'input'))
+        rule = error.get('rule', error['kind'])
+        check = next((r for r in result.rule_results if r['rule_id'] == rule), None)
+        applicability = (dict(applicable=check['applicable'], layer=check['layer'], coverage=check['coverage'])
+                         if check else dict(task_type=task['task_type'], condition=error['kind']))
+        expected = next((r for r in plan['rules'] if r['id'] == rule), dict(rule=rule, valid=True))
+        if rule == 'range':
+            expected = plan['parts']
+        if rule == 'task_mismatch':
+            expected = dict(voices=error['expected_voices'])
+        if rule == 'silence':
+            expected = dict(minimum_sounding_events=1)
+            error = dict(error, sounding_events=0)
+        if rule in ('form_length', 'return', 'phrase'):
+            expected = dict(sections=plan['sections'], relation=error.get('link', error.get('section')),
+                            length=error.get('expected'))
+        elif 'expected' in error:
+            expected = error['expected']
+        diagnostics.append(dict(task=task['task_id'], version=task['version'], rule=rule, applicability=applicability,
+                                expected=expected, actual=error, locations=coordinates,
+                                scope='event' if coordinates else 'score'))
     return dict(success=int(bool(result.reward) and not errors), split=task['split'],
                 status='failed' if errors and result.status=='passed' else result.status, score_hash=result.score_hash,
                 program=result.rule_results, diagnostics=diagnostics, audit=result.audit,

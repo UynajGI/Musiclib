@@ -46,7 +46,9 @@ class ReportTest(unittest.TestCase):
                      for k, _, score in transformed(task, source['score'])]
             formal, _ = robustness(tasks, tests)
             self.assertEqual(formal['failures'], [])
-            self.assertNotIn('transformations', formal['missing'])
+            self.assertIn('transformations', formal['missing'])
+            self.assertIn('transformation:voices', formal['missing'])
+            self.assertIn('transformation:roundtrip', formal['missing'])
             tests[0]['changed'] = tests[1]['changed']
             self.assertEqual(robustness(tasks, tests)[0]['status'], '未通过')
             self.assertEqual(result['dimensions']['D3']['status'], '证据不足')

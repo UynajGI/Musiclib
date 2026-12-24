@@ -60,6 +60,55 @@ def transform(task, original, mode):
     return changed, score
 
 
+def voice_permutation(task, case):
+    original, changed = case['legal'], case['changed']
+    order = case.get('permutation')
+    n = len(original['voices'])
+    if (not isinstance(order, list) or any(type(v) is not int for v in order)
+            or sorted(order) != list(range(n)) or order == sorted(order)):
+        raise ValueError('nontrivial voice permutation required')
+    voices = [original['voices'][vi] for vi in order]
+    if digest(changed) != digest(dict(original, voices=voices)):
+        raise ValueError('voice permutation mismatch')
+    prompt = copy.deepcopy(task)
+    data = prompt['input']
+    plan = data['plan']
+    plan['names'] = [plan['names'][vi] for vi in order]
+    if data.get('allowed_pitches') is not None:
+        data['allowed_pitches'] = [data['allowed_pitches'][vi] for vi in order]
+    for target in (data.get('score'), (plan.get('edit') or {}).get('score')):
+        if target:
+            target['voices'] = [target['voices'][vi] for vi in order]
+    if 'event_ids' in data:
+        data['event_ids'] = [e['id'] for voice in voices for e in voice]
+    return prompt
+
+
+def transformation_coverage(tasks, observed):
+    required = set()
+    for name, task in tasks.items():
+        if task['split'] not in ('dev', 'reference', 'target'):
+            continue
+        multiple = len(task['input']['plan']['names']) > 1
+        kinds = ('transpose', 'duration', 'roundtrip', 'voices') if multiple else ('transpose', 'duration', 'roundtrip')
+        for rule in task['rules']:
+            for kind in kinds:
+                required.add(('type:'+task['task_type'], multiple, rule, kind))
+                if task['split'] == 'dev':
+                    required.add(('id:'+name, multiple, rule, kind))
+    covered = set()
+    for name, rule, kind in observed:
+        task = tasks[name]
+        multiple = len(task['input']['plan']['names']) > 1
+        covered.update((('id:'+name, multiple, rule, kind), ('type:'+task['task_type'], multiple, rule, kind)))
+    missing = [f'transformation:{name}:{int(multiple)}:{rule}:{kind}'
+               for name, multiple, rule, kind in sorted(required-covered)]
+    for kind in ('transpose', 'duration', 'roundtrip', 'voices'):
+        if not any(row[-1] == kind for row in observed):
+            missing.append('transformation:'+kind)
+    return missing
+
+
 def transformed(task, original):
     for mode in TRANSFORMS:
         prompt, score = transform(task, original, mode)

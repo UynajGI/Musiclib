@@ -94,33 +94,45 @@ def check(model, tasks, submission):
     if set(submission) != {'model', 'responses'} or submission['model'] != digest(model):
         raise ValueError('unknown model configuration')
     result = {}
-    for request, row in zip(requests(model, tasks), submission['responses'], strict=True):
-        name = request['task_id']
-        split = tasks[name]["split"]
-        if split not in ("reference", "target") or split != tasks[name]["source_split"]:
-            raise ValueError("invalid private task partition")
-        if set(row) != {'request', 'status', 'score', 'elapsed_ns', 'cpu_ns', 'tokens', 'cost'} or row['request'] != digest(request):
-            raise ValueError('request mismatch or unverified score fields')
-        if any(type(row[k]) is not int or row[k] < 0 for k in ('elapsed_ns', 'cpu_ns', 'tokens', 'cost')):
-            raise ValueError('invalid usage')
-        status = row['status']
-        if status not in ('returned', 'refused', 'timeout', 'invalid', 'infrastructure'):
-            raise ValueError('invalid submission status')
-        score = row['score']
-        if status != 'returned':
-            if score is not None:
-                raise ValueError('non-returned output must be null')
-            result[name] = dict(split=split, success="infrastructure" if status == "infrastructure" else 0, reason=status)
-            continue
-        if row['elapsed_ns'] > 10**9 * BUDGET['max_seconds_per_task']:
-            result[name] = dict(split=split, success=0, reason="timeout")
-            continue
-        voices = score.get('voices') if isinstance(score, dict) else None
-        if isinstance(voices,list) and sum(len(v) for v in voices if isinstance(v,list)) > request['budget']['max_events']:
-            result[name] = dict(split=split, success=0, reason='invalid_or_over_budget')
-            continue
-        result[name] = score_response(tasks[name], score)
+    for name, row in zip(model['assigned'], submission['responses'], strict=True):
+        if tasks[name]['task_id'] != name:
+            raise ValueError('task identity mismatch')
+        result[name] = check_response(tasks[name], row)
     return result
+
+
+def check_response(task, row):
+    request = task_request(task, task['budget'])
+    split = task['split']
+    if split not in ('reference', 'target') or split != task['source_split']:
+        raise ValueError('invalid private task partition')
+    if set(row) != {'request', 'status', 'score', 'elapsed_ns', 'cpu_ns', 'tokens', 'cost'} or row['request'] != digest(request):
+        raise ValueError('request mismatch or unverified score fields')
+    if any(type(row[k]) is not int or row[k] < 0 for k in ('elapsed_ns', 'cpu_ns', 'tokens', 'cost')):
+        raise ValueError('invalid usage')
+    status, score = row['status'], row['score']
+    if status not in ('returned', 'refused', 'timeout', 'invalid', 'infrastructure'):
+        raise ValueError('invalid submission status')
+    if status != 'returned' and score is not None:
+        raise ValueError('non-returned output must be null')
+    if status == 'infrastructure':
+        return dict(split=split, success='infrastructure', reason=status)
+    limit = 10**9 * BUDGET['max_seconds_per_task']
+    voices = score.get('voices') if isinstance(score, dict) else None
+    count = sum(len(v) for v in voices if isinstance(v, list)) if isinstance(voices, list) else 0
+    if status != 'returned':
+        reason = status
+    elif row['elapsed_ns'] > limit:
+        reason = 'timeout'
+    elif count > request['budget']['max_events']:
+        reason = 'invalid_or_over_budget'
+    else:
+        return score_response(task, score)
+    diagnostic = dict(task=task['task_id'], version=task['version'], scope='call', rule=reason, locations=[],
+                      applicability='raw submission', expected=dict(status='returned', elapsed_ns_max=limit,
+                      max_events=request['budget']['max_events']), actual=dict(status=status, elapsed_ns=row['elapsed_ns'],
+                      events=count, request=row['request'], response=digest(row)))
+    return dict(split=split, success=0, reason=reason, diagnostics=[diagnostic])
 
 
 def model_for(manifest, lineage):

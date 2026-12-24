@@ -240,3 +240,17 @@ python -m Services.Benchmark.v3.reproduce aggregate "$WORK/snapshot.json" "$WORK
 ```
 
 两个环境使用同一冻结源码和依赖、相同输入和同一归档摘要，各自执行 `snapshot`。比较离散记录、分母和状态，同环境数值绝对误差上限 10⁻⁶，跨环境为 10⁻⁴。操作人与环境标识由独立执行者登记。`aggregate` 只导出状态及至少 20 个来源的先导分组成功率。私有题、逐题诊断、权重、标注和回执需另行保管。
+
+## 正式验收补充字段
+
+以下要求用于新冻结的正式评测。历史协议按原源码摘要回放。
+
+- D1 的 `missing` 样例仅允许一个必填事件字段缺失，诊断路径和缺失字段须一致。可用 `field`、`path` 预登记字段名和位置。
+- D2 随机复测每个 `rounds` 条目须另附与 `submission.responses` 同序的 `calls`。每条记录包含全局唯一 `call_id`、`lineage`、`model`（完整模型配置的 `digest`）、题号 `id`、从 1 起的轮次 `round` 和轮内序号 `draw`、实际调用的 `seed`、`request`、`response` 及 `binding`。每轮每题按登记种子调用；`request` 取 `digest(dict(原请求, sample_seed=seed))`，`response` 取对应完整响应记录的 `digest`，`binding` 取除自身外该条调用记录的 `digest`。原始提交仍使用未附种子的请求摘要。缺回执不计重测差值或方差。
+- D3 未能估计或链接量尺时列证据不足，逐项保留 `metrics` 和 `failures`。已链接但漂移超标仍计失败。D6 单列 DIF 证据不足与未通过。
+- D4 复杂度 `level` 对应 L1–L7，`difficulty` 是独立的预设难度标签。`specification` 内外重复登记的同名字段须一致。
+- D5 真实来源的 `permission_evidence` 分设 `training`、`evaluation`。每项含作品 `work`、用途 `scope`、与来源权限一致的布尔值 `allowed`、许可 `uri`、条款原文 `statement`、除 `sha256` 自身外整项的 `digest` 作为 `sha256`。明确禁止训练可计入权限已核实的评测来源。未知权限不计入真实来源配额。
+- D7 按开发题及规则核对变换，并检查两卷任务类型及单、多声部的规则覆盖。`roundtrip` 须附 `native` 记谱文件载荷（`musicxml` 或 `lilypond`），JSON 拷贝不计。`voices` 须附非恒等 `permutation`，按新顺序给出原声部下标，从 0 起算；`ids` 仅作事件编号回归。
+- D8 作品、母题与改编编号共同查重。跨集检查导入题 `specification.window` 内的输入及答案，先导二事件编辑另保留两侧各两个事件作为上下文。
+- D9 新快照记录解释器和依赖版本、主机与安装目录摘要、可执行文件摘要、账户摘要、进程号、运行编号、起止时间及整份快照的 `receipt`。跨环境复算要求环境标识、运行编号和实际主机或安装目录可区分；独立复现还要求执行者和账户均不同。执行身份及许可条款的真实性由独立审计者核验。
+- D10 按冻结任务与原始响应复算失败诊断。`metrics.index` 按规则列出事件坐标、格式路径或全局与调用证据摘要；事件坐标的 `source` 区分输入与返回谱面。

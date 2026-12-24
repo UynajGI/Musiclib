@@ -81,8 +81,10 @@ def fairness(rows, tasks, roster, settings, tracks, dif, sources=None):
     missing, failures = [], []
     if not rows or any(r['audit']['success']=='infrastructure' for r in rows):
         missing.append('incomplete response roster')
-    if dif['status'] != '通过':
+    if not dif or dif.get('status') == '证据不足':
         missing.append('independent DIF checks')
+    elif dif.get('status') != '通过':
+        failures.append('independent DIF checks')
     assigned = {(m['lineage'], k) for m in roster for k in m['assigned']}
     if len(rows)!=len(assigned) or {(r['lineage'],r['id']) for r in rows}!=assigned:
         missing.append('incomplete response roster')

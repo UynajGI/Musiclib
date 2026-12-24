@@ -262,10 +262,12 @@ class PrivateTest(unittest.TestCase):
             rows, _ = observations(root, manifest, tasks, {'markov':receipt})
             repeat = dict(markov=dict(rounds=rounds))
             report = reliability(rows, repeat, tasks, [model], False)
-            self.assertEqual(report['metrics']['first_difference']['n'], len(batch))
+            self.assertIn('incomplete retest:markov', report['missing'])
+            self.assertIsNone(report['metrics']['first_difference'])
             summary = report['metrics']['retests']['markov']
             self.assertEqual(summary['samples_per_round'], 5)
-            self.assertIsNotNone(summary['mean_within_task_variance'])
+            self.assertEqual(summary['verified_calls'], 0)
+            self.assertIsNone(summary['mean_within_task_variance'])
             rounds[0][0]['submission']['responses'][0]['elapsed_ns'] += 1
             with self.assertRaisesRegex(ValueError, 'first sample'):
                 reliability(rows, repeat, tasks, [model], False)
@@ -487,7 +489,8 @@ class PrivateTest(unittest.TestCase):
             def check_snapshots(other):
                 pair = dict(logs, snapshots=[evidence, other])
                 return reproduction(rows, tasks, pair, fields)
-            self.assertNotIn('independent environments', check_snapshots(second)['missing'])
+            self.assertIn('independent environments', check_snapshots(second)['missing'])
+            self.assertIn('snapshot receipt mismatch:1', check_snapshots(second)['failures'])
             for field, alias in [('operator', 'ＴＥＳＴＥＲ'), ('environment', 'Ｃurrent')]:
                 for name in (alias, ' new', 'new ', 'x\u200b', '', 1, None):
                     changed = {**second, field:name}
@@ -495,7 +498,7 @@ class PrivateTest(unittest.TestCase):
             first = dict(operator='tester', environment='current', binding=binding, evidence=evidence['evidence'],
                          discrete=evidence['responses'], report=dict(value=0.0))
             other = dict(first, operator='other', environment='test', report=dict(value=1e-5))
-            self.assertTrue(compare(first, other)['matches'])
+            self.assertFalse(compare(first, other)['matches'])
             self.assertFalse(compare(first, dict(other, operator='Ｔｅｓｔｅｒ'))['independent'])
             same = compare(first, dict(other, environment='ＣＵＲＲＥＮＴ'))
             self.assertFalse(same['independent'])

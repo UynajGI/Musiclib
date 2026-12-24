@@ -1,5 +1,6 @@
 from collections import defaultdict
 
+from Services.Composer.composer import validate_score
 from ..benchmark import digest
 from .bank import key, score_response
 from .report import dimension
@@ -21,12 +22,45 @@ def boundary(task, score, rule, found, case):
     return any(digest(r)==case['check'] for r in found['checks'])
 
 
+def missing_field(case, score, result):
+    if result['status'] != 'parse_error' or len(result['diagnostics']) != 1:
+        return False
+    diagnostic = result['diagnostics'][0]
+    if diagnostic.get('scope') != 'format' or diagnostic.get('rule') != 'parse_error':
+        return False
+    if not isinstance(score, dict) or set(score) != {'version', 'voices'} or not isinstance(score['voices'], list):
+        return False
+    absent, ids = [], set()
+    for vi, voice in enumerate(score['voices']):
+        if not isinstance(voice, list) or not voice:
+            return False
+        for ei, event in enumerate(voice):
+            if not isinstance(event, dict):
+                return False
+            if 'id' in event:
+                eid = event['id']
+                if not isinstance(eid, str) or not eid.strip() or not eid.isprintable() or eid in ids:
+                    return False
+                ids.add(eid)
+            try:
+                validate_score(dict(version=1, voices=[[{'duration':[1, 1], **event}]]))
+            except (ValueError, TypeError, KeyError, ArithmeticError, AttributeError):
+                return False
+            absent.extend((f'voices[{vi}][{ei}].{field}', field) for field in ('id', 'pitch', 'duration')
+                          if field not in event)
+    if len(absent) != 1:
+        return False
+    path, field = absent[0]
+    return (diagnostic.get('path') == path == case.get('path', path)
+            and diagnostic.get('actual') == 'missing '+field and case.get('field', field) == field)
+
+
 def check_case(task, rule, case, score):
     kind = case['kind']
     result = score_response(task, score)
     found = next((v for v in result['program'] if v['rule_id']==rule),None)
     if kind == 'missing':
-        accepted = result['status']=='parse_error' or bool(found and found['layer']=='uncheckable')
+        accepted = missing_field(case, score, result)
     elif not found:
         accepted = False
     elif kind == 'outside':

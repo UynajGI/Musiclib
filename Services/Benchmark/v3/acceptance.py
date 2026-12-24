@@ -72,13 +72,55 @@ def validity(external, cases, tasks, settings):
     return dimension(dict(experts=ratings, listening=hearing, rule_checks=rules['metrics']), missing, failures)
 
 
-def retest(model, initial, evidence, tasks):
+def verify_retest_calls(model, tasks, draws, seen):
+    from .private import requests
+    prompts = requests(model, tasks)
+    verified, failures = 0, []
+    for round_no, group in enumerate(draws, 1):
+        for index, draw in enumerate(group, 1):
+            calls = draw.get('calls')
+            if calls is None:
+                continue
+            if not isinstance(calls, list) or len(calls) > len(prompts):
+                failures.append('invalid retest call count:'+model['lineage'])
+                continue
+            for prompt, row, call in zip(prompts, draw['submission']['responses'], calls):
+                name = prompt['task_id']
+                label = f'{model["lineage"]}:{round_no}:{index}:{name}'
+                if not isinstance(call, dict) or not call:
+                    continue
+                identifier = identity_key(call.get('call_id'))
+                if identifier is None or identifier in seen:
+                    failures.append('invalid or repeated retest call:'+label)
+                    continue
+                seen.add(identifier)
+                expected = dict(call_id=call['call_id'], model=digest(model), lineage=model['lineage'],
+                                id=name, round=round_no, draw=index, seed=draw['seed'],
+                                request=digest(dict(prompt, sample_seed=draw['seed'])), response=digest(row))
+                if not expected.keys() <= call.keys() or 'binding' not in call:
+                    continue
+                if digest(call) != digest(dict(expected, binding=digest(expected))):
+                    failures.append('retest call mismatch:'+label)
+                    continue
+                verified += 1
+    return verified, failures
+
+
+def retest(model, initial, evidence, tasks, seen=None):
     deterministic = model['deterministic']
+    failures, pairs, variances = [], [], []
+    verified = None
     if deterministic:
         batches = [[evidence]]
     else:
         draws = evidence.get('rounds', [])
-        if [[d['seed'] for d in group] for group in draws] != model['retest_seeds']:
+        if not draws or any(not group or any('submission' not in d or 'seed' not in d for d in group) for group in draws):
+            return dict(n=len(initial), deterministic=False, identical=None, incomplete=True, verified_calls=0,
+                        samples_per_round=None, mean_within_task_variance=None), [], []
+        seeds = [[d['seed'] for d in group] for group in draws]
+        if (len(seeds) != 2 or len(seeds[0]) < 5 or len(seeds[0]) != len(seeds[1])
+                or any(type(s) is not int or s < 0 for group in seeds for s in group)
+                or len(set(seeds[0]+seeds[1])) != 2*len(seeds[0]) or seeds != model['retest_seeds']):
             raise ValueError('retest seeds do not match registration')
         batches = [[d['submission'] for d in group] for group in draws]
         archived = dict(model=digest(model), responses=[r['response'] for r in initial])
@@ -86,7 +128,11 @@ def retest(model, initial, evidence, tasks):
             raise ValueError('first sample differs from sealed responses')
     checked = [[check(model, tasks, batch) for batch in group] for group in batches]
     incomplete = any(v['success']=='infrastructure' for group in checked for batch in group for v in batch.values())
-    failures, pairs, variances = [], [], []
+    if not deterministic:
+        verified, failures = verify_retest_calls(model, tasks, draws, set() if seen is None else seen)
+        if verified != len(model['assigned'])*sum(map(len, draws)):
+            return dict(n=len(initial), deterministic=False, identical=None, incomplete=True, verified_calls=verified,
+                        samples_per_round=len(batches[0]), mean_within_task_variance=None), [], failures
     identical = 0
     for index, row in enumerate(initial):
         name = row['id']
@@ -107,7 +153,7 @@ def retest(model, initial, evidence, tasks):
                 if 'infrastructure' not in scores:
                     variances.append(float(np.var(scores, ddof=1)))
     summary = dict(n=len(initial), deterministic=deterministic, identical=identical if deterministic else None,
-                   samples_per_round=1 if deterministic else len(batches[0]), incomplete=incomplete,
+                   samples_per_round=1 if deterministic else len(batches[0]), incomplete=incomplete, verified_calls=verified,
                    mean_within_task_variance=float(np.mean(variances)) if variances else None)
     return summary, pairs, failures
 
@@ -118,14 +164,14 @@ def reliability(rows, repeat, tasks, roster, comparison, settings=None, records=
     missing, failures = [], []
     if not comparison:
         missing.append("linked parallel forms")
-    retests, pairs = {}, []
+    retests, pairs, seen = {}, [], set()
     for m in roster:
         key = m['lineage']
         if key not in repeat or 'deterministic' not in m:
             missing.append('retest:'+key)
             continue
         initial = [v for v in rows if v['lineage']==key]
-        summary, differences, errors = retest(m, initial, repeat[key], tasks)
+        summary, differences, errors = retest(m, initial, repeat[key], tasks, seen)
         if summary['incomplete'] or len(differences) != len(initial):
             missing.append('incomplete retest:'+key)
         retests[key] = summary
@@ -297,12 +343,17 @@ def extent_evidence(plan, voices, record=None, complete=None):
         return 'inconsistent'
 
 
+def preset_difficulty(record):
+    return record.get('specification', {}).get('difficulty', record.get('difficulty'))
+
+
 def coverage_provenance(record, task, complete=None):
     axes = record.get('axes') if isinstance(record.get('axes'), dict) else {}
     specification = record.get('specification', {})
     score = record.get('score')
     expected_domain = specification.get('tradition', record.get('tradition', 'western_tonal'))
-    explicit_level = specification.get('difficulty', specification.get('level', record.get('level')))
+    explicit_level = specification.get('level', record.get('level'))
+    difficulty = preset_difficulty(record)
     rule_level = 'L3' if 'steps' in task.get('rules', []) else 'L1'
     plan = task.get('input', {}).get('plan', {})
     parts = plan.get('parts', {})
@@ -329,11 +380,16 @@ def coverage_provenance(record, task, complete=None):
     elif len(parts) != count or axes.get('voices') != voices:
         issues.append('source and prompt voices')
     if explicit_level is None:
-        absent.append('difficulty source')
-    elif explicit_level != record.get('level') or axes.get('level') != explicit_level:
-        issues.append('difficulty evidence')
+        absent.append('complexity source')
+    elif (explicit_level not in AXES['level'] or explicit_level != record.get('level')
+          or axes.get('level') != explicit_level):
+        issues.append('complexity evidence')
     elif explicit_level != rule_level and 'specification' not in record:
-        issues.append('difficulty rule')
+        issues.append('complexity rule')
+    if difficulty != record.get('difficulty', difficulty) or (difficulty is not None and
+            (not isinstance(difficulty, str) or difficulty.strip() != difficulty or not difficulty
+             or difficulty in AXES['level'])):
+        issues.append('preset difficulty evidence')
     imported = 'specification' in record
     scale = record.get('scale', None if imported else 'melody')
     if not isinstance(scale, str) or not scale.strip():
@@ -434,12 +490,12 @@ def coverage(records, tasks, settings, rows, roster=()):
         core = cell in cells
         if core and min(counts['reference'], counts['target']) < 20:
             failures.append('quota:'+digest(cell))
-        levels = {form:sorted({r['difficulty'] for r in members if r['split'] == form and r.get('difficulty')})
+        levels = {form:sorted({preset_difficulty(r) for r in members if r['split'] == form and preset_difficulty(r)})
                   for form in ('reference', 'target')}
         for form, values in levels.items():
             if not core:
                 continue
-            if any(not r.get('difficulty') for r in members if r['split'] == form) or not values:
+            if any(not preset_difficulty(r) for r in members if r['split'] == form) or not values:
                 missing.append('preset difficulty levels:'+form+':'+digest(cell))
             elif len(values) < 2:
                 failures.append('preset difficulty levels:'+form+':'+digest(cell))
@@ -475,22 +531,62 @@ def coverage(records, tasks, settings, rows, roster=()):
                           inapplicable=excluded, sources=evidence), missing, failures)
 
 
+def permission_issues(record):
+    from urllib.parse import urlparse
+    evidence = record.get('permission_evidence')
+    unknown = {'unknown', 'unspecified', 'pending', 'n/a', 'none', '未知', '待确认'}
+    for field in ('work', 'collection', 'license', 'uri', 'permission'):
+        value = record.get(field)
+        if (not isinstance(value, str) or not value.strip() or value.strip().casefold() in unknown
+                or value in ('generated', 'project-generated', 'generated-in-project')):
+            yield field
+    for scope in ('training', 'evaluation'):
+        item = evidence.get(scope) if isinstance(evidence, dict) else None
+        if not isinstance(item, dict) or type(record.get(scope)) is not bool:
+            yield scope
+            continue
+        statement, uri = item.get('statement'), item.get('uri')
+        try:
+            location = urlparse(uri) if isinstance(uri, str) else None
+        except ValueError:
+            location = None
+        if (not isinstance(statement, str) or not statement.strip() or statement.strip().casefold() in unknown
+                or not location or not location.scheme or not (location.netloc or location.path)
+                or (location.scheme in ('http', 'https') and not location.hostname)
+                or item.get('work') != record.get('work') or item.get('scope') != scope
+                or item.get('allowed') is not record[scope] or (scope == 'evaluation' and not record[scope])
+                or item.get('sha256') != digest({k:v for k,v in item.items() if k != 'sha256'})):
+            yield scope
+
+
 def representativeness(records, settings, reviews, rows):
     missing, failures = [], []
-    target = [r for r in records if r["split"]=="target"]
-    real = [r for r in target if r["origin"] in ("score","commission")]
-    counts = Counter(r["collection"] for r in real)
-    if len(real) < len(target)/2 or len(counts)<3 or max(counts.values()) > .4*len(real):
-        failures.append("real collection quotas")
+    target = [r for r in records if r['split']=='target']
+    real = []
+    for record in target:
+        if record['origin'] not in ('score', 'commission'):
+            continue
+        issues = list(permission_issues(record))
+        if issues:
+            missing.extend(f'permission:{record["id"]}:{issue}' for issue in issues)
+        else:
+            real.append(record)
+    counts = Counter(r['collection'] for r in real)
+    if not target:
+        missing.append('target sources')
+    elif len(real) < len(target)/2 or len(counts)<3 or max(counts.values()) > .4*len(real):
+        failures.append('real collection quotas')
     frame = settings.get("frame", {})
     distances = {}
     for key in ("task","extent","voices"):
-        observed = Counter(r.get("axes", {}).get(key) for r in target)
-        expected = frame.get(key)
-        if not expected or None in observed:
+        observed = Counter(r['axes'].get(key) if isinstance(r.get('axes'), dict) else None for r in target)
+        expected = frame.get(key) if isinstance(frame, dict) else None
+        if not target or not expected or None in observed:
             missing.append(key+" frame")
             continue
-        if any(not 0<=v<=1 for v in expected.values()) or abs(sum(expected.values())-1)>1e-9:
+        if (not isinstance(expected, dict) or (set(expected) | set(observed)) - set(AXES[key])
+                or any(type(v) not in (int, float) or not 0<=v<=1 for v in expected.values())
+                or abs(sum(expected.values())-1)>1e-9):
             raise ValueError("invalid target distribution")
         distances[key] = sum(abs(expected.get(x,0)-observed[x]/len(target)) for x in set(expected)|set(observed))/2
         if distances[key]>.10:
@@ -510,7 +606,8 @@ def representativeness(records, settings, reviews, rows):
 
 
 def robustness(tasks, controls, registration=None, unseen=None):
-    from .controls import TRANSFORMS, injection_targets, transform
+    from .controls import TRANSFORMS, injection_targets, transform, transformation_coverage, voice_permutation
+    from .native_io import verify_response
     from .degeneration import KINDS, matches, unseen_results
     sources, failures, missing = defaultdict(set), [], []
     held = unseen_results(tasks, registration, unseen, controls) if unseen is not None else {}
@@ -526,16 +623,41 @@ def robustness(tasks, controls, registration=None, unseen=None):
             failures.append("false rejection:"+work)
             continue
         kind = case["kind"]
-        if kind in TRANSFORMS:
-            prompt, expected_score = transform(task, case['legal'], kind)
-            if digest(expected_score) != digest(case['changed']):
-                failures.append('transformation mismatch:'+kind+':'+work)
+        if kind in TRANSFORMS or kind == 'voices':
+            if digest(case['legal']) != task['rights']['content_sha256']:
+                failures.append('transformation source:'+work)
                 continue
-            if kind != 'roundtrip' and digest(expected_score) == digest(case['legal']):
-                raise ValueError('empty transformation')
-            transformations.add(kind)
-            if not score_response(prompt, case['changed'])['success']:
+            try:
+                if kind == 'voices':
+                    prompt = voice_permutation(task, case)
+                else:
+                    prompt, expected_score = transform(task, case['legal'], kind)
+                    if digest(expected_score) != digest(case['changed']):
+                        raise ValueError('changed score')
+                    if kind != 'roundtrip' and digest(expected_score) == digest(case['legal']):
+                        raise ValueError('empty transformation')
+                if kind == 'roundtrip':
+                    payload = case.get('native')
+                    if not payload or payload.get('format') == 'ScoreData':
+                        missing.append('native roundtrip:'+case['id'])
+                        continue
+                    verify_response(payload, case['legal'], payload['format'])
+                observed = score_response(prompt, case['changed'])
+            except (ValueError, TypeError, IndexError, KeyError, AttributeError) as error:
+                failures.append(f'transformation mismatch:{kind}:{work}:{error}')
+                continue
+            if not observed['success']:
                 failures.append(kind+':'+work)
+                continue
+            if kind == 'ids':
+                continue
+            def applicable(result):
+                return {r['rule_id'] for r in result['program'] if r['applicable'] and r['valid'] is True}
+            rules = applicable(legal)
+            if rules != applicable(observed):
+                failures.append('transformation applicability:'+kind+':'+work)
+                continue
+            transformations.update((case['id'], rule, kind) for rule in rules.intersection(task['rules']))
             continue
         changed = score_response(task, case['changed'])
         if kind in KINDS:
@@ -559,21 +681,70 @@ def robustness(tasks, controls, registration=None, unseen=None):
         else:
             raise ValueError("unknown robustness case")
     missing.extend(k for k in KINDS if len(sources.get(k, ()))<30)
-    if len(transformations)<4:
-        missing.append("transformations")
+    gaps = transformation_coverage(tasks, transformations)
+    if gaps:
+        missing.extend(['transformations', *gaps])
     rate = proportion(sum(held.values()), len(held))
     if not held:
         missing.append("independent controls")
     elif rate['ci'][1] > REGISTRY['thresholds']['false_accept_upper']:
         failures.append("false acceptance interval")
-    return dimension(dict(counts={k:len(v) for k,v in sources.items()}, ood=rate), missing, failures), injections
+    return dimension(dict(counts={k:len(v) for k,v in sources.items()}, ood=rate,
+                          transformations=sorted(transformations)), missing, failures), injections
 
 
-def diagnosis(rows, ratings, injections, updates, records, settings=None):
+def diagnostic_trace(row, task):
+    from .private import check_response
+    try:
+        if (not task or task['task_id'] != row['id'] or row['work'] != task['source_group']
+                or row['form'] != task['split'] or not row['lineage']):
+            return False
+        audit = check_response(task, row['response'])
+        if audit['success'] != 0 or digest(audit) != digest(row['audit']) or not audit.get('diagnostics'):
+            return False
+        for item in audit['diagnostics']:
+            if (item['task'] != row['id'] or item['version'] != task['version'] or not item['rule']
+                    or not item['applicability'] or item['expected'] is None or not item['actual']):
+                return False
+            actual, scope, points = item['actual'], item['scope'], item['locations']
+            if scope == 'format':
+                if points or audit['status'] != 'parse_error' or not item['path']:
+                    return False
+            elif scope == 'call':
+                if points or item['rule'] != audit['reason'] or actual['response'] != digest(row['response']):
+                    return False
+            elif scope in ('score', 'event'):
+                refs = [actual.get('event'), *actual.get('events', []), *actual.get('event_ids', [])]
+                events = {eid for eid in refs if isinstance(eid, str)}
+                if not actual['kind'] or (scope == 'event') != bool(points) or events != {p['event'] for p in points}:
+                    return False
+                if any(p['source'] not in ('input', 'response') or p['voice'] < 0 or p['bar'] < 1
+                       or _beat(p['beat']) < 1 or not 0 <= _beat(p['start']) < _beat(p['end']) for p in points):
+                    return False
+                if actual['kind'] in ('return', 'phrase', 'form_length') and not item['expected']['sections']:
+                    return False
+                if scope == 'score' and (len(actual) < 2 or actual['kind'] == 'failed' and not actual['failed_rules']):
+                    return False
+            else:
+                return False
+    except (ValueError, TypeError, KeyError, IndexError, ArithmeticError, AttributeError):
+        return False
+    return True
+
+
+def diagnosis(rows, ratings, injections, updates, records, settings=None, tasks=None):
     from .updates import confirm, confirmation_registration, independent, run
     missing, failures = [], []
-    failed = [r for r in rows if r["audit"]["success"]==0]
-    traced = sum(bool(r["audit"].get("diagnostics") or r["audit"].get("reason")) for r in failed)
+    failed = [r for r in rows if r['audit']['success']==0]
+    traced = 0
+    index = defaultdict(list)
+    for row in failed:
+        if not diagnostic_trace(row, (tasks or {}).get(row.get('id'))):
+            continue
+        traced += 1
+        for item in row['audit']['diagnostics']:
+            index[item['rule']].append(dict(lineage=row['lineage'], id=row['id'], scope=item['scope'],
+                                            path=item.get('path'), locations=item['locations'], evidence=digest(item)))
     if not failed:
         missing.append("natural failures")
     elif traced!=len(failed):
@@ -652,7 +823,7 @@ def diagnosis(rows, ratings, injections, updates, records, settings=None):
     if not any(v['before_weights'] != v['after_weights'] and v['independent'] is not None
                for v in summaries.values()):
         missing.append('verified target update and independent retest')
-    return dimension(dict(failed=len(failed), traced=traced, injections=injections, updates=summaries,
+    return dimension(dict(failed=len(failed), traced=traced, index=dict(index), injections=injections, updates=summaries,
                           gained=sum(v['gained'] for v in summaries.values()),
                           lost=sum(v['lost'] for v in summaries.values())), missing, failures)
 
@@ -725,19 +896,24 @@ def replay_fields(binding, rows, scale, dimensions, external):
 def reproduction(rows, tasks, evidence, fields, kernel=None):
     from Services.Composer.generator_plan import Plan
     from Services.Composer.generator_proof import generator_certificate, check_axioms
-    from .reproduce import differences, snapshot_protocol
+    from .reproduce import differences, runtime, snapshot_protocol, snapshot_provenance
     missing, failures = [], []
     snapshots = evidence.get("snapshots", [])
     independent, tolerance = snapshot_protocol(snapshots)
     if not independent:
         missing.append("independent environments")
+    local = runtime() if snapshots else None
     for index, snapshot in enumerate(snapshots):
-        if snapshot.get('schema') != 'musiclib.benchmark.v3.private.snapshot' or not snapshot.get('runtime'):
+        provenance = snapshot_provenance(snapshot)
+        if snapshot.get('schema') != 'musiclib.benchmark.v3.private.snapshot' or provenance == 'missing':
             missing.append('snapshot provenance')
+        elif provenance == 'mismatch':
+            failures.append('snapshot receipt mismatch:'+str(index))
+        cross = provenance == 'verified' and any(snapshot['runtime'][k] != local[k] for k in ('host', 'prefix'))
         for key, expected in fields.items():
             if key not in snapshot:
                 missing.append('snapshot field:'+key)
-            elif next(differences(snapshot[key], expected, 1e-4, key), None):
+            elif next(differences(snapshot[key], expected, 1e-4 if cross else 1e-6, key), None):
                 failures.append(f'replay mismatch:{index}:{key}')
     if len(snapshots) == 2:
         for key in fields:
@@ -781,6 +957,16 @@ def reproduction(rows, tasks, evidence, fields, kernel=None):
     return dimension(dict(certificates=len(certificates), audits=len(audits), snapshots=len(snapshots)), missing, failures)
 
 
+def discrimination(checks):
+    missing = [k for k,v in checks.items() if v['status']=='证据不足']
+    failures = [k for k,v in checks.items() if v['status']=='未通过']
+    result = dimension(checks, missing, failures)
+    if checks['estimable']['status'] != '通过' or checks['anchors']['status'] == '证据不足':
+        result['status'] = '证据不足'
+        missing.append('estimable linked scale')
+    return result
+
+
 def assess(manifest, binding, tasks, rows, cases, scale, external, receipts, kernel):
     records = [r for r in manifest["records"] if r["split"] in ("reference","target")]
     roster = [m for m in manifest["roster"] if m["exposure"]=="verified"]
@@ -792,17 +978,16 @@ def assess(manifest, binding, tasks, rows, cases, scale, external, receipts, ker
     if all(checks[k]['status']=='通过' for k in ('anchors','estimable')):
         comparison = parallel_forms(rows,roster,settings,scale['calibration']['calibrated_items'],5000,214)
     results['D2'] = reliability(rows, external.get('repeat', {}), tasks, roster, comparison, settings, records)
-    results["D3"] = dimension(checks, [k for k,v in checks.items() if v["status"]=="证据不足"],
-                              [k for k,v in checks.items() if v["status"]=="未通过"])
+    results['D3'] = discrimination(checks)
     results['D4'] = coverage(records, tasks, settings, rows, roster)
     results["D5"] = representativeness(records,settings,external.get("reviews",{}),rows)
-    results['D6'] = fairness(rows, tasks, roster, settings, external.get('tracks', {}), checks['dif'],
+    results['D6'] = fairness(rows, tasks, roster, settings, external.get('tracks', {}), checks.get('dif'),
                             manifest['records'])
     results['D7'], injections = robustness(tasks, external.get('controls', []), settings.get('unseen'),
                                             external.get('unseen'))
     results["D8"] = isolation(manifest,external.get("isolation",{}),receipts)
     results['D10'] = diagnosis(rows, results['D1']['metrics']['experts'], injections,
-                               external.get('updates', []), manifest['records'], settings)
+                               external.get('updates', []), manifest['records'], settings, tasks)
     fields = replay_fields(binding, rows, scale, results, external)
     results["D9"] = reproduction(rows, tasks, external.get("reproduction", {}), fields, kernel)
     return dict(schema="musiclib.benchmark.v3.formal", binding=binding, evidence=digest(external),
@@ -822,6 +1007,9 @@ def main():
         parser.error('--lean-root requires --certificates')
     if args.snapshot and any(identity_key(v) is None for v in args.snapshot):
         parser.error('operator and environment required')
+    if args.snapshot:
+        from .reproduce import begin_execution, finish_snapshot
+        execution = begin_execution()
     scale = verify(args)
     manifest,tasks = load(args.root,args.binding)
     receipts = read(args.receipts)
@@ -842,10 +1030,9 @@ def main():
         save(args.certificates/'certificates.json', dict(archive, binding=args.binding, responses=digest(rows)))
     result = assess(manifest,args.binding,tasks,rows,cases,scale,external,receipts,kernel)
     if args.snapshot:
-        from .reproduce import runtime
         fields = replay_fields(args.binding, rows, scale, result['dimensions'], external)
-        snapshot = dict(fields, schema='musiclib.benchmark.v3.private.snapshot', runtime=runtime(),
-                        operator=args.snapshot[0], environment=args.snapshot[1])
+        fields['schema'] = 'musiclib.benchmark.v3.private.snapshot'
+        snapshot = finish_snapshot(fields, *args.snapshot, execution)
         print(save(args.output, snapshot))
         return
     print(save(args.output,result))

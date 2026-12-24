@@ -249,11 +249,18 @@ class FormalTest(unittest.TestCase):
 
     def test_two_review_panels(self):
         from Services.Benchmark.v3.acceptance import representativeness
-        axes = dict(task='edit', extent='short', voices='one')
+        axes = dict(task='local_edit', extent='bars', voices='solo')
         settings = dict(frame={k:{v:1.} for k,v in axes.items()},
                         reviewers=dict(designers=['a'], practitioners=['b', 'c']))
         records = [dict(id=str(i), split='target', axes=axes, collection=str(i%3),
                         origin='score' if i<6 else 'synthetic') for i in range(10)]
+        for record in records[:6]:
+            record.update(work=record['id'], license='test', uri='urn:test:'+record['id'], permission='test terms',
+                          training=False, evaluation=True, permission_evidence={})
+            for scope in ('training', 'evaluation'):
+                claim = dict(work=record['work'], scope=scope, allowed=record[scope], uri=record['uri'],
+                             statement='Test data: evaluation only, training prohibited')
+                record['permission_evidence'][scope] = dict(claim, sha256=digest(claim))
         rows = [dict(id=r['id'], audit=dict(success=1), lineage='m', family='f', work=r['id']) for r in records]
         votes = {r['id']:dict(a=False, b=True, c=r['id']!='0') for r in records}
         def result(v):
@@ -324,7 +331,7 @@ class FormalTest(unittest.TestCase):
             self.assertTrue(all(not group['observed'][form]['responses'] for group in report['metrics']['cells']
                                 for form in ('reference', 'target')))
         altered = dict(records[0], level='L3' if records[0]['level']=='L1' else 'L1')
-        self.assertIn('difficulty evidence', coverage_provenance(altered, item(altered))[0])
+        self.assertIn('complexity evidence', coverage_provenance(altered, item(altered))[0])
         omitted = rows[:-1]
         report = coverage(records, tasks, settings, omitted, roster)
         self.assertIn('assigned responses:'+rows[-1]['id'], report['missing'])
