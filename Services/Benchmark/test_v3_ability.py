@@ -3,6 +3,7 @@ from copy import deepcopy
 
 from Services.Benchmark.benchmark import _contains_answer_key, digest
 from Services.Benchmark.v3.ability import ABILITIES, assess_ability
+from Services.Benchmark.v3.acceptance import coverage_provenance
 from Services.Benchmark.v3.bank import imported_task
 from Services.Benchmark.v3.task_protocol import compile_task
 from Services.Composer.composer import build_score
@@ -47,6 +48,11 @@ class AbilityTest(unittest.TestCase):
         self.check_evidence(r)
         task = compile_task(r)
         self.assertTrue(assess_ability(r, task, r['score'])['passed'])
+        r['axes'].update(voices='solo', extent='bars', level='L2')
+        r['scale'] = 'rhythm_meter'
+        self.assertEqual(coverage_provenance(r, imported_task(r)), ([], []))
+        r['axes']['ability'] = 'form'
+        self.assertIn('ability evidence', coverage_provenance(r, imported_task(r))[1])
 
     def test_mode(self):
         degrees = dict(zip('abcdefg', scale('C major'), strict=True))
@@ -89,7 +95,7 @@ class AbilityTest(unittest.TestCase):
         self.check_evidence(r)
 
     def test_modulation(self):
-        p = plan('xyz', [('A', 1), ('B', 2)], 1)
+        p = plan('wxyz', [('A', 1), ('B', 2)], 1)
         p = p.progression([(1, 'I'), (1, 'V'), (1, 'I')], keys={'B': 'F major'})
-        chords = [(48, 64, 67), (48, 64, 67), (53, 60, 69)]
+        chords = [(48, 60, 64, 67)]*2 + [(53, 60, 65, 69)]
         self.check_evidence(source('modulation', p, build_score([list(v) for v in zip(*chords)]), ['I', 'V', 'I']))
