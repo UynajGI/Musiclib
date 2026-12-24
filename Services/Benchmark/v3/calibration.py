@@ -151,11 +151,16 @@ def analyze(models, items, outcomes, runs, seed, thresholds=None):
         sources = [i['source'] for i, k in zip(items, keep) if k and i['form'] == 'target']
         data['validation'] = abilities(est, reference_only, held)
         data['prediction'] = {}
-        eligible_families = set(families[np.isfinite(t) & np.isfinite(validation[:, target]).any(1)])
+        reference_n = np.isfinite(reference_only).sum(1)
+        target_n = np.isfinite(validation[:, target]).sum(1)
+        eligible = np.isfinite(t) & (reference_n > 0) & (target_n > 0)
+        for row, nr, nt in zip(data['validation'], reference_n, target_n, strict=True):
+            row.update(reference_n=int(nr), target_n=int(nt))
+        eligible_families = set(families[eligible])
         data['prediction_scope'] = 'family_only' if len(eligible_families) <= 2 else 'joint_exploratory'
         aggregate = ['all'] if len(eligible_families) > 2 else []
         for name in [*aggregate, *sorted(set(families))]:
-            rows = families == name if name != 'all' else np.ones(len(held), bool)
+            rows = eligible & (families == name) if name != 'all' else eligible
             data['prediction'][str(name)] = prediction(validation[rows][:, target], prob[rows], base[rows],
                                                        families[rows], sources, runs, seed)
     return result

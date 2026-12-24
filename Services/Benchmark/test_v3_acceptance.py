@@ -39,6 +39,31 @@ class FormalTest(unittest.TestCase):
                 r['work']=0
         self.assertIsNone(compare())
 
+    def test_registered_precision_subgroups(self):
+        from Services.Benchmark.v3.acceptance import reliability
+        from Services.Benchmark.v3.evidence import register
+        records = [dict(id=i, axes=dict(level='L1' if i % 10 < 2 else 'L3', voices='solo')) for i in range(400)]
+        rows = [dict(id=i, work=i, family=f, form='reference' if i < 200 else 'target',
+                     audit=dict(success=int(i % 10 != 0))) for i in range(400) for f in ('a', 'b')]
+        def measure(groups):
+            return reliability(rows, {}, {}, [], None, dict(precision_subgroups=groups), records)
+        selector = dict(voices='solo', level='L1')
+        report = measure([selector, dict(voices='four')])
+        rates = report['metrics']['rates']
+        label = 'subgroup:level=L1,voices=solo'
+        self.assertEqual(rates[label]['n'], 160)
+        self.assertEqual(rates[label]['runs'], 5000)
+        self.assertEqual(rates[label]['families'], 2)
+        self.assertIn('subgroup:voices=four interval', report['missing'])
+        self.assertEqual(set(reliability(rows, {}, {}, [], None)['metrics']['rates']), {'all','reference','target'})
+        for row in rows:
+            if row['id'] % 10 < 2:
+                row['audit']['success'] = int(row['family'] == 'a')
+        self.assertIn(label+' precision', measure([selector])['failures'])
+        for bad in ([], [{}], [dict(level='bad')], [dict(other='L1')], [selector, dict(level='L1', voices='solo')]):
+            with self.assertRaisesRegex(ValueError, 'precision subgroup'):
+                register([], dict(precision_subgroups=bad))
+
     def test_panel_identity_and_blinding(self):
         from Services.Benchmark.v3.human import experts, listening, panel
         people = [dict(id=p, role='expert', consent=True, retention='year', compensation='paid',

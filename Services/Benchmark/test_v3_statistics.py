@@ -33,6 +33,21 @@ class StatisticsTest(unittest.TestCase):
             matrix(models+[models[0]], items, outcomes)
         with self.assertRaises(ValueError):
             matrix(models, items+[items[0]], outcomes)
+        from Services.Benchmark.v3.evidence import evaluate
+        for j in range(14):
+            outcomes['90' if j < 7 else '91', str(j)] = 'planned'
+        report = analyze(models, items, outcomes, 50, 1)
+        for model, fit in report['fits'].items():
+            rows = fit['validation']
+            self.assertEqual(rows[0]['reference_n'], 0)
+            self.assertEqual(rows[1]['target_n'], 0)
+            self.assertIsNotNone(rows[1]['theta'])
+            settings = dict(model=model, models=90, items=14)
+            evidence = evaluate(report, None, dict(complete=False, alerts={}), settings)
+            info = evidence['checks']['information']['evidence']
+            self.assertEqual(sum(info['held_counts']), 28)
+            self.assertEqual(info['held_target_n'], sum(row['target_n'] for row in rows[2:]))
+            self.assertEqual(info['held_target_n'], sum(v['delta']['n'] for v in fit['prediction'].values()))
         models[-1]['family'] = '0'
         with self.assertRaises(ValueError):
             matrix(models, items, outcomes)

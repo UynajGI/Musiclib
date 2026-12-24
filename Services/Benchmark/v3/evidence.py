@@ -13,9 +13,29 @@ from .private import audit, load
 from .dif_power import summarize as power_summary
 
 
+def precision_subgroups(settings):
+    from .registry import AXES
+    if 'precision_subgroups' not in settings:
+        return {}
+    groups = settings['precision_subgroups']
+    if not isinstance(groups, list) or not groups:
+        raise ValueError('empty precision subgroups')
+    selectors = {}
+    for group in groups:
+        if (not isinstance(group, dict) or not group
+                or any(axis not in AXES or value not in AXES[axis] for axis, value in group.items())):
+            raise ValueError('invalid precision subgroup')
+        label = 'subgroup:' + ','.join(f'{k}={group[k]}' for k in sorted(group))
+        if label in selectors:
+            raise ValueError('duplicate precision subgroup')
+        selectors[label] = group
+    return selectors
+
+
 def register(items, settings):
     if settings is None:
         return None
+    precision_subgroups(settings)
     if settings.get('null_scenario', 'normal') not in ('normal', 'missing'):
         raise ValueError('unknown null design')
     if settings['model'] not in ('rasch','2pl') or settings['nodes'] != 61:
@@ -126,7 +146,9 @@ def evaluate(primary, repeat, design, settings, power_report=None):
     active = bool(actual and quota['ready'])
     stable = active and actual['stable'] and not actual['residual_alerts'] and bool(actual['residual_limits'])
     checks['estimable'] = criterion(active, stable, quota)
-    abilities = [r['theta'] for r in actual.get('validation', []) if r['theta'] is not None]
+    predicted = [r for r in actual.get('validation', []) if r['theta'] is not None and np.isfinite(r['theta'])
+                 and r.get('reference_n', 0) > 0 and r.get('target_n', 0) > 0]
+    abilities = [r['theta'] for r in predicted]
     zones = [sum(v < -.75 for v in abilities), sum(abs(v) <= .75 for v in abilities), sum(v > .75 for v in abilities)]
     information = actual.get('information', {})
     coverage = actual.get('calibration_zones', {})
@@ -134,7 +156,8 @@ def evaluate(primary, repeat, design, settings, power_report=None):
     covered = set(coverage)==retained and not gaps
     checks['information'] = criterion(stable and bool(abilities) and covered,
                                       information.get('adequate') and min(zones)>0,
-                                      dict(held_counts=zones, fractions=information.get('zone_fractions'),
+                                      dict(held_counts=zones, held_target_n=sum(r['target_n'] for r in predicted),
+                                           fractions=information.get('zone_fractions'),
                                            calibration_counts=coverage, incomplete_zones=gaps))
     prediction = actual.get('prediction', {}).get('all')
     family_power = prediction_power(prediction["delta"]["families"],settings) if prediction else None

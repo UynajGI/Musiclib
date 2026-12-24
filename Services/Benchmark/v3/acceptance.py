@@ -112,7 +112,9 @@ def retest(model, initial, evidence, tasks):
     return summary, pairs, failures
 
 
-def reliability(rows, repeat, tasks, roster, comparison):
+def reliability(rows, repeat, tasks, roster, comparison, settings=None, records=()):
+    from .evidence import precision_subgroups
+    selectors = precision_subgroups(settings or {})
     missing, failures = [], []
     if not comparison:
         missing.append("linked parallel forms")
@@ -143,8 +145,13 @@ def reliability(rows, repeat, tasks, roster, comparison):
         elif comparison['icc'] < .85 or comparison['ci'][0] < .75:
             failures.append('ICC')
     widths = {}
-    for label in ("all","reference","target"):
-        group = [r for r in rows if (label=="all" or label==r["form"]) and r["audit"]["success"] in (0,1)]
+    observed = [row for row in rows if row['audit']['success'] in (0, 1)]
+    groups = {'all': observed, **{form:[r for r in observed if r['form'] == form] for form in ('reference','target')}}
+    for label, selector in selectors.items():
+        ids = {r['id'] for r in records if isinstance(r.get('axes'), dict)
+               and all(r['axes'].get(k) == v for k, v in selector.items())}
+        groups[label] = [r for r in observed if r['id'] in ids]
+    for label, group in groups.items():
         if not group:
             missing.append(label+' interval')
             continue
@@ -683,7 +690,7 @@ def assess(manifest, binding, tasks, rows, cases, scale, external, receipts, ker
     comparison = None
     if all(checks[k]['status']=='通过' for k in ('anchors','estimable')):
         comparison = parallel_forms(rows,roster,settings,scale['calibration']['calibrated_items'],5000,214)
-    results['D2'] = reliability(rows,external.get('repeat',{}),tasks,roster,comparison)
+    results['D2'] = reliability(rows, external.get('repeat', {}), tasks, roster, comparison, settings, records)
     results["D3"] = dimension(checks, [k for k,v in checks.items() if v["status"]=="证据不足"],
                               [k for k,v in checks.items() if v["status"]=="未通过"])
     results['D4'] = coverage(records, tasks, settings, rows, roster)
