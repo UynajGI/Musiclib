@@ -35,14 +35,18 @@ def meter_duration(meter):
     beats = 0
     width = Fraction(0)
     for token in meter.split('+'):
-        if '/' not in token:
+        if token.isdecimal():
             beats += int(token)
             continue
+        if token.count('/') != 1:
+            return None
         numerator, denominator = token.split('/')
         if numerator.startswith('(') and numerator.endswith(')'):
             numerator = numerator[1:-1]
         if denominator.startswith('(') and denominator.endswith(')'):
             denominator = denominator[1:-1]
+        if not numerator.isdecimal() or not denominator.isdecimal() or int(denominator) == 0:
+            return None
         width += Fraction(4*(beats+int(numerator)), int(denominator))
         beats = 0
     return width if not beats and width > 0 else None
