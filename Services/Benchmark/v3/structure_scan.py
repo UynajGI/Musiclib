@@ -65,8 +65,10 @@ def process(args):
         rows.append(row)
         if info['excluded']:
             continue
+        path = root/key/info['path']
+        checked(path, info['sha256'])
         try:
-            record = parse(root/key/info['path'], key)
+            record = parse(path, key)
         except ValueError as exc:
             row.update(status='parse_error', reason=str(exc))
             continue

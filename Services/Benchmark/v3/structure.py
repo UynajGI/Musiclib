@@ -39,6 +39,10 @@ def meter_duration(meter):
             beats += int(token)
             continue
         numerator, denominator = token.split('/')
+        if numerator.startswith('(') and numerator.endswith(')'):
+            numerator = numerator[1:-1]
+        if denominator.startswith('(') and denominator.endswith(')'):
+            denominator = denominator[1:-1]
         width += Fraction(4*(beats+int(numerator)), int(denominator))
         beats = 0
     return width if not beats and width > 0 else None
