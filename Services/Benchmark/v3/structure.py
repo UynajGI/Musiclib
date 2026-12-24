@@ -21,7 +21,7 @@ FIELDS = {
     'voice': {'missing_voice', 'voice', 'unknown_instrument', 'multiple_instruments'},
     'tie': {'invalid_tie', 'missing_tie', 'broken_tie', 'boundary_tie', 'conflicting_tie', 'unsupported_tie', 'tie'},
     'notation': {'cue', 'repeat', 'ending'},
-    'mapping': {'empty_window', 'event_id', 'schema'},
+    'mapping': {'empty_window', 'event_id', 'schema', 'projection_window', 'projection_tracks', 'projection_counts'},
 }
 
 
@@ -245,18 +245,25 @@ def selection(record, first, last, voices):
 
 
 def verify(record: dict, projection: dict) -> dict:
-    window = projection['window']
-    events, keys = selection(record, window['first_mc'], window['last_mc'], window['voices'])
-    losses = set()
-    _, start, _ = bounds(record['measures'], {k[0] for k in keys}, window['first_mc'], window['last_mc'], losses)
-    for event in events:
-        losses.update(event['losses'])
-        if record['event_map'].get(event['source_id']) != event['id']:
-            losses.add('event_id')
-    if projection['score'] is None or start is None:
-        return report(losses | set(projection['losses']) | {'schema'}, 0)
-    mismatches, checked = comparison(events, projection['score'], projection['tracks'], start)
-    return report(losses | mismatches, checked)
+    try:
+        window = projection['window']
+        canonical = project(record, window['first_mc'], window['last_mc'], window['voices'])
+        events, _ = selection(record, window['first_mc'], window['last_mc'], window['voices'])
+        losses = set(canonical['losses'])
+        for field in ('window', 'tracks', 'counts'):
+            if projection[field] != canonical[field]:
+                losses.add('projection_'+field)
+        for event in events:
+            expected_id = record['sha256'][:24]+':'+event['source_id']
+            if record['event_map'].get(event['source_id']) != event['id'] or event['id'] != expected_id:
+                losses.add('event_id')
+        start = canonical['window']['quarterbeats']
+        if projection['score'] is None or start is None:
+            return report(losses | {'schema'}, 0)
+        mismatches, checked = comparison(events, projection['score'], canonical['tracks'], Fraction(start))
+        return report(losses | mismatches, checked)
+    except (KeyError, TypeError, ValueError, IndexError, ZeroDivisionError):
+        return report({'schema'}, 0)
 
 
 def project(record: dict, first_mc: int, last_mc: int, voices=None) -> dict:

@@ -146,6 +146,51 @@ class StructureTest(unittest.TestCase):
             damaged['score']['voices'][0][0].update(change)
             self.assertIn(reason, structure.verify(record, damaged)['losses'])
 
+    def test_verify_recomputes_projection_metadata(self):
+        record = structure.parse(FIXTURES/'bwv269-pickup.musicxml', 'quartets')
+        original = deepcopy(record)
+        for field in ('window', 'tracks', 'counts'):
+            with self.subTest(field=field):
+                damaged = deepcopy(record)
+                if field == 'window':
+                    damaged[field]['duration_qb'] = '9'
+                elif field == 'tracks':
+                    damaged[field].reverse()
+                else:
+                    damaged[field]['scoring_voices'] = 1
+                outcome = structure.verify(record, damaged)
+                self.assertFalse(outcome['ok'])
+                self.assertIn('projection_'+field, outcome['fields']['mapping'])
+        self.assertEqual(record, original)
+        malformed = deepcopy(record)
+        malformed.pop('tracks')
+        self.assertIn('schema', structure.verify(record, malformed)['losses'])
+        damaged = deepcopy(record)
+        event = damaged['events'][0]
+        before = event['id']
+        event['id'] = 'changed-event'
+        damaged['event_map'][event['source_id']] = event['id']
+        for line in damaged['score']['voices']:
+            for item in line:
+                if item['id'] == before:
+                    item['id'] = event['id']
+        self.assertIn('event_id', structure.verify(damaged, damaged)['losses'])
+
+    def test_verify_rechecks_tie_boundaries(self):
+        record = self.parse_xml('<measure number="1">'+attributes(1, 1)+
+                                f'<note>{C4}<duration>1</duration><tie type="start"/></note></measure>'
+                                '<measure number="2">'+
+                                f'<note>{C4}<duration>1</duration><tie type="stop"/></note></measure>')
+        self.assertTrue(structure.verify(record, record)['ok'])
+        damaged = structure.project(record, 1, 1)
+        self.assertIn('boundary_tie', damaged['losses'])
+        damaged['score'] = dict(version=1, voices=[[deepcopy(record['score']['voices'][0][0])]])
+        damaged['losses'] = []
+        damaged['fidelity'] = dict(ok=True)
+        outcome = structure.verify(record, damaged)
+        self.assertFalse(outcome['ok'])
+        self.assertIn('boundary_tie', outcome['fields']['tie'])
+
     def test_dcml_exact_times_and_companion_tables(self):
         for table in ('notes', 'measures', 'rests'):
             (self.root/table).mkdir()
