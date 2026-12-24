@@ -354,60 +354,72 @@ class FormalTest(unittest.TestCase):
 
     def test_imported_structural_extents(self):
         from Services.Benchmark.v3.acceptance import coverage, coverage_provenance, extent_evidence
+        from Services.Benchmark.benchmark import add_composer_rule
         from Services.Benchmark.v3.bank import imported_task
         from Services.Composer.generator_plan import Grammar, Plan
         original = next(r for r in synthetic(20, 315) if r['split'] == 'reference')
-        lines = original['score']['voices']
-        width = sum(e['duration'][0] for e in lines[0][:4])
+        original = dict(original, level='L3')
+        voice = original['score']['voices'][0]
+        doubled = [dict(pitch=e['pitch'], duration=[2*e['duration'][0], e['duration'][1]]) for e in voice]
+        lines = [build_score([doubled])['voices'][0]]
+        score = dict(version=1, voices=lines)
+        width = sum(e['duration'][0] for e in voice[:4])
         options = dict(key='C major', meter=(width, 4), parts={'lead': (0, 127)})
         axes = dict(ability='melody', tradition='western_tonal', task='constrained_generation',
                     voices='solo', level=original['level'])
-        shapes = dict(phrase={'A': {'a':2}}, section={'A': {'a':1, 'b':1}},
-                      form={'A': {'a':1}, 'B': {'b':1}})
+        shapes = dict(section={'A': {'a':2, 'b':2}}, form={'A': {'a':2}, 'B': {'b':2}})
+        sources, tasks = {}, {}
         for extent, shape in shapes.items():
-            plan = Plan.movements(movements={'I':shape}, **options).harmony(['I']).data
-            specification = dict(plan=plan, rules=['range'], harmony=['I','I'], development=True,
+            plan = Plan.movements(movements={'I':shape}, **options)
+            plan = add_composer_rule(plan, 'steps', 'melodic', 'lead', allowed=[-2,-1,0,1,2])
+            plan = plan.harmony(['I']*4).data
+            specification = dict(plan=plan, rules=['range','steps'], harmony=['I']*4,
                                  tradition=axes['tradition'])
-            source = dict(original, axes=dict(axes, extent=extent), scale='melody', kind=axes['task'],
-                          specification=specification)
+            source = dict(original, score=score, sha256=digest(score), work='work-'+extent,
+                          uri='urn:test:'+extent, axes=dict(axes, extent=extent), scale='melody',
+                          kind=axes['task'], specification=specification)
             task = imported_task(source)
+            sources[extent], tasks[source['id']] = source, task
             self.assertEqual(coverage_provenance(source, task), ([], []))
             broken = deepcopy(plan)
             broken['groups'][0]['end'] += 1
             self.assertEqual(extent_evidence(broken, lines), 'inconsistent')
-            del broken['groups']
-            self.assertEqual(extent_evidence(broken, lines), 'bars')
-            short = [lines[0][:-1]]
-            self.assertEqual(extent_evidence(plan, short), 'inconsistent')
+            self.assertEqual(extent_evidence(plan, [lines[0][:-1]]), 'inconsistent')
+        short_plan = Plan.movements(movements={'I':{'A':{'a':1, 'b':1}}}, **options).harmony(['I']*2).data
+        short_voice = build_score([voice])['voices']
+        self.assertEqual(extent_evidence(short_plan, short_voice), 'bars')
         crossed = deepcopy(lines)
         crossed[0][3]['duration'][0] += crossed[0][4]['duration'][0]
         del crossed[0][4]
         self.assertEqual(extent_evidence(plan, crossed), 'inconsistent')
-        relabeled = dict(source, axes=dict(axes, extent='work'), origin='commission')
-        registration = dict(work=source['work'], uri=source['uri'], sha256=source['sha256'], plan_sha256=digest(plan),
-                            start=0, end=2*width)
-        self.assertIn('extent evidence', coverage_provenance(relabeled, task, registration)[0])
-        work = dict(relabeled, collection='test collection', license='test license', permission='test permission',
+        base = Plan(sections=[('A', 4)], **options)
+        pattern = ' '.join(f"X({e['duration'][0]})" for e in lines[0])
+        phrase = base.phrase('lead', 'A', Grammar.bar(4*width, [(1, pattern)]))
+        self.assertEqual(extent_evidence(phrase.data, lines), 'phrase')
+        work_source = sources['form']
+        work_task = tasks[work_source['id']]
+        plan = work_task['input']['plan']
+        work = dict(work_source, axes=dict(axes, extent='work'), origin='commission',
+                    collection='test collection', license='test license', permission='test permission',
                     uri='urn:test:complete-work')
-        task = imported_task(work)
-        registration['uri'] = work['uri']
-        self.assertEqual(coverage_provenance(work, task), ([], ['extent evidence']))
-        self.assertEqual(coverage_provenance(work, task, registration), ([], []))
+        work_task = imported_task(work)
+        registration = dict(work=work['work'], uri=work['uri'], sha256=work['sha256'],
+                            plan_sha256=digest(plan), start=0, end=4*width)
+        self.assertEqual(coverage_provenance(work, work_task), ([], ['extent evidence']))
+        self.assertEqual(coverage_provenance(work, work_task, registration), ([], []))
         for field in registration:
             changed = {**registration, field:1 if field in ('start','end') else 'other'}
-            self.assertIn('extent evidence', coverage_provenance(work, task, changed)[0])
-        self.assertIn('extent evidence', coverage_provenance(source, task, registration)[0])
+            self.assertIn('extent evidence', coverage_provenance(work, work_task, changed)[0])
+        generated = dict(work, collection='generated', license='project-generated',
+                         permission='generated-in-project')
+        generated_task = imported_task(generated)
+        self.assertIn('extent evidence', coverage_provenance(generated, generated_task, registration)[0])
         settings = dict(challenge=[work['axes']], complete_works={work['id']:registration})
-        report = coverage([work], {work['id']:task}, settings, [])
+        report = coverage([work], {work['id']:work_task}, settings, [])
         self.assertEqual(report['metrics']['counts']['reference'], 1)
         settings['complete_works'] = {'other':registration}
         with self.assertRaisesRegex(ValueError, 'complete work'):
-            coverage([work], {work['id']:task}, settings, [])
-        base = Plan(sections=[('A', 2)], **options)
-        pattern = ' '.join(f"X({e['duration'][0]})" for e in lines[0])
-        phrase = base.phrase('lead', 'A', Grammar.bar(2*width, [(1, pattern)]))
-        self.assertEqual(extent_evidence(phrase.data, lines), 'phrase')
-        self.assertEqual(extent_evidence(phrase.data, crossed), 'inconsistent')
+            coverage([work], {work['id']:work_task}, settings, [])
 
     def test_exact_interval_boundaries(self):
         from Services.Benchmark.v3.human import proportion

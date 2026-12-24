@@ -229,12 +229,17 @@ def structural_extent(plan, voices):
         spans.add((start, stop))
     if len(sounding) != len(sections):
         return 'bars'
-    if not plan.get('groups'):
-        return 'phrase' if len(sections) == 1 and spans == {(cuts[0], cuts[-1])} else 'bars'
+    if plan.get('phrases'):
+        if not plan.get('groups'):
+            return 'phrase' if len(sections) == 1 and spans == {(cuts[0], cuts[-1])} else 'bars'
+    if not plan.get('groups') or bars < 4 or any(n < 2 for _, n in sections):
+        return 'bars'
     paragraphs = [g for g in plan['groups'] if '/' in g['path']]
+    if any(sum(sections[i][1] for i in range(g['start'], g['end'])) < 2 for g in paragraphs):
+        return 'bars'
     if len(paragraphs) > 1:
         return 'form'
-    return 'section' if len(sections) > 1 else 'phrase'
+    return 'section' if len(sections) > 1 and paragraphs else 'bars'
 
 
 def extent_evidence(plan, voices, record=None, complete=None):
