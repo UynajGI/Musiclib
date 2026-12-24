@@ -68,27 +68,43 @@ class FormalGatesTest(unittest.TestCase):
 
     def test_d2_identical_outcomes_need_independent_calls(self):
         seeds = [list(range(5)), list(range(5, 10))]
-        model = dict(lineage='m', deterministic=False, retest_seeds=seeds, assigned=['a'])
-        row = self.row(None, 'refused')
-        submission = dict(model=digest(model), responses=[row['response']])
+        model = dict(lineage='m', deterministic=False, retest_seeds=seeds, assigned=['a', 'b'])
+        tasks = {'a':self.task, 'b':dict(self.task, task_id='b', source_group='b')}
+        rows, prompts = [], []
+        for name, task in tasks.items():
+            prompt = task_request(task, BUDGET)
+            response = dict(status='refused', score=None, request=digest(prompt), elapsed_ns=1, cpu_ns=0, tokens=0, cost=0)
+            rows.append(dict(id=name, lineage='m', work=name, form='target', family='f', response=response,
+                             audit=check_response(task, response)))
+            prompts.append(prompt)
+        submission = dict(model=digest(model), responses=[row['response'] for row in rows])
         rounds = []
         for r, group in enumerate(seeds, 1):
             draws = []
             for i, seed in enumerate(group, 1):
-                receipt = dict(call_id=f'unit-{r}-{i}', lineage='m', model=digest(model), id='a', round=r,
-                               draw=i, seed=seed, request=digest(dict(self.request, sample_seed=seed)),
-                               response=digest(row['response']))
-                draws.append(dict(seed=seed, submission=submission, calls=[dict(receipt, binding=digest(receipt))]))
+                calls = []
+                for j, (row, prompt) in enumerate(zip(rows, prompts, strict=True)):
+                    actual = seed*len(prompts)+j
+                    receipt = dict(call_id=f'unit-{r}-{i}-{j}', lineage='m', model=digest(model), id=row['id'],
+                                   round=r, draw=i, seed=actual, request=digest(dict(prompt, sample_seed=actual)),
+                                   response=digest(row['response']))
+                    calls.append(dict(receipt, binding=digest(receipt)))
+                draws.append(dict(seed=seed, submission=submission, calls=calls))
             rounds.append(draws)
 
         def run(data):
-            return retest(model, [row], dict(rounds=data), {'a':self.task})
+            return retest(model, rows, dict(rounds=data), tasks)
 
         summary, pairs, errors = run(rounds)
         self.assertFalse(summary['incomplete'])
-        self.assertEqual(summary['verified_calls'], 10)
+        self.assertEqual(summary['verified_calls'], 20)
         self.assertEqual(summary['mean_within_task_variance'], 0.)
-        self.assertEqual((len(pairs), errors), (1, []))
+        self.assertEqual((len(pairs), errors), (2, []))
+        batch_seed = deepcopy(rounds)
+        call = batch_seed[0][0]['calls'][1]
+        call.update(seed=0, request=digest(dict(prompts[1], sample_seed=0)))
+        call['binding'] = digest({k:v for k,v in call.items() if k != 'binding'})
+        self.assertTrue(run(batch_seed)[2])
         partial = deepcopy(rounds)
         del partial[1][0]['calls']
         self.assertEqual(run(partial)[1:], ([], []))
@@ -96,7 +112,7 @@ class FormalGatesTest(unittest.TestCase):
         for field in ('lineage', 'model', 'round', 'draw', 'id', 'seed', 'request', 'response', 'call_id'):
             changed = deepcopy(rounds)
             call = changed[1][4]['calls'][0]
-            call[field] = 'unit-1-1' if field == 'call_id' else 'changed'
+            call[field] = 'unit-1-1-0' if field == 'call_id' else 'changed'
             call['binding'] = digest({k:v for k,v in call.items() if k != 'binding'})
             self.assertTrue(run(changed)[2], field)
         swapped = deepcopy(rounds)

@@ -72,6 +72,10 @@ def validity(external, cases, tasks, settings):
     return dimension(dict(experts=ratings, listening=hearing, rule_checks=rules['metrics']), missing, failures)
 
 
+def retest_request(prompt, seed, count, position):
+    return dict(prompt, sample_seed=seed*count+position)
+
+
 def verify_retest_calls(model, tasks, draws, seen):
     from .private import requests
     prompts = requests(model, tasks)
@@ -84,7 +88,8 @@ def verify_retest_calls(model, tasks, draws, seen):
             if not isinstance(calls, list) or len(calls) > len(prompts):
                 failures.append('invalid retest call count:'+model['lineage'])
                 continue
-            for prompt, row, call in zip(prompts, draw['submission']['responses'], calls):
+            entries = zip(prompts, draw['submission']['responses'], calls)
+            for position, (prompt, row, call) in enumerate(entries):
                 name = prompt['task_id']
                 label = f'{model["lineage"]}:{round_no}:{index}:{name}'
                 if not isinstance(call, dict) or not call:
@@ -94,12 +99,13 @@ def verify_retest_calls(model, tasks, draws, seen):
                     failures.append('invalid or repeated retest call:'+label)
                     continue
                 seen.add(identifier)
-                actual_request = prompt if model['deterministic'] else dict(prompt, sample_seed=draw['seed'])
+                actual_request = prompt if model['deterministic'] else retest_request(
+                    prompt, draw['seed'], len(prompts), position)
                 expected = dict(call_id=call['call_id'], model=digest(model), lineage=model['lineage'],
                                 id=name, round=round_no, draw=index,
                                 request=digest(actual_request), response=digest(row))
                 if not model['deterministic']:
-                    expected['seed'] = draw['seed']
+                    expected['seed'] = actual_request['sample_seed']
                 if not expected.keys() <= call.keys() or 'binding' not in call:
                     continue
                 if digest(call) != digest(dict(expected, binding=digest(expected))):

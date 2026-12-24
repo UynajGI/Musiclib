@@ -246,7 +246,7 @@ python -m Services.Benchmark.v3.reproduce aggregate "$WORK/snapshot.json" "$WORK
 以下要求用于新冻结的正式评测。历史协议按原源码摘要回放。
 
 - D1 的 `missing` 格式样例仅允许一个必填事件字段缺失，诊断路径和缺失字段须一致。`range`、`steps` 默认要求缺少 `pitch`；其他情况预先登记必要字段 `field`，可附 `path` 指定位置。判据缺失样例另用 `reason` 登记具体原因，须与相同规则的 `uncheckable` 实测原因一致，通用状态名不计。
-- D2 随机复测每个 `rounds` 条目须另附与 `submission.responses` 同序的 `calls`。每条记录包含全局唯一 `call_id`、`lineage`、`model`（完整模型配置的 `digest`）、题号 `id`、从 1 起的轮次 `round` 和轮内序号 `draw`、实际调用的 `seed`、`request`、`response` 及 `binding`。每轮每题按登记种子调用；`request` 取 `digest(dict(原请求, sample_seed=seed))`，`response` 取对应完整响应记录的 `digest`，`binding` 取除自身外该条调用记录的 `digest`。原始提交仍使用未附种子的请求摘要。缺回执不计重测差值或方差。
+- D2 随机复测每个 `rounds` 条目须另附与 `submission.responses` 同序的 `calls`。每条记录包含全局唯一 `call_id`、`lineage`、`model`（完整模型配置的 `digest`）、题号 `id`、从 1 起的轮次 `round` 和轮内序号 `draw`、实际调用的 `seed`、`request`、`response` 及 `binding`。`draw['seed']` 为预登记的批次种子，题目在 `assigned` 中的位置 `i` 从 0 起算。逐题回执中的 `seed = draw['seed'] * len(assigned) + i`；`request` 取 `digest(dict(原请求, sample_seed=seed))`，`response` 取对应完整响应记录的 `digest`，`binding` 取除自身外该条调用记录的 `digest`。原始提交仍使用未附种子的请求摘要。缺回执不计重测差值或方差。
 - D2 确定性复测在 `repeat` 的谱系项内提供 `submission`（复测提交）、`initial_calls`（封存首答回执）和 `calls`（复测回执）。两个数组沿用上述逐题调用字段，不含 `seed`，`request` 取未附种子的原请求摘要，`round` 分别为 1、2，`draw` 均为 1。只提供旧版复测提交时仍计算 `identical`，另列独立执行回执缺失。
 - D3 未能估计或链接量尺时列证据不足，逐项保留 `metrics` 和 `failures`。已链接但漂移超标仍计失败。D6 单列 DIF 证据不足与未通过。
 - D4 复杂度 `level` 对应 L1–L7，`difficulty` 是独立的预设难度标签。`specification` 内外重复登记的同名字段须一致。
