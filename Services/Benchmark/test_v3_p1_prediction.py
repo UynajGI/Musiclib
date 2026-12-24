@@ -92,11 +92,17 @@ class FamilyPredictionTest(unittest.TestCase):
         self.y[~self.held] = np.arange(20)[:, None] >= 10
         self.y[:, 1] = 0
         self.y[:, 2] = 1
+        self.y[:, 7] = 1 - self.y[:, 7]
         report = run(**self.args)
-        self.assertEqual(report['target_items'], [3, 5, 7])
+        self.assertEqual(report['target_items'], [3, 5])
         self.assertEqual(report['reference_items'], [0, 4, 6])
-        self.assertEqual(report['items'][1]['category'], 'challenge')
-        self.assertEqual(report['items'][2]['category'], 'basic')
+        self.assertEqual(report['items'][1]['exclusion_reason'], 'all_incorrect')
+        self.assertEqual(report['items'][2]['exclusion_reason'], 'all_correct')
+        self.assertEqual(report['items'][7]['exclusion_reason'], 'nonpositive_rest_correlation')
+        self.assertEqual(report['exclusion_counts']['reference'], {'all_correct': 1})
+        self.assertEqual(report['exclusion_counts']['target'], {'all_incorrect': 1, 'nonpositive_rest_correlation': 1})
+        for model in ('baseline', 'rasch', '2pl'):
+            self.assertEqual(sum(b['n'] for b in report['overall'][model]['bins']), 24)
         self.assertTrue(any(report['fits']['2pl']['boundary']))
         self.assertFalse(report['fits']['2pl']['stable'])
         self.y[np.ix_(~self.held, self.target)] = 0

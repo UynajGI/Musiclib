@@ -26,12 +26,28 @@ def _validate(y, families, sources, forms, heldout, draws, seed):
         raise ValueError('expected at least two draws and a nonnegative integer seed')
 
 
+def _screen(calibration, sources, forms):
+    items = empirical(calibration)
+    counts = {'reference': {}, 'target': {}, 'all': {}}
+    for item, source, form in zip(items, sources, forms, strict=True):
+        reason = {'basic': 'all_correct', 'challenge': 'all_incorrect', 'candidate': None,
+                  'review': ('undefined_rest_correlation' if item['rest_correlation'] is None
+                             else 'nonpositive_rest_correlation')}[item['category']]
+        item.update(source=source, form=form, rate=item['correct'] / item['n'], exclusion_reason=reason)
+        if reason:
+            for group in (form, 'all'):
+                counts[group][reason] = counts[group].get(reason, 0) + 1
+    return items, counts
+
+
 def _predict(calibration, reference, target, model):
     est = fit(calibration, model)
     reference_only = np.full((len(reference), len(target)), np.nan)
     reference_only[:, ~target] = reference
     theta, sd, se = est.ability(reference_only)
     prob = expit((theta[:, None] - est.b[target]) * est.a[target])
+    if not np.isfinite(prob).all():
+        raise ValueError(f'{model} cannot predict the complete held-out target matrix')
     diagnostics = dict(converged=est.converged, iterations=est.iterations, message=est.message,
                        boundary=est.boundary.tolist(), covariance_available=est.covariance is not None,
                        stable=bool(est.converged and est.covariance is not None and not est.boundary.any()),
@@ -58,10 +74,8 @@ def run(y, families, sources, forms, heldout, draws, seed):
     training = np.flatnonzero(~validation)
     held = np.flatnonzero(validation)
     calibration = y[training].astype(float)
-    items = empirical(calibration)
-    for item, source, form in zip(items, sources, forms, strict=True):
-        item.update(source=source, form=form, rate=item['correct'] / item['n'])
-    keep = np.array([item['category'] == 'candidate' for item in items])
+    items, counts = _screen(calibration, sources, forms)
+    keep = np.array([item['exclusion_reason'] is None for item in items])
     indices = np.flatnonzero(keep)
     target = np.asarray(forms)[keep] == 'target'
     ref_ids, target_ids = indices[~target], indices[target]
@@ -69,7 +83,7 @@ def run(y, families, sources, forms, heldout, draws, seed):
                   calibration_rows=training.tolist(), heldout_rows=held.tolist(),
                   heldout_families=families[held].tolist(), items=items, calibrated_items=indices.tolist(),
                   reference_items=ref_ids.tolist(), target_items=target_ids.tolist(),
-                  fits={}, overall=None, by_family={})
+                  exclusion_counts=counts, fits={}, overall=None, by_family={})
     if not len(ref_ids) or not len(target_ids):
         result.update(status='insufficient', reason='no_candidate_reference_or_target')
         return result
