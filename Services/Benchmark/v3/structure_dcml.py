@@ -166,6 +166,32 @@ def events(data, table, measures, missing):
                    losses=losses)
 
 
+def infer_measures(notes):
+    grouped = {}
+    for note in notes:
+        grouped.setdefault(note['mc'], []).append(note)
+    starts = {}
+    for mc, events_in_bar in grouped.items():
+        origins = {Fraction(e['quarterbeats'])-Fraction(e['beat_offset']) for e in events_in_bar
+                   if e['quarterbeats'] is not None and e['beat_offset'] is not None}
+        if len(origins) == 1:
+            starts[mc] = origins.pop()
+    measures = {}
+    for mc, start in sorted(starts.items()):
+        group = grouped[mc]
+        meters = {e['source']['raw'].get('timesig') for e in group}
+        if len(meters) != 1 or mc+1 not in starts or starts[mc+1] <= start:
+            continue
+        # Only adjacent observed onsets establish the right boundary, including for pickups.
+        width = starts[mc+1]-start
+        measures[mc] = dict(part='dcml', mc=mc, measure=group[0]['measure'], meter=meters.pop(),
+                            quarterbeats=str(start), duration_qb=str(width), pickup=False, offset_qb=None,
+                            source=dict(method='adjacent_onsets', lines=[group[0]['source']['line'],
+                                                                       grouped[mc+1][0]['source']['line']]),
+                            losses=['ending'] if any(e['source']['raw'].get('volta') for e in group) else [])
+    return measures
+
+
 def read(path: Path, data: bytes, collection: str):
     missing = {'phrase', 'section', 'form', 'tuning'}
     tables, hashes = {'notes': data}, {}
@@ -179,6 +205,8 @@ def read(path: Path, data: bytes, collection: str):
     measures = measure_table(tables['measures'], missing) if 'measures' in tables else {}
     notes = [event for table in ('notes', 'rests') if table in tables
              for event in events(tables[table], table, measures, missing)]
+    if 'measures' not in tables:
+        measures = infer_measures(notes)
     attacks = {}
     for note in notes:
         if note['rest'] or note['grace'] or note['quarterbeats'] is None:
