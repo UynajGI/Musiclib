@@ -425,6 +425,46 @@ class FormalTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'complete work'):
             coverage([work], {work['id']:work_task}, settings, [])
 
+    def test_imported_theme_returns(self):
+        from Services.Benchmark.v3.acceptance import coverage_provenance, extent_evidence
+        from Services.Benchmark.v3.bank import imported_task
+        from Services.Composer.generator_plan import Plan
+        source, contrast = [r for r in synthetic(10, 315) if r['split'] == 'reference']
+        first, middle = (r['score']['voices'][0] for r in (source, contrast))
+        events = [dict(pitch=e['pitch'], duration=e['duration']) for e in first + middle + first]
+        score = build_score([events])
+        width = sum(e['duration'][0] for e in first[:4])
+        options = dict(key='C major', meter=(width, 4), parts={'lead': (0, 127)})
+        plan = Plan.form(**options, lengths={'A':2, 'B':2}, order=['A', 'B', 'A'], returns=['lead'])
+        plan = plan.harmony(['I']*6).data
+        axes = dict(ability='melody', tradition='western_tonal', task='constrained_generation',
+                    voices='solo', level=source['level'], extent='form')
+        specification = dict(plan=plan, rules=['range'], harmony=['I']*6, development=True,
+                             tradition=axes['tradition'])
+        record = dict(source, score=score, sha256=digest(score), axes=axes, scale='melody',
+                      kind=axes['task'], specification=specification)
+        self.assertEqual(coverage_provenance(record, imported_task(record)), ([], []))
+        lines = score['voices']
+        self.assertEqual(extent_evidence(dict(plan, shares=[]), lines), 'bars')
+        link = plan['shares'][0]
+        for change in (dict(fields=['rhythm']), dict(fields=['pitch']), dict(target='A')):
+            self.assertEqual(extent_evidence(dict(plan, shares=[dict(link, **change)]), lines), 'bars')
+        for change in (dict(transpose=1), dict(target='other'), dict(target_part='other')):
+            self.assertEqual(extent_evidence(dict(plan, shares=[dict(link, **change)]), lines), 'inconsistent')
+        for alteration in ('pitch', 'rest', 'duration'):
+            changed = deepcopy(lines)
+            event = changed[0][-1]
+            if alteration == 'pitch':
+                event['pitch']['octave'] += 1
+            elif alteration == 'rest':
+                event['pitch'] = None
+            else:
+                other = next(e for e in changed[0][-4:] if e['duration'] != event['duration'])
+                event['duration'], other['duration'] = other['duration'], event['duration']
+            self.assertEqual(extent_evidence(plan, changed), 'inconsistent')
+        short = Plan.form(**options, lengths={'A':1}, order=['A', 'A'], returns=['lead'])
+        self.assertEqual(extent_evidence(short.data, build_score([events[:4]*2])['voices']), 'bars')
+
     def test_exact_interval_boundaries(self):
         from Services.Benchmark.v3.human import proportion
         from Services.Benchmark.v3.registry import REGISTRY

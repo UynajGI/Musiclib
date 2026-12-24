@@ -197,13 +197,15 @@ def measured_abilities(task, score):
 
 def structural_extent(plan, voices):
     from itertools import accumulate
+    from Services.Composer.generator_check import midi
     from Services.Composer.generator_plan import Plan, section_bars
     from Services.Composer.generator_structure import phrase_rows
     Plan.restore(plan)
     sections = plan['sections']
-    cuts = [boundary(plan, bar) for bar in accumulate((n for _, n in sections), initial=0)]
-    if not plan.get('groups') and not plan.get('phrases'):
+    themes = [link for link in plan.get('shares', []) if 'theme' in link['fields']]
+    if not plan.get('groups') and not plan.get('phrases') and not themes:
         return 'bars'
+    cuts = [boundary(plan, bar) for bar in accumulate((n for _, n in sections), initial=0)]
     positions = {}
     sounding = set()
     for part, voice in zip(plan['names'], voices, strict=True):
@@ -215,25 +217,44 @@ def structural_extent(plan, voices):
         for i, (a, b) in enumerate(zip(cuts, cuts[1:])):
             if sum(e['pitch'] is not None for e in voice[indices[a]:indices[b]]) >= 2:
                 sounding.add(i)
-    spans = set()
-    for entry in plan.get('phrases', []):
-        part = entry['part']
-        bars = section_bars(plan, entry['section'])
+
+    def material(part, section):
+        bars = section_bars(plan, section)
         start, stop = boundary(plan, bars.start), boundary(plan, bars.stop)
         indices = positions[part]
-        segment = voices[plan['names'].index(part)][indices[start]:indices[stop]]
+        return bars, voices[plan['names'].index(part)][indices[start]:indices[stop]]
+
+    returned = False
+    for link in themes:
+        shift = link['transpose']
+        if (type(shift) is not int or not isinstance(link['fields'], list)
+                or not set(link['fields']) <= {'pitch', 'rhythm', 'theme'}):
+            return 'inconsistent'
+        source, original = material(link['part'], link['source'])
+        target, reprise = material(link['target_part'], link['target'])
+        expected = [(midi(e) + shift if e['pitch'] is not None else None, _beat(e['duration'])) for e in original]
+        actual = [(midi(e), _beat(e['duration'])) for e in reprise]
+        if len(source) != len(target) or expected != actual:
+            return 'inconsistent'
+        if target.start >= source.stop and sum(p is not None for p, _ in expected) >= 2:
+            returned = True
+    spans = set()
+    for entry in plan.get('phrases', []):
+        bars, segment = material(entry['part'], entry['section'])
         observed = [(e['pitch'] is None, _beat(e['duration'])) for e in segment]
         if not any(observed == [(role == 'R', _beat(d)) for role, d in row['events']]
                    for row in phrase_rows(plan, entry)):
             return 'inconsistent'
-        spans.add((start, stop))
+        spans.add((bars.start, bars.stop))
     if len(sounding) != len(sections):
         return 'bars'
-    if not plan.get('groups'):
-        return 'phrase' if len(sections) == 1 and spans == {(cuts[0], cuts[-1])} else 'bars'
+    if not plan.get('groups') and len(sections) == 1:
+        return 'phrase' if spans == {(0, plan['bars'])} else 'bars'
     if plan['bars'] < 4 or any(n < 2 for _, n in sections):
         return 'bars'
-    paragraphs = [g for g in plan['groups'] if '/' in g['path']]
+    if returned:
+        return 'form'
+    paragraphs = [g for g in plan.get('groups', []) if '/' in g['path']]
     if any(sum(sections[i][1] for i in range(g['start'], g['end'])) < 2 for g in paragraphs):
         return 'bars'
     if len(paragraphs) > 1:
